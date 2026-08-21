@@ -1,0 +1,229 @@
+/* ============================================================
+   EDYRA SPARK — Styles du tableau de bord et des modules
+   ============================================================
+   Organisation :
+   1. Variables et réinitialisation
+   2. Composants génériques du dashboard
+   3. Sections de statistiques
+   4. Cartes de statistiques
+   5. Vues de gestion (optionnel)
+   6. Responsive
+   ============================================================ */
+
+/* ─── 1. Variables et réinitialisation ────────────────────────────── */
+
+:root {
+    --wams-stats-card-radius: 12px;
+    --wams-stats-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    --wams-stats-card-hover-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    --wams-stats-transition: all 0.2s ease;
+}
+
+/* ─── 2. Composants génériques du dashboard ───────────────────────── */
+
+.wams-stats-panel {
+    background: var(--lumo-base-color);
+    padding: 0.5rem 0 1rem;
+}
+
+.wams-stats-header {
+    margin-bottom: var(--lumo-space-m);
+}
+
+.wams-stats-title {
+    font-weight: 700;
+    color: var(--lumo-primary-text-color);
+    margin: 0;
+    font-size: var(--lumo-font-size-l);
+}
+
+.wams-stats-refresh {
+    color: var(--lumo-secondary-text-color);
+}
+
+.wams-stats-loader {
+    margin-left: var(--lumo-space-s);
+    width: 150px;
+}
+
+/* ─── 3. Sections de statistiques ─────────────────────────────────── */
+
+.wams-stats-section {
+    margin-bottom: var(--lumo-space-m);
+}
+
+.wams-stats-section:last-child {
+    margin-bottom: 0;
+}
+
+.wams-stats-section-title {
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--lumo-secondary-text-color);
+    margin-bottom: var(--lumo-space-xs);
+    padding-left: 0.25rem;
+}
+
+.wams-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+}
+
+/* ─── 4. Cartes de statistiques ───────────────────────────────────── */
+
+.wams-stat-card {
+    flex: 1 1 calc(25% - 1rem);
+    min-width: 160px;
+    background: var(--lumo-base-color);
+    border-radius: var(--wams-stats-card-radius);
+    padding: var(--lumo-space-m) var(--lumo-space-l);
+    border: 1px solid var(--lumo-contrast-10pct);
+    transition: var(--wams-stats-transition);
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--wams-stats-card-shadow);
+}
+
+.wams-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--wams-stats-card-hover-shadow);
+    border-color: var(--stat-color, var(--lumo-primary-color));
+}
+
+.wams-stat-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--stat-color, var(--lumo-primary-color));
+    border-radius: var(--wams-stats-card-radius) var(--wams-stats-card-radius) 0 0;
+}
+
+.wams-stat-card--clickable {
+    cursor: pointer;
+}
+
+.wams-stat-card__header {
+    margin-bottom: var(--lumo-space-xs);
+}
+
+.wams-stat-card__icon-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--stat-bg, var(--lumo-contrast-5pct));
+}
+
+.wams-stat-card__icon {
+    color: var(--stat-color, var(--lumo-primary-color));
+    font-size: var(--lumo-font-size-l);
+}
+
+.wams-stat-card__value {
+    display: block;
+    font-size: var(--lumo-font-size-xxl);
+    font-weight: 700;
+    color: var(--lumo-primary-text-color);
+    line-height: 1.2;
+    margin: var(--lumo-space-xs) 0 0.1rem;
+}
+
+.wams-stat-card__label {
+    display: block;
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 500;
+    color: var(--lumo-secondary-text-color);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.wams-stat-card__change {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    padding: 0.15rem 0.5rem;
+    border-radius: 20px;
+}
+
+.wams-stat-card__change--up {
+    color: var(--lumo-success-text-color);
+    background: var(--lumo-success-color-10pct);
+}
+
+.wams-stat-card__change--down {
+    color: var(--lumo-error-text-color);
+    background: var(--lumo-error-color-10pct);
+}
+
+.wams-stat-card__change-arrow {
+    font-size: 0.6rem;
+}
+
+.wams-stat-card .wams-skeleton {
+    display: block;
+    height: 2.2rem;
+    background: var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+    animation: wams-skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes wams-skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+/* ─── 5. Responsive ────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+    .wams-stat-card {
+        flex: 1 1 calc(33.33% - 1rem);
+        min-width: 150px;
+    }
+}
+
+@media (max-width: 768px) {
+    .wams-stat-card {
+        flex: 1 1 calc(50% - 0.75rem);
+        min-width: 140px;
+    }
+
+    .wams-stats-row {
+        gap: var(--lumo-space-xs);
+    }
+}
+
+@media (max-width: 480px) {
+    .wams-stat-card {
+        flex: 1 1 100%;
+        min-width: 100%;
+    }
+
+    .wams-stat-card__value {
+        font-size: var(--lumo-font-size-xl);
+    }
+}
+
+/* ─── Utilitaires spécifiques au dashboard SPARK ───────────────────── */
+
+.edyra-spark-dashboard .wams-stat-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.edyra-spark-dashboard .wams-stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--lumo-box-shadow-m);
+}
+
+.edyra-spark-dashboard-title {
+    margin-bottom: 10px;
+}

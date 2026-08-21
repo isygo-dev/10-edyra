@@ -1,0 +1,539 @@
+/* ============================================================
+   EDYRA RADAR — Styles du tableau de bord et des modules
+   ============================================================
+   Organisation :
+   1. Variables et réinitialisation
+   2. Composants génériques du dashboard
+   3. Sections de statistiques
+   4. Cartes de statistiques
+   5. Vues de gestion
+   6. Responsive
+   ============================================================ */
+
+/* ─── 1. Variables et réinitialisation ────────────────────────────── */
+
+:root {
+    --wams-stats-card-radius: 12px;
+    --wams-stats-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    --wams-stats-card-hover-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    --wams-stats-transition: all 0.2s ease;
+}
+
+/* ─── 2. Composants génériques du dashboard ───────────────────────── */
+
+.wams-stats-panel {
+    background: var(--lumo-base-color);
+    padding: 0.5rem 0 1rem;
+}
+
+.wams-stats-header {
+    margin-bottom: var(--lumo-space-m);
+}
+
+.wams-stats-title {
+    font-weight: 700;
+    color: var(--lumo-primary-text-color);
+    margin: 0;
+    font-size: var(--lumo-font-size-l);
+}
+
+.wams-stats-refresh {
+    color: var(--lumo-secondary-text-color);
+}
+
+.wams-stats-loader {
+    margin-left: var(--lumo-space-s);
+    width: 150px;
+}
+
+/* ─── 3. Sections de statistiques ─────────────────────────────────── */
+
+.wams-stats-section {
+    margin-bottom: var(--lumo-space-m);
+}
+
+.wams-stats-section:last-child {
+    margin-bottom: 0;
+}
+
+.wams-stats-section-title {
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--lumo-secondary-text-color);
+    margin-bottom: var(--lumo-space-xs);
+    padding-left: 0.25rem;
+}
+
+.wams-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+}
+
+/* ─── 4. Cartes de statistiques ───────────────────────────────────── */
+
+.wams-stat-card {
+    flex: 1 1 calc(25% - 1rem);
+    min-width: 160px;
+    background: var(--lumo-base-color);
+    border-radius: var(--wams-stats-card-radius);
+    padding: var(--lumo-space-m) var(--lumo-space-l);
+    border: 1px solid var(--lumo-contrast-10pct);
+    transition: var(--wams-stats-transition);
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--wams-stats-card-shadow);
+}
+
+.wams-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--wams-stats-card-hover-shadow);
+    border-color: var(--stat-color, var(--lumo-primary-color));
+}
+
+.wams-stat-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--stat-color, var(--lumo-primary-color));
+    border-radius: var(--wams-stats-card-radius) var(--wams-stats-card-radius) 0 0;
+}
+
+.wams-stat-card--clickable {
+    cursor: pointer;
+}
+
+.wams-stat-card__header {
+    margin-bottom: var(--lumo-space-xs);
+}
+
+.wams-stat-card__icon-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--stat-bg, var(--lumo-contrast-5pct));
+}
+
+.wams-stat-card__icon {
+    color: var(--stat-color, var(--lumo-primary-color));
+    font-size: var(--lumo-font-size-l);
+}
+
+.wams-stat-card__value {
+    display: block;
+    font-size: var(--lumo-font-size-xxl);
+    font-weight: 700;
+    color: var(--lumo-primary-text-color);
+    line-height: 1.2;
+    margin: var(--lumo-space-xs) 0 0.1rem;
+}
+
+.wams-stat-card__label {
+    display: block;
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 500;
+    color: var(--lumo-secondary-text-color);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.wams-stat-card__change {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    padding: 0.15rem 0.5rem;
+    border-radius: 20px;
+}
+
+.wams-stat-card__change--up {
+    color: var(--lumo-success-text-color);
+    background: var(--lumo-success-color-10pct);
+}
+
+.wams-stat-card__change--down {
+    color: var(--lumo-error-text-color);
+    background: var(--lumo-error-color-10pct);
+}
+
+.wams-stat-card__change-arrow {
+    font-size: 0.6rem;
+}
+
+.wams-stat-card .wams-skeleton {
+    display: block;
+    height: 2.2rem;
+    background: var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+    animation: wams-skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes wams-skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+/* ─── 5. Vues de gestion ───────────────────────────────────────────── */
+
+.edyra-radar-keys-view,
+.edyra-radar-aliases-view,
+.edyra-radar-tags-view,
+.edyra-radar-grants-view,
+.policies-view,
+.edyra-radar-custom-stores-view,
+.incremental-keys-view,
+.digest-config-view,
+.password-config-view,
+.peb-config-view,
+.token-config-view,
+.tokenizer-view,
+.edyra-radar-crypto-view,
+.edyra-radar-byok-view,
+.random-keys-view {
+    background: linear-gradient(145deg, var(--lumo-primary-color-10pct), var(--lumo-base-color) 70%);
+    min-height: 100vh;
+    animation: wams-fade-in 0.5s ease-out;
+}
+
+@keyframes wams-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ─── Barres d'outils ───────────────────────────────────────────────── */
+
+.key-management-toolbar,
+.aliases-toolbar,
+.tags-toolbar,
+.custom-stores-toolbar,
+.incremental-toolbar,
+.digest-toolbar,
+.password-toolbar,
+.peb-toolbar,
+.token-config-toolbar,
+.randomkey-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+    width: 100%;
+}
+
+/* ─── Grilles de cartes ────────────────────────────────────────────── */
+
+.keys-grid,
+.aliases-grid,
+.stores-grid,
+.incremental-keys-grid,
+.digest-configs-grid,
+.password-configs-grid,
+.peb-configs-grid,
+.token-configs-grid,
+.random-keys-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: var(--lumo-space-m);
+    padding: var(--lumo-space-s);
+}
+
+/* ─── Cartes de gestion ────────────────────────────────────────────── */
+
+.key-card,
+.alias-card,
+.store-card,
+.next-code-card,
+.digest-config-card,
+.password-config-card,
+.peb-config-card,
+.token-config-card,
+.random-key-card {
+    transition: var(--wams-stats-transition);
+}
+
+.key-card .meta-row,
+.alias-card .meta-row,
+.store-card .meta-row,
+.next-code-card .meta-row,
+.digest-config-card .meta-row,
+.password-config-card .meta-row,
+.peb-config-card .meta-row,
+.token-config-card .meta-row,
+.random-key-card .meta-row {
+    border-bottom: 1px solid var(--lumo-contrast-10pct);
+    padding-bottom: var(--lumo-space-xs);
+    margin-top: var(--lumo-space-xs);
+}
+
+.key-card .meta-row:last-child,
+.alias-card .meta-row:last-child,
+.store-card .meta-row:last-child,
+.next-code-card .meta-row:last-child,
+.digest-config-card .meta-row:last-child,
+.password-config-card .meta-row:last-child,
+.peb-config-card .meta-row:last-child,
+.token-config-card .meta-row:last-child,
+.random-key-card .meta-row:last-child {
+    border-bottom: none;
+}
+
+/* ─── Lignes de métadonnées ─────────────────────────────────────────── */
+
+.key-card__row-label,
+.alias-card__row-label,
+.kms-partc-row-label {
+    min-width: 100px;
+}
+
+.key-card__row-value,
+.alias-card__row-value,
+.kms-partc-row-value {
+    font-family: monospace;
+    word-break: break-all;
+    flex: 1;
+}
+
+.key-card__row-icon,
+.alias-card__row-icon,
+.kms-partc-row-icon {
+    color: var(--lumo-secondary-text-color);
+}
+
+/* ─── Éléments de pagination ────────────────────────────────────────── */
+
+.page-info-label,
+.total-count-label {
+    margin: 0 0.5rem;
+}
+
+/* ─── Éléments d'état vide ──────────────────────────────────────────── */
+
+.empty-state-icon,
+.kms-partc-empty-icon {
+    color: var(--lumo-secondary-text-color);
+}
+
+/* ─── Chips et tags ─────────────────────────────────────────────────── */
+
+.tag-chip,
+.status-chip {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--lumo-border-radius-m);
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 500;
+}
+
+.kms-partc-metadata-chips {
+    flex-wrap: wrap;
+}
+
+/* ─── 6. Responsive ────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+    .wams-stat-card {
+        flex: 1 1 calc(33.33% - 1rem);
+        min-width: 150px;
+    }
+}
+
+@media (max-width: 768px) {
+    .wams-stat-card {
+        flex: 1 1 calc(50% - 0.75rem);
+        min-width: 140px;
+    }
+
+    .keys-grid,
+    .aliases-grid,
+    .stores-grid,
+    .incremental-keys-grid,
+    .digest-configs-grid,
+    .password-configs-grid,
+    .peb-configs-grid,
+    .token-configs-grid,
+    .random-keys-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .key-management-toolbar,
+    .aliases-toolbar,
+    .tags-toolbar,
+    .custom-stores-toolbar,
+    .incremental-toolbar,
+    .digest-toolbar,
+    .password-toolbar,
+    .peb-toolbar,
+    .token-config-toolbar,
+    .randomkey-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .key-management-toolbar > *,
+    .aliases-toolbar > *,
+    .tags-toolbar > *,
+    .custom-stores-toolbar > *,
+    .incremental-toolbar > *,
+    .digest-toolbar > *,
+    .password-toolbar > *,
+    .peb-toolbar > *,
+    .token-config-toolbar > *,
+    .randomkey-toolbar > * {
+        width: 100% !important;
+        justify-content: center;
+    }
+
+    .key-management-toolbar > :nth-child(2),
+    .aliases-toolbar > :nth-child(2),
+    .tags-toolbar > :nth-child(2),
+    .custom-stores-toolbar > :nth-child(2),
+    .incremental-toolbar > :nth-child(2),
+    .digest-toolbar > :nth-child(2),
+    .password-toolbar > :nth-child(2),
+    .peb-toolbar > :nth-child(2),
+    .token-config-toolbar > :nth-child(2),
+    .randomkey-toolbar > :nth-child(2) {
+        order: -1;
+    }
+
+    .key-management-toolbar > :nth-child(3),
+    .aliases-toolbar > :nth-child(3),
+    .tags-toolbar > :nth-child(3),
+    .custom-stores-toolbar > :nth-child(3),
+    .incremental-toolbar > :nth-child(3),
+    .digest-toolbar > :nth-child(3),
+    .password-toolbar > :nth-child(3),
+    .peb-toolbar > :nth-child(3),
+    .token-config-toolbar > :nth-child(3),
+    .randomkey-toolbar > :nth-child(3) {
+        order: -2;
+    }
+
+    .key-management-toolbar > :nth-child(1) vaadin-text-field,
+    .aliases-toolbar > :nth-child(1) vaadin-text-field,
+    .tags-toolbar > :nth-child(1) vaadin-text-field,
+    .custom-stores-toolbar > :nth-child(1) vaadin-text-field,
+    .incremental-toolbar > :nth-child(1) vaadin-text-field,
+    .digest-toolbar > :nth-child(1) vaadin-text-field,
+    .password-toolbar > :nth-child(1) vaadin-text-field,
+    .peb-toolbar > :nth-child(1) vaadin-text-field,
+    .token-config-toolbar > :nth-child(1) vaadin-text-field,
+    .randomkey-toolbar > :nth-child(1) vaadin-text-field,
+    .key-management-toolbar > :nth-child(1) vaadin-combo-box,
+    .aliases-toolbar > :nth-child(1) vaadin-combo-box,
+    .tags-toolbar > :nth-child(1) vaadin-combo-box,
+    .custom-stores-toolbar > :nth-child(1) vaadin-combo-box,
+    .incremental-toolbar > :nth-child(1) vaadin-combo-box,
+    .digest-toolbar > :nth-child(1) vaadin-combo-box,
+    .password-toolbar > :nth-child(1) vaadin-combo-box,
+    .peb-toolbar > :nth-child(1) vaadin-combo-box,
+    .token-config-toolbar > :nth-child(1) vaadin-combo-box,
+    .randomkey-toolbar > :nth-child(1) vaadin-combo-box {
+        width: 100% !important;
+    }
+
+    .key-management-toolbar > :nth-child(2) vaadin-combo-box,
+    .aliases-toolbar > :nth-child(2) vaadin-combo-box,
+    .tags-toolbar > :nth-child(2) vaadin-combo-box,
+    .custom-stores-toolbar > :nth-child(2) vaadin-combo-box,
+    .incremental-toolbar > :nth-child(2) vaadin-combo-box,
+    .digest-toolbar > :nth-child(2) vaadin-combo-box,
+    .password-toolbar > :nth-child(2) vaadin-combo-box,
+    .peb-toolbar > :nth-child(2) vaadin-combo-box,
+    .token-config-toolbar > :nth-child(2) vaadin-combo-box,
+    .randomkey-toolbar > :nth-child(2) vaadin-combo-box {
+        width: 90px !important;
+    }
+
+    .kms-parta-stats-group .kms-parta-stats-wrap .wams-stat-card {
+        flex-basis: calc(50% - 16px);
+    }
+}
+
+@media (max-width: 480px) {
+    .wams-stat-card {
+        flex: 1 1 100%;
+        min-width: 100%;
+    }
+
+    .wams-stat-card__value {
+        font-size: var(--lumo-font-size-xl);
+    }
+
+    .tokenizer-view .compact-card {
+        min-width: 100%;
+        margin-bottom: var(--lumo-space-m);
+    }
+
+    .key-management-toolbar > :nth-child(3) vaadin-button,
+    .aliases-toolbar > :nth-child(3) vaadin-button,
+    .tags-toolbar > :nth-child(3) vaadin-button,
+    .custom-stores-toolbar > :nth-child(3) vaadin-button,
+    .incremental-toolbar > :nth-child(3) vaadin-button,
+    .digest-toolbar > :nth-child(3) vaadin-button,
+    .password-toolbar > :nth-child(3) vaadin-button,
+    .peb-toolbar > :nth-child(3) vaadin-button,
+    .token-config-toolbar > :nth-child(3) vaadin-button,
+    .randomkey-toolbar > :nth-child(3) vaadin-button {
+        font-size: 0;
+    }
+
+    .key-management-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .aliases-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .tags-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .custom-stores-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .incremental-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .digest-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .password-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .peb-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .token-config-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .randomkey-toolbar > :nth-child(3) vaadin-button vaadin-icon {
+        font-size: var(--lumo-font-size-m);
+    }
+
+    .kms-parta-stats-wrap .kms-parta-usage-stat-card {
+        width: 100%;
+    }
+}
+
+/* ─── Utilitaires spécifiques au dashboard RADAR ───────────────────── */
+
+.edyra-radar-dashboard .wams-stat-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.edyra-radar-dashboard .wams-stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--lumo-box-shadow-m);
+}
+
+.edyra-radar-dashboard-title {
+    margin-bottom: 10px;
+}
+
+/* ─── Alertes RADAR ────────────────────────────────────────────────── */
+
+.edyra-radar-alert-high {
+    border-left: 4px solid var(--lumo-error-color);
+}
+
+.edyra-radar-alert-medium {
+    border-left: 4px solid var(--lumo-warning-color);
+}
+
+.edyra-radar-alert-low {
+    border-left: 4px solid var(--lumo-primary-color);
+}
