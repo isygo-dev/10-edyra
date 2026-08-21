@@ -1,0 +1,84 @@
+package eu.isygoit.ui.edyra.pilot;
+
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.Route;
+import com.vaadin.flow.router.RouteAlias;
+import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.DashboardShortcutsBar;
+import eu.isygoit.ui.common.view.ManagementVerticalView;
+import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import eu.isygoit.ui.edyra.pilot.views.dashbord.EdyraPilotStatisticsPanel;
+
+import java.util.List;
+
+@RouteAlias(value = "edyra-pilot/home", layout = EdyraPilotMainLayout.class)
+@UIScope
+@Route(value = "edyra-pilot", layout = EdyraPilotMainLayout.class)
+@PageTitle("EDYRA PILOT – Tableau de bord")
+public class EdyraPilotMainView extends ManagementVerticalView {
+
+    private final UI ui;
+    private final EdyraPilotStatisticsPanel statsPanel;
+
+    public EdyraPilotMainView() {
+        this.ui = UI.getCurrent();
+
+        ui.getPushConfiguration().setPushMode(com.vaadin.flow.shared.communication.PushMode.AUTOMATIC);
+
+        setSizeFull();
+        setPadding(true);
+        setSpacing(true);
+        addClassName("edyra-pilot-dashboard");
+
+        add(buildShortcutsBar());
+        add(buildHeader());
+
+        statsPanel = new EdyraPilotStatisticsPanel(ui);
+        add(statsPanel);
+    }
+
+    private H2 buildHeader() {
+        H2 title = new H2(I18n.t("edyra.pilot.dashboard.title"));
+        title.addClassName(LumoUtility.FontSize.XXLARGE);
+        title.addClassName("edyra-pilot-dashboard-title");
+        return title;
+    }
+
+    private DashboardShortcutsBar buildShortcutsBar() {
+        return new DashboardShortcutsBar(
+                I18n.t("edyra.pilot.dashboard.quick.actions"),
+                List.of(
+                        new DashboardShortcutsBar.Shortcut(
+                                VaadinIcon.CHART_LINE,
+                                I18n.t("edyra.pilot.dashboard.quick.actions.performance"),
+                                () -> UI.getCurrent().navigate("edyra-pilot/performance")
+                        ),
+                        new DashboardShortcutsBar.Shortcut(
+                                VaadinIcon.MONEY,
+                                I18n.t("edyra.pilot.dashboard.quick.actions.budget"),
+                                () -> UI.getCurrent().navigate("edyra-pilot/budget")
+                        ),
+                        new DashboardShortcutsBar.Shortcut(
+                                VaadinIcon.USERS,
+                                I18n.t("edyra.pilot.dashboard.quick.actions.staff"),
+                                () -> UI.getCurrent().navigate("edyra-pilot/staff")
+                        ),
+                        new DashboardShortcutsBar.Shortcut(
+                                VaadinIcon.BOOK,
+                                I18n.t("edyra.pilot.dashboard.quick.actions.classes"),
+                                () -> UI.getCurrent().navigate("edyra-pilot/classes")
+                        ),
+                        new DashboardShortcutsBar.Shortcut(
+                                VaadinIcon.MEGAPHONE,
+                                I18n.t("edyra.pilot.dashboard.quick.actions.messages"),
+                                () -> UI.getCurrent().navigate("edyra-pilot/messages")
+                        )
+                )
+        );
+    }
+}

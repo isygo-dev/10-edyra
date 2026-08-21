@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <version>EDYRA-1.0.260408-T1636</version>
+
+    <groupId>eu.isygo-it.services</groupId>
+    <artifactId>edyra-pilot-parent</artifactId>
+    <packaging>pom</packaging>
+
+    <name>EDYRA PILOT</name>
+    <description>
+        EDYRA PILOT
+        Décider
+        Direction
+        Le cockpit stratégique de l'établissement : vision 360° et décisions éclairées.
+
+        Tableaux de bord personnalisables
+        Gestion des ressources et des classes
+        Statistiques et rapports exportables
+    </description>
+
+    <parent>
+        <groupId>eu.isygo-it.services</groupId>
+        <artifactId>edyra-root</artifactId>
+        <version>EDYRA-1.0.260408-T1636</version>
+    </parent>
+
+    <properties>
+    </properties>
+
+    <modules>
+        <module>01-pilot-jpa</module>
+        <module>02-pilot-shared</module>
+        <module>03-pilot-starter-parent</module>
+        <module>04-pilot-starter-ui</module>
+    </modules>
+
+    <build>
+    </build>
+</project>
+
+

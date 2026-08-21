@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDYRA STUDIO – Documentation du menu</title>
+
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #070b16;
+            --card: rgba(255, 255, 255, .035);
+            --card-hover: rgba(255, 255, 255, .06);
+            --text: #f8fafc;
+            --muted: #97a3b8;
+            --muted-2: #64748b;
+            --gold: #fbbf24;
+            --gold-light: #ffd66b;
+            --gold-deep: #f59e0b;
+            --blue: #5b8cff;
+            --red: #f87171;
+            --border: rgba(255, 255, 255, .08);
+            --border-gold: rgba(251, 191, 36, .16);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 78% 8%, rgba(91, 140, 255, .14), transparent 32%),
+                        radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
+                        var(--bg);
+            font-family: "Inter", sans-serif;
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 32px;
+        }
+
+        .poster {
+            width: min(1360px, 100%);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            border-radius: 34px;
+            background: linear-gradient(150deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .008));
+            box-shadow: 0 50px 130px rgba(0, 0, 0, .6), 0 0 0 1px rgba(251, 191, 36, .05);
+        }
+
+        .glow {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            pointer-events: none;
+        }
+        .glow-1 {
+            width: 560px;
+            height: 560px;
+            right: -200px;
+            top: -220px;
+            background: rgba(91, 140, 255, .13);
+        }
+        .glow-2 {
+            width: 460px;
+            height: 460px;
+            left: -200px;
+            bottom: -160px;
+            background: rgba(251, 191, 36, .08);
+        }
+
+        .content {
+            position: relative;
+            z-index: 2;
+            padding: 48px 56px 40px;
+        }
+
+        /* ─── HEADER ─── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .brand {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+        .brand span {
+            color: var(--gold);
+        }
+        .brand-label {
+            margin-left: 14px;
+            padding-left: 14px;
+            border-left: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+        .edition {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--gold-light);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            padding: 7px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--border-gold);
+            background: rgba(251, 191, 36, .05);
+        }
+        .edition-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 10px var(--gold);
+        }
+
+        /* ─── HERO ─── */
+        .page-title {
+            margin-bottom: 48px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 28px;
+        }
+        .page-title h1 {
+            font-size: clamp(36px, 5vw, 56px);
+            font-weight: 800;
+            letter-spacing: -2px;
+            line-height: 1.1;
+        }
+        .page-title h1 span {
+            color: var(--gold);
+        }
+        .page-title p {
+            color: var(--muted);
+            font-size: 18px;
+            margin-top: 12px;
+            max-width: 720px;
+            line-height: 1.6;
+        }
+
+        .badge-module {
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 50px;
+            background: rgba(251, 191, 36, .1);
+            border: 1px solid var(--border-gold);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--gold-light);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        /* ─── SECTION HEADER ─── */
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 44px 0 20px;
+        }
+        .section-title h2 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -.5px;
+        }
+        .section-title .line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border-gold), transparent);
+        }
+        .section-title .emoji {
+            font-size: 28px;
+        }
+
+        /* ─── GRID MENU ─── */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 20px;
+        }
+
+        .menu-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px 24px 20px;
+            transition: .25s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+        .menu-card:hover {
+            transform: translateY(-4px);
+            background: var(--card-hover);
+            border-color: var(--border-gold);
+        }
+        .menu-card::after {
+            content: "";
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            right: -20px;
+            bottom: -20px;
+            border-radius: 50%;
+            background: rgba(251, 191, 36, .04);
+            filter: blur(20px);
+        }
+
+        .menu-card .head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+        .menu-card .icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(251, 191, 36, .08);
+            border: 1px solid var(--border-gold);
+            flex-shrink: 0;
+            font-size: 20px;
+            color: var(--gold);
+        }
+        .menu-card .name {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .menu-card .route {
+            font-size: 11px;
+            color: var(--muted-2);
+            font-family: monospace;
+            background: rgba(255, 255, 255, .04);
+            padding: 2px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 2px;
+            letter-spacing: .3px;
+        }
+        .menu-card .section-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            padding: 2px 12px;
+            border-radius: 30px;
+            background: rgba(91, 140, 255, .08);
+            border: 1px solid rgba(91, 140, 255, .12);
+            color: var(--blue);
+            margin-bottom: 8px;
+            align-self: flex-start;
+        }
+        .menu-card .section-badge.gold {
+            background: rgba(251, 191, 36, .08);
+            border-color: var(--border-gold);
+            color: var(--gold);
+        }
+        .menu-card .section-badge.purple {
+            background: rgba(168, 85, 247, .08);
+            border-color: rgba(168, 85, 247, .15);
+            color: #a855f7;
+        }
+        .menu-card .section-badge.green {
+            background: rgba(34, 197, 94, .08);
+            border-color: rgba(34, 197, 94, .12);
+            color: #22c55e;
+        }
+        .menu-card .section-badge.orange {
+            background: rgba(251, 146, 60, .08);
+            border-color: rgba(251, 146, 60, .12);
+            color: #fb923c;
+        }
+
+        .menu-card .objective {
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            margin: 8px 0 4px;
+        }
+        .menu-card .desc {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            flex: 1;
+        }
+        .menu-card .usage {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted-2);
+        }
+        .menu-card .usage strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        /* ─── FOOTER ─── */
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted-2);
+            font-size: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            margin-top: 48px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        footer strong {
+            color: var(--text);
+        }
+        footer span.g {
+            color: var(--gold);
+        }
+        footer .dot {
+            color: var(--gold);
+            margin: 0 6px;
+        }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 700px) {
+            body {
+                padding: 12px;
+            }
+            .poster {
+                border-radius: 22px;
+            }
+            .content {
+                padding: 24px 16px;
+            }
+            .brand-label {
+                display: none;
+            }
+            .menu-grid {
+                grid-template-columns: 1fr;
+            }
+            .page-title h1 {
+                font-size: 32px;
+            }
+            .section-title h2 {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="poster">
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+
+    <div class="content">
+        <!-- HEADER -->
+        <header>
+            <div>
+                <span class="brand">ED<span>Y</span>RA</span>
+                <span class="brand-label">Education Ecosystem</span>
+            </div>
+            <div class="edition">
+                <span class="edition-dot"></span>
+                Édition 2026
+            </div>
+        </header>
+
+        <!-- TITLE -->
+        <div class="page-title">
+            <div class="badge-module">📘 Studio Enseignant</div>
+            <h1>Navigation · <span>EDYRA Studio</span></h1>
+            <p>
+                Documentation complète du menu de l’espace enseignant. Chaque élément est présenté
+                avec sa section, son objectif principal et son usage concret pour vous aider
+                à tirer le meilleur parti de la plateforme.
+            </p>
+        </div>
+
+        <!-- ─── APERÇU ─── -->
+        <div class="section-title">
+            <span class="emoji">📋</span>
+            <h2>Aperçu général</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+
+            <!-- Dashboard -->
+            <div class="menu-card">
+                <span class="section-badge">Aperçu</span>
+                <div class="head">
+                    <div class="icon">🏠</div>
+                    <span class="name">Tableau de bord</span>
+                </div>
+                <div class="route">/edyra-studio/dashboard</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Avoir une vision synthétique de l’activité : classes, notifications, événements récents et indicateurs clés.</div>
+                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour consulter les mises à jour et accéder rapidement aux fonctions principales.</div>
+            </div>
+
+            <!-- Calendar -->
+            <div class="menu-card">
+                <span class="section-badge">Aperçu</span>
+                <div class="head">
+                    <div class="icon">📅</div>
+                    <span class="name">Calendrier</span>
+                </div>
+                <div class="route">/edyra-studio/calendar</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Visualiser et gérer l’ensemble des événements : cours, réunions, évaluations, devoirs et sorties.</div>
+                <div class="usage"><strong>Usage :</strong> Planification hebdomadaire, ajout d’événements personnels, synchronisation avec l’agenda des élèves.</div>
+            </div>
+        </div>
+
+        <!-- ─── ENSEIGNEMENT ─── -->
+        <div class="section-title">
+            <span class="emoji">✏️</span>
+            <h2>Outils pédagogiques</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+
+            <!-- Classes -->
+            <div class="menu-card">
+                <span class="section-badge gold">Enseignement</span>
+                <div class="head">
+                    <div class="icon">📚</div>
+                    <span class="name">Classes</span>
+                </div>
+                <div class="route">/edyra-studio/classes</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Gérer les groupes d’élèves, consulter les effectifs, accéder aux listes et paramétrer les options par classe.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation des groupes, suivi des effectifs, accès rapide aux données d’une classe spécifique.</div>
+            </div>
+
+            <!-- Subjects -->
+            <div class="menu-card">
+                <span class="section-badge gold">Enseignement</span>
+                <div class="head">
+                    <div class="icon">🧮</div>
+                    <span class="name">Matières</span>
+                </div>
+                <div class="route">/edyra-studio/subjects</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Structurer les contenus par discipline, associer les ressources et suivre les programmes.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation des cours par matière, partage de référentiels, liaison avec les évaluations.</div>
+            </div>
+
+            <!-- Lesson Plans -->
+            <div class="menu-card">
+                <span class="section-badge gold">Enseignement</span>
+                <div class="head">
+                    <div class="icon">📝</div>
+                    <span class="name">Préparations de cours</span>
+                </div>
+                <div class="route">/edyra-studio/lesson-plans</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Concevoir, déposer et réviser les séances pédagogiques (objectifs, supports, déroulé).</div>
+                <div class="usage"><strong>Usage :</strong> Préparation des cours, partage avec les collègues, réutilisation d’une année sur l’autre.</div>
+            </div>
+
+            <!-- Assignments -->
+            <div class="menu-card">
+                <span class="section-badge gold">Enseignement</span>
+                <div class="head">
+                    <div class="icon">📋</div>
+                    <span class="name">Devoirs</span>
+                </div>
+                <div class="route">/edyra-studio/assignments</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Créer, diffuser et suivre les travaux à rendre (devoirs maison, projets, exercices en ligne).</div>
+                <div class="usage"><strong>Usage :</strong> Publication des devoirs, suivi des remises, correction et retour aux élèves.</div>
+            </div>
+
+            <!-- Exams -->
+            <div class="menu-card">
+                <span class="section-badge gold">Enseignement</span>
+                <div class="head">
+                    <div class="icon">🎓</div>
+                    <span class="name">Évaluations</span>
+                </div>
+                <div class="route">/edyra-studio/exams</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Planifier les épreuves (DS, contrôles, QCM), gérer les modalités et les résultats.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation des évaluations, saisie des notes, analyse statistique des résultats.</div>
+            </div>
+
+            <!-- Gradebook -->
+            <div class="menu-card">
+                <span class="section-badge gold">Enseignement</span>
+                <div class="head">
+                    <div class="icon">📊</div>
+                    <span class="name">Carnet de notes</span>
+                </div>
+                <div class="route">/edyra-studio/gradebook</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Saisie et gestion centralisée des notes avec calcul automatique des moyennes et des statistiques.</div>
+                <div class="usage"><strong>Usage :</strong> Saisie rapide des notes, consultation des tendances, export vers les bulletins.</div>
+            </div>
+
+            <!-- Competencies -->
+            <div class="menu-card">
+                <span class="section-badge gold">Enseignement</span>
+                <div class="head">
+                    <div class="icon">🎯</div>
+                    <span class="name">Compétences</span>
+                </div>
+                <div class="route">/edyra-studio/competencies</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Évaluer et suivre l’acquisition des compétences disciplinaires et transversales.</div>
+                <div class="usage"><strong>Usage :</strong> Grilles d’évaluation par compétence, suivi des progrès, remédiation ciblée.</div>
+            </div>
+        </div>
+
+        <!-- ─── ÉLÈVES ─── -->
+        <div class="section-title">
+            <span class="emoji">👩‍🎓</span>
+            <h2>Gestion des élèves</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+
+            <!-- Students -->
+            <div class="menu-card">
+                <span class="section-badge purple">Élèves</span>
+                <div class="head">
+                    <div class="icon">👤</div>
+                    <span class="name">Élèves</span>
+                </div>
+                <div class="route">/edyra-studio/students</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Accéder aux profils complets : coordonnées, parcours, résultats, absences et historique.</div>
+                <div class="usage"><strong>Usage :</strong> Recherche d’un élève, consultation du dossier, suivi individualisé.</div>
+            </div>
+
+            <!-- Attendance -->
+            <div class="menu-card">
+                <span class="section-badge purple">Élèves</span>
+                <div class="head">
+                    <div class="icon">✅</div>
+                    <span class="name">Absences / Présences</span>
+                </div>
+                <div class="route">/edyra-studio/attendance</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Saisir et suivre les présences, les retards et les absences avec justification.</div>
+                <div class="usage"><strong>Usage :</strong> Appel rapide, consultation de l’historique, notification des absences injustifiées.</div>
+            </div>
+
+            <!-- Messages -->
+            <div class="menu-card">
+                <span class="section-badge purple">Élèves</span>
+                <div class="head">
+                    <div class="icon">✉️</div>
+                    <span class="name">Messagerie</span>
+                </div>
+                <div class="route">/edyra-studio/messages</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Communiquer en toute sécurité avec les élèves et les familles (messages, pièces jointes).</div>
+                <div class="usage"><strong>Usage :</strong> Envoi d’informations, réponses aux questions, suivi des échanges.</div>
+            </div>
+        </div>
+
+        <!-- ─── RAPPORTS ─── -->
+        <div class="section-title">
+            <span class="emoji">📈</span>
+            <h2>Rapports & Analyse</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+
+            <!-- Reports -->
+            <div class="menu-card">
+                <span class="section-badge green">Rapports</span>
+                <div class="head">
+                    <div class="icon">📄</div>
+                    <span class="name">Rapports</span>
+                </div>
+                <div class="route">/edyra-studio/reports</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Générer des synthèses personnalisées : bulletins, relevés de notes, statistiques de classe.</div>
+                <div class="usage"><strong>Usage :</strong> Édition des bulletins, export des données pour les conseils de classe.</div>
+            </div>
+
+            <!-- Performance -->
+            <div class="menu-card">
+                <span class="section-badge green">Rapports</span>
+                <div class="head">
+                    <div class="icon">📉</div>
+                    <span class="name">Performance</span>
+                </div>
+                <div class="route">/edyra-studio/performance</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Analyser les résultats et l’efficacité pédagogique (moyennes, taux de réussite, tendances).</div>
+                <div class="usage"><strong>Usage :</strong> Pilotage pédagogique, identification des points d’amélioration.</div>
+            </div>
+        </div>
+
+        <!-- ─── PARAMÈTRES ─── -->
+        <div class="section-title">
+            <span class="emoji">⚙️</span>
+            <h2>Paramètres</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+
+            <!-- Settings -->
+            <div class="menu-card">
+                <span class="section-badge orange">Paramètres</span>
+                <div class="head">
+                    <div class="icon">⚙️</div>
+                    <span class="name">Paramètres</span>
+                </div>
+                <div class="route">/edyra-studio/settings</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Configurer les préférences de l’espace de travail : notifications, affichage, intégrations.</div>
+                <div class="usage"><strong>Usage :</strong> Personnalisation de l’interface, gestion des alertes, liaison avec les outils externes.</div>
+            </div>
+
+            <!-- Profile -->
+            <div class="menu-card">
+                <span class="section-badge orange">Paramètres</span>
+                <div class="head">
+                    <div class="icon">👤</div>
+                    <span class="name">Profil</span>
+                </div>
+                <div class="route">/edyra-studio/profile</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Mettre à jour ses informations personnelles, photo, coordonnées et préférences de langue.</div>
+                <div class="usage"><strong>Usage :</strong> Gestion du compte, changement de mot de passe, mise à jour des données.</div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <footer>
+            <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
+            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span> Édition 2026</div>
+        </footer>
+
+    </div>
+</div>
+
+</body>
+</html>

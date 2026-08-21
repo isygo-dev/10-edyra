@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <version>EDYRA-1.0.260408-T1636</version>
+
+    <groupId>eu.isygo-it.services</groupId>
+    <artifactId>edyra-pilot-jpa</artifactId>
+    <packaging>jar</packaging>
+
+    <name>EDYRA Pilot JPA</name>
+    <description>EDYRA Pilot JPA Implementation</description>
+
+    <parent>
+        <groupId>eu.isygo-it.services</groupId>
+        <artifactId>edyra-pilot-parent</artifactId>
+        <version>EDYRA-1.0.260408-T1636</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <properties>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>eu.isygo-it.services</groupId>
+            <artifactId>service-stack-jpa</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>eu.isygo-it.services</groupId>
+            <artifactId>edyra-pilot-shared</artifactId>
+            <version>EDYRA-1.0.260408-T1636</version>
+        </dependency>
+    </dependencies>
+</project>
+
+

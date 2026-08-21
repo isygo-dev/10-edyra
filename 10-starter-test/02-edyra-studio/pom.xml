@@ -1,0 +1,35 @@
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <version>EDYRA-1.0.260408-T1636</version>
+
+    <organization>
+        <name>isygo-it-services</name>
+        <url>https://isygo-it.eu/</url>
+    </organization>
+
+    <groupId>eu.isygo-it.services</groupId>
+    <artifactId>edyra-studio-starter-test</artifactId>
+    <packaging>pom</packaging>
+
+    <name>EDYRA Studio Starter Test</name>
+    <description>EDYRA Studio Starter Test</description>
+
+    <parent>
+        <groupId>eu.isygo-it.services</groupId>
+        <artifactId>starter-test-edyra</artifactId>
+        <version>EDYRA-1.0.260408-T1636</version>
+    </parent>
+
+    <modules>
+        <module>01-studio-service</module>
+        <module>02-studio-ui</module>
+    </modules>
+
+    <build>
+        <plugins>
+        </plugins>
+    </build>
+</project>
+
+

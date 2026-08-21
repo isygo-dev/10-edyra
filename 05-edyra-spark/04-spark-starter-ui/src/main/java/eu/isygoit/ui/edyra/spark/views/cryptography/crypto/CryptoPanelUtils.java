@@ -1,0 +1,65 @@
+package eu.isygoit.ui.edyra.spark.views.cryptography.crypto;
+
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextArea;
+import eu.isygoit.i18n.I18n;
+import org.springframework.util.StringUtils;
+
+public final class CryptoPanelUtils {
+
+    private CryptoPanelUtils() {
+    }
+
+    public static VerticalLayout createLabelledTextArea(String labelText, TextArea textArea) {
+        VerticalLayout container = new VerticalLayout();
+        container.setPadding(false);
+        container.setSpacing(false);
+        container.setWidthFull();
+        container.addClassName("labelled-textarea-container");
+
+        HorizontalLayout header = new HorizontalLayout();
+        header.setWidthFull();
+        header.setAlignItems(FlexComponent.Alignment.CENTER);
+        header.setSpacing(true);
+        header.addClassName("labelled-textarea-container__header");
+
+        // Replace deprecated Label with Span
+        Span label = new Span(labelText);
+        label.addClassName("labelled-textarea-container__label");
+
+        Button copyButton = new Button(new Icon(VaadinIcon.COPY));
+        copyButton.setTooltipText(I18n.t("kms.crypto.utils.copy.tooltip"));
+        copyButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+        copyButton.addClickListener(e -> {
+            String value = textArea.getValue();
+            if (StringUtils.hasText(value)) {
+                UI.getCurrent().getPage().executeJs(
+                        "navigator.clipboard.writeText($0).catch(e => console.error('Copy failed:', e));",
+                        value
+                );
+                Notification.show(I18n.t("kms.crypto.utils.copied"), 6000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+            } else {
+                Notification.show(I18n.t("kms.crypto.utils.nothing.to.copy"), 6000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_WARNING);
+            }
+        });
+
+        header.add(label, copyButton);
+        header.expand(label);
+
+        textArea.setWidthFull();
+        container.add(header, textArea);
+        return container;
+    }
+}

@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDYRA VUE – Documentation du menu</title>
+
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #070b16;
+            --card: rgba(255, 255, 255, .035);
+            --card-hover: rgba(255, 255, 255, .06);
+            --text: #f8fafc;
+            --muted: #97a3b8;
+            --muted-2: #64748b;
+            --gold: #fbbf24;
+            --gold-light: #ffd66b;
+            --gold-deep: #f59e0b;
+            --blue: #5b8cff;
+            --red: #f87171;
+            --border: rgba(255, 255, 255, .08);
+            --border-gold: rgba(251, 191, 36, .16);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 78% 8%, rgba(91, 140, 255, .14), transparent 32%),
+                        radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
+                        var(--bg);
+            font-family: "Inter", sans-serif;
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 32px;
+        }
+
+        .poster {
+            width: min(1360px, 100%);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            border-radius: 34px;
+            background: linear-gradient(150deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .008));
+            box-shadow: 0 50px 130px rgba(0, 0, 0, .6), 0 0 0 1px rgba(251, 191, 36, .05);
+        }
+
+        .glow {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            pointer-events: none;
+        }
+        .glow-1 {
+            width: 560px;
+            height: 560px;
+            right: -200px;
+            top: -220px;
+            background: rgba(91, 140, 255, .13);
+        }
+        .glow-2 {
+            width: 460px;
+            height: 460px;
+            left: -200px;
+            bottom: -160px;
+            background: rgba(251, 191, 36, .08);
+        }
+
+        .content {
+            position: relative;
+            z-index: 2;
+            padding: 48px 56px 40px;
+        }
+
+        /* ─── HEADER ─── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .brand {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+        .brand span {
+            color: var(--gold);
+        }
+        .brand-label {
+            margin-left: 14px;
+            padding-left: 14px;
+            border-left: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+        .edition {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--gold-light);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            padding: 7px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--border-gold);
+            background: rgba(251, 191, 36, .05);
+        }
+        .edition-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 10px var(--gold);
+        }
+
+        /* ─── HERO ─── */
+        .page-title {
+            margin-bottom: 48px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 28px;
+        }
+        .page-title h1 {
+            font-size: clamp(36px, 5vw, 56px);
+            font-weight: 800;
+            letter-spacing: -2px;
+            line-height: 1.1;
+        }
+        .page-title h1 span {
+            color: var(--gold);
+        }
+        .page-title p {
+            color: var(--muted);
+            font-size: 18px;
+            margin-top: 12px;
+            max-width: 720px;
+            line-height: 1.6;
+        }
+
+        .badge-module {
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 50px;
+            background: rgba(251, 191, 36, .1);
+            border: 1px solid var(--border-gold);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--gold-light);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        /* ─── SECTION HEADER ─── */
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 44px 0 20px;
+        }
+        .section-title h2 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -.5px;
+        }
+        .section-title .line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border-gold), transparent);
+        }
+        .section-title .emoji {
+            font-size: 28px;
+        }
+
+        /* ─── GRID MENU ─── */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 20px;
+        }
+
+        .menu-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px 24px 20px;
+            transition: .25s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+        .menu-card:hover {
+            transform: translateY(-4px);
+            background: var(--card-hover);
+            border-color: var(--border-gold);
+        }
+        .menu-card::after {
+            content: "";
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            right: -20px;
+            bottom: -20px;
+            border-radius: 50%;
+            background: rgba(251, 191, 36, .04);
+            filter: blur(20px);
+        }
+
+        .menu-card .head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+        .menu-card .icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(251, 191, 36, .08);
+            border: 1px solid var(--border-gold);
+            flex-shrink: 0;
+            font-size: 20px;
+            color: var(--gold);
+        }
+        .menu-card .name {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .menu-card .route {
+            font-size: 11px;
+            color: var(--muted-2);
+            font-family: monospace;
+            background: rgba(255, 255, 255, .04);
+            padding: 2px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 2px;
+            letter-spacing: .3px;
+        }
+        .menu-card .section-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            padding: 2px 12px;
+            border-radius: 30px;
+            background: rgba(91, 140, 255, .08);
+            border: 1px solid rgba(91, 140, 255, .12);
+            color: var(--blue);
+            margin-bottom: 8px;
+            align-self: flex-start;
+        }
+        .menu-card .section-badge.gold {
+            background: rgba(251, 191, 36, .08);
+            border-color: var(--border-gold);
+            color: var(--gold);
+        }
+        .menu-card .section-badge.purple {
+            background: rgba(168, 85, 247, .08);
+            border-color: rgba(168, 85, 247, .15);
+            color: #a855f7;
+        }
+        .menu-card .section-badge.green {
+            background: rgba(34, 197, 94, .08);
+            border-color: rgba(34, 197, 94, .12);
+            color: #22c55e;
+        }
+        .menu-card .section-badge.orange {
+            background: rgba(251, 146, 60, .08);
+            border-color: rgba(251, 146, 60, .12);
+            color: #fb923c;
+        }
+        .menu-card .section-badge.blue {
+            background: rgba(91, 140, 255, .08);
+            border-color: rgba(91, 140, 255, .12);
+            color: #5b8cff;
+        }
+
+        .menu-card .objective {
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            margin: 8px 0 4px;
+        }
+        .menu-card .desc {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            flex: 1;
+        }
+        .menu-card .usage {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted-2);
+        }
+        .menu-card .usage strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        /* ─── FOOTER ─── */
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted-2);
+            font-size: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            margin-top: 48px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        footer strong {
+            color: var(--text);
+        }
+        footer span.g {
+            color: var(--gold);
+        }
+        footer .dot {
+            color: var(--gold);
+            margin: 0 6px;
+        }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 700px) {
+            body {
+                padding: 12px;
+            }
+            .poster {
+                border-radius: 22px;
+            }
+            .content {
+                padding: 24px 16px;
+            }
+            .brand-label {
+                display: none;
+            }
+            .menu-grid {
+                grid-template-columns: 1fr;
+            }
+            .page-title h1 {
+                font-size: 32px;
+            }
+            .section-title h2 {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="poster">
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+
+    <div class="content">
+        <!-- HEADER -->
+        <header>
+            <div>
+                <span class="brand">ED<span>Y</span>RA</span>
+                <span class="brand-label">Education Ecosystem</span>
+            </div>
+            <div class="edition">
+                <span class="edition-dot"></span>
+                Édition 2026
+            </div>
+        </header>
+
+        <!-- TITLE -->
+        <div class="page-title">
+            <div class="badge-module">📊 Élèves · Parents</div>
+            <h1>Navigation · <span>EDYRA VUE</span></h1>
+            <p>
+                Documentation complète du menu de l’espace de suivi personnalisé.
+                Chaque élément est présenté avec sa section, son objectif principal
+                et son usage concret pour vous accompagner au quotidien.
+            </p>
+        </div>
+
+        <!-- ─── APERÇU ─── -->
+        <div class="section-title">
+            <span class="emoji">📋</span>
+            <h2>Aperçu général</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+
+            <!-- Dashboard -->
+            <div class="menu-card">
+                <span class="section-badge">Aperçu</span>
+                <div class="head">
+                    <div class="icon">🏠</div>
+                    <span class="name">Tableau de bord</span>
+                </div>
+                <div class="route">/edyra-vue/dashboard</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Visualiser en un coup d’œil les informations clés : notes récentes, devoirs à rendre, absences, messages et événements à venir.</div>
+                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour suivre l’actualité de la scolarité et accéder rapidement aux actions prioritaires.</div>
+            </div>
+
+            <!-- Calendar -->
+            <div class="menu-card">
+                <span class="section-badge">Aperçu</span>
+                <div class="head">
+                    <div class="icon">📅</div>
+                    <span class="name">Agenda</span>
+                </div>
+                <div class="route">/edyra-vue/calendar</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Consulter l’emploi du temps des cours, les dates d’évaluations, les devoirs à rendre, les sorties et les rendez-vous.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation personnelle, préparation des révisions, gestion des échéances.</div>
+            </div>
+        </div>
+
+        <!-- ─── SUIVI SCOLAIRE ─── -->
+        <div class="section-title">
+            <span class="emoji">📚</span>
+            <h2>Suivi scolaire</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+
+            <!-- Grades -->
+            <div class="menu-card">
+                <span class="section-badge gold">Notes</span>
+                <div class="head">
+                    <div class="icon">📊</div>
+                    <span class="name">Notes et bulletins</span>
+                </div>
+                <div class="route">/edyra-vue/grades</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Accéder à l’ensemble des notes, aux appréciations des enseignants et aux bulletins périodiques, avec visualisation des tendances.</div>
+                <div class="usage"><strong>Usage :</strong> Consultation des résultats, analyse des progrès, préparation des conseils de classe.</div>
+            </div>
+
+            <!-- Competencies -->
+            <div class="menu-card">
+                <span class="section-badge gold">Compétences</span>
+                <div class="head">
+                    <div class="icon">🎯</div>
+                    <span class="name">Compétences</span>
+                </div>
+                <div class="route">/edyra-vue/competencies</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Suivre l’acquisition des compétences disciplinaires et transversales, avec des indicateurs de progression.</div>
+                <div class="usage"><strong>Usage :</strong> Identification des forces et des axes d’amélioration, personnalisation du parcours.</div>
+            </div>
+
+            <!-- Attendance -->
+            <div class="menu-card">
+                <span class="section-badge gold">Présences</span>
+                <div class="head">
+                    <div class="icon">✅</div>
+                    <span class="name">Absences / Présences</span>
+                </div>
+                <div class="route">/edyra-vue/attendance</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Consulter l’historique des présences, retards et absences, et justifier en ligne les absences.</div>
+                <div class="usage"><strong>Usage :</strong> Suivi de l’assiduité, justification rapide, réception d’alertes en cas d’absence injustifiée.</div>
+            </div>
+
+            <!-- Timetable -->
+            <div class="menu-card">
+                <span class="section-badge gold">Emploi du temps</span>
+                <div class="head">
+                    <div class="icon">⌚</div>
+                    <span class="name">Emploi du temps</span>
+                </div>
+                <div class="route">/edyra-vue/timetable</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Visualiser les cours par jour et par semaine, avec les salles et les enseignants associés.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation quotidienne, préparation des affaires, repérage des changements de dernière minute.</div>
+            </div>
+        </div>
+
+        <!-- ─── COMMUNICATION ─── -->
+        <div class="section-title">
+            <span class="emoji">✉️</span>
+            <h2>Communication</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+
+            <!-- Messages -->
+            <div class="menu-card">
+                <span class="section-badge purple">Messagerie</span>
+                <div class="head">
+                    <div class="icon">💬</div>
+                    <span class="name">Messagerie</span>
+                </div>
+                <div class="route">/edyra-vue/messages</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Échanger de manière sécurisée avec les enseignants, la direction et les autres familles.</div>
+                <div class="usage"><strong>Usage :</strong> Envoi de questions, réception d’informations, suivi des échanges et partage de documents.</div>
+            </div>
+
+            <!-- Notifications -->
+            <div class="menu-card">
+                <span class="section-badge purple">Alertes</span>
+                <div class="head">
+                    <div class="icon">🔔</div>
+                    <span class="name">Notifications</span>
+                </div>
+                <div class="route">/edyra-vue/notifications</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Recevoir et gérer les alertes personnalisées : nouvelles notes, devoirs à rendre, absences, messages importants.</div>
+                <div class="usage"><strong>Usage :</strong> Paramétrage des préférences, consultation de l’historique, réaction rapide aux événements.</div>
+            </div>
+        </div>
+
+        <!-- ─── PARAMÈTRES ─── -->
+        <div class="section-title">
+            <span class="emoji">⚙️</span>
+            <h2>Paramètres</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+
+            <!-- Profile -->
+            <div class="menu-card">
+                <span class="section-badge orange">Profil</span>
+                <div class="head">
+                    <div class="icon">👤</div>
+                    <span class="name">Profil</span>
+                </div>
+                <div class="route">/edyra-vue/profile</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Gérer ses informations personnelles : coordonnées, photo, préférences de langue et de communication.</div>
+                <div class="usage"><strong>Usage :</strong> Mise à jour des données, changement de mot de passe, paramétrage des canaux de notification.</div>
+            </div>
+
+            <!-- Settings -->
+            <div class="menu-card">
+                <span class="section-badge orange">Préférences</span>
+                <div class="head">
+                    <div class="icon">⚙️</div>
+                    <span class="name">Paramètres</span>
+                </div>
+                <div class="route">/edyra-vue/settings</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Configurer l’affichage du tableau de bord, les filtres, les thèmes et les raccourcis.</div>
+                <div class="usage"><strong>Usage :</strong> Personnalisation de l’interface, gestion des alertes, liaison avec d’autres services.</div>
+            </div>
+        </div>
+
+        <!-- ─── ACTEURS ET BÉNÉFICES ─── -->
+        <div class="section-title">
+            <span class="emoji">👥</span>
+            <h2>Acteurs et bénéfices</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card">
+                <span class="section-badge gold">Élèves</span>
+                <div class="head">
+                    <div class="icon">👤</div>
+                    <span class="name">Pour l’élève</span>
+                </div>
+                <div class="objective">🎯 Bénéfices</div>
+                <div class="desc">Transparence totale sur ses résultats, autonomie dans le suivi, communication facilitée avec les enseignants.</div>
+                <div class="usage"><strong>Usage :</strong> Consultation quotidienne, planification du travail, réactivité sur les alertes.</div>
+            </div>
+
+            <div class="menu-card">
+                <span class="section-badge gold">Parents</span>
+                <div class="head">
+                    <div class="icon">👨‍👩‍👧</div>
+                    <span class="name">Pour les familles</span>
+                </div>
+                <div class="objective">🎯 Bénéfices</div>
+                <div class="desc">Visibilité complète sur le parcours de l’enfant, échanges directs avec l’équipe éducative, suivi de l’assiduité.</div>
+                <div class="usage"><strong>Usage :</strong> Réception des notifications, justification des absences, participation à la vie scolaire.</div>
+            </div>
+        </div>
+
+        <!-- ─── CAS D'USAGE ─── -->
+        <div class="section-title">
+            <span class="emoji">💡</span>
+            <h2>Cas d’usage</h2>
+            <span class="line"></span>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card">
+                <span class="section-badge purple">Scénario</span>
+                <div class="head">
+                    <div class="icon">📖</div>
+                    <span class="name">Révisions avant un examen</span>
+                </div>
+                <div class="objective">📌 Élève</div>
+                <div class="desc">L’élève consulte son agenda, ses notes et les compétences à valider. Il identifie les matières où il doit progresser et planifie ses révisions. Les parents sont informés des prochaines évaluations.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation du travail, suivi des progrès, communication avec les enseignants.</div>
+            </div>
+
+            <div class="menu-card">
+                <span class="section-badge purple">Scénario</span>
+                <div class="head">
+                    <div class="icon">📲</div>
+                    <span class="name">Absence imprévue</span>
+                </div>
+                <div class="objective">📌 Parent</div>
+                <div class="desc">Un parent justifie en ligne l’absence de son enfant via l’application, avec un certificat médical en pièce jointe. L’enseignant reçoit une notification et valide la justification.</div>
+                <div class="usage"><strong>Usage :</strong> Justification rapide, suivi de l’historique, communication simplifiée.</div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <footer>
+            <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
+            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span> Édition 2026</div>
+        </footer>
+
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <version>EDYRA-1.0.260408-T1636</version>
+
+    <groupId>eu.isygo-it.services</groupId>
+    <artifactId>edyra-studio-parent</artifactId>
+    <packaging>pom</packaging>
+
+    <name>EDYRA STUDIO</name>
+    <description>
+        EDYRA STUDIO
+        Accompagner
+        Enseignants
+        Créez, évaluez et faites grandir les talents au quotidien. Un espace de travail pensé pour la pédagogie.
+
+        Carnet de notes intelligent
+        Évaluations par compétences
+        Gestion des séances et cahier de texte
+    </description>
+
+    <parent>
+        <groupId>eu.isygo-it.services</groupId>
+        <artifactId>edyra-root</artifactId>
+        <version>EDYRA-1.0.260408-T1636</version>
+    </parent>
+
+    <properties>
+    </properties>
+
+    <modules>
+        <module>01-studio-jpa</module>
+        <module>02-studio-shared</module>
+        <module>03-studio-starter-parent</module>
+        <module>04-studio-starter-ui</module>
+    </modules>
+
+    <build>
+    </build>
+</project>
+
+

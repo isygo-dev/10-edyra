@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <version>EDYRA-1.0.260408-T1636</version>
+
+    <groupId>eu.isygo-it.services</groupId>
+    <artifactId>edyra-radar-parent</artifactId>
+    <packaging>pom</packaging>
+
+    <name>EDYRA RADAR</name>
+    <description>
+        EDYRA RADAR
+        Anticiper
+        Direction · Management
+        Détectez les signaux faibles avant qu'ils ne deviennent des problèmes. Analyse prédictive et alertes
+        intelligentes.
+
+        Détection des risques de décrochage
+        Analyse des tendances et KPI avancés
+        Alertes automatiques et recommandations
+    </description>
+
+    <parent>
+        <groupId>eu.isygo-it.services</groupId>
+        <artifactId>edyra-root</artifactId>
+        <version>EDYRA-1.0.260408-T1636</version>
+    </parent>
+
+    <properties>
+    </properties>
+
+    <modules>
+        <module>01-radar-jpa</module>
+        <module>02-radar-shared</module>
+        <module>03-radar-starter-parent</module>
+        <module>04-radar-starter-ui</module>
+    </modules>
+
+    <build>
+    </build>
+
+
+</project>
+
+
