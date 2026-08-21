@@ -41,12 +41,12 @@ public class LandingView extends BaseLandingView implements BeforeEnterObserver 
      * Add new modules here and they'll automatically appear on the landing page.
      */
     private static final List<ModuleInfo> MODULES = List.of(
-            new ModuleInfo("EDYRA Vue", "edyra-vue", VaadinIcon.KEY),
-            new ModuleInfo("Edyra Studio", "edyra-studio", VaadinIcon.USERS),
-            new ModuleInfo("EDYRA Pilot", "edyra-pilot", VaadinIcon.ENVELOPE),
-            new ModuleInfo("EDYRA Radar", "edyra-radar", VaadinIcon.FILE_O),
-            new ModuleInfo("EDYRA Hub", "edyra-hub", VaadinIcon.DATABASE),
-            new ModuleInfo("EDYRA Spark", "edyra-spark", VaadinIcon.CALENDAR)
+            new ModuleInfo("EDYRA Vue", "edyra-vue", VaadinIcon.EYE),           // Suivi visuel du parcours
+            new ModuleInfo("Edyra Studio", "edyra-studio", VaadinIcon.PENCIL),  // Outil de création pédagogique
+            new ModuleInfo("EDYRA Pilot", "edyra-pilot", VaadinIcon.DASHBOARD), // Cockpit de pilotage
+            new ModuleInfo("EDYRA Radar", "edyra-radar", VaadinIcon.CROSSHAIRS),// Détection et ciblage
+            new ModuleInfo("EDYRA Hub", "edyra-hub", VaadinIcon.CONNECT),       // Connexion et intégration
+            new ModuleInfo("EDYRA Spark", "edyra-spark", VaadinIcon.MOBILE)     // Application mobile
     );
 
     @Override

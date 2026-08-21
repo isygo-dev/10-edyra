@@ -41,7 +41,7 @@ public class LandingView extends BaseLandingView implements BeforeEnterObserver 
      * Add new modules here and they'll automatically appear on the landing page.
      */
     private static final List<ModuleInfo> MODULES = List.of(
-            new ModuleInfo("EDYRA Studio", "edyra-studio", VaadinIcon.KEY)
+            new ModuleInfo("EDYRA Studio", "edyra-studio", VaadinIcon.PENCIL)
     );
 
     @Override

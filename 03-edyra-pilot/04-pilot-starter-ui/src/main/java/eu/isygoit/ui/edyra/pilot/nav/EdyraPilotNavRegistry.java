@@ -14,7 +14,7 @@ public final class EdyraPilotNavRegistry implements INavRegistry {
 
             // ─── Gestion académique ──────────────────────────────────
             new NavTarget("edyra.pilot.nav.students", "edyra-pilot/students", VaadinIcon.USER, "edyra-pilot"),
-            new NavTarget("edyra.pilot.nav.classes", "edyra-pilot/classes", VaadinIcon.BOOK, "edyra-pilot"),
+            new NavTarget("edyra.pilot.nav.classes", "edyra-pilot/school-classes", VaadinIcon.BOOK, "edyra-pilot"),
             new NavTarget("edyra.pilot.nav.teachers", "edyra-pilot/teachers", VaadinIcon.USER_STAR, "edyra-pilot"),
             new NavTarget("edyra.pilot.nav.subjects", "edyra-pilot/subjects", VaadinIcon.ABACUS, "edyra-pilot"),
             new NavTarget("edyra.pilot.nav.timetables", "edyra-pilot/timetables", VaadinIcon.CLOCK, "edyra-pilot"),

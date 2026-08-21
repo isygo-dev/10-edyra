@@ -12,7 +12,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DashboardShortcutsBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.dashbord.EdyraPilotStatisticsPanel;
+import eu.isygoit.ui.edyra.pilot.views.dashboard.EdyraPilotStatisticsPanel;
 
 import java.util.List;
 
