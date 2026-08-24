@@ -7,7 +7,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.SchoolClassService;
+import eu.isygoit.service.edyra.SchoolClassService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.resource.schoolclass.SchoolClassView;
 

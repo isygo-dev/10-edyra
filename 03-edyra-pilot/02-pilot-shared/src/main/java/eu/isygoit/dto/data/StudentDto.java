@@ -20,4 +20,5 @@ public class StudentDto {
     private String email;
     private String phone;
     private String status;              // ACTIVE, GRADUATED, TRANSFERRED
+    private LocalDate enrollmentDate; // date d'inscription à l'établissement
 }

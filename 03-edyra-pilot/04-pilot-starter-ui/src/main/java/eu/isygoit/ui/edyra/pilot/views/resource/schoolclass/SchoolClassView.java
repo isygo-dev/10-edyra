@@ -19,10 +19,11 @@ import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.SchoolClassService;
+import eu.isygoit.service.edyra.SchoolClassService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.resource.schoolclass.dialog.CreateSchoolClassDialog;
+import eu.isygoit.ui.edyra.pilot.views.resource.schoolclass.dialog.DeleteSchoolClassDialog;
 import eu.isygoit.ui.edyra.pilot.views.resource.schoolclass.dialog.SchoolClassDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.resource.schoolclass.dialog.UpdateSchoolClassDialog;
 import jakarta.annotation.security.PermitAll;
@@ -304,11 +305,11 @@ public class SchoolClassView extends ManagementVerticalView {
 
     // ─── Actions appelées depuis les cartes ─────────────────────────────────
 
+    /**
+     * Supprime une classe après confirmation via DeleteSchoolClassDialog.
+     */
     public void deleteClass(SchoolClassDto dto) {
-        service.deleteById(dto.getId());
-        resetPaginationAndLoad();
-        Notification.show(I18n.t("school.class.delete.success", dto.getName()), 3000, Notification.Position.BOTTOM_END)
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        new DeleteSchoolClassDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
 
     public void archiveClass(SchoolClassDto dto) {
