@@ -9,10 +9,11 @@
    5. Vues de gestion académique
    6. Barres d'outils
    7. Grilles de cartes
-   8. Cartes de gestion (Classes, Étudiants, Inscriptions)
+   8. Cartes de gestion (Classes, Étudiants, Enseignants, Inscriptions)
    9. Dialogues
    10. Éléments d'état vide et pagination
    11. Responsive
+   12. Utilitaires spécifiques
    ============================================================ */
 
 /* ─── 1. Variables et réinitialisation ────────────────────────────── */
@@ -29,6 +30,7 @@
     --pilot-warning: #F5A623;
     --pilot-danger: #FF6B6B;
     --pilot-info: #7B68EE;
+    --pilot-on-leave: #F39C12;
 }
 
 /* ─── 2. Composants génériques du dashboard ───────────────────────── */
@@ -199,6 +201,7 @@
 .school-class-view,
 .student-enrollment-view,
 .student-view,
+.teacher-view,
 .teacher-management-view,
 .academic-calendar-view {
     background: linear-gradient(145deg, var(--lumo-primary-color-10pct), var(--lumo-base-color) 70%);
@@ -223,6 +226,7 @@
 .school-class-toolbar,
 .enrollment-toolbar,
 .student-toolbar,
+.teacher-toolbar,
 .academic-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -238,6 +242,7 @@
 .school-class-toolbar > *,
 .enrollment-toolbar > *,
 .student-toolbar > *,
+.teacher-toolbar > *,
 .academic-toolbar > * {
     flex: 1 1 auto;
 }
@@ -246,6 +251,7 @@
     .school-class-toolbar,
     .enrollment-toolbar,
     .student-toolbar,
+    .teacher-toolbar,
     .academic-toolbar {
         flex-direction: column;
         align-items: stretch;
@@ -255,6 +261,7 @@
     .school-class-toolbar > *,
     .enrollment-toolbar > *,
     .student-toolbar > *,
+    .teacher-toolbar > *,
     .academic-toolbar > * {
         width: 100% !important;
     }
@@ -278,6 +285,7 @@
     .students-grid,
     .teachers-grid {
         grid-template-columns: 1fr;
+        gap: var(--lumo-space-s);
     }
 }
 
@@ -328,6 +336,8 @@
 .student-card__row-icon,
 .teacher-card__row-icon {
     color: var(--lumo-secondary-text-color);
+    width: 18px;
+    height: 18px;
 }
 
 .school-class-card__row-label,
@@ -406,18 +416,32 @@
     color: var(--lumo-error-text-color);
 }
 
+/* ─── Statuts spécifiques aux enseignants ──────────────────────────── */
+
+.status-chip--on-leave {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--resigned {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
 /* ─── 9. Dialogues ──────────────────────────────────────────────────── */
 
 .school-class-dialog,
 .enrollment-dialog,
-.student-dialog {
+.student-dialog,
+.teacher-dialog {
     max-width: 700px;
     width: 90vw;
 }
 
 .school-class-dialog .form-layout,
 .enrollment-dialog .form-layout,
-.student-dialog .form-layout {
+.student-dialog .form-layout,
+.teacher-dialog .form-layout {
     margin-top: var(--lumo-space-m);
 }
 
@@ -432,7 +456,11 @@
 .student-dialog .form-layout .vaadin-text-field,
 .student-dialog .form-layout .vaadin-combo-box,
 .student-dialog .form-layout .vaadin-date-picker,
-.student-dialog .form-layout .vaadin-email-field {
+.student-dialog .form-layout .vaadin-email-field,
+.teacher-dialog .form-layout .vaadin-text-field,
+.teacher-dialog .form-layout .vaadin-combo-box,
+.teacher-dialog .form-layout .vaadin-email-field,
+.teacher-dialog .form-layout .vaadin-text-area {
     width: 100%;
 }
 
@@ -493,6 +521,7 @@
     .school-class-toolbar,
     .enrollment-toolbar,
     .student-toolbar,
+    .teacher-toolbar,
     .academic-toolbar {
         flex-direction: column;
         align-items: stretch;
@@ -501,6 +530,7 @@
     .school-class-toolbar > *,
     .enrollment-toolbar > *,
     .student-toolbar > *,
+    .teacher-toolbar > *,
     .academic-toolbar > * {
         width: 100% !important;
         justify-content: center;
@@ -509,15 +539,18 @@
     .school-class-toolbar > :nth-child(1) vaadin-text-field,
     .enrollment-toolbar > :nth-child(1) vaadin-text-field,
     .student-toolbar > :nth-child(1) vaadin-text-field,
+    .teacher-toolbar > :nth-child(1) vaadin-text-field,
     .school-class-toolbar > :nth-child(1) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(1) vaadin-combo-box,
-    .student-toolbar > :nth-child(1) vaadin-combo-box {
+    .student-toolbar > :nth-child(1) vaadin-combo-box,
+    .teacher-toolbar > :nth-child(1) vaadin-combo-box {
         width: 100% !important;
     }
 
     .school-class-toolbar > :nth-child(2) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(2) vaadin-combo-box,
-    .student-toolbar > :nth-child(2) vaadin-combo-box {
+    .student-toolbar > :nth-child(2) vaadin-combo-box,
+    .teacher-toolbar > :nth-child(2) vaadin-combo-box {
         width: 100% !important;
     }
 
@@ -531,6 +564,10 @@
 
     .wams-stat-card {
         flex-basis: calc(50% - 16px);
+    }
+
+    .teacher-card .meta-row {
+        flex-wrap: wrap;
     }
 }
 
@@ -568,13 +605,15 @@
 
     .school-class-toolbar > :nth-child(3) vaadin-button,
     .enrollment-toolbar > :nth-child(3) vaadin-button,
-    .student-toolbar > :nth-child(3) vaadin-button {
+    .student-toolbar > :nth-child(3) vaadin-button,
+    .teacher-toolbar > :nth-child(3) vaadin-button {
         font-size: 0;
     }
 
     .school-class-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .enrollment-toolbar > :nth-child(3) vaadin-button vaadin-icon,
-    .student-toolbar > :nth-child(3) vaadin-button vaadin-icon {
+    .student-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .teacher-toolbar > :nth-child(3) vaadin-button vaadin-icon {
         font-size: var(--lumo-font-size-m);
     }
 
@@ -587,8 +626,9 @@
     }
 }
 
-/* ─── Utilitaires spécifiques au dashboard PILOT ───────────────────── */
+/* ─── 12. Utilitaires spécifiques ──────────────────────────────────── */
 
+/* Dashboard PILOT */
 .edyra-pilot-dashboard .wams-stat-card {
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -715,7 +755,7 @@
     }
 }
 
-/* ─── Student card spécificités ─────────────────────────────────────── */
+/* ─── Spécificités des cartes étudiant ────────────────────────────── */
 
 .student-card .student-card__email-chip {
     display: inline-block;
@@ -733,4 +773,78 @@
     background: var(--lumo-success-color-10pct);
     color: var(--lumo-success-text-color);
     font-size: var(--lumo-font-size-xxs);
+}
+
+/* ─── Spécificités des cartes enseignant ───────────────────────────── */
+
+.teacher-card .teacher-card__specialization-badge {
+    display: inline-block;
+    padding: 0.05rem 0.6rem;
+    border-radius: var(--lumo-border-radius-s);
+    background: var(--lumo-contrast-5pct);
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-xxs);
+    font-weight: 500;
+}
+
+.teacher-card .teacher-card__qualification-chip {
+    display: inline-block;
+    padding: 0.05rem 0.4rem;
+    border-radius: var(--lumo-border-radius-s);
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+    font-size: var(--lumo-font-size-xxs);
+    margin: 0.1rem 0.15rem;
+}
+
+.teacher-card .teacher-card__qualifications-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem;
+    margin-top: var(--lumo-space-xs);
+}
+
+/* ─── Spécificités des dialogues enseignant ────────────────────────── */
+
+.teacher-dialog .qualifications-helper {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-xs);
+    font-style: italic;
+}
+
+.teacher-dialog .qualifications-helper .vaadin-icon {
+    color: var(--lumo-primary-color);
+}
+
+/* ─── Alertes et notifications spécifiques PILOT ───────────────────── */
+
+.pilot-notification--success {
+    background: var(--lumo-success-color-10pct);
+    border-left: 4px solid var(--lumo-success-color);
+}
+
+.pilot-notification--warning {
+    background: var(--lumo-warning-color-10pct);
+    border-left: 4px solid var(--lumo-warning-color);
+}
+
+.pilot-notification--error {
+    background: var(--lumo-error-color-10pct);
+    border-left: 4px solid var(--lumo-error-color);
+}
+
+/* ─── Loading states ────────────────────────────────────────────────── */
+
+.pilot-loading-overlay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--lumo-space-l);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-l);
+    border: 1px solid var(--lumo-contrast-10pct);
+}
+
+.pilot-loading-overlay .loading-spinner {
+    color: var(--lumo-primary-color);
 }

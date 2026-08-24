@@ -23,7 +23,7 @@ public class DeleteStudentDialog extends PinBaseActionDialog {
                 I18n.t("student.dialog.delete.title"),
                 buildMessage(student),
                 onSuccess,
-                requiresPin(student)
+                true
         );
         this.parentView = parentView;
         this.service = service;
@@ -35,20 +35,12 @@ public class DeleteStudentDialog extends PinBaseActionDialog {
     }
 
     private static String buildMessage(StudentDto dto) {
-        if (requiresPin(dto)) {
-            return I18n.t("student.dialog.delete.active.warning", dto.getFirstName() + " " + dto.getLastName());
-        } else {
-            return I18n.t("student.dialog.delete.confirmation", dto.getFirstName() + " " + dto.getLastName());
-        }
-    }
-
-    private static boolean requiresPin(StudentDto dto) {
-        return "ACTIVE".equals(dto.getStatus());
+        return I18n.t("student.dialog.delete.confirmation", dto.getFirstName() + " " + dto.getLastName());
     }
 
     @Override
     protected boolean onOk() {
-        if (requiresPin(student) && !validatePin()) {
+        if (!validatePin()) {
             append(I18n.t("student.dialog.delete.invalid.code"));
             parentView.showLoading(false);
             return false;

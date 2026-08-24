@@ -1,0 +1,138 @@
+package eu.isygoit.ui.edyra.pilot.views.resource.teacher.dialog;
+
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.textfield.EmailField;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.dto.data.TeacherDto;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.service.edyra.TeacherService;
+import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.resource.teacher.TeacherView;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class UpdateTeacherDialog extends BaseActionDialog {
+
+    private final TeacherView parentView;
+    private final TeacherService service;
+    private final TeacherDto original;
+    private final Runnable onSuccess;
+
+    private TextField firstNameField;
+    private TextField lastNameField;
+    private EmailField emailField;
+    private TextField phoneField;
+    private TextField specializationField;
+    private TextArea qualificationsField;
+    private ComboBox<String> statusCombo;
+
+    public UpdateTeacherDialog(TeacherView parentView, TeacherService service,
+                               TeacherDto original, Runnable onSuccess) {
+        super(I18n.t("teacher.dialog.update.title", original.getFullName()), onSuccess);
+        this.parentView = parentView;
+        this.service = service;
+        this.original = original;
+        this.onSuccess = onSuccess;
+
+        setOkButtonText(I18n.t("teacher.dialog.update.button"));
+        setWidth("650px");
+
+        buildForm();
+        prefillData();
+    }
+
+    private void buildForm() {
+        FormLayout form = new FormLayout();
+        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+
+        firstNameField = new TextField(I18n.t("teacher.field.first.name"));
+        firstNameField.setRequired(true);
+
+        lastNameField = new TextField(I18n.t("teacher.field.last.name"));
+        lastNameField.setRequired(true);
+
+        emailField = new EmailField(I18n.t("teacher.field.email"));
+        emailField.setRequired(true);
+
+        phoneField = new TextField(I18n.t("teacher.field.phone"));
+
+        specializationField = new TextField(I18n.t("teacher.field.specialization"));
+        specializationField.setRequired(true);
+
+        qualificationsField = new TextArea(I18n.t("teacher.field.qualifications"));
+        qualificationsField.setWidthFull();
+
+        statusCombo = new ComboBox<>(I18n.t("teacher.field.status"));
+        statusCombo.setItems("ACTIVE", "ON_LEAVE", "RESIGNED");
+        statusCombo.setRequired(true);
+
+        form.add(firstNameField, lastNameField, emailField, phoneField,
+                specializationField, qualificationsField, statusCombo);
+
+        add(form);
+    }
+
+    private void prefillData() {
+        firstNameField.setValue(original.getFirstName());
+        lastNameField.setValue(original.getLastName());
+        emailField.setValue(original.getEmail());
+        phoneField.setValue(original.getPhone());
+        specializationField.setValue(original.getSpecialization());
+        if (original.getQualifications() != null) {
+            qualificationsField.setValue(String.join(", ", original.getQualifications()));
+        }
+        statusCombo.setValue(original.getStatus());
+    }
+
+    @Override
+    protected boolean onOk() {
+        if (firstNameField.getValue().isBlank()) {
+            append(I18n.t("teacher.error.first.name.required"));
+            return false;
+        }
+        if (lastNameField.getValue().isBlank()) {
+            append(I18n.t("teacher.error.last.name.required"));
+            return false;
+        }
+        if (emailField.getValue().isBlank()) {
+            append(I18n.t("teacher.error.email.required"));
+            return false;
+        }
+        if (specializationField.getValue().isBlank()) {
+            append(I18n.t("teacher.error.specialization.required"));
+            return false;
+        }
+
+        parentView.showLoading(true);
+        try {
+            List<String> qualifications = null;
+            if (!qualificationsField.getValue().isBlank()) {
+                qualifications = Arrays.stream(qualificationsField.getValue().split(","))
+                        .map(String::trim)
+                        .collect(Collectors.toList());
+            }
+
+            original.setFirstName(firstNameField.getValue().trim());
+            original.setLastName(lastNameField.getValue().trim());
+            original.setEmail(emailField.getValue().trim());
+            original.setPhone(phoneField.getValue());
+            original.setSpecialization(specializationField.getValue().trim());
+            original.setQualifications(qualifications);
+            original.setStatus(statusCombo.getValue());
+
+            service.save(original);
+            append(I18n.t("teacher.dialog.update.success"));
+            return true;
+
+        } catch (Exception e) {
+            append(I18n.t("teacher.dialog.update.error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+}
