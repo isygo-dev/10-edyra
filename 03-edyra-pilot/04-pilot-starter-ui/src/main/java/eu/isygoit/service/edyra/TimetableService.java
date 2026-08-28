@@ -234,6 +234,39 @@ public class TimetableService {
                 .status(TimetableDto.TimetableStatus.ACTIVE)
                 .name(oldTt.getName() + " (suite)")
                 .build();
+        newTt = save(newTt); // sauvegarde d'abord pour obtenir son id, utilisé par les créneaux copiés
+
+        // Reprendre tous les créneaux de l'ancienne version dans la nouvelle
+        Long newTimetableId = newTt.getId();
+        List<TimetableSlotDto> copiedSlots = oldTt.getSlots().stream()
+                .map(slot -> copySlotToTimetable(slot, newTimetableId))
+                .collect(Collectors.toList());
+        newTt.setSlots(copiedSlots);
+
         return save(newTt);
+    }
+
+    /**
+     * Duplique un créneau vers une nouvelle version d'emploi du temps : nouvel id
+     * (pour ne pas entrer en collision avec le créneau d'origine), rattaché au
+     * nouvel emploi du temps, et statut remis à SCHEDULED (on ne reporte pas les
+     * annulations/déplacements ponctuels de l'ancienne version).
+     */
+    private TimetableSlotDto copySlotToTimetable(TimetableSlotDto source, Long newTimetableId) {
+        return TimetableSlotDto.builder()
+                .id(slotIdGenerator.getAndIncrement())
+                .timetableId(newTimetableId)
+                .dayOfWeek(source.getDayOfWeek())
+                .startTime(source.getStartTime())
+                .endTime(source.getEndTime())
+                .subjectId(source.getSubjectId())
+                .subjectName(source.getSubjectName())
+                .teacherId(source.getTeacherId())
+                .teacherName(source.getTeacherName())
+                .roomId(source.getRoomId())
+                .roomName(source.getRoomName())
+                .description(source.getDescription())
+                .status(TimetableSlotDto.SlotStatus.SCHEDULED)
+                .build();
     }
 }
