@@ -202,10 +202,12 @@ public class CryptoOperationsView extends ManagementVerticalView {
                 return desc.getKeyMetadata().getKeyAlias();
             }
         } catch (FeignException e) {
-            Notification.show(I18n.t("kms.crypto.view.fetch.alias.failed", (e.status() == 500 ? e.contentUTF8() : e.getMessage())));
+            Notification.show(I18n.t("kms.crypto.view.fetch.alias.failed", (e.status() == 500 ? e.contentUTF8() : e.getMessage())))
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);;
             log.error("Failed to fetch alias for keyId: {}", keyId, e);
         } catch (Exception e) {
-            Notification.show(I18n.t("kms.crypto.view.fetch.alias.failed", e.getMessage()));
+            Notification.show(I18n.t("kms.crypto.view.fetch.alias.failed", e.getMessage()))
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);;
             log.error("Failed to fetch alias for keyId: {}", keyId, e);
         }
         return keyId;

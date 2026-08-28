@@ -217,9 +217,8 @@ public class StoreCard extends BaseCard<CustomKeyStoresView, KmsApiService> {
     }
 
     private void notify(String msg, boolean success) {
-        Notification notification = Notification.show(msg, 6000, Notification.Position.BOTTOM_END);
-        notification.addThemeVariants(
-                success ? NotificationVariant.LUMO_SUCCESS : NotificationVariant.LUMO_ERROR
+        Notification.show(msg, 6000, Notification.Position.BOTTOM_END)
+                .addThemeVariants(success ? NotificationVariant.LUMO_SUCCESS : NotificationVariant.LUMO_ERROR
         );
     }
 }

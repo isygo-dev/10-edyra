@@ -9,6 +9,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -160,7 +161,8 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         // Réserver (simulé)
         MenuItem bookItem = createMenuItem(contextMenu, VaadinIcon.CALENDAR, I18n.t("room.card.menu.book"));
         bookItem.addClickListener(e -> {
-            Notification.show(I18n.t("room.card.menu.book.notif", room.getName()));
+            Notification.show(I18n.t("room.card.menu.book.notif", room.getName()))
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);;
         });
     }
 

@@ -44,7 +44,6 @@ public class DisableKeyVersionDialog extends PinBaseActionDialog {
                 return false;
             }
 
-
             Notification.show(I18n.t("kms.key.dialog.disable.version.success"), 6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
             return true;
