@@ -1,43 +1,51 @@
-/* ─── 13. Styles pour les emplois du temps (grille horaire) ────────── */
+/* ─── 13. Styles pour les emplois du temps — inspirés du calendrier MS Teams ─── */
 
 .timetable-grid-wrapper {
     background: var(--lumo-base-color);
     border-radius: var(--lumo-border-radius-l);
     border: 1px solid var(--lumo-contrast-10pct);
-    padding: var(--lumo-space-s);
+    padding: 0;
     box-shadow: var(--lumo-box-shadow-xs);
     overflow-x: auto;
 }
 
 .timetable-grid {
+    position: relative; /* ancre pour l'indicateur "maintenant" */
     display: flex;
     flex-direction: column;
     min-width: 800px;
     width: 100%;
 }
 
+/* ─── En-tête des jours ─── */
 .timetable-grid-header {
     display: flex;
-    background: var(--lumo-contrast-5pct);
-    border-radius: var(--lumo-border-radius-m) var(--lumo-border-radius-m) 0 0;
-    font-weight: 600;
-    border-bottom: 2px solid var(--lumo-contrast-10pct);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--lumo-base-color);
+    border-bottom: 1px solid var(--lumo-contrast-10pct);
 }
 
 .timetable-grid-header > * {
-    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    padding: var(--lumo-space-s) var(--lumo-space-xs);
     text-align: center;
     flex: 1;
 }
 
-/* Lignes de temps : heures pleines et demi-heures */
-.timetable-grid-row {
-    display: flex;
-    border-bottom: 1px solid var(--lumo-contrast-10pct);
+.timetable-grid-header-day {
+    color: var(--lumo-secondary-text-color);
+    border-bottom: 2px solid transparent;
 }
 
-.timetable-grid-row:last-child {
-    border-bottom: none;
+.timetable-grid-header-day--today {
+    color: var(--lumo-primary-text-color);
+    border-bottom: 2px solid var(--lumo-primary-color);
+}
+
+/* ─── Lignes horaires ─── */
+.timetable-grid-row {
+    display: flex;
 }
 
 .timetable-grid-row > * {
@@ -45,134 +53,167 @@
     flex: 1;
 }
 
-/* Heures pleines : hauteur 60px, bordure épaisse, label en gras */
+/* Heure pleine : ligne de séparation nette, libellé aligné en haut */
 .timetable-grid-row.hour-full .timetable-grid-cell {
-    height: 60px;
-    min-height: 60px;
-    border-top: 2px solid var(--lumo-contrast-20pct);
+    height: 56px;
+    min-height: 56px;
+    border-top: 1px solid var(--lumo-contrast-10pct);
 }
 
-.timetable-grid-row.hour-full .timetable-grid-cell:first-child span {
-    font-weight: 600;
-    color: var(--lumo-primary-text-color);
-}
-
-/* Demi-heures : hauteur 30px, bordure pointillée fine, label discret */
+/* Demi-heure : pas de ligne visible (comme Teams), juste l'espacement */
 .timetable-grid-row.hour-half .timetable-grid-cell {
-    height: 30px;
-    min-height: 30px;
-    border-top: 1px dashed var(--lumo-contrast-10pct);
+    height: 28px;
+    min-height: 28px;
+    border-top: none;
 }
 
-.timetable-grid-row.hour-half .timetable-grid-cell:first-child span {
-    font-size: var(--lumo-font-size-xxs);
-    color: var(--lumo-secondary-text-color);
-    opacity: 0.6;
+.timetable-time-label {
+    display: block;
+    transform: translateY(-0.6em); /* le libellé "flotte" au-dessus du trait, comme Teams */
+    white-space: nowrap;
+    padding-right: var(--lumo-space-xs);
+    text-align: right;
 }
 
-.timetable-grid-row.hour-half .timetable-grid-cell:first-child {
-    border-top: none; /* pas de bordure sur la colonne des heures */
-}
-
-/* Cellules */
+/* ─── Cellules ─── */
 .timetable-grid-cell {
     position: relative;
-    border-right: 1px solid var(--lumo-contrast-10pct);
+    border-right: 1px solid var(--lumo-contrast-5pct);
     background: var(--lumo-base-color);
-    transition: background 0.15s ease;
+    transition: background 0.12s ease;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    align-items: stretch;
+    justify-content: stretch;
     cursor: default;
     overflow: hidden;
+    padding: 1px;
 }
 
 .timetable-grid-cell:last-child {
     border-right: none;
 }
 
-/* Cellule occupée */
-.timetable-grid-cell--occupied {
+/* Colonne du jour courant : léger fond teinté, comme Teams */
+.timetable-grid-col-today {
     background: var(--lumo-primary-color-10pct);
+}
+
+.timetable-grid-cell--empty.timetable-grid-col-today:hover {
+    background: var(--lumo-primary-color-10pct);
+}
+
+/* ─── Événement (chip façon Teams) ─── */
+.timetable-grid-cell--occupied {
     cursor: pointer;
 }
 
-.timetable-grid-cell--occupied:hover {
-    background: var(--lumo-primary-color-20pct);
-}
-
-/* Créneau multi-heures (durée > 1h) : bordure gauche colorée */
-.timetable-grid-cell--multi-hour {
-    border-left: 3px solid var(--lumo-primary-color);
-}
-
-/* Cellule vide */
-.timetable-grid-cell--empty {
-    cursor: pointer;
-}
-
-.timetable-grid-cell--empty:hover {
-    background: var(--lumo-contrast-5pct);
-}
-
-.timetable-grid-cell--empty span {
-    display: none;
-    color: var(--lumo-secondary-text-color);
-    font-size: 1.5rem;
-    font-weight: 300;
-}
-
-.timetable-grid-cell--empty:hover span {
-    display: block;
-}
-
-/* Contenu du créneau */
 .timetable-slot-content {
     width: 100%;
     height: 100%;
-    padding: 2px 4px;
+    padding: 3px 6px;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    align-items: center;
-    text-align: center;
-    font-size: var(--lumo-font-size-xxs);
+    align-items: flex-start;
+    text-align: left;
+    background: var(--slot-bg, var(--lumo-primary-color-10pct));
+    border-left: 3px solid var(--slot-accent, var(--lumo-primary-color));
+    border-radius: var(--lumo-border-radius-s);
+    box-shadow: none;
+    transition: box-shadow 0.12s ease, transform 0.12s ease;
     position: relative;
-    min-height: 30px; /* s'adapte à la hauteur de la ligne */
+    overflow: hidden;
 }
 
-.timetable-slot-content vaadin-button {
-    --lumo-button-size: 1.6rem;
-    --lumo-font-size-s: 0.7rem;
+.timetable-grid-cell--occupied:hover .timetable-slot-content {
+    box-shadow: var(--lumo-box-shadow-s);
+}
+
+.timetable-slot-title {
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    color: var(--slot-accent, var(--lumo-primary-text-color));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+.timetable-slot-meta {
+    font-size: var(--lumo-font-size-xxs);
+    color: var(--lumo-secondary-text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+.timetable-slot-time-range {
+    font-size: 0.6rem;
+    opacity: 0.75;
+    margin-top: 1px;
 }
 
 .timetable-slot-content[title] {
     cursor: help;
 }
 
-/* Actions au survol */
+/* Menu "..." (actions), révélé au survol comme dans Teams */
 .timetable-slot-actions {
     position: absolute;
-    top: 2px;
-    right: 2px;
-    display: none;
-    gap: 2px;
-    background: rgba(255, 255, 255, 0.8);
+    top: 0;
+    right: 0;
+    opacity: 0;
+    background: rgba(255, 255, 255, 0.85);
     border-radius: var(--lumo-border-radius-s);
-    padding: 1px;
-    box-shadow: var(--lumo-box-shadow-xs);
+    transition: opacity 0.12s ease;
     z-index: 10;
 }
 
-.timetable-grid-cell:hover .timetable-slot-actions {
-    display: flex;
+.timetable-grid-cell--occupied:hover .timetable-slot-actions,
+.timetable-slot-actions:focus-within {
+    opacity: 1;
 }
 
-/* Plage horaire pour les slots longs */
-.timetable-slot-time-range {
-    font-size: 0.6rem;
-    opacity: 0.7;
-    margin-top: 2px;
+/* ─── Cellule vide ─── */
+.timetable-grid-cell--empty {
+    cursor: pointer;
+    border-radius: var(--lumo-border-radius-s);
+}
+
+.timetable-grid-cell--empty:hover {
+    background: var(--lumo-contrast-5pct);
+}
+
+.timetable-empty-plus {
+    display: none;
+    margin: auto;
+    color: var(--lumo-secondary-text-color);
+    font-size: 1.1rem;
+    font-weight: 300;
+}
+
+.timetable-grid-cell--empty:hover .timetable-empty-plus {
+    display: block;
+}
+
+/* ─── Indicateur de l'heure actuelle ("now line") ─── */
+.timetable-now-indicator {
+    position: absolute;
+    height: 2px;
+    background: var(--lumo-error-color, #D13438);
+    z-index: 20;
+    pointer-events: none;
+}
+
+.timetable-now-dot {
+    position: absolute;
+    left: -5px;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--lumo-error-color, #D13438);
 }
 
 /* Dialogue de clôture */
@@ -180,12 +221,8 @@
     width: 100%;
 }
 
-/* Responsive */
+/* ─── Responsive ─── */
 @media (max-width: 768px) {
-    .timetable-grid-wrapper {
-        padding: var(--lumo-space-xs);
-    }
-
     .timetable-grid {
         min-width: 600px;
         font-size: var(--lumo-font-size-xxs);
@@ -197,23 +234,17 @@
     }
 
     .timetable-grid-row.hour-full .timetable-grid-cell {
-        height: 50px;
-        min-height: 50px;
+        height: 46px;
+        min-height: 46px;
     }
 
     .timetable-grid-row.hour-half .timetable-grid-cell {
-        height: 25px;
-        min-height: 25px;
+        height: 23px;
+        min-height: 23px;
     }
 
     .timetable-slot-content {
         font-size: 0.55rem;
-        min-height: 25px;
-    }
-
-    .timetable-slot-actions vaadin-button {
-        --lumo-button-size: 1.2rem;
-        --lumo-font-size-s: 0.5rem;
     }
 }
 
@@ -228,18 +259,17 @@
     }
 
     .timetable-grid-row.hour-full .timetable-grid-cell {
-        height: 40px;
-        min-height: 40px;
+        height: 38px;
+        min-height: 38px;
     }
 
     .timetable-grid-row.hour-half .timetable-grid-cell {
-        height: 20px;
-        min-height: 20px;
+        height: 19px;
+        min-height: 19px;
     }
 
     .timetable-slot-content {
         font-size: 0.45rem;
-        padding: 1px;
-        min-height: 20px;
+        padding: 2px;
     }
 }
