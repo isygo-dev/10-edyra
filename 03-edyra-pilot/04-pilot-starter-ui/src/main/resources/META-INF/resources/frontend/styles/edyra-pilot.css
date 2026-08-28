@@ -9,7 +9,7 @@
    5. Vues de gestion académique
    6. Barres d'outils
    7. Grilles de cartes
-   8. Cartes de gestion (Classes, Matières, Étudiants, Enseignants, Inscriptions)
+   8. Cartes de gestion (Classes, Matières, Salles, Étudiants, Enseignants, Inscriptions)
    9. Dialogues
    10. Éléments d'état vide et pagination
    11. Responsive
@@ -200,6 +200,7 @@
 
 .school-class-view,
 .subject-view,
+.room-view,
 .student-enrollment-view,
 .student-view,
 .teacher-view,
@@ -226,6 +227,7 @@
 
 .school-class-toolbar,
 .subject-toolbar,
+.room-toolbar,
 .enrollment-toolbar,
 .student-toolbar,
 .teacher-toolbar,
@@ -243,6 +245,7 @@
 
 .school-class-toolbar > *,
 .subject-toolbar > *,
+.room-toolbar > *,
 .enrollment-toolbar > *,
 .student-toolbar > *,
 .teacher-toolbar > *,
@@ -253,6 +256,7 @@
 @media (max-width: 768px) {
     .school-class-toolbar,
     .subject-toolbar,
+    .room-toolbar,
     .enrollment-toolbar,
     .student-toolbar,
     .teacher-toolbar,
@@ -264,6 +268,7 @@
 
     .school-class-toolbar > *,
     .subject-toolbar > *,
+    .room-toolbar > *,
     .enrollment-toolbar > *,
     .student-toolbar > *,
     .teacher-toolbar > *,
@@ -276,6 +281,7 @@
 
 .classes-grid,
 .subjects-grid,
+.rooms-grid,
 .enrollments-grid,
 .students-grid,
 .teachers-grid {
@@ -288,6 +294,7 @@
 @media (max-width: 768px) {
     .classes-grid,
     .subjects-grid,
+    .rooms-grid,
     .enrollments-grid,
     .students-grid,
     .teachers-grid {
@@ -300,6 +307,7 @@
 
 .school-class-card,
 .subject-card,
+.room-card,
 .enrollment-card,
 .student-card,
 .teacher-card {
@@ -312,6 +320,7 @@
 
 .school-class-card:hover,
 .subject-card:hover,
+.room-card:hover,
 .enrollment-card:hover,
 .student-card:hover,
 .teacher-card:hover {
@@ -324,6 +333,7 @@
 
 .school-class-card .meta-row,
 .subject-card .meta-row,
+.room-card .meta-row,
 .enrollment-card .meta-row,
 .student-card .meta-row,
 .teacher-card .meta-row {
@@ -334,6 +344,7 @@
 
 .school-class-card .meta-row:last-child,
 .subject-card .meta-row:last-child,
+.room-card .meta-row:last-child,
 .enrollment-card .meta-row:last-child,
 .student-card .meta-row:last-child,
 .teacher-card .meta-row:last-child {
@@ -344,6 +355,7 @@
 
 .school-class-card__row-icon,
 .subject-card__row-icon,
+.room-card__row-icon,
 .enrollment-card__row-icon,
 .student-card__row-icon,
 .teacher-card__row-icon {
@@ -354,6 +366,7 @@
 
 .school-class-card__row-label,
 .subject-card__row-label,
+.room-card__row-label,
 .enrollment-card__row-label,
 .student-card__row-label,
 .teacher-card__row-label {
@@ -364,6 +377,7 @@
 
 .school-class-card__row-value,
 .subject-card__row-value,
+.room-card__row-value,
 .enrollment-card__row-value,
 .student-card__row-value,
 .teacher-card__row-value {
@@ -377,6 +391,7 @@
 
 .school-class-card__title-row,
 .subject-card__title-row,
+.room-card__title-row,
 .enrollment-card__title-row,
 .student-card__title-row,
 .teacher-card__title-row {
@@ -447,6 +462,7 @@
 
 .school-class-dialog,
 .subject-dialog,
+.room-dialog,
 .enrollment-dialog,
 .student-dialog,
 .teacher-dialog {
@@ -456,6 +472,7 @@
 
 .school-class-dialog .form-layout,
 .subject-dialog .form-layout,
+.room-dialog .form-layout,
 .enrollment-dialog .form-layout,
 .student-dialog .form-layout,
 .teacher-dialog .form-layout {
@@ -470,6 +487,10 @@
 .subject-dialog .form-layout .vaadin-combo-box,
 .subject-dialog .form-layout .vaadin-integer-field,
 .subject-dialog .form-layout .vaadin-text-area,
+.room-dialog .form-layout .vaadin-text-field,
+.room-dialog .form-layout .vaadin-combo-box,
+.room-dialog .form-layout .vaadin-integer-field,
+.room-dialog .form-layout .vaadin-text-area,
 .enrollment-dialog .form-layout .vaadin-text-field,
 .enrollment-dialog .form-layout .vaadin-combo-box,
 .enrollment-dialog .form-layout .vaadin-date-picker,
@@ -541,6 +562,7 @@
 
     .school-class-toolbar,
     .subject-toolbar,
+    .room-toolbar,
     .enrollment-toolbar,
     .student-toolbar,
     .teacher-toolbar,
@@ -551,6 +573,7 @@
 
     .school-class-toolbar > *,
     .subject-toolbar > *,
+    .room-toolbar > *,
     .enrollment-toolbar > *,
     .student-toolbar > *,
     .teacher-toolbar > *,
@@ -561,11 +584,13 @@
 
     .school-class-toolbar > :nth-child(1) vaadin-text-field,
     .subject-toolbar > :nth-child(1) vaadin-text-field,
+    .room-toolbar > :nth-child(1) vaadin-text-field,
     .enrollment-toolbar > :nth-child(1) vaadin-text-field,
     .student-toolbar > :nth-child(1) vaadin-text-field,
     .teacher-toolbar > :nth-child(1) vaadin-text-field,
     .school-class-toolbar > :nth-child(1) vaadin-combo-box,
     .subject-toolbar > :nth-child(1) vaadin-combo-box,
+    .room-toolbar > :nth-child(1) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(1) vaadin-combo-box,
     .student-toolbar > :nth-child(1) vaadin-combo-box,
     .teacher-toolbar > :nth-child(1) vaadin-combo-box {
@@ -574,6 +599,7 @@
 
     .school-class-toolbar > :nth-child(2) vaadin-combo-box,
     .subject-toolbar > :nth-child(2) vaadin-combo-box,
+    .room-toolbar > :nth-child(2) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(2) vaadin-combo-box,
     .student-toolbar > :nth-child(2) vaadin-combo-box,
     .teacher-toolbar > :nth-child(2) vaadin-combo-box {
@@ -582,6 +608,7 @@
 
     .classes-grid,
     .subjects-grid,
+    .rooms-grid,
     .enrollments-grid,
     .students-grid,
     .teachers-grid {
@@ -610,6 +637,7 @@
 
     .school-class-card,
     .subject-card,
+    .room-card,
     .enrollment-card,
     .student-card,
     .teacher-card {
@@ -618,6 +646,7 @@
 
     .school-class-card .meta-row,
     .subject-card .meta-row,
+    .room-card .meta-row,
     .enrollment-card .meta-row,
     .student-card .meta-row,
     .teacher-card .meta-row {
@@ -627,6 +656,7 @@
 
     .school-class-card .meta-row > :not(:first-child),
     .subject-card .meta-row > :not(:first-child),
+    .room-card .meta-row > :not(:first-child),
     .enrollment-card .meta-row > :not(:first-child),
     .student-card .meta-row > :not(:first-child),
     .teacher-card .meta-row > :not(:first-child) {
@@ -635,6 +665,7 @@
 
     .school-class-toolbar > :nth-child(3) vaadin-button,
     .subject-toolbar > :nth-child(3) vaadin-button,
+    .room-toolbar > :nth-child(3) vaadin-button,
     .enrollment-toolbar > :nth-child(3) vaadin-button,
     .student-toolbar > :nth-child(3) vaadin-button,
     .teacher-toolbar > :nth-child(3) vaadin-button {
@@ -643,6 +674,7 @@
 
     .school-class-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .subject-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .room-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .enrollment-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .student-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .teacher-toolbar > :nth-child(3) vaadin-button vaadin-icon {
@@ -689,6 +721,7 @@
 
 .school-class-card,
 .subject-card,
+.room-card,
 .enrollment-card,
 .student-card,
 .teacher-card {
@@ -697,6 +730,7 @@
 
 .school-class-card:nth-child(2),
 .subject-card:nth-child(2),
+.room-card:nth-child(2),
 .enrollment-card:nth-child(2),
 .student-card:nth-child(2),
 .teacher-card:nth-child(2) {
@@ -705,6 +739,7 @@
 
 .school-class-card:nth-child(3),
 .subject-card:nth-child(3),
+.room-card:nth-child(3),
 .enrollment-card:nth-child(3),
 .student-card:nth-child(3),
 .teacher-card:nth-child(3) {
@@ -713,6 +748,7 @@
 
 .school-class-card:nth-child(4),
 .subject-card:nth-child(4),
+.room-card:nth-child(4),
 .enrollment-card:nth-child(4),
 .student-card:nth-child(4),
 .teacher-card:nth-child(4) {
@@ -721,6 +757,7 @@
 
 .school-class-card:nth-child(5),
 .subject-card:nth-child(5),
+.room-card:nth-child(5),
 .enrollment-card:nth-child(5),
 .student-card:nth-child(5),
 .teacher-card:nth-child(5) {
@@ -729,6 +766,7 @@
 
 .school-class-card:nth-child(6),
 .subject-card:nth-child(6),
+.room-card:nth-child(6),
 .enrollment-card:nth-child(6),
 .student-card:nth-child(6),
 .teacher-card:nth-child(6) {
@@ -849,6 +887,16 @@
 }
 
 .subject-card .meta-row .subject-card__row-value {
+    font-weight: 500;
+}
+
+/* ─── Spécificités des cartes salle ────────────────────────────────── */
+
+.room-card .room-card__row-icon {
+    color: var(--lumo-secondary-text-color);
+}
+
+.room-card .meta-row .room-card__row-value {
     font-weight: 500;
 }
 
