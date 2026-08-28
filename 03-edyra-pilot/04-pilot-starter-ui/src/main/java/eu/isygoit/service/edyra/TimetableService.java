@@ -25,55 +25,61 @@ public class TimetableService {
     }
 
     private void initMockData() {
-        // Création d'un emploi du temps pour la classe 6A (id=1)
+        // Création d'un emploi du temps pour la classe 6A (id=1) pour l'année 2025-2026
         Long classId = 1L;
         String className = "6A";
-        LocalDate weekStart = LocalDate.of(2026, 9, 2); // lundi
         TimetableDto tt = TimetableDto.builder()
                 .id(idGenerator.getAndIncrement())
-                .name("Emploi du temps - 6A - Semaine du " + weekStart)
+                .name("Emploi du temps - 6A - 2025-2026")
                 .classId(classId)
                 .className(className)
-                .weekStartDate(weekStart)
-                .weekEndDate(weekStart.plusDays(6))
-                .status(TimetableDto.TimetableStatus.PUBLISHED)
+                .startDate(LocalDate.of(2025, 9, 1))
+                .endDate(null) // actif
+                .status(TimetableDto.TimetableStatus.ACTIVE)
                 .build();
 
-        // Créneaux
         List<TimetableSlotDto> slots = new ArrayList<>();
-
-        // Lundi 08:00-09:00 Maths - Prof Dupont - Salle 101
         slots.add(createSlot(tt.getId(), DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 1L, "Mathématiques", 1L, "Dupont", 1L, "Salle 101"));
-
-        // Lundi 09:00-10:00 Physique - Prof Martin - Salle 102
         slots.add(createSlot(tt.getId(), DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 2L, "Physique-Chimie", 2L, "Martin", 2L, "Salle 102"));
-
-        // Mardi 10:00-11:00 Français - Prof Lefèvre - Salle 103
         slots.add(createSlot(tt.getId(), DayOfWeek.TUESDAY, LocalTime.of(10, 0), LocalTime.of(11, 0),
                 3L, "Français", 3L, "Lefèvre", 3L, "Salle 103"));
-
-        // Mercredi 14:00-15:00 Anglais - Prof Dubois - Salle 104
         slots.add(createSlot(tt.getId(), DayOfWeek.WEDNESDAY, LocalTime.of(14, 0), LocalTime.of(15, 0),
                 4L, "Anglais", 4L, "Dubois", 4L, "Salle 104"));
-
         tt.setSlots(slots);
         timetables.add(tt);
 
-        // Ajouter un deuxième emploi du temps pour la classe 6B (id=2)
+        // Ajouter une version antérieure pour la même classe (2024-2025), clôturée
+        TimetableDto oldTt = TimetableDto.builder()
+                .id(idGenerator.getAndIncrement())
+                .name("Emploi du temps - 6A - 2024-2025")
+                .classId(classId)
+                .className(className)
+                .startDate(LocalDate.of(2024, 9, 1))
+                .endDate(LocalDate.of(2025, 6, 30))
+                .status(TimetableDto.TimetableStatus.CLOSED)
+                .build();
+        List<TimetableSlotDto> oldSlots = new ArrayList<>();
+        oldSlots.add(createSlot(oldTt.getId(), DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
+                1L, "Mathématiques", 1L, "Dupont", 1L, "Salle 101"));
+        oldSlots.add(createSlot(oldTt.getId(), DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
+                3L, "Français", 3L, "Lefèvre", 3L, "Salle 103"));
+        oldTt.setSlots(oldSlots);
+        timetables.add(oldTt);
+
+        // Une autre classe 6B
         Long classId2 = 2L;
         String className2 = "6B";
         TimetableDto tt2 = TimetableDto.builder()
                 .id(idGenerator.getAndIncrement())
-                .name("Emploi du temps - 6B - Semaine du " + weekStart)
+                .name("Emploi du temps - 6B - 2025-2026")
                 .classId(classId2)
                 .className(className2)
-                .weekStartDate(weekStart)
-                .weekEndDate(weekStart.plusDays(6))
-                .status(TimetableDto.TimetableStatus.DRAFT)
+                .startDate(LocalDate.of(2025, 9, 1))
+                .endDate(null)
+                .status(TimetableDto.TimetableStatus.ACTIVE)
                 .build();
-
         List<TimetableSlotDto> slots2 = new ArrayList<>();
         slots2.add(createSlot(tt2.getId(), DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 3L, "Français", 3L, "Lefèvre", 3L, "Salle 103"));
@@ -111,8 +117,18 @@ public class TimetableService {
         return timetables.stream().filter(t -> t.getId().equals(id)).findFirst();
     }
 
-    public Optional<TimetableDto> findByClassId(Long classId) {
-        return timetables.stream().filter(t -> t.getClassId().equals(classId)).findFirst();
+    public List<TimetableDto> findByClassId(Long classId) {
+        return timetables.stream()
+                .filter(t -> t.getClassId().equals(classId))
+                .sorted(Comparator.comparing(TimetableDto::getStartDate).reversed())
+                .collect(Collectors.toList());
+    }
+
+    // Récupérer l'emploi du temps actif pour une classe (celui dont endDate est null)
+    public Optional<TimetableDto> findActiveByClassId(Long classId) {
+        return timetables.stream()
+                .filter(t -> t.getClassId().equals(classId) && t.getEndDate() == null)
+                .findFirst();
     }
 
     public TimetableDto save(TimetableDto dto) {
@@ -131,8 +147,45 @@ public class TimetableService {
         return dto;
     }
 
-    public void deleteById(Long id) {
-        timetables.removeIf(t -> t.getId().equals(id));
+    // Clôturer un emploi du temps en définissant sa date de fin, et créer un nouvel emploi du temps (copie) avec une date de début = clôture + 1 jour.
+    public TimetableDto closeAndCreateNew(Long timetableId, LocalDate closingDate) {
+        Optional<TimetableDto> optOld = findById(timetableId);
+        if (optOld.isEmpty()) {
+            throw new RuntimeException("Emploi du temps non trouvé avec l'id : " + timetableId);
+        }
+        TimetableDto old = optOld.get();
+        // Clôturer l'ancien
+        old.setEndDate(closingDate);
+        old.setStatus(TimetableDto.TimetableStatus.CLOSED);
+        save(old);
+
+        // Créer le nouvel emploi du temps (copie des slots)
+        TimetableDto newTt = TimetableDto.builder()
+                .classId(old.getClassId())
+                .className(old.getClassName())
+                .startDate(closingDate.plusDays(1))
+                .endDate(null)
+                .status(TimetableDto.TimetableStatus.ACTIVE)
+                .name(old.getName() + " (nouvelle version)")
+                .build();
+        // Copier les slots (sans les ID)
+        List<TimetableSlotDto> newSlots = old.getSlots().stream()
+                .map(s -> TimetableSlotDto.builder()
+                        .dayOfWeek(s.getDayOfWeek())
+                        .startTime(s.getStartTime())
+                        .endTime(s.getEndTime())
+                        .subjectId(s.getSubjectId())
+                        .subjectName(s.getSubjectName())
+                        .teacherId(s.getTeacherId())
+                        .teacherName(s.getTeacherName())
+                        .roomId(s.getRoomId())
+                        .roomName(s.getRoomName())
+                        .description(s.getDescription())
+                        .status(TimetableSlotDto.SlotStatus.SCHEDULED)
+                        .build())
+                .collect(Collectors.toList());
+        newTt.setSlots(newSlots);
+        return save(newTt);
     }
 
     // Gestion des créneaux
@@ -143,7 +196,6 @@ public class TimetableService {
             slot.setId(slotIdGenerator.getAndIncrement());
             slot.setTimetableId(timetableId);
             tt.getSlots().add(slot);
-            // Mise à jour en base (mock)
             return slot;
         }
         throw new RuntimeException("Emploi du temps non trouvé avec l'id : " + timetableId);

@@ -25,7 +25,11 @@ public class TimetableDto {
     private List<TimetableSlotDto> slots = new ArrayList<>();
     private TimetableStatus status;
 
+    private LocalDate startDate;         // Date de début de validité
+    private LocalDate endDate;           // Date de fin (null si encore actif)
+    private String description;          // Optionnel
+
     public enum TimetableStatus {
-        DRAFT, PUBLISHED, ARCHIVED
+        ACTIVE, CLOSED, ARCHIVED
     }
 }

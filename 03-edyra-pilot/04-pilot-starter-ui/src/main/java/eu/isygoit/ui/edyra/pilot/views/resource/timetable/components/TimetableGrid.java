@@ -85,7 +85,7 @@ public class TimetableGrid extends VerticalLayout {
         header.addClassName("timetable-grid-header");
         Span emptyCorner = new Span("");
         emptyCorner.setWidth("80px");
-        emptyCorner.getStyle().set("flex-shrink", "0");  // Correction
+        emptyCorner.getStyle().set("flex-shrink", "0");
         header.add(emptyCorner);
         for (DayOfWeek day : days) {
             Span dayLabel = new Span(I18n.t("timetable.day." + day.name().toLowerCase()));
@@ -104,7 +104,7 @@ public class TimetableGrid extends VerticalLayout {
 
             Span timeLabel = new Span(start.toString());
             timeLabel.setWidth("80px");
-            timeLabel.getStyle().set("flex-shrink", "0");  // Correction
+            timeLabel.getStyle().set("flex-shrink", "0");
             timeLabel.addClassName(LumoUtility.FontSize.XSMALL);
             timeLabel.addClassName(LumoUtility.TextColor.SECONDARY);
             row.add(timeLabel);
@@ -116,7 +116,7 @@ public class TimetableGrid extends VerticalLayout {
                 cell.addClassName("timetable-grid-cell");
                 cell.getStyle().set("border", "1px solid var(--lumo-contrast-10pct)");
 
-                TimetableSlotDto slot;  // Initialisation explicite
+                TimetableSlotDto slot;
                 if (slotMap.containsKey(day)) {
                     slot = slotMap.get(day).get(start);
                 } else {
@@ -173,7 +173,8 @@ public class TimetableGrid extends VerticalLayout {
                     cell.addClickListener(e -> parentView.openUpdateSlotDialog(slot));
                 } else {
                     cell.addClassName("timetable-grid-cell--empty");
-                    cell.addClickListener(e -> parentView.openCreateSlotDialog());
+                    // Utilisation de la méthode avec pré-remplissage
+                    cell.addClickListener(e -> parentView.openCreateSlotDialog(day, start));
                     Span plus = new Span("+");
                     plus.addClassName(LumoUtility.FontSize.LARGE);
                     plus.addClassName(LumoUtility.TextColor.SECONDARY);
