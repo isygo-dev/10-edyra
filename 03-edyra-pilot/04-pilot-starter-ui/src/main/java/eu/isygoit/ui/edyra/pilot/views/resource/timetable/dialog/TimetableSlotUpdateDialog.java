@@ -15,6 +15,7 @@ import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.resource.timetable.TimetableView;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 
 public class TimetableSlotUpdateDialog extends BaseActionDialog {
 
@@ -58,9 +59,11 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
         dayCombo.setRequired(true);
 
         startTime = new TimePicker(I18n.t("timetable.slot.field.start.time"));
+        startTime.setStep(Duration.ofMinutes(30));
         startTime.setRequired(true);
 
         endTime = new TimePicker(I18n.t("timetable.slot.field.end.time"));
+        endTime.setStep(Duration.ofMinutes(30));
         endTime.setRequired(true);
 
         SubjectService subjectService = SpringContextUtil.getBean(SubjectService.class);

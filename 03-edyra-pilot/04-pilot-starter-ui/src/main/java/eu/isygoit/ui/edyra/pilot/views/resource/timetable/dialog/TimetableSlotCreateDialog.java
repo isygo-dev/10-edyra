@@ -1,10 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.resource.timetable.dialog;
 
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
-import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.i18n.I18n;
@@ -12,11 +10,10 @@ import eu.isygoit.service.edyra.*;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.resource.timetable.TimetableView;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalTime;
-import java.util.List;
 
 public class TimetableSlotCreateDialog extends BaseActionDialog {
 
@@ -47,7 +44,6 @@ public class TimetableSlotCreateDialog extends BaseActionDialog {
         buildForm();
     }
 
-    // Surcharge pour pré-remplir jour et heure
     public TimetableSlotCreateDialog(TimetableView parentView,
                                      TimetableService timetableService,
                                      TimetableDto timetable,
@@ -69,12 +65,13 @@ public class TimetableSlotCreateDialog extends BaseActionDialog {
         dayCombo.setRequired(true);
 
         startTime = new TimePicker(I18n.t("timetable.slot.field.start.time"));
+        startTime.setStep(Duration.ofMinutes(30)); // Autoriser les demi-heures
         startTime.setRequired(true);
 
         endTime = new TimePicker(I18n.t("timetable.slot.field.end.time"));
+        endTime.setStep(Duration.ofMinutes(30)); // Autoriser les demi-heures
         endTime.setRequired(true);
 
-        // Charger les matières, enseignants, salles depuis les services
         SubjectService subjectService = SpringContextUtil.getBean(SubjectService.class);
         TeacherService teacherService = SpringContextUtil.getBean(TeacherService.class);
         RoomService roomService = SpringContextUtil.getBean(RoomService.class);

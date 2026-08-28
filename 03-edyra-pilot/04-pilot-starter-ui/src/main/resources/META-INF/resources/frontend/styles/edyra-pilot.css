@@ -14,7 +14,7 @@
    10. Éléments d'état vide et pagination
    11. Responsive
    12. Utilitaires spécifiques
-   13. Styles pour les emplois du temps (grille horaire)
+   13. Styles pour les emplois du temps (grille horaire, tooltips, clôture)
    ============================================================ */
 
 /* ─── 1. Variables et réinitialisation ────────────────────────────── */
@@ -504,6 +504,7 @@
 .timetable-dialog .form-layout .vaadin-text-field,
 .timetable-dialog .form-layout .vaadin-combo-box,
 .timetable-dialog .form-layout .vaadin-time-picker,
+.timetable-dialog .form-layout .vaadin-date-picker,
 .timetable-dialog .form-layout .vaadin-text-area,
 .enrollment-dialog .form-layout .vaadin-text-field,
 .enrollment-dialog .form-layout .vaadin-combo-box,
@@ -991,6 +992,10 @@
     justify-content: center;
     cursor: default;
     overflow: hidden;
+    /* Support pour les créneaux multi-heures : hauteur automatique */
+    min-height: 60px;
+    height: auto;
+    flex: 1;
 }
 
 .timetable-grid-cell:last-child {
@@ -1004,6 +1009,12 @@
 
 .timetable-grid-cell--occupied:hover {
     background: var(--lumo-primary-color-20pct);
+}
+
+/* Affichage du créneau sur plusieurs lignes : la cellule s'adapte en hauteur si le contenu le nécessite */
+.timetable-grid-cell--multi-hour {
+    /* On peut ajouter un effet visuel pour indiquer la durée */
+    border-left: 3px solid var(--lumo-primary-color);
 }
 
 .timetable-grid-cell--empty {
@@ -1036,6 +1047,8 @@
     text-align: center;
     font-size: var(--lumo-font-size-xxs);
     position: relative;
+    /* Permettre au contenu de s'étendre */
+    min-height: 60px;
 }
 
 .timetable-slot-content vaadin-button {
@@ -1053,10 +1066,28 @@
     border-radius: var(--lumo-border-radius-s);
     padding: 1px;
     box-shadow: var(--lumo-box-shadow-xs);
+    z-index: 10;
 }
 
 .timetable-grid-cell:hover .timetable-slot-actions {
     display: flex;
+}
+
+/* Tooltips sur les créneaux : style par défaut du navigateur, on ajoute un fond personnalisé */
+.timetable-slot-content[title] {
+    cursor: help;
+}
+
+/* Style pour les slots sur plusieurs heures : afficher l'heure de fin en plus petit */
+.timetable-slot-time-range {
+    font-size: 0.6rem;
+    opacity: 0.7;
+    margin-top: 2px;
+}
+
+/* Bouton de clôture */
+.timetable-close-version-dialog .date-picker {
+    width: 100%;
 }
 
 /* Responsive pour la grille horaire */
@@ -1081,6 +1112,7 @@
 
     .timetable-slot-content {
         font-size: 0.55rem;
+        min-height: 50px;
     }
 
     .timetable-slot-actions vaadin-button {
@@ -1106,6 +1138,7 @@
     .timetable-slot-content {
         font-size: 0.45rem;
         padding: 1px;
+        min-height: 40px;
     }
 }
 

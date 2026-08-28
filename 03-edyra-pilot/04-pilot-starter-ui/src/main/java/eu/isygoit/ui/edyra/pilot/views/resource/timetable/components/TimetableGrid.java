@@ -17,6 +17,7 @@ import eu.isygoit.ui.edyra.pilot.views.resource.timetable.TimetableView;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,9 +40,10 @@ public class TimetableGrid extends VerticalLayout {
         setWidthFull();
         addClassName("timetable-grid-wrapper");
 
-        // Génération des plages horaires (8h-18h par tranche de 1h)
+        // Génération des plages horaires (8h-18h par tranche de 30 min)
         for (int h = 8; h < 18; h++) {
             timeSlots.add(LocalTime.of(h, 0));
+            timeSlots.add(LocalTime.of(h, 30));
         }
 
         gridContainer.setWidthFull();
@@ -68,63 +70,90 @@ public class TimetableGrid extends VerticalLayout {
         DayOfWeek[] days = {DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
                 DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY};
 
-        Map<DayOfWeek, Map<LocalTime, TimetableSlotDto>> slotMap =
-                currentTimetable.getSlots().stream()
-                        .collect(Collectors.groupingBy(
-                                TimetableSlotDto::getDayOfWeek,
-                                Collectors.toMap(
-                                        TimetableSlotDto::getStartTime,
-                                        s -> s,
-                                        (a, b) -> a
-                                )
-                        ));
+        // Créer une map pour accéder aux créneaux par jour
+        Map<DayOfWeek, List<TimetableSlotDto>> slotsByDay = currentTimetable.getSlots().stream()
+                .collect(Collectors.groupingBy(TimetableSlotDto::getDayOfWeek));
 
-        // En-tête des jours
-        HorizontalLayout header = new HorizontalLayout();
-        header.setWidthFull();
-        header.addClassName("timetable-grid-header");
-        Span emptyCorner = new Span("");
-        emptyCorner.setWidth("80px");
-        emptyCorner.getStyle().set("flex-shrink", "0");
-        header.add(emptyCorner);
-        for (DayOfWeek day : days) {
-            Span dayLabel = new Span(I18n.t("timetable.day." + day.name().toLowerCase()));
-            dayLabel.setWidthFull();
-            dayLabel.addClassName(LumoUtility.TextAlignment.CENTER);
-            dayLabel.addClassName(LumoUtility.FontWeight.SEMIBOLD);
-            header.add(dayLabel);
+        // Construire une grille CSS
+        gridContainer.getStyle().set("display", "grid");
+        gridContainer.getStyle().set("grid-template-columns", "80px repeat(" + days.length + ", 1fr)");
+        gridContainer.getStyle().set("grid-auto-rows", "30px"); // 30px par demi-heure
+
+        // En-tête
+        Div header = new Div();
+        header.getStyle().set("display", "contents");
+        // Cellule vide pour le coin
+        Div corner = new Div();
+        corner.setText("");
+        corner.getStyle().set("grid-column", "1");
+        corner.getStyle().set("grid-row", "1");
+        corner.addClassName(LumoUtility.FontWeight.SEMIBOLD);
+        header.add(corner);
+
+        for (int i = 0; i < days.length; i++) {
+            Div dayHeader = new Div();
+            dayHeader.setText(I18n.t("timetable.day." + days[i].name().toLowerCase()));
+            dayHeader.getStyle().set("grid-column", String.valueOf(i + 2));
+            dayHeader.getStyle().set("grid-row", "1");
+            dayHeader.addClassName(LumoUtility.TextAlignment.CENTER);
+            dayHeader.addClassName(LumoUtility.FontWeight.SEMIBOLD);
+            dayHeader.addClassName(LumoUtility.Background.CONTRAST_5);
+            dayHeader.getStyle().set("padding", "4px");
+            dayHeader.getStyle().set("border-bottom", "1px solid var(--lumo-contrast-10pct)");
+            header.add(dayHeader);
         }
         gridContainer.add(header);
 
-        // Lignes horaires
-        for (LocalTime start : timeSlots) {
-            HorizontalLayout row = new HorizontalLayout();
-            row.setWidthFull();
-            row.addClassName("timetable-grid-row");
+        // Pour chaque créneau horaire, créer une ligne
+        for (int rowIndex = 0; rowIndex < timeSlots.size(); rowIndex++) {
+            LocalTime start = timeSlots.get(rowIndex);
+            int row = rowIndex + 2; // +2 car row 1 est l'en-tête
 
-            Span timeLabel = new Span(start.toString());
-            timeLabel.setWidth("80px");
-            timeLabel.getStyle().set("flex-shrink", "0");
-            timeLabel.addClassName(LumoUtility.FontSize.XSMALL);
-            timeLabel.addClassName(LumoUtility.TextColor.SECONDARY);
-            row.add(timeLabel);
+            // Cellule d'heure
+            Div timeCell = new Div();
+            timeCell.setText(start.toString());
+            timeCell.getStyle().set("grid-column", "1");
+            timeCell.getStyle().set("grid-row", String.valueOf(row));
+            timeCell.addClassName(LumoUtility.FontSize.XSMALL);
+            timeCell.addClassName(LumoUtility.TextColor.SECONDARY);
+            timeCell.getStyle().set("padding", "2px 4px");
+            timeCell.getStyle().set("border-right", "1px solid var(--lumo-contrast-10pct)");
+            gridContainer.add(timeCell);
 
-            for (DayOfWeek day : days) {
-                Div cell = new Div();
-                cell.setWidthFull();
-                cell.setHeight("60px");
-                cell.addClassName("timetable-grid-cell");
-                cell.getStyle().set("border", "1px solid var(--lumo-contrast-10pct)");
+            // Pour chaque jour
+            for (int dayIndex = 0; dayIndex < days.length; dayIndex++) {
+                DayOfWeek day = days[dayIndex];
+                int col = dayIndex + 2;
 
-                TimetableSlotDto slot;
-                if (slotMap.containsKey(day)) {
-                    slot = slotMap.get(day).get(start);
-                } else {
-                    slot = null;
+                // Chercher un créneau qui commence à cette heure ou qui est en cours
+                TimetableSlotDto slot = null;
+                if (slotsByDay.containsKey(day)) {
+                    for (TimetableSlotDto s : slotsByDay.get(day)) {
+                        if (s.getStartTime().equals(start)) {
+                            slot = s;
+                            break;
+                        }
+                    }
                 }
 
                 if (slot != null) {
+                    // Calculer le nombre de lignes à occuper (durée en minutes / 30)
+                    long durationMinutes = ChronoUnit.MINUTES.between(slot.getStartTime(), slot.getEndTime());
+                    int rowSpan = (int) Math.ceil(durationMinutes / 30.0);
+                    if (rowSpan < 1) rowSpan = 1;
+
+                    Div cell = new Div();
+                    cell.getStyle().set("grid-column", String.valueOf(col));
+                    cell.getStyle().set("grid-row", row + " / span " + rowSpan);
+                    cell.addClassName("timetable-grid-cell");
                     cell.addClassName("timetable-grid-cell--occupied");
+                    cell.getStyle().set("border", "1px solid var(--lumo-contrast-10pct)");
+                    cell.getStyle().set("background", "var(--lumo-primary-color-10pct)");
+                    cell.getStyle().set("cursor", "pointer");
+                    cell.getStyle().set("overflow", "hidden");
+                    cell.getStyle().set("position", "relative");
+
+                    // Contenu
                     VerticalLayout content = new VerticalLayout();
                     content.setPadding(false);
                     content.setSpacing(false);
@@ -146,6 +175,17 @@ public class TimetableGrid extends VerticalLayout {
                     room.addClassName(LumoUtility.TextColor.SECONDARY);
                     content.add(room);
 
+                    // Tooltip avec détails
+                    String tooltip = slot.getSubjectName() + "\n" +
+                            "Enseignant: " + slot.getTeacherName() + "\n" +
+                            "Salle: " + slot.getRoomName() + "\n" +
+                            "Horaire: " + slot.getStartTime() + " - " + slot.getEndTime();
+                    if (slot.getDescription() != null && !slot.getDescription().isEmpty()) {
+                        tooltip += "\n" + slot.getDescription();
+                    }
+                    cell.getElement().setAttribute("title", tooltip);
+
+                    // Boutons d'action
                     HorizontalLayout actions = new HorizontalLayout();
                     actions.setSpacing(true);
                     actions.setVisible(false);
@@ -153,15 +193,20 @@ public class TimetableGrid extends VerticalLayout {
 
                     Button editBtn = new Button(new Icon(VaadinIcon.EDIT));
                     editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-                    editBtn.addClickListener(e -> parentView.openUpdateSlotDialog(slot));
+                    TimetableSlotDto finalSlot = slot;
+                    editBtn.addClickListener(e -> parentView.openUpdateSlotDialog(finalSlot));
 
                     Button deleteBtn = new Button(new Icon(VaadinIcon.TRASH));
                     deleteBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR);
-                    deleteBtn.addClickListener(e -> parentView.deleteSlot(slot));
+                    deleteBtn.addClickListener(e -> parentView.deleteSlot(finalSlot));
 
                     actions.add(editBtn, deleteBtn);
                     content.add(actions);
 
+                    cell.add(content);
+                    cell.addClickListener(e -> parentView.openUpdateSlotDialog(finalSlot));
+
+                    // Gérer le survol pour les actions
                     cell.addAttachListener(event -> {
                         cell.getElement().executeJs(
                                 "this.addEventListener('mouseenter', function() { this.querySelector('.timetable-slot-actions').style.display = 'flex'; });" +
@@ -169,28 +214,35 @@ public class TimetableGrid extends VerticalLayout {
                         );
                     });
 
-                    cell.add(content);
-                    cell.addClickListener(e -> parentView.openUpdateSlotDialog(slot));
+                    gridContainer.add(cell);
                 } else {
-                    cell.addClassName("timetable-grid-cell--empty");
-                    // Utilisation de la méthode avec pré-remplissage
-                    cell.addClickListener(e -> parentView.openCreateSlotDialog(day, start));
+                    // Cellule vide (pas de créneau à cette heure)
+                    Div emptyCell = new Div();
+                    emptyCell.getStyle().set("grid-column", String.valueOf(col));
+                    emptyCell.getStyle().set("grid-row", String.valueOf(row));
+                    emptyCell.addClassName("timetable-grid-cell");
+                    emptyCell.addClassName("timetable-grid-cell--empty");
+                    emptyCell.getStyle().set("border", "1px solid var(--lumo-contrast-10pct)");
+                    emptyCell.getStyle().set("cursor", "pointer");
+                    emptyCell.getStyle().set("position", "relative");
+                    emptyCell.addClickListener(e -> parentView.openCreateSlotDialog(day, start));
+
+                    // Ajouter un "+" au survol
                     Span plus = new Span("+");
                     plus.addClassName(LumoUtility.FontSize.LARGE);
                     plus.addClassName(LumoUtility.TextColor.SECONDARY);
                     plus.setVisible(false);
-                    cell.add(plus);
-                    cell.addAttachListener(event -> {
-                        cell.getElement().executeJs(
+                    emptyCell.add(plus);
+                    emptyCell.addAttachListener(event -> {
+                        emptyCell.getElement().executeJs(
                                 "this.addEventListener('mouseenter', function() { this.querySelector('span').style.display = 'block'; });" +
                                         "this.addEventListener('mouseleave', function() { this.querySelector('span').style.display = 'none'; });"
                         );
                     });
-                }
 
-                row.add(cell);
+                    gridContainer.add(emptyCell);
+                }
             }
-            gridContainer.add(row);
         }
     }
 }
