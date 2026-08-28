@@ -15,10 +15,19 @@ public class RoomDto {
 
     private Long id;
     private String name;                // e.g., "Salle 101"
-    private String building;            // e.g., "Bâtiment A"
-    private Integer capacity;
-    private String type;                // e.g., "CLASSROOM", "LAB", "AMPHI", "SPORTS"
     private List<String> equipment;     // e.g., ["projecteur", "tableau interactif"]
-    private String status;              // AVAILABLE, MAINTENANCE, UNAVAILABLE
     private String description;
+    private String code;           // e.g. "R101", "AMPH-A"
+    private String type;           // e.g. "Classe", "Amphithéâtre", "Laboratoire", "Salle informatique", "Salle de sport"
+    private Integer capacity;      // nombre de places
+    private String floor;          // e.g. "RDC", "1er étage"
+    private String building;       // e.g. "Bâtiment A", "Bâtiment B"
+    private Boolean hasProjector;
+    private Boolean hasWhiteboard;
+    private Boolean hasWiFi;
+    private RoomStatus status;
+
+    public enum RoomStatus {
+        AVAILABLE, OCCUPIED, UNDER_MAINTENANCE, CLOSED
+    }
 }

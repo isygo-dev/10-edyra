@@ -18,6 +18,11 @@ public class SubjectDto {
     private String code;                // e.g., "MATH"
     private String description;
     private Integer weeklyHours;        // Nombre d'heures par semaine (référence)
-    private String color;               // Couleur pour l'affichage dans l'agenda
-    private String status;              // ACTIVE, ARCHIVED
+    private Integer coefficient;        // coefficient dans la moyenne générale
+    private String category;            // e.g. "Scientifique", "Littéraire", "Sportive"
+    private SubjectStatus status;
+
+    public enum SubjectStatus {
+        ACTIVE, ARCHIVED
+    }
 }

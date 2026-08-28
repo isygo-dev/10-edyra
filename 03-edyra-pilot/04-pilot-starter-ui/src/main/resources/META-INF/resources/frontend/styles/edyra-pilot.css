@@ -9,7 +9,7 @@
    5. Vues de gestion académique
    6. Barres d'outils
    7. Grilles de cartes
-   8. Cartes de gestion (Classes, Étudiants, Enseignants, Inscriptions)
+   8. Cartes de gestion (Classes, Matières, Étudiants, Enseignants, Inscriptions)
    9. Dialogues
    10. Éléments d'état vide et pagination
    11. Responsive
@@ -199,6 +199,7 @@
 /* ─── 5. Vues de gestion académique ────────────────────────────────── */
 
 .school-class-view,
+.subject-view,
 .student-enrollment-view,
 .student-view,
 .teacher-view,
@@ -224,6 +225,7 @@
 /* ─── 6. Barres d'outils ───────────────────────────────────────────── */
 
 .school-class-toolbar,
+.subject-toolbar,
 .enrollment-toolbar,
 .student-toolbar,
 .teacher-toolbar,
@@ -240,6 +242,7 @@
 }
 
 .school-class-toolbar > *,
+.subject-toolbar > *,
 .enrollment-toolbar > *,
 .student-toolbar > *,
 .teacher-toolbar > *,
@@ -249,6 +252,7 @@
 
 @media (max-width: 768px) {
     .school-class-toolbar,
+    .subject-toolbar,
     .enrollment-toolbar,
     .student-toolbar,
     .teacher-toolbar,
@@ -259,6 +263,7 @@
     }
 
     .school-class-toolbar > *,
+    .subject-toolbar > *,
     .enrollment-toolbar > *,
     .student-toolbar > *,
     .teacher-toolbar > *,
@@ -270,6 +275,7 @@
 /* ─── 7. Grilles de cartes ──────────────────────────────────────────── */
 
 .classes-grid,
+.subjects-grid,
 .enrollments-grid,
 .students-grid,
 .teachers-grid {
@@ -281,6 +287,7 @@
 
 @media (max-width: 768px) {
     .classes-grid,
+    .subjects-grid,
     .enrollments-grid,
     .students-grid,
     .teachers-grid {
@@ -292,6 +299,7 @@
 /* ─── 8. Cartes de gestion ─────────────────────────────────────────── */
 
 .school-class-card,
+.subject-card,
 .enrollment-card,
 .student-card,
 .teacher-card {
@@ -303,6 +311,7 @@
 }
 
 .school-class-card:hover,
+.subject-card:hover,
 .enrollment-card:hover,
 .student-card:hover,
 .teacher-card:hover {
@@ -314,6 +323,7 @@
 /* ─── Meta rows (lignes d'informations) ────────────────────────────── */
 
 .school-class-card .meta-row,
+.subject-card .meta-row,
 .enrollment-card .meta-row,
 .student-card .meta-row,
 .teacher-card .meta-row {
@@ -323,6 +333,7 @@
 }
 
 .school-class-card .meta-row:last-child,
+.subject-card .meta-row:last-child,
 .enrollment-card .meta-row:last-child,
 .student-card .meta-row:last-child,
 .teacher-card .meta-row:last-child {
@@ -332,6 +343,7 @@
 /* ─── Icônes et labels des lignes ──────────────────────────────────── */
 
 .school-class-card__row-icon,
+.subject-card__row-icon,
 .enrollment-card__row-icon,
 .student-card__row-icon,
 .teacher-card__row-icon {
@@ -341,6 +353,7 @@
 }
 
 .school-class-card__row-label,
+.subject-card__row-label,
 .enrollment-card__row-label,
 .student-card__row-label,
 .teacher-card__row-label {
@@ -350,6 +363,7 @@
 }
 
 .school-class-card__row-value,
+.subject-card__row-value,
 .enrollment-card__row-value,
 .student-card__row-value,
 .teacher-card__row-value {
@@ -362,6 +376,7 @@
 /* ─── Titre des cartes ──────────────────────────────────────────────── */
 
 .school-class-card__title-row,
+.subject-card__title-row,
 .enrollment-card__title-row,
 .student-card__title-row,
 .teacher-card__title-row {
@@ -431,6 +446,7 @@
 /* ─── 9. Dialogues ──────────────────────────────────────────────────── */
 
 .school-class-dialog,
+.subject-dialog,
 .enrollment-dialog,
 .student-dialog,
 .teacher-dialog {
@@ -439,6 +455,7 @@
 }
 
 .school-class-dialog .form-layout,
+.subject-dialog .form-layout,
 .enrollment-dialog .form-layout,
 .student-dialog .form-layout,
 .teacher-dialog .form-layout {
@@ -449,6 +466,10 @@
 .school-class-dialog .form-layout .vaadin-combo-box,
 .school-class-dialog .form-layout .vaadin-integer-field,
 .school-class-dialog .form-layout .vaadin-text-area,
+.subject-dialog .form-layout .vaadin-text-field,
+.subject-dialog .form-layout .vaadin-combo-box,
+.subject-dialog .form-layout .vaadin-integer-field,
+.subject-dialog .form-layout .vaadin-text-area,
 .enrollment-dialog .form-layout .vaadin-text-field,
 .enrollment-dialog .form-layout .vaadin-combo-box,
 .enrollment-dialog .form-layout .vaadin-date-picker,
@@ -519,6 +540,7 @@
     }
 
     .school-class-toolbar,
+    .subject-toolbar,
     .enrollment-toolbar,
     .student-toolbar,
     .teacher-toolbar,
@@ -528,6 +550,7 @@
     }
 
     .school-class-toolbar > *,
+    .subject-toolbar > *,
     .enrollment-toolbar > *,
     .student-toolbar > *,
     .teacher-toolbar > *,
@@ -537,10 +560,12 @@
     }
 
     .school-class-toolbar > :nth-child(1) vaadin-text-field,
+    .subject-toolbar > :nth-child(1) vaadin-text-field,
     .enrollment-toolbar > :nth-child(1) vaadin-text-field,
     .student-toolbar > :nth-child(1) vaadin-text-field,
     .teacher-toolbar > :nth-child(1) vaadin-text-field,
     .school-class-toolbar > :nth-child(1) vaadin-combo-box,
+    .subject-toolbar > :nth-child(1) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(1) vaadin-combo-box,
     .student-toolbar > :nth-child(1) vaadin-combo-box,
     .teacher-toolbar > :nth-child(1) vaadin-combo-box {
@@ -548,6 +573,7 @@
     }
 
     .school-class-toolbar > :nth-child(2) vaadin-combo-box,
+    .subject-toolbar > :nth-child(2) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(2) vaadin-combo-box,
     .student-toolbar > :nth-child(2) vaadin-combo-box,
     .teacher-toolbar > :nth-child(2) vaadin-combo-box {
@@ -555,6 +581,7 @@
     }
 
     .classes-grid,
+    .subjects-grid,
     .enrollments-grid,
     .students-grid,
     .teachers-grid {
@@ -582,6 +609,7 @@
     }
 
     .school-class-card,
+    .subject-card,
     .enrollment-card,
     .student-card,
     .teacher-card {
@@ -589,6 +617,7 @@
     }
 
     .school-class-card .meta-row,
+    .subject-card .meta-row,
     .enrollment-card .meta-row,
     .student-card .meta-row,
     .teacher-card .meta-row {
@@ -597,6 +626,7 @@
     }
 
     .school-class-card .meta-row > :not(:first-child),
+    .subject-card .meta-row > :not(:first-child),
     .enrollment-card .meta-row > :not(:first-child),
     .student-card .meta-row > :not(:first-child),
     .teacher-card .meta-row > :not(:first-child) {
@@ -604,6 +634,7 @@
     }
 
     .school-class-toolbar > :nth-child(3) vaadin-button,
+    .subject-toolbar > :nth-child(3) vaadin-button,
     .enrollment-toolbar > :nth-child(3) vaadin-button,
     .student-toolbar > :nth-child(3) vaadin-button,
     .teacher-toolbar > :nth-child(3) vaadin-button {
@@ -611,6 +642,7 @@
     }
 
     .school-class-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .subject-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .enrollment-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .student-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .teacher-toolbar > :nth-child(3) vaadin-button vaadin-icon {
@@ -656,6 +688,7 @@
 }
 
 .school-class-card,
+.subject-card,
 .enrollment-card,
 .student-card,
 .teacher-card {
@@ -663,6 +696,7 @@
 }
 
 .school-class-card:nth-child(2),
+.subject-card:nth-child(2),
 .enrollment-card:nth-child(2),
 .student-card:nth-child(2),
 .teacher-card:nth-child(2) {
@@ -670,6 +704,7 @@
 }
 
 .school-class-card:nth-child(3),
+.subject-card:nth-child(3),
 .enrollment-card:nth-child(3),
 .student-card:nth-child(3),
 .teacher-card:nth-child(3) {
@@ -677,6 +712,7 @@
 }
 
 .school-class-card:nth-child(4),
+.subject-card:nth-child(4),
 .enrollment-card:nth-child(4),
 .student-card:nth-child(4),
 .teacher-card:nth-child(4) {
@@ -684,6 +720,7 @@
 }
 
 .school-class-card:nth-child(5),
+.subject-card:nth-child(5),
 .enrollment-card:nth-child(5),
 .student-card:nth-child(5),
 .teacher-card:nth-child(5) {
@@ -691,6 +728,7 @@
 }
 
 .school-class-card:nth-child(6),
+.subject-card:nth-child(6),
 .enrollment-card:nth-child(6),
 .student-card:nth-child(6),
 .teacher-card:nth-child(6) {
@@ -802,6 +840,16 @@
     flex-wrap: wrap;
     gap: 0.15rem;
     margin-top: var(--lumo-space-xs);
+}
+
+/* ─── Spécificités des cartes matière ──────────────────────────────── */
+
+.subject-card .subject-card__row-icon {
+    color: var(--lumo-secondary-text-color);
+}
+
+.subject-card .meta-row .subject-card__row-value {
+    font-weight: 500;
 }
 
 /* ─── Spécificités des dialogues enseignant ────────────────────────── */
