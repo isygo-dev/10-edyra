@@ -14,6 +14,7 @@
    10. Éléments d'état vide et pagination
    11. Responsive
    12. Utilitaires spécifiques
+   13. Styles pour les emplois du temps (grille horaire)
    ============================================================ */
 
 /* ─── 1. Variables et réinitialisation ────────────────────────────── */
@@ -201,6 +202,7 @@
 .school-class-view,
 .subject-view,
 .room-view,
+.timetable-view,
 .student-enrollment-view,
 .student-view,
 .teacher-view,
@@ -228,6 +230,7 @@
 .school-class-toolbar,
 .subject-toolbar,
 .room-toolbar,
+.timetable-toolbar,
 .enrollment-toolbar,
 .student-toolbar,
 .teacher-toolbar,
@@ -246,6 +249,7 @@
 .school-class-toolbar > *,
 .subject-toolbar > *,
 .room-toolbar > *,
+.timetable-toolbar > *,
 .enrollment-toolbar > *,
 .student-toolbar > *,
 .teacher-toolbar > *,
@@ -257,6 +261,7 @@
     .school-class-toolbar,
     .subject-toolbar,
     .room-toolbar,
+    .timetable-toolbar,
     .enrollment-toolbar,
     .student-toolbar,
     .teacher-toolbar,
@@ -269,6 +274,7 @@
     .school-class-toolbar > *,
     .subject-toolbar > *,
     .room-toolbar > *,
+    .timetable-toolbar > *,
     .enrollment-toolbar > *,
     .student-toolbar > *,
     .teacher-toolbar > *,
@@ -282,6 +288,7 @@
 .classes-grid,
 .subjects-grid,
 .rooms-grid,
+.timetables-grid,
 .enrollments-grid,
 .students-grid,
 .teachers-grid {
@@ -295,6 +302,7 @@
     .classes-grid,
     .subjects-grid,
     .rooms-grid,
+    .timetables-grid,
     .enrollments-grid,
     .students-grid,
     .teachers-grid {
@@ -463,6 +471,7 @@
 .school-class-dialog,
 .subject-dialog,
 .room-dialog,
+.timetable-dialog,
 .enrollment-dialog,
 .student-dialog,
 .teacher-dialog {
@@ -473,6 +482,7 @@
 .school-class-dialog .form-layout,
 .subject-dialog .form-layout,
 .room-dialog .form-layout,
+.timetable-dialog .form-layout,
 .enrollment-dialog .form-layout,
 .student-dialog .form-layout,
 .teacher-dialog .form-layout {
@@ -491,6 +501,10 @@
 .room-dialog .form-layout .vaadin-combo-box,
 .room-dialog .form-layout .vaadin-integer-field,
 .room-dialog .form-layout .vaadin-text-area,
+.timetable-dialog .form-layout .vaadin-text-field,
+.timetable-dialog .form-layout .vaadin-combo-box,
+.timetable-dialog .form-layout .vaadin-time-picker,
+.timetable-dialog .form-layout .vaadin-text-area,
 .enrollment-dialog .form-layout .vaadin-text-field,
 .enrollment-dialog .form-layout .vaadin-combo-box,
 .enrollment-dialog .form-layout .vaadin-date-picker,
@@ -563,6 +577,7 @@
     .school-class-toolbar,
     .subject-toolbar,
     .room-toolbar,
+    .timetable-toolbar,
     .enrollment-toolbar,
     .student-toolbar,
     .teacher-toolbar,
@@ -574,6 +589,7 @@
     .school-class-toolbar > *,
     .subject-toolbar > *,
     .room-toolbar > *,
+    .timetable-toolbar > *,
     .enrollment-toolbar > *,
     .student-toolbar > *,
     .teacher-toolbar > *,
@@ -585,12 +601,14 @@
     .school-class-toolbar > :nth-child(1) vaadin-text-field,
     .subject-toolbar > :nth-child(1) vaadin-text-field,
     .room-toolbar > :nth-child(1) vaadin-text-field,
+    .timetable-toolbar > :nth-child(1) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(1) vaadin-text-field,
     .student-toolbar > :nth-child(1) vaadin-text-field,
     .teacher-toolbar > :nth-child(1) vaadin-text-field,
     .school-class-toolbar > :nth-child(1) vaadin-combo-box,
     .subject-toolbar > :nth-child(1) vaadin-combo-box,
     .room-toolbar > :nth-child(1) vaadin-combo-box,
+    .timetable-toolbar > :nth-child(1) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(1) vaadin-combo-box,
     .student-toolbar > :nth-child(1) vaadin-combo-box,
     .teacher-toolbar > :nth-child(1) vaadin-combo-box {
@@ -600,6 +618,7 @@
     .school-class-toolbar > :nth-child(2) vaadin-combo-box,
     .subject-toolbar > :nth-child(2) vaadin-combo-box,
     .room-toolbar > :nth-child(2) vaadin-combo-box,
+    .timetable-toolbar > :nth-child(2) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(2) vaadin-combo-box,
     .student-toolbar > :nth-child(2) vaadin-combo-box,
     .teacher-toolbar > :nth-child(2) vaadin-combo-box {
@@ -609,6 +628,7 @@
     .classes-grid,
     .subjects-grid,
     .rooms-grid,
+    .timetables-grid,
     .enrollments-grid,
     .students-grid,
     .teachers-grid {
@@ -666,6 +686,7 @@
     .school-class-toolbar > :nth-child(3) vaadin-button,
     .subject-toolbar > :nth-child(3) vaadin-button,
     .room-toolbar > :nth-child(3) vaadin-button,
+    .timetable-toolbar > :nth-child(3) vaadin-button,
     .enrollment-toolbar > :nth-child(3) vaadin-button,
     .student-toolbar > :nth-child(3) vaadin-button,
     .teacher-toolbar > :nth-child(3) vaadin-button {
@@ -675,6 +696,7 @@
     .school-class-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .subject-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .room-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .timetable-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .enrollment-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .student-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .teacher-toolbar > :nth-child(3) vaadin-button vaadin-icon {
@@ -910,6 +932,181 @@
 
 .teacher-dialog .qualifications-helper .vaadin-icon {
     color: var(--lumo-primary-color);
+}
+
+/* ─── 13. Styles pour les emplois du temps (grille horaire) ────────── */
+
+.timetable-grid-wrapper {
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-l);
+    border: 1px solid var(--lumo-contrast-10pct);
+    padding: var(--lumo-space-s);
+    box-shadow: var(--lumo-box-shadow-xs);
+    overflow-x: auto;
+}
+
+.timetable-grid {
+    display: flex;
+    flex-direction: column;
+    min-width: 800px;
+    width: 100%;
+}
+
+.timetable-grid-header {
+    display: flex;
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-m) var(--lumo-border-radius-m) 0 0;
+    font-weight: 600;
+    border-bottom: 2px solid var(--lumo-contrast-10pct);
+}
+
+.timetable-grid-header > * {
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    text-align: center;
+    flex: 1;
+}
+
+.timetable-grid-row {
+    display: flex;
+    border-bottom: 1px solid var(--lumo-contrast-10pct);
+}
+
+.timetable-grid-row:last-child {
+    border-bottom: none;
+}
+
+.timetable-grid-row > * {
+    padding: 0;
+    flex: 1;
+    min-height: 60px;
+}
+
+.timetable-grid-cell {
+    position: relative;
+    border-right: 1px solid var(--lumo-contrast-10pct);
+    background: var(--lumo-base-color);
+    transition: background 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    overflow: hidden;
+}
+
+.timetable-grid-cell:last-child {
+    border-right: none;
+}
+
+.timetable-grid-cell--occupied {
+    background: var(--lumo-primary-color-10pct);
+    cursor: pointer;
+}
+
+.timetable-grid-cell--occupied:hover {
+    background: var(--lumo-primary-color-20pct);
+}
+
+.timetable-grid-cell--empty {
+    cursor: pointer;
+}
+
+.timetable-grid-cell--empty:hover {
+    background: var(--lumo-contrast-5pct);
+}
+
+.timetable-grid-cell--empty span {
+    display: none;
+    color: var(--lumo-secondary-text-color);
+    font-size: 1.5rem;
+    font-weight: 300;
+}
+
+.timetable-grid-cell--empty:hover span {
+    display: block;
+}
+
+.timetable-slot-content {
+    width: 100%;
+    height: 100%;
+    padding: 2px 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-size: var(--lumo-font-size-xxs);
+    position: relative;
+}
+
+.timetable-slot-content vaadin-button {
+    --lumo-button-size: 1.6rem;
+    --lumo-font-size-s: 0.7rem;
+}
+
+.timetable-slot-actions {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    display: none;
+    gap: 2px;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: var(--lumo-border-radius-s);
+    padding: 1px;
+    box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.timetable-grid-cell:hover .timetable-slot-actions {
+    display: flex;
+}
+
+/* Responsive pour la grille horaire */
+@media (max-width: 768px) {
+    .timetable-grid-wrapper {
+        padding: var(--lumo-space-xs);
+    }
+
+    .timetable-grid {
+        min-width: 600px;
+        font-size: var(--lumo-font-size-xxs);
+    }
+
+    .timetable-grid-header > * {
+        font-size: var(--lumo-font-size-xxs);
+        padding: var(--lumo-space-xs) 0;
+    }
+
+    .timetable-grid-row > * {
+        min-height: 50px;
+    }
+
+    .timetable-slot-content {
+        font-size: 0.55rem;
+    }
+
+    .timetable-slot-actions vaadin-button {
+        --lumo-button-size: 1.2rem;
+        --lumo-font-size-s: 0.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .timetable-grid {
+        min-width: 400px;
+    }
+
+    .timetable-grid-header > * {
+        padding: var(--lumo-space-xs) 0;
+        font-size: 0.5rem;
+    }
+
+    .timetable-grid-row > * {
+        min-height: 40px;
+    }
+
+    .timetable-slot-content {
+        font-size: 0.45rem;
+        padding: 1px;
+    }
 }
 
 /* ─── Alertes et notifications spécifiques PILOT ───────────────────── */
