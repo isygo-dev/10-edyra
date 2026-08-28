@@ -1,940 +1,3 @@
-/* ============================================================
-   EDYRA PILOT — Styles du module de pilotage
-   ============================================================
-   Organisation :
-   1. Variables et réinitialisation
-   2. Composants génériques du dashboard
-   3. Sections de statistiques
-   4. Cartes de statistiques
-   5. Vues de gestion académique
-   6. Barres d'outils
-   7. Grilles de cartes
-   8. Cartes de gestion (Classes, Matières, Salles, Étudiants, Enseignants, Inscriptions)
-   9. Dialogues
-   10. Éléments d'état vide et pagination
-   11. Responsive
-   12. Utilitaires spécifiques
-   13. Styles pour les emplois du temps (grille horaire, tooltips, clôture)
-   ============================================================ */
-
-/* ─── 1. Variables et réinitialisation ────────────────────────────── */
-
-:root {
-    --wams-stats-card-radius: 12px;
-    --wams-stats-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-    --wams-stats-card-hover-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    --wams-stats-transition: all 0.2s ease;
-
-    /* Couleurs spécifiques PILOT */
-    --pilot-primary: #4A90D9;
-    --pilot-success: #50C878;
-    --pilot-warning: #F5A623;
-    --pilot-danger: #FF6B6B;
-    --pilot-info: #7B68EE;
-    --pilot-on-leave: #F39C12;
-}
-
-/* ─── 2. Composants génériques du dashboard ───────────────────────── */
-
-.wams-stats-panel {
-    background: var(--lumo-base-color);
-    padding: 0.5rem 0 1rem;
-}
-
-.wams-stats-header {
-    margin-bottom: var(--lumo-space-m);
-}
-
-.wams-stats-title {
-    font-weight: 700;
-    color: var(--lumo-primary-text-color);
-    margin: 0;
-    font-size: var(--lumo-font-size-l);
-}
-
-.wams-stats-refresh {
-    color: var(--lumo-secondary-text-color);
-}
-
-.wams-stats-loader {
-    margin-left: var(--lumo-space-s);
-    width: 150px;
-}
-
-/* ─── 3. Sections de statistiques ─────────────────────────────────── */
-
-.wams-stats-section {
-    margin-bottom: var(--lumo-space-m);
-}
-
-.wams-stats-section:last-child {
-    margin-bottom: 0;
-}
-
-.wams-stats-section-title {
-    font-size: var(--lumo-font-size-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--lumo-secondary-text-color);
-    margin-bottom: var(--lumo-space-xs);
-    padding-left: 0.25rem;
-}
-
-.wams-stats-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--lumo-space-s);
-}
-
-/* ─── 4. Cartes de statistiques ───────────────────────────────────── */
-
-.wams-stat-card {
-    flex: 1 1 calc(25% - 1rem);
-    min-width: 160px;
-    background: var(--lumo-base-color);
-    border-radius: var(--wams-stats-card-radius);
-    padding: var(--lumo-space-m) var(--lumo-space-l);
-    border: 1px solid var(--lumo-contrast-10pct);
-    transition: var(--wams-stats-transition);
-    position: relative;
-    overflow: hidden;
-    box-shadow: var(--wams-stats-card-shadow);
-}
-
-.wams-stat-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--wams-stats-card-hover-shadow);
-    border-color: var(--stat-color, var(--lumo-primary-color));
-}
-
-.wams-stat-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: var(--stat-color, var(--lumo-primary-color));
-    border-radius: var(--wams-stats-card-radius) var(--wams-stats-card-radius) 0 0;
-}
-
-.wams-stat-card--clickable {
-    cursor: pointer;
-}
-
-.wams-stat-card__header {
-    margin-bottom: var(--lumo-space-xs);
-}
-
-.wams-stat-card__icon-circle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--stat-bg, var(--lumo-contrast-5pct));
-}
-
-.wams-stat-card__icon {
-    color: var(--stat-color, var(--lumo-primary-color));
-    font-size: var(--lumo-font-size-l);
-}
-
-.wams-stat-card__value {
-    display: block;
-    font-size: var(--lumo-font-size-xxl);
-    font-weight: 700;
-    color: var(--lumo-primary-text-color);
-    line-height: 1.2;
-    margin: var(--lumo-space-xs) 0 0.1rem;
-}
-
-.wams-stat-card__label {
-    display: block;
-    font-size: var(--lumo-font-size-xs);
-    font-weight: 500;
-    color: var(--lumo-secondary-text-color);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
-.wams-stat-card__change {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    font-size: var(--lumo-font-size-xs);
-    font-weight: 600;
-    padding: 0.15rem 0.5rem;
-    border-radius: 20px;
-}
-
-.wams-stat-card__change--up {
-    color: var(--lumo-success-text-color);
-    background: var(--lumo-success-color-10pct);
-}
-
-.wams-stat-card__change--down {
-    color: var(--lumo-error-text-color);
-    background: var(--lumo-error-color-10pct);
-}
-
-.wams-stat-card__change-arrow {
-    font-size: 0.6rem;
-}
-
-.wams-stat-card .wams-skeleton {
-    display: block;
-    height: 2.2rem;
-    background: var(--lumo-contrast-10pct);
-    border-radius: var(--lumo-border-radius-m);
-    animation: wams-skeleton-pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes wams-skeleton-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
-}
-
-/* ─── 5. Vues de gestion académique ────────────────────────────────── */
-
-.school-class-view,
-.subject-view,
-.room-view,
-.timetable-view,
-.student-enrollment-view,
-.student-view,
-.teacher-view,
-.teacher-management-view,
-.academic-calendar-view {
-    background: linear-gradient(145deg, var(--lumo-primary-color-10pct), var(--lumo-base-color) 70%);
-    min-height: 100vh;
-    animation: wams-fade-in 0.5s ease-out;
-    padding: var(--lumo-space-m);
-}
-
-@keyframes wams-fade-in {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* ─── 6. Barres d'outils ───────────────────────────────────────────── */
-
-.school-class-toolbar,
-.subject-toolbar,
-.room-toolbar,
-.timetable-toolbar,
-.enrollment-toolbar,
-.student-toolbar,
-.teacher-toolbar,
-.academic-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--lumo-space-s);
-    width: 100%;
-    background: var(--lumo-base-color);
-    padding: var(--lumo-space-s);
-    border-radius: var(--lumo-border-radius-m);
-    margin-bottom: var(--lumo-space-m);
-    box-shadow: var(--lumo-box-shadow-xs);
-}
-
-.school-class-toolbar > *,
-.subject-toolbar > *,
-.room-toolbar > *,
-.timetable-toolbar > *,
-.enrollment-toolbar > *,
-.student-toolbar > *,
-.teacher-toolbar > *,
-.academic-toolbar > * {
-    flex: 1 1 auto;
-}
-
-@media (max-width: 768px) {
-    .school-class-toolbar,
-    .subject-toolbar,
-    .room-toolbar,
-    .timetable-toolbar,
-    .enrollment-toolbar,
-    .student-toolbar,
-    .teacher-toolbar,
-    .academic-toolbar {
-        flex-direction: column;
-        align-items: stretch;
-        gap: var(--lumo-space-xs);
-    }
-
-    .school-class-toolbar > *,
-    .subject-toolbar > *,
-    .room-toolbar > *,
-    .timetable-toolbar > *,
-    .enrollment-toolbar > *,
-    .student-toolbar > *,
-    .teacher-toolbar > *,
-    .academic-toolbar > * {
-        width: 100% !important;
-    }
-}
-
-/* ─── 7. Grilles de cartes ──────────────────────────────────────────── */
-
-.classes-grid,
-.subjects-grid,
-.rooms-grid,
-.timetables-grid,
-.enrollments-grid,
-.students-grid,
-.teachers-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: var(--lumo-space-m);
-    padding: var(--lumo-space-s);
-}
-
-@media (max-width: 768px) {
-    .classes-grid,
-    .subjects-grid,
-    .rooms-grid,
-    .timetables-grid,
-    .enrollments-grid,
-    .students-grid,
-    .teachers-grid {
-        grid-template-columns: 1fr;
-        gap: var(--lumo-space-s);
-    }
-}
-
-/* ─── 8. Cartes de gestion ─────────────────────────────────────────── */
-
-.school-class-card,
-.subject-card,
-.room-card,
-.enrollment-card,
-.student-card,
-.teacher-card {
-    transition: var(--wams-stats-transition);
-    background: var(--lumo-base-color);
-    border-radius: var(--lumo-border-radius-l);
-    border: 1px solid var(--lumo-contrast-10pct);
-    box-shadow: var(--lumo-box-shadow-xs);
-}
-
-.school-class-card:hover,
-.subject-card:hover,
-.room-card:hover,
-.enrollment-card:hover,
-.student-card:hover,
-.teacher-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--lumo-box-shadow-m);
-    border-color: var(--lumo-primary-color-50pct);
-}
-
-/* ─── Meta rows (lignes d'informations) ────────────────────────────── */
-
-.school-class-card .meta-row,
-.subject-card .meta-row,
-.room-card .meta-row,
-.enrollment-card .meta-row,
-.student-card .meta-row,
-.teacher-card .meta-row {
-    border-bottom: 1px solid var(--lumo-contrast-10pct);
-    padding-bottom: var(--lumo-space-xs);
-    margin-top: var(--lumo-space-xs);
-}
-
-.school-class-card .meta-row:last-child,
-.subject-card .meta-row:last-child,
-.room-card .meta-row:last-child,
-.enrollment-card .meta-row:last-child,
-.student-card .meta-row:last-child,
-.teacher-card .meta-row:last-child {
-    border-bottom: none;
-}
-
-/* ─── Icônes et labels des lignes ──────────────────────────────────── */
-
-.school-class-card__row-icon,
-.subject-card__row-icon,
-.room-card__row-icon,
-.enrollment-card__row-icon,
-.student-card__row-icon,
-.teacher-card__row-icon {
-    color: var(--lumo-secondary-text-color);
-    width: 18px;
-    height: 18px;
-}
-
-.school-class-card__row-label,
-.subject-card__row-label,
-.room-card__row-label,
-.enrollment-card__row-label,
-.student-card__row-label,
-.teacher-card__row-label {
-    min-width: 100px;
-    font-weight: 600;
-    font-size: var(--lumo-font-size-xs);
-}
-
-.school-class-card__row-value,
-.subject-card__row-value,
-.room-card__row-value,
-.enrollment-card__row-value,
-.student-card__row-value,
-.teacher-card__row-value {
-    font-size: var(--lumo-font-size-xs);
-    word-break: break-word;
-    flex: 1;
-    color: var(--lumo-primary-text-color);
-}
-
-/* ─── Titre des cartes ──────────────────────────────────────────────── */
-
-.school-class-card__title-row,
-.subject-card__title-row,
-.room-card__title-row,
-.enrollment-card__title-row,
-.student-card__title-row,
-.teacher-card__title-row {
-    flex-wrap: wrap;
-    gap: var(--lumo-space-xs);
-}
-
-/* ─── Status chips ──────────────────────────────────────────────────── */
-
-.status-chip {
-    display: inline-block;
-    padding: 0.15rem 0.6rem;
-    border-radius: var(--lumo-border-radius-m);
-    font-size: var(--lumo-font-size-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
-.status-chip--active {
-    background: var(--lumo-success-color-10pct);
-    color: var(--lumo-success-text-color);
-}
-
-.status-chip--archived {
-    background: var(--lumo-contrast-10pct);
-    color: var(--lumo-secondary-text-color);
-}
-
-.status-chip--graduated {
-    background: var(--lumo-primary-color-10pct);
-    color: var(--lumo-primary-text-color);
-}
-
-.status-chip--registered {
-    background: var(--lumo-warning-color-10pct);
-    color: var(--lumo-warning-text-color);
-}
-
-.status-chip--transferred {
-    background: var(--lumo-primary-color-10pct);
-    color: var(--lumo-primary-text-color);
-}
-
-.status-chip--withdrawn {
-    background: var(--lumo-error-color-10pct);
-    color: var(--lumo-error-text-color);
-}
-
-.status-chip--suspended {
-    background: var(--lumo-error-color-10pct);
-    color: var(--lumo-error-text-color);
-}
-
-/* ─── Statuts spécifiques aux enseignants ──────────────────────────── */
-
-.status-chip--on-leave {
-    background: var(--lumo-warning-color-10pct);
-    color: var(--lumo-warning-text-color);
-}
-
-.status-chip--resigned {
-    background: var(--lumo-error-color-10pct);
-    color: var(--lumo-error-text-color);
-}
-
-/* ─── 9. Dialogues ──────────────────────────────────────────────────── */
-
-.school-class-dialog,
-.subject-dialog,
-.room-dialog,
-.timetable-dialog,
-.enrollment-dialog,
-.student-dialog,
-.teacher-dialog {
-    max-width: 700px;
-    width: 90vw;
-}
-
-.school-class-dialog .form-layout,
-.subject-dialog .form-layout,
-.room-dialog .form-layout,
-.timetable-dialog .form-layout,
-.enrollment-dialog .form-layout,
-.student-dialog .form-layout,
-.teacher-dialog .form-layout {
-    margin-top: var(--lumo-space-m);
-}
-
-.school-class-dialog .form-layout .vaadin-text-field,
-.school-class-dialog .form-layout .vaadin-combo-box,
-.school-class-dialog .form-layout .vaadin-integer-field,
-.school-class-dialog .form-layout .vaadin-text-area,
-.subject-dialog .form-layout .vaadin-text-field,
-.subject-dialog .form-layout .vaadin-combo-box,
-.subject-dialog .form-layout .vaadin-integer-field,
-.subject-dialog .form-layout .vaadin-text-area,
-.room-dialog .form-layout .vaadin-text-field,
-.room-dialog .form-layout .vaadin-combo-box,
-.room-dialog .form-layout .vaadin-integer-field,
-.room-dialog .form-layout .vaadin-text-area,
-.timetable-dialog .form-layout .vaadin-text-field,
-.timetable-dialog .form-layout .vaadin-combo-box,
-.timetable-dialog .form-layout .vaadin-time-picker,
-.timetable-dialog .form-layout .vaadin-date-picker,
-.timetable-dialog .form-layout .vaadin-text-area,
-.enrollment-dialog .form-layout .vaadin-text-field,
-.enrollment-dialog .form-layout .vaadin-combo-box,
-.enrollment-dialog .form-layout .vaadin-date-picker,
-.enrollment-dialog .form-layout .vaadin-text-area,
-.student-dialog .form-layout .vaadin-text-field,
-.student-dialog .form-layout .vaadin-combo-box,
-.student-dialog .form-layout .vaadin-date-picker,
-.student-dialog .form-layout .vaadin-email-field,
-.teacher-dialog .form-layout .vaadin-text-field,
-.teacher-dialog .form-layout .vaadin-combo-box,
-.teacher-dialog .form-layout .vaadin-email-field,
-.teacher-dialog .form-layout .vaadin-text-area {
-    width: 100%;
-}
-
-/* ─── 10. Éléments d'état vide et pagination ──────────────────────── */
-
-.empty-state-icon {
-    color: var(--lumo-secondary-text-color);
-    margin-bottom: var(--lumo-space-m);
-}
-
-.empty-state-container {
-    text-align: center;
-    padding: var(--lumo-space-xl);
-}
-
-.empty-state-title {
-    font-size: var(--lumo-font-size-l);
-    font-weight: 600;
-    margin-top: var(--lumo-space-m);
-    margin-bottom: var(--lumo-space-xs);
-}
-
-.empty-state-description {
-    color: var(--lumo-secondary-text-color);
-    font-size: var(--lumo-font-size-s);
-}
-
-.page-info-label,
-.total-count-label {
-    margin: 0 0.5rem;
-    font-size: var(--lumo-font-size-s);
-}
-
-.page-info-label {
-    color: var(--lumo-secondary-text-color);
-}
-
-.total-count-label {
-    font-weight: 600;
-    color: var(--lumo-primary-text-color);
-}
-
-/* ─── 11. Responsive ────────────────────────────────────────────────── */
-
-@media (max-width: 1024px) {
-    .wams-stat-card {
-        flex: 1 1 calc(33.33% - 1rem);
-        min-width: 150px;
-    }
-}
-
-@media (max-width: 768px) {
-    .wams-stat-card {
-        flex: 1 1 calc(50% - 0.75rem);
-        min-width: 140px;
-    }
-
-    .school-class-toolbar,
-    .subject-toolbar,
-    .room-toolbar,
-    .timetable-toolbar,
-    .enrollment-toolbar,
-    .student-toolbar,
-    .teacher-toolbar,
-    .academic-toolbar {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .school-class-toolbar > *,
-    .subject-toolbar > *,
-    .room-toolbar > *,
-    .timetable-toolbar > *,
-    .enrollment-toolbar > *,
-    .student-toolbar > *,
-    .teacher-toolbar > *,
-    .academic-toolbar > * {
-        width: 100% !important;
-        justify-content: center;
-    }
-
-    .school-class-toolbar > :nth-child(1) vaadin-text-field,
-    .subject-toolbar > :nth-child(1) vaadin-text-field,
-    .room-toolbar > :nth-child(1) vaadin-text-field,
-    .timetable-toolbar > :nth-child(1) vaadin-combo-box,
-    .enrollment-toolbar > :nth-child(1) vaadin-text-field,
-    .student-toolbar > :nth-child(1) vaadin-text-field,
-    .teacher-toolbar > :nth-child(1) vaadin-text-field,
-    .school-class-toolbar > :nth-child(1) vaadin-combo-box,
-    .subject-toolbar > :nth-child(1) vaadin-combo-box,
-    .room-toolbar > :nth-child(1) vaadin-combo-box,
-    .timetable-toolbar > :nth-child(1) vaadin-combo-box,
-    .enrollment-toolbar > :nth-child(1) vaadin-combo-box,
-    .student-toolbar > :nth-child(1) vaadin-combo-box,
-    .teacher-toolbar > :nth-child(1) vaadin-combo-box {
-        width: 100% !important;
-    }
-
-    .school-class-toolbar > :nth-child(2) vaadin-combo-box,
-    .subject-toolbar > :nth-child(2) vaadin-combo-box,
-    .room-toolbar > :nth-child(2) vaadin-combo-box,
-    .timetable-toolbar > :nth-child(2) vaadin-combo-box,
-    .enrollment-toolbar > :nth-child(2) vaadin-combo-box,
-    .student-toolbar > :nth-child(2) vaadin-combo-box,
-    .teacher-toolbar > :nth-child(2) vaadin-combo-box {
-        width: 100% !important;
-    }
-
-    .classes-grid,
-    .subjects-grid,
-    .rooms-grid,
-    .timetables-grid,
-    .enrollments-grid,
-    .students-grid,
-    .teachers-grid {
-        grid-template-columns: 1fr;
-        gap: var(--lumo-space-s);
-    }
-
-    .wams-stat-card {
-        flex-basis: calc(50% - 16px);
-    }
-
-    .teacher-card .meta-row {
-        flex-wrap: wrap;
-    }
-}
-
-@media (max-width: 480px) {
-    .wams-stat-card {
-        flex: 1 1 100%;
-        min-width: 100%;
-    }
-
-    .wams-stat-card__value {
-        font-size: var(--lumo-font-size-xl);
-    }
-
-    .school-class-card,
-    .subject-card,
-    .room-card,
-    .enrollment-card,
-    .student-card,
-    .teacher-card {
-        padding: var(--lumo-space-s);
-    }
-
-    .school-class-card .meta-row,
-    .subject-card .meta-row,
-    .room-card .meta-row,
-    .enrollment-card .meta-row,
-    .student-card .meta-row,
-    .teacher-card .meta-row {
-        flex-wrap: wrap;
-        gap: var(--lumo-space-xs);
-    }
-
-    .school-class-card .meta-row > :not(:first-child),
-    .subject-card .meta-row > :not(:first-child),
-    .room-card .meta-row > :not(:first-child),
-    .enrollment-card .meta-row > :not(:first-child),
-    .student-card .meta-row > :not(:first-child),
-    .teacher-card .meta-row > :not(:first-child) {
-        margin-left: 28px;
-    }
-
-    .school-class-toolbar > :nth-child(3) vaadin-button,
-    .subject-toolbar > :nth-child(3) vaadin-button,
-    .room-toolbar > :nth-child(3) vaadin-button,
-    .timetable-toolbar > :nth-child(3) vaadin-button,
-    .enrollment-toolbar > :nth-child(3) vaadin-button,
-    .student-toolbar > :nth-child(3) vaadin-button,
-    .teacher-toolbar > :nth-child(3) vaadin-button {
-        font-size: 0;
-    }
-
-    .school-class-toolbar > :nth-child(3) vaadin-button vaadin-icon,
-    .subject-toolbar > :nth-child(3) vaadin-button vaadin-icon,
-    .room-toolbar > :nth-child(3) vaadin-button vaadin-icon,
-    .timetable-toolbar > :nth-child(3) vaadin-button vaadin-icon,
-    .enrollment-toolbar > :nth-child(3) vaadin-button vaadin-icon,
-    .student-toolbar > :nth-child(3) vaadin-button vaadin-icon,
-    .teacher-toolbar > :nth-child(3) vaadin-button vaadin-icon {
-        font-size: var(--lumo-font-size-m);
-    }
-
-    .page-info-label {
-        font-size: var(--lumo-font-size-xs);
-    }
-
-    .total-count-label {
-        font-size: var(--lumo-font-size-xs);
-    }
-}
-
-/* ─── 12. Utilitaires spécifiques ──────────────────────────────────── */
-
-/* Dashboard PILOT */
-.edyra-pilot-dashboard .wams-stat-card {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.edyra-pilot-dashboard .wams-stat-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--lumo-box-shadow-m);
-}
-
-.edyra-pilot-dashboard-title {
-    margin-bottom: 10px;
-}
-
-/* ─── Animations pour les cartes ───────────────────────────────────── */
-
-@keyframes card-enter {
-    from {
-        opacity: 0;
-        transform: scale(0.95) translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-.school-class-card,
-.subject-card,
-.room-card,
-.enrollment-card,
-.student-card,
-.teacher-card {
-    animation: card-enter 0.3s ease-out forwards;
-}
-
-.school-class-card:nth-child(2),
-.subject-card:nth-child(2),
-.room-card:nth-child(2),
-.enrollment-card:nth-child(2),
-.student-card:nth-child(2),
-.teacher-card:nth-child(2) {
-    animation-delay: 0.05s;
-}
-
-.school-class-card:nth-child(3),
-.subject-card:nth-child(3),
-.room-card:nth-child(3),
-.enrollment-card:nth-child(3),
-.student-card:nth-child(3),
-.teacher-card:nth-child(3) {
-    animation-delay: 0.1s;
-}
-
-.school-class-card:nth-child(4),
-.subject-card:nth-child(4),
-.room-card:nth-child(4),
-.enrollment-card:nth-child(4),
-.student-card:nth-child(4),
-.teacher-card:nth-child(4) {
-    animation-delay: 0.15s;
-}
-
-.school-class-card:nth-child(5),
-.subject-card:nth-child(5),
-.room-card:nth-child(5),
-.enrollment-card:nth-child(5),
-.student-card:nth-child(5),
-.teacher-card:nth-child(5) {
-    animation-delay: 0.2s;
-}
-
-.school-class-card:nth-child(6),
-.subject-card:nth-child(6),
-.room-card:nth-child(6),
-.enrollment-card:nth-child(6),
-.student-card:nth-child(6),
-.teacher-card:nth-child(6) {
-    animation-delay: 0.25s;
-}
-
-/* ─── Overlays et badges ───────────────────────────────────────────── */
-
-.badge-pilot {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--lumo-space-xs);
-    padding: 0.1rem 0.5rem;
-    border-radius: var(--lumo-border-radius-m);
-    font-size: var(--lumo-font-size-xxs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
-.badge-pilot--info {
-    background: var(--lumo-primary-color-10pct);
-    color: var(--lumo-primary-text-color);
-}
-
-.badge-pilot--success {
-    background: var(--lumo-success-color-10pct);
-    color: var(--lumo-success-text-color);
-}
-
-.badge-pilot--warning {
-    background: var(--lumo-warning-color-10pct);
-    color: var(--lumo-warning-text-color);
-}
-
-.badge-pilot--danger {
-    background: var(--lumo-error-color-10pct);
-    color: var(--lumo-error-text-color);
-}
-
-/* ─── Quick actions toolbar ────────────────────────────────────────── */
-
-.pilot-quick-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--lumo-space-s);
-    padding: var(--lumo-space-s);
-    background: var(--lumo-base-color);
-    border-radius: var(--lumo-border-radius-m);
-    border: 1px solid var(--lumo-contrast-10pct);
-    margin-bottom: var(--lumo-space-m);
-}
-
-.pilot-quick-actions .quick-action-btn {
-    flex: 1 1 auto;
-    min-width: 120px;
-}
-
-@media (max-width: 480px) {
-    .pilot-quick-actions .quick-action-btn {
-        min-width: 100%;
-    }
-}
-
-/* ─── Spécificités des cartes étudiant ────────────────────────────── */
-
-.student-card .student-card__email-chip {
-    display: inline-block;
-    padding: 0.05rem 0.5rem;
-    border-radius: var(--lumo-border-radius-s);
-    background: var(--lumo-primary-color-10pct);
-    color: var(--lumo-primary-text-color);
-    font-size: var(--lumo-font-size-xxs);
-}
-
-.student-card .student-card__phone-chip {
-    display: inline-block;
-    padding: 0.05rem 0.5rem;
-    border-radius: var(--lumo-border-radius-s);
-    background: var(--lumo-success-color-10pct);
-    color: var(--lumo-success-text-color);
-    font-size: var(--lumo-font-size-xxs);
-}
-
-/* ─── Spécificités des cartes enseignant ───────────────────────────── */
-
-.teacher-card .teacher-card__specialization-badge {
-    display: inline-block;
-    padding: 0.05rem 0.6rem;
-    border-radius: var(--lumo-border-radius-s);
-    background: var(--lumo-contrast-5pct);
-    color: var(--lumo-secondary-text-color);
-    font-size: var(--lumo-font-size-xxs);
-    font-weight: 500;
-}
-
-.teacher-card .teacher-card__qualification-chip {
-    display: inline-block;
-    padding: 0.05rem 0.4rem;
-    border-radius: var(--lumo-border-radius-s);
-    background: var(--lumo-primary-color-10pct);
-    color: var(--lumo-primary-text-color);
-    font-size: var(--lumo-font-size-xxs);
-    margin: 0.1rem 0.15rem;
-}
-
-.teacher-card .teacher-card__qualifications-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.15rem;
-    margin-top: var(--lumo-space-xs);
-}
-
-/* ─── Spécificités des cartes matière ──────────────────────────────── */
-
-.subject-card .subject-card__row-icon {
-    color: var(--lumo-secondary-text-color);
-}
-
-.subject-card .meta-row .subject-card__row-value {
-    font-weight: 500;
-}
-
-/* ─── Spécificités des cartes salle ────────────────────────────────── */
-
-.room-card .room-card__row-icon {
-    color: var(--lumo-secondary-text-color);
-}
-
-.room-card .meta-row .room-card__row-value {
-    font-weight: 500;
-}
-
-/* ─── Spécificités des dialogues enseignant ────────────────────────── */
-
-.teacher-dialog .qualifications-helper {
-    color: var(--lumo-secondary-text-color);
-    font-size: var(--lumo-font-size-xs);
-    font-style: italic;
-}
-
-.teacher-dialog .qualifications-helper .vaadin-icon {
-    color: var(--lumo-primary-color);
-}
-
 /* ─── 13. Styles pour les emplois du temps (grille horaire) ────────── */
 
 .timetable-grid-wrapper {
@@ -967,6 +30,7 @@
     flex: 1;
 }
 
+/* Lignes de temps : heures pleines et demi-heures */
 .timetable-grid-row {
     display: flex;
     border-bottom: 1px solid var(--lumo-contrast-10pct);
@@ -979,9 +43,38 @@
 .timetable-grid-row > * {
     padding: 0;
     flex: 1;
-    min-height: 60px;
 }
 
+/* Heures pleines : hauteur 60px, bordure épaisse, label en gras */
+.timetable-grid-row.hour-full .timetable-grid-cell {
+    height: 60px;
+    min-height: 60px;
+    border-top: 2px solid var(--lumo-contrast-20pct);
+}
+
+.timetable-grid-row.hour-full .timetable-grid-cell:first-child span {
+    font-weight: 600;
+    color: var(--lumo-primary-text-color);
+}
+
+/* Demi-heures : hauteur 30px, bordure pointillée fine, label discret */
+.timetable-grid-row.hour-half .timetable-grid-cell {
+    height: 30px;
+    min-height: 30px;
+    border-top: 1px dashed var(--lumo-contrast-10pct);
+}
+
+.timetable-grid-row.hour-half .timetable-grid-cell:first-child span {
+    font-size: var(--lumo-font-size-xxs);
+    color: var(--lumo-secondary-text-color);
+    opacity: 0.6;
+}
+
+.timetable-grid-row.hour-half .timetable-grid-cell:first-child {
+    border-top: none; /* pas de bordure sur la colonne des heures */
+}
+
+/* Cellules */
 .timetable-grid-cell {
     position: relative;
     border-right: 1px solid var(--lumo-contrast-10pct);
@@ -992,16 +85,13 @@
     justify-content: center;
     cursor: default;
     overflow: hidden;
-    /* Support pour les créneaux multi-heures : hauteur automatique */
-    min-height: 60px;
-    height: auto;
-    flex: 1;
 }
 
 .timetable-grid-cell:last-child {
     border-right: none;
 }
 
+/* Cellule occupée */
 .timetable-grid-cell--occupied {
     background: var(--lumo-primary-color-10pct);
     cursor: pointer;
@@ -1011,12 +101,12 @@
     background: var(--lumo-primary-color-20pct);
 }
 
-/* Affichage du créneau sur plusieurs lignes : la cellule s'adapte en hauteur si le contenu le nécessite */
+/* Créneau multi-heures (durée > 1h) : bordure gauche colorée */
 .timetable-grid-cell--multi-hour {
-    /* On peut ajouter un effet visuel pour indiquer la durée */
     border-left: 3px solid var(--lumo-primary-color);
 }
 
+/* Cellule vide */
 .timetable-grid-cell--empty {
     cursor: pointer;
 }
@@ -1036,6 +126,7 @@
     display: block;
 }
 
+/* Contenu du créneau */
 .timetable-slot-content {
     width: 100%;
     height: 100%;
@@ -1047,8 +138,7 @@
     text-align: center;
     font-size: var(--lumo-font-size-xxs);
     position: relative;
-    /* Permettre au contenu de s'étendre */
-    min-height: 60px;
+    min-height: 30px; /* s'adapte à la hauteur de la ligne */
 }
 
 .timetable-slot-content vaadin-button {
@@ -1056,6 +146,11 @@
     --lumo-font-size-s: 0.7rem;
 }
 
+.timetable-slot-content[title] {
+    cursor: help;
+}
+
+/* Actions au survol */
 .timetable-slot-actions {
     position: absolute;
     top: 2px;
@@ -1073,24 +168,19 @@
     display: flex;
 }
 
-/* Tooltips sur les créneaux : style par défaut du navigateur, on ajoute un fond personnalisé */
-.timetable-slot-content[title] {
-    cursor: help;
-}
-
-/* Style pour les slots sur plusieurs heures : afficher l'heure de fin en plus petit */
+/* Plage horaire pour les slots longs */
 .timetable-slot-time-range {
     font-size: 0.6rem;
     opacity: 0.7;
     margin-top: 2px;
 }
 
-/* Bouton de clôture */
+/* Dialogue de clôture */
 .timetable-close-version-dialog .date-picker {
     width: 100%;
 }
 
-/* Responsive pour la grille horaire */
+/* Responsive */
 @media (max-width: 768px) {
     .timetable-grid-wrapper {
         padding: var(--lumo-space-xs);
@@ -1106,13 +196,19 @@
         padding: var(--lumo-space-xs) 0;
     }
 
-    .timetable-grid-row > * {
+    .timetable-grid-row.hour-full .timetable-grid-cell {
+        height: 50px;
         min-height: 50px;
+    }
+
+    .timetable-grid-row.hour-half .timetable-grid-cell {
+        height: 25px;
+        min-height: 25px;
     }
 
     .timetable-slot-content {
         font-size: 0.55rem;
-        min-height: 50px;
+        min-height: 25px;
     }
 
     .timetable-slot-actions vaadin-button {
@@ -1131,46 +227,19 @@
         font-size: 0.5rem;
     }
 
-    .timetable-grid-row > * {
+    .timetable-grid-row.hour-full .timetable-grid-cell {
+        height: 40px;
         min-height: 40px;
+    }
+
+    .timetable-grid-row.hour-half .timetable-grid-cell {
+        height: 20px;
+        min-height: 20px;
     }
 
     .timetable-slot-content {
         font-size: 0.45rem;
         padding: 1px;
-        min-height: 40px;
+        min-height: 20px;
     }
-}
-
-/* ─── Alertes et notifications spécifiques PILOT ───────────────────── */
-
-.pilot-notification--success {
-    background: var(--lumo-success-color-10pct);
-    border-left: 4px solid var(--lumo-success-color);
-}
-
-.pilot-notification--warning {
-    background: var(--lumo-warning-color-10pct);
-    border-left: 4px solid var(--lumo-warning-color);
-}
-
-.pilot-notification--error {
-    background: var(--lumo-error-color-10pct);
-    border-left: 4px solid var(--lumo-error-color);
-}
-
-/* ─── Loading states ────────────────────────────────────────────────── */
-
-.pilot-loading-overlay {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--lumo-space-l);
-    background: var(--lumo-base-color);
-    border-radius: var(--lumo-border-radius-l);
-    border: 1px solid var(--lumo-contrast-10pct);
-}
-
-.pilot-loading-overlay .loading-spinner {
-    color: var(--lumo-primary-color);
 }

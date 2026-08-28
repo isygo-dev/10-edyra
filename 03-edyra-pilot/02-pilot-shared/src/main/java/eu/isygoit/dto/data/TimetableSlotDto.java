@@ -13,20 +13,25 @@ import java.time.LocalTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TimetableSlotDto {
-
     private Long id;
     private Long timetableId;
-    private DayOfWeek dayOfWeek;         // LUNDI, MARDI, ...
-    private LocalTime startTime;         // 08:00
-    private LocalTime endTime;           // 09:00
-    private Long subjectId;              // Référence à la matière
-    private String subjectName;          // Dénormalisé
-    private Long teacherId;              // Référence à l'enseignant
-    private String teacherName;          // Dénormalisé
-    private Long roomId;                 // Référence à la salle
-    private String roomName;             // Dénormalisé
+    private DayOfWeek dayOfWeek;
+    private LocalTime startTime;
+    private LocalTime endTime;
+    private Long subjectId;
+    private String subjectName;
+    private Long teacherId;
+    private String teacherName;
+    private Long roomId;
+    private String roomName;
     private String description;
     private SlotStatus status;
+
+    // Calculé pour l'affichage
+    public int getDurationMinutes() {
+        if (startTime == null || endTime == null) return 0;
+        return (int) java.time.Duration.between(startTime, endTime).toMinutes();
+    }
 
     public enum SlotStatus {
         SCHEDULED, CANCELLED, MOVED

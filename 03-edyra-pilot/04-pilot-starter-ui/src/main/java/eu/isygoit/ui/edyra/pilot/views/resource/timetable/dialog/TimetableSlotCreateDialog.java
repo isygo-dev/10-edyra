@@ -53,7 +53,8 @@ public class TimetableSlotCreateDialog extends BaseActionDialog {
         this(parentView, timetableService, timetable, onSuccess);
         dayCombo.setValue(defaultDay);
         startTime.setValue(defaultStart);
-        endTime.setValue(defaultStart.plusHours(1));
+        // Proposer une heure de fin par défaut (30 min plus tard)
+        endTime.setValue(defaultStart.plusMinutes(30));
     }
 
     private void buildForm() {
@@ -65,12 +66,13 @@ public class TimetableSlotCreateDialog extends BaseActionDialog {
         dayCombo.setRequired(true);
 
         startTime = new TimePicker(I18n.t("timetable.slot.field.start.time"));
-        startTime.setStep(Duration.ofMinutes(30)); // Autoriser les demi-heures
         startTime.setRequired(true);
+        // Pas de 30 minutes
+        startTime.setStep(Duration.ofMinutes(30));
 
         endTime = new TimePicker(I18n.t("timetable.slot.field.end.time"));
-        endTime.setStep(Duration.ofMinutes(30)); // Autoriser les demi-heures
         endTime.setRequired(true);
+        endTime.setStep(Duration.ofMinutes(30));
 
         SubjectService subjectService = SpringContextUtil.getBean(SubjectService.class);
         TeacherService teacherService = SpringContextUtil.getBean(TeacherService.class);

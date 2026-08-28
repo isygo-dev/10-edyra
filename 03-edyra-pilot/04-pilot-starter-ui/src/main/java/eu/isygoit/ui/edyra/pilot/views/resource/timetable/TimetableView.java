@@ -3,9 +3,9 @@ package eu.isygoit.ui.edyra.pilot.views.resource.timetable;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -14,7 +14,6 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
-import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
@@ -35,8 +34,8 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.time.LocalDate;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -110,8 +109,16 @@ public class TimetableView extends ManagementVerticalView {
         });
 
         versionCombo.setLabel(I18n.t("timetable.view.filter.version"));
-        versionCombo.setItemLabelGenerator(tt -> tt.getStartDate() + " - " + (tt.getEndDate() != null ? tt.getEndDate() : "Actuel"));
-        versionCombo.setWidth("250px");
+        versionCombo.setItemLabelGenerator(tt -> {
+            String label = tt.getStartDate() + (tt.getEndDate() != null ? " → " + tt.getEndDate() : " (actif)");
+            if (tt.getStatus() == TimetableDto.TimetableStatus.ACTIVE) {
+                label += " ✅";
+            } else if (tt.getStatus() == TimetableDto.TimetableStatus.CLOSED) {
+                label += " 🔒";
+            }
+            return label;
+        });
+        versionCombo.setWidth("300px");
         versionCombo.addValueChangeListener(e -> {
             if (e.getValue() != null) {
                 loadTimetable(e.getValue().getId());
@@ -168,13 +175,12 @@ public class TimetableView extends ManagementVerticalView {
         try {
             List<TimetableDto> versions = timetableService.findByClassId(classId);
             if (versions.isEmpty()) {
-                // Créer un emploi du temps par défaut
                 SchoolClassDto cls = schoolClassService.findById(classId).orElse(null);
                 if (cls != null) {
                     TimetableDto newTt = TimetableDto.builder()
                             .classId(classId)
                             .className(cls.getName())
-                            .startDate(LocalDate.now().with(java.time.DayOfWeek.MONDAY))
+                            .startDate(LocalDate.now())
                             .endDate(null)
                             .status(TimetableDto.TimetableStatus.ACTIVE)
                             .name(I18n.t("timetable.default.name", cls.getName()))
@@ -190,12 +196,13 @@ public class TimetableView extends ManagementVerticalView {
                     return;
                 }
             } else {
-                // Sélectionner la version active par défaut (celle avec endDate null)
-                Optional<TimetableDto> active = versions.stream().filter(t -> t.getEndDate() == null).findFirst();
+                // Sélectionner la version active par défaut
+                Optional<TimetableDto> active = versions.stream()
+                        .filter(t -> t.getStatus() == TimetableDto.TimetableStatus.ACTIVE)
+                        .findFirst();
                 if (active.isPresent()) {
                     currentTimetable = active.get();
                 } else {
-                    // Sinon prendre la plus récente
                     currentTimetable = versions.get(0);
                 }
             }
@@ -219,9 +226,9 @@ public class TimetableView extends ManagementVerticalView {
             if (opt.isPresent()) {
                 currentTimetable = opt.get();
                 timetableGrid.setTimetable(currentTimetable);
-                createSlotButton.setVisible(currentTimetable.getEndDate() == null); // modifiable si actif
-                closeVersionButton.setVisible(currentTimetable.getEndDate() == null); // clôturable si actif
-                // Mettre à jour la sélection dans la combo si nécessaire
+                boolean isActive = currentTimetable.getEndDate() == null;
+                createSlotButton.setVisible(isActive);
+                closeVersionButton.setVisible(isActive);
                 if (!versionCombo.getValue().equals(currentTimetable)) {
                     versionCombo.setValue(currentTimetable);
                 }
@@ -274,7 +281,6 @@ public class TimetableView extends ManagementVerticalView {
     public void refreshCurrentTimetable() {
         if (currentTimetable != null) {
             loadTimetable(currentTimetable.getId());
-            // Recharger également les versions dans la combo
             loadVersionsForClass(currentTimetable.getClassId());
         }
     }
@@ -291,6 +297,7 @@ public class TimetableView extends ManagementVerticalView {
         DatePicker datePicker = new DatePicker(I18n.t("timetable.close.version.date"));
         datePicker.setValue(LocalDate.now());
         datePicker.setRequired(true);
+        datePicker.setWidthFull();
 
         Button confirmButton = new Button(I18n.t("timetable.close.version.confirm"), e -> {
             LocalDate closingDate = datePicker.getValue();
@@ -304,9 +311,7 @@ public class TimetableView extends ManagementVerticalView {
                 Notification.show(I18n.t("timetable.close.version.success"), 3000, Notification.Position.MIDDLE)
                         .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 dialog.close();
-                // Recharger les versions et sélectionner la nouvelle
                 loadVersionsForClass(currentTimetable.getClassId());
-                // Sélectionner la nouvelle version
                 versionCombo.setValue(newTt);
                 loadTimetable(newTt.getId());
             } catch (Exception ex) {

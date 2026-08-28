@@ -59,12 +59,12 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
         dayCombo.setRequired(true);
 
         startTime = new TimePicker(I18n.t("timetable.slot.field.start.time"));
-        startTime.setStep(Duration.ofMinutes(30));
         startTime.setRequired(true);
+        startTime.setStep(Duration.ofMinutes(30));
 
         endTime = new TimePicker(I18n.t("timetable.slot.field.end.time"));
-        endTime.setStep(Duration.ofMinutes(30));
         endTime.setRequired(true);
+        endTime.setStep(Duration.ofMinutes(30));
 
         SubjectService subjectService = SpringContextUtil.getBean(SubjectService.class);
         TeacherService teacherService = SpringContextUtil.getBean(TeacherService.class);
@@ -97,7 +97,7 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
         dayCombo.setValue(originalSlot.getDayOfWeek());
         startTime.setValue(originalSlot.getStartTime());
         endTime.setValue(originalSlot.getEndTime());
-        // On doit retrouver les objets complets, mais on a les noms. On peut faire une recherche par ID
+
         SubjectService subjectService = SpringContextUtil.getBean(SubjectService.class);
         TeacherService teacherService = SpringContextUtil.getBean(TeacherService.class);
         RoomService roomService = SpringContextUtil.getBean(RoomService.class);
