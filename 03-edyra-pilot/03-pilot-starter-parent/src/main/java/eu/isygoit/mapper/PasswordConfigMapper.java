@@ -1,6 +1,6 @@
 package eu.isygoit.mapper;
 
-import eu.isygoit.dto.data.PasswordConfigDto;
+import eu.isygoit.dto.tech.PasswordConfigDto;
 import eu.isygoit.model.PasswordConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.NullValueCheckStrategy;

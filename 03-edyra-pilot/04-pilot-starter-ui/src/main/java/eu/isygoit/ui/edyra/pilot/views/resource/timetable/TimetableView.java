@@ -26,7 +26,7 @@ import eu.isygoit.service.edyra.SchoolClassService;
 import eu.isygoit.service.edyra.TimetableService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.resource.timetable.components.TimetableGrid;
+import eu.isygoit.ui.edyra.pilot.views.resource.timetable.components.TimeTableGrid;
 import eu.isygoit.ui.edyra.pilot.views.resource.timetable.dialog.TimetableSlotCreateDialog;
 import eu.isygoit.ui.edyra.pilot.views.resource.timetable.dialog.TimetableSlotDeleteDialog;
 import eu.isygoit.ui.edyra.pilot.views.resource.timetable.dialog.TimetableSlotUpdateDialog;
@@ -57,7 +57,7 @@ public class TimetableView extends ManagementVerticalView {
     private final Button closeVersionButton = new Button(I18n.t("timetable.view.close.version"), new Icon(VaadinIcon.ARCHIVE));
     private final ProgressBar loadingBar = new ProgressBar();
 
-    private TimetableGrid timetableGrid;
+    private TimeTableGrid timetableGrid;
     private TimetableDto currentTimetable;
     private List<SchoolClassDto> allClasses;
 
@@ -79,7 +79,7 @@ public class TimetableView extends ManagementVerticalView {
         HorizontalLayout toolbar = buildToolbar();
         add(toolbar);
 
-        timetableGrid = new TimetableGrid(this, timetableService);
+        timetableGrid = new TimeTableGrid(this, timetableService);
         timetableGrid.setWidthFull();
         add(timetableGrid);
 

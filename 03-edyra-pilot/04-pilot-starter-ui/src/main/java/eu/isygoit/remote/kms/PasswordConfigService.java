@@ -2,7 +2,7 @@ package eu.isygoit.remote.kms;
 
 import eu.isygoit.com.rest.api.IMappedCrudApi;
 import eu.isygoit.config.FeignConfig;
-import eu.isygoit.dto.data.PasswordConfigDto;
+import eu.isygoit.dto.tech.PasswordConfigDto;
 import org.springframework.cloud.openfeign.FeignClient;
 
 /**

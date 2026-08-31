@@ -1,16 +1,20 @@
-package eu.isygoit.dto.data;
+package eu.isygoit.dto.tech;
 
-import eu.isygoit.dto.extendable.ApiPermissionModelDto;
+
+import eu.isygoit.dto.extendable.TenantModelDto;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+/**
+ * The type Kms tenant dto.
+ */
 @Data
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-public class ApiPermissionDto extends ApiPermissionModelDto<Long> {
+public class KmsTenantDto extends TenantModelDto<Long> {
 
     private Long id;
 }

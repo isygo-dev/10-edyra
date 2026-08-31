@@ -5,7 +5,7 @@ import eu.isygoit.api.KmsTenantServiceApi;
 import eu.isygoit.com.rest.controller.ResponseFactory;
 import eu.isygoit.com.rest.controller.constants.CtrlConstants;
 import eu.isygoit.com.rest.controller.impl.MappedCrudController;
-import eu.isygoit.dto.data.KmsTenantDto;
+import eu.isygoit.dto.tech.KmsTenantDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
 import eu.isygoit.mapper.TenantMapper;

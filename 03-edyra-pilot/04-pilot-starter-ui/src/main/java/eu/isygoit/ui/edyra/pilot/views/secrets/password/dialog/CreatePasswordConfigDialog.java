@@ -4,7 +4,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.dto.data.PasswordConfigDto;
+import eu.isygoit.dto.tech.PasswordConfigDto;
 import eu.isygoit.enums.IEnumAuth;
 import eu.isygoit.enums.IEnumCharSet;
 import eu.isygoit.i18n.I18n;

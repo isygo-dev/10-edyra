@@ -1,6 +1,6 @@
 package eu.isygoit.mapper;
 
-import eu.isygoit.dto.data.DigestConfigDto;
+import eu.isygoit.dto.tech.DigestConfigDto;
 import eu.isygoit.model.DigestConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.NullValueCheckStrategy;

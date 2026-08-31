@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import eu.isygoit.annotation.ValidCreateCustomKeyStoreRequest;
-import eu.isygoit.dto.data.KeyPairMaterial;
+import eu.isygoit.dto.tech.KeyPairMaterial;
 import eu.isygoit.enums.*;
 import eu.isygoit.exception.InvalidReasonException;
 import eu.isygoit.exception.InvalidRotationPeriodException;

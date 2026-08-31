@@ -1,6 +1,6 @@
 package eu.isygoit.mapper;
 
-import eu.isygoit.dto.data.TokenConfigDto;
+import eu.isygoit.dto.tech.TokenConfigDto;
 import eu.isygoit.model.TokenConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.NullValueCheckStrategy;

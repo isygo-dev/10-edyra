@@ -2,7 +2,7 @@ package eu.isygoit.controller;
 
 import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
-import eu.isygoit.dto.data.DigestConfigDto;
+import eu.isygoit.dto.tech.DigestConfigDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
 import eu.isygoit.mapper.DigestConfigMapper;
 import eu.isygoit.model.DigestConfig;

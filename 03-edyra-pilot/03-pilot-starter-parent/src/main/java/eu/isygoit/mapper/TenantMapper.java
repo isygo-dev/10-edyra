@@ -1,6 +1,6 @@
 package eu.isygoit.mapper;
 
-import eu.isygoit.dto.data.KmsTenantDto;
+import eu.isygoit.dto.tech.KmsTenantDto;
 import eu.isygoit.model.Tenant;
 import org.mapstruct.Mapper;
 import org.mapstruct.NullValueCheckStrategy;

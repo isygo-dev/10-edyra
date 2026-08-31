@@ -1,7 +1,7 @@
 package eu.isygoit.service.impl;
 
 import eu.isygoit.dto.KmsDtos.*;
-import eu.isygoit.dto.data.KeyPairMaterial;
+import eu.isygoit.dto.tech.KeyPairMaterial;
 import eu.isygoit.enums.*;
 import eu.isygoit.exception.InvalidKeyStateException;
 import eu.isygoit.exception.OperationNotAllowedException;

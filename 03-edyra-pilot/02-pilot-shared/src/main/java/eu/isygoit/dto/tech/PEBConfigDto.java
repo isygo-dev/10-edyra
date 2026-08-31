@@ -1,4 +1,4 @@
-package eu.isygoit.dto.data;
+package eu.isygoit.dto.tech;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import eu.isygoit.enums.IEnumAlgoPEBConfig;

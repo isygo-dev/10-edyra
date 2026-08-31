@@ -12,7 +12,8 @@ import java.time.LocalTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TimetableSlotDto {
+public class TimetableSlotDto implements TimeSlot {
+
     private Long id;
     private Long timetableId;
     private DayOfWeek dayOfWeek;

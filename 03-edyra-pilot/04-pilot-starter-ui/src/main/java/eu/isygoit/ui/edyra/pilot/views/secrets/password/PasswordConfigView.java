@@ -18,7 +18,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.VaadinSessionScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.PasswordConfigDto;
+import eu.isygoit.dto.tech.PasswordConfigDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.remote.kms.PasswordConfigService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;

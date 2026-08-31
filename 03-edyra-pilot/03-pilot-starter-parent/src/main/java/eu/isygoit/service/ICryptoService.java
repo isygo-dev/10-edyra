@@ -1,6 +1,6 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.KeyPairMaterial;
+import eu.isygoit.dto.tech.KeyPairMaterial;
 import eu.isygoit.enums.IEnumKeySpec;
 import eu.isygoit.enums.IEnumSignatureAlgorithm;
 import jakarta.validation.constraints.NotNull;

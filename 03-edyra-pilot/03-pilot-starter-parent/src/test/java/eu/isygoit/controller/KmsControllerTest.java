@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.isygoit.com.rest.controller.ResponseFactory;
 import eu.isygoit.dto.KmsDtos.*;
 import eu.isygoit.dto.common.RequestContextDto;
-import eu.isygoit.dto.data.KeyPairMaterial;
+import eu.isygoit.dto.tech.KeyPairMaterial;
 import eu.isygoit.enums.*;
 import eu.isygoit.service.*;
 import org.junit.jupiter.api.BeforeEach;

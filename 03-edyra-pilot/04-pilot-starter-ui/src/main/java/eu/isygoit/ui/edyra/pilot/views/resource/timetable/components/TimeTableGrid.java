@@ -39,7 +39,7 @@ import java.util.Set;
  * - chaque créneau porte une infobulle Vaadin détaillée (matière,
  *   enseignant, salle, horaires, description).
  */
-public class TimetableGrid extends VerticalLayout {
+public class TimeTableGrid extends VerticalLayout {
 
     private static final int SLOT_MINUTES = 30;
 
@@ -59,15 +59,13 @@ public class TimetableGrid extends VerticalLayout {
             DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY};
 
     private final TimetableView parentView;
-    private final TimetableService service;
 
     private TimetableDto currentTimetable;
     private final Div gridContainer = new Div();
     private final List<LocalTime> timeSlots = new ArrayList<>();
 
-    public TimetableGrid(TimetableView parentView, TimetableService service) {
+    public TimeTableGrid(TimetableView parentView, TimetableService service) {
         this.parentView = parentView;
-        this.service = service;
         setPadding(false);
         setSpacing(false);
         setWidthFull();

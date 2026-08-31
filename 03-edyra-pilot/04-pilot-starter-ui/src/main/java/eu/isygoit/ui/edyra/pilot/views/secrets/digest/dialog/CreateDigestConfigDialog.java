@@ -5,7 +5,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.dto.data.DigestConfigDto;
+import eu.isygoit.dto.tech.DigestConfigDto;
 import eu.isygoit.enums.IEnumAlgoDigestConfig;
 import eu.isygoit.enums.IEnumProviderClassName;
 import eu.isygoit.enums.IEnumSaltGenerator;

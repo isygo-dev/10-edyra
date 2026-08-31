@@ -1,6 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.tokenizer.config.dialog;
 
-import eu.isygoit.dto.data.TokenConfigDto;
+import eu.isygoit.dto.tech.TokenConfigDto;
 import eu.isygoit.enums.IEnumToken;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.remote.kms.KmsApiService;

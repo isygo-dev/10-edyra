@@ -2,7 +2,7 @@ package eu.isygoit.api;
 
 import eu.isygoit.com.rest.api.IMappedCrudApi;
 import eu.isygoit.constants.RestApiConstants;
-import eu.isygoit.dto.data.KmsTenantDto;
+import eu.isygoit.dto.tech.KmsTenantDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;

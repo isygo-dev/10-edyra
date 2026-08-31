@@ -2,7 +2,7 @@ package eu.isygoit.service.impl;
 
 import eu.isygoit.builder.WrnBuilder;
 import eu.isygoit.dto.KmsDtos.*;
-import eu.isygoit.dto.data.KeyPairMaterial;
+import eu.isygoit.dto.tech.KeyPairMaterial;
 import eu.isygoit.enums.IEnumKeyOrigin;
 import eu.isygoit.enums.IEnumKeyStatus;
 import eu.isygoit.exception.*;

@@ -1,6 +1,6 @@
 package eu.isygoit.mapper;
 
-import eu.isygoit.dto.data.PEBConfigDto;
+import eu.isygoit.dto.tech.PEBConfigDto;
 import eu.isygoit.model.PEBConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.NullValueCheckStrategy;

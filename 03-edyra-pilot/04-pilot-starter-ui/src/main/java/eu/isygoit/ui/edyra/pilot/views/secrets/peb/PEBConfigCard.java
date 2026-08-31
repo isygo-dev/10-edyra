@@ -8,7 +8,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.PEBConfigDto;
+import eu.isygoit.dto.tech.PEBConfigDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.remote.kms.PEBConfigService;
 import eu.isygoit.ui.common.card.BaseCard;
