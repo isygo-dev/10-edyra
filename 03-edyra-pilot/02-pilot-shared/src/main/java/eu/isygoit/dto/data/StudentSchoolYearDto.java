@@ -32,20 +32,7 @@ public class StudentSchoolYearDto {
     private LocalDate enrollmentDate;  // Date d'inscription
     private String internalId;         // Numéro interne (ex: "2025-001")
 
-    // ─── Statut ──────────────────────────────────────────────────────────────
-    private EnrollmentStatus status;   // REGISTERED, ACTIVE, TRANSFERRED, WITHDRAWN, GRADUATED, SUSPENDED
-
     // ─── Options / Spécialités ──────────────────────────────────────────────
     private List<String> options;      // e.g., ["Latin", "Maths expertes", "SVT"]
     private String section;            // e.g., "Générale", "Technologique", "Professionnelle"
-
-    // ─── Enums ──────────────────────────────────────────────────────────────
-    public enum EnrollmentStatus {
-        REGISTERED,   // Inscrit mais pas encore actif
-        ACTIVE,       // Suit les cours
-        TRANSFERRED,  // Transféré vers une autre classe
-        WITHDRAWN,    // Démission / Retrait
-        GRADUATED,    // Diplômé
-        SUSPENDED     // Suspendu
-    }
 }

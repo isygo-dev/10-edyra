@@ -21,4 +21,9 @@ public class StudentDto {
     private String phone;
     private String status;              // ACTIVE, GRADUATED, TRANSFERRED
     private LocalDate enrollmentDate; // date d'inscription à l'établissement
+
+    // Pour l'affichage
+    public String getFullName() {
+        return firstName + " " + lastName;
+    }
 }
