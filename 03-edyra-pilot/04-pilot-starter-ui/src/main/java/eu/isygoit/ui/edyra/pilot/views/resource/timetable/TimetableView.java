@@ -5,7 +5,9 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -27,6 +29,7 @@ import eu.isygoit.service.edyra.TimetableService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.resource.timetable.components.TimeTableGrid;
+import eu.isygoit.ui.edyra.pilot.views.resource.timetable.components.TimeTableGridConfig;
 import eu.isygoit.ui.edyra.pilot.views.resource.timetable.dialog.TimetableSlotCreateDialog;
 import eu.isygoit.ui.edyra.pilot.views.resource.timetable.dialog.TimetableSlotDeleteDialog;
 import eu.isygoit.ui.edyra.pilot.views.resource.timetable.dialog.TimetableSlotUpdateDialog;
@@ -57,7 +60,7 @@ public class TimetableView extends ManagementVerticalView {
     private final Button closeVersionButton = new Button(I18n.t("timetable.view.close.version"), new Icon(VaadinIcon.ARCHIVE));
     private final ProgressBar loadingBar = new ProgressBar();
 
-    private TimeTableGrid timetableGrid;
+    private TimeTableGrid<TimetableSlotDto> timetableGrid;
     private TimetableDto currentTimetable;
     private List<SchoolClassDto> allClasses;
 
@@ -79,7 +82,9 @@ public class TimetableView extends ManagementVerticalView {
         HorizontalLayout toolbar = buildToolbar();
         add(toolbar);
 
-        timetableGrid = new TimeTableGrid(this, timetableService);
+        // Build the grid with a configuration for TimetableSlotDto
+        TimeTableGridConfig<TimetableSlotDto> config = buildConfig();
+        timetableGrid = new TimeTableGrid<>(config);
         timetableGrid.setWidthFull();
         add(timetableGrid);
 
@@ -90,6 +95,79 @@ public class TimetableView extends ManagementVerticalView {
 
         loadClasses();
     }
+
+    private TimeTableGridConfig<TimetableSlotDto> buildConfig() {
+        return TimeTableGridConfig.<TimetableSlotDto>builder()
+                // Extractors
+                .dayOfWeekExtractor(TimetableSlotDto::getDayOfWeek)
+                .startTimeExtractor(TimetableSlotDto::getStartTime)
+                .endTimeExtractor(TimetableSlotDto::getEndTime)
+                .subjectNameExtractor(TimetableSlotDto::getSubjectName)
+                .teacherNameExtractor(TimetableSlotDto::getTeacherName)
+                .roomNameExtractor(TimetableSlotDto::getRoomName)
+                .categoryKeyExtractor(slot -> slot.getSubjectId() != null ? slot.getSubjectId() : slot.getSubjectName())
+
+                // Actions
+                .onSlotClick(slot -> openUpdateSlotDialog(slot))
+                .onSlotDelete(slot -> deleteSlot(slot))
+                .onEmptyCellClick((day, start) -> openCreateSlotDialog(day, start))
+                // Editable: only if timetable is active (endDate == null)
+                .isEditable(slot -> currentTimetable != null && currentTimetable.getEndDate() == null)
+
+                // Header
+                .daysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY))
+                .dayLabelExtractor(day -> I18n.t("timetable.day." + day.name().toLowerCase()))
+                .isTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
+
+                // Time range
+                .startHour(7)
+                .endHour(20)
+                .stepMinutes(30)
+
+                // Palette (same as before)
+                .palette(List.of(
+                        new String[]{"#E3F2FD", "#1976D2"},
+                        new String[]{"#F3E5F5", "#8E24AA"},
+                        new String[]{"#E8F5E9", "#2E7D32"},
+                        new String[]{"#FFF3E0", "#EF6C00"},
+                        new String[]{"#FCE4EC", "#C2185B"},
+                        new String[]{"#E0F7FA", "#00838F"},
+                        new String[]{"#FFF8E1", "#F9A825"},
+                        new String[]{"#EDE7F6", "#5E35B1"}
+                ))
+                .showNowIndicator(true)
+
+                // Custom slot content populator (replicates the old buildSlotChip logic)
+                .slotContentPopulator((component, slot) -> {
+                    if (component instanceof VerticalLayout content) {
+                        Span subject = new Span(slot.getSubjectName());
+                        subject.addClassName("timetable-slot-title");
+                        content.add(subject);
+
+                        int span = computeSpan(slot);
+                        if (span > 1) {
+                            Span meta = new Span(slot.getRoomName() + " · " + slot.getTeacherName());
+                            meta.addClassName("timetable-slot-meta");
+                            content.add(meta);
+                        }
+                        if (span > 2) {
+                            Span timeRange = new Span(slot.getStartTime() + " – " + slot.getEndTime());
+                            timeRange.addClassName("timetable-slot-time-range");
+                            content.add(timeRange);
+                        }
+                    }
+                })
+                .build();
+    }
+
+    private int computeSpan(TimetableSlotDto slot) {
+        int step = 30;
+        int duration = (int) java.time.Duration.between(slot.getStartTime(), slot.getEndTime()).toMinutes();
+        return Math.max(1, (int) Math.round(duration / (double) step));
+    }
+
+    // ─── Toolbar ─────────────────────────────────────────────────────────────
 
     private HorizontalLayout buildToolbar() {
         HorizontalLayout toolbar = new HorizontalLayout();
@@ -153,6 +231,8 @@ public class TimetableView extends ManagementVerticalView {
         return toolbar;
     }
 
+    // ─── Data loading ──────────────────────────────────────────────────────
+
     private void loadClasses() {
         showLoading(true);
         try {
@@ -190,21 +270,16 @@ public class TimetableView extends ManagementVerticalView {
                 } else {
                     versionCombo.setItems();
                     versionCombo.setVisible(false);
-                    timetableGrid.setTimetable(null);
+                    timetableGrid.setItems(List.of(), false);
                     createSlotButton.setVisible(false);
                     closeVersionButton.setVisible(false);
                     return;
                 }
             } else {
-                // Sélectionner la version active par défaut
                 Optional<TimetableDto> active = versions.stream()
                         .filter(t -> t.getStatus() == TimetableDto.TimetableStatus.ACTIVE)
                         .findFirst();
-                if (active.isPresent()) {
-                    currentTimetable = active.get();
-                } else {
-                    currentTimetable = versions.get(0);
-                }
+                currentTimetable = active.orElse(versions.get(0));
             }
             versionCombo.setItems(versions);
             versionCombo.setValue(currentTimetable);
@@ -225,15 +300,16 @@ public class TimetableView extends ManagementVerticalView {
             Optional<TimetableDto> opt = timetableService.findById(timetableId);
             if (opt.isPresent()) {
                 currentTimetable = opt.get();
-                timetableGrid.setTimetable(currentTimetable);
-                boolean isActive = currentTimetable.getEndDate() == null;
-                createSlotButton.setVisible(isActive);
-                closeVersionButton.setVisible(isActive);
+                List<TimetableSlotDto> slots = currentTimetable.getSlots() != null ? currentTimetable.getSlots() : List.of();
+                boolean editable = currentTimetable.getEndDate() == null;
+                timetableGrid.setItems(slots, editable);
+                createSlotButton.setVisible(editable);
+                closeVersionButton.setVisible(editable);
                 if (!versionCombo.getValue().equals(currentTimetable)) {
                     versionCombo.setValue(currentTimetable);
                 }
             } else {
-                timetableGrid.setTimetable(null);
+                timetableGrid.setItems(List.of(), false);
                 createSlotButton.setVisible(false);
                 closeVersionButton.setVisible(false);
                 Notification.show(I18n.t("timetable.view.no.timetable"), 3000, Notification.Position.MIDDLE)

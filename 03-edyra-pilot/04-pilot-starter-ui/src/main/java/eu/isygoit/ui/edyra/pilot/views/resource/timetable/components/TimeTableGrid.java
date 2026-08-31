@@ -12,97 +12,76 @@ import com.vaadin.flow.component.menubar.MenuBarVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.TimetableDto;
-import eu.isygoit.dto.data.TimetableSlotDto;
-import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.TimetableService;
-import eu.isygoit.ui.edyra.pilot.views.resource.timetable.TimetableView;
+import eu.isygoit.dto.data.TimeSlot;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
- * Grille hebdomadaire des emplois du temps, avec un rendu inspiré du
- * calendrier hebdomadaire de Microsoft Teams, construite sur une vraie
- * grille CSS (et non plus une pile de lignes flex) afin que :
- * - chaque créneau occupe visuellement toute sa durée (grid-row en span),
- *   au lieu d'une seule case quelle que soit la durée ;
- * - les lignes de demi-heure restent visibles mais plus discrètes que
- *   les lignes d'heure pleine ;
- * - chaque créneau porte une infobulle Vaadin détaillée (matière,
- *   enseignant, salle, horaires, description).
+ * A reusable, generic timetable grid that renders slots in a weekly view.
+ * All behaviour and rendering is controlled via {@link TimeTableGridConfig}.
+ *
+ * @param <S> the type of a single slot
  */
-public class TimeTableGrid extends VerticalLayout {
+public class TimeTableGrid<S extends TimeSlot> extends VerticalLayout {
 
-    private static final int SLOT_MINUTES = 30;
-
-    /** Palette façon catégories Outlook/Teams : {fond pastel, couleur d'accent}. */
-    private static final String[][] CATEGORY_PALETTE = {
-            {"#E3F2FD", "#1976D2"}, // bleu
-            {"#F3E5F5", "#8E24AA"}, // violet
-            {"#E8F5E9", "#2E7D32"}, // vert
-            {"#FFF3E0", "#EF6C00"}, // orange
-            {"#FCE4EC", "#C2185B"}, // rose
-            {"#E0F7FA", "#00838F"}, // sarcelle
-            {"#FFF8E1", "#F9A825"}, // jaune
-            {"#EDE7F6", "#5E35B1"}, // indigo
-    };
-
-    private static final DayOfWeek[] DAYS = {DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
-            DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY};
-
-    private final TimetableView parentView;
-
-    private TimetableDto currentTimetable;
+    private final TimeTableGridConfig<S> config;
     private final Div gridContainer = new Div();
     private final List<LocalTime> timeSlots = new ArrayList<>();
 
-    public TimeTableGrid(TimetableView parentView, TimetableService service) {
-        this.parentView = parentView;
+    private List<S> slots = Collections.emptyList();
+    private boolean editable = true;
+
+    public TimeTableGrid(TimeTableGridConfig<S> config) {
+        this.config = config;
         setPadding(false);
         setSpacing(false);
         setWidthFull();
         addClassName("timetable-grid-wrapper");
 
-        // Génération des plages horaires toutes les 30 minutes
-        for (int h = 7; h <= 19; h++) {
-            timeSlots.add(LocalTime.of(h, 0));
-            timeSlots.add(LocalTime.of(h, 30));
+        // Generate time slots
+        int startHour = config.getStartHour();
+        int endHour = config.getEndHour();
+        int step = config.getStepMinutes();
+        for (int h = startHour; h < endHour; h++) {
+            for (int m = 0; m < 60; m += step) {
+                timeSlots.add(LocalTime.of(h, m));
+            }
         }
-        timeSlots.add(LocalTime.of(20, 0)); // repère de clôture, sans créneau réservable
+        // add the end marker (e.g. 20:00) as the last time slot (not bookable)
+        timeSlots.add(LocalTime.of(endHour, 0));
 
         gridContainer.setWidthFull();
         gridContainer.addClassName("timetable-grid");
         add(gridContainer);
     }
 
-    public void setTimetable(TimetableDto timetable) {
-        this.currentTimetable = timetable;
+    /**
+     * Sets the slots to display and whether the timetable is editable.
+     */
+    public void setItems(List<S> slots, boolean editable) {
+        this.slots = slots != null ? slots : Collections.emptyList();
+        this.editable = editable;
         buildGrid();
     }
 
     private void buildGrid() {
         gridContainer.removeAll();
-        if (currentTimetable == null || currentTimetable.getSlots() == null) {
+        if (slots.isEmpty()) {
             Div empty = new Div();
-            empty.setText(I18n.t("timetable.grid.empty"));
+            empty.setText("No slots to display"); // override via i18n if needed
             empty.addClassName(LumoUtility.TextColor.SECONDARY);
             empty.addClassName(LumoUtility.Padding.LARGE);
             gridContainer.add(empty);
             return;
         }
 
+        List<DayOfWeek> days = config.getDaysOfWeek();
         DayOfWeek today = LocalDate.now().getDayOfWeek();
 
-        // Le dernier repère horaire ne sert qu'à afficher le libellé de clôture (ex. "23h") :
-        // aucun créneau ne peut y démarrer.
+        // Bookable time slots: all except the last marker
         List<LocalTime> bookableStarts = timeSlots.subList(0, timeSlots.size() - 1);
         LocalTime endMarker = timeSlots.get(timeSlots.size() - 1);
 
@@ -111,61 +90,64 @@ public class TimeTableGrid extends VerticalLayout {
             rowIndexByTime.put(bookableStarts.get(i), i);
         }
 
-        // Créneaux indexés par jour + ligne de départ, et ensemble des lignes couvertes
-        // par un créneau qui s'étend sur plusieurs blocs de 30 minutes.
-        Map<DayOfWeek, Map<Integer, TimetableSlotDto>> slotsByDayRow = new HashMap<>();
-        Set<String> coveredRows = new HashSet<>(); // clé "JOUR-indexDeLigne"
-        for (TimetableSlotDto slot : currentTimetable.getSlots()) {
-            Integer rowIndex = rowIndexByTime.get(slot.getStartTime());
-            if (rowIndex == null) {
-                continue; // créneau en dehors de la plage affichée
-            }
-            slotsByDayRow.computeIfAbsent(slot.getDayOfWeek(), d -> new HashMap<>()).put(rowIndex, slot);
+        // Map slots to their starting row and calculate spans
+        Map<DayOfWeek, Map<Integer, S>> slotsByDayRow = new HashMap<>();
+        Set<String> coveredRows = new HashSet<>();
+        for (S slot : slots) {
+            LocalTime start = config.getStartTimeExtractor().apply(slot);
+            Integer rowIndex = rowIndexByTime.get(start);
+            if (rowIndex == null) continue;
+            DayOfWeek day = config.getDayOfWeekExtractor().apply(slot);
+            slotsByDayRow.computeIfAbsent(day, d -> new HashMap<>()).put(rowIndex, slot);
             int span = spanFor(slot);
             for (int r = rowIndex; r < rowIndex + span; r++) {
-                coveredRows.add(slot.getDayOfWeek().name() + "-" + r);
+                coveredRows.add(day.name() + "-" + r);
             }
         }
 
-        // ─── Colonnes fixes + une hauteur de ligne par bloc de 30 minutes ───
-        // Les hauteurs pointent vers des variables CSS (voir edyra-pilot.css) afin que
-        // les media queries responsives puissent les redéfinir sans reconstruire la grille.
-        StringBuilder rowTemplate = new StringBuilder("auto "); // ligne 1 : en-tête des jours
+        // Build row template
+        StringBuilder rowTemplate = new StringBuilder("auto ");
         for (LocalTime start : bookableStarts) {
             rowTemplate.append(start.getMinute() == 0 ? "var(--tt-row-full) " : "var(--tt-row-half) ");
         }
-        rowTemplate.append("var(--tt-row-end)"); // ligne de clôture
-        gridContainer.getStyle().set("grid-template-columns", "64px repeat(6, 1fr)");
+        rowTemplate.append("var(--tt-row-end)");
+        gridContainer.getStyle().set("grid-template-columns", "64px repeat(" + days.size() + ", 1fr)");
         gridContainer.getStyle().set("grid-template-rows", rowTemplate.toString().trim());
 
+        // Header
         buildHeader(today);
 
+        // Time labels and cells
         for (int rowIndex = 0; rowIndex < bookableStarts.size(); rowIndex++) {
             LocalTime start = bookableStarts.get(rowIndex);
             buildTimeLabel(start, rowIndex, false);
 
-            for (int dayIndex = 0; dayIndex < DAYS.length; dayIndex++) {
-                DayOfWeek day = DAYS[dayIndex];
+            for (int dayIndex = 0; dayIndex < days.size(); dayIndex++) {
+                DayOfWeek day = days.get(dayIndex);
                 boolean isStart = slotsByDayRow.containsKey(day) && slotsByDayRow.get(day).containsKey(rowIndex);
                 boolean isCovered = coveredRows.contains(day.name() + "-" + rowIndex);
 
-                // On pose toujours une cellule de fond : c'est elle qui porte les lignes de la grille
-                // (pleine heure bien visible, demi-heure plus discrète) et le clic "+" quand elle est libre.
                 buildBackgroundCell(day, dayIndex, rowIndex, start, today, isStart || isCovered);
 
                 if (isStart) {
-                    TimetableSlotDto slot = slotsByDayRow.get(day).get(rowIndex);
+                    S slot = slotsByDayRow.get(day).get(rowIndex);
                     buildSlotChip(slot, dayIndex, rowIndex, spanFor(slot));
                 }
             }
         }
 
         buildTimeLabel(endMarker, bookableStarts.size(), true);
-        installNowIndicator();
+
+        if (config.isShowNowIndicator()) {
+            installNowIndicator();
+        }
     }
 
-    private int spanFor(TimetableSlotDto slot) {
-        return Math.max(1, (int) Math.round(slot.getDurationMinutes() / (double) SLOT_MINUTES));
+    private int spanFor(S slot) {
+        LocalTime start = config.getStartTimeExtractor().apply(slot);
+        LocalTime end = config.getEndTimeExtractor().apply(slot);
+        int durationMinutes = (int) java.time.Duration.between(start, end).toMinutes();
+        return Math.max(1, (int) Math.round(durationMinutes / (double) config.getStepMinutes()));
     }
 
     private void buildHeader(DayOfWeek today) {
@@ -174,14 +156,16 @@ public class TimeTableGrid extends VerticalLayout {
         placeInGrid(corner, 1, 1, 1, 1);
         gridContainer.add(corner);
 
-        for (int dayIndex = 0; dayIndex < DAYS.length; dayIndex++) {
-            DayOfWeek day = DAYS[dayIndex];
-            Span dayLabel = new Span(I18n.t("timetable.day." + day.name().toLowerCase()));
+        List<DayOfWeek> days = config.getDaysOfWeek();
+        for (int dayIndex = 0; dayIndex < days.size(); dayIndex++) {
+            DayOfWeek day = days.get(dayIndex);
+            String label = config.getDayLabelExtractor().apply(day);
+            Span dayLabel = new Span(label);
             dayLabel.addClassName("timetable-grid-header");
             dayLabel.addClassName("timetable-grid-header-day");
             dayLabel.addClassName(LumoUtility.TextAlignment.CENTER);
             dayLabel.addClassName(LumoUtility.FontWeight.SEMIBOLD);
-            if (day == today) {
+            if (config.getIsTodayPredicate().test(day)) {
                 dayLabel.addClassName("timetable-grid-header-day--today");
             }
             placeInGrid(dayLabel, 1, dayIndex + 2, 1, 1);
@@ -211,9 +195,9 @@ public class TimeTableGrid extends VerticalLayout {
         }
         placeInGrid(cell, rowIndex + 2, dayIndex + 2, 1, 1);
 
-        if (!occupied && currentTimetable.getEndDate() == null) {
+        if (!occupied && editable && config.getOnEmptyCellClick() != null) {
             cell.addClassName("timetable-grid-cell--empty");
-            cell.addClickListener(e -> parentView.openCreateSlotDialog(day, start));
+            cell.addClickListener(e -> config.getOnEmptyCellClick().accept(day, start));
             Span plus = new Span("+");
             plus.addClassName("timetable-empty-plus");
             cell.add(plus);
@@ -222,7 +206,7 @@ public class TimeTableGrid extends VerticalLayout {
         gridContainer.add(cell);
     }
 
-    private void buildSlotChip(TimetableSlotDto slot, int dayIndex, int rowIndex, int span) {
+    private void buildSlotChip(S slot, int dayIndex, int rowIndex, int span) {
         VerticalLayout content = new VerticalLayout();
         content.setPadding(false);
         content.setSpacing(false);
@@ -233,74 +217,79 @@ public class TimeTableGrid extends VerticalLayout {
             content.addClassName("timetable-grid-cell--multi-hour");
         }
 
-        String[] colors = categoryColors(slot);
+        // Apply category colours
+        Object key = config.getCategoryKeyExtractor().apply(slot);
+        List<String[]> palette = config.getPalette();
+        int idx = key != null ? Math.floorMod(key.hashCode(), palette.size()) : 0;
+        String[] colors = palette.get(idx);
         content.getStyle().set("--slot-bg", colors[0]);
         content.getStyle().set("--slot-accent", colors[1]);
 
-        Span subject = new Span(slot.getSubjectName());
-        subject.addClassName("timetable-slot-title");
-        content.add(subject);
+        // Populate content via config (default or custom)
+        config.getSlotContentPopulator().accept(content, slot);
 
-        if (span > 1) {
-            Span meta = new Span(slot.getRoomName() + " · " + slot.getTeacherName());
-            meta.addClassName("timetable-slot-meta");
-            content.add(meta);
-        }
-
-        if (span > 2) {
-            Span timeRange = new Span(slot.getStartTime() + " – " + slot.getEndTime());
-            timeRange.addClassName("timetable-slot-time-range");
-            content.add(timeRange);
-        }
-
-        boolean isEditable = currentTimetable.getEndDate() == null;
-        if (isEditable) {
+        // Add actions menu if editable
+        if (editable && config.getIsEditable().test(slot)) {
             content.add(buildActionsMenu(slot));
         }
 
-        // Infobulle Vaadin détaillée : remplace l'ancien attribut "title" natif, plus lent
-        // et beaucoup moins soigné visuellement.
-        Tooltip.forComponent(content).setText(buildTooltipText(slot));
+        // Tooltip
+        String tooltipText = buildTooltipText(slot);
+        Tooltip.forComponent(content).setText(tooltipText);
 
         placeInGrid(content, rowIndex + 2, dayIndex + 2, span, 1);
 
-        if (isEditable) {
-            content.getElement().addEventListener("click", e -> parentView.openUpdateSlotDialog(slot));
+        // Click on slot
+        if (editable && config.getOnSlotClick() != null) {
+            content.getElement().addEventListener("click", e -> config.getOnSlotClick().accept(slot));
         }
 
         gridContainer.add(content);
     }
 
-    private String buildTooltipText(TimetableSlotDto slot) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(slot.getSubjectName())
-                .append(" • ").append(slot.getTeacherName())
-                .append(" • ").append(slot.getRoomName())
-                .append(" • ").append(slot.getStartTime()).append("–").append(slot.getEndTime());
-        if (slot.getDescription() != null && !slot.getDescription().isBlank()) {
-            sb.append(" — ").append(slot.getDescription());
-        }
-        return sb.toString();
-    }
-
-    /**
-     * Menu "..." façon Teams regroupant les actions du créneau, affiché au
-     * survol de la cellule (voir CSS), à la place des deux boutons séparés.
-     */
-    private MenuBar buildActionsMenu(TimetableSlotDto slot) {
+    private MenuBar buildActionsMenu(S slot) {
         MenuBar menuBar = new MenuBar();
-        menuBar.addThemeVariants(MenuBarVariant.LUMO_TERTIARY_INLINE, MenuBarVariant.LUMO_ICON, MenuBarVariant.LUMO_SMALL);
+        menuBar.addThemeVariants(MenuBarVariant.LUMO_TERTIARY_INLINE,
+                MenuBarVariant.LUMO_ICON,
+                MenuBarVariant.LUMO_SMALL);
         menuBar.addClassName("timetable-slot-actions");
-        // Empêche l'ouverture du menu de déclencher aussi le clic du créneau (modification)
         menuBar.getElement().executeJs("this.addEventListener('click', (e) => e.stopPropagation());");
 
         MenuItem rootItem = menuBar.addItem(new Icon(VaadinIcon.ELLIPSIS_DOTS_V));
         SubMenu subMenu = rootItem.getSubMenu();
-        subMenu.addItem(I18n.t("timetable.slot.action.edit"), e -> parentView.openUpdateSlotDialog(slot));
-        MenuItem deleteItem = subMenu.addItem(I18n.t("timetable.slot.action.delete"), e -> parentView.deleteSlot(slot));
-        deleteItem.getStyle().set("color", "var(--lumo-error-text-color)");
+
+        // Let config add custom items
+        config.getActionsMenuBuilder().apply(slot, menuBar);
+
+        // Default: add edit and delete if config provides handlers
+        if (config.getOnSlotClick() != null) {
+            subMenu.addItem("Edit", e -> config.getOnSlotClick().accept(slot));
+        }
+        if (config.getOnSlotDelete() != null) {
+            MenuItem deleteItem = subMenu.addItem("Delete", e -> config.getOnSlotDelete().accept(slot));
+            deleteItem.getStyle().set("color", "var(--lumo-error-text-color)");
+        }
 
         return menuBar;
+    }
+
+    private String buildTooltipText(S slot) {
+        StringBuilder sb = new StringBuilder();
+        String subject = config.getSubjectNameExtractor().apply(slot);
+        String teacher = config.getTeacherNameExtractor().apply(slot);
+        String room = config.getRoomNameExtractor().apply(slot);
+        LocalTime start = config.getStartTimeExtractor().apply(slot);
+        LocalTime end = config.getEndTimeExtractor().apply(slot);
+        String desc = config.getDescriptionExtractor().apply(slot);
+
+        sb.append(subject)
+                .append(" • ").append(teacher)
+                .append(" • ").append(room)
+                .append(" • ").append(start).append("–").append(end);
+        if (desc != null && !desc.isBlank()) {
+            sb.append(" — ").append(desc);
+        }
+        return sb.toString();
     }
 
     private void placeInGrid(Component component, int rowStart, int colStart, int rowSpan, int colSpan) {
@@ -308,22 +297,10 @@ public class TimeTableGrid extends VerticalLayout {
         component.getElement().getStyle().set("grid-column", colStart + (colSpan > 1 ? " / span " + colSpan : ""));
     }
 
-    private String[] categoryColors(TimetableSlotDto slot) {
-        Object key = slot.getSubjectId() != null ? slot.getSubjectId() : slot.getSubjectName();
-        int idx = key != null ? Math.floorMod(key.hashCode(), CATEGORY_PALETTE.length) : 0;
-        return CATEGORY_PALETTE[idx];
-    }
-
     private String formatHour(LocalTime time) {
         return time.getHour() + "h";
     }
 
-    /**
-     * Ajoute (ou met à jour) la ligne rouge indiquant l'heure actuelle, comme
-     * dans le calendrier hebdomadaire de Teams : limitée à la colonne du jour
-     * courant, et rafraîchie toutes les minutes. Les bornes sont déduites de
-     * la plage réellement affichée (timeSlots), et non plus figées à 8h-18h.
-     */
     private void installNowIndicator() {
         int startMinutes = timeSlots.get(0).getHour() * 60 + timeSlots.get(0).getMinute();
 
@@ -332,15 +309,15 @@ public class TimeTableGrid extends VerticalLayout {
                         "if (el._nowInterval) { clearInterval(el._nowInterval); }" +
                         "const update = () => {" +
                         "  const dayCells = Array.from(el.querySelectorAll('.timetable-bg-cell'))" +
-                        "      .filter(c => getComputedStyle(c).gridColumnStart === '2');" + // colonne du lundi, sert de référence
+                        "      .filter(c => getComputedStyle(c).gridColumnStart === '2');" +
                         "  if (!dayCells.length) return;" +
                         "  let indicator = el.querySelector('.timetable-now-indicator');" +
                         "  const now = new Date();" +
                         "  const totalMin = now.getHours() * 60 + now.getMinutes();" +
                         "  const startMin = " + startMinutes + ";" +
                         "  const endMin = startMin + dayCells.length * 30;" +
-                        "  const jsDay = now.getDay();" + // 0=dim..6=sam
-                        "  const colIndex = jsDay === 0 ? -1 : jsDay - 1;" + // lun=0 ... sam=5, dim caché
+                        "  const jsDay = now.getDay();" +
+                        "  const colIndex = jsDay === 0 ? -1 : jsDay - 1;" +
                         "  if (totalMin < startMin || totalMin > endMin || colIndex < 0) {" +
                         "    if (indicator) indicator.style.display = 'none';" +
                         "    return;" +
