@@ -7,7 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
@@ -170,8 +173,12 @@ public class EnrollmentService {
             studentService.findById(dto.getStudentId())
                     .ifPresent(s -> dto.setStudentName(s.getFullName()));
             // Initialiser les listes si null
-            if (dto.getAssignments() == null) dto.setAssignments(new ArrayList<>());
-            if (dto.getPayments() == null) dto.setPayments(new ArrayList<>());
+            if (dto.getAssignments() == null) {
+                dto.setAssignments(new ArrayList<>());
+            }
+            if (dto.getPayments() == null) {
+                dto.setPayments(new ArrayList<>());
+            }
             enrollments.add(dto);
         } else {
             Optional<EnrollmentDto> existing = findById(dto.getId());

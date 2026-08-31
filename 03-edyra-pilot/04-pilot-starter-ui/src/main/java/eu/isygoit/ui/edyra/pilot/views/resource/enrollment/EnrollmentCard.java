@@ -11,7 +11,6 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.AssignmentDto;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
-import eu.isygoit.enums.EnrollmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -56,11 +55,13 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         left.setSpacing(true);
         left.addClassName("enrollment-card__title-row");
 
-        String displayName = enrollment.getStudentName() + " (" + enrollment.getSchoolYear() + ")";
+        String studentName = enrollment.getStudentName() != null ? enrollment.getStudentName() : "N/A";
+        String displayName = studentName + " (" + enrollment.getSchoolYear() + ")";
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        statusChip = buildStatusChip(enrollment.getStatus().name(), enrollment.getStatus().name());
-        applyChipColor(statusChip, ChipColor.fromStatus(enrollment.getStatus().name()));
+        String statusName = enrollment.getStatus() != null ? enrollment.getStatus().name() : "UNKNOWN";
+        statusChip = buildStatusChip(statusName, statusName);
+        applyChipColor(statusChip, ChipColor.fromStatus(statusName));
 
         left.add(titleSpan, statusChip);
         return left;
@@ -93,27 +94,32 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         bodyContainer.removeAll();
 
         // Date d'inscription
-        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("enrollment.card.registration.date"),
-                enrollment.getRegistrationDate().format(DATE_FORMATTER)));
+        if (enrollment.getRegistrationDate() != null) {
+            bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("enrollment.card.registration.date"),
+                    enrollment.getRegistrationDate().format(DATE_FORMATTER)));
+        }
 
         // Année scolaire
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR_CLOCK, I18n.t("enrollment.card.school.year"),
-                enrollment.getSchoolYear()));
+                enrollment.getSchoolYear() != null ? enrollment.getSchoolYear() : "N/A"));
 
         // Affectation active
-        Optional<AssignmentDto> activeAssignment = enrollment.getAssignments().stream()
-                .filter(a -> a.getEndDate() == null)
-                .findFirst();
-        if (activeAssignment.isPresent()) {
-            bodyContainer.add(createIconRow(VaadinIcon.INSTITUTION, I18n.t("enrollment.card.current.class"),
-                    activeAssignment.get().getClassName()));
-        } else {
-            bodyContainer.add(createIconRow(VaadinIcon.INSTITUTION, I18n.t("enrollment.card.current.class"),
-                    I18n.t("enrollment.card.not.assigned")));
+        String currentClass = I18n.t("enrollment.card.not.assigned");
+        if (enrollment.getAssignments() != null) {
+            Optional<AssignmentDto> activeAssignment = enrollment.getAssignments().stream()
+                    .filter(a -> a.getEndDate() == null)
+                    .findFirst();
+            if (activeAssignment.isPresent()) {
+                currentClass = activeAssignment.get().getClassName();
+            }
         }
+        bodyContainer.add(createIconRow(VaadinIcon.INSTITUTION, I18n.t("enrollment.card.current.class"), currentClass));
 
         // Total payé
-        double totalPaid = enrollment.getPayments().stream().mapToDouble(PaymentDto::getAmount).sum();
+        double totalPaid = 0.0;
+        if (enrollment.getPayments() != null) {
+            totalPaid = enrollment.getPayments().stream().mapToDouble(PaymentDto::getAmount).sum();
+        }
         bodyContainer.add(createIconRow(VaadinIcon.CREDIT_CARD, I18n.t("enrollment.card.total.paid"),
                 String.format("%.2f €", totalPaid)));
 
@@ -146,7 +152,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
         labelSpan.addClassName("enrollment-card__row-label");
 
-        Span valueSpan = new Span(value);
+        Span valueSpan = new Span(value != null ? value : "");
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
         valueSpan.addClassName("enrollment-card__row-value");
         valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");

@@ -466,6 +466,48 @@
     color: var(--lumo-error-text-color);
 }
 
+/* ─── Statuts spécifiques aux inscriptions ────────────────────────── */
+
+.status-chip--promise {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--pre_enrolled {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+
+.status-chip--confirmed {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+
+.status-chip--partially_paid {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--paid {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+
+.status-chip--cancelled {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
+.status-chip--waiting_list {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+
+.status-chip--rejected {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
 /* ─── 9. Dialogues ──────────────────────────────────────────────────── */
 
 .school-class-dialog,

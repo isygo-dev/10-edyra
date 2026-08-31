@@ -10,16 +10,15 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 
 public class EnrollmentDetailsViewDialog extends DetailsViewDialog {
 
     private final EnrollmentDto dto;
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
 
     public EnrollmentDetailsViewDialog(EnrollmentDto dto) {
-        super(I18n.t("enrollment.dialog.details.title", dto.getStudentName()));
+        super(I18n.t("enrollment.dialog.details.title",
+                dto.getStudentName() != null ? dto.getStudentName() : "N/A"));
         this.dto = dto;
         setWidth("700px");
         setMaxWidth("90%");
@@ -35,11 +34,16 @@ public class EnrollmentDetailsViewDialog extends DetailsViewDialog {
 
         // ─── Identification ──────────────────────────────────────────────
         Div idGrid = createDetailGrid();
-        addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("enrollment.field.student"), dto.getStudentName());
-        addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("enrollment.field.school.year"), dto.getSchoolYear());
-        addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("enrollment.field.registration.date"),
-                dto.getRegistrationDate().format(DATE_FORMATTER));
-        addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("enrollment.field.status"), dto.getStatus().name());
+        addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("enrollment.field.student"),
+                dto.getStudentName() != null ? dto.getStudentName() : "N/A");
+        addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("enrollment.field.school.year"),
+                dto.getSchoolYear() != null ? dto.getSchoolYear() : "N/A");
+        if (dto.getRegistrationDate() != null) {
+            addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("enrollment.field.registration.date"),
+                    dto.getRegistrationDate().format(DATE_FORMATTER));
+        }
+        addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("enrollment.field.status"),
+                dto.getStatus() != null ? dto.getStatus().name() : "N/A");
         content.add(createSection(I18n.t("enrollment.dialog.details.section.identification"), idGrid));
 
         // ─── Coordonnées ──────────────────────────────────────────────────
