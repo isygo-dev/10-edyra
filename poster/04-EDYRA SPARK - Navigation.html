@@ -11,19 +11,19 @@
 
     <style>
         :root {
-            --bg: #070b16;
-            --card: rgba(255, 255, 255, .035);
-            --card-hover: rgba(255, 255, 255, .06);
-            --text: #f8fafc;
-            --muted: #97a3b8;
-            --muted-2: #64748b;
-            --gold: #fbbf24;
-            --gold-light: #ffd66b;
-            --gold-deep: #f59e0b;
-            --blue: #5b8cff;
-            --red: #f87171;
-            --border: rgba(255, 255, 255, .08);
-            --border-gold: rgba(251, 191, 36, .16);
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --card-hover: #f1f5f9;
+            --text: #0f172a;
+            --muted: #64748b;
+            --muted-2: #94a3b8;
+            --gold: #2563eb;
+            --gold-light: #3b82f6;
+            --gold-deep: #1d4ed8;
+            --blue: #0891b2;
+            --red: #ef4444;
+            --border: #e2e8f0;
+            --border-gold: #bfdbfe;
         }
 
         * {
@@ -34,8 +34,8 @@
 
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 78% 8%, rgba(91, 140, 255, .14), transparent 32%),
-                        radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
+            background: radial-gradient(circle at 80% 0%, rgba(37, 99, 235, .06), transparent 40%),
+                        radial-gradient(circle at 10% 90%, rgba(8, 145, 178, .05), transparent 40%),
                         var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
@@ -50,29 +50,12 @@
             overflow: hidden;
             border: 1px solid var(--border);
             border-radius: 34px;
-            background: linear-gradient(150deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .008));
-            box-shadow: 0 50px 130px rgba(0, 0, 0, .6), 0 0 0 1px rgba(251, 191, 36, .05);
+            background: #ffffff;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .06);
         }
 
         .glow {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(90px);
-            pointer-events: none;
-        }
-        .glow-1 {
-            width: 560px;
-            height: 560px;
-            right: -200px;
-            top: -220px;
-            background: rgba(91, 140, 255, .13);
-        }
-        .glow-2 {
-            width: 460px;
-            height: 460px;
-            left: -200px;
-            bottom: -160px;
-            background: rgba(251, 191, 36, .08);
+            display: none;
         }
 
         .content {
@@ -111,14 +94,14 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            color: var(--gold-light);
+            color: var(--gold-deep);
             font-size: 12px;
             font-weight: 600;
             letter-spacing: 1.5px;
             padding: 7px 16px;
             border-radius: 50px;
             border: 1px solid var(--border-gold);
-            background: rgba(251, 191, 36, .05);
+            background: rgba(37, 99, 235, .05);
         }
         .edition-dot {
             width: 5px;
@@ -155,11 +138,11 @@
             display: inline-block;
             padding: 4px 16px;
             border-radius: 50px;
-            background: rgba(251, 191, 36, .1);
+            background: rgba(37, 99, 235, .08);
             border: 1px solid var(--border-gold);
             font-size: 11px;
             font-weight: 600;
-            color: var(--gold-light);
+            color: var(--gold-deep);
             letter-spacing: 1px;
             text-transform: uppercase;
             margin-bottom: 12px;
@@ -217,7 +200,7 @@
             right: -20px;
             bottom: -20px;
             border-radius: 50%;
-            background: rgba(251, 191, 36, .04);
+            background: rgba(37, 99, 235, .04);
             filter: blur(20px);
         }
 
@@ -234,7 +217,7 @@
             width: 40px;
             height: 40px;
             border-radius: 12px;
-            background: rgba(251, 191, 36, .08);
+            background: rgba(37, 99, 235, .08);
             border: 1px solid var(--border-gold);
             flex-shrink: 0;
             font-size: 20px;
@@ -248,7 +231,7 @@
             font-size: 11px;
             color: var(--muted-2);
             font-family: monospace;
-            background: rgba(255, 255, 255, .04);
+            background: #f1f5f9;
             padding: 2px 10px;
             border-radius: 20px;
             display: inline-block;
@@ -263,14 +246,14 @@
             letter-spacing: .8px;
             padding: 2px 12px;
             border-radius: 30px;
-            background: rgba(91, 140, 255, .08);
-            border: 1px solid rgba(91, 140, 255, .12);
+            background: rgba(8, 145, 178, .08);
+            border: 1px solid rgba(8, 145, 178, .16);
             color: var(--blue);
             margin-bottom: 8px;
             align-self: flex-start;
         }
         .menu-card .section-badge.gold {
-            background: rgba(251, 191, 36, .08);
+            background: rgba(37, 99, 235, .08);
             border-color: var(--border-gold);
             color: var(--gold);
         }
@@ -290,9 +273,9 @@
             color: #fb923c;
         }
         .menu-card .section-badge.blue {
-            background: rgba(91, 140, 255, .08);
-            border-color: rgba(91, 140, 255, .12);
-            color: #5b8cff;
+            background: rgba(8, 145, 178, .08);
+            border-color: rgba(8, 145, 178, .16);
+            color: #0891b2;
         }
 
         .menu-card .objective {
@@ -416,8 +399,8 @@
                 </div>
                 <div class="route">/edyra-spark/mobile</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Présentation des fonctionnalités mobiles et accès rapide aux informations essentielles depuis un smartphone.</div>
-                <div class="usage"><strong>Usage :</strong> Point d’entrée pour consulter l’actualité, les notifications et les raccourcis vers les actions fréquentes.</div>
+                <div class="desc">Présentation des fonctionnalités mobiles et accès rapide aux informations essentielles depuis un smartphone. L’écran se personnalise selon le profil connecté et met en avant les actions les plus utilisées par cet acteur.</div>
+                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour consulter l’actualité, les notifications et les raccourcis vers les actions fréquentes, avec un widget d’écran d’accueil reprenant le planning du jour.</div>
             </div>
 
             <!-- Notifications push -->
@@ -429,8 +412,8 @@
                 </div>
                 <div class="route">/edyra-spark/push-notifications</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Recevoir en temps réel des alertes personnalisées : nouvelles notes, absences, devoirs, messages.</div>
-                <div class="usage"><strong>Usage :</strong> Paramétrage des préférences de notification, consultation de l’historique, gestion des alertes.</div>
+                <div class="desc">Recevoir en temps réel des alertes personnalisées : nouvelles notes, absences, devoirs, messages. Les alertes critiques (absence, incident) restent prioritaires même en mode silencieux ou « ne pas déranger ».</div>
+                <div class="usage"><strong>Usage :</strong> Paramétrage des préférences de notification par canal (push, mail, SMS), consultation de l’historique, gestion des alertes et configuration d’un digest quotidien ou hebdomadaire.</div>
             </div>
 
             <!-- Mode hors-ligne -->
@@ -442,8 +425,8 @@
                 </div>
                 <div class="route">/edyra-spark/offline</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Accéder aux informations clés (agenda, notes, devoirs) même sans connexion Internet.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation des données synchronisées, gestion des ressources en cache, synchronisation automatique au retour de connexion.</div>
+                <div class="desc">Accéder aux informations clés (agenda, notes, devoirs) même sans connexion Internet, grâce à un cache local conservant les 30 derniers jours de données. Un mode données réduites limite la consommation lors des synchronisations sur réseau mobile.</div>
+                <div class="usage"><strong>Usage :</strong> Consultation des données synchronisées, gestion des ressources en cache, synchronisation automatique au retour de connexion et résolution des conflits en cas de modification concurrente.</div>
             </div>
         </div>
 
@@ -462,8 +445,8 @@
                     <span class="name">Élèves</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Suivi en mobilité de l’agenda, des notes, des devoirs et des communications. Alertes personnalisées pour ne rien manquer.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation quotidienne, réponse rapide aux messages, gestion des absences.</div>
+                <div class="desc">Suivi en mobilité de l’agenda, des notes, des devoirs et des communications. Alertes personnalisées pour ne rien manquer, avec un widget d’écran d’accueil affichant les échéances du jour.</div>
+                <div class="usage"><strong>Usage :</strong> Consultation quotidienne, réponse rapide aux messages, gestion des absences et accès hors‑ligne aux devoirs en cas de coupure réseau.</div>
             </div>
 
             <div class="menu-card">
@@ -473,8 +456,8 @@
                     <span class="name">Familles</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Transparence totale : résultats, absences, messages des enseignants, et suivi en temps réel du parcours de l’enfant.</div>
-                <div class="usage"><strong>Usage :</strong> Réception des notifications, justification des absences, échange avec les professeurs.</div>
+                <div class="desc">Transparence totale : résultats, absences, messages des enseignants, et suivi en temps réel du parcours de l’enfant. Le sélecteur multi‑enfants permet de basculer instantanément entre plusieurs profils rattachés au même compte parent.</div>
+                <div class="usage"><strong>Usage :</strong> Réception des notifications, justification des absences avec pièce jointe, échange avec les professeurs et consultation des bulletins en tout lieu.</div>
             </div>
 
             <div class="menu-card">
@@ -484,8 +467,8 @@
                     <span class="name">Enseignants</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Saisie rapide des présences, consultation du cahier de texte, envoi de messages aux familles, même en déplacement.</div>
-                <div class="usage"><strong>Usage :</strong> Appel en mobilité, communication avec les élèves et les parents, consultation des plannings.</div>
+                <div class="desc">Saisie rapide des présences, consultation du cahier de texte, envoi de messages aux familles, même en déplacement ou sans réseau lors d’une sortie pédagogique. Les données saisies hors‑ligne se synchronisent automatiquement dès le retour de connexion.</div>
+                <div class="usage"><strong>Usage :</strong> Appel en mobilité, communication avec les élèves et les parents, consultation des plannings et partage rapide de photos ou d’observations pédagogiques.</div>
             </div>
 
             <div class="menu-card">
@@ -495,8 +478,8 @@
                     <span class="name">Direction</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Accès aux indicateurs clés (absentéisme, résultats) et aux alertes, pour une réactivité accrue depuis n’importe où.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation des tableaux de bord, validation des rapports, réception des alertes stratégiques.</div>
+                <div class="desc">Accès aux indicateurs clés (absentéisme, résultats) et aux alertes, pour une réactivité accrue depuis n’importe où, y compris en réunion externe ou en déplacement. Une vue comparative multi‑établissements est disponible pour les groupes scolaires.</div>
+                <div class="usage"><strong>Usage :</strong> Consultation des tableaux de bord, validation des rapports, réception des alertes stratégiques et validation mobile des décisions urgentes.</div>
             </div>
         </div>
 
@@ -514,8 +497,8 @@
                     <span class="name">Sortie pédagogique</span>
                 </div>
                 <div class="objective">📌 Enseignant en déplacement</div>
-                <div class="desc">L’enseignant utilise SPARK pour faire l’appel en temps réel, noter les observations et envoyer des photos aux familles via la messagerie. Tout est synchronisé automatiquement avec la plateforme.</div>
-                <div class="usage"><strong>Usage :</strong> Gestion des présences, communication instantanée, partage de contenus multimédia.</div>
+                <div class="desc">L’enseignant utilise SPARK pour faire l’appel en temps réel, même en zone blanche, noter les observations de comportement et de sécurité, et envoyer des photos de l’activité aux familles via la messagerie. Au retour, l’ensemble des données se synchronise automatiquement avec la plateforme, sans ressaisie.</div>
+                <div class="usage"><strong>Usage :</strong> Gestion des présences hors‑ligne, communication instantanée avec les familles, partage de contenus multimédia et compte-rendu de fin de sortie.</div>
             </div>
 
             <div class="menu-card">
@@ -525,8 +508,8 @@
                     <span class="name">Élève malade</span>
                 </div>
                 <div class="objective">📌 Élève absent</div>
-                <div class="desc">Un élève alité consulte ses devoirs et son agenda depuis son smartphone. Il prévient ses professeurs via la messagerie et reçoit les cours en pièce jointe.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation des ressources, échange avec les enseignants, suivi des travaux à rattraper.</div>
+                <div class="desc">Un élève alité consulte ses devoirs et son agenda depuis son smartphone, y compris les documents déjà téléchargés en cache. Il prévient ses professeurs via la messagerie, reçoit les cours en pièce jointe et planifie son rattrapage à son retour.</div>
+                <div class="usage"><strong>Usage :</strong> Consultation des ressources hors‑ligne, échange avec les enseignants, suivi des travaux à rattraper et justification de l’absence par les parents.</div>
             </div>
 
             <div class="menu-card">
@@ -536,8 +519,8 @@
                     <span class="name">Pilotage à distance</span>
                 </div>
                 <div class="objective">📌 Direction en déplacement</div>
-                <div class="desc">Le chef d’établissement consulte les indicateurs clés (absentéisme, résultats) depuis son smartphone et reçoit une alerte sur une classe en difficulté. Il peut prendre une décision immédiate.</div>
-                <div class="usage"><strong>Usage :</strong> Tableau de bord mobile, notifications stratégiques, réactivité renforcée.</div>
+                <div class="desc">Le chef d’établissement consulte les indicateurs clés (absentéisme, résultats) depuis son smartphone, en dehors de l’établissement, et reçoit une alerte sur une classe en difficulté. Il peut prendre une décision immédiate et la transmettre à l’équipe pédagogique via la messagerie.</div>
+                <div class="usage"><strong>Usage :</strong> Tableau de bord mobile, notifications stratégiques, réactivité renforcée et validation à distance des mesures correctives.</div>
             </div>
         </div>
 
@@ -550,5 +533,6 @@
     </div>
 </div>
 
+<script src="edyra-nav.js"></script>
 </body>
 </html>

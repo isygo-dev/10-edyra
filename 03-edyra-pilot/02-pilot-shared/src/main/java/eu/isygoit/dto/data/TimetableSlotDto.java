@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.common.TimeSlot;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

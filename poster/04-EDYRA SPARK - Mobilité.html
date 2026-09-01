@@ -13,25 +13,25 @@
     <style>
         /* (mêmes styles) */
         :root {
-            --bg: #070b16;
-            --card: rgba(255,255,255,.03);
-            --card-hover: rgba(255,255,255,.055);
-            --text: #f8fafc;
-            --muted: #97a3b8;
-            --muted-2: #64748b;
-            --gold: #fbbf24;
-            --gold-light: #ffd66b;
-            --gold-deep: #f59e0b;
-            --blue: #5b8cff;
-            --red: #f87171;
-            --border: rgba(255,255,255,.08);
-            --border-gold: rgba(251,191,36,.16);
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --card-hover: #f1f5f9;
+            --text: #0f172a;
+            --muted: #64748b;
+            --muted-2: #94a3b8;
+            --gold: #2563eb;
+            --gold-light: #3b82f6;
+            --gold-deep: #1d4ed8;
+            --blue: #0891b2;
+            --red: #ef4444;
+            --border: #e2e8f0;
+            --border-gold: #bfdbfe;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 78% 8%, rgba(91,140,255,.14), transparent 32%),
-                        radial-gradient(circle at 15% 85%, rgba(251,191,36,.09), transparent 32%),
+            background: radial-gradient(circle at 80% 0%, rgba(37,99,235,.06), transparent 40%),
+                        radial-gradient(circle at 10% 90%, rgba(8,145,178,.05), transparent 40%),
                         var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
@@ -45,12 +45,10 @@
             overflow: hidden;
             border: 1px solid var(--border);
             border-radius: 34px;
-            background: linear-gradient(150deg, rgba(255,255,255,.03), rgba(255,255,255,.008));
-            box-shadow: 0 50px 130px rgba(0,0,0,.6), 0 0 0 1px rgba(251,191,36,.05);
+            background: #ffffff;
+            box-shadow: 0 20px 60px rgba(15,23,42,.06);
         }
-        .glow { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; }
-        .glow-1 { width: 560px; height: 560px; right: -200px; top: -220px; background: rgba(91,140,255,.13); }
-        .glow-2 { width: 460px; height: 460px; left: -200px; bottom: -160px; background: rgba(251,191,36,.08); }
+        .glow { display: none; }
         .content { position: relative; z-index: 2; padding: 48px 56px 40px; }
         header {
             display: flex;
@@ -63,28 +61,8 @@
         .brand { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
         .brand span { color: var(--gold); }
         .brand-label { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
-        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(251,191,36,.05); }
+        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-deep); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(37,99,235,.05); }
         .edition-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
-        .module-nav {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 32px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border);
-        }
-        .module-nav a {
-            color: var(--muted-2);
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 500;
-            padding: 6px 14px;
-            border-radius: 30px;
-            border: 1px solid transparent;
-            transition: .2s;
-        }
-        .module-nav a:hover { color: var(--text); border-color: var(--border-gold); background: var(--card-hover); }
-        .module-nav a.active { color: var(--gold); border-color: var(--border-gold); background: rgba(251,191,36,.06); }
         .hero-module {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -100,11 +78,11 @@
             display: inline-block;
             padding: 6px 18px;
             border-radius: 50px;
-            background: rgba(251,191,36,.1);
+            background: rgba(37,99,235,.08);
             border: 1px solid var(--border-gold);
             font-size: 12px;
             font-weight: 600;
-            color: var(--gold-light);
+            color: var(--gold-deep);
             letter-spacing: 1px;
             text-transform: uppercase;
             margin-bottom: 10px;
@@ -113,7 +91,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            background: rgba(255,255,255,.02);
+            background: #f8fafc;
             border-radius: 28px;
             border: 1px solid var(--border);
             padding: 30px 20px;
@@ -132,14 +110,14 @@
         .card h3 small { font-weight: 400; color: var(--muted-2); font-size: 14px; margin-left: 6px; }
         .card p, .card li { color: var(--muted); font-size: 14px; line-height: 1.6; }
         .card ul { list-style: none; margin-top: 12px; }
-        .card ul li { padding: 4px 0 4px 22px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%23fbbf24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat; background-size: 14px; }
-        .badge-actor { display: inline-block; background: rgba(91,140,255,.08); border: 1px solid rgba(91,140,255,.15); color: var(--blue); padding: 2px 12px; border-radius: 30px; font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-right: 6px; }
+        .card ul li { padding: 4px 0 4px 22px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%232563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat; background-size: 14px; }
+        .badge-actor { display: inline-block; background: rgba(8,145,178,.08); border: 1px solid rgba(8,145,178,.18); color: var(--blue); padding: 2px 12px; border-radius: 30px; font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-right: 6px; }
         footer { display: flex; justify-content: space-between; align-items: center; color: var(--muted-2); font-size: 12px; border-top: 1px solid var(--border); padding-top: 20px; flex-wrap: wrap; gap: 10px; }
         footer strong { color: var(--text); }
         footer span.g { color: var(--gold); }
         footer .dot { color: var(--gold); margin: 0 6px; }
         @media (max-width: 1000px) { .hero-module { grid-template-columns: 1fr; gap: 24px; } .grid-2 { grid-template-columns: 1fr; } .grid-3 { grid-template-columns: 1fr 1fr; } }
-        @media (max-width: 700px) { body { padding: 10px; } .poster { border-radius: 22px; } .content { padding: 28px 18px; } .grid-3 { grid-template-columns: 1fr; } .brand-label { display: none; } .module-nav a { font-size: 11px; padding: 4px 10px; } }
+        @media (max-width: 700px) { body { padding: 10px; } .poster { border-radius: 22px; } .content { padding: 28px 18px; } .grid-3 { grid-template-columns: 1fr; } .brand-label { display: none; } }
     </style>
 </head>
 <body>
@@ -152,15 +130,6 @@
             <div class="edition"><span class="edition-dot"></span>Édition 2026</div>
         </header>
 
-        <nav class="module-nav">
-            <a href="05-EDYRA VUE - Suivi personnalisé.html">VUE</a>
-            <a href="02-EDYRA STUDIO – Espace enseignant.html">STUDIO</a>
-            <a href="03-EDYRA PILOT - Cockpit stratégique.html">PILOT</a>
-            <a href="06-EDYRA RADAR - Analyse prédictive.html">RADAR</a>
-            <a href="04-EDYRA SPARK - Mobilité.html" class="active">SPARK</a>
-            <a href="07-EDYRA HUB - Connecteur.html">HUB</a>
-            <a href="index.html" style="margin-left:auto;">← Retour à l’accueil</a>
-        </nav>
 
         <section class="hero-module">
             <div>
@@ -168,8 +137,9 @@
                 <h1>EDYRA <span>SPARK</span></h1>
                 <div class="subtitle">La puissance en mobilité</div>
                 <p class="desc">
-                    SPARK est l’application mobile d’EDYRA. Elle offre une 
-                    expérience ultra‑légère, réactive et accessible hors‑ligne, 
+                    SPARK est l’application mobile d’EDYRA, pensée « mobile-first » pour un temps de chargement inférieur à 2 secondes
+                    et un poids applicatif réduit, même sur des terminaux d’entrée de gamme ou des réseaux 3G. Elle offre une
+                    expérience ultra‑légère, réactive et accessible hors‑ligne, avec connexion biométrique et changement rapide de profil pour les familles multi‑enfants,
                     pour permettre à chaque acteur de rester connecté où qu’il soit.
                 </p>
             </div>
@@ -181,20 +151,20 @@
         <section class="section">
             <h2>🎯 Objectifs du module <span>SPARK</span><span class="line"></span></h2>
             <div class="grid-2">
-                <div class="card"><h3>Accessibilité permanente</h3><p>Permettre à tous les acteurs de consulter les informations essentielles à tout moment, même sans connexion internet.</p></div>
-                <div class="card"><h3>Réactivité et confort</h3><p>Offrir une interface fluide, adaptée aux écrans tactiles, avec des notifications intelligentes pour ne rien manquer.</p></div>
-                <div class="card"><h3>Simplification des tâches quotidiennes</h3><p>Rendre les actions fréquentes (consulter son agenda, signaler une absence, envoyer un message) rapides et intuitives.</p></div>
-                <div class="card"><h3>Engagement et suivi</h3><p>Encourager l’usage régulier grâce à une expérience mobile premium, pour une relation de confiance renforcée.</p></div>
+                <div class="card"><h3>Accessibilité permanente</h3><p>Permettre à tous les acteurs de consulter les informations essentielles à tout moment, même sans connexion internet, grâce à un cache local intelligent qui conserve agenda, notes et messages des 30 derniers jours. Un mode données réduites limite la consommation pour les forfaits mobiles restreints.</p></div>
+                <div class="card"><h3>Réactivité et confort</h3><p>Offrir une interface fluide, adaptée aux écrans tactiles, avec des notifications intelligentes pour ne rien manquer et un mode sombre pour préserver la batterie et le confort visuel en soirée. Les widgets d’écran d’accueil affichent en un coup d’œil l’emploi du temps du jour.</p></div>
+                <div class="card"><h3>Simplification des tâches quotidiennes</h3><p>Rendre les actions fréquentes (consulter son agenda, signaler une absence, envoyer un message) rapides et intuitives, en trois tapotements maximum. Les raccourcis contextuels s’adaptent au profil de l’utilisateur et à l’heure de la journée.</p></div>
+                <div class="card"><h3>Engagement et suivi</h3><p>Encourager l’usage régulier grâce à une expérience mobile premium, pour une relation de confiance renforcée entre l’établissement et les familles. Des indicateurs d’usage anonymisés permettent à la direction de mesurer l’adoption de l’application.</p></div>
             </div>
         </section>
 
         <section class="section">
             <h2>👥 Acteurs concernés <span class="line"></span></h2>
             <div class="grid-3">
-                <div class="card"><h3>Élèves</h3><p>Consultation de l’agenda, des notes, des devoirs, et réception des notifications en mobilité.</p></div>
-                <div class="card"><h3>Parents / Familles</h3><p>Suivi en temps réel des absences, des résultats et des messages des enseignants.</p></div>
-                <div class="card"><h3>Enseignants</h3><p>Saisie rapide des présences, consultation du cahier de texte, communication avec les familles depuis leur téléphone.</p></div>
-                <div class="card"><h3>Direction</h3><p>Accès aux indicateurs clés et aux alertes, pour une réactivité accrue.</p></div>
+                <div class="card"><h3>Élèves</h3><p>Consultation de l’agenda, des notes, des devoirs, et réception des notifications en mobilité, y compris entre deux cours ou en trajet. Le widget « aujourd’hui » synthétise en un écran les échéances et les changements de dernière minute.</p></div>
+                <div class="card"><h3>Parents / Familles</h3><p>Suivi en temps réel des absences, des résultats et des messages des enseignants, avec un basculement instantané entre plusieurs enfants inscrits dans le même établissement ou dans des établissements différents. Les notifications critiques (absence, incident) restent prioritaires même en mode silencieux.</p></div>
+                <div class="card"><h3>Enseignants</h3><p>Saisie rapide des présences, consultation du cahier de texte, communication avec les familles depuis leur téléphone, y compris en sortie scolaire sans réseau. La saisie hors‑ligne se synchronise automatiquement dès le retour de connexion.</p></div>
+                <div class="card"><h3>Direction</h3><p>Accès aux indicateurs clés et aux alertes, pour une réactivité accrue en déplacement ou en réunion externe. Les décisions urgentes (fermeture de classe, alerte sécurité) peuvent être validées directement depuis l’application.</p></div>
             </div>
         </section>
 
@@ -208,6 +178,8 @@
                         <li>Notifications pour les échéances importantes</li>
                         <li>Accès hors‑ligne aux informations déjà chargées</li>
                         <li>Ajout d’événements personnels (rendez-vous, activités)</li>
+                        <li>Widget d’écran d’accueil affichant le planning du jour</li>
+                        <li>Synchronisation automatique des devoirs dès le retour de connexion</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -217,6 +189,8 @@
                         <li>Graphiques d’évolution par matière</li>
                         <li>Consultation des bulletins (format mobile adapté)</li>
                         <li>Partage des résultats avec les familles</li>
+                        <li>Export PDF du bulletin, consultable même hors‑ligne</li>
+                        <li>Comparaison des résultats sur les trois derniers trimestres</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -226,6 +200,8 @@
                         <li>Notifications push pour les nouveaux messages</li>
                         <li>Pièces jointes (photos, documents)</li>
                         <li>Archivage et recherche de conversations</li>
+                        <li>Accusés de lecture et statut de disponibilité des enseignants</li>
+                        <li>Messages vocaux courts pour les échanges rapides</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -235,6 +211,8 @@
                         <li>Justification d’absence par les familles</li>
                         <li>Consultation de l’historique des absences</li>
                         <li>Alertes en cas d’absence injustifiée</li>
+                        <li>Appel réalisable hors‑ligne, avec synchronisation différée</li>
+                        <li>Pièce jointe justificative (certificat médical, courrier)</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -244,6 +222,8 @@
                         <li>Alertes pour les nouvelles notes, devoirs, absences</li>
                         <li>Rappels pour les réunions et événements</li>
                         <li>Informations en temps réel sur les changements d’emploi du temps</li>
+                        <li>Digest quotidien ou hebdomadaire pour limiter les interruptions</li>
+                        <li>Plages horaires « ne pas déranger » configurables</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -253,6 +233,8 @@
                         <li>Alertes sur les tendances (absentéisme, résultats)</li>
                         <li>Accès aux rapports d’activité</li>
                         <li>Gestion des décisions à distance</li>
+                        <li>Vue comparative multi‑établissements pour les groupes scolaires</li>
+                        <li>Validation mobile des demandes administratives urgentes</li>
                     </ul>
                 </div>
             </div>
@@ -263,11 +245,11 @@
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Un élève en déplacement</h3>
-                    <p>L’élève consulte son emploi du temps et les devoirs à rendre depuis son smartphone, même sans Wi‑Fi. Il reçoit une notification pour un cours annulé et peut prévenir ses parents immédiatement.</p>
+                    <p>L’élève consulte son emploi du temps et les devoirs à rendre depuis son smartphone, même sans Wi‑Fi, grâce aux données déjà mises en cache lors de sa dernière connexion. Il reçoit une notification pour un cours annulé, prévient ses parents immédiatement via la messagerie intégrée, puis ajoute l’heure libérée à son agenda personnel pour réviser une matière en retard.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Un enseignant en sortie pédagogique</h3>
-                    <p>L’enseignant utilise SPARK pour faire l’appel en temps réel, noter les observations et envoyer des photos aux familles via la messagerie. Tout est synchronisé automatiquement avec la plateforme.</p>
+                    <p>L’enseignant utilise SPARK pour faire l’appel en temps réel, même en zone blanche, noter les observations de comportement et de sécurité, et envoyer des photos de l’activité aux familles via la messagerie. À son retour, la connexion réseau déclenche une synchronisation automatique de l’ensemble des données avec la plateforme, sans ressaisie ni perte d’information.</p>
                 </div>
             </div>
         </section>
@@ -279,5 +261,6 @@
     </div>
 </div>
 
+<script src="edyra-nav.js"></script>
 </body>
 </html>

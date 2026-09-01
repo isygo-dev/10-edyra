@@ -11,25 +11,25 @@
 
     <style>
         :root {
-            --bg: #070b16;
-            --card: rgba(255, 255, 255, .035);
-            --card-hover: rgba(255, 255, 255, .06);
-            --text: #f8fafc;
-            --muted: #97a3b8;
-            --muted-2: #64748b;
-            --gold: #fbbf24;
-            --gold-light: #ffd66b;
-            --gold-deep: #f59e0b;
-            --blue: #5b8cff;
-            --red: #f87171;
-            --border: rgba(255, 255, 255, .08);
-            --border-gold: rgba(251, 191, 36, .16);
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --card-hover: #f1f5f9;
+            --text: #0f172a;
+            --muted: #64748b;
+            --muted-2: #94a3b8;
+            --gold: #2563eb;
+            --gold-light: #3b82f6;
+            --gold-deep: #1d4ed8;
+            --blue: #0891b2;
+            --red: #ef4444;
+            --border: #e2e8f0;
+            --border-gold: #bfdbfe;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 78% 8%, rgba(91, 140, 255, .14), transparent 32%),
-                        radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
+            background: radial-gradient(circle at 80% 0%, rgba(37, 99, 235, .06), transparent 40%),
+                        radial-gradient(circle at 10% 90%, rgba(8, 145, 178, .05), transparent 40%),
                         var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
@@ -43,26 +43,24 @@
             overflow: hidden;
             border: 1px solid var(--border);
             border-radius: 34px;
-            background: linear-gradient(150deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .008));
-            box-shadow: 0 50px 130px rgba(0, 0, 0, .6), 0 0 0 1px rgba(251, 191, 36, .05);
+            background: #ffffff;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .06);
         }
-        .glow { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; }
-        .glow-1 { width: 560px; height: 560px; right: -200px; top: -220px; background: rgba(91, 140, 255, .13); }
-        .glow-2 { width: 460px; height: 460px; left: -200px; bottom: -160px; background: rgba(251, 191, 36, .08); }
+        .glow { display: none; }
         .content { position: relative; z-index: 2; padding: 48px 56px 40px; }
 
         header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; flex-wrap: wrap; gap: 12px; }
         .brand { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
         .brand span { color: var(--gold); }
         .brand-label { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
-        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(251, 191, 36, .05); }
+        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(37, 99, 235, .05); }
         .edition-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
 
         .page-title { margin-bottom: 48px; border-bottom: 1px solid var(--border); padding-bottom: 28px; }
         .page-title h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 800; letter-spacing: -2px; line-height: 1.1; }
         .page-title h1 span { color: var(--gold); }
         .page-title p { color: var(--muted); font-size: 18px; margin-top: 12px; max-width: 720px; line-height: 1.6; }
-        .badge-module { display: inline-block; padding: 4px 16px; border-radius: 50px; background: rgba(251, 191, 36, .1); border: 1px solid var(--border-gold); font-size: 11px; font-weight: 600; color: var(--gold-light); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+        .badge-module { display: inline-block; padding: 4px 16px; border-radius: 50px; background: rgba(37, 99, 235, .08); border: 1px solid var(--border-gold); font-size: 11px; font-weight: 600; color: var(--gold-light); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
 
         .section-title { display: flex; align-items: center; gap: 16px; margin: 44px 0 20px; }
         .section-title h2 { font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
@@ -72,17 +70,17 @@
         .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
         .menu-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px 24px 20px; transition: .25s ease; display: flex; flex-direction: column; position: relative; overflow: hidden; }
         .menu-card:hover { transform: translateY(-4px); background: var(--card-hover); border-color: var(--border-gold); }
-        .menu-card::after { content: ""; position: absolute; width: 80px; height: 80px; right: -20px; bottom: -20px; border-radius: 50%; background: rgba(251, 191, 36, .04); filter: blur(20px); }
+        .menu-card::after { content: ""; position: absolute; width: 80px; height: 80px; right: -20px; bottom: -20px; border-radius: 50%; background: rgba(37, 99, 235, .04); filter: blur(20px); }
         .menu-card .head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-        .menu-card .icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(251, 191, 36, .08); border: 1px solid var(--border-gold); flex-shrink: 0; font-size: 20px; color: var(--gold); }
+        .menu-card .icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(37, 99, 235, .08); border: 1px solid var(--border-gold); flex-shrink: 0; font-size: 20px; color: var(--gold); }
         .menu-card .name { font-size: 18px; font-weight: 700; }
-        .menu-card .route { font-size: 11px; color: var(--muted-2); font-family: monospace; background: rgba(255, 255, 255, .04); padding: 2px 10px; border-radius: 20px; display: inline-block; margin-top: 2px; letter-spacing: .3px; }
-        .menu-card .section-badge { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; padding: 2px 12px; border-radius: 30px; background: rgba(91, 140, 255, .08); border: 1px solid rgba(91, 140, 255, .12); color: var(--blue); margin-bottom: 8px; align-self: flex-start; }
-        .menu-card .section-badge.gold { background: rgba(251, 191, 36, .08); border-color: var(--border-gold); color: var(--gold); }
+        .menu-card .route { font-size: 11px; color: var(--muted-2); font-family: monospace; background: #f1f5f9; padding: 2px 10px; border-radius: 20px; display: inline-block; margin-top: 2px; letter-spacing: .3px; }
+        .menu-card .section-badge { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; padding: 2px 12px; border-radius: 30px; background: rgba(8, 145, 178, .08); border: 1px solid rgba(8, 145, 178, .12); color: var(--blue); margin-bottom: 8px; align-self: flex-start; }
+        .menu-card .section-badge.gold { background: rgba(37, 99, 235, .08); border-color: var(--border-gold); color: var(--gold); }
         .menu-card .section-badge.purple { background: rgba(168, 85, 247, .08); border-color: rgba(168, 85, 247, .15); color: #a855f7; }
         .menu-card .section-badge.green { background: rgba(34, 197, 94, .08); border-color: rgba(34, 197, 94, .12); color: #22c55e; }
-        .menu-card .section-badge.orange { background: rgba(251, 146, 60, .08); border-color: rgba(251, 146, 60, .12); color: #fb923c; }
-        .menu-card .section-badge.blue { background: rgba(91, 140, 255, .08); border-color: rgba(91, 140, 255, .12); color: #5b8cff; }
+        .menu-card .section-badge.orange { background: rgba(245, 158, 11, .1); border-color: rgba(245, 158, 11, .18); color: #f59e0b; }
+        .menu-card .section-badge.blue { background: rgba(8, 145, 178, .08); border-color: rgba(8, 145, 178, .12); color: #0891b2; }
         .menu-card .objective { color: var(--text); font-size: 14px; font-weight: 600; margin: 8px 0 4px; }
         .menu-card .desc { color: var(--muted); font-size: 13px; line-height: 1.6; flex: 1; }
         .menu-card .usage { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-2); }
@@ -137,16 +135,16 @@
                 <div class="head"><div class="icon">🏠</div><span class="name">Tableau de bord</span></div>
                 <div class="route">/edyra-studio/dashboard</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Avoir une vision synthétique de l’activité : classes, notifications, événements récents et indicateurs clés.</div>
-                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour consulter les mises à jour et accéder rapidement aux fonctions principales.</div>
+                <div class="desc">Avoir une vision synthétique de l’activité : classes, notifications, événements récents et indicateurs clés. Le tableau de bord regroupe en un coup d’œil les devoirs à corriger, les messages non lus et les prochaines évaluations à préparer.</div>
+                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour consulter les mises à jour et accéder rapidement aux fonctions principales. La plupart des enseignants y passent en premier chaque matin avant de rejoindre leur première classe.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge">Aperçu</span>
                 <div class="head"><div class="icon">📅</div><span class="name">Calendrier</span></div>
                 <div class="route">/edyra-studio/calendar</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Visualiser et gérer l’ensemble des événements : cours, réunions, évaluations, devoirs et sorties.</div>
-                <div class="usage"><strong>Usage :</strong> Planification hebdomadaire, ajout d’événements personnels, synchronisation avec l’agenda des élèves.</div>
+                <div class="desc">Visualiser et gérer l’ensemble des événements : cours, réunions, évaluations, devoirs et sorties. Les vues jour, semaine et mois permettent de repérer d’un coup d’œil les périodes chargées et d’anticiper les échéances de correction.</div>
+                <div class="usage"><strong>Usage :</strong> Planification hebdomadaire, ajout d’événements personnels, synchronisation avec l’agenda des élèves. Les enseignants s’en servent également pour caler les dates de contrôle en évitant les chevauchements entre matières.</div>
             </div>
         </div>
 
@@ -158,56 +156,56 @@
                 <div class="head"><div class="icon">📚</div><span class="name">Classes</span></div>
                 <div class="route">/edyra-studio/classes</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer les groupes d’élèves : consulter les effectifs, accéder aux listes, paramétrer les options par classe.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation des groupes, suivi des effectifs, accès rapide aux données d’une classe spécifique.</div>
+                <div class="desc">Gérer les groupes d’élèves : consulter les effectifs, accéder aux listes, paramétrer les options par classe. Chaque classe dispose d’une fiche récapitulative avec la moyenne générale, le taux d’absentéisme et la répartition des compétences acquises.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation des groupes, suivi des effectifs, accès rapide aux données d’une classe spécifique. Utile en début d’année pour vérifier la composition des classes et repérer les élèves déjà suivis en accompagnement.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Pédagogique</span>
                 <div class="head"><div class="icon">🧮</div><span class="name">Matières</span></div>
                 <div class="route">/edyra-studio/subjects</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Structurer les contenus par discipline, associer les ressources, suivre les programmes.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation des cours par matière, partage de référentiels, liaison avec les évaluations.</div>
+                <div class="desc">Structurer les contenus par discipline, associer les ressources, suivre les programmes. Chaque matière peut être rattachée à un référentiel de compétences officiel, ce qui facilite le suivi de la progression annuelle par rapport aux exigences du programme.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation des cours par matière, partage de référentiels, liaison avec les évaluations. Les équipes disciplinaires s’en servent pour harmoniser leurs supports et éviter les doublons entre collègues.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Pédagogique</span>
                 <div class="head"><div class="icon">📝</div><span class="name">Préparations de cours</span></div>
                 <div class="route">/edyra-studio/lesson-plans</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Concevoir, déposer et réviser les séances pédagogiques : objectifs, supports, déroulé.</div>
-                <div class="usage"><strong>Usage :</strong> Préparation des cours, partage avec les collègues, réutilisation d’une année sur l’autre.</div>
+                <div class="desc">Concevoir, déposer et réviser les séances pédagogiques : objectifs, supports, déroulé. Chaque séance peut inclure des documents joints, des liens externes et un minutage indicatif pour cadrer le déroulement du cours.</div>
+                <div class="usage"><strong>Usage :</strong> Préparation des cours, partage avec les collègues, réutilisation d’une année sur l’autre. Les modèles de séance permettent de gagner du temps sur les cours récurrents en ne modifiant que les éléments spécifiques à la classe.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Pédagogique</span>
                 <div class="head"><div class="icon">📋</div><span class="name">Devoirs</span></div>
                 <div class="route">/edyra-studio/assignments</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Créer, diffuser et suivre les travaux à rendre : devoirs maison, projets, exercices en ligne.</div>
-                <div class="usage"><strong>Usage :</strong> Publication des devoirs, suivi des remises, correction et retour aux élèves.</div>
+                <div class="desc">Créer, diffuser et suivre les travaux à rendre : devoirs maison, projets, exercices en ligne. Un tableau de suivi indique en temps réel le nombre de remises reçues, en attente ou en retard pour chaque devoir publié.</div>
+                <div class="usage"><strong>Usage :</strong> Publication des devoirs, suivi des remises, correction et retour aux élèves. Les rappels automatiques avant l’échéance réduisent sensiblement le nombre de devoirs rendus en retard.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Pédagogique</span>
                 <div class="head"><div class="icon">🎓</div><span class="name">Évaluations</span></div>
                 <div class="route">/edyra-studio/exams</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Planifier les épreuves (DS, contrôles, QCM), gérer les modalités et les résultats.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation des évaluations, saisie des notes, analyse statistique des résultats.</div>
+                <div class="desc">Planifier les épreuves (DS, contrôles, QCM), gérer les modalités et les résultats. Chaque épreuve peut être associée à un barème détaillé, une durée et des consignes spécifiques, avec possibilité de générer plusieurs versions d’un même sujet.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation des évaluations, saisie des notes, analyse statistique des résultats. Les enseignants s’en servent pour planifier leur calendrier de contrôles sur le trimestre et éviter les surcharges d’évaluations pour les élèves.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Pédagogique</span>
                 <div class="head"><div class="icon">📊</div><span class="name">Carnet de notes</span></div>
                 <div class="route">/edyra-studio/gradebook</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Saisie et gestion centralisée des notes avec calcul automatique des moyennes et des statistiques.</div>
-                <div class="usage"><strong>Usage :</strong> Saisie rapide des notes, consultation des tendances, export vers les bulletins.</div>
+                <div class="desc">Saisie et gestion centralisée des notes avec calcul automatique des moyennes et des statistiques. Les moyennes se recalculent instantanément selon les coefficients définis, avec une vue par élève, par évaluation ou par compétence.</div>
+                <div class="usage"><strong>Usage :</strong> Saisie rapide des notes, consultation des tendances, export vers les bulletins. Les raccourcis clavier permettent de saisir les notes d’une classe entière en quelques minutes après une évaluation.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Pédagogique</span>
                 <div class="head"><div class="icon">🎯</div><span class="name">Compétences</span></div>
                 <div class="route">/edyra-studio/competencies</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Évaluer et suivre l’acquisition des compétences disciplinaires et transversales.</div>
-                <div class="usage"><strong>Usage :</strong> Grilles d’évaluation par compétence, suivi des progrès, remédiation ciblée.</div>
+                <div class="desc">Évaluer et suivre l’acquisition des compétences disciplinaires et transversales. Chaque compétence est positionnée sur une échelle de maîtrise (Non acquis, En cours, Réussite, Expert) et son évolution est visible sur toute l’année.</div>
+                <div class="usage"><strong>Usage :</strong> Grilles d’évaluation par compétence, suivi des progrès, remédiation ciblée. Cette vue est particulièrement utile lors des conseils de classe pour objectiver le niveau réel d’un élève au-delà de la seule moyenne chiffrée.</div>
             </div>
         </div>
 
@@ -219,24 +217,24 @@
                 <div class="head"><div class="icon">👤</div><span class="name">Élèves</span></div>
                 <div class="route">/edyra-studio/students</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Accéder aux profils complets : coordonnées, parcours, résultats, absences et historique.</div>
-                <div class="usage"><strong>Usage :</strong> Recherche d’un élève, consultation du dossier, suivi individualisé.</div>
+                <div class="desc">Accéder aux profils complets : coordonnées, parcours, résultats, absences et historique. La fiche élève centralise également les notes personnelles de l’enseignant et les échanges passés avec la famille.</div>
+                <div class="usage"><strong>Usage :</strong> Recherche d’un élève, consultation du dossier, suivi individualisé. Précieux avant un entretien avec les parents ou une réunion d’équipe éducative pour disposer de tout le contexte en un seul écran.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge purple">Élèves</span>
                 <div class="head"><div class="icon">✅</div><span class="name">Absences / Présences</span></div>
                 <div class="route">/edyra-studio/attendance</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Saisir et suivre les présences, les retards et les absences avec justification.</div>
-                <div class="usage"><strong>Usage :</strong> Appel rapide, consultation de l’historique, notification des absences injustifiées.</div>
+                <div class="desc">Saisir et suivre les présences, les retards et les absences avec justification. L’appel peut se faire en quelques secondes depuis une liste préremplie, avec des motifs standardisés pour faciliter les statistiques d’établissement.</div>
+                <div class="usage"><strong>Usage :</strong> Appel rapide, consultation de l’historique, notification des absences injustifiées. Les alertes automatiques signalent les absences répétées à la vie scolaire pour un traitement rapide.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge purple">Élèves</span>
                 <div class="head"><div class="icon">✉️</div><span class="name">Messagerie</span></div>
                 <div class="route">/edyra-studio/messages</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Communiquer en toute sécurité avec les élèves et les familles (messages, pièces jointes).</div>
-                <div class="usage"><strong>Usage :</strong> Envoi d’informations, réponses aux questions, suivi des échanges.</div>
+                <div class="desc">Communiquer en toute sécurité avec les élèves et les familles (messages, pièces jointes). Les envois peuvent être individuels ou groupés, avec accusé de lecture et modèles de messages prêts à l’emploi pour les situations courantes.</div>
+                <div class="usage"><strong>Usage :</strong> Envoi d’informations, réponses aux questions, suivi des échanges. Toute la correspondance reste archivée et consultable, ce qui limite les malentendus et facilite le suivi sur plusieurs mois.</div>
             </div>
         </div>
 
@@ -248,16 +246,16 @@
                 <div class="head"><div class="icon">📄</div><span class="name">Rapports</span></div>
                 <div class="route">/edyra-studio/reports</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Générer des synthèses personnalisées : bulletins, relevés de notes, statistiques de classe.</div>
-                <div class="usage"><strong>Usage :</strong> Édition des bulletins, export des données pour les conseils de classe.</div>
+                <div class="desc">Générer des synthèses personnalisées : bulletins, relevés de notes, statistiques de classe. Les modèles de mise en page sont personnalisables et peuvent être exportés au format PDF pour impression ou diffusion aux familles.</div>
+                <div class="usage"><strong>Usage :</strong> Édition des bulletins, export des données pour les conseils de classe. Utilisé en fin de trimestre pour produire l’ensemble des documents officiels en quelques clics plutôt que matière par matière.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge green">Rapports</span>
                 <div class="head"><div class="icon">📉</div><span class="name">Performance</span></div>
                 <div class="route">/edyra-studio/performance</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Analyser les résultats et l’efficacité pédagogique (moyennes, taux de réussite, tendances).</div>
-                <div class="usage"><strong>Usage :</strong> Pilotage pédagogique, identification des points d’amélioration.</div>
+                <div class="desc">Analyser les résultats et l’efficacité pédagogique (moyennes, taux de réussite, tendances). Des graphiques comparent l’évolution d’une classe sur plusieurs trimestres et mettent en évidence les compétences les moins maîtrisées.</div>
+                <div class="usage"><strong>Usage :</strong> Pilotage pédagogique, identification des points d’amélioration. Sert d’appui aux enseignants pour ajuster leur progression et cibler les révisions avant les examens.</div>
             </div>
         </div>
 
@@ -269,16 +267,16 @@
                 <div class="head"><div class="icon">⚙️</div><span class="name">Paramètres</span></div>
                 <div class="route">/edyra-studio/settings</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Configurer les préférences de l’espace de travail : notifications, affichage, intégrations.</div>
-                <div class="usage"><strong>Usage :</strong> Personnalisation de l’interface, gestion des alertes, liaison avec les outils externes.</div>
+                <div class="desc">Configurer les préférences de l’espace de travail : notifications, affichage, intégrations. Il est possible d’activer ou de désactiver chaque type d’alerte (message, remise de devoir, absence) et de choisir le canal préféré (e-mail, push).</div>
+                <div class="usage"><strong>Usage :</strong> Personnalisation de l’interface, gestion des alertes, liaison avec les outils externes. Recommandé en début d’année pour adapter la fréquence des notifications au rythme de travail de chacun.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge orange">Paramètres</span>
                 <div class="head"><div class="icon">👤</div><span class="name">Profil</span></div>
                 <div class="route">/edyra-studio/profile</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Mettre à jour ses informations personnelles, photo, coordonnées et préférences de langue.</div>
-                <div class="usage"><strong>Usage :</strong> Gestion du compte, changement de mot de passe, mise à jour des données.</div>
+                <div class="desc">Mettre à jour ses informations personnelles, photo, coordonnées et préférences de langue. Cette page permet également de consulter les matières et classes rattachées à son compte ainsi que ses droits d’accès actuels.</div>
+                <div class="usage"><strong>Usage :</strong> Gestion du compte, changement de mot de passe, mise à jour des données. À vérifier en cas de changement d’établissement, de matière enseignée ou de coordonnées de contact.</div>
             </div>
         </div>
 

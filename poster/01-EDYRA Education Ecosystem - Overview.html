@@ -12,19 +12,19 @@
 
     <style>
         :root {
-            --bg: #070b16;
-            --card: rgba(255, 255, 255, .03);
-            --card-hover: rgba(255, 255, 255, .055);
-            --text: #f8fafc;
-            --muted: #97a3b8;
-            --muted-2: #64748b;
-            --gold: #fbbf24;
-            --gold-light: #ffd66b;
-            --gold-deep: #f59e0b;
-            --blue: #5b8cff;
-            --red: #f87171;
-            --border: rgba(255, 255, 255, .08);
-            --border-gold: rgba(251, 191, 36, .16);
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --card-hover: #f1f5f9;
+            --text: #0f172a;
+            --muted: #64748b;
+            --muted-2: #94a3b8;
+            --gold: #2563eb;
+            --gold-light: #3b82f6;
+            --gold-deep: #1d4ed8;
+            --blue: #0891b2;
+            --red: #ef4444;
+            --border: #e2e8f0;
+            --border-gold: #bfdbfe;
         }
 
         * {
@@ -35,8 +35,8 @@
 
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 78% 8%, rgba(91, 140, 255, .14), transparent 32%),
-            radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
+            background: radial-gradient(circle at 80% 0%, rgba(37, 99, 235, .06), transparent 40%),
+            radial-gradient(circle at 10% 90%, rgba(8, 145, 178, .05), transparent 40%),
             var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
@@ -51,31 +51,12 @@
             overflow: hidden;
             border: 1px solid var(--border);
             border-radius: 34px;
-            background: linear-gradient(150deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .008));
-            box-shadow: 0 50px 130px rgba(0, 0, 0, .6), 0 0 0 1px rgba(251, 191, 36, .05);
+            background: #ffffff;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .06);
         }
 
         .glow {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(90px);
-            pointer-events: none;
-        }
-
-        .glow-1 {
-            width: 560px;
-            height: 560px;
-            right: -200px;
-            top: -220px;
-            background: rgba(91, 140, 255, .13);
-        }
-
-        .glow-2 {
-            width: 460px;
-            height: 460px;
-            left: -200px;
-            bottom: -160px;
-            background: rgba(251, 191, 36, .08);
+            display: none;
         }
 
         .content {
@@ -123,7 +104,7 @@
             padding: 7px 16px;
             border-radius: 50px;
             border: 1px solid var(--border-gold);
-            background: rgba(251, 191, 36, .05);
+            background: rgba(37, 99, 235, .05);
         }
 
         .edition-dot {
@@ -150,7 +131,7 @@
             padding: 8px 14px;
             border-radius: 50px;
             border: 1px solid var(--border-gold);
-            background: rgba(251, 191, 36, .06);
+            background: rgba(37, 99, 235, .06);
             color: var(--gold-light);
             font-size: 11px;
             font-weight: 600;
@@ -209,7 +190,7 @@
             display: inline-flex;
             align-items: center;
             gap: 12px;
-            background: rgba(255, 255, 255, .02);
+            background: #f8fafc;
             padding: 12px 24px 12px 20px;
             border-radius: 50px;
             border: 1px solid var(--border-gold);
@@ -251,7 +232,7 @@
             height: 260px;
             border-radius: 50%;
             border: 1px solid var(--border-gold);
-            box-shadow: 0 0 80px rgba(251, 191, 36, .08), inset 0 0 60px rgba(251, 191, 36, .04);
+            box-shadow: 0 0 80px rgba(37, 99, 235, .08), inset 0 0 60px rgba(37, 99, 235, .04);
         }
 
         .ecosystem::after {
@@ -260,7 +241,7 @@
             width: 360px;
             height: 360px;
             border-radius: 50%;
-            border: 1px dashed rgba(91, 140, 255, .16);
+            border: 1px dashed rgba(8, 145, 178, .25);
         }
 
         .core {
@@ -273,25 +254,26 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: radial-gradient(circle at 35% 25%, #26365c, #10172b 65%);
-            border: 1px solid rgba(251, 191, 36, .35);
-            box-shadow: 0 0 60px rgba(251, 191, 36, .13), inset 0 0 30px rgba(255, 255, 255, .04);
+            background: radial-gradient(circle at 35% 25%, #2563eb, #1d4ed8 65%);
+            border: 1px solid rgba(37, 99, 235, .35);
+            box-shadow: 0 0 60px rgba(37, 99, 235, .13), inset 0 0 30px rgba(255, 255, 255, .15);
         }
 
         .core-name {
             font-size: 29px;
             font-weight: 800;
             letter-spacing: -1.3px;
+            color: #ffffff;
         }
 
         .core-name span {
-            color: var(--gold);
+            color: #dbeafe;
         }
 
         .core-label {
             margin-top: 6px;
             font-size: 9px;
-            color: var(--muted);
+            color: rgba(255, 255, 255, .75);
             letter-spacing: 1.8px;
             text-transform: uppercase;
         }
@@ -300,7 +282,7 @@
             position: absolute;
             width: 150px;
             height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(251, 191, 36, .35), transparent);
+            background: linear-gradient(90deg, transparent, rgba(37, 99, 235, .35), transparent);
         }
 
         .connection.c1 {
@@ -329,10 +311,10 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: rgba(11, 16, 32, .9);
+            background: #ffffff;
             border: 1px solid var(--border);
             backdrop-filter: blur(14px);
-            box-shadow: 0 15px 40px rgba(0, 0, 0, .25);
+            box-shadow: 0 15px 40px rgba(15, 23, 42, .1);
         }
 
         .node svg {
@@ -485,7 +467,7 @@
             right: -45px;
             bottom: -45px;
             border-radius: 50%;
-            background: rgba(251, 191, 36, .08);
+            background: rgba(37, 99, 235, .08);
             filter: blur(25px);
         }
 
@@ -496,7 +478,7 @@
             align-items: center;
             justify-content: center;
             border-radius: 14px;
-            background: rgba(251, 191, 36, .08);
+            background: rgba(37, 99, 235, .08);
             border: 1px solid var(--border-gold);
             margin-bottom: 16px;
         }
@@ -554,40 +536,40 @@
 
         .module .features li {
             font-size: 12px;
-            color: #cbd5e1;
+            color: #334155;
             padding: 3px 0 3px 18px;
-            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="%23fbbf24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>') left 2px no-repeat;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="%232563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>') left 2px no-repeat;
             background-size: 11px;
         }
 
         .module.badge-capacity {
-            border-left: 2px solid rgba(91, 140, 255, .3);
+            border-left: 2px solid rgba(8, 145, 178, .3);
         }
 
         .module.badge-capacity .module-name span {
-            color: #5b8cff;
+            color: #0891b2;
         }
 
         .module.badge-capacity .module-icon svg {
-            stroke: #5b8cff;
+            stroke: #0891b2;
         }
 
         .module.badge-capacity .module-icon {
-            border-color: rgba(91, 140, 255, .2);
-            background: rgba(91, 140, 255, .06);
+            border-color: rgba(8, 145, 178, .2);
+            background: rgba(8, 145, 178, .06);
         }
 
         .module.badge-capacity .module-verb {
-            color: #5b8cff;
+            color: #0891b2;
         }
 
         .module.badge-capacity .features li {
-            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="%235b8cff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>');
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="%230891b2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>');
         }
 
         /* ===== ACTORS ===== */
         .actors-section {
-            background: rgba(255, 255, 255, .015);
+            background: #f8fafc;
             border-radius: 26px;
             padding: 32px 30px;
             border: 1px solid var(--border);
@@ -630,7 +612,7 @@
             text-align: center;
             padding: 18px 12px;
             border-radius: 18px;
-            background: rgba(255, 255, 255, .02);
+            background: #f8fafc;
             border: 1px solid transparent;
             transition: .25s ease;
         }
@@ -645,7 +627,7 @@
             width: 44px;
             height: 44px;
             border-radius: 50%;
-            background: rgba(251, 191, 36, .07);
+            background: rgba(37, 99, 235, .07);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -679,7 +661,7 @@
             justify-content: space-between;
             padding: 26px 32px;
             border-radius: 24px;
-            background: linear-gradient(100deg, rgba(251, 191, 36, .10), rgba(91, 140, 255, .06));
+            background: linear-gradient(100deg, rgba(37, 99, 235, .10), rgba(8, 145, 178, .06));
             border: 1px solid var(--border-gold);
             margin-bottom: 26px;
             gap: 20px;
@@ -709,11 +691,11 @@
             padding: 14px 26px;
             border-radius: 50px;
             background: linear-gradient(135deg, var(--gold), var(--gold-deep));
-            color: #10131d;
+            color: #ffffff;
             font-size: 13px;
             font-weight: 700;
             text-decoration: none;
-            box-shadow: 0 10px 35px rgba(251, 191, 36, .2);
+            box-shadow: 0 10px 35px rgba(37, 99, 235, .2);
             white-space: nowrap;
         }
 
@@ -856,8 +838,6 @@
 
 <body>
 <div class="poster">
-    <div class="glow glow-1"></div>
-    <div class="glow glow-2"></div>
 
     <div class="content">
 
@@ -891,7 +871,9 @@
                     <strong>EDYRA simplifie la gestion de l'établissement</strong>
                     et reconnecte direction, enseignants, élèves et familles
                     autour d'une même expérience digitale, enrichie d'analyses
-                    prédictives et d'intégrations transparentes.
+                    prédictives et d'intégrations transparentes. Chaque acteur retrouve son espace dédié,
+                    tout en s'appuyant sur un socle de données unique qui garantit la cohérence de l'information
+                    entre la salle de classe, le bureau de direction et le foyer familial.
                 </p>
 
                 <div class="slogan-box">
@@ -955,7 +937,7 @@
         <section class="duo-section">
             <div class="duo-card probleme">
                 <span class="card-icon">
-                    <svg fill="none" height="28" stroke="#f87171" stroke-linecap="round" stroke-linejoin="round"
+                    <svg fill="none" height="28" stroke="#ef4444" stroke-linecap="round" stroke-linejoin="round"
                          stroke-width="1.8"
                          viewBox="0 0 24 24" width="28">
                         <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01"
@@ -965,12 +947,14 @@
                 <h3>L'administration accapare</h3>
                 <p>Emplois du temps complexes, relevés de notes, communications éparpillées, absences à suivre… Les
                     équipes passent plus de temps à gérer qu'à enseigner. Les parents se sentent perdus, la direction
-                    manque de visibilité, et les données ne sont pas exploitées.</p>
+                    manque de visibilité, et les données ne sont pas exploitées. Les outils numériques se multiplient
+                    sans se parler entre eux, obligeant à ressaisir les mêmes informations plusieurs fois et à
+                    naviguer entre des interfaces disparates pour reconstituer une vision d'ensemble.</p>
             </div>
 
             <div class="duo-card solution">
                 <span class="card-icon">
-                    <svg fill="none" height="28" stroke="#fbbf24" stroke-linecap="round" stroke-linejoin="round"
+                    <svg fill="none" height="28" stroke="#2563eb" stroke-linecap="round" stroke-linejoin="round"
                          stroke-width="1.8"
                          viewBox="0 0 24 24" width="28">
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>
@@ -979,7 +963,9 @@
                 <h3>EDYRA libère</h3>
                 <p>Un écosystème unique qui réunit direction, enseignants, élèves et familles, enrichi d'analyses
                     prédictives et d'intégrations transparentes. Fini la dispersion. Chaque acteur retrouve son espace,
-                    l'établissement est piloté en toute clarté, et les données deviennent des leviers de décision.</p>
+                    l'établissement est piloté en toute clarté, et les données deviennent des leviers de décision.
+                    Les tâches répétitives sont automatisées, les échanges sont centralisés et sécurisés, et chaque
+                    signal faible détecté se transforme en action concrète grâce à des recommandations adaptées.</p>
             </div>
         </section>
 
@@ -1005,11 +991,13 @@
                     <div class="module-verb">Comprendre</div>
                     <div class="module-tag">Élèves · Parents</div>
                     <p class="desc">Suivez le parcours en toute transparence. Notes, absences, agenda et communications
-                        en temps réel.</p>
+                        en temps réel. Élèves et familles gagnent en autonomie grâce à des indicateurs de progression clairs et des notifications personnalisées à chaque étape.</p>
                     <ul class="features">
                         <li>Bulletins et relevés en temps réel</li>
                         <li>Messagerie sécurisée avec les enseignants</li>
                         <li>Agenda partagé et notifications</li>
+                        <li>Justification d'absence en ligne</li>
+                        <li>Suivi des compétences et objectifs personnalisés</li>
                     </ul>
                 </article>
 
@@ -1028,11 +1016,13 @@
                     <div class="module-verb">Accompagner</div>
                     <div class="module-tag">Enseignants</div>
                     <p class="desc">Créez, évaluez et faites grandir les talents au quotidien. Un espace de travail
-                        pensé pour la pédagogie.</p>
+                        pensé pour la pédagogie, qui réduit les tâches administratives pour recentrer le temps sur l'accompagnement de chaque élève.</p>
                     <ul class="features">
                         <li>Carnet de notes intelligent</li>
-                        <li>Évaluations par compétences</li>
+                        <li>Évaluations par compétences avec remédiation ciblée</li>
                         <li>Gestion des séances et cahier de texte</li>
+                        <li>Gestion des absences et retards</li>
+                        <li>Fiches de suivi individualisé</li>
                     </ul>
                 </article>
 
@@ -1049,11 +1039,13 @@
                     <div class="module-name">EDYRA <span>PILOT</span></div>
                     <div class="module-verb">Décider</div>
                     <div class="module-tag">Direction</div>
-                    <p class="desc">Le cockpit stratégique de l'établissement : vision 360° et décisions éclairées.</p>
+                    <p class="desc">Le cockpit stratégique de l'établissement : vision 360° et décisions éclairées. La direction suit en temps réel effectifs, résultats et budget, et génère automatiquement les rapports attendus par les autorités académiques.</p>
                     <ul class="features">
                         <li>Tableaux de bord personnalisables</li>
                         <li>Gestion des ressources et des classes</li>
                         <li>Statistiques et rapports exportables</li>
+                        <li>Planification stratégique et suivi budgétaire</li>
+                        <li>Conformité RGPD et gestion des accès (RBAC)</li>
                     </ul>
                 </article>
 
@@ -1074,11 +1066,13 @@
                     <div class="module-verb">Anticiper</div>
                     <div class="module-tag">Direction · Management</div>
                     <p class="desc">Détectez les signaux faibles avant qu'ils ne deviennent des problèmes. Analyse
-                        prédictive et alertes intelligentes.</p>
+                        prédictive et alertes intelligentes. Les modèles croisent notes, absences et comportements pour orienter les moyens de soutien vers les élèves et les classes qui en ont le plus besoin.</p>
                     <ul class="features">
                         <li>Détection des risques de décrochage</li>
                         <li>Analyse des tendances et KPI avancés</li>
                         <li>Alertes automatiques et recommandations</li>
+                        <li>Rapports de performance par classe et établissement</li>
+                        <li>Recommandations personnalisées de remédiation</li>
                     </ul>
                 </article>
 
@@ -1095,11 +1089,13 @@
                     <div class="module-name">EDYRA <span>SPARK</span></div>
                     <div class="module-verb">Agir</div>
                     <div class="module-tag">Tous (Mobile)</div>
-                    <p class="desc">La puissance d'EDYRA en mobilité. Réactive, intuitive, toujours accessible.</p>
+                    <p class="desc">La puissance d'EDYRA en mobilité. Réactive, intuitive, toujours accessible, même sans connexion internet. Enseignants et familles retrouvent en un geste l'appel de classe, la messagerie ou le suivi des résultats.</p>
                     <ul class="features">
                         <li>Interface ultra-légère et rapide</li>
                         <li>Notifications push intelligentes</li>
                         <li>Accès hors-ligne aux informations clés</li>
+                        <li>Gestion des présences et appel en un geste</li>
+                        <li>KPI simplifiés pour la direction en mobilité</li>
                     </ul>
                 </article>
 
@@ -1118,11 +1114,13 @@
                     <div class="module-verb">Connecter</div>
                     <div class="module-tag">DSI · Partenaires</div>
                     <p class="desc">Reliez EDYRA à votre écosystème existant. API, SSO, ENT, comptabilité, et bien
-                        plus.</p>
+                        plus. Une documentation interactive Swagger/OpenAPI et un SDK de connecteurs personnalisés réduisent fortement les délais de mise en œuvre pour les équipes DSI.</p>
                     <ul class="features">
                         <li>API REST et webhooks</li>
-                        <li>SSO (SAML, OAuth2)</li>
+                        <li>SSO (SAML, OAuth2) et annuaires LDAP/AD</li>
                         <li>Connecteurs ENT, comptabilité, SMS, email</li>
+                        <li>Synchronisation planifiée des données</li>
+                        <li>Tableau de bord des flux et alertes d'échec</li>
                     </ul>
                 </article>
 
@@ -1145,7 +1143,7 @@
                         </svg>
                     </div>
                     <h4>Direction</h4>
-                    <p>Pilotage stratégique, vision globale, décisions éclairées grâce à PILOT et RADAR.</p>
+                    <p>Pilotage stratégique, vision globale, décisions éclairées grâce à PILOT et RADAR. Elle suit ses indicateurs clés au quotidien et anticipe les besoins en ressources avant qu'ils ne deviennent critiques.</p>
                 </div>
 
                 <div class="actor-item">
@@ -1157,7 +1155,7 @@
                         </svg>
                     </div>
                     <h4>Enseignants</h4>
-                    <p>Moins de paperasse, plus de temps pour préparer et transmettre grâce à STUDIO.</p>
+                    <p>Moins de paperasse, plus de temps pour préparer et transmettre grâce à STUDIO. Ils saisissent notes et absences en quelques clics et communiquent directement avec les familles depuis une messagerie intégrée.</p>
                 </div>
 
                 <div class="actor-item">
@@ -1168,7 +1166,7 @@
                         </svg>
                     </div>
                     <h4>Élèves</h4>
-                    <p>Un suivi personnalisé qui valorise les progrès et donne du sens au parcours avec VUE.</p>
+                    <p>Un suivi personnalisé qui valorise les progrès et donne du sens au parcours avec VUE. Ils consultent leur agenda, leurs devoirs et leurs compétences acquises, et reçoivent des notifications à chaque étape importante.</p>
                 </div>
 
                 <div class="actor-item">
@@ -1181,7 +1179,7 @@
                         </svg>
                     </div>
                     <h4>Familles</h4>
-                    <p>Transparence et lien direct avec l'établissement pour accompagner l'enfant au quotidien.</p>
+                    <p>Transparence et lien direct avec l'établissement pour accompagner l'enfant au quotidien. Elles justifient une absence en ligne, échangent avec les enseignants et reçoivent les communications officielles en temps réel.</p>
                 </div>
             </div>
         </section>
@@ -1212,5 +1210,6 @@
     </div>
 </div>
 
+<script src="edyra-nav.js"></script>
 </body>
 </html>

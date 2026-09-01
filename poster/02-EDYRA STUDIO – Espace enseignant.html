@@ -13,25 +13,25 @@
     <style>
         /* (mêmes styles que VUE, adaptés si besoin) */
         :root {
-            --bg: #070b16;
-            --card: rgba(255,255,255,.03);
-            --card-hover: rgba(255,255,255,.055);
-            --text: #f8fafc;
-            --muted: #97a3b8;
-            --muted-2: #64748b;
-            --gold: #fbbf24;
-            --gold-light: #ffd66b;
-            --gold-deep: #f59e0b;
-            --blue: #5b8cff;
-            --red: #f87171;
-            --border: rgba(255,255,255,.08);
-            --border-gold: rgba(251,191,36,.16);
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --card-hover: #f1f5f9;
+            --text: #0f172a;
+            --muted: #64748b;
+            --muted-2: #94a3b8;
+            --gold: #2563eb;
+            --gold-light: #3b82f6;
+            --gold-deep: #1d4ed8;
+            --blue: #0891b2;
+            --red: #ef4444;
+            --border: #e2e8f0;
+            --border-gold: #bfdbfe;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 78% 8%, rgba(91,140,255,.14), transparent 32%),
-                        radial-gradient(circle at 15% 85%, rgba(251,191,36,.09), transparent 32%),
+            background: radial-gradient(circle at 80% 0%, rgba(37,99,235,.06), transparent 40%),
+                        radial-gradient(circle at 10% 90%, rgba(8,145,178,.05), transparent 40%),
                         var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
@@ -45,12 +45,10 @@
             overflow: hidden;
             border: 1px solid var(--border);
             border-radius: 34px;
-            background: linear-gradient(150deg, rgba(255,255,255,.03), rgba(255,255,255,.008));
-            box-shadow: 0 50px 130px rgba(0,0,0,.6), 0 0 0 1px rgba(251,191,36,.05);
+            background: #ffffff;
+            box-shadow: 0 20px 60px rgba(15,23,42,.06);
         }
-        .glow { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; }
-        .glow-1 { width: 560px; height: 560px; right: -200px; top: -220px; background: rgba(91,140,255,.13); }
-        .glow-2 { width: 460px; height: 460px; left: -200px; bottom: -160px; background: rgba(251,191,36,.08); }
+        .glow { display: none; }
         .content { position: relative; z-index: 2; padding: 48px 56px 40px; }
         header {
             display: flex;
@@ -63,28 +61,8 @@
         .brand { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
         .brand span { color: var(--gold); }
         .brand-label { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
-        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(251,191,36,.05); }
+        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(37,99,235,.05); }
         .edition-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
-        .module-nav {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 32px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border);
-        }
-        .module-nav a {
-            color: var(--muted-2);
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 500;
-            padding: 6px 14px;
-            border-radius: 30px;
-            border: 1px solid transparent;
-            transition: .2s;
-        }
-        .module-nav a:hover { color: var(--text); border-color: var(--border-gold); background: var(--card-hover); }
-        .module-nav a.active { color: var(--gold); border-color: var(--border-gold); background: rgba(251,191,36,.06); }
         .hero-module {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -100,7 +78,7 @@
             display: inline-block;
             padding: 6px 18px;
             border-radius: 50px;
-            background: rgba(251,191,36,.1);
+            background: rgba(37,99,235,.08);
             border: 1px solid var(--border-gold);
             font-size: 12px;
             font-weight: 600;
@@ -113,7 +91,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            background: rgba(255,255,255,.02);
+            background: #f8fafc;
             border-radius: 28px;
             border: 1px solid var(--border);
             padding: 30px 20px;
@@ -132,14 +110,14 @@
         .card h3 small { font-weight: 400; color: var(--muted-2); font-size: 14px; margin-left: 6px; }
         .card p, .card li { color: var(--muted); font-size: 14px; line-height: 1.6; }
         .card ul { list-style: none; margin-top: 12px; }
-        .card ul li { padding: 4px 0 4px 22px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%23fbbf24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat; background-size: 14px; }
-        .badge-actor { display: inline-block; background: rgba(91,140,255,.08); border: 1px solid rgba(91,140,255,.15); color: var(--blue); padding: 2px 12px; border-radius: 30px; font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-right: 6px; }
+        .card ul li { padding: 4px 0 4px 22px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%232563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat; background-size: 14px; }
+        .badge-actor { display: inline-block; background: rgba(8,145,178,.08); border: 1px solid rgba(8,145,178,.15); color: var(--blue); padding: 2px 12px; border-radius: 30px; font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-right: 6px; }
         footer { display: flex; justify-content: space-between; align-items: center; color: var(--muted-2); font-size: 12px; border-top: 1px solid var(--border); padding-top: 20px; flex-wrap: wrap; gap: 10px; }
         footer strong { color: var(--text); }
         footer span.g { color: var(--gold); }
         footer .dot { color: var(--gold); margin: 0 6px; }
         @media (max-width: 1000px) { .hero-module { grid-template-columns: 1fr; gap: 24px; } .grid-2 { grid-template-columns: 1fr; } .grid-3 { grid-template-columns: 1fr 1fr; } }
-        @media (max-width: 700px) { body { padding: 10px; } .poster { border-radius: 22px; } .content { padding: 28px 18px; } .grid-3 { grid-template-columns: 1fr; } .brand-label { display: none; } .module-nav a { font-size: 11px; padding: 4px 10px; } }
+        @media (max-width: 700px) { body { padding: 10px; } .poster { border-radius: 22px; } .content { padding: 28px 18px; } .grid-3 { grid-template-columns: 1fr; } .brand-label { display: none; } }
     </style>
 </head>
 <body>
@@ -152,26 +130,22 @@
             <div class="edition"><span class="edition-dot"></span>Édition 2026</div>
         </header>
 
-        <nav class="module-nav">
-            <a href="05-EDYRA VUE - Suivi personnalisé.html">VUE</a>
-            <a href="02-EDYRA STUDIO – Espace enseignant.html" class="active">STUDIO</a>
-            <a href="03-EDYRA PILOT - Cockpit stratégique.html">PILOT</a>
-            <a href="06-EDYRA RADAR - Analyse prédictive.html">RADAR</a>
-            <a href="04-EDYRA SPARK - Mobilité.html">SPARK</a>
-            <a href="07-EDYRA HUB - Connecteur.html">HUB</a>
-            <a href="index.html" style="margin-left:auto;">← Retour à l’accueil</a>
-        </nav>
-
         <section class="hero-module">
             <div>
                 <div class="badge-module">✏️ Enseignants</div>
                 <h1>EDYRA <span>STUDIO</span></h1>
                 <div class="subtitle">Accompagner au quotidien</div>
                 <p class="desc">
-                    STUDIO est l’espace de travail dédié aux enseignants. 
-                    Il centralise la gestion des notes, des évaluations, 
-                    du cahier de texte et des échanges avec les élèves et 
+                    STUDIO est l’espace de travail dédié aux enseignants.
+                    Il centralise la gestion des notes, des évaluations,
+                    du cahier de texte et des échanges avec les élèves et
                     les familles, pour se concentrer sur l’essentiel : la pédagogie.
+                    Accessible en ligne comme hors connexion, il rassemble en une seule interface
+                    tous les outils que l’enseignant utilise au quotidien, du premier cours de
+                    septembre jusqu’au conseil de classe du dernier trimestre.
+                    Pensé pour s’adapter aux usages de chaque discipline, il propose des modèles
+                    de séance, de grille d’évaluation et de bulletin prêts à l’emploi, tout en
+                    laissant à l’équipe pédagogique la liberté de les personnaliser finement.
                 </p>
             </div>
             <div class="module-visual">
@@ -182,19 +156,19 @@
         <section class="section">
             <h2>🎯 Objectifs du module <span>STUDIO</span><span class="line"></span></h2>
             <div class="grid-2">
-                <div class="card"><h3>Gagner du temps</h3><p>Réduire les tâches administratives (saisie des notes, appels, planning) pour libérer du temps dédié à la préparation des cours et à l’accompagnement personnalisé.</p></div>
-                <div class="card"><h3>Évaluer avec justesse</h3><p>Proposer des outils d’évaluation variés (compétences, QCM, productions) et un suivi fin des progrès de chaque élève, avec des indicateurs pertinents.</p></div>
-                <div class="card"><h3>Communiquer efficacement</h3><p>Faciliter les échanges avec les élèves et les parents via une messagerie intégrée, et partager les ressources pédagogiques en toute simplicité.</p></div>
-                <div class="card"><h3>Assurer la continuité pédagogique</h3><p>Permettre un suivi à distance, en cas d’absence ou de fermeture, grâce à la mise à disposition des cours et des devoirs en ligne.</p></div>
+                <div class="card"><h3>Gagner du temps</h3><p>Réduire les tâches administratives (saisie des notes, appels, planning) pour libérer du temps dédié à la préparation des cours et à l’accompagnement personnalisé. Les enseignants utilisateurs estiment gagner en moyenne plusieurs heures par semaine grâce à la saisie rapide, aux modèles réutilisables et à l’automatisation des calculs et des relevés.</p></div>
+                <div class="card"><h3>Évaluer avec justesse</h3><p>Proposer des outils d’évaluation variés (compétences, QCM, productions) et un suivi fin des progrès de chaque élève, avec des indicateurs pertinents. Les barèmes, coefficients et grilles de compétences sont entièrement paramétrables par matière et par niveau, pour refléter fidèlement la politique d’évaluation de l’établissement.</p></div>
+                <div class="card"><h3>Communiquer efficacement</h3><p>Faciliter les échanges avec les élèves et les parents via une messagerie intégrée, et partager les ressources pédagogiques en toute simplicité. Chaque message peut être ciblé (un élève, une classe, un groupe de niveau) et reste archivé dans l’historique de la classe pour garder une trace complète des échanges sur l’année.</p></div>
+                <div class="card"><h3>Assurer la continuité pédagogique</h3><p>Permettre un suivi à distance, en cas d’absence ou de fermeture, grâce à la mise à disposition des cours et des devoirs en ligne. Les élèves retrouvent l’intégralité des contenus, consignes et pièces jointes déposés par leurs enseignants, même plusieurs semaines après la séance, ce qui facilite aussi le rattrapage après une absence.</p></div>
             </div>
         </section>
 
         <section class="section">
             <h2>👥 Acteurs concernés <span class="line"></span></h2>
             <div class="grid-3">
-                <div class="card"><h3>Enseignants</h3><p>Utilisateurs principaux : ils saisissent les notes, créent les séances, communiquent avec les élèves et les familles, et pilotent leur classe.</p></div>
-                <div class="card"><h3>Élèves (lecture)</h3><p>Ils consultent les évaluations, les devoirs et les ressources partagées par leurs professeurs.</p></div>
-                <div class="card"><h3>Direction (supervision)</h3><p>Accès aux données agrégées pour le pilotage pédagogique (validation des notes, suivi des compétences).</p></div>
+                <div class="card"><h3>Enseignants</h3><p>Utilisateurs principaux : ils saisissent les notes, créent les séances, communiquent avec les élèves et les familles, et pilotent leur classe. Ils disposent d’une vue consolidée de toutes leurs classes et matières, avec des raccourcis pour basculer rapidement entre un contrôle en cours de correction et le cahier de texte du jour.</p></div>
+                <div class="card"><h3>Élèves (lecture)</h3><p>Ils consultent les évaluations, les devoirs et les ressources partagées par leurs professeurs. Ils accèdent également à l’historique de leurs résultats par compétence et peuvent télécharger les documents de cours depuis n’importe quel appareil.</p></div>
+                <div class="card"><h3>Direction (supervision)</h3><p>Accès aux données agrégées pour le pilotage pédagogique (validation des notes, suivi des compétences). La direction peut ainsi repérer rapidement les classes ou les matières nécessitant un accompagnement particulier, sans avoir à solliciter individuellement chaque enseignant.</p></div>
             </div>
         </section>
 
@@ -208,6 +182,9 @@
                         <li>Calcul automatique des moyennes et des statistiques</li>
                         <li>Personnalisation des barèmes et des pondérations</li>
                         <li>Export des relevés vers le bulletin</li>
+                        <li>Visualisation de la courbe de répartition des notes de la classe</li>
+                        <li>Saisie rapide au clavier avec raccourcis dédiés pour les gros effectifs</li>
+                        <li>Détection des écarts suspects entre les copies avant validation</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -217,6 +194,9 @@
                         <li>Partage des ressources (fichiers, liens, vidéos)</li>
                         <li>Consultation par les élèves et les parents</li>
                         <li>Historique des séances passées</li>
+                        <li>Brouillons enregistrés hors connexion et synchronisés au retour du réseau</li>
+                        <li>Duplication d’une séance vers une autre classe du même niveau</li>
+                        <li>Rattachement direct des devoirs à donner et de leur date de rendu</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -226,6 +206,9 @@
                         <li>Suivi des acquis par compétence (Réussite / En cours / Non acquis)</li>
                         <li>Visualisation des progrès individuels</li>
                         <li>Remédiation ciblée proposée automatiquement</li>
+                        <li>Bibliothèque de modèles de grilles par cycle et par discipline</li>
+                        <li>Croisement des compétences avec le socle commun et les programmes</li>
+                        <li>Génération automatique de bilans de compétences pour les conseils de classe</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -235,6 +218,9 @@
                         <li>Partage de documents et de consignes</li>
                         <li>Accusés de réception et suivi des lectures</li>
                         <li>Intégration avec l’agenda des familles</li>
+                        <li>Modèles de messages types (convocation, rappel de devoir, félicitations)</li>
+                        <li>Notifications push et par e-mail selon les préférences des familles</li>
+                        <li>Traduction assistée pour les familles non francophones</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -244,6 +230,9 @@
                         <li>Consultation de l’historique de l’élève</li>
                         <li>Justification en ligne par les familles</li>
                         <li>Alertes en cas d’absence répétée</li>
+                        <li>Appel de classe en un clic depuis une liste préremplie</li>
+                        <li>Motifs d’absence normalisés pour les statistiques d’établissement</li>
+                        <li>Transmission automatique à la vie scolaire pour suivi centralisé</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -253,6 +242,9 @@
                         <li>Notes personnelles de l’enseignant</li>
                         <li>Objectifs et plans de progrès</li>
                         <li>Partage avec l’équipe éducative (si autorisé)</li>
+                        <li>Alertes de décrochage en cas de baisse continue des résultats</li>
+                        <li>Comparatif de la progression de l’élève par rapport à la classe</li>
+                        <li>Journal de bord des entretiens et actions d’accompagnement menées</li>
                     </ul>
                 </div>
             </div>
@@ -263,11 +255,11 @@
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Un professeur de mathématiques</h3>
-                    <p>Il crée son cahier de texte pour l’année, dépose les cours et les exercices. À chaque évaluation, il saisit les notes et les compétences. Les élèves et les parents voient instantanément les résultats et les appréciations. Il utilise la messagerie pour envoyer des rappels avant les devoirs surveillés.</p>
+                    <p>Il crée son cahier de texte pour l’année, dépose les cours et les exercices dès la rentrée, avec un modèle de séance réutilisable chaque semaine. À chaque évaluation, il saisit les notes et les compétences en salle des professeurs depuis sa tablette, en quelques minutes grâce à la saisie rapide. Les élèves et les parents voient instantanément les résultats et les appréciations, et peuvent consulter la courbe de progression sur l’année. Il utilise la messagerie pour envoyer des rappels avant les devoirs surveillés, et programme des relances automatiques une semaine puis un jour avant l’échéance.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Une équipe de français</h3>
-                    <p>Les professeurs collaborent sur des grilles d’évaluation communes. Ils mutualisent leurs ressources et suivent les progrès des élèves sur l’ensemble du cycle. Les échanges avec les parents se font via la plateforme, ce qui réduit les réunions inutiles.</p>
+                    <p>Les professeurs collaborent sur des grilles d’évaluation communes, harmonisées dès le début d’année pour garantir une notation cohérente entre les classes parallèles. Ils mutualisent leurs ressources dans une bibliothèque partagée et suivent les progrès des élèves sur l’ensemble du cycle, en identifiant collectivement les compétences les moins acquises. Les échanges avec les parents se font via la plateforme, avec accusés de lecture et modèles de messages, ce qui réduit les réunions inutiles et fluidifie la préparation des conseils de classe.</p>
                 </div>
             </div>
         </section>
@@ -279,5 +271,6 @@
     </div>
 </div>
 
+<script src="edyra-nav.js"></script>
 </body>
 </html>

@@ -11,25 +11,25 @@
 
     <style>
         :root {
-            --bg: #070b16;
-            --card: rgba(255, 255, 255, .035);
-            --card-hover: rgba(255, 255, 255, .06);
-            --text: #f8fafc;
-            --muted: #97a3b8;
-            --muted-2: #64748b;
-            --gold: #fbbf24;
-            --gold-light: #ffd66b;
-            --gold-deep: #f59e0b;
-            --blue: #5b8cff;
-            --red: #f87171;
-            --border: rgba(255, 255, 255, .08);
-            --border-gold: rgba(251, 191, 36, .16);
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --card-hover: #f1f5f9;
+            --text: #0f172a;
+            --muted: #64748b;
+            --muted-2: #94a3b8;
+            --gold: #2563eb;
+            --gold-light: #3b82f6;
+            --gold-deep: #1d4ed8;
+            --blue: #0891b2;
+            --red: #ef4444;
+            --border: #e2e8f0;
+            --border-gold: #bfdbfe;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 78% 8%, rgba(91, 140, 255, .14), transparent 32%),
-                        radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
+            background: radial-gradient(circle at 80% 0%, rgba(37, 99, 235, .06), transparent 40%),
+                        radial-gradient(circle at 10% 90%, rgba(8, 145, 178, .05), transparent 40%),
                         var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
@@ -43,26 +43,24 @@
             overflow: hidden;
             border: 1px solid var(--border);
             border-radius: 34px;
-            background: linear-gradient(150deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .008));
-            box-shadow: 0 50px 130px rgba(0, 0, 0, .6), 0 0 0 1px rgba(251, 191, 36, .05);
+            background: #ffffff;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .06);
         }
-        .glow { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; }
-        .glow-1 { width: 560px; height: 560px; right: -200px; top: -220px; background: rgba(91, 140, 255, .13); }
-        .glow-2 { width: 460px; height: 460px; left: -200px; bottom: -160px; background: rgba(251, 191, 36, .08); }
+        .glow { display: none; }
         .content { position: relative; z-index: 2; padding: 48px 56px 40px; }
 
         header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; flex-wrap: wrap; gap: 12px; }
         .brand { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
         .brand span { color: var(--gold); }
         .brand-label { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
-        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(251, 191, 36, .05); }
+        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-deep); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(37, 99, 235, .05); }
         .edition-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
 
         .page-title { margin-bottom: 48px; border-bottom: 1px solid var(--border); padding-bottom: 28px; }
         .page-title h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 800; letter-spacing: -2px; line-height: 1.1; }
         .page-title h1 span { color: var(--gold); }
         .page-title p { color: var(--muted); font-size: 18px; margin-top: 12px; max-width: 720px; line-height: 1.6; }
-        .badge-module { display: inline-block; padding: 4px 16px; border-radius: 50px; background: rgba(251, 191, 36, .1); border: 1px solid var(--border-gold); font-size: 11px; font-weight: 600; color: var(--gold-light); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+        .badge-module { display: inline-block; padding: 4px 16px; border-radius: 50px; background: rgba(37, 99, 235, .08); border: 1px solid var(--border-gold); font-size: 11px; font-weight: 600; color: var(--gold-deep); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
 
         .section-title { display: flex; align-items: center; gap: 16px; margin: 44px 0 20px; }
         .section-title h2 { font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
@@ -72,17 +70,17 @@
         .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
         .menu-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px 24px 20px; transition: .25s ease; display: flex; flex-direction: column; position: relative; overflow: hidden; }
         .menu-card:hover { transform: translateY(-4px); background: var(--card-hover); border-color: var(--border-gold); }
-        .menu-card::after { content: ""; position: absolute; width: 80px; height: 80px; right: -20px; bottom: -20px; border-radius: 50%; background: rgba(251, 191, 36, .04); filter: blur(20px); }
+        .menu-card::after { content: ""; position: absolute; width: 80px; height: 80px; right: -20px; bottom: -20px; border-radius: 50%; background: rgba(37, 99, 235, .04); filter: blur(20px); }
         .menu-card .head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-        .menu-card .icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(251, 191, 36, .08); border: 1px solid var(--border-gold); flex-shrink: 0; font-size: 20px; color: var(--gold); }
+        .menu-card .icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(37, 99, 235, .08); border: 1px solid var(--border-gold); flex-shrink: 0; font-size: 20px; color: var(--gold); }
         .menu-card .name { font-size: 18px; font-weight: 700; }
-        .menu-card .route { font-size: 11px; color: var(--muted-2); font-family: monospace; background: rgba(255, 255, 255, .04); padding: 2px 10px; border-radius: 20px; display: inline-block; margin-top: 2px; letter-spacing: .3px; }
-        .menu-card .section-badge { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; padding: 2px 12px; border-radius: 30px; background: rgba(91, 140, 255, .08); border: 1px solid rgba(91, 140, 255, .12); color: var(--blue); margin-bottom: 8px; align-self: flex-start; }
-        .menu-card .section-badge.gold { background: rgba(251, 191, 36, .08); border-color: var(--border-gold); color: var(--gold); }
+        .menu-card .route { font-size: 11px; color: var(--muted-2); font-family: monospace; background: #f1f5f9; padding: 2px 10px; border-radius: 20px; display: inline-block; margin-top: 2px; letter-spacing: .3px; }
+        .menu-card .section-badge { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; padding: 2px 12px; border-radius: 30px; background: rgba(8, 145, 178, .08); border: 1px solid rgba(8, 145, 178, .16); color: var(--blue); margin-bottom: 8px; align-self: flex-start; }
+        .menu-card .section-badge.gold { background: rgba(37, 99, 235, .08); border-color: var(--border-gold); color: var(--gold); }
         .menu-card .section-badge.purple { background: rgba(168, 85, 247, .08); border-color: rgba(168, 85, 247, .15); color: #a855f7; }
         .menu-card .section-badge.green { background: rgba(34, 197, 94, .08); border-color: rgba(34, 197, 94, .12); color: #22c55e; }
         .menu-card .section-badge.orange { background: rgba(251, 146, 60, .08); border-color: rgba(251, 146, 60, .12); color: #fb923c; }
-        .menu-card .section-badge.blue { background: rgba(91, 140, 255, .08); border-color: rgba(91, 140, 255, .12); color: #5b8cff; }
+        .menu-card .section-badge.blue { background: rgba(8, 145, 178, .08); border-color: rgba(8, 145, 178, .16); color: #0891b2; }
         .menu-card .objective { color: var(--text); font-size: 14px; font-weight: 600; margin: 8px 0 4px; }
         .menu-card .desc { color: var(--muted); font-size: 13px; line-height: 1.6; flex: 1; }
         .menu-card .usage { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-2); }
@@ -137,16 +135,16 @@
                 <div class="head"><div class="icon">🏠</div><span class="name">Tableau de bord</span></div>
                 <div class="route">/edyra-vue/dashboard</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Visualiser en un coup d’œil les informations clés : notes récentes, devoirs à rendre, absences, messages et événements à venir.</div>
-                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour suivre l’actualité de la scolarité et accéder rapidement aux actions prioritaires.</div>
+                <div class="desc">Visualiser en un coup d’œil les informations clés : notes récentes, devoirs à rendre, absences, messages et événements à venir. Le tableau se personnalise selon le profil (élève ou parent) et met en avant les échéances les plus urgentes.</div>
+                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour suivre l’actualité de la scolarité, accéder rapidement aux actions prioritaires et basculer entre plusieurs enfants pour les comptes parents.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge">Aperçu</span>
                 <div class="head"><div class="icon">📅</div><span class="name">Agenda</span></div>
                 <div class="route">/edyra-vue/calendar</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter l’emploi du temps des cours, les dates d’évaluations, les devoirs à rendre, les sorties et les rendez-vous.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation personnelle, préparation des révisions, gestion des échéances.</div>
+                <div class="desc">Consulter l’emploi du temps des cours, les dates d’évaluations, les devoirs à rendre, les sorties et les rendez-vous. Une vue hebdomadaire ou mensuelle peut être exportée ou synchronisée avec un agenda externe.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation personnelle, préparation des révisions, gestion des échéances et anticipation des changements de dernière minute.</div>
             </div>
         </div>
 
@@ -158,48 +156,48 @@
                 <div class="head"><div class="icon">📊</div><span class="name">Notes et bulletins</span></div>
                 <div class="route">/edyra-vue/grades</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Accéder à l’ensemble des notes, aux appréciations des enseignants et aux bulletins périodiques, avec visualisation des tendances.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation des résultats, analyse des progrès, préparation des conseils de classe.</div>
+                <div class="desc">Accéder à l’ensemble des notes, aux appréciations des enseignants et aux bulletins périodiques, avec visualisation des tendances. Les bulletins sont téléchargeables au format PDF et archivés sur plusieurs années scolaires.</div>
+                <div class="usage"><strong>Usage :</strong> Consultation des résultats, analyse des progrès, préparation des conseils de classe et comparaison avec la moyenne de classe anonymisée.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Compétences</span>
                 <div class="head"><div class="icon">🎯</div><span class="name">Compétences</span></div>
                 <div class="route">/edyra-vue/competencies</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Suivre l’acquisition des compétences disciplinaires et transversales, avec des indicateurs de progression.</div>
-                <div class="usage"><strong>Usage :</strong> Identification des forces et des axes d’amélioration, personnalisation du parcours.</div>
+                <div class="desc">Suivre l’acquisition des compétences disciplinaires et transversales, avec des indicateurs de progression et un radar visuel par matière. Les compétences sont mises à jour à chaque évaluation par les enseignants.</div>
+                <div class="usage"><strong>Usage :</strong> Identification des forces et des axes d’amélioration, personnalisation du parcours et suivi des badges de progression obtenus.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Présences</span>
                 <div class="head"><div class="icon">✅</div><span class="name">Absences / Présences</span></div>
                 <div class="route">/edyra-vue/attendance</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter l’historique des présences, retards et absences, et justifier en ligne les absences.</div>
-                <div class="usage"><strong>Usage :</strong> Suivi de l’assiduité, justification rapide, réception d’alertes en cas d’absence injustifiée.</div>
+                <div class="desc">Consulter l’historique des présences, retards et absences, et justifier en ligne les absences avec pièce jointe (certificat médical, courrier). Un indicateur de taux d’assiduité annuel est mis à jour automatiquement.</div>
+                <div class="usage"><strong>Usage :</strong> Suivi de l’assiduité, justification rapide depuis l’appareil photo, réception d’alertes en cas d’absence injustifiée.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Emploi du temps</span>
                 <div class="head"><div class="icon">⌚</div><span class="name">Emploi du temps</span></div>
                 <div class="route">/edyra-vue/timetable</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Visualiser les cours par jour et par semaine, avec les salles et les enseignants associés.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation quotidienne, préparation des affaires, repérage des changements de dernière minute.</div>
+                <div class="desc">Visualiser les cours par jour et par semaine, avec les salles et les enseignants associés, ainsi que les remplacements ponctuels signalés par l’établissement. Un code couleur par matière facilite la lecture rapide.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation quotidienne, préparation des affaires, repérage des changements de dernière minute et anticipation des salles éloignées.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Devoirs</span>
                 <div class="head"><div class="icon">📋</div><span class="name">Devoirs à rendre</span></div>
                 <div class="route">/edyra-vue/assignments</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter la liste des devoirs à rendre, les dates butoir et les consignes détaillées.</div>
-                <div class="usage"><strong>Usage :</strong> Planification du travail personnel, respect des échéances, suivi des travaux rendus.</div>
+                <div class="desc">Consulter la liste des devoirs à rendre, les dates butoir et les consignes détaillées, avec les documents ou ressources associés partagés par l’enseignant. Un statut visuel indique les devoirs faits, en cours ou en retard.</div>
+                <div class="usage"><strong>Usage :</strong> Planification du travail personnel, respect des échéances, suivi des travaux rendus et réception de rappels avant la date limite.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Résultats</span>
                 <div class="head"><div class="icon">📈</div><span class="name">Résultats et statistiques</span></div>
                 <div class="route">/edyra-vue/results</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Visualiser les résultats détaillés (moyennes, classements, évolutions) et les statistiques personnelles.</div>
-                <div class="usage"><strong>Usage :</strong> Auto-évaluation, suivi des progrès, identification des points d’attention.</div>
+                <div class="desc">Visualiser les résultats détaillés (moyennes, classements, évolutions) et les statistiques personnelles sous forme de graphiques par matière et par période. Les tendances sur plusieurs trimestres permettent d’objectiver la progression.</div>
+                <div class="usage"><strong>Usage :</strong> Auto-évaluation, suivi des progrès, identification des points d’attention et préparation des échanges avec les enseignants.</div>
             </div>
         </div>
 
@@ -211,24 +209,24 @@
                 <div class="head"><div class="icon">💬</div><span class="name">Messagerie</span></div>
                 <div class="route">/edyra-vue/messages</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Échanger de manière sécurisée avec les enseignants, la direction et les autres familles.</div>
-                <div class="usage"><strong>Usage :</strong> Envoi de questions, réception d’informations, suivi des échanges et partage de documents.</div>
+                <div class="desc">Échanger de manière sécurisée avec les enseignants, la direction et les autres familles, avec accusés de lecture et archivage automatique des conversations. La prise de rendez-vous pour les réunions parents‑professeurs est intégrée directement dans la messagerie.</div>
+                <div class="usage"><strong>Usage :</strong> Envoi de questions, réception d’informations, suivi des échanges, partage de documents et réservation de créneaux de rendez-vous.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge purple">Notifications</span>
                 <div class="head"><div class="icon">🔔</div><span class="name">Notifications</span></div>
                 <div class="route">/edyra-vue/notifications</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Recevoir et gérer les alertes personnalisées : nouvelles notes, devoirs à rendre, absences, messages importants.</div>
-                <div class="usage"><strong>Usage :</strong> Paramétrage des préférences, consultation de l’historique, réaction rapide aux événements.</div>
+                <div class="desc">Recevoir et gérer les alertes personnalisées : nouvelles notes, devoirs à rendre, absences, messages importants. Les alertes critiques restent prioritaires même lorsque le digest groupé est activé.</div>
+                <div class="usage"><strong>Usage :</strong> Paramétrage des préférences par canal, consultation de l’historique, réaction rapide aux événements et configuration d’un digest quotidien ou hebdomadaire.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge purple">Annonces</span>
                 <div class="head"><div class="icon">📢</div><span class="name">Annonces officielles</span></div>
                 <div class="route">/edyra-vue/announcements</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter les communications institutionnelles de l’établissement (rentrée, événements, règlements).</div>
-                <div class="usage"><strong>Usage :</strong> Information en temps réel sur la vie de l’établissement, préparation des événements.</div>
+                <div class="desc">Consulter les communications institutionnelles de l’établissement (rentrée, événements, règlements), classées par thème et par date de publication. Les annonces importantes déclenchent une notification dédiée.</div>
+                <div class="usage"><strong>Usage :</strong> Information en temps réel sur la vie de l’établissement, préparation des événements et archivage des documents officiels reçus.</div>
             </div>
         </div>
 
@@ -240,32 +238,32 @@
                 <div class="head"><div class="icon">🍽️</div><span class="name">Cantine</span></div>
                 <div class="route">/edyra-vue/canteen</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter les menus, les horaires et gérer les réservations ou les inscriptions à la cantine.</div>
-                <div class="usage"><strong>Usage :</strong> Planification des repas, suivi des préférences alimentaires, paiement en ligne.</div>
+                <div class="desc">Consulter les menus de la semaine, les horaires et gérer les réservations ou les inscriptions à la cantine, avec indication des allergènes et régimes spécifiques. L’historique de consommation et de paiement reste accessible à tout moment.</div>
+                <div class="usage"><strong>Usage :</strong> Planification des repas, suivi des préférences alimentaires, paiement en ligne et gestion du solde du compte cantine.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge blue">Vie scolaire</span>
                 <div class="head"><div class="icon">🚌</div><span class="name">Transport scolaire</span></div>
                 <div class="route">/edyra-vue/transport</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Suivre les horaires des bus, les arrêts, et gérer les abonnements ou les demandes de transport.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation des trajets, notification des retards ou perturbations.</div>
+                <div class="desc">Suivre les horaires des bus, les arrêts, et gérer les abonnements ou les demandes de transport, avec une carte des circuits disponibles par secteur. Les perturbations exceptionnelles (météo, panne) sont signalées immédiatement.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation des trajets, notification des retards ou perturbations et suivi de l’arrivée du bus en temps réel.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge blue">Vie scolaire</span>
                 <div class="head"><div class="icon">⚽</div><span class="name">Activités périscolaires</span></div>
                 <div class="route">/edyra-vue/activities</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter les activités proposées (sport, culture, clubs) et s’y inscrire.</div>
-                <div class="usage"><strong>Usage :</strong> Choix des activités, suivi des plannings, communication avec les animateurs.</div>
+                <div class="desc">Consulter les activités proposées (sport, culture, clubs) et s’y inscrire, avec le nombre de places restantes et les créneaux disponibles par niveau. Les tarifs et modalités de paiement sont indiqués directement dans la fiche de chaque activité.</div>
+                <div class="usage"><strong>Usage :</strong> Choix des activités, suivi des plannings, communication avec les animateurs et paiement en ligne des cotisations.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge blue">Vie scolaire</span>
                 <div class="head"><div class="icon">📋</div><span class="name">Documents administratifs</span></div>
                 <div class="route">/edyra-vue/documents</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Accéder aux documents officiels (certificats de scolarité, règlements, formulaires).</div>
-                <div class="usage"><strong>Usage :</strong> Téléchargement des documents, suivi des démarches administratives.</div>
+                <div class="desc">Accéder aux documents officiels (certificats de scolarité, règlements, formulaires) classés par catégorie et par année scolaire. Certains formulaires peuvent être remplis et soumis directement en ligne.</div>
+                <div class="usage"><strong>Usage :</strong> Téléchargement des documents, suivi des démarches administratives et dépôt de pièces justificatives demandées par l’établissement.</div>
             </div>
         </div>
 
@@ -277,24 +275,24 @@
                 <div class="head"><div class="icon">📁</div><span class="name">Bibliothèque numérique</span></div>
                 <div class="route">/edyra-vue/library</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Accéder aux ressources en ligne (cours, exercices, vidéos, livres numériques).</div>
-                <div class="usage"><strong>Usage :</strong> Révisions, approfondissement, travail autonome.</div>
+                <div class="desc">Accéder aux ressources en ligne (cours, exercices, vidéos, livres numériques) classées par matière et par niveau, avec un moteur de recherche par mot-clé. Les ressources consultées peuvent être ajoutées à une liste de favoris.</div>
+                <div class="usage"><strong>Usage :</strong> Révisions, approfondissement, travail autonome et préparation ciblée des évaluations à venir.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge green">Ressources</span>
                 <div class="head"><div class="icon">🔗</div><span class="name">Liens utiles</span></div>
                 <div class="route">/edyra-vue/links</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Regrouper les sites et outils recommandés par l’établissement (plateformes éducatives, aides).</div>
-                <div class="usage"><strong>Usage :</strong> Accès rapide aux outils complémentaires.</div>
+                <div class="desc">Regrouper les sites et outils recommandés par l’établissement (plateformes éducatives, aides), organisés par matière et validés par l’équipe pédagogique. La liste est mise à jour régulièrement selon les besoins des classes.</div>
+                <div class="usage"><strong>Usage :</strong> Accès rapide aux outils complémentaires et découverte de nouvelles ressources conseillées par les enseignants.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge green">Ressources</span>
                 <div class="head"><div class="icon">📝</div><span class="name">Cours et supports</span></div>
                 <div class="route">/edyra-vue/course-materials</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter les supports de cours (diaporamas, fiches, polycopiés) partagés par les enseignants.</div>
-                <div class="usage"><strong>Usage :</strong> Préparation des cours, révision des leçons.</div>
+                <div class="desc">Consulter les supports de cours (diaporamas, fiches, polycopiés) partagés par les enseignants, classés par matière et par chapitre. Les documents restent disponibles même après la fin de la séquence pédagogique.</div>
+                <div class="usage"><strong>Usage :</strong> Préparation des cours, révision des leçons et rattrapage en cas d’absence ponctuelle.</div>
             </div>
         </div>
 
@@ -306,16 +304,16 @@
                 <div class="head"><div class="icon">👤</div><span class="name">Profil</span></div>
                 <div class="route">/edyra-vue/profile</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer ses informations personnelles : coordonnées, photo, préférences de langue et de communication.</div>
-                <div class="usage"><strong>Usage :</strong> Mise à jour des données, changement de mot de passe, paramétrage des canaux de notification.</div>
+                <div class="desc">Gérer ses informations personnelles : coordonnées, photo, préférences de langue et de communication, ainsi que les autorisations liées aux comptes familiaux multi‑enfants. Les modifications sont soumises à validation de l’établissement lorsque cela est requis.</div>
+                <div class="usage"><strong>Usage :</strong> Mise à jour des données, changement de mot de passe, paramétrage des canaux de notification et gestion des accès des différents membres de la famille.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge orange">Préférences</span>
                 <div class="head"><div class="icon">⚙️</div><span class="name">Paramètres</span></div>
                 <div class="route">/edyra-vue/settings</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Configurer l’affichage du tableau de bord, les filtres, les thèmes et les raccourcis.</div>
-                <div class="usage"><strong>Usage :</strong> Personnalisation de l’interface, gestion des alertes, liaison avec d’autres services.</div>
+                <div class="desc">Configurer l’affichage du tableau de bord, les filtres, les thèmes et les raccourcis, ainsi que le niveau de détail des notifications reçues. Les préférences sont conservées sur tous les appareils connectés au compte.</div>
+                <div class="usage"><strong>Usage :</strong> Personnalisation de l’interface, gestion des alertes, liaison avec d’autres services et synchronisation multi‑appareils.</div>
             </div>
         </div>
 
@@ -326,15 +324,15 @@
                 <span class="section-badge gold">Élèves</span>
                 <div class="head"><div class="icon">👤</div><span class="name">Pour l’élève</span></div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Transparence totale sur ses résultats, autonomie dans le suivi, communication facilitée avec les enseignants.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation quotidienne, planification du travail, réactivité sur les alertes.</div>
+                <div class="desc">Transparence totale sur ses résultats, autonomie dans le suivi, communication facilitée avec les enseignants et valorisation de la progression via badges et objectifs personnalisés. L’élève devient acteur de son propre parcours plutôt que simple destinataire des notes.</div>
+                <div class="usage"><strong>Usage :</strong> Consultation quotidienne, planification du travail, réactivité sur les alertes et suivi du radar de compétences.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Parents</span>
                 <div class="head"><div class="icon">👨‍👩‍👧</div><span class="name">Pour les familles</span></div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Visibilité complète sur le parcours de l’enfant, échanges directs avec l’équipe éducative, suivi de l’assiduité.</div>
-                <div class="usage"><strong>Usage :</strong> Réception des notifications, justification des absences, participation à la vie scolaire.</div>
+                <div class="desc">Visibilité complète sur le parcours de l’enfant, échanges directs avec l’équipe éducative, suivi de l’assiduité et gestion simplifiée des multiples enfants inscrits. Les familles gagnent un temps précieux sur les démarches administratives courantes.</div>
+                <div class="usage"><strong>Usage :</strong> Réception des notifications, justification des absences, participation à la vie scolaire et prise de rendez-vous avec les enseignants.</div>
             </div>
         </div>
 
@@ -345,29 +343,29 @@
                 <span class="section-badge purple">Scénario</span>
                 <div class="head"><div class="icon">📖</div><span class="name">Révisions avant un examen</span></div>
                 <div class="objective">📌 Élève</div>
-                <div class="desc">L’élève consulte son agenda, ses notes et les compétences à valider. Il identifie les matières où il doit progresser et planifie ses révisions. Les parents sont informés des prochaines évaluations.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation du travail, suivi des progrès, communication avec les enseignants.</div>
+                <div class="desc">L’élève consulte son agenda, ses notes et le radar de compétences pour repérer précisément les chapitres à revoir. Il identifie les matières où il doit progresser, planifie ses révisions jour par jour et consulte les ressources pédagogiques associées. Les parents sont informés des prochaines évaluations et peuvent encourager les efforts ciblés.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation du travail, suivi des progrès, communication avec les enseignants et consultation de la bibliothèque numérique.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge purple">Scénario</span>
                 <div class="head"><div class="icon">📲</div><span class="name">Absence imprévue</span></div>
                 <div class="objective">📌 Parent</div>
-                <div class="desc">Un parent justifie en ligne l’absence de son enfant via l’application, avec un certificat médical en pièce jointe. L’enseignant reçoit une notification et valide la justification.</div>
-                <div class="usage"><strong>Usage :</strong> Justification rapide, suivi de l’historique, communication simplifiée.</div>
+                <div class="desc">Un parent justifie en ligne l’absence de son enfant via l’application, en photographiant directement le certificat médical depuis son smartphone. L’enseignant et la direction reçoivent une notification, valident la justification et le statut de l’absence est mis à jour instantanément dans l’historique.</div>
+                <div class="usage"><strong>Usage :</strong> Justification rapide, suivi de l’historique et de l’assiduité, communication simplifiée avec l’établissement.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge purple">Scénario</span>
                 <div class="head"><div class="icon">🍽️</div><span class="name">Inscription à la cantine</span></div>
                 <div class="objective">📌 Famille</div>
-                <div class="desc">Les parents consultent le menu de la semaine et inscrivent leur enfant à la cantine pour les jours souhaités, avec paiement sécurisé en ligne.</div>
-                <div class="usage"><strong>Usage :</strong> Gestion des repas, suivi des préférences, paiement simplifié.</div>
+                <div class="desc">Les parents consultent le menu de la semaine, vérifient la compatibilité avec les allergies déclarées, et inscrivent leur enfant à la cantine pour les jours souhaités, avec paiement sécurisé en ligne. Le solde du compte cantine est visible à tout moment, avec alerte en cas de rechargement nécessaire.</div>
+                <div class="usage"><strong>Usage :</strong> Gestion des repas, suivi des préférences alimentaires, paiement simplifié et suivi du solde.</div>
             </div>
             <div class="menu-card">
                 <span class="section-badge purple">Scénario</span>
                 <div class="head"><div class="icon">🚌</div><span class="name">Suivi du transport scolaire</span></div>
                 <div class="objective">📌 Élève / Parent</div>
-                <div class="desc">L’élève consulte en temps réel l’horaire de son bus et reçoit une notification en cas de retard ou de changement d’itinéraire.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation des trajets, sécurité, réactivité.</div>
+                <div class="desc">L’élève consulte en temps réel l’horaire de son bus et son arrêt attribué, et reçoit une notification en cas de retard, de panne ou de changement d’itinéraire exceptionnel. Les parents peuvent suivre la même information pour anticiper la sortie de l’école.</div>
+                <div class="usage"><strong>Usage :</strong> Organisation des trajets, sécurité, réactivité et suivi conjoint élève/parent des perturbations.</div>
             </div>
         </div>
 

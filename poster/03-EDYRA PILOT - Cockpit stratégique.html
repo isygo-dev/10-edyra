@@ -13,25 +13,25 @@
     <style>
         /* (styles identiques aux précédents) */
         :root {
-            --bg: #070b16;
-            --card: rgba(255,255,255,.03);
-            --card-hover: rgba(255,255,255,.055);
-            --text: #f8fafc;
-            --muted: #97a3b8;
-            --muted-2: #64748b;
-            --gold: #fbbf24;
-            --gold-light: #ffd66b;
-            --gold-deep: #f59e0b;
-            --blue: #5b8cff;
-            --red: #f87171;
-            --border: rgba(255,255,255,.08);
-            --border-gold: rgba(251,191,36,.16);
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --card-hover: #f1f5f9;
+            --text: #0f172a;
+            --muted: #64748b;
+            --muted-2: #94a3b8;
+            --gold: #2563eb;
+            --gold-light: #3b82f6;
+            --gold-deep: #1d4ed8;
+            --blue: #0891b2;
+            --red: #ef4444;
+            --border: #e2e8f0;
+            --border-gold: #bfdbfe;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 78% 8%, rgba(91,140,255,.14), transparent 32%),
-                        radial-gradient(circle at 15% 85%, rgba(251,191,36,.09), transparent 32%),
+            background: radial-gradient(circle at 80% 0%, rgba(37,99,235,.06), transparent 40%),
+                        radial-gradient(circle at 10% 90%, rgba(8,145,178,.05), transparent 40%),
                         var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
@@ -45,12 +45,12 @@
             overflow: hidden;
             border: 1px solid var(--border);
             border-radius: 34px;
-            background: linear-gradient(150deg, rgba(255,255,255,.03), rgba(255,255,255,.008));
-            box-shadow: 0 50px 130px rgba(0,0,0,.6), 0 0 0 1px rgba(251,191,36,.05);
+            background: #ffffff;
+            box-shadow: 0 20px 60px rgba(15,23,42,.06);
         }
-        .glow { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; }
-        .glow-1 { width: 560px; height: 560px; right: -200px; top: -220px; background: rgba(91,140,255,.13); }
-        .glow-2 { width: 460px; height: 460px; left: -200px; bottom: -160px; background: rgba(251,191,36,.08); }
+        .glow { display: none; }
+        .glow-1 { width: 560px; height: 560px; right: -200px; top: -220px; background: rgba(37,99,235,.05); }
+        .glow-2 { width: 460px; height: 460px; left: -200px; bottom: -160px; background: rgba(8,145,178,.05); }
         .content { position: relative; z-index: 2; padding: 48px 56px 40px; }
         header {
             display: flex;
@@ -63,28 +63,8 @@
         .brand { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
         .brand span { color: var(--gold); }
         .brand-label { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
-        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(251,191,36,.05); }
+        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(37,99,235,.05); }
         .edition-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
-        .module-nav {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 32px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border);
-        }
-        .module-nav a {
-            color: var(--muted-2);
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 500;
-            padding: 6px 14px;
-            border-radius: 30px;
-            border: 1px solid transparent;
-            transition: .2s;
-        }
-        .module-nav a:hover { color: var(--text); border-color: var(--border-gold); background: var(--card-hover); }
-        .module-nav a.active { color: var(--gold); border-color: var(--border-gold); background: rgba(251,191,36,.06); }
         .hero-module {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -100,7 +80,7 @@
             display: inline-block;
             padding: 6px 18px;
             border-radius: 50px;
-            background: rgba(251,191,36,.1);
+            background: rgba(37,99,235,.08);
             border: 1px solid var(--border-gold);
             font-size: 12px;
             font-weight: 600;
@@ -113,7 +93,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            background: rgba(255,255,255,.02);
+            background: #f8fafc;
             border-radius: 28px;
             border: 1px solid var(--border);
             padding: 30px 20px;
@@ -132,14 +112,14 @@
         .card h3 small { font-weight: 400; color: var(--muted-2); font-size: 14px; margin-left: 6px; }
         .card p, .card li { color: var(--muted); font-size: 14px; line-height: 1.6; }
         .card ul { list-style: none; margin-top: 12px; }
-        .card ul li { padding: 4px 0 4px 22px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%23fbbf24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat; background-size: 14px; }
-        .badge-actor { display: inline-block; background: rgba(91,140,255,.08); border: 1px solid rgba(91,140,255,.15); color: var(--blue); padding: 2px 12px; border-radius: 30px; font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-right: 6px; }
+        .card ul li { padding: 4px 0 4px 22px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%232563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat; background-size: 14px; }
+        .badge-actor { display: inline-block; background: rgba(8,145,178,.08); border: 1px solid rgba(8,145,178,.18); color: var(--blue); padding: 2px 12px; border-radius: 30px; font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-right: 6px; }
         footer { display: flex; justify-content: space-between; align-items: center; color: var(--muted-2); font-size: 12px; border-top: 1px solid var(--border); padding-top: 20px; flex-wrap: wrap; gap: 10px; }
         footer strong { color: var(--text); }
         footer span.g { color: var(--gold); }
         footer .dot { color: var(--gold); margin: 0 6px; }
         @media (max-width: 1000px) { .hero-module { grid-template-columns: 1fr; gap: 24px; } .grid-2 { grid-template-columns: 1fr; } .grid-3 { grid-template-columns: 1fr 1fr; } }
-        @media (max-width: 700px) { body { padding: 10px; } .poster { border-radius: 22px; } .content { padding: 28px 18px; } .grid-3 { grid-template-columns: 1fr; } .brand-label { display: none; } .module-nav a { font-size: 11px; padding: 4px 10px; } }
+        @media (max-width: 700px) { body { padding: 10px; } .poster { border-radius: 22px; } .content { padding: 28px 18px; } .grid-3 { grid-template-columns: 1fr; } .brand-label { display: none; } }
     </style>
 </head>
 <body>
@@ -152,15 +132,6 @@
             <div class="edition"><span class="edition-dot"></span>Édition 2026</div>
         </header>
 
-        <nav class="module-nav">
-            <a href="05-EDYRA VUE - Suivi personnalisé.html">VUE</a>
-            <a href="02-EDYRA STUDIO – Espace enseignant.html">STUDIO</a>
-            <a href="03-EDYRA PILOT - Cockpit stratégique.html" class="active">PILOT</a>
-            <a href="06-EDYRA RADAR - Analyse prédictive.html">RADAR</a>
-            <a href="04-EDYRA SPARK - Mobilité.html">SPARK</a>
-            <a href="07-EDYRA HUB - Connecteur.html">HUB</a>
-            <a href="index.html" style="margin-left:auto;">← Retour à l’accueil</a>
-        </nav>
 
         <section class="hero-module">
             <div>
@@ -168,10 +139,10 @@
                 <h1>EDYRA <span>PILOT</span></h1>
                 <div class="subtitle">Décider avec vision</div>
                 <p class="desc">
-                    PILOT est le cockpit stratégique de l’établissement. 
-                    Il centralise l’ensemble des données (scolaires, financières, 
-                    RH, absences) pour offrir une vision 360° et permettre 
-                    une prise de décision éclairée.
+                    PILOT est le cockpit stratégique de l’établissement.
+                    Il centralise l’ensemble des données (scolaires, financières,
+                    RH, absences) pour offrir une vision 360° et permettre
+                    une prise de décision éclairée. Les tableaux de bord sont personnalisables par profil et se mettent à jour en continu à partir des autres modules EDYRA, sans ressaisie ni export manuel. La direction dispose ainsi d’un point d’entrée unique pour suivre les ressources, le budget, le personnel et produire les rapports exigés par les autorités académiques.
                 </p>
             </div>
             <div class="module-visual">
@@ -182,19 +153,19 @@
         <section class="section">
             <h2>🎯 Objectifs du module <span>PILOT</span><span class="line"></span></h2>
             <div class="grid-2">
-                <div class="card"><h3>Piloter l’établissement</h3><p>Offrir une vision synthétique et actualisée des indicateurs clés (effectifs, résultats, absences, budget) pour piloter en temps réel.</p></div>
-                <div class="card"><h3>Anticiper les besoins</h3><p>Analyser les tendances (démographie scolaire, orientation, difficultés) pour prévoir les ressources nécessaires (postes, locaux, projets).</p></div>
-                <div class="card"><h3>Simplifier le reporting</h3><p>Générer automatiquement des rapports pour les autorités académiques, le conseil d’administration et les équipes pédagogiques.</p></div>
-                <div class="card"><h3>Favoriser la transparence</h3><p>Partager les données pertinentes avec les différents acteurs (enseignants, familles, partenaires) pour une gouvernance participative.</p></div>
+                <div class="card"><h3>Piloter l’établissement</h3><p>Offrir une vision synthétique et actualisée des indicateurs clés (effectifs, résultats, absences, budget) pour piloter en temps réel. Chaque widget est configurable (période, niveau, seuil d’alerte) et peut être épinglé au tableau de bord personnel du décideur pour un suivi quotidien en un coup d’œil.</p></div>
+                <div class="card"><h3>Anticiper les besoins</h3><p>Analyser les tendances (démographie scolaire, orientation, difficultés) pour prévoir les ressources nécessaires (postes, locaux, projets). Les modules de projection croisent plusieurs années d’historique pour estimer les effectifs futurs, les besoins en recrutement et les investissements immobiliers à planifier.</p></div>
+                <div class="card"><h3>Simplifier le reporting</h3><p>Générer automatiquement des rapports pour les autorités académiques, le conseil d’administration et les équipes pédagogiques. Les modèles de rapports sont paramétrables et peuvent être programmés pour un envoi périodique (hebdomadaire, mensuel, trimestriel) directement par e-mail aux destinataires concernés.</p></div>
+                <div class="card"><h3>Favoriser la transparence</h3><p>Partager les données pertinentes avec les différents acteurs (enseignants, familles, partenaires) pour une gouvernance participative. Des niveaux de diffusion granulaires garantissent que chaque acteur ne visualise que les indicateurs qui le concernent, dans un format adapté à son rôle.</p></div>
             </div>
         </section>
 
         <section class="section">
             <h2>👥 Acteurs concernés <span class="line"></span></h2>
             <div class="grid-3">
-                <div class="card"><h3>Direction</h3><p>Utilisateur principal : consulte les tableaux de bord, pilote les ressources, valide les rapports et prend les décisions stratégiques.</p></div>
-                <div class="card"><h3>Équipe administrative</h3><p>Accès aux modules RH, finances et gestion des locaux pour assurer le suivi opérationnel.</p></div>
-                <div class="card"><h3>Enseignants (lecture limitée)</h3><p>Consultation des données pédagogiques globales (résultats par classe, taux de réussite).</p></div>
+                <div class="card"><h3>Direction</h3><p>Utilisateur principal : consulte les tableaux de bord, pilote les ressources, valide les rapports et prend les décisions stratégiques. Elle configure les KPI suivis, définit les seuils d’alerte et arbitre les demandes budgétaires remontées par les équipes.</p></div>
+                <div class="card"><h3>Équipe administrative</h3><p>Accès aux modules RH, finances et gestion des locaux pour assurer le suivi opérationnel. Elle alimente les données sources (contrats, dépenses, occupation des salles) qui nourrissent automatiquement les tableaux de bord de la direction.</p></div>
+                <div class="card"><h3>Enseignants (lecture limitée)</h3><p>Consultation des données pédagogiques globales (résultats par classe, taux de réussite). Cet accès restreint leur permet de situer leurs classes par rapport aux moyennes d’établissement sans exposer les données RH ou financières.</p></div>
             </div>
         </section>
 
@@ -208,6 +179,8 @@
                         <li>Visualisations graphiques interactives</li>
                         <li>Filtrage par niveau, classe, période</li>
                         <li>Export des données en CSV/PDF</li>
+                        <li>Widgets personnalisables et réorganisables par glisser-déposer</li>
+                        <li>Alertes automatiques en cas de dépassement de seuil (absentéisme, dépenses)</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -217,6 +190,9 @@
                         <li>Gestion des locaux et des créneaux</li>
                         <li>Planification des formations</li>
                         <li>Budgétisation et suivi des dépenses</li>
+                        <li>Comparaison budgétaire pluriannuelle (réalisé vs prévisionnel)</li>
+                        <li>Cartographie de la charge de travail du personnel par service</li>
+                        <li>Coût par élève ventilé par classe, niveau et filière</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -226,6 +202,8 @@
                         <li>Comparaison intra-établissement et avec les références académiques</li>
                         <li>Identification des classes ou élèves en difficulté</li>
                         <li>Évolution des moyennes sur plusieurs années</li>
+                        <li>Benchmarking anonymisé avec d’autres établissements du réseau</li>
+                        <li>Prévisions d’effectifs par niveau pour les prochaines rentrées</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -235,6 +213,8 @@
                         <li>Calendrier des événements (conseils de classe, réunions)</li>
                         <li>Gestion des demandes de subventions</li>
                         <li>Simulations d’impact (démographie, budget)</li>
+                        <li>Suivi d’avancement des projets pédagogiques par jalon</li>
+                        <li>Scénarios comparatifs pour les décisions d’investissement</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -244,6 +224,8 @@
                         <li>Tableau d’affichage numérique</li>
                         <li>Archivage des communications officielles</li>
                         <li>Enquêtes de satisfaction (familles, personnels)</li>
+                        <li>Ciblage des envois par profil, niveau ou établissement</li>
+                        <li>Accusés de lecture et statistiques de diffusion</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -253,6 +235,8 @@
                         <li>Audit des connexions et des modifications</li>
                         <li>Conformité RGPD et archivage légal</li>
                         <li>Gestion des risques (incidents, assurances)</li>
+                        <li>Traçabilité complète des exports et des accès aux données sensibles</li>
+                        <li>Politiques de rétention et de purge des données configurables</li>
                     </ul>
                 </div>
             </div>
@@ -263,11 +247,11 @@
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Un chef d’établissement</h3>
-                    <p>Il consulte chaque matin son tableau de bord pour vérifier les effectifs, les absences du jour et les résultats des évaluations. Il peut ainsi anticiper les difficultés et adapter l’organisation de la journée. Les rapports pour l’académie sont générés en un clic.</p>
+                    <p>Il consulte chaque matin son tableau de bord pour vérifier les effectifs, les absences du jour et les résultats des évaluations. Une alerte automatique le prévient si le taux d’absentéisme d’une classe dépasse le seuil défini, lui permettant de contacter immédiatement le professeur principal concerné. Il peut ainsi anticiper les difficultés et adapter l’organisation de la journée. En fin de trimestre, il sélectionne le modèle de rapport académique, ajuste la période et les indicateurs souhaités, puis génère le document en un clic, prêt à être transmis aux autorités.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Une équipe de direction</h3>
-                    <p>Lors de la préparation du budget, les responsables utilisent PILOT pour analyser les coûts par classe, les investissements nécessaires et les prévisions d’effectifs. Les simulations permettent d’ajuster les décisions en toute connaissance de cause.</p>
+                    <p>Lors de la préparation du budget, les responsables utilisent PILOT pour analyser les coûts par classe, les investissements nécessaires et les prévisions d’effectifs. Ils comparent d’abord le budget réalisé de l’année en cours avec le prévisionnel, identifient les postes en dépassement, puis simulent plusieurs scénarios de répartition (recrutement, équipements, travaux) en faisant varier les hypothèses de démographie scolaire. Les simulations permettent d’ajuster les décisions en toute connaissance de cause, et le budget arbitré est ensuite exporté pour être présenté au conseil d’administration.</p>
                 </div>
             </div>
         </section>
@@ -279,5 +263,6 @@
     </div>
 </div>
 
+<script src="edyra-nav.js"></script>
 </body>
 </html>
