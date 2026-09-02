@@ -12,12 +12,13 @@ import eu.isygoit.service.edyra.AcademicPeriodService;
 import eu.isygoit.service.edyra.SchoolYearService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.AcademicPeriodsPanel;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
 public class UpdateAcademicPeriodDialog extends BaseActionDialog {
-    private final AdministrationView parentView;
+    private final AcademicPeriodsPanel parentView;
     private final AcademicPeriodService service;
     private final SchoolYearService schoolYearService;
     private final AcademicPeriodDto original;
@@ -30,7 +31,7 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
     private ComboBox<String> schoolYearCombo;
     private Checkbox activeCheckbox;
 
-    public UpdateAcademicPeriodDialog(AdministrationView parentView, AcademicPeriodService service,
+    public UpdateAcademicPeriodDialog(AcademicPeriodsPanel parentView, AcademicPeriodService service,
                                       SchoolYearService schoolYearService, AcademicPeriodDto original,
                                       Runnable onSuccess) {
         super(I18n.t("period.dialog.update.title", original.getName()), onSuccess);

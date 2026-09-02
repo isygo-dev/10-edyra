@@ -6,16 +6,17 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolYearService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolYearsPanel;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class DeleteSchoolYearDialog extends PinBaseActionDialog {
 
-    private final AdministrationView parentView;
+    private final SchoolYearsPanel parentView;
     private final SchoolYearService service;
     private final SchoolYearDto year;
 
-    public DeleteSchoolYearDialog(AdministrationView parentView,
+    public DeleteSchoolYearDialog(SchoolYearsPanel parentView,
                                   SchoolYearService service,
                                   SchoolYearDto year,
                                   Runnable onSuccess) {

@@ -9,10 +9,11 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolLevelService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolLevelsPanel;
 
 public class CreateSchoolLevelDialog extends BaseActionDialog {
 
-    private final AdministrationView parentView;
+    private final SchoolLevelsPanel parentView;
     private final SchoolLevelService service;
     private final Runnable onSuccess;
 
@@ -22,7 +23,7 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
     private TextField orderField;
     private Checkbox activeCheckbox;
 
-    public CreateSchoolLevelDialog(AdministrationView parentView, SchoolLevelService service, Runnable onSuccess) {
+    public CreateSchoolLevelDialog(SchoolLevelsPanel parentView, SchoolLevelService service, Runnable onSuccess) {
         super(I18n.t("level.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

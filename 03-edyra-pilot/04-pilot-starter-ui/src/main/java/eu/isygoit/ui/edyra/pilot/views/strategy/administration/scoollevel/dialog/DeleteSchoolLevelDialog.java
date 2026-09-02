@@ -6,15 +6,16 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolLevelService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolLevelsPanel;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class DeleteSchoolLevelDialog extends PinBaseActionDialog {
-    private final AdministrationView parentView;
+    private final SchoolLevelsPanel parentView;
     private final SchoolLevelService service;
     private final SchoolLevelDto level;
 
-    public DeleteSchoolLevelDialog(AdministrationView parentView, SchoolLevelService service,
+    public DeleteSchoolLevelDialog(SchoolLevelsPanel parentView, SchoolLevelService service,
                                    SchoolLevelDto level, Runnable onSuccess) {
         super(I18n.t("level.dialog.delete.title"),
                 I18n.t("level.dialog.delete.confirmation", level.getName()),

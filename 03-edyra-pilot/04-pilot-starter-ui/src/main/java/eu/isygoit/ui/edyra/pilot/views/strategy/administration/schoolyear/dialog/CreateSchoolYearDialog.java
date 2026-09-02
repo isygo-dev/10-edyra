@@ -8,10 +8,11 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolYearService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolYearsPanel;
 
 public class CreateSchoolYearDialog extends BaseActionDialog {
 
-    private final AdministrationView parentView;
+    private final SchoolYearsPanel parentView;
     private final SchoolYearService service;
     private final Runnable onSuccess;
 
@@ -19,7 +20,7 @@ public class CreateSchoolYearDialog extends BaseActionDialog {
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
 
-    public CreateSchoolYearDialog(AdministrationView parentView, SchoolYearService service, Runnable onSuccess) {
+    public CreateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearService service, Runnable onSuccess) {
         super(I18n.t("school.year.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

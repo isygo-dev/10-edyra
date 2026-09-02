@@ -9,9 +9,10 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.RegulationService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.RegulationsPanel;
 
 public class UpdateRegulationDialog extends BaseActionDialog {
-    private final AdministrationView parentView;
+    private final RegulationsPanel parentView;
     private final RegulationService service;
     private final RegulationDto original;
     private final Runnable onSuccess;
@@ -22,7 +23,7 @@ public class UpdateRegulationDialog extends BaseActionDialog {
     private TextField descriptionField;
     private Checkbox activeCheckbox;
 
-    public UpdateRegulationDialog(AdministrationView parentView, RegulationService service,
+    public UpdateRegulationDialog(RegulationsPanel parentView, RegulationService service,
                                   RegulationDto original, Runnable onSuccess) {
         super(I18n.t("regulation.dialog.update.title", original.getKey()), onSuccess);
         this.parentView = parentView;

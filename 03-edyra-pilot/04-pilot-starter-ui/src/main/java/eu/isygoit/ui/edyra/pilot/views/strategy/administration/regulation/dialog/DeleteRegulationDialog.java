@@ -6,15 +6,16 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.RegulationService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.RegulationsPanel;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class DeleteRegulationDialog extends PinBaseActionDialog {
-    private final AdministrationView parentView;
+    private final RegulationsPanel parentView;
     private final RegulationService service;
     private final RegulationDto regulation;
 
-    public DeleteRegulationDialog(AdministrationView parentView, RegulationService service,
+    public DeleteRegulationDialog(RegulationsPanel parentView, RegulationService service,
                                   RegulationDto regulation, Runnable onSuccess) {
         super(I18n.t("regulation.dialog.delete.title"),
                 I18n.t("regulation.dialog.delete.confirmation", regulation.getKey()),

@@ -6,15 +6,16 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.AcademicPeriodService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.AcademicPeriodsPanel;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class DeleteAcademicPeriodDialog extends PinBaseActionDialog {
-    private final AdministrationView parentView;
+    private final AcademicPeriodsPanel parentView;
     private final AcademicPeriodService service;
     private final AcademicPeriodDto period;
 
-    public DeleteAcademicPeriodDialog(AdministrationView parentView, AcademicPeriodService service,
+    public DeleteAcademicPeriodDialog(AcademicPeriodsPanel parentView, AcademicPeriodService service,
                                       AcademicPeriodDto period, Runnable onSuccess) {
         super(I18n.t("period.dialog.delete.title"),
                 I18n.t("period.dialog.delete.confirmation", period.getName()),

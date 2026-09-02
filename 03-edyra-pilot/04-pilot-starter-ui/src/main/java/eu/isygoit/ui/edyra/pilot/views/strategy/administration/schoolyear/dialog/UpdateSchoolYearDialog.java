@@ -9,10 +9,11 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolYearService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolYearsPanel;
 
 public class UpdateSchoolYearDialog extends BaseActionDialog {
 
-    private final AdministrationView parentView;
+    private final SchoolYearsPanel parentView;
     private final SchoolYearService service;
     private final SchoolYearDto original;
     private final Runnable onSuccess;
@@ -22,7 +23,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
     private DatePicker endDatePicker;
     private Checkbox activeCheckbox;
 
-    public UpdateSchoolYearDialog(AdministrationView parentView, SchoolYearService service,
+    public UpdateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearService service,
                                   SchoolYearDto original, Runnable onSuccess) {
         super(I18n.t("school.year.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
