@@ -46,11 +46,12 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
+        titleRow.addClassName("card-title-row");
 
         Span nameSpan = buildTitleSpan(level.getName(), level.getName());
+        nameSpan.addClassName("card-name");
         Span cycleSpan = new Span(level.getCycle());
-        cycleSpan.getStyle().set("color", "var(--lumo-secondary-text-color)");
-        cycleSpan.getStyle().set("font-size", "var(--lumo-font-size-s)");
+        cycleSpan.addClassName("card-sub");
 
         titleRow.add(nameSpan, cycleSpan);
         return titleRow;
@@ -79,9 +80,11 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         row.setSpacing(true);
         row.setWidthFull();
         row.addClassName("meta-row");
-        row.add(new Span(label + ":"));
+        Span labelSpan = new Span(label);
+        labelSpan.addClassName("meta-label");
+        row.add(labelSpan);
         Span valSpan = new Span(value);
-        valSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
+        valSpan.addClassName("meta-value");
         row.add(valSpan);
         row.expand(valSpan);
         return row;

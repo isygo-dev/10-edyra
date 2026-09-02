@@ -3,6 +3,8 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -12,7 +14,6 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
@@ -69,10 +70,13 @@ public class AdministrationView extends ManagementVerticalView {
         addClassName("administration-view");
 
         // Header
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("administration.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("administration.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
 
         // Stats row
         buildStatsRow();
@@ -90,11 +94,11 @@ public class AdministrationView extends ManagementVerticalView {
 
         // --- Construction des onglets ---
         tabs = new Tabs();
-        generalTab = new Tab(I18n.t("administration.tab.general"));
-        yearsTab = new Tab(I18n.t("administration.tab.school.years"));
-        levelsTab = new Tab(I18n.t("administration.tab.levels"));
-        periodsTab = new Tab(I18n.t("administration.tab.periods"));
-        regulationsTab = new Tab(I18n.t("administration.tab.regulations"));
+        generalTab = buildTab(VaadinIcon.COG, I18n.t("administration.tab.general"));
+        yearsTab = buildTab(VaadinIcon.CALENDAR, I18n.t("administration.tab.school.years"));
+        levelsTab = buildTab(VaadinIcon.LEVEL_UP, I18n.t("administration.tab.levels"));
+        periodsTab = buildTab(VaadinIcon.CLOCK, I18n.t("administration.tab.periods"));
+        regulationsTab = buildTab(VaadinIcon.LIST, I18n.t("administration.tab.regulations"));
         tabs.add(generalTab, yearsTab, levelsTab, periodsTab, regulationsTab);
         tabs.setSelectedTab(generalTab);
 
@@ -129,6 +133,17 @@ public class AdministrationView extends ManagementVerticalView {
         // Chargement initial : toutes les données (pour les stats) et affichage du premier onglet
         refreshAll();
         // Note : le premier onglet (général) n'a pas besoin de refresh de données
+    }
+
+    private Tab buildTab(VaadinIcon icon, String label) {
+        Icon iconComponent = icon.create();
+        iconComponent.setSize("16px");
+        iconComponent.addClassName("tab-icon");
+        HorizontalLayout layout = new HorizontalLayout(iconComponent, new Span(label));
+        layout.setAlignItems(Alignment.CENTER);
+        layout.setSpacing(true);
+        Tab tab = new Tab(layout);
+        return tab;
     }
 
     private void buildStatsRow() {

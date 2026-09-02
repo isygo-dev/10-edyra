@@ -47,11 +47,12 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
+        titleRow.addClassName("card-title-row");
 
         Span nameSpan = buildTitleSpan(period.getName(), period.getName());
+        nameSpan.addClassName("card-name");
         Span typeSpan = new Span(period.getType());
-        typeSpan.getStyle().set("color", "var(--lumo-secondary-text-color)");
-        typeSpan.getStyle().set("font-size", "var(--lumo-font-size-s)");
+        typeSpan.addClassName("card-sub");
         Span activeChip = buildStatusChip(
                 period.getActive() ? I18n.t("common.active") : I18n.t("common.inactive"),
                 period.getActive() ? I18n.t("common.active") : I18n.t("common.inactive")
@@ -87,9 +88,11 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         row.setSpacing(true);
         row.setWidthFull();
         row.addClassName("meta-row");
-        row.add(new Span(label + ":"));
+        Span labelSpan = new Span(label);
+        labelSpan.addClassName("meta-label");
+        row.add(labelSpan);
         Span valSpan = new Span(value);
-        valSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
+        valSpan.addClassName("meta-value");
         row.add(valSpan);
         row.expand(valSpan);
         return row;

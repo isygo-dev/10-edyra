@@ -47,8 +47,10 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
+        titleRow.addClassName("card-title-row");
 
         Span nameSpan = buildTitleSpan(year.getName(), year.getName());
+        nameSpan.addClassName("card-name");
         Span activeChip = buildStatusChip(
                 year.getActive() ? I18n.t("school.year.active") : I18n.t("school.year.inactive"),
                 year.getActive() ? I18n.t("school.year.active") : I18n.t("school.year.inactive")
@@ -87,10 +89,13 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         row.setWidthFull();
         row.addClassName("meta-row");
 
-        row.add(icon.create());
-        row.add(new Span(label + ":"));
+        Span labelSpan = new Span(label);
+        labelSpan.addClassName("meta-label");
         Span valSpan = new Span(value);
-        valSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
+        valSpan.addClassName("meta-value");
+
+        row.add(icon.create());
+        row.add(labelSpan);
         row.add(valSpan);
         row.expand(valSpan);
         return row;
