@@ -1,0 +1,104 @@
+package eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog;
+
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import eu.isygoit.dto.data.EnrollmentDto;
+import eu.isygoit.enums.EnrollmentStatus;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.service.edyra.EnrollmentService;
+import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class ChangeEnrollmentStatusDialog extends BaseActionDialog {
+
+    private final EnrollmentView parentView;
+    private final EnrollmentService enrollmentService;
+    private final EnrollmentDto enrollment;
+
+    private ComboBox<String> statusCombo;
+
+    public ChangeEnrollmentStatusDialog(EnrollmentView parentView,
+                                        EnrollmentService enrollmentService,
+                                        EnrollmentDto enrollment,
+                                        Runnable onSuccess) {
+        super(I18n.t("enrollment.dialog.change.status.title", enrollment.getStudentName()), onSuccess);
+        this.parentView = parentView;
+        this.enrollmentService = enrollmentService;
+        this.enrollment = enrollment;
+
+        setOkButtonText(I18n.t("enrollment.dialog.change.status.button"));
+        setWidth("450px");
+
+        buildForm();
+        prefillData();
+    }
+
+    private void buildForm() {
+        FormLayout form = new FormLayout();
+        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+
+        // Récupérer les statuts possibles en fonction du statut actuel
+        List<String> possibleStatuses = getPossibleStatuses(enrollment.getStatus());
+        statusCombo = new ComboBox<>(I18n.t("enrollment.field.status"));
+        statusCombo.setItems(possibleStatuses);
+        statusCombo.setRequired(true);
+
+        form.add(statusCombo);
+        add(form);
+    }
+
+    private List<String> getPossibleStatuses(EnrollmentStatus current) {
+        // Retourner les statuts autorisés (simplifié)
+        return Arrays.stream(EnrollmentStatus.values())
+                .filter(s -> {
+                    // On exclut les statuts non transitionnables (règles métier)
+                    if (current == EnrollmentStatus.PROMISE) {
+                        return s == EnrollmentStatus.PRE_ENROLLED || s == EnrollmentStatus.CANCELLED;
+                    } else if (current == EnrollmentStatus.PRE_ENROLLED) {
+                        return s == EnrollmentStatus.CONFIRMED || s == EnrollmentStatus.CANCELLED;
+                    } else if (current == EnrollmentStatus.CONFIRMED) {
+                        return s == EnrollmentStatus.PARTIALLY_PAID || s == EnrollmentStatus.PAID
+                                || s == EnrollmentStatus.CANCELLED || s == EnrollmentStatus.WAITING_LIST;
+                    } else if (current == EnrollmentStatus.PARTIALLY_PAID) {
+                        return s == EnrollmentStatus.PAID || s == EnrollmentStatus.CANCELLED;
+                    } else if (current == EnrollmentStatus.PAID) {
+                        return s == EnrollmentStatus.WAITING_LIST;
+                    } else if (current == EnrollmentStatus.WAITING_LIST) {
+                        return s == EnrollmentStatus.CONFIRMED || s == EnrollmentStatus.REJECTED;
+                    } else {
+                        return false;
+                    }
+                })
+                .map(Enum::name)
+                .collect(Collectors.toList());
+    }
+
+    private void prefillData() {
+        // Aucune valeur par défaut, l'utilisateur doit choisir
+    }
+
+    @Override
+    protected boolean onOk() {
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("enrollment.error.status.required"));
+            return false;
+        }
+
+        parentView.showLoading(true);
+        try {
+            EnrollmentStatus newStatus = EnrollmentStatus.valueOf(statusCombo.getValue());
+            enrollmentService.updateStatus(enrollment.getId(), newStatus);
+            append(I18n.t("enrollment.dialog.change.status.success"));
+            return true;
+        } catch (Exception e) {
+            append(I18n.t("enrollment.dialog.change.status.error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+}

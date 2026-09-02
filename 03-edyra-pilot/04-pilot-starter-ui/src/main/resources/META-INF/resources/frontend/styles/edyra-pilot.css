@@ -14,6 +14,7 @@
    10. Éléments d'état vide et pagination
    11. Responsive
    12. Utilitaires spécifiques
+   13. Administration (redesign)
    ============================================================ */
 
 /* ─── 1. Variables et réinitialisation ────────────────────────────── */
@@ -233,7 +234,8 @@
 .enrollment-toolbar,
 .student-toolbar,
 .teacher-toolbar,
-.academic-toolbar {
+.academic-toolbar,
+.administration-toolbar {
     display: flex;
     flex-wrap: wrap;
     gap: var(--lumo-space-s);
@@ -252,7 +254,8 @@
 .enrollment-toolbar > *,
 .student-toolbar > *,
 .teacher-toolbar > *,
-.academic-toolbar > * {
+.academic-toolbar > *,
+.administration-toolbar > * {
     flex: 1 1 auto;
 }
 
@@ -264,7 +267,8 @@
     .enrollment-toolbar,
     .student-toolbar,
     .teacher-toolbar,
-    .academic-toolbar {
+    .academic-toolbar,
+    .administration-toolbar {
         flex-direction: column;
         align-items: stretch;
         gap: var(--lumo-space-xs);
@@ -277,7 +281,8 @@
     .enrollment-toolbar > *,
     .student-toolbar > *,
     .teacher-toolbar > *,
-    .academic-toolbar > * {
+    .academic-toolbar > *,
+    .administration-toolbar > * {
         width: 100% !important;
     }
 }
@@ -290,7 +295,8 @@
 .timetables-grid,
 .enrollments-grid,
 .students-grid,
-.teachers-grid {
+.teachers-grid,
+.cards-grid {  /* générique pour Administration */
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
     gap: var(--lumo-space-m);
@@ -304,7 +310,8 @@
     .timetables-grid,
     .enrollments-grid,
     .students-grid,
-    .teachers-grid {
+    .teachers-grid,
+    .cards-grid {
         grid-template-columns: 1fr;
         gap: var(--lumo-space-s);
     }
@@ -317,7 +324,11 @@
 .room-card,
 .enrollment-card,
 .student-card,
-.teacher-card {
+.teacher-card,
+.school-year-card,
+.school-level-card,
+.academic-period-card,
+.regulation-card {
     transition: var(--wams-stats-transition);
     background: var(--lumo-base-color);
     border-radius: var(--lumo-border-radius-l);
@@ -330,7 +341,11 @@
 .room-card:hover,
 .enrollment-card:hover,
 .student-card:hover,
-.teacher-card:hover {
+.teacher-card:hover,
+.school-year-card:hover,
+.school-level-card:hover,
+.academic-period-card:hover,
+.regulation-card:hover {
     transform: translateY(-3px);
     box-shadow: var(--lumo-box-shadow-m);
     border-color: var(--lumo-primary-color-50pct);
@@ -343,7 +358,11 @@
 .room-card .meta-row,
 .enrollment-card .meta-row,
 .student-card .meta-row,
-.teacher-card .meta-row {
+.teacher-card .meta-row,
+.school-year-card .meta-row,
+.school-level-card .meta-row,
+.academic-period-card .meta-row,
+.regulation-card .meta-row {
     border-bottom: 1px solid var(--lumo-contrast-10pct);
     padding-bottom: var(--lumo-space-xs);
     margin-top: var(--lumo-space-xs);
@@ -354,7 +373,11 @@
 .room-card .meta-row:last-child,
 .enrollment-card .meta-row:last-child,
 .student-card .meta-row:last-child,
-.teacher-card .meta-row:last-child {
+.teacher-card .meta-row:last-child,
+.school-year-card .meta-row:last-child,
+.school-level-card .meta-row:last-child,
+.academic-period-card .meta-row:last-child,
+.regulation-card .meta-row:last-child {
     border-bottom: none;
 }
 
@@ -365,7 +388,11 @@
 .room-card__row-icon,
 .enrollment-card__row-icon,
 .student-card__row-icon,
-.teacher-card__row-icon {
+.teacher-card__row-icon,
+.school-year-card__row-icon,
+.school-level-card__row-icon,
+.academic-period-card__row-icon,
+.regulation-card__row-icon {
     color: var(--lumo-secondary-text-color);
     width: 18px;
     height: 18px;
@@ -376,7 +403,11 @@
 .room-card__row-label,
 .enrollment-card__row-label,
 .student-card__row-label,
-.teacher-card__row-label {
+.teacher-card__row-label,
+.school-year-card__row-label,
+.school-level-card__row-label,
+.academic-period-card__row-label,
+.regulation-card__row-label {
     min-width: 100px;
     font-weight: 600;
     font-size: var(--lumo-font-size-xs);
@@ -387,7 +418,11 @@
 .room-card__row-value,
 .enrollment-card__row-value,
 .student-card__row-value,
-.teacher-card__row-value {
+.teacher-card__row-value,
+.school-year-card__row-value,
+.school-level-card__row-value,
+.academic-period-card__row-value,
+.regulation-card__row-value {
     font-size: var(--lumo-font-size-xs);
     word-break: break-word;
     flex: 1;
@@ -401,7 +436,11 @@
 .room-card__title-row,
 .enrollment-card__title-row,
 .student-card__title-row,
-.teacher-card__title-row {
+.teacher-card__title-row,
+.school-year-card__title-row,
+.school-level-card__title-row,
+.academic-period-card__title-row,
+.regulation-card__title-row {
     flex-wrap: wrap;
     gap: var(--lumo-space-xs);
 }
@@ -421,6 +460,11 @@
 .status-chip--active {
     background: var(--lumo-success-color-10pct);
     color: var(--lumo-success-text-color);
+}
+
+.status-chip--inactive {
+    background: var(--lumo-contrast-10pct);
+    color: var(--lumo-secondary-text-color);
 }
 
 .status-chip--archived {
@@ -453,8 +497,6 @@
     color: var(--lumo-error-text-color);
 }
 
-/* ─── Statuts spécifiques aux enseignants ──────────────────────────── */
-
 .status-chip--on-leave {
     background: var(--lumo-warning-color-10pct);
     color: var(--lumo-warning-text-color);
@@ -464,8 +506,6 @@
     background: var(--lumo-error-color-10pct);
     color: var(--lumo-error-text-color);
 }
-
-/* ─── Statuts spécifiques aux inscriptions ────────────────────────── */
 
 .status-chip--promise {
     background: var(--lumo-warning-color-10pct);
@@ -515,7 +555,8 @@
 .timetable-dialog,
 .enrollment-dialog,
 .student-dialog,
-.teacher-dialog {
+.teacher-dialog,
+.administration-dialog {
     max-width: 700px;
     width: 90vw;
 }
@@ -526,7 +567,8 @@
 .timetable-dialog .form-layout,
 .enrollment-dialog .form-layout,
 .student-dialog .form-layout,
-.teacher-dialog .form-layout {
+.teacher-dialog .form-layout,
+.administration-dialog .form-layout {
     margin-top: var(--lumo-space-m);
 }
 
@@ -558,7 +600,11 @@
 .teacher-dialog .form-layout .vaadin-text-field,
 .teacher-dialog .form-layout .vaadin-combo-box,
 .teacher-dialog .form-layout .vaadin-email-field,
-.teacher-dialog .form-layout .vaadin-text-area {
+.teacher-dialog .form-layout .vaadin-text-area,
+.administration-dialog .form-layout .vaadin-text-field,
+.administration-dialog .form-layout .vaadin-combo-box,
+.administration-dialog .form-layout .vaadin-date-picker,
+.administration-dialog .form-layout .vaadin-checkbox {
     width: 100%;
 }
 
@@ -623,7 +669,8 @@
     .enrollment-toolbar,
     .student-toolbar,
     .teacher-toolbar,
-    .academic-toolbar {
+    .academic-toolbar,
+    .administration-toolbar {
         flex-direction: column;
         align-items: stretch;
     }
@@ -635,7 +682,8 @@
     .enrollment-toolbar > *,
     .student-toolbar > *,
     .teacher-toolbar > *,
-    .academic-toolbar > * {
+    .academic-toolbar > *,
+    .administration-toolbar > * {
         width: 100% !important;
         justify-content: center;
     }
@@ -653,7 +701,8 @@
     .timetable-toolbar > :nth-child(1) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(1) vaadin-combo-box,
     .student-toolbar > :nth-child(1) vaadin-combo-box,
-    .teacher-toolbar > :nth-child(1) vaadin-combo-box {
+    .teacher-toolbar > :nth-child(1) vaadin-combo-box,
+    .administration-toolbar > :nth-child(1) vaadin-text-field {
         width: 100% !important;
     }
 
@@ -663,7 +712,8 @@
     .timetable-toolbar > :nth-child(2) vaadin-combo-box,
     .enrollment-toolbar > :nth-child(2) vaadin-combo-box,
     .student-toolbar > :nth-child(2) vaadin-combo-box,
-    .teacher-toolbar > :nth-child(2) vaadin-combo-box {
+    .teacher-toolbar > :nth-child(2) vaadin-combo-box,
+    .administration-toolbar > :nth-child(2) vaadin-combo-box {
         width: 100% !important;
     }
 
@@ -673,7 +723,8 @@
     .timetables-grid,
     .enrollments-grid,
     .students-grid,
-    .teachers-grid {
+    .teachers-grid,
+    .cards-grid {
         grid-template-columns: 1fr;
         gap: var(--lumo-space-s);
     }
@@ -702,7 +753,11 @@
     .room-card,
     .enrollment-card,
     .student-card,
-    .teacher-card {
+    .teacher-card,
+    .school-year-card,
+    .school-level-card,
+    .academic-period-card,
+    .regulation-card {
         padding: var(--lumo-space-s);
     }
 
@@ -711,7 +766,11 @@
     .room-card .meta-row,
     .enrollment-card .meta-row,
     .student-card .meta-row,
-    .teacher-card .meta-row {
+    .teacher-card .meta-row,
+    .school-year-card .meta-row,
+    .school-level-card .meta-row,
+    .academic-period-card .meta-row,
+    .regulation-card .meta-row {
         flex-wrap: wrap;
         gap: var(--lumo-space-xs);
     }
@@ -721,7 +780,11 @@
     .room-card .meta-row > :not(:first-child),
     .enrollment-card .meta-row > :not(:first-child),
     .student-card .meta-row > :not(:first-child),
-    .teacher-card .meta-row > :not(:first-child) {
+    .teacher-card .meta-row > :not(:first-child),
+    .school-year-card .meta-row > :not(:first-child),
+    .school-level-card .meta-row > :not(:first-child),
+    .academic-period-card .meta-row > :not(:first-child),
+    .regulation-card .meta-row > :not(:first-child) {
         margin-left: 28px;
     }
 
@@ -731,7 +794,8 @@
     .timetable-toolbar > :nth-child(3) vaadin-button,
     .enrollment-toolbar > :nth-child(3) vaadin-button,
     .student-toolbar > :nth-child(3) vaadin-button,
-    .teacher-toolbar > :nth-child(3) vaadin-button {
+    .teacher-toolbar > :nth-child(3) vaadin-button,
+    .administration-toolbar > :nth-child(3) vaadin-button {
         font-size: 0;
     }
 
@@ -741,7 +805,8 @@
     .timetable-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .enrollment-toolbar > :nth-child(3) vaadin-button vaadin-icon,
     .student-toolbar > :nth-child(3) vaadin-button vaadin-icon,
-    .teacher-toolbar > :nth-child(3) vaadin-button vaadin-icon {
+    .teacher-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .administration-toolbar > :nth-child(3) vaadin-button vaadin-icon {
         font-size: var(--lumo-font-size-m);
     }
 
@@ -788,7 +853,11 @@
 .room-card,
 .enrollment-card,
 .student-card,
-.teacher-card {
+.teacher-card,
+.school-year-card,
+.school-level-card,
+.academic-period-card,
+.regulation-card {
     animation: card-enter 0.3s ease-out forwards;
 }
 
@@ -797,7 +866,11 @@
 .room-card:nth-child(2),
 .enrollment-card:nth-child(2),
 .student-card:nth-child(2),
-.teacher-card:nth-child(2) {
+.teacher-card:nth-child(2),
+.school-year-card:nth-child(2),
+.school-level-card:nth-child(2),
+.academic-period-card:nth-child(2),
+.regulation-card:nth-child(2) {
     animation-delay: 0.05s;
 }
 
@@ -806,7 +879,11 @@
 .room-card:nth-child(3),
 .enrollment-card:nth-child(3),
 .student-card:nth-child(3),
-.teacher-card:nth-child(3) {
+.teacher-card:nth-child(3),
+.school-year-card:nth-child(3),
+.school-level-card:nth-child(3),
+.academic-period-card:nth-child(3),
+.regulation-card:nth-child(3) {
     animation-delay: 0.1s;
 }
 
@@ -815,7 +892,11 @@
 .room-card:nth-child(4),
 .enrollment-card:nth-child(4),
 .student-card:nth-child(4),
-.teacher-card:nth-child(4) {
+.teacher-card:nth-child(4),
+.school-year-card:nth-child(4),
+.school-level-card:nth-child(4),
+.academic-period-card:nth-child(4),
+.regulation-card:nth-child(4) {
     animation-delay: 0.15s;
 }
 
@@ -824,7 +905,11 @@
 .room-card:nth-child(5),
 .enrollment-card:nth-child(5),
 .student-card:nth-child(5),
-.teacher-card:nth-child(5) {
+.teacher-card:nth-child(5),
+.school-year-card:nth-child(5),
+.school-level-card:nth-child(5),
+.academic-period-card:nth-child(5),
+.regulation-card:nth-child(5) {
     animation-delay: 0.2s;
 }
 
@@ -833,7 +918,11 @@
 .room-card:nth-child(6),
 .enrollment-card:nth-child(6),
 .student-card:nth-child(6),
-.teacher-card:nth-child(6) {
+.teacher-card:nth-child(6),
+.school-year-card:nth-child(6),
+.school-level-card:nth-child(6),
+.academic-period-card:nth-child(6),
+.regulation-card:nth-child(6) {
     animation-delay: 0.25s;
 }
 
@@ -1007,4 +1096,303 @@
 
 .pilot-loading-overlay .loading-spinner {
     color: var(--lumo-primary-color);
+}
+
+/* ============================================================
+   ─── 13. Administration (redesign) ──────────────────────────
+   ============================================================ */
+
+.administration-view {
+    background: var(--lumo-base-color);
+    padding: var(--lumo-space-m);
+}
+
+/* ─── Stats Row ────────────────────────────────────────────── */
+
+.administration-stats {
+    margin-bottom: var(--lumo-space-m);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-l);
+    box-shadow: var(--lumo-box-shadow-xs);
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+}
+
+.stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-m);
+    justify-content: space-around;
+}
+
+.stat-card {
+    flex: 1 1 120px;
+    min-width: 100px;
+    text-align: center;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-m);
+    transition: var(--wams-stats-transition);
+    border: 1px solid transparent;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--lumo-primary-color-50pct);
+    box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.stat-card-icon {
+    color: var(--lumo-primary-text-color);
+    font-size: var(--lumo-font-size-xl);
+}
+
+.stat-card-value {
+    font-size: var(--lumo-font-size-xxl);
+    font-weight: 700;
+    color: var(--lumo-primary-text-color);
+    line-height: 1.2;
+}
+
+.stat-card-label {
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 500;
+    color: var(--lumo-secondary-text-color);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+/* ─── Tabs ──────────────────────────────────────────────────── */
+
+.administration-view vaadin-tabs {
+    margin-bottom: var(--lumo-space-m);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-m);
+    box-shadow: var(--lumo-box-shadow-xs);
+    padding: 0 var(--lumo-space-s);
+}
+
+.administration-view vaadin-tab {
+    font-weight: 600;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    text-transform: uppercase;
+    font-size: var(--lumo-font-size-xs);
+    letter-spacing: 0.03em;
+}
+
+.administration-view vaadin-tab[selected] {
+    color: var(--lumo-primary-text-color);
+    background: var(--lumo-primary-color-10pct);
+    border-radius: var(--lumo-border-radius-m);
+}
+
+/* ─── Toolbar ───────────────────────────────────────────────── */
+
+.administration-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lumo-space-s);
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-m);
+    margin-bottom: var(--lumo-space-m);
+}
+
+.administration-toolbar .toolbar-search {
+    width: 220px;
+}
+
+.administration-toolbar .toolbar-add-btn {
+    white-space: nowrap;
+}
+
+/* ─── Cards Grid ────────────────────────────────────────────── */
+
+.administration-view .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--lumo-space-m);
+    padding-top: var(--lumo-space-s);
+}
+
+/* ─── Individual Cards ──────────────────────────────────────── */
+
+.administration-view .school-year-card,
+.administration-view .school-level-card,
+.administration-view .academic-period-card,
+.administration-view .regulation-card {
+    background: var(--lumo-base-color);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    padding: var(--lumo-space-s) var(--lumo-space-m) var(--lumo-space-m);
+    transition: var(--wams-stats-transition);
+    box-shadow: var(--lumo-box-shadow-xs);
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+}
+
+.administration-view .school-year-card:hover,
+.administration-view .school-level-card:hover,
+.administration-view .academic-period-card:hover,
+.administration-view .regulation-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--lumo-box-shadow-m);
+    border-color: var(--lumo-primary-color-50pct);
+}
+
+.administration-view .card-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-xs);
+    margin-bottom: var(--lumo-space-xs);
+}
+
+.administration-view .card-title-row .card-name {
+    font-size: var(--lumo-font-size-m);
+    font-weight: 700;
+    color: var(--lumo-primary-text-color);
+}
+
+.administration-view .card-title-row .card-sub {
+    font-size: var(--lumo-font-size-xs);
+    color: var(--lumo-secondary-text-color);
+}
+
+.administration-view .meta-row {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    padding: 0.15rem 0;
+    font-size: var(--lumo-font-size-xs);
+}
+
+.administration-view .meta-row .meta-label {
+    font-weight: 500;
+    color: var(--lumo-secondary-text-color);
+    min-width: 80px;
+}
+
+.administration-view .meta-row .meta-value {
+    color: var(--lumo-primary-text-color);
+    font-weight: 500;
+}
+
+.administration-view .meta-row vaadin-icon {
+    color: var(--lumo-secondary-text-color);
+    width: 14px;
+    height: 14px;
+}
+
+/* ─── Action Buttons inside cards ──────────────────────────── */
+
+.administration-view .card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--lumo-space-xs);
+    margin-top: var(--lumo-space-xs);
+    padding-top: var(--lumo-space-xs);
+    border-top: 1px solid var(--lumo-contrast-10pct);
+}
+
+.administration-view .card-actions vaadin-button {
+    font-size: var(--lumo-font-size-xs);
+    padding: 0.1rem 0.4rem;
+    min-width: auto;
+}
+
+/* ─── Empty State ───────────────────────────────────────────── */
+
+.administration-view .empty-state {
+    text-align: center;
+    padding: var(--lumo-space-xl);
+    color: var(--lumo-secondary-text-color);
+}
+
+.administration-view .empty-state .empty-icon {
+    font-size: 48px;
+    color: var(--lumo-tertiary-text-color);
+}
+
+.administration-view .empty-state .empty-title {
+    font-size: var(--lumo-font-size-l);
+    font-weight: 600;
+    margin: var(--lumo-space-m) 0 var(--lumo-space-xs);
+}
+
+.administration-view .empty-state .empty-description {
+    font-size: var(--lumo-font-size-s);
+}
+
+/* ─── Status Chips (redefined for consistency) ────────────── */
+
+.status-chip--active {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+
+.status-chip--inactive {
+    background: var(--lumo-contrast-10pct);
+    color: var(--lumo-secondary-text-color);
+}
+
+.status-chip--neutral {
+    background: var(--lumo-contrast-10pct);
+    color: var(--lumo-secondary-text-color);
+}
+
+/* ─── Bouton Enregistrer dans le panneau général ──────────── */
+
+.general-settings-panel .save-button-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    margin-top: var(--lumo-space-m);
+}
+
+.general-settings-panel .save-button-wrapper .save-button {
+    width: auto;
+    min-width: 120px;
+    max-width: 200px;
+}
+
+/* ─── Responsive ────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+    .administration-stats .stats-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .stat-card {
+        flex: 1 1 auto;
+    }
+
+    .administration-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .administration-toolbar .toolbar-search {
+        width: 100% !important;
+    }
+
+    .administration-toolbar .toolbar-add-btn {
+        width: 100%;
+    }
+
+    .administration-view .cards-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .administration-view .meta-row {
+        flex-wrap: wrap;
+    }
+
+    .administration-view .meta-row .meta-label {
+        min-width: 60px;
+    }
 }

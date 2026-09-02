@@ -33,104 +33,220 @@ public class EnrollmentService {
         initMockData();
     }
 
-    private void initMockData() {
-        // Récupérer des étudiants et des classes existants
-        List<StudentDto> students = studentService.findAll();
-        List<SchoolClassDto> classes = schoolClassService.findAll();
-
-        if (students.size() >= 3 && classes.size() >= 2) {
-            // Inscription 1 : élève 1 - Année 2025-2026 - Confirmée
-            EnrollmentDto e1 = EnrollmentDto.builder()
-                    .id(idGenerator.getAndIncrement())
-                    .studentId(students.get(0).getId())
-                    .studentName(students.get(0).getFullName())
-                    .schoolYear("2025-2026")
-                    .registrationDate(LocalDate.of(2025, 8, 15))
-                    .status(EnrollmentStatus.CONFIRMED)
-                    .contactPhone("0612345678")
-                    .contactEmail("student1@email.com")
-                    .address("1 rue de l'école")
-                    .emergencyContact("Mère : 0612345679")
-                    .medicalInfo("Aucune allergie")
-                    .previousSchool("Collège Victor Hugo")
-                    .previousClass("6ème")
-                    .isRepeating(false)
-                    .notes("Dossier complet")
-                    .build();
-            // Ajout d'une affectation
-            AssignmentDto a1 = AssignmentDto.builder()
-                    .id(assignmentIdGenerator.getAndIncrement())
-                    .enrollmentId(e1.getId())
-                    .classId(classes.get(0).getId())
-                    .className(classes.get(0).getName())
-                    .assignmentDate(LocalDate.of(2025, 9, 1))
-                    .endDate(null)
-                    .status(AssignmentDto.AssignmentStatus.DEFINITIVE)
-                    .build();
-            e1.setAssignments(List.of(a1));
-            // Ajout d'un paiement
-            PaymentDto p1 = PaymentDto.builder()
-                    .id(paymentIdGenerator.getAndIncrement())
-                    .enrollmentId(e1.getId())
-                    .amount(1500.0)
-                    .paymentDate(LocalDate.of(2025, 8, 20))
-                    .paymentMethod("CARD")
-                    .reference("PAY-001")
-                    .notes("Premier paiement")
-                    .build();
-            e1.setPayments(List.of(p1));
-            enrollments.add(e1);
-
-            // Inscription 2 : élève 2 - Année 2025-2026 - Pré-inscription
-            EnrollmentDto e2 = EnrollmentDto.builder()
-                    .id(idGenerator.getAndIncrement())
-                    .studentId(students.get(1).getId())
-                    .studentName(students.get(1).getFullName())
-                    .schoolYear("2025-2026")
-                    .registrationDate(LocalDate.of(2025, 9, 5))
-                    .status(EnrollmentStatus.PRE_ENROLLED)
-                    .contactPhone("0623456789")
-                    .contactEmail("student2@email.com")
-                    .notes("En attente de documents")
-                    .build();
-            enrollments.add(e2);
-
-            // Inscription 3 : élève 3 - Année 2025-2026 - Promesse
-            EnrollmentDto e3 = EnrollmentDto.builder()
-                    .id(idGenerator.getAndIncrement())
-                    .studentId(students.get(2).getId())
-                    .studentName(students.get(2).getFullName())
-                    .schoolYear("2025-2026")
-                    .registrationDate(LocalDate.of(2025, 9, 10))
-                    .status(EnrollmentStatus.PROMISE)
-                    .contactPhone("0634567890")
-                    .contactEmail("student3@email.com")
-                    .build();
-            enrollments.add(e3);
-
-            // Inscription 4 : élève 1 - Année 2024-2025 (ancienne, terminée)
-            EnrollmentDto e4 = EnrollmentDto.builder()
-                    .id(idGenerator.getAndIncrement())
-                    .studentId(students.get(0).getId())
-                    .studentName(students.get(0).getFullName())
-                    .schoolYear("2024-2025")
-                    .registrationDate(LocalDate.of(2024, 8, 20))
-                    .status(EnrollmentStatus.PAID)
-                    .notes("Année terminée")
-                    .build();
-            // Ajout d'une affectation ancienne
-            AssignmentDto a4 = AssignmentDto.builder()
-                    .id(assignmentIdGenerator.getAndIncrement())
-                    .enrollmentId(e4.getId())
-                    .classId(classes.get(1).getId())
-                    .className(classes.get(1).getName())
-                    .assignmentDate(LocalDate.of(2024, 9, 1))
-                    .endDate(LocalDate.of(2025, 6, 30))
-                    .status(AssignmentDto.AssignmentStatus.ENDED)
-                    .build();
-            e4.setAssignments(List.of(a4));
-            enrollments.add(e4);
+    private String getStudentName(Long id) {
+        switch (id.intValue()) {
+            case 1: return "Lucas Martin";
+            case 2: return "Emma Dubois";
+            case 3: return "Chloé Bernard";
+            case 4: return "Thomas Petit";
+            case 5: return "Sarah Durand";
+            case 6: return "Maxime Leroy";
+            case 7: return "Léa Girard";
+            case 8: return "Hugo Roux";
+            case 9: return "Inès Vincent";
+            case 10: return "Jules Garcia";
+            case 11: return "Zoé Morel";
+            case 12: return "Ethan Fournier";
+            case 13: return "Camille Lemoine";
+            case 14: return "Mathis Blanc";
+            case 15: return "Manon Renaud";
+            default: return "Unknown";
         }
+    }
+
+    private String getClassName(Long id) {
+        switch (id.intValue()) {
+            case 1: return "6A";
+            case 2: return "6B";
+            case 3: return "4C";
+            case 4: return "Seconde 1";
+            case 5: return "Terminale A";
+            case 6: return "5D";
+            case 7: return "3A";
+            case 8: return "Première S1";
+            case 9: return "Terminale B";
+            case 10: return "3B";
+            case 11: return "Seconde 2";
+            case 12: return "CM2 A";
+            default: return "Unknown";
+        }
+    }
+
+    private void initMockData() {
+        // Enrollment 1: Lucas Martin (1) in 6A (1) – 2025-2026, CONFIRMED
+        EnrollmentDto e1 = EnrollmentDto.builder().id(1L)
+                .studentId(1L).studentName(getStudentName(1L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,8,15))
+                .status(EnrollmentStatus.CONFIRMED)
+                .contactPhone("0612345678").contactEmail("lucas.martin@email.com")
+                .address("1 rue de l'école").emergencyContact("Mère : 0612345679")
+                .medicalInfo("Aucune allergie").previousSchool("Collège Victor Hugo")
+                .previousClass("6ème").isRepeating(false).notes("Dossier complet")
+                .build();
+        e1.setAssignments(List.of(AssignmentDto.builder().id(1L).enrollmentId(1L).classId(1L).className("6A")
+                .assignmentDate(LocalDate.of(2025,9,1)).endDate(null)
+                .status(AssignmentDto.AssignmentStatus.DEFINITIVE).build()));
+        e1.setPayments(List.of(PaymentDto.builder().id(1L).enrollmentId(1L).amount(1500.0)
+                .paymentDate(LocalDate.of(2025,8,20)).paymentMethod("CARD").reference("PAY-001")
+                .notes("Premier paiement").build()));
+        enrollments.add(e1);
+
+        // Enrollment 2: Emma Dubois (2) in 6B (2) – PRE_ENROLLED
+        EnrollmentDto e2 = EnrollmentDto.builder().id(2L)
+                .studentId(2L).studentName(getStudentName(2L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,9,5))
+                .status(EnrollmentStatus.PRE_ENROLLED)
+                .contactPhone("0623456789").contactEmail("emma.dubois@email.com")
+                .notes("En attente de documents")
+                .build();
+        enrollments.add(e2);
+
+        // Enrollment 3: Chloé Bernard (3) in 4C (3) – PROMISE
+        EnrollmentDto e3 = EnrollmentDto.builder().id(3L)
+                .studentId(3L).studentName(getStudentName(3L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,9,10))
+                .status(EnrollmentStatus.PROMISE)
+                .contactPhone("0634567890").contactEmail("chloe.bernard@email.com")
+                .build();
+        enrollments.add(e3);
+
+        // Enrollment 4: Thomas Petit (4) in Terminale A (5) for 2024-2025 – PAID
+        EnrollmentDto e4 = EnrollmentDto.builder().id(4L)
+                .studentId(4L).studentName(getStudentName(4L))
+                .schoolYear("2024-2025").registrationDate(LocalDate.of(2024,8,20))
+                .status(EnrollmentStatus.PAID)
+                .notes("Année terminée")
+                .build();
+        e4.setAssignments(List.of(AssignmentDto.builder().id(2L).enrollmentId(4L).classId(5L).className("Terminale A")
+                .assignmentDate(LocalDate.of(2024,9,1)).endDate(LocalDate.of(2025,6,30))
+                .status(AssignmentDto.AssignmentStatus.ENDED).build()));
+        enrollments.add(e4);
+
+        // Enrollment 5: Sarah Durand (5) in 5D (6) for 2024-2025 – CANCELLED
+        EnrollmentDto e5 = EnrollmentDto.builder().id(5L)
+                .studentId(5L).studentName(getStudentName(5L))
+                .schoolYear("2024-2025").registrationDate(LocalDate.of(2024,8,25))
+                .status(EnrollmentStatus.CANCELLED)
+                .notes("Inscription annulée")
+                .build();
+        enrollments.add(e5);
+
+        // Enrollment 6: Maxime Leroy (6) in 3A (7) – PARTIALLY_PAID
+        EnrollmentDto e6 = EnrollmentDto.builder().id(6L)
+                .studentId(6L).studentName(getStudentName(6L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,9,2))
+                .status(EnrollmentStatus.PARTIALLY_PAID)
+                .contactPhone("0667890123").contactEmail("maxime.leroy@email.com")
+                .build();
+        e6.setPayments(List.of(PaymentDto.builder().id(2L).enrollmentId(6L).amount(800.0)
+                .paymentDate(LocalDate.of(2025,9,5)).paymentMethod("CARD").reference("PAY-002")
+                .notes("Acompte").build()));
+        enrollments.add(e6);
+
+        // Enrollment 7: Léa Girard (7) in Première S1 (8) – WAITING_LIST
+        EnrollmentDto e7 = EnrollmentDto.builder().id(7L)
+                .studentId(7L).studentName(getStudentName(7L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,9,15))
+                .status(EnrollmentStatus.WAITING_LIST)
+                .contactPhone("0678901234").contactEmail("lea.girard@email.com")
+                .notes("En liste d'attente")
+                .build();
+        enrollments.add(e7);
+
+        // Enrollment 8: Hugo Roux (8) in 6A (1) – CONFIRMED (second student in 6A)
+        EnrollmentDto e8 = EnrollmentDto.builder().id(8L)
+                .studentId(8L).studentName(getStudentName(8L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,8,30))
+                .status(EnrollmentStatus.CONFIRMED)
+                .contactPhone("0689012345").contactEmail("hugo.roux@email.com")
+                .build();
+        e8.setAssignments(List.of(AssignmentDto.builder().id(3L).enrollmentId(8L).classId(1L).className("6A")
+                .assignmentDate(LocalDate.of(2025,9,1)).endDate(null)
+                .status(AssignmentDto.AssignmentStatus.DEFINITIVE).build()));
+        enrollments.add(e8);
+
+        // Enrollment 9: Inès Vincent (9) in 3A (7) – CONFIRMED (second in 3A)
+        EnrollmentDto e9 = EnrollmentDto.builder().id(9L)
+                .studentId(9L).studentName(getStudentName(9L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,8,28))
+                .status(EnrollmentStatus.CONFIRMED)
+                .contactPhone("0690123456").contactEmail("ines.vincent@email.com")
+                .build();
+        e9.setAssignments(List.of(AssignmentDto.builder().id(4L).enrollmentId(9L).classId(7L).className("3A")
+                .assignmentDate(LocalDate.of(2025,9,1)).endDate(null)
+                .status(AssignmentDto.AssignmentStatus.DEFINITIVE).build()));
+        enrollments.add(e9);
+
+        // Enrollment 10: Jules Garcia (10) in Seconde 1 (4) – CONFIRMED
+        EnrollmentDto e10 = EnrollmentDto.builder().id(10L)
+                .studentId(10L).studentName(getStudentName(10L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,8,20))
+                .status(EnrollmentStatus.CONFIRMED)
+                .contactPhone("0612345679").contactEmail("jules.garcia@email.com")
+                .build();
+        e10.setAssignments(List.of(AssignmentDto.builder().id(5L).enrollmentId(10L).classId(4L).className("Seconde 1")
+                .assignmentDate(LocalDate.of(2025,9,1)).endDate(null)
+                .status(AssignmentDto.AssignmentStatus.DEFINITIVE).build()));
+        enrollments.add(e10);
+
+        // Enrollment 11: Zoé Morel (11) in 3B (10) – PARTIALLY_PAID
+        EnrollmentDto e11 = EnrollmentDto.builder().id(11L)
+                .studentId(11L).studentName(getStudentName(11L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,9,8))
+                .status(EnrollmentStatus.PARTIALLY_PAID)
+                .contactPhone("0623456780").contactEmail("zoe.morel@email.com")
+                .build();
+        e11.setPayments(List.of(PaymentDto.builder().id(3L).enrollmentId(11L).amount(500.0)
+                .paymentDate(LocalDate.of(2025,9,10)).paymentMethod("CARD").reference("PAY-003")
+                .notes("Acompte").build()));
+        enrollments.add(e11);
+
+        // Enrollment 12: Ethan Fournier (12) in CM2 A (12) – CONFIRMED
+        EnrollmentDto e12 = EnrollmentDto.builder().id(12L)
+                .studentId(12L).studentName(getStudentName(12L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,8,25))
+                .status(EnrollmentStatus.CONFIRMED)
+                .contactPhone("0634567891").contactEmail("ethan.fournier@email.com")
+                .build();
+        e12.setAssignments(List.of(AssignmentDto.builder().id(6L).enrollmentId(12L).classId(12L).className("CM2 A")
+                .assignmentDate(LocalDate.of(2025,9,1)).endDate(null)
+                .status(AssignmentDto.AssignmentStatus.DEFINITIVE).build()));
+        enrollments.add(e12);
+
+        // Enrollment 13: Camille Lemoine (13) in 4C (3) – PROMISE
+        EnrollmentDto e13 = EnrollmentDto.builder().id(13L)
+                .studentId(13L).studentName(getStudentName(13L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,9,12))
+                .status(EnrollmentStatus.PROMISE)
+                .contactPhone("0645678902").contactEmail("camille.lemoine@email.com")
+                .build();
+        enrollments.add(e13);
+
+        // Enrollment 14: Mathis Blanc (14) in 3A (7) – CONFIRMED (third in 3A)
+        EnrollmentDto e14 = EnrollmentDto.builder().id(14L)
+                .studentId(14L).studentName(getStudentName(14L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,8,22))
+                .status(EnrollmentStatus.CONFIRMED)
+                .contactPhone("0656789013").contactEmail("mathis.blanc@email.com")
+                .build();
+        e14.setAssignments(List.of(AssignmentDto.builder().id(7L).enrollmentId(14L).classId(7L).className("3A")
+                .assignmentDate(LocalDate.of(2025,9,1)).endDate(null)
+                .status(AssignmentDto.AssignmentStatus.DEFINITIVE).build()));
+        enrollments.add(e14);
+
+        // Enrollment 15: Manon Renaud (15) in Seconde 2 (11) – PRE_ENROLLED
+        EnrollmentDto e15 = EnrollmentDto.builder().id(15L)
+                .studentId(15L).studentName(getStudentName(15L))
+                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025,9,18))
+                .status(EnrollmentStatus.PRE_ENROLLED)
+                .contactPhone("0667890124").contactEmail("manon.renaud@email.com")
+                .notes("Dossier incomplet")
+                .build();
+        enrollments.add(e15);
+
+        idGenerator.set(16L);
+        assignmentIdGenerator.set(8L);
+        paymentIdGenerator.set(4L);
     }
 
     public List<EnrollmentDto> findAll() {

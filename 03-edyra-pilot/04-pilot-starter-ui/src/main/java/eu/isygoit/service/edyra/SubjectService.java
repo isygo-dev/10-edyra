@@ -21,60 +21,27 @@ public class SubjectService {
     }
 
     private void initMockData() {
-        subjects.add(SubjectDto.builder()
-                .id(idGenerator.getAndIncrement())
-                .code("MATHS")
-                .name("Mathématiques")
-                .description("Enseignement des mathématiques fondamentales et appliquées")
-                .coefficient(4)
-                .category("Scientifique")
-                .status(SubjectDto.SubjectStatus.ACTIVE)
-                .build()
-        );
-
-        subjects.add(SubjectDto.builder()
-                .id(idGenerator.getAndIncrement())
-                .code("PHYS")
-                .name("Physique-Chimie")
-                .description("Sciences physiques et chimiques")
-                .coefficient(3)
-                .category("Scientifique")
-                .status(SubjectDto.SubjectStatus.ACTIVE)
-                .build()
-        );
-
-        subjects.add(SubjectDto.builder()
-                .id(idGenerator.getAndIncrement())
-                .code("FRAN")
-                .name("Français")
-                .description("Littérature, grammaire, expression écrite et orale")
-                .coefficient(5)
-                .category("Littéraire")
-                .status(SubjectDto.SubjectStatus.ACTIVE)
-                .build()
-        );
-
-        subjects.add(SubjectDto.builder()
-                .id(idGenerator.getAndIncrement())
-                .code("ANG")
-                .name("Anglais")
-                .description("Langue vivante 1")
-                .coefficient(3)
-                .category("Littéraire")
-                .status(SubjectDto.SubjectStatus.ACTIVE)
-                .build()
-        );
-
-        subjects.add(SubjectDto.builder()
-                .id(idGenerator.getAndIncrement())
-                .code("EPS")
-                .name("Éducation Physique et Sportive")
-                .description("Activités physiques, sportives et artistiques")
-                .coefficient(2)
-                .category("Sportive")
-                .status(SubjectDto.SubjectStatus.ACTIVE)
-                .build()
-        );
+        subjects.add(SubjectDto.builder().id(1L).code("MATHS").name("Mathématiques")
+                .description("Maths fondamentales et appliquées").coefficient(4).category("Scientifique").status(SubjectDto.SubjectStatus.ACTIVE).build());
+        subjects.add(SubjectDto.builder().id(2L).code("PHYS").name("Physique-Chimie")
+                .description("Sciences physiques et chimiques").coefficient(3).category("Scientifique").status(SubjectDto.SubjectStatus.ACTIVE).build());
+        subjects.add(SubjectDto.builder().id(3L).code("FRAN").name("Français")
+                .description("Littérature, grammaire, expression").coefficient(5).category("Littéraire").status(SubjectDto.SubjectStatus.ACTIVE).build());
+        subjects.add(SubjectDto.builder().id(4L).code("ANG").name("Anglais")
+                .description("Langue vivante 1").coefficient(3).category("Littéraire").status(SubjectDto.SubjectStatus.ACTIVE).build());
+        subjects.add(SubjectDto.builder().id(5L).code("EPS").name("EPS")
+                .description("Éducation Physique et Sportive").coefficient(2).category("Sportive").status(SubjectDto.SubjectStatus.ACTIVE).build());
+        subjects.add(SubjectDto.builder().id(6L).code("HIST-GEO").name("Histoire-Géographie")
+                .description("Histoire et géographie").coefficient(4).category("Littéraire").status(SubjectDto.SubjectStatus.ACTIVE).build());
+        subjects.add(SubjectDto.builder().id(7L).code("LV2-ESP").name("Espagnol")
+                .description("Langue vivante 2").coefficient(2).category("Littéraire").status(SubjectDto.SubjectStatus.ACTIVE).build());
+        subjects.add(SubjectDto.builder().id(8L).code("SVT").name("SVT")
+                .description("Sciences de la vie et de la Terre").coefficient(3).category("Scientifique").status(SubjectDto.SubjectStatus.ACTIVE).build());
+        subjects.add(SubjectDto.builder().id(9L).code("PHILO").name("Philosophie")
+                .description("Philosophie").coefficient(2).category("Littéraire").status(SubjectDto.SubjectStatus.ACTIVE).build());
+        subjects.add(SubjectDto.builder().id(10L).code("ARTS").name("Arts plastiques")
+                .description("Arts plastiques").coefficient(1).category("Artistique").status(SubjectDto.SubjectStatus.ACTIVE).build());
+        idGenerator.set(11L);
     }
 
     public List<SubjectDto> findAll() {

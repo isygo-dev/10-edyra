@@ -1,0 +1,51 @@
+package eu.isygoit.ui.edyra.pilot.views.strategy.administration.academicperiod.dialog;
+
+import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.dto.data.AcademicPeriodDto;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.service.edyra.AcademicPeriodService;
+import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+public class DeleteAcademicPeriodDialog extends PinBaseActionDialog {
+    private final AdministrationView parentView;
+    private final AcademicPeriodService service;
+    private final AcademicPeriodDto period;
+
+    public DeleteAcademicPeriodDialog(AdministrationView parentView, AcademicPeriodService service,
+                                      AcademicPeriodDto period, Runnable onSuccess) {
+        super(I18n.t("period.dialog.delete.title"),
+                I18n.t("period.dialog.delete.confirmation", period.getName()),
+                onSuccess, true);
+        this.parentView = parentView;
+        this.service = service;
+        this.period = period;
+
+        setOkButtonText(I18n.t("period.dialog.delete.button"));
+        addThemeVariantsOkButton(ButtonVariant.LUMO_ERROR);
+        setWidth("500px");
+    }
+
+    @Override
+    protected boolean onOk() {
+        if (!validatePin()) {
+            append(I18n.t("period.dialog.delete.invalid.code"));
+            parentView.showLoading(false);
+            return false;
+        }
+        parentView.showLoading(true);
+        try {
+            service.deleteById(period.getId());
+            append(I18n.t("period.dialog.delete.success"));
+            return true;
+        } catch (Exception e) {
+            log.error("Erreur suppression période {}", period.getId(), e);
+            append(I18n.t("period.dialog.delete.error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+}
