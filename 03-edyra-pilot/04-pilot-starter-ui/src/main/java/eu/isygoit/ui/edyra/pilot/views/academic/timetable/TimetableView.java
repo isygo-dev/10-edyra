@@ -25,8 +25,8 @@ import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolClassService;
 import eu.isygoit.service.edyra.TimetableService;
-import eu.isygoit.ui.common.time.TimeTableGrid;
-import eu.isygoit.ui.common.time.TimeTableGridConfig;
+import eu.isygoit.ui.common.time.WeeklyTableGrid;
+import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog.TimetableSlotCreateDialog;
@@ -59,7 +59,7 @@ public class TimetableView extends ManagementVerticalView {
     private final Button closeVersionButton = new Button(I18n.t("timetable.view.close.version"), new Icon(VaadinIcon.ARCHIVE));
     private final ProgressBar loadingBar = new ProgressBar();
 
-    private TimeTableGrid<TimetableSlotDto> timetableGrid;
+    private WeeklyTableGrid<TimetableSlotDto> timetableGrid;
     private TimetableDto currentTimetable;
     private List<SchoolClassDto> allClasses;
 
@@ -82,8 +82,8 @@ public class TimetableView extends ManagementVerticalView {
         add(toolbar);
 
         // Build the grid with a configuration for TimetableSlotDto
-        TimeTableGridConfig<TimetableSlotDto> config = buildConfig();
-        timetableGrid = new TimeTableGrid<>(config);
+        WeeklyTableGridConfig<TimetableSlotDto> config = buildConfig();
+        timetableGrid = new WeeklyTableGrid<>(config);
         timetableGrid.setWidthFull();
         add(timetableGrid);
 
@@ -95,8 +95,8 @@ public class TimetableView extends ManagementVerticalView {
         loadClasses();
     }
 
-    private TimeTableGridConfig<TimetableSlotDto> buildConfig() {
-        return TimeTableGridConfig.<TimetableSlotDto>builder()
+    private WeeklyTableGridConfig<TimetableSlotDto> buildConfig() {
+        return WeeklyTableGridConfig.<TimetableSlotDto>builder()
                 // Extractors
                 .dayOfWeekExtractor(TimetableSlotDto::getDayOfWeek)
                 .startTimeExtractor(TimetableSlotDto::getStartTime)
