@@ -1,0 +1,33 @@
+package eu.isygoit.dto.compliance;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+
+/**
+ * DTO for risk assessments (e.g., data breach risks).
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class RiskAssessmentDto {
+    private Long id;
+    private String name;                // e.g., "Data Breach Risk Assessment 2025"
+    private RiskLevel riskLevel;        // LOW, MEDIUM, HIGH, CRITICAL
+    private String category;            // e.g., "CYBERSECURITY", "PHYSICAL"
+    private String description;
+    private LocalDate assessmentDate;
+    private LocalDate reviewDate;
+    private String mitigationPlan;
+    private String responsible;
+    private String status;              // OPEN, IN_PROGRESS, CLOSED
+    private String notes;
+
+    public enum RiskLevel {
+        LOW, MEDIUM, HIGH, CRITICAL
+    }
+}
