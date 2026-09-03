@@ -1292,20 +1292,6 @@
     font-size: var(--lumo-font-size-s);
 }
 
-.status-chip--active {
-    background: var(--lumo-success-color-10pct);
-    color: var(--lumo-success-text-color);
-}
-
-.status-chip--inactive {
-    background: var(--lumo-contrast-10pct);
-    color: var(--lumo-secondary-text-color);
-}
-
-.status-chip--neutral {
-    background: var(--lumo-contrast-10pct);
-    color: var(--lumo-secondary-text-color);
-}
 
 .general-settings-panel .save-button-wrapper {
     display: flex;
@@ -1959,11 +1945,6 @@
 .status-chip--other {
     background: var(--lumo-contrast-10pct);
     color: var(--lumo-secondary-text-color);
-}
-
-.status-chip--active {
-    background: var(--lumo-success-color-10pct);
-    color: var(--lumo-success-text-color);
 }
 
 .status-chip--on-leave {
