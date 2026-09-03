@@ -31,11 +31,12 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         this.onRefresh = onRefresh;
 
         bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(true);
+        bodyContainer.setSpacing(false);
         bodyContainer.setWidthFull();
         bodyContainer.setFlexGrow(1);
         bodyContainer.addClassName("budget-card-body");
         add(bodyContainer);
+
         initCard();
     }
 
@@ -80,79 +81,60 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-        // Category
-        String categoryLabel = I18n.t("budget.category." + budget.getCategory().name());
-        bodyContainer.add(createInfoRow(VaadinIcon.TAG, I18n.t("budget.field.category"), categoryLabel));
+        // Année et période condensés
+        String period = budget.getBudgetYear() +
+                (budget.getStartDate() != null ? " (" + budget.getStartDate().format(DateTimeFormatter.ofPattern("dd/MM")) + " → " +
+                        (budget.getEndDate() != null ? budget.getEndDate().format(DateTimeFormatter.ofPattern("dd/MM")) : "...") + ")" : "");
+        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, period));
 
-        // Year
-        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("budget.field.year"), budget.getBudgetYear()));
-
-        // Period
-        String period = (budget.getStartDate() != null ? budget.getStartDate().format(formatter) : "-") +
-                " → " +
-                (budget.getEndDate() != null ? budget.getEndDate().format(formatter) : "-");
-        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK, I18n.t("budget.field.period"), period));
-
-        // Amounts
+        // Montants en une ligne
         String planned = budget.getPlannedAmount() != null ? DECIMAL_FORMAT.format(budget.getPlannedAmount()) + " €" : "-";
         String actual = budget.getActualAmount() != null ? DECIMAL_FORMAT.format(budget.getActualAmount()) + " €" : "-";
-        bodyContainer.add(createInfoRow(VaadinIcon.MONEY, I18n.t("budget.field.planned"), planned));
-        bodyContainer.add(createInfoRow(VaadinIcon.MONEY_EXCHANGE, I18n.t("budget.field.actual"), actual));
+        bodyContainer.add(createInfoRow(VaadinIcon.MONEY, "Prévu: " + planned + " | Réalisé: " + actual));
 
-        // Execution rate
+        // Taux d'exécution + barre
         double rate = budget.getExecutionRate() != null ? budget.getExecutionRate() : 0.0;
         String rateLabel = String.format("%.1f%%", rate);
-        bodyContainer.add(createInfoRow(VaadinIcon.RANDOM, I18n.t("budget.field.executionRate"), rateLabel));
-
-        // Progress bar
-        HorizontalLayout progressRow = new HorizontalLayout();
-        progressRow.setWidthFull();
-        progressRow.setAlignItems(FlexComponent.Alignment.CENTER);
-        progressRow.setSpacing(true);
+        HorizontalLayout rateRow = new HorizontalLayout();
+        rateRow.setAlignItems(FlexComponent.Alignment.CENTER);
+        rateRow.setSpacing(true);
+        rateRow.setWidthFull();
 
         ProgressBar progress = new ProgressBar();
         progress.setMin(0);
         progress.setMax(1);
         progress.setValue(rate / 100.0);
-        progress.setWidth("200px");
-        progress.addClassName("execution-progress");
+        progress.setWidth("100%");
+        progress.addClassName("execution-progress-compact");
         String progressStyle = rate < 30 ? "error" : (rate < 70 ? "warning" : "success");
         progress.getElement().setAttribute("theme", progressStyle);
 
-        Span progressLabel = new Span(rateLabel);
-        progressLabel.getStyle().set("font-weight", "600");
-        progressLabel.getStyle().set("color", rate < 30 ? "var(--lumo-error-color)" : (rate < 70 ? "var(--lumo-warning-color)" : "var(--lumo-success-color)"));
+        Span rateSpan = new Span(rateLabel);
+        rateSpan.getStyle().set("font-weight", "600");
+        rateSpan.getStyle().set("color", rate < 30 ? "var(--lumo-error-color)" : (rate < 70 ? "var(--lumo-warning-color)" : "var(--lumo-success-color)"));
 
-        progressRow.add(progress, progressLabel);
-        bodyContainer.add(progressRow);
+        rateRow.add(progress, rateSpan);
+        bodyContainer.add(rateRow);
 
-        // Department / Responsible
+        // Département / Responsable (si renseigné)
         if (budget.getDepartment() != null && !budget.getDepartment().isBlank()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.BUILDING, I18n.t("budget.field.department"), budget.getDepartment()));
+            bodyContainer.add(createInfoRow(VaadinIcon.BUILDING, budget.getDepartment()));
         }
-        if (budget.getResponsible() != null && !budget.getResponsible().isBlank()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.USER, I18n.t("budget.field.responsible"), budget.getResponsible()));
-        }
-
-        // Line items count
-        int lineCount = budget.getLineItems() != null ? budget.getLineItems().size() : 0;
-        bodyContainer.add(createInfoRow(VaadinIcon.LINES, I18n.t("budget.field.lineItems"), String.valueOf(lineCount)));
     }
 
-    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
+    private HorizontalLayout createInfoRow(VaadinIcon icon, String text) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
         row.setWidthFull();
         row.addClassName("meta-row");
         row.add(icon.create());
-        row.add(new Span(label + ":"));
-        Span valSpan = new Span(value);
-        valSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
-        row.add(valSpan);
-        row.expand(valSpan);
+        Span textSpan = new Span(text);
+        textSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)");
+        textSpan.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        row.add(textSpan);
+        row.expand(textSpan);
         return row;
     }
 

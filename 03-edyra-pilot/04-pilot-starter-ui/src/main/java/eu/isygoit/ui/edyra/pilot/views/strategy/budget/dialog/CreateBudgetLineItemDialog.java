@@ -19,7 +19,6 @@ public class CreateBudgetLineItemDialog extends BaseActionDialog {
 
     private TextField codeField;
     private TextField nameField;
-    private TextArea descriptionField; // on utilise notes pour description
     private ComboBox<BudgetLineItemDto.LineType> typeCombo;
     private TextField categoryField;
     private NumberField plannedAmountField;
@@ -60,7 +59,7 @@ public class CreateBudgetLineItemDialog extends BaseActionDialog {
         typeCombo.setItemLabelGenerator(type -> I18n.t("budget.line.type." + type.name()));
 
         categoryField = new TextField(I18n.t("budget.line.field.category"));
-        categoryField.setPlaceholder("ex: SALAIRES, MATERIEL, etc.");
+        categoryField.setPlaceholder("ex: SALAIRES, MATERIEL");
 
         plannedAmountField = new NumberField(I18n.t("budget.line.field.planned"));
         plannedAmountField.setPrefixComponent(new com.vaadin.flow.component.html.Span("€"));
@@ -75,7 +74,7 @@ public class CreateBudgetLineItemDialog extends BaseActionDialog {
         dueDatePicker = new DatePicker(I18n.t("budget.line.field.dueDate"));
 
         assignedToField = new TextField(I18n.t("budget.line.field.assignedTo"));
-        assignedToField.setPlaceholder("ex: Classe 6A, Service informatique");
+        assignedToField.setPlaceholder("ex: Classe 6A");
 
         notesField = new TextArea(I18n.t("budget.line.field.notes"));
         notesField.setWidthFull();

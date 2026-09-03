@@ -412,4 +412,30 @@ public class BudgetService {
                 .count() + 1;
         return "BUD-" + year + "-" + String.format("%03d", count);
     }
+
+    // ─── Forecasting ──────────────────────────────────────────────────────
+
+    public Map<String, Object> forecastBudget(Long budgetId, Double growthRate) {
+        Optional<BudgetDto> budgetOpt = findById(budgetId);
+        if (budgetOpt.isEmpty()) return Collections.emptyMap();
+
+        BudgetDto budget = budgetOpt.get();
+        double currentActual = budget.getActualAmount() != null ? budget.getActualAmount() : 0.0;
+        double currentPlanned = budget.getPlannedAmount() != null ? budget.getPlannedAmount() : 0.0;
+
+        double forecastPlanned = currentPlanned * (1 + growthRate);
+        double forecastActual = currentActual * (1 + growthRate);
+
+        Map<String, Object> forecast = new LinkedHashMap<>();
+        forecast.put("budgetId", budgetId);
+        forecast.put("budgetName", budget.getName());
+        forecast.put("growthRate", growthRate);
+        forecast.put("currentPlanned", currentPlanned);
+        forecast.put("currentActual", currentActual);
+        forecast.put("forecastPlanned", forecastPlanned);
+        forecast.put("forecastActual", forecastActual);
+        forecast.put("variance", forecastPlanned - forecastActual);
+        forecast.put("executionRate", currentPlanned != 0 ? (currentActual / currentPlanned) * 100 : 0.0);
+        return forecast;
+    }
 }

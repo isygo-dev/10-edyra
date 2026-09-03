@@ -26,10 +26,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.BudgetService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog.BudgetDetailsDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog.CreateBudgetDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog.DeleteBudgetDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog.UpdateBudgetDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog.*;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +46,7 @@ public class BudgetView extends ManagementVerticalView {
 
     private final Div cardsContainer = new Div();
     private final Button createBtn = new Button(I18n.t("budget.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
+    private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
     private final TextField searchField = new TextField();
     private final ComboBox<BudgetDto.BudgetCategory> categoryFilter = new ComboBox<>();
     private final ComboBox<BudgetDto.BudgetStatus> statusFilter = new ComboBox<>();
@@ -83,7 +81,9 @@ public class BudgetView extends ManagementVerticalView {
         loadingBar.setWidth("200px");
         add(loadingBar);
 
+        // Listeners
         createBtn.addClickListener(e -> new CreateBudgetDialog(this, service, this::loadBudgets).open());
+        refreshBtn.addClickListener(e -> loadBudgets());
 
         searchField.setPlaceholder(I18n.t("budget.search.placeholder"));
         searchField.setClearButtonVisible(true);
@@ -126,8 +126,9 @@ public class BudgetView extends ManagementVerticalView {
         HorizontalLayout rightGroup = new HorizontalLayout();
         rightGroup.setSpacing(true);
         rightGroup.setAlignItems(Alignment.END);
+        refreshBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         createBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(createBtn);
+        rightGroup.add(refreshBtn, createBtn);
 
         toolbar.add(leftGroup, rightGroup);
         return toolbar;
@@ -155,6 +156,8 @@ public class BudgetView extends ManagementVerticalView {
                 .sorted()
                 .collect(Collectors.toList());
         yearFilter.setItems(years);
+        // Optionally reset to placeholder
+        yearFilter.setValue(null);
     }
 
     private void filterBudgets() {
@@ -207,12 +210,13 @@ public class BudgetView extends ManagementVerticalView {
         loadingBar.setVisible(show);
         cardsContainer.setVisible(!show);
         createBtn.setEnabled(!show);
+        refreshBtn.setEnabled(!show);
     }
 
     // ─── Actions ─────────────────────────────────────────────────────────
 
     public void openBudgetDetails(BudgetDto budget) {
-        new BudgetDetailsDialog(service, budget).open();
+        new BudgetDetailsDialog(service, budget, this::loadBudgets).open();
     }
 
     public void deleteBudget(BudgetDto dto) {

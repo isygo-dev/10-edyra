@@ -1622,15 +1622,19 @@
 
 .budget-toolbar .toolbar-search {
     width: 200px;
+    min-width: 120px;
 }
 .budget-toolbar .category-filter {
     width: 160px;
+    min-width: 120px;
 }
 .budget-toolbar .status-filter {
     width: 140px;
+    min-width: 120px;
 }
 .budget-toolbar .year-filter {
     width: 120px;
+    min-width: 100px;
 }
 .budget-toolbar .toolbar-add-btn {
     white-space: nowrap;
@@ -1638,7 +1642,7 @@
 
 .budgets-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     gap: var(--lumo-space-m);
     padding-top: var(--lumo-space-s);
 }
@@ -1647,7 +1651,7 @@
     background: var(--lumo-base-color);
     border: 1px solid var(--lumo-contrast-10pct);
     border-radius: var(--lumo-border-radius-l);
-    padding: var(--lumo-space-s) var(--lumo-space-m) var(--lumo-space-m);
+    padding: var(--lumo-space-xs) var(--lumo-space-m) var(--lumo-space-s);
     transition: var(--wams-stats-transition);
     box-shadow: var(--lumo-box-shadow-xs);
     display: flex;
@@ -1661,13 +1665,19 @@
     border-color: var(--lumo-primary-color-50pct);
 }
 
+.budget-card .budget-card__name {
+    font-size: var(--lumo-font-size-m);
+    font-weight: 600;
+}
+
 .budget-card .meta-row {
     display: flex;
     align-items: center;
     gap: var(--lumo-space-xs);
-    padding: 0.15rem 0;
+    padding: 0.1rem 0;
     font-size: var(--lumo-font-size-xs);
-    border-bottom: 1px solid var(--lumo-contrast-10pct);
+    min-height: 24px;
+    border-bottom: none;
 }
 
 .budget-card .meta-row:last-child {
@@ -1689,10 +1699,19 @@
     color: var(--lumo-secondary-text-color);
     width: 14px;
     height: 14px;
+    flex-shrink: 0;
 }
 
 .budget-card .execution-progress {
     width: 200px;
+    height: 8px;
+    border-radius: 4px;
+}
+
+.budget-card .execution-progress-compact {
+    height: 6px;
+    border-radius: 3px;
+    flex: 1;
 }
 
 .execution-progress[theme="error"] {
@@ -1704,6 +1723,8 @@
 .execution-progress[theme="success"] {
     --lumo-primary-color: var(--lumo-success-color);
 }
+
+/* ─── Empty State ───────────────────────────────────────────── */
 
 .budget-view .empty-state {
     text-align: center;
@@ -1725,6 +1746,8 @@
 .budget-view .empty-state .empty-description {
     font-size: var(--lumo-font-size-s);
 }
+
+/* ─── Card Actions ───────────────────────────────────────────── */
 
 .budget-card .card-actions {
     display: flex;
@@ -1752,6 +1775,11 @@
     flex-wrap: wrap;
     gap: var(--lumo-space-s);
     margin-bottom: var(--lumo-space-m);
+    font-size: var(--lumo-font-size-s);
+}
+
+.budget-details-summary span {
+    white-space: nowrap;
 }
 
 .budget-variance-panel {
@@ -1760,6 +1788,23 @@
 
 .budget-variance-panel .vaadin-grid {
     margin-top: var(--lumo-space-s);
+}
+
+.budget-forecast-panel {
+    padding: var(--lumo-space-s);
+}
+
+.budget-forecast-panel .forecast-result {
+    margin-top: var(--lumo-space-m);
+    padding: var(--lumo-space-m);
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-m);
+    font-size: var(--lumo-font-size-s);
+    line-height: 1.6;
+}
+
+.budget-forecast-panel .forecast-result strong {
+    color: var(--lumo-primary-text-color);
 }
 
 /* ─── Responsive ────────────────────────────────────────────── */
@@ -1775,6 +1820,7 @@
     .budget-toolbar .status-filter,
     .budget-toolbar .year-filter {
         width: 100% !important;
+        min-width: auto;
     }
 
     .budget-toolbar .toolbar-add-btn {
@@ -1796,5 +1842,247 @@
 
     .budget-card .execution-progress {
         width: 100%;
+    }
+
+    .budget-details-summary {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--lumo-space-xs);
+    }
+
+    .budget-details-summary span {
+        white-space: normal;
+    }
+}
+
+/* ============================================================
+   ─── 16. Staff (Personnel) ──────────────────────────────────
+   ============================================================ */
+
+/* ─── Main View ─────────────────────────────────────────────── */
+
+.staff-view {
+    background: var(--lumo-base-color);
+    padding: var(--lumo-space-m);
+}
+
+/* ─── Toolbar ───────────────────────────────────────────────── */
+
+.staff-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lumo-space-s);
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-m);
+    margin-bottom: var(--lumo-space-m);
+    box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.staff-toolbar .toolbar-search {
+    width: 200px;
+    min-width: 120px;
+}
+.staff-toolbar .role-filter {
+    width: 160px;
+    min-width: 120px;
+}
+.staff-toolbar .status-filter {
+    width: 140px;
+    min-width: 120px;
+}
+.staff-toolbar .department-filter {
+    width: 150px;
+    min-width: 120px;
+}
+.staff-toolbar .toolbar-add-btn {
+    white-space: nowrap;
+}
+
+/* ─── Cards Grid ────────────────────────────────────────────── */
+
+.staff-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--lumo-space-m);
+    padding-top: var(--lumo-space-s);
+}
+
+/* ─── Staff Card ────────────────────────────────────────────── */
+
+.staff-card {
+    background: var(--lumo-base-color);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    padding: var(--lumo-space-xs) var(--lumo-space-m) var(--lumo-space-s);
+    transition: var(--wams-stats-transition);
+    box-shadow: var(--lumo-box-shadow-xs);
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+}
+
+.staff-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--lumo-box-shadow-m);
+    border-color: var(--lumo-primary-color-50pct);
+}
+
+.staff-card .staff-card__name {
+    font-size: var(--lumo-font-size-m);
+    font-weight: 600;
+}
+
+.staff-card .meta-row {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    padding: 0.1rem 0;
+    font-size: var(--lumo-font-size-xs);
+    min-height: 24px;
+    border-bottom: none;
+}
+
+.staff-card .meta-row:last-child {
+    border-bottom: none;
+}
+
+.staff-card .meta-row vaadin-icon {
+    color: var(--lumo-secondary-text-color);
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+/* ─── Card Actions ───────────────────────────────────────────── */
+
+.staff-card .card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--lumo-space-xs);
+    margin-top: var(--lumo-space-xs);
+    padding-top: var(--lumo-space-xs);
+    border-top: 1px solid var(--lumo-contrast-10pct);
+}
+
+.staff-card .card-actions vaadin-button {
+    font-size: var(--lumo-font-size-xs);
+    padding: 0.1rem 0.4rem;
+    min-width: auto;
+}
+
+/* ─── Empty State ───────────────────────────────────────────── */
+
+.staff-view .empty-state {
+    text-align: center;
+    padding: var(--lumo-space-xl);
+    color: var(--lumo-secondary-text-color);
+}
+
+.staff-view .empty-state .empty-icon {
+    font-size: 48px;
+    color: var(--lumo-tertiary-text-color);
+}
+
+.staff-view .empty-state .empty-title {
+    font-size: var(--lumo-font-size-l);
+    font-weight: 600;
+    margin: var(--lumo-space-m) 0 var(--lumo-space-xs);
+}
+
+.staff-view .empty-state .empty-description {
+    font-size: var(--lumo-font-size-s);
+}
+
+/* ─── Status chips specific to Staff ────────────────────────── */
+
+.status-chip--teacher {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+.status-chip--admin {
+    background: var(--lumo-info-color-10pct);
+    color: var(--lumo-info-text-color);
+}
+.status-chip--technical {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+.status-chip--service {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+.status-chip--direction {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+.status-chip--other {
+    background: var(--lumo-contrast-10pct);
+    color: var(--lumo-secondary-text-color);
+}
+
+/* Status colors (active, on leave, etc.) */
+.status-chip--active {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+.status-chip--on-leave {
+    background: var(--lumo-info-color-10pct);
+    color: var(--lumo-info-text-color);
+}
+.status-chip--unpaid-leave {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+.status-chip--sick {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+.status-chip--training {
+    background: var(--lumo-info-color-10pct);
+    color: var(--lumo-info-text-color);
+}
+.status-chip--suspended {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+.status-chip--resigned {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+.status-chip--retired {
+    background: var(--lumo-contrast-10pct);
+    color: var(--lumo-secondary-text-color);
+}
+
+/* ─── Responsive ────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+    .staff-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .staff-toolbar .toolbar-search,
+    .staff-toolbar .role-filter,
+    .staff-toolbar .status-filter,
+    .staff-toolbar .department-filter {
+        width: 100% !important;
+        min-width: auto;
+    }
+
+    .staff-toolbar .toolbar-add-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .staff-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .staff-card .meta-row {
+        flex-wrap: wrap;
     }
 }
