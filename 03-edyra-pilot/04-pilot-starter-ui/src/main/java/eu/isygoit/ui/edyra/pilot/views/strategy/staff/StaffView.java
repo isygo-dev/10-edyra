@@ -126,13 +126,13 @@ public class StaffView extends ManagementVerticalView {
         toolbar.setSpacing(true);
         toolbar.setAlignItems(Alignment.CENTER);
         toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        toolbar.setFlexWrap(FlexWrap.WRAP);
+        toolbar.getStyle().set("flex-wrap", "wrap");
         toolbar.addClassName("staff-toolbar");
 
         HorizontalLayout leftGroup = new HorizontalLayout();
         leftGroup.setSpacing(true);
         leftGroup.setAlignItems(Alignment.END);
-        leftGroup.setFlexWrap(FlexWrap.WRAP);
+        leftGroup.getStyle().set("flex-wrap", "wrap");
         searchField.setWidth("200px");
         roleFilter.setWidth("160px");
         statusFilter.setWidth("140px");
