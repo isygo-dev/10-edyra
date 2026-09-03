@@ -1,0 +1,164 @@
+package eu.isygoit.ui.edyra.pilot.views.calendar.dialog;
+
+import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datetimepicker.DateTimePicker;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.service.edyra.CalendarService;
+import eu.isygoit.ui.common.dialog.BaseActionDialog;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Collections;
+
+public class CreateEventDialog extends BaseActionDialog {
+
+    private final CalendarService service;
+    private final LocalDate defaultDate;
+    private final Runnable onSuccess;
+
+    private TextField titleField;
+    private TextArea descriptionField;
+    private DateTimePicker startPicker;
+    private DateTimePicker endPicker;
+    private Checkbox allDayCheckbox;
+    private TextField locationField;
+    private TextField colorField;
+    private ComboBox<CalendarEventDto.EventCategory> categoryCombo;
+    private ComboBox<CalendarEventDto.EventStatus> statusCombo;
+    private TextField participantsField;
+    private TextField remindersField;
+    private TextField documentsField;
+
+    public CreateEventDialog(CalendarService service, LocalDate defaultDate, Runnable onSuccess) {
+        super(I18n.t("calendar.dialog.create.title"), onSuccess);
+        this.service = service;
+        this.defaultDate = defaultDate != null ? defaultDate : LocalDate.now();
+        this.onSuccess = onSuccess;
+
+        setOkButtonText(I18n.t("calendar.dialog.create.button"));
+        setWidth("700px");
+        setMaxWidth("95%");
+        setResizable(true);
+        buildForm();
+    }
+
+    private void buildForm() {
+        FormLayout form = new FormLayout();
+        form.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("600px", 2)
+        );
+
+        titleField = new TextField(I18n.t("calendar.field.title"));
+        titleField.setRequired(true);
+
+        descriptionField = new TextArea(I18n.t("calendar.field.description"));
+        descriptionField.setWidthFull();
+
+        startPicker = new DateTimePicker(I18n.t("calendar.field.start"));
+        startPicker.setRequiredIndicatorVisible(true);
+        startPicker.setValue(LocalDateTime.of(defaultDate, LocalDateTime.now().toLocalTime()));
+
+        endPicker = new DateTimePicker(I18n.t("calendar.field.end"));
+        endPicker.setRequiredIndicatorVisible(true);
+        endPicker.setValue(LocalDateTime.of(defaultDate, LocalDateTime.now().toLocalTime().plusHours(1)));
+
+        allDayCheckbox = new Checkbox(I18n.t("calendar.field.allDay"));
+
+        locationField = new TextField(I18n.t("calendar.field.location"));
+
+        colorField = new TextField(I18n.t("calendar.field.color"));
+        colorField.setPlaceholder("#1976D2");
+        colorField.setValue("#1976D2");
+
+        categoryCombo = new ComboBox<>(I18n.t("calendar.field.category"));
+        categoryCombo.setItems(CalendarEventDto.EventCategory.values());
+        categoryCombo.setRequired(true);
+        categoryCombo.setItemLabelGenerator(cat -> I18n.t("calendar.category." + cat.name()));
+        categoryCombo.setValue(CalendarEventDto.EventCategory.MEETING);
+
+        statusCombo = new ComboBox<>(I18n.t("calendar.field.status"));
+        statusCombo.setItems(CalendarEventDto.EventStatus.values());
+        statusCombo.setRequired(true);
+        statusCombo.setItemLabelGenerator(status -> I18n.t("calendar.status." + status.name()));
+        statusCombo.setValue(CalendarEventDto.EventStatus.SCHEDULED);
+
+        participantsField = new TextField(I18n.t("calendar.field.participants"));
+        participantsField.setPlaceholder("Nom1, Nom2, ...");
+
+        remindersField = new TextField(I18n.t("calendar.field.reminders"));
+        remindersField.setPlaceholder("15 minutes before, 1 hour before");
+
+        documentsField = new TextField(I18n.t("calendar.field.documents"));
+        documentsField.setPlaceholder("document1.pdf, document2.pdf");
+
+        form.add(titleField, 2);
+        form.add(descriptionField, 2);
+        form.add(startPicker, endPicker);
+        form.add(allDayCheckbox, locationField);
+        form.add(categoryCombo, statusCombo);
+        form.add(colorField, 2);
+        form.add(participantsField, 2);
+        form.add(remindersField, 2);
+        form.add(documentsField, 2);
+
+        add(form);
+    }
+
+    @Override
+    protected boolean onOk() {
+        if (titleField.getValue().isBlank()) {
+            append(I18n.t("calendar.error.title.required"));
+            return false;
+        }
+        if (startPicker.getValue() == null || endPicker.getValue() == null) {
+            append(I18n.t("calendar.error.date.time.required"));
+            return false;
+        }
+        if (endPicker.getValue().isBefore(startPicker.getValue())) {
+            append(I18n.t("calendar.error.end.before.start"));
+            return false;
+        }
+        if (categoryCombo.getValue() == null || statusCombo.getValue() == null) {
+            append(I18n.t("calendar.error.category.status.required"));
+            return false;
+        }
+
+        try {
+            CalendarEventDto newEvent = CalendarEventDto.builder()
+                    .title(titleField.getValue().trim())
+                    .description(descriptionField.getValue())
+                    .startTime(startPicker.getValue())
+                    .endTime(endPicker.getValue())
+                    .allDay(allDayCheckbox.getValue())
+                    .location(locationField.getValue())
+                    .color(colorField.getValue())
+                    .category(categoryCombo.getValue())
+                    .status(statusCombo.getValue())
+                    .participants(parseList(participantsField.getValue()))
+                    .reminders(parseList(remindersField.getValue()))
+                    .documents(parseList(documentsField.getValue()))
+                    .createdBy("Current User")
+                    .build();
+            service.save(newEvent);
+            append(I18n.t("calendar.dialog.create.success"));
+            return true;
+        } catch (Exception e) {
+            append(I18n.t("calendar.dialog.create.error", e.getMessage()));
+            return false;
+        }
+    }
+
+    private java.util.List<String> parseList(String value) {
+        if (value == null || value.isBlank()) return Collections.emptyList();
+        return java.util.Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(java.util.stream.Collectors.toList());
+    }
+}

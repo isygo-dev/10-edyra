@@ -15,6 +15,11 @@
    11. Responsive
    12. Utilitaires spécifiques
    13. Administration (redesign)
+   14. Resources (gestion des ressources)
+   15. Budget
+   16. Staff (Personnel)
+   17. Compliance
+   18. Calendar (redesign moderne)
    ============================================================ */
 
 /* ─── 1. Variables et réinitialisation ────────────────────────────── */
@@ -2373,5 +2378,249 @@
 @media (max-width: 400px) {
     .general-settings-panel .info-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ============================================================
+   ─── 18. Calendar (redesign moderne) ────────────────────────
+   ============================================================ */
+
+.calendar-view {
+    background: var(--lumo-base-color);
+    padding: var(--lumo-space-m);
+}
+
+.calendar-toolbar {
+    margin-bottom: var(--lumo-space-m);
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-m);
+    box-shadow: var(--lumo-box-shadow-xs);
+}
+
+/* ─── Tabs ───────────────────────────────────────────────────── */
+
+.calendar-view vaadin-tabs {
+    margin-bottom: var(--lumo-space-m);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-m);
+    box-shadow: var(--lumo-box-shadow-xs);
+    padding: 0 var(--lumo-space-s);
+}
+
+.calendar-view vaadin-tab {
+    font-weight: 600;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    text-transform: uppercase;
+    font-size: var(--lumo-font-size-xs);
+    letter-spacing: 0.03em;
+}
+
+.calendar-view vaadin-tab[selected] {
+    color: var(--lumo-primary-text-color);
+    background: var(--lumo-primary-color-10pct);
+    border-radius: var(--lumo-border-radius-m);
+}
+
+.calendar-view-container {
+    background: var(--lumo-base-color);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    padding: var(--lumo-space-s);
+    box-shadow: var(--lumo-box-shadow-xs);
+    min-height: 500px;
+}
+
+/* ─── Monthly Grid ───────────────────────────────────────────── */
+
+.monthly-grid-wrapper {
+    width: 100%;
+}
+
+.monthly-grid {
+    width: 100%;
+}
+
+.monthly-grid-header {
+    display: contents;
+}
+
+.monthly-grid-header-cell {
+    padding: var(--lumo-space-xs);
+    font-weight: 600;
+    font-size: var(--lumo-font-size-s);
+    text-align: center;
+    color: var(--lumo-secondary-text-color);
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-s);
+}
+
+.monthly-grid-inner {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
+.monthly-grid-cell {
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-s);
+    padding: var(--lumo-space-xs);
+    min-height: 80px;
+    position: relative;
+    cursor: pointer;
+    border: 1px solid var(--lumo-contrast-10pct);
+    transition: var(--wams-stats-transition);
+}
+
+.monthly-grid-cell:hover {
+    background: var(--lumo-contrast-5pct);
+    border-color: var(--lumo-primary-color-50pct);
+}
+
+.monthly-grid-cell--empty {
+    background: var(--lumo-contrast-5pct);
+    border-color: transparent;
+    cursor: default;
+}
+
+.monthly-grid-cell--today {
+    background: var(--lumo-primary-color-10pct);
+    border-color: var(--lumo-primary-color);
+}
+
+.monthly-grid-cell--weekend {
+    background: var(--lumo-contrast-5pct);
+}
+
+.monthly-grid-day-number {
+    font-size: var(--lumo-font-size-s);
+    font-weight: 600;
+    color: var(--lumo-primary-text-color);
+}
+
+.monthly-grid-events {
+    margin-top: var(--lumo-space-xs);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
+.monthly-grid-event-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    position: relative;
+}
+
+.monthly-grid-event-dot:hover {
+    transform: scale(1.2);
+}
+
+.monthly-grid-event-menu {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.monthly-grid-event-dot:hover .monthly-grid-event-menu {
+    opacity: 1;
+}
+
+.monthly-grid-event-more {
+    font-size: var(--lumo-font-size-xxs);
+    color: var(--lumo-secondary-text-color);
+    padding: 0 2px;
+}
+
+/* ─── Daily View ────────────────────────────────────────────── */
+
+.daily-view-header {
+    font-size: var(--lumo-font-size-l);
+    font-weight: 600;
+    margin: 0 0 var(--lumo-space-m) 0;
+    color: var(--lumo-primary-text-color);
+}
+
+.calendar-day-no-events {
+    text-align: center;
+    padding: var(--lumo-space-xl);
+    color: var(--lumo-secondary-text-color);
+    font-style: italic;
+}
+
+/* ─── Modern Event Card ──────────────────────────────────────── */
+
+.event-card-modern {
+    background: var(--lumo-base-color);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+    padding: var(--lumo-space-xs) var(--lumo-space-m);
+    margin-bottom: var(--lumo-space-xs);
+    transition: var(--wams-stats-transition);
+    box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.event-card-modern:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lumo-box-shadow-m);
+    border-color: var(--lumo-primary-color-50pct);
+}
+
+.event-card-modern .meta-row {
+    padding: 0.1rem 0;
+    font-size: var(--lumo-font-size-xs);
+}
+
+.event-card-modern .meta-row vaadin-icon {
+    color: var(--lumo-secondary-text-color);
+    width: 14px;
+    height: 14px;
+}
+
+.event-card-modern .card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--lumo-space-xs);
+    margin-top: var(--lumo-space-xs);
+    padding-top: var(--lumo-space-xs);
+    border-top: 1px solid var(--lumo-contrast-10pct);
+}
+
+.event-card-modern .card-actions vaadin-button {
+    font-size: var(--lumo-font-size-xs);
+    padding: 0.1rem 0.4rem;
+    min-width: auto;
+}
+
+/* ─── Responsive ────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+    .calendar-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--lumo-space-s);
+    }
+    .calendar-toolbar .nav-group,
+    .calendar-toolbar .action-group {
+        width: 100%;
+        justify-content: center;
+    }
+    .calendar-view-container {
+        padding: var(--lumo-space-xs);
+        min-height: 300px;
+    }
+    .monthly-grid-cell {
+        min-height: 60px;
+        padding: var(--lumo-space-xs);
+    }
+    .monthly-grid-day-number {
+        font-size: var(--lumo-font-size-xs);
+    }
+    .event-card-modern .meta-row {
+        flex-wrap: wrap;
     }
 }
