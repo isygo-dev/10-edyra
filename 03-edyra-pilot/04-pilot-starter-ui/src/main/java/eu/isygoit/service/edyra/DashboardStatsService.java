@@ -1,6 +1,7 @@
 package eu.isygoit.service.edyra;
 
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.service.DashboardService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -10,7 +11,7 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service
-public class DashboardService {
+public class DashboardStatsService implements DashboardService<DashboardStatsDto> {
 
     /**
      * Returns aggregated dashboard statistics.

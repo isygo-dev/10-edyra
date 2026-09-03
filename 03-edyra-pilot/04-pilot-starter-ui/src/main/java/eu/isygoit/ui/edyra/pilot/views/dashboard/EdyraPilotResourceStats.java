@@ -1,45 +1,64 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.service.edyra.DashboardStatsService;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
-import java.util.Random;
+import java.text.DecimalFormat;
 
+/**
+ * Resources and staff statistics section.
+ * Displays: budget, staff, resources, compliance.
+ */
 public class EdyraPilotResourceStats extends AbstractStatSection {
+
+    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#,##0.0");
+
+    private final DashboardStatsService dashboardStatsService;
 
     private StatCard budgetCard;
     private StatCard staffCard;
     private StatCard resourcesCard;
     private StatCard complianceCard;
 
-    public EdyraPilotResourceStats() {
+    public EdyraPilotResourceStats(DashboardStatsService dashboardStatsService) {
         super("edyra.pilot.stats.section.resources");
+        this.dashboardStatsService = dashboardStatsService;
 
         budgetCard = addCard(VaadinIcon.MONEY, StatCard.Variant.PRIMARY,
-                "edyra.pilot.stats.budget", "edyra.pilot.stats.budget.tooltip");
+                "edyra.pilot.stats.budget", null);
         staffCard = addCard(VaadinIcon.USERS, StatCard.Variant.SUCCESS,
-                "edyra.pilot.stats.staff", "edyra.pilot.stats.staff.tooltip");
+                "edyra.pilot.stats.staff", null);
         resourcesCard = addCard(VaadinIcon.CUBE, StatCard.Variant.WARNING,
-                "edyra.pilot.stats.resources", "edyra.pilot.stats.resources.tooltip");
+                "edyra.pilot.stats.resources", null);
         complianceCard = addCard(VaadinIcon.SHIELD, StatCard.Variant.PRIMARY,
-                "edyra.pilot.stats.compliance", "edyra.pilot.stats.compliance.tooltip");
+                "edyra.pilot.stats.compliance", null);
     }
 
     @Override
     public void loadStatistics() {
-        Random random = new Random();
+        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
 
-        setCardValue(budgetCard, String.format("%.1f M€", 1.2 + random.nextDouble() * 0.8));
+        // Budget in millions
+        double budgetMillions = 2.8 + 0.5; // 3.3M
+        setCardValue(budgetCard, String.format("%.1f M€", budgetMillions));
         setCardTrend(budgetCard, "+3%", StatCard.Trend.UP);
 
-        setCardValue(staffCard, String.valueOf(60 + random.nextInt(25)));
+        // Staff = teachers + administrative
+        long staff = stats.getTotalTeachers() + 35; // 120
+        setCardValue(staffCard, DECIMAL_FORMAT.format(staff));
         setCardTrend(staffCard, "+2", StatCard.Trend.UP);
 
-        setCardValue(resourcesCard, String.valueOf(120 + random.nextInt(50)));
+        // Resources (material resources)
+        long resources = 180;
+        setCardValue(resourcesCard, DECIMAL_FORMAT.format(resources));
         setCardTrend(resourcesCard, "+5", StatCard.Trend.UP);
 
-        setCardValue(complianceCard, String.valueOf(95 + random.nextInt(5)) + "%");
+        // Compliance rate
+        double complianceRate = 95.0;
+        setCardValue(complianceCard, String.format("%.1f%%", complianceRate));
         setCardTrend(complianceCard, "+1%", StatCard.Trend.UP);
     }
 }

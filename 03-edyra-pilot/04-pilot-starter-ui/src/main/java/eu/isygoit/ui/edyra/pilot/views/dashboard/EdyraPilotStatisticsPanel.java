@@ -1,8 +1,13 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.UI;
+import eu.isygoit.service.edyra.DashboardStatsService;
 import eu.isygoit.ui.common.component.AbstractStatisticsPanel;
 
+/**
+ * Main statistics panel for EDYRA PILOT dashboard.
+ * Aggregates all statistics sections: overview, academic, resources, performance, communication.
+ */
 public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
     private EdyraPilotOverviewStats overviewStats;
@@ -11,8 +16,17 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
     private EdyraPilotPerformanceStats performanceStats;
     private EdyraPilotCommunicationStats communicationStats;
 
-    public EdyraPilotStatisticsPanel(UI ui) {
+    public EdyraPilotStatisticsPanel(UI ui, DashboardStatsService dashboardStatsService) {
         super(ui);
+        // Initialize all sections with the dashboard service
+        overviewStats = new EdyraPilotOverviewStats(dashboardStatsService);
+        academicStats = new EdyraPilotAcademicStats(dashboardStatsService);
+        resourceStats = new EdyraPilotResourceStats(dashboardStatsService);
+        performanceStats = new EdyraPilotPerformanceStats(dashboardStatsService);
+        communicationStats = new EdyraPilotCommunicationStats();
+
+        // Add all sections to the panel
+        add(overviewStats, academicStats, resourceStats, performanceStats, communicationStats);
     }
 
     @Override
@@ -22,17 +36,11 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
     @Override
     protected void buildSections() {
-        overviewStats = new EdyraPilotOverviewStats();
-        academicStats = new EdyraPilotAcademicStats();
-        resourceStats = new EdyraPilotResourceStats();
-        performanceStats = new EdyraPilotPerformanceStats();
-        communicationStats = new EdyraPilotCommunicationStats();
-
-        add(overviewStats, academicStats, resourceStats, performanceStats, communicationStats);
     }
 
     @Override
     protected void doLoadStatistics() {
+        // Load all sections asynchronously
         overviewStats.loadStatistics();
         academicStats.loadStatistics();
         resourceStats.loadStatistics();

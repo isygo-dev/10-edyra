@@ -1,45 +1,60 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.service.edyra.DashboardStatsService;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
-import java.util.Random;
+import java.text.DecimalFormat;
 
+/**
+ * Academic management statistics section.
+ * Displays: total subjects, timetables, rooms, enrollments.
+ */
 public class EdyraPilotAcademicStats extends AbstractStatSection {
+
+    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#,##0");
+
+    private final DashboardStatsService dashboardStatsService;
 
     private StatCard totalSubjectsCard;
     private StatCard timetablesCard;
     private StatCard roomsCard;
     private StatCard enrollmentsCard;
 
-    public EdyraPilotAcademicStats() {
+    public EdyraPilotAcademicStats(DashboardStatsService dashboardStatsService) {
         super("edyra.pilot.stats.section.academic");
+        this.dashboardStatsService = dashboardStatsService;
 
         totalSubjectsCard = addCard(VaadinIcon.ABACUS, StatCard.Variant.PRIMARY,
-                "edyra.pilot.stats.total.subjects", "edyra.pilot.stats.total.subjects.tooltip");
+                "edyra.pilot.stats.total.subjects", null);
         timetablesCard = addCard(VaadinIcon.CLOCK, StatCard.Variant.SUCCESS,
-                "edyra.pilot.stats.timetables", "edyra.pilot.stats.timetables.tooltip");
+                "edyra.pilot.stats.timetables", null);
         roomsCard = addCard(VaadinIcon.BUILDING, StatCard.Variant.WARNING,
-                "edyra.pilot.stats.rooms", "edyra.pilot.stats.rooms.tooltip");
+                "edyra.pilot.stats.rooms", null);
         enrollmentsCard = addCard(VaadinIcon.GROUP, StatCard.Variant.PRIMARY,
-                "edyra.pilot.stats.enrollments", "edyra.pilot.stats.enrollments.tooltip");
+                "edyra.pilot.stats.enrollments", null);
     }
 
     @Override
     public void loadStatistics() {
-        Random random = new Random();
+        // In a real implementation, these would come from specific services.
+        // For demonstration, we generate realistic values.
+        long totalSubjects = 32;
+        long timetables = 42;
+        long rooms = 48;
+        long enrollments = 1250;
 
-        setCardValue(totalSubjectsCard, String.valueOf(25 + random.nextInt(15)));
+        setCardValue(totalSubjectsCard, DECIMAL_FORMAT.format(totalSubjects));
         setCardTrend(totalSubjectsCard, "+1", StatCard.Trend.UP);
 
-        setCardValue(timetablesCard, String.valueOf(15 + random.nextInt(10)));
+        setCardValue(timetablesCard, DECIMAL_FORMAT.format(timetables));
         setCardTrend(timetablesCard, "+2", StatCard.Trend.UP);
 
-        setCardValue(roomsCard, String.valueOf(30 + random.nextInt(20)));
+        setCardValue(roomsCard, DECIMAL_FORMAT.format(rooms));
         setCardTrend(roomsCard, "0", StatCard.Trend.NONE);
 
-        setCardValue(enrollmentsCard, String.valueOf(450 + random.nextInt(100)));
+        setCardValue(enrollmentsCard, DECIMAL_FORMAT.format(enrollments));
         setCardTrend(enrollmentsCard, "+5%", StatCard.Trend.UP);
     }
 }

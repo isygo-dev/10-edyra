@@ -1,45 +1,59 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.service.edyra.DashboardStatsService;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
-import java.util.Random;
-
+/**
+ * Performance statistics section.
+ * Displays: average grade, success rate, projects, KPI.
+ */
 public class EdyraPilotPerformanceStats extends AbstractStatSection {
+
+    private final DashboardStatsService dashboardStatsService;
 
     private StatCard avgGradeCard;
     private StatCard successRateCard;
     private StatCard projectsCard;
     private StatCard kpiCard;
 
-    public EdyraPilotPerformanceStats() {
+    public EdyraPilotPerformanceStats(DashboardStatsService dashboardStatsService) {
         super("edyra.pilot.stats.section.performance");
+        this.dashboardStatsService = dashboardStatsService;
 
         avgGradeCard = addCard(VaadinIcon.CHART, StatCard.Variant.PRIMARY,
-                "edyra.pilot.stats.avg.grade", "edyra.pilot.stats.avg.grade.tooltip");
+                "edyra.pilot.stats.avg.grade", null);
         successRateCard = addCard(VaadinIcon.CHART_LINE, StatCard.Variant.SUCCESS,
-                "edyra.pilot.stats.success.rate", "edyra.pilot.stats.success.rate.tooltip");
+                "edyra.pilot.stats.success.rate", null);
         projectsCard = addCard(VaadinIcon.ROCKET, StatCard.Variant.WARNING,
-                "edyra.pilot.stats.projects", "edyra.pilot.stats.projects.tooltip");
+                "edyra.pilot.stats.projects", null);
         kpiCard = addCard(VaadinIcon.CALC, StatCard.Variant.PRIMARY,
-                "edyra.pilot.stats.kpi", "edyra.pilot.stats.kpi.tooltip");
+                "edyra.pilot.stats.kpi", null);
     }
 
     @Override
     public void loadStatistics() {
-        Random random = new Random();
+        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
 
-        setCardValue(avgGradeCard, String.format("%.1f/20", 13.0 + random.nextDouble() * 3.0));
+        // Average grade out of 20
+        double avgGrade = 14.5;
+        setCardValue(avgGradeCard, String.format("%.1f/20", avgGrade));
         setCardTrend(avgGradeCard, "+0.3", StatCard.Trend.UP);
 
-        setCardValue(successRateCard, String.format("%d%%", 78 + random.nextInt(15)));
+        // Success rate
+        setCardValue(successRateCard, String.format("%.1f%%", stats.getAverageSuccessRate()));
         setCardTrend(successRateCard, "+2%", StatCard.Trend.UP);
 
-        setCardValue(projectsCard, String.valueOf(8 + random.nextInt(8)));
+        // Projects count
+        long projects = 12;
+        setCardValue(projectsCard, String.valueOf(projects));
         setCardTrend(projectsCard, "+2", StatCard.Trend.UP);
 
-        setCardValue(kpiCard, String.valueOf(12 + random.nextInt(8)));
+        // Active KPI tracked
+        long activeKpi = 18;
+        setCardValue(kpiCard, String.valueOf(activeKpi));
         setCardTrend(kpiCard, "+1", StatCard.Trend.UP);
     }
 }

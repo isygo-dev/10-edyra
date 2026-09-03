@@ -9,14 +9,17 @@ import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.service.edyra.DashboardStatsService;
 import eu.isygoit.ui.common.component.DashboardShortcutsBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.EdyraPilotStatisticsPanel;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 
 @RouteAlias(value = "edyra-pilot/home", layout = EdyraPilotMainLayout.class)
+@RouteAlias(value = "edyra-pilot/dashboard", layout = EdyraPilotMainLayout.class)
 @UIScope
 @Route(value = "edyra-pilot", layout = EdyraPilotMainLayout.class)
 @PageTitle("EDYRA PILOT – Tableau de bord")
@@ -25,7 +28,8 @@ public class EdyraPilotMainView extends ManagementVerticalView {
     private final UI ui;
     private final EdyraPilotStatisticsPanel statsPanel;
 
-    public EdyraPilotMainView() {
+    @Autowired
+    public EdyraPilotMainView(DashboardStatsService dashboardStatsService) {
         this.ui = UI.getCurrent();
 
         ui.getPushConfiguration().setPushMode(com.vaadin.flow.shared.communication.PushMode.AUTOMATIC);
@@ -38,7 +42,7 @@ public class EdyraPilotMainView extends ManagementVerticalView {
         add(buildShortcutsBar());
         add(buildHeader());
 
-        statsPanel = new EdyraPilotStatisticsPanel(ui);
+        statsPanel = new EdyraPilotStatisticsPanel(ui, dashboardStatsService);
         add(statsPanel);
     }
 

@@ -1,45 +1,57 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.service.edyra.DashboardStatsService;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
-import java.util.Random;
+import java.text.DecimalFormat;
 
+/**
+ * Overview statistics section for EDYRA PILOT dashboard.
+ * Displays: total students, total teachers, total classes, attendance rate.
+ */
 public class EdyraPilotOverviewStats extends AbstractStatSection {
+
+    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#,##0");
+
+    private final DashboardStatsService dashboardStatsService;
 
     private StatCard totalStudentsCard;
     private StatCard totalTeachersCard;
     private StatCard totalClassesCard;
     private StatCard attendanceRateCard;
 
-    public EdyraPilotOverviewStats() {
+    public EdyraPilotOverviewStats(DashboardStatsService dashboardStatsService) {
         super("edyra.pilot.stats.section.overview");
+        this.dashboardStatsService = dashboardStatsService;
 
+        // Initialize cards
         totalStudentsCard = addCard(VaadinIcon.USER, StatCard.Variant.PRIMARY,
-                "edyra.pilot.stats.total.students", "edyra.pilot.stats.total.students.tooltip");
+                "edyra.pilot.stats.total.students", null);
         totalTeachersCard = addCard(VaadinIcon.USER_STAR, StatCard.Variant.SUCCESS,
-                "edyra.pilot.stats.total.teachers", "edyra.pilot.stats.total.teachers.tooltip");
+                "edyra.pilot.stats.total.teachers", null);
         totalClassesCard = addCard(VaadinIcon.BOOK, StatCard.Variant.WARNING,
-                "edyra.pilot.stats.total.classes", "edyra.pilot.stats.total.classes.tooltip");
+                "edyra.pilot.stats.total.classes", null);
         attendanceRateCard = addCard(VaadinIcon.CHECK_CIRCLE, StatCard.Variant.PRIMARY,
-                "edyra.pilot.stats.attendance.rate", "edyra.pilot.stats.attendance.rate.tooltip");
+                "edyra.pilot.stats.attendance.rate", null);
     }
 
     @Override
     public void loadStatistics() {
-        Random random = new Random();
+        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
 
-        setCardValue(totalStudentsCard, String.valueOf(500 + random.nextInt(200)));
+        setCardValue(totalStudentsCard, DECIMAL_FORMAT.format(stats.getTotalStudents()));
         setCardTrend(totalStudentsCard, "+3%", StatCard.Trend.UP);
 
-        setCardValue(totalTeachersCard, String.valueOf(40 + random.nextInt(15)));
+        setCardValue(totalTeachersCard, DECIMAL_FORMAT.format(stats.getTotalTeachers()));
         setCardTrend(totalTeachersCard, "+2%", StatCard.Trend.UP);
 
-        setCardValue(totalClassesCard, String.valueOf(20 + random.nextInt(10)));
+        setCardValue(totalClassesCard, DECIMAL_FORMAT.format(stats.getTotalClasses()));
         setCardTrend(totalClassesCard, "0%", StatCard.Trend.NONE);
 
-        setCardValue(attendanceRateCard, String.format("%d%%", 88 + random.nextInt(10)));
+        setCardValue(attendanceRateCard, String.format("%.1f%%", stats.getAttendanceRate()));
         setCardTrend(attendanceRateCard, "+2%", StatCard.Trend.UP);
     }
 }

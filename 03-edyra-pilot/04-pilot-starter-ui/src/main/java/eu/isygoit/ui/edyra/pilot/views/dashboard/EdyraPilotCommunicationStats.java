@@ -4,8 +4,10 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
-import java.util.Random;
-
+/**
+ * Communication statistics section.
+ * Displays: messages, surveys.
+ */
 public class EdyraPilotCommunicationStats extends AbstractStatSection {
 
     private StatCard messagesCard;
@@ -15,19 +17,21 @@ public class EdyraPilotCommunicationStats extends AbstractStatSection {
         super("edyra.pilot.stats.section.communication");
 
         messagesCard = addCard(VaadinIcon.MEGAPHONE, StatCard.Variant.PRIMARY,
-                "edyra.pilot.stats.messages", "edyra.pilot.stats.messages.tooltip");
+                "edyra.pilot.stats.messages", null);
         surveysCard = addCard(VaadinIcon.CLIPBOARD_CHECK, StatCard.Variant.SUCCESS,
-                "edyra.pilot.stats.surveys", "edyra.pilot.stats.surveys.tooltip");
+                "edyra.pilot.stats.surveys", null);
     }
 
     @Override
     public void loadStatistics() {
-        Random random = new Random();
-
-        setCardValue(messagesCard, String.valueOf(15 + random.nextInt(20)));
+        // Recent messages count
+        long recentMessages = 28;
+        setCardValue(messagesCard, String.valueOf(recentMessages));
         setCardTrend(messagesCard, "+3", StatCard.Trend.UP);
 
-        setCardValue(surveysCard, String.valueOf(5 + random.nextInt(5)));
+        // Active surveys
+        long activeSurveys = 5;
+        setCardValue(surveysCard, String.valueOf(activeSurveys));
         setCardTrend(surveysCard, "+1", StatCard.Trend.UP);
     }
 }
