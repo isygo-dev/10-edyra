@@ -1,4 +1,20 @@
-﻿/* Auto-generated: edyra-pilot.css imports */
-@import 'split/-misc-0.css';
-
+﻿/* Auto-generated imports per-component */
+@import 'split/01-variables.css';
+@import 'split/02-dashboard.css';
+@import 'split/03-stats-sections.css';
+@import 'split/04-stat-cards.css';
+@import 'split/05-academic-views.css';
+@import 'split/06-tooltips-toolkits.css';
+@import 'split/07-grids.css';
+@import 'split/08-management-cards.css';
+@import 'split/09-dialogs.css';
+@import 'split/10-empty-pagination.css';
+@import 'split/11-responsive.css';
+@import 'split/12-utilities.css';
+@import 'split/13-administration.css';
+@import 'split/14-resources.css';
+@import 'split/15-budget.css';
+@import 'split/16-staff.css';
+@import 'split/17-compliance.css';
+@import 'split/18-calendar.css';
 

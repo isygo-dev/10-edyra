@@ -1,0 +1,28 @@
+﻿/* â”€â”€â”€ 2. Composants gÃ©nÃ©riques du dashboard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+
+.wams-stats-panel {
+    background: var(--lumo-base-color);
+    padding: 0.5rem 0 1rem;
+}
+
+.wams-stats-header {
+    margin-bottom: var(--lumo-space-m);
+}
+
+.wams-stats-title {
+    font-weight: 700;
+    color: var(--lumo-primary-text-color);
+    margin: 0;
+    font-size: var(--lumo-font-size-l);
+}
+
+.wams-stats-refresh {
+    color: var(--lumo-secondary-text-color);
+}
+
+.wams-stats-loader {
+    margin-left: var(--lumo-space-s);
+    width: 150px;
+}
+
+

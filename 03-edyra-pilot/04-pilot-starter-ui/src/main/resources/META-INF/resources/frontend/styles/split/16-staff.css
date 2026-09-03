@@ -1,0 +1,227 @@
+﻿/* ============================================================
+   â”€â”€â”€ 16. Staff (Personnel) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   ============================================================ */
+
+.staff-view {
+    background: var(--lumo-base-color);
+    padding: var(--lumo-space-m);
+}
+
+.staff-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lumo-space-s);
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-m);
+    margin-bottom: var(--lumo-space-m);
+    box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.staff-toolbar .toolbar-search {
+    width: 200px;
+    min-width: 120px;
+}
+
+.staff-toolbar .role-filter {
+    width: 160px;
+    min-width: 120px;
+}
+
+.staff-toolbar .status-filter {
+    width: 140px;
+    min-width: 120px;
+}
+
+.staff-toolbar .department-filter {
+    width: 150px;
+    min-width: 120px;
+}
+
+.staff-toolbar .toolbar-add-btn {
+    white-space: nowrap;
+}
+
+.staff-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--lumo-space-m);
+    padding-top: var(--lumo-space-s);
+}
+
+.staff-card {
+    background: var(--lumo-base-color);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    padding: var(--lumo-space-xs) var(--lumo-space-m) var(--lumo-space-s);
+    transition: var(--wams-stats-transition);
+    box-shadow: var(--lumo-box-shadow-xs);
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+}
+
+.staff-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--lumo-box-shadow-m);
+    border-color: var(--lumo-primary-color-50pct);
+}
+
+.staff-card .staff-card__name {
+    font-size: var(--lumo-font-size-m);
+    font-weight: 600;
+}
+
+.staff-card .meta-row {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    padding: 0.1rem 0;
+    font-size: var(--lumo-font-size-xs);
+    min-height: 24px;
+    border-bottom: none;
+}
+
+.staff-card .meta-row:last-child {
+    border-bottom: none;
+}
+
+.staff-card .meta-row vaadin-icon {
+    color: var(--lumo-secondary-text-color);
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.staff-card .card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--lumo-space-xs);
+    margin-top: var(--lumo-space-xs);
+    padding-top: var(--lumo-space-xs);
+    border-top: 1px solid var(--lumo-contrast-10pct);
+}
+
+.staff-card .card-actions vaadin-button {
+    font-size: var(--lumo-font-size-xs);
+    padding: 0.1rem 0.4rem;
+    min-width: auto;
+}
+
+.staff-view .empty-state {
+    text-align: center;
+    padding: var(--lumo-space-xl);
+    color: var(--lumo-secondary-text-color);
+}
+
+.staff-view .empty-state .empty-icon {
+    font-size: 48px;
+    color: var(--lumo-tertiary-text-color);
+}
+
+.staff-view .empty-state .empty-title {
+    font-size: var(--lumo-font-size-l);
+    font-weight: 600;
+    margin: var(--lumo-space-m) 0 var(--lumo-space-xs);
+}
+
+.staff-view .empty-state .empty-description {
+    font-size: var(--lumo-font-size-s);
+}
+
+.status-chip--teacher {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+
+.status-chip--admin {
+    background: var(--lumo-info-color-10pct);
+    color: var(--lumo-info-text-color);
+}
+
+.status-chip--technical {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--service {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+
+.status-chip--direction {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+
+.status-chip--other {
+    background: var(--lumo-contrast-10pct);
+    color: var(--lumo-secondary-text-color);
+}
+
+.status-chip--on-leave {
+    background: var(--lumo-info-color-10pct);
+    color: var(--lumo-info-text-color);
+}
+
+.status-chip--unpaid-leave {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--sick {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--training {
+    background: var(--lumo-info-color-10pct);
+    color: var(--lumo-info-text-color);
+}
+
+.status-chip--suspended {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--resigned {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
+.status-chip--retired {
+    background: var(--lumo-contrast-10pct);
+    color: var(--lumo-secondary-text-color);
+}
+
+@media (max-width: 600px) {
+    .staff-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .staff-toolbar .toolbar-search,
+    .staff-toolbar .role-filter,
+    .staff-toolbar .status-filter,
+    .staff-toolbar .department-filter {
+        width: 100% !important;
+        min-width: auto;
+    }
+
+    .staff-toolbar .toolbar-add-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .staff-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .staff-card .meta-row {
+        flex-wrap: wrap;
+    }
+}
+
+

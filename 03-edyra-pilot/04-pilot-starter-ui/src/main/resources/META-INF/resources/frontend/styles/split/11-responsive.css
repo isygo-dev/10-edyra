@@ -1,0 +1,173 @@
+﻿/* â”€â”€â”€ 11. Responsive â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+
+@media (max-width: 1024px) {
+    .wams-stat-card {
+        flex: 1 1 calc(33.33% - 1rem);
+        min-width: 150px;
+    }
+}
+
+@media (max-width: 768px) {
+    .wams-stat-card {
+        flex: 1 1 calc(50% - 0.75rem);
+        min-width: 140px;
+    }
+
+    .school-class-toolbar,
+    .subject-toolbar,
+    .room-toolbar,
+    .timetable-toolbar,
+    .enrollment-toolbar,
+    .student-toolbar,
+    .teacher-toolbar,
+    .academic-toolbar,
+    .administration-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .school-class-toolbar > *,
+    .subject-toolbar > *,
+    .room-toolbar > *,
+    .timetable-toolbar > *,
+    .enrollment-toolbar > *,
+    .student-toolbar > *,
+    .teacher-toolbar > *,
+    .academic-toolbar > *,
+    .administration-toolbar > * {
+        width: 100% !important;
+        justify-content: center;
+    }
+
+    .school-class-toolbar > :nth-child(1) vaadin-text-field,
+    .subject-toolbar > :nth-child(1) vaadin-text-field,
+    .room-toolbar > :nth-child(1) vaadin-text-field,
+    .timetable-toolbar > :nth-child(1) vaadin-combo-box,
+    .enrollment-toolbar > :nth-child(1) vaadin-text-field,
+    .student-toolbar > :nth-child(1) vaadin-text-field,
+    .teacher-toolbar > :nth-child(1) vaadin-text-field,
+    .school-class-toolbar > :nth-child(1) vaadin-combo-box,
+    .subject-toolbar > :nth-child(1) vaadin-combo-box,
+    .room-toolbar > :nth-child(1) vaadin-combo-box,
+    .timetable-toolbar > :nth-child(1) vaadin-combo-box,
+    .enrollment-toolbar > :nth-child(1) vaadin-combo-box,
+    .student-toolbar > :nth-child(1) vaadin-combo-box,
+    .teacher-toolbar > :nth-child(1) vaadin-combo-box,
+    .administration-toolbar > :nth-child(1) vaadin-text-field {
+        width: 100% !important;
+    }
+
+    .school-class-toolbar > :nth-child(2) vaadin-combo-box,
+    .subject-toolbar > :nth-child(2) vaadin-combo-box,
+    .room-toolbar > :nth-child(2) vaadin-combo-box,
+    .timetable-toolbar > :nth-child(2) vaadin-combo-box,
+    .enrollment-toolbar > :nth-child(2) vaadin-combo-box,
+    .student-toolbar > :nth-child(2) vaadin-combo-box,
+    .teacher-toolbar > :nth-child(2) vaadin-combo-box,
+    .administration-toolbar > :nth-child(2) vaadin-combo-box {
+        width: 100% !important;
+    }
+
+    .classes-grid,
+    .subjects-grid,
+    .rooms-grid,
+    .timetables-grid,
+    .enrollments-grid,
+    .students-grid,
+    .teachers-grid,
+    .cards-grid {
+        grid-template-columns: 1fr;
+        gap: var(--lumo-space-s);
+    }
+
+    .wams-stat-card {
+        flex-basis: calc(50% - 16px);
+    }
+
+    .teacher-card .meta-row {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 480px) {
+    .wams-stat-card {
+        flex: 1 1 100%;
+        min-width: 100%;
+    }
+
+    .wams-stat-card__value {
+        font-size: var(--lumo-font-size-xl);
+    }
+
+    .school-class-card,
+    .subject-card,
+    .room-card,
+    .enrollment-card,
+    .student-card,
+    .teacher-card,
+    .school-year-card,
+    .school-level-card,
+    .academic-period-card,
+    .regulation-card {
+        padding: var(--lumo-space-s);
+    }
+
+    .school-class-card .meta-row,
+    .subject-card .meta-row,
+    .room-card .meta-row,
+    .enrollment-card .meta-row,
+    .student-card .meta-row,
+    .teacher-card .meta-row,
+    .school-year-card .meta-row,
+    .school-level-card .meta-row,
+    .academic-period-card .meta-row,
+    .regulation-card .meta-row {
+        flex-wrap: wrap;
+        gap: var(--lumo-space-xs);
+    }
+
+    .school-class-card .meta-row > :not(:first-child),
+    .subject-card .meta-row > :not(:first-child),
+    .room-card .meta-row > :not(:first-child),
+    .enrollment-card .meta-row > :not(:first-child),
+    .student-card .meta-row > :not(:first-child),
+    .teacher-card .meta-row > :not(:first-child),
+    .school-year-card .meta-row > :not(:first-child),
+    .school-level-card .meta-row > :not(:first-child),
+    .academic-period-card .meta-row > :not(:first-child),
+    .regulation-card .meta-row > :not(:first-child) {
+        margin-left: 28px;
+    }
+
+    .school-class-toolbar > :nth-child(3) vaadin-button,
+    .subject-toolbar > :nth-child(3) vaadin-button,
+    .room-toolbar > :nth-child(3) vaadin-button,
+    .timetable-toolbar > :nth-child(3) vaadin-button,
+    .enrollment-toolbar > :nth-child(3) vaadin-button,
+    .student-toolbar > :nth-child(3) vaadin-button,
+    .teacher-toolbar > :nth-child(3) vaadin-button,
+    .administration-toolbar > :nth-child(3) vaadin-button {
+        font-size: 0;
+    }
+
+    .school-class-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .subject-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .room-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .timetable-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .enrollment-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .student-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .teacher-toolbar > :nth-child(3) vaadin-button vaadin-icon,
+    .administration-toolbar > :nth-child(3) vaadin-button vaadin-icon {
+        font-size: var(--lumo-font-size-m);
+    }
+
+    .page-info-label {
+        font-size: var(--lumo-font-size-xs);
+    }
+
+    .total-count-label {
+        font-size: var(--lumo-font-size-xs);
+    }
+}
+
+

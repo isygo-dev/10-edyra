@@ -1,0 +1,63 @@
+﻿/* â”€â”€â”€ 6. Barres d'outils â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+
+.school-class-toolbar,
+.subject-toolbar,
+.room-toolbar,
+.timetable-toolbar,
+.enrollment-toolbar,
+.student-toolbar,
+.teacher-toolbar,
+.academic-toolbar,
+.administration-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+    width: 100%;
+    background: var(--lumo-base-color);
+    padding: var(--lumo-space-s);
+    border-radius: var(--lumo-border-radius-m);
+    margin-bottom: var(--lumo-space-m);
+    box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.school-class-toolbar > *,
+.subject-toolbar > *,
+.room-toolbar > *,
+.timetable-toolbar > *,
+.enrollment-toolbar > *,
+.student-toolbar > *,
+.teacher-toolbar > *,
+.academic-toolbar > *,
+.administration-toolbar > * {
+    flex: 1 1 auto;
+}
+
+@media (max-width: 768px) {
+    .school-class-toolbar,
+    .subject-toolbar,
+    .room-toolbar,
+    .timetable-toolbar,
+    .enrollment-toolbar,
+    .student-toolbar,
+    .teacher-toolbar,
+    .academic-toolbar,
+    .administration-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--lumo-space-xs);
+    }
+
+    .school-class-toolbar > *,
+    .subject-toolbar > *,
+    .room-toolbar > *,
+    .timetable-toolbar > *,
+    .enrollment-toolbar > *,
+    .student-toolbar > *,
+    .teacher-toolbar > *,
+    .academic-toolbar > *,
+    .administration-toolbar > * {
+        width: 100% !important;
+    }
+}
+
+

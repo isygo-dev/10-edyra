@@ -1,0 +1,111 @@
+﻿/* â”€â”€â”€ 4. Cartes de statistiques â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+
+.wams-stat-card {
+    flex: 1 1 calc(25% - 1rem);
+    min-width: 160px;
+    background: var(--lumo-base-color);
+    border-radius: var(--wams-stats-card-radius);
+    padding: var(--lumo-space-m) var(--lumo-space-l);
+    border: 1px solid var(--lumo-contrast-10pct);
+    transition: var(--wams-stats-transition);
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--wams-stats-card-shadow);
+}
+
+.wams-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--wams-stats-card-hover-shadow);
+    border-color: var(--stat-color, var(--lumo-primary-color));
+}
+
+.wams-stat-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--stat-color, var(--lumo-primary-color));
+    border-radius: var(--wams-stats-card-radius) var(--wams-stats-card-radius) 0 0;
+}
+
+.wams-stat-card--clickable {
+    cursor: pointer;
+}
+
+.wams-stat-card__header {
+    margin-bottom: var(--lumo-space-xs);
+}
+
+.wams-stat-card__icon-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--stat-bg, var(--lumo-contrast-5pct));
+}
+
+.wams-stat-card__icon {
+    color: var(--stat-color, var(--lumo-primary-color));
+    font-size: var(--lumo-font-size-l);
+}
+
+.wams-stat-card__value {
+    display: block;
+    font-size: var(--lumo-font-size-xxl);
+    font-weight: 700;
+    color: var(--lumo-primary-text-color);
+    line-height: 1.2;
+    margin: var(--lumo-space-xs) 0 0.1rem;
+}
+
+.wams-stat-card__label {
+    display: block;
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 500;
+    color: var(--lumo-secondary-text-color);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.wams-stat-card__change {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    padding: 0.15rem 0.5rem;
+    border-radius: 20px;
+}
+
+.wams-stat-card__change--up {
+    color: var(--lumo-success-text-color);
+    background: var(--lumo-success-color-10pct);
+}
+
+.wams-stat-card__change--down {
+    color: var(--lumo-error-text-color);
+    background: var(--lumo-error-color-10pct);
+}
+
+.wams-stat-card__change-arrow {
+    font-size: 0.6rem;
+}
+
+.wams-stat-card .wams-skeleton {
+    display: block;
+    height: 2.2rem;
+    background: var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+    animation: wams-skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes wams-skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+

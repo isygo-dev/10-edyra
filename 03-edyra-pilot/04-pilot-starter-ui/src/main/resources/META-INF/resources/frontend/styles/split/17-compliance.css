@@ -1,0 +1,275 @@
+﻿/* ============================================================
+   â”€â”€â”€ 17. Compliance â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   ============================================================ */
+
+.compliance-view {
+    background: var(--lumo-base-color);
+    padding: var(--lumo-space-m);
+}
+
+.compliance-header {
+    margin-bottom: var(--lumo-space-m);
+}
+
+.compliance-subtitle {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+}
+
+.compliance-stats {
+    margin-bottom: var(--lumo-space-m);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-l);
+    box-shadow: var(--lumo-box-shadow-xs);
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+}
+
+.compliance-view vaadin-tabs {
+    margin-bottom: var(--lumo-space-m);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-m);
+    box-shadow: var(--lumo-box-shadow-xs);
+    padding: 0 var(--lumo-space-s);
+}
+
+.compliance-view vaadin-tab {
+    font-weight: 600;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    text-transform: uppercase;
+    font-size: var(--lumo-font-size-xs);
+    letter-spacing: 0.03em;
+}
+
+.compliance-view vaadin-tab[selected] {
+    color: var(--lumo-primary-text-color);
+    background: var(--lumo-primary-color-10pct);
+    border-radius: var(--lumo-border-radius-m);
+}
+
+.general-settings-panel .info-box {
+    background: var(--lumo-contrast-5pct);
+    padding: var(--lumo-space-m);
+    border-radius: var(--lumo-border-radius-l);
+}
+
+.general-settings-panel .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: var(--lumo-space-m);
+    margin-top: var(--lumo-space-m);
+}
+
+.general-settings-panel .info-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: var(--lumo-space-m);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+    transition: var(--wams-stats-transition);
+}
+
+.general-settings-panel .info-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lumo-box-shadow-xs);
+    border-color: var(--lumo-primary-color-50pct);
+}
+
+.general-settings-panel .info-card vaadin-icon {
+    color: var(--lumo-primary-text-color);
+    font-size: var(--lumo-font-size-xxl);
+    margin-bottom: var(--lumo-space-s);
+}
+
+.general-settings-panel .info-card span:first-of-type {
+    font-weight: 600;
+    font-size: var(--lumo-font-size-s);
+    color: var(--lumo-secondary-text-color);
+}
+
+.general-settings-panel .info-card span:last-of-type {
+    font-weight: 700;
+    font-size: var(--lumo-font-size-m);
+    color: var(--lumo-primary-text-color);
+}
+
+.compliance-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lumo-space-s);
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-m);
+    margin-bottom: var(--lumo-space-m);
+}
+
+.compliance-toolbar .toolbar-search {
+    width: 220px;
+    min-width: 120px;
+}
+
+.compliance-toolbar .toolbar-add-btn {
+    white-space: nowrap;
+}
+
+.audit-toolbar {
+    margin-bottom: var(--lumo-space-m);
+}
+
+.audit-toolbar vaadin-text-field {
+    width: 300px;
+}
+
+.compliance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--lumo-space-m);
+    padding-top: var(--lumo-space-s);
+}
+
+.compliance-card,
+.retention-card,
+.risk-card,
+.incident-card {
+    background: var(--lumo-base-color);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    padding: var(--lumo-space-xs) var(--lumo-space-m) var(--lumo-space-s);
+    transition: var(--wams-stats-transition);
+    box-shadow: var(--lumo-box-shadow-xs);
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+}
+
+.compliance-card:hover,
+.retention-card:hover,
+.risk-card:hover,
+.incident-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--lumo-box-shadow-m);
+    border-color: var(--lumo-primary-color-50pct);
+}
+
+.compliance-card .compliance-card__name,
+.retention-card .retention-card__name,
+.risk-card .risk-card__name,
+.incident-card .incident-card__title {
+    font-size: var(--lumo-font-size-m);
+    font-weight: 600;
+}
+
+.compliance-card .meta-row,
+.retention-card .meta-row,
+.risk-card .meta-row,
+.incident-card .meta-row {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    padding: 0.1rem 0;
+    font-size: var(--lumo-font-size-xs);
+    min-height: 24px;
+    border-bottom: none;
+}
+
+.compliance-card .meta-row:last-child,
+.retention-card .meta-row:last-child,
+.risk-card .meta-row:last-child,
+.incident-card .meta-row:last-child {
+    border-bottom: none;
+}
+
+.compliance-card .meta-row vaadin-icon,
+.retention-card .meta-row vaadin-icon,
+.risk-card .meta-row vaadin-icon,
+.incident-card .meta-row vaadin-icon {
+    color: var(--lumo-secondary-text-color);
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.compliance-card .card-actions,
+.retention-card .card-actions,
+.risk-card .card-actions,
+.incident-card .card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--lumo-space-xs);
+    margin-top: var(--lumo-space-xs);
+    padding-top: var(--lumo-space-xs);
+    border-top: 1px solid var(--lumo-contrast-10pct);
+}
+
+.compliance-card .card-actions vaadin-button,
+.retention-card .card-actions vaadin-button,
+.risk-card .card-actions vaadin-button,
+.incident-card .card-actions vaadin-button {
+    font-size: var(--lumo-font-size-xs);
+    padding: 0.1rem 0.4rem;
+    min-width: auto;
+}
+
+.compliance-view .empty-state {
+    text-align: center;
+    padding: var(--lumo-space-xl);
+    color: var(--lumo-secondary-text-color);
+}
+
+.compliance-view .empty-state .empty-icon {
+    font-size: 48px;
+    color: var(--lumo-tertiary-text-color);
+}
+
+.compliance-view .empty-state .empty-title {
+    font-size: var(--lumo-font-size-l);
+    font-weight: 600;
+    margin: var(--lumo-space-m) 0 var(--lumo-space-xs);
+}
+
+.compliance-view .empty-state .empty-description {
+    font-size: var(--lumo-font-size-s);
+}
+
+@media (max-width: 600px) {
+    .compliance-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .compliance-toolbar .toolbar-search {
+        width: 100% !important;
+        min-width: auto;
+    }
+    .compliance-toolbar .toolbar-add-btn {
+        width: 100%;
+        justify-content: center;
+    }
+    .compliance-grid {
+        grid-template-columns: 1fr;
+    }
+    .compliance-card .meta-row,
+    .retention-card .meta-row,
+    .risk-card .meta-row,
+    .incident-card .meta-row {
+        flex-wrap: wrap;
+    }
+    .general-settings-panel .info-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    .audit-toolbar vaadin-text-field {
+        width: 100%;
+    }
+}
+
+@media (max-width: 400px) {
+    .general-settings-panel .info-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+

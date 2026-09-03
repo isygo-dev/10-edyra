@@ -1,0 +1,266 @@
+﻿/* ============================================================
+   â”€â”€â”€ 13. Administration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   ============================================================ */
+
+.administration-view {
+    background: var(--lumo-base-color);
+    padding: var(--lumo-space-m);
+}
+
+.administration-stats {
+    margin-bottom: var(--lumo-space-m);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-l);
+    box-shadow: var(--lumo-box-shadow-xs);
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+}
+
+.stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-m);
+    justify-content: space-around;
+}
+
+.stat-card {
+    flex: 1 1 120px;
+    min-width: 100px;
+    text-align: center;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-m);
+    transition: var(--wams-stats-transition);
+    border: 1px solid transparent;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--lumo-primary-color-50pct);
+    box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.stat-card-icon {
+    color: var(--lumo-primary-text-color);
+    font-size: var(--lumo-font-size-xl);
+}
+
+.stat-card-value {
+    font-size: var(--lumo-font-size-xxl);
+    font-weight: 700;
+    color: var(--lumo-primary-text-color);
+    line-height: 1.2;
+}
+
+.stat-card-label {
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 500;
+    color: var(--lumo-secondary-text-color);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.administration-view vaadin-tabs {
+    margin-bottom: var(--lumo-space-m);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-m);
+    box-shadow: var(--lumo-box-shadow-xs);
+    padding: 0 var(--lumo-space-s);
+}
+
+.administration-view vaadin-tab {
+    font-weight: 600;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    text-transform: uppercase;
+    font-size: var(--lumo-font-size-xs);
+    letter-spacing: 0.03em;
+}
+
+.administration-view vaadin-tab[selected] {
+    color: var(--lumo-primary-text-color);
+    background: var(--lumo-primary-color-10pct);
+    border-radius: var(--lumo-border-radius-m);
+}
+
+.administration-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lumo-space-s);
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-m);
+    margin-bottom: var(--lumo-space-m);
+}
+
+.administration-toolbar .toolbar-search {
+    width: 220px;
+}
+
+.administration-toolbar .toolbar-add-btn {
+    white-space: nowrap;
+}
+
+.administration-view .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--lumo-space-m);
+    padding-top: var(--lumo-space-s);
+}
+
+.administration-view .school-year-card,
+.administration-view .school-level-card,
+.administration-view .academic-period-card,
+.administration-view .regulation-card {
+    background: var(--lumo-base-color);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    padding: var(--lumo-space-s) var(--lumo-space-m) var(--lumo-space-m);
+    transition: var(--wams-stats-transition);
+    box-shadow: var(--lumo-box-shadow-xs);
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+}
+
+.administration-view .school-year-card:hover,
+.administration-view .school-level-card:hover,
+.administration-view .academic-period-card:hover,
+.administration-view .regulation-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--lumo-box-shadow-m);
+    border-color: var(--lumo-primary-color-50pct);
+}
+
+.administration-view .card-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-xs);
+    margin-bottom: var(--lumo-space-xs);
+}
+
+.administration-view .card-title-row .card-name {
+    font-size: var(--lumo-font-size-m);
+    font-weight: 700;
+    color: var(--lumo-primary-text-color);
+}
+
+.administration-view .card-title-row .card-sub {
+    font-size: var(--lumo-font-size-xs);
+    color: var(--lumo-secondary-text-color);
+}
+
+.administration-view .meta-row {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    padding: 0.15rem 0;
+    font-size: var(--lumo-font-size-xs);
+}
+
+.administration-view .meta-row .meta-label {
+    font-weight: 500;
+    color: var(--lumo-secondary-text-color);
+    min-width: 80px;
+}
+
+.administration-view .meta-row .meta-value {
+    color: var(--lumo-primary-text-color);
+    font-weight: 500;
+}
+
+.administration-view .meta-row vaadin-icon {
+    color: var(--lumo-secondary-text-color);
+    width: 14px;
+    height: 14px;
+}
+
+.administration-view .card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--lumo-space-xs);
+    margin-top: var(--lumo-space-xs);
+    padding-top: var(--lumo-space-xs);
+    border-top: 1px solid var(--lumo-contrast-10pct);
+}
+
+.administration-view .card-actions vaadin-button {
+    font-size: var(--lumo-font-size-xs);
+    padding: 0.1rem 0.4rem;
+    min-width: auto;
+}
+
+.administration-view .empty-state {
+    text-align: center;
+    padding: var(--lumo-space-xl);
+    color: var(--lumo-secondary-text-color);
+}
+
+.administration-view .empty-state .empty-icon {
+    font-size: 48px;
+    color: var(--lumo-tertiary-text-color);
+}
+
+.administration-view .empty-state .empty-title {
+    font-size: var(--lumo-font-size-l);
+    font-weight: 600;
+    margin: var(--lumo-space-m) 0 var(--lumo-space-xs);
+}
+
+.administration-view .empty-state .empty-description {
+    font-size: var(--lumo-font-size-s);
+}
+
+
+.general-settings-panel .save-button-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    margin-top: var(--lumo-space-m);
+}
+
+.general-settings-panel .save-button-wrapper .save-button {
+    width: auto;
+    min-width: 120px;
+    max-width: 200px;
+}
+
+@media (max-width: 600px) {
+    .administration-stats .stats-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .stat-card {
+        flex: 1 1 auto;
+    }
+
+    .administration-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .administration-toolbar .toolbar-search {
+        width: 100% !important;
+    }
+
+    .administration-toolbar .toolbar-add-btn {
+        width: 100%;
+    }
+
+    .administration-view .cards-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .administration-view .meta-row {
+        flex-wrap: wrap;
+    }
+
+    .administration-view .meta-row .meta-label {
+        min-width: 60px;
+    }
+}
+
+

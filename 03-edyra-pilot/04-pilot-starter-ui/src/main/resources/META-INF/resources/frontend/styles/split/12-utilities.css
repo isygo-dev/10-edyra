@@ -1,0 +1,259 @@
+﻿/* â”€â”€â”€ 12. Utilitaires spÃ©cifiques â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+
+.edyra-pilot-dashboard .wams-stat-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.edyra-pilot-dashboard .wams-stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--lumo-box-shadow-m);
+}
+
+.edyra-pilot-dashboard-title {
+    margin-bottom: 10px;
+}
+
+@keyframes card-enter {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.school-class-card,
+.subject-card,
+.room-card,
+.enrollment-card,
+.student-card,
+.teacher-card,
+.school-year-card,
+.school-level-card,
+.academic-period-card,
+.regulation-card {
+    animation: card-enter 0.3s ease-out forwards;
+}
+
+.school-class-card:nth-child(2),
+.subject-card:nth-child(2),
+.room-card:nth-child(2),
+.enrollment-card:nth-child(2),
+.student-card:nth-child(2),
+.teacher-card:nth-child(2),
+.school-year-card:nth-child(2),
+.school-level-card:nth-child(2),
+.academic-period-card:nth-child(2),
+.regulation-card:nth-child(2) {
+    animation-delay: 0.05s;
+}
+
+.school-class-card:nth-child(3),
+.subject-card:nth-child(3),
+.room-card:nth-child(3),
+.enrollment-card:nth-child(3),
+.student-card:nth-child(3),
+.teacher-card:nth-child(3),
+.school-year-card:nth-child(3),
+.school-level-card:nth-child(3),
+.academic-period-card:nth-child(3),
+.regulation-card:nth-child(3) {
+    animation-delay: 0.1s;
+}
+
+.school-class-card:nth-child(4),
+.subject-card:nth-child(4),
+.room-card:nth-child(4),
+.enrollment-card:nth-child(4),
+.student-card:nth-child(4),
+.teacher-card:nth-child(4),
+.school-year-card:nth-child(4),
+.school-level-card:nth-child(4),
+.academic-period-card:nth-child(4),
+.regulation-card:nth-child(4) {
+    animation-delay: 0.15s;
+}
+
+.school-class-card:nth-child(5),
+.subject-card:nth-child(5),
+.room-card:nth-child(5),
+.enrollment-card:nth-child(5),
+.student-card:nth-child(5),
+.teacher-card:nth-child(5),
+.school-year-card:nth-child(5),
+.school-level-card:nth-child(5),
+.academic-period-card:nth-child(5),
+.regulation-card:nth-child(5) {
+    animation-delay: 0.2s;
+}
+
+.school-class-card:nth-child(6),
+.subject-card:nth-child(6),
+.room-card:nth-child(6),
+.enrollment-card:nth-child(6),
+.student-card:nth-child(6),
+.teacher-card:nth-child(6),
+.school-year-card:nth-child(6),
+.school-level-card:nth-child(6),
+.academic-period-card:nth-child(6),
+.regulation-card:nth-child(6) {
+    animation-delay: 0.25s;
+}
+
+.badge-pilot {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    padding: 0.1rem 0.5rem;
+    border-radius: var(--lumo-border-radius-m);
+    font-size: var(--lumo-font-size-xxs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.badge-pilot--info {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+
+.badge-pilot--success {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+
+.badge-pilot--warning {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.badge-pilot--danger {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
+.pilot-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+    padding: var(--lumo-space-s);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+    margin-bottom: var(--lumo-space-m);
+}
+
+.pilot-quick-actions .quick-action-btn {
+    flex: 1 1 auto;
+    min-width: 120px;
+}
+
+@media (max-width: 480px) {
+    .pilot-quick-actions .quick-action-btn {
+        min-width: 100%;
+    }
+}
+
+.student-card .student-card__email-chip {
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    border-radius: var(--lumo-border-radius-s);
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+    font-size: var(--lumo-font-size-xxs);
+}
+
+.student-card .student-card__phone-chip {
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    border-radius: var(--lumo-border-radius-s);
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+    font-size: var(--lumo-font-size-xxs);
+}
+
+.teacher-card .teacher-card__specialization-badge {
+    display: inline-block;
+    padding: 0.05rem 0.6rem;
+    border-radius: var(--lumo-border-radius-s);
+    background: var(--lumo-contrast-5pct);
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-xxs);
+    font-weight: 500;
+}
+
+.teacher-card .teacher-card__qualification-chip {
+    display: inline-block;
+    padding: 0.05rem 0.4rem;
+    border-radius: var(--lumo-border-radius-s);
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+    font-size: var(--lumo-font-size-xxs);
+    margin: 0.1rem 0.15rem;
+}
+
+.teacher-card .teacher-card__qualifications-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem;
+    margin-top: var(--lumo-space-xs);
+}
+
+.subject-card .subject-card__row-icon {
+    color: var(--lumo-secondary-text-color);
+}
+
+.subject-card .meta-row .subject-card__row-value {
+    font-weight: 500;
+}
+
+.room-card .room-card__row-icon {
+    color: var(--lumo-secondary-text-color);
+}
+
+.room-card .meta-row .room-card__row-value {
+    font-weight: 500;
+}
+
+.teacher-dialog .qualifications-helper {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-xs);
+    font-style: italic;
+}
+
+.teacher-dialog .qualifications-helper .vaadin-icon {
+    color: var(--lumo-primary-color);
+}
+
+.pilot-notification--success {
+    background: var(--lumo-success-color-10pct);
+    border-left: 4px solid var(--lumo-success-color);
+}
+
+.pilot-notification--warning {
+    background: var(--lumo-warning-color-10pct);
+    border-left: 4px solid var(--lumo-warning-color);
+}
+
+.pilot-notification--error {
+    background: var(--lumo-error-color-10pct);
+    border-left: 4px solid var(--lumo-error-color);
+}
+
+.pilot-loading-overlay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--lumo-space-l);
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-l);
+    border: 1px solid var(--lumo-contrast-10pct);
+}
+
+.pilot-loading-overlay .loading-spinner {
+    color: var(--lumo-primary-color);
+}
+
+

@@ -1,0 +1,272 @@
+﻿/* â”€â”€â”€ 1. Variables et rÃ©initialisation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+
+:root {
+    --wams-stats-card-radius: 12px;
+    --wams-stats-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    --wams-stats-card-hover-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    --wams-stats-transition: all 0.2s ease;
+
+    --pilot-primary: #4A90D9;
+    --pilot-success: #50C878;
+    --pilot-warning: #F5A623;
+    --pilot-danger: #FF6B6B;
+    --pilot-info: #7B68EE;
+    --pilot-on-leave: #F39C12;
+}
+
+
+
+
+2
+
+
+3
+
+
+4
+
+
+5
+
+
+6
+
+
+7
+
+
+8
+
+
+9
+
+
+/* â”€â”€â”€ Meta rows (lignes d'informations) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+
+.school-class-card .meta-row,
+.subject-card .meta-row,
+.room-card .meta-row,
+.enrollment-card .meta-row,
+.student-card .meta-row,
+.teacher-card .meta-row,
+.school-year-card .meta-row,
+.school-level-card .meta-row,
+.academic-period-card .meta-row,
+.regulation-card .meta-row {
+    border-bottom: 1px solid var(--lumo-contrast-10pct);
+    padding-bottom: var(--lumo-space-xs);
+    margin-top: var(--lumo-space-xs);
+}
+
+.school-class-card .meta-row:last-child,
+.subject-card .meta-row:last-child,
+.room-card .meta-row:last-child,
+.enrollment-card .meta-row:last-child,
+.student-card .meta-row:last-child,
+.teacher-card .meta-row:last-child,
+.school-year-card .meta-row:last-child,
+.school-level-card .meta-row:last-child,
+.academic-period-card .meta-row:last-child,
+.regulation-card .meta-row:last-child {
+    border-bottom: none;
+}
+
+.school-class-card__row-icon,
+.subject-card__row-icon,
+.room-card__row-icon,
+.enrollment-card__row-icon,
+.student-card__row-icon,
+.teacher-card__row-icon,
+.school-year-card__row-icon,
+.school-level-card__row-icon,
+.academic-period-card__row-icon,
+.regulation-card__row-icon {
+    color: var(--lumo-secondary-text-color);
+    width: 18px;
+    height: 18px;
+}
+
+.school-class-card__row-label,
+.subject-card__row-label,
+.room-card__row-label,
+.enrollment-card__row-label,
+.student-card__row-label,
+.teacher-card__row-label,
+.school-year-card__row-label,
+.school-level-card__row-label,
+.academic-period-card__row-label,
+.regulation-card__row-label {
+    min-width: 100px;
+    font-weight: 600;
+    font-size: var(--lumo-font-size-xs);
+}
+
+.school-class-card__row-value,
+.subject-card__row-value,
+.room-card__row-value,
+.enrollment-card__row-value,
+.student-card__row-value,
+.teacher-card__row-value,
+.school-year-card__row-value,
+.school-level-card__row-value,
+.academic-period-card__row-value,
+.regulation-card__row-value {
+    font-size: var(--lumo-font-size-xs);
+    word-break: break-word;
+    flex: 1;
+    color: var(--lumo-primary-text-color);
+}
+
+.school-class-card__title-row,
+.subject-card__title-row,
+.room-card__title-row,
+.enrollment-card__title-row,
+.student-card__title-row,
+.teacher-card__title-row,
+.school-year-card__title-row,
+.school-level-card__title-row,
+.academic-period-card__title-row,
+.regulation-card__title-row {
+    flex-wrap: wrap;
+    gap: var(--lumo-space-xs);
+}
+
+
+
+
+9
+
+
+/* â”€â”€â”€ Status chips â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+
+.status-chip {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: var(--lumo-border-radius-m);
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.status-chip--active {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+
+.status-chip--inactive {
+    background: var(--lumo-contrast-10pct);
+    color: var(--lumo-secondary-text-color);
+}
+
+.status-chip--archived {
+    background: var(--lumo-contrast-10pct);
+    color: var(--lumo-secondary-text-color);
+}
+
+.status-chip--graduated {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+
+.status-chip--registered {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--transferred {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+
+.status-chip--withdrawn {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
+.status-chip--suspended {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
+.status-chip--on-leave {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--resigned {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
+.status-chip--promise {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--pre_enrolled {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+
+.status-chip--confirmed {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+
+.status-chip--partially_paid {
+    background: var(--lumo-warning-color-10pct);
+    color: var(--lumo-warning-text-color);
+}
+
+.status-chip--paid {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+
+.status-chip--cancelled {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
+.status-chip--waiting_list {
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+}
+
+.status-chip--rejected {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
+
+
+
+9
+
+
+10
+
+
+11
+
+
+12
+
+
+13
+
+
+14
+
+
+15
+
+
+16
+
+
+17
+
+
+18
