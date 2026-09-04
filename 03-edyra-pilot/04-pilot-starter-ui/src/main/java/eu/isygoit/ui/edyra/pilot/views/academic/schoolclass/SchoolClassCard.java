@@ -38,7 +38,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         bodyContainer.setSpacing(true);
         bodyContainer.setWidthFull();
         bodyContainer.setFlexGrow(1);
-        bodyContainer.addClassName("school-class-card-body");
+        bodyContainer.addClassName("card-body");
         add(bodyContainer);
 
         initCard();
@@ -46,7 +46,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "school-class-card";
+        return "card";
     }
 
     @Override
@@ -54,7 +54,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         HorizontalLayout left = new HorizontalLayout();
         left.setAlignItems(FlexComponent.Alignment.CENTER);
         left.setSpacing(true);
-        left.addClassName("school-class-card__title-row");
+        left.addClassName("card__title-row");
 
         String displayName = schoolClass.getName() + " (" + schoolClass.getLevel() + ")";
         titleSpan = buildTitleSpan(displayName, displayName);
@@ -130,16 +130,16 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
 
         Icon iconComponent = icon.create();
         iconComponent.setSize("16px");
-        iconComponent.addClassName("school-class-card__row-icon");
+        iconComponent.addClassName("card__row-icon");
 
         Span labelSpan = new Span(label + ":");
         labelSpan.addClassName(LumoUtility.FontWeight.SEMIBOLD);
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        labelSpan.addClassName("school-class-card__row-label");
+        labelSpan.addClassName("card__row-label");
 
         Span valueSpan = new Span(value);
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("school-class-card__row-value");
+        valueSpan.addClassName("card__row-value");
         valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
 
         row.add(iconComponent, labelSpan, valueSpan);

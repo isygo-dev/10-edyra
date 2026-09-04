@@ -37,7 +37,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         bodyContainer.setPadding(false);
         bodyContainer.setSpacing(true);
         bodyContainer.setWidthFull();
-        bodyContainer.addClassName("enrollment-card-body");
+        bodyContainer.addClassName("card-body");
         add(bodyContainer);
 
         initCard();
@@ -45,7 +45,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "enrollment-card";
+        return "card";
     }
 
     @Override
@@ -53,7 +53,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         HorizontalLayout left = new HorizontalLayout();
         left.setAlignItems(FlexComponent.Alignment.CENTER);
         left.setSpacing(true);
-        left.addClassName("enrollment-card__title-row");
+        left.addClassName("card__title-row");
 
         String studentName = enrollment.getStudentName() != null ? enrollment.getStudentName() : "N/A";
         String displayName = studentName + " (" + enrollment.getSchoolYear() + ")";
@@ -145,16 +145,16 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
 
         com.vaadin.flow.component.icon.Icon iconComponent = icon.create();
         iconComponent.setSize("16px");
-        iconComponent.addClassName("enrollment-card__row-icon");
+        iconComponent.addClassName("card__row-icon");
 
         Span labelSpan = new Span(label + ":");
         labelSpan.addClassName(LumoUtility.FontWeight.SEMIBOLD);
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        labelSpan.addClassName("enrollment-card__row-label");
+        labelSpan.addClassName("card__row-label");
 
         Span valueSpan = new Span(value != null ? value : "");
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("enrollment-card__row-value");
+        valueSpan.addClassName("card__row-value");
         valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
 
         row.add(iconComponent, labelSpan, valueSpan);

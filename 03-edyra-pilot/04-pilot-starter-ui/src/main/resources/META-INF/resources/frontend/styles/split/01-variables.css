@@ -16,90 +16,36 @@
 
 /* â”€â”€â”€ Meta rows (lignes d'informations) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
-.school-class-card .meta-row,
-.subject-card .meta-row,
-.room-card .meta-row,
-.enrollment-card .meta-row,
-.student-card .meta-row,
-.teacher-card .meta-row,
-.school-year-card .meta-row,
-.school-level-card .meta-row,
-.academic-period-card .meta-row,
-.regulation-card .meta-row {
+.card .meta-row {
     border-bottom: 1px solid var(--lumo-contrast-10pct);
     padding-bottom: var(--lumo-space-xs);
     margin-top: var(--lumo-space-xs);
 }
 
-.school-class-card .meta-row:last-child,
-.subject-card .meta-row:last-child,
-.room-card .meta-row:last-child,
-.enrollment-card .meta-row:last-child,
-.student-card .meta-row:last-child,
-.teacher-card .meta-row:last-child,
-.school-year-card .meta-row:last-child,
-.school-level-card .meta-row:last-child,
-.academic-period-card .meta-row:last-child,
-.regulation-card .meta-row:last-child {
+.card .meta-row:last-child {
     border-bottom: none;
 }
 
-.school-class-card__row-icon,
-.subject-card__row-icon,
-.room-card__row-icon,
-.enrollment-card__row-icon,
-.student-card__row-icon,
-.teacher-card__row-icon,
-.school-year-card__row-icon,
-.school-level-card__row-icon,
-.academic-period-card__row-icon,
-.regulation-card__row-icon {
+.card__row-icon {
     color: var(--lumo-secondary-text-color);
     width: 18px;
     height: 18px;
 }
 
-.school-class-card__row-label,
-.subject-card__row-label,
-.room-card__row-label,
-.enrollment-card__row-label,
-.student-card__row-label,
-.teacher-card__row-label,
-.school-year-card__row-label,
-.school-level-card__row-label,
-.academic-period-card__row-label,
-.regulation-card__row-label {
+.card__row-label {
     min-width: 100px;
     font-weight: 600;
     font-size: var(--lumo-font-size-xs);
 }
 
-.school-class-card__row-value,
-.subject-card__row-value,
-.room-card__row-value,
-.enrollment-card__row-value,
-.student-card__row-value,
-.teacher-card__row-value,
-.school-year-card__row-value,
-.school-level-card__row-value,
-.academic-period-card__row-value,
-.regulation-card__row-value {
+.card__row-value {
     font-size: var(--lumo-font-size-xs);
     word-break: break-word;
     flex: 1;
     color: var(--lumo-primary-text-color);
 }
 
-.school-class-card__title-row,
-.subject-card__title-row,
-.room-card__title-row,
-.enrollment-card__title-row,
-.student-card__title-row,
-.teacher-card__title-row,
-.school-year-card__title-row,
-.school-level-card__title-row,
-.academic-period-card__title-row,
-.regulation-card__title-row {
+.card__title-row {
     flex-wrap: wrap;
     gap: var(--lumo-space-xs);
 }

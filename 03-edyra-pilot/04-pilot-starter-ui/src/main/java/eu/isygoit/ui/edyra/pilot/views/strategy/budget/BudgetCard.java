@@ -30,10 +30,6 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         this.budget = budget;
         this.onRefresh = onRefresh;
 
-        bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(false);
-        bodyContainer.setWidthFull();
-        bodyContainer.setFlexGrow(1);
         bodyContainer.addClassName("budget-card-body");
         add(bodyContainer);
 
@@ -50,7 +46,7 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.setWidthFull();
+        titleRow.addClassName("budget-card__title-row");
 
         Span nameSpan = buildTitleSpan(budget.getCode() + " - " + budget.getName(), budget.getName());
         nameSpan.addClassName("budget-card__name");
@@ -99,20 +95,18 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         HorizontalLayout rateRow = new HorizontalLayout();
         rateRow.setAlignItems(FlexComponent.Alignment.CENTER);
         rateRow.setSpacing(true);
-        rateRow.setWidthFull();
+        rateRow.addClassName("rate-row");
 
         ProgressBar progress = new ProgressBar();
         progress.setMin(0);
         progress.setMax(1);
         progress.setValue(rate / 100.0);
-        progress.setWidth("100%");
-        progress.addClassName("execution-progress-compact");
+        progress.addClassName("execution-progress-compact full-width");
         String progressStyle = rate < 30 ? "error" : (rate < 70 ? "warning" : "success");
         progress.getElement().setAttribute("theme", progressStyle);
 
         Span rateSpan = new Span(rateLabel);
-        rateSpan.getStyle().set("font-weight", "600");
-        rateSpan.getStyle().set("color", rate < 30 ? "var(--lumo-error-color)" : (rate < 70 ? "var(--lumo-warning-color)" : "var(--lumo-success-color)"));
+        rateSpan.addClassName("rate-span " + (rate < 30 ? "rate-error" : (rate < 70 ? "rate-warning" : "rate-success")));
 
         rateRow.add(progress, rateSpan);
         bodyContainer.add(rateRow);
@@ -127,12 +121,10 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.setWidthFull();
         row.addClassName("meta-row");
         row.add(icon.create());
         Span textSpan = new Span(text);
-        textSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)");
-        textSpan.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        textSpan.addClassName("card-row-text");
         row.add(textSpan);
         row.expand(textSpan);
         return row;

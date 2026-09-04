@@ -27,11 +27,7 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         this.year = year;
         this.onRefresh = onRefresh;
 
-        bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(true);
-        bodyContainer.setWidthFull();
-        bodyContainer.setFlexGrow(1);
-        bodyContainer.addClassName("school-year-card-body");
+        bodyContainer.addClassName("card-body");
         add(bodyContainer);
 
         initCard();
@@ -39,7 +35,7 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "school-year-card";
+        return "card";
     }
 
     @Override
@@ -86,7 +82,6 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.setWidthFull();
         row.addClassName("meta-row");
 
         Span labelSpan = new Span(label);

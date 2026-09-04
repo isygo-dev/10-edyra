@@ -26,11 +26,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         this.regulation = regulation;
         this.onRefresh = onRefresh;
 
-        bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(true);
-        bodyContainer.setWidthFull();
-        bodyContainer.setFlexGrow(1);
-        bodyContainer.addClassName("regulation-card-body");
+        bodyContainer.addClassName("card-body");
         add(bodyContainer);
 
         initCard();
@@ -38,7 +34,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "regulation-card";
+        return "card";
     }
 
     @Override
@@ -81,7 +77,6 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.setWidthFull();
         row.addClassName("meta-row");
         Span labelSpan = new Span(label);
         labelSpan.addClassName("meta-label");

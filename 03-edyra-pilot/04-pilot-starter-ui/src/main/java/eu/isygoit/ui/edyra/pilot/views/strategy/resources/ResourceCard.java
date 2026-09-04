@@ -26,10 +26,6 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         this.resource = resource;
         this.onRefresh = onRefresh;
 
-        bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(true);
-        bodyContainer.setWidthFull();
-        bodyContainer.setFlexGrow(1);
         bodyContainer.addClassName("resource-card-body");
         add(bodyContainer);
 
@@ -49,8 +45,7 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         titleRow.addClassName("resource-card__title-row");
 
         Span codeSpan = new Span(resource.getCode());
-        codeSpan.getStyle().set("font-weight", "700");
-        codeSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
+        codeSpan.addClassName("resource-code");
 
         Span nameSpan = buildTitleSpan(resource.getName(), resource.getName());
 
@@ -123,13 +118,12 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
             HorizontalLayout row = new HorizontalLayout();
             row.setAlignItems(FlexComponent.Alignment.CENTER);
             row.setSpacing(true);
-            row.setWidthFull();
             row.addClassName("meta-row");
 
             Span descLabel = new Span(I18n.t("resource.field.description") + ":");
-            descLabel.getStyle().set("font-weight", "500");
+            descLabel.addClassName("card-row-label");
             Span descValue = new Span(resource.getDescription());
-            descValue.getStyle().set("color", "var(--lumo-secondary-text-color)");
+            descValue.addClassName("card-row-text");
             row.add(descLabel, descValue);
             row.expand(descValue);
             bodyContainer.add(row);
@@ -140,14 +134,14 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.setWidthFull();
         row.addClassName("meta-row");
 
         row.add(icon.create());
-        row.add(new Span(label + ":"));
+        Span labelSpan = new Span(label + ":");
+        labelSpan.addClassName("card-row-label");
         Span valSpan = new Span(value);
-        valSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
-        row.add(valSpan);
+        valSpan.addClassName("card-row-text");
+        row.add(labelSpan, valSpan);
         row.expand(valSpan);
         return row;
     }

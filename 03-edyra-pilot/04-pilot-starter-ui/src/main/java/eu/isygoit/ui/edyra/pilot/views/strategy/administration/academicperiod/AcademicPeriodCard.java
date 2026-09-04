@@ -27,11 +27,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         this.period = period;
         this.onRefresh = onRefresh;
 
-        bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(true);
-        bodyContainer.setWidthFull();
-        bodyContainer.setFlexGrow(1);
-        bodyContainer.addClassName("period-card-body");
+        bodyContainer.addClassName("card-body");
         add(bodyContainer);
 
         initCard();
@@ -39,7 +35,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "academic-period-card";
+        return "card";
     }
 
     @Override
@@ -86,7 +82,6 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.setWidthFull();
         row.addClassName("meta-row");
         Span labelSpan = new Span(label);
         labelSpan.addClassName("meta-label");

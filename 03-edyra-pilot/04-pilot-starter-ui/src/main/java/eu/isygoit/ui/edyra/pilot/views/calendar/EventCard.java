@@ -34,14 +34,9 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         this.service = service;
         this.onRefresh = onRefresh;
 
-        bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(true);
-        bodyContainer.setWidthFull();
-        bodyContainer.setFlexGrow(1);
         bodyContainer.addClassName("event-card-body");
         add(bodyContainer);
 
-        setWidthFull();
         initCard();
     }
 
@@ -55,20 +50,16 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.setWidthFull();
+        titleRow.addClassName("event-card__title-row");
 
         // Color indicator
         Div colorIndicator = new Div();
-        colorIndicator.setWidth("4px");
-        colorIndicator.setHeight("100%");
-        colorIndicator.getStyle().set("background-color", event.getColor() != null ? event.getColor() : "#1976D2");
-        colorIndicator.getStyle().set("border-radius", "4px");
-        colorIndicator.getStyle().set("margin-right", "var(--lumo-space-s)");
+        colorIndicator.addClassName("event-card__color");
+        colorIndicator.addClassName(event.getStatus() != null ? "event-color-" + event.getStatus().name().toLowerCase() : "event-color-default");
 
         // Title
         Span titleSpan = new Span(event.getTitle());
-        titleSpan.getStyle().set("font-weight", "600");
-        titleSpan.getStyle().set("font-size", "var(--lumo-font-size-m)");
+        titleSpan.addClassName("card-title");
 
         // Status chip
         String statusLabel = I18n.t("calendar.status." + event.getStatus().name());
@@ -79,13 +70,13 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
         String timeStr = event.getStartTime().format(timeFormatter) + " – " + event.getEndTime().format(timeFormatter);
         Span timeSpan = new Span(timeStr);
-        timeSpan.getStyle().set("font-size", "var(--lumo-font-size-s)");
-        timeSpan.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        timeSpan.addClassName("card-time");
 
         HorizontalLayout left = new HorizontalLayout(colorIndicator, titleSpan, statusChip);
         left.setAlignItems(Alignment.CENTER);
         left.setSpacing(true);
-        left.setFlexGrow(1, titleSpan);
+        left.addClassName("event-card__left");
+        titleSpan.addClassName("event-card__title-text");
 
         titleRow.add(left, timeSpan);
         titleRow.expand(left);
@@ -159,12 +150,10 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(Alignment.CENTER);
         row.setSpacing(true);
-        row.setWidthFull();
         row.addClassName("meta-row");
         row.add(icon.create());
         Span textSpan = new Span(text);
-        textSpan.getStyle().set("font-size", "var(--lumo-font-size-s)");
-        textSpan.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        textSpan.addClassName("card-row-text");
         row.add(textSpan);
         row.expand(textSpan);
         return row;

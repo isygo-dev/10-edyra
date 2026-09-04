@@ -34,10 +34,6 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         this.policy = policy;
         this.onRefresh = onRefresh;
 
-        bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(false);
-        bodyContainer.setWidthFull();
-        bodyContainer.setFlexGrow(1);
         bodyContainer.addClassName("retention-card-body");
         add(bodyContainer);
 
@@ -54,12 +50,10 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.setWidthFull();
-        titleRow.getStyle().setFlexWrap(Style.FlexWrap.WRAP);
+        titleRow.addClassName("retention-card__title-row");
 
         Span codeSpan = new Span(policy.getCode());
-        codeSpan.getStyle().set("font-weight", "700");
-        codeSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
+        codeSpan.addClassName("retention-code");
 
         Span nameSpan = buildTitleSpan(policy.getName(), policy.getName());
         nameSpan.addClassName("retention-card__name");
@@ -106,13 +100,11 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.setWidthFull();
         row.addClassName("meta-row");
         row.add(icon.create());
         row.add(new Span(label + ":"));
         Span valSpan = new Span(value);
-        valSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)");
-        valSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
+        valSpan.addClassName("card-row-text");
         row.add(valSpan);
         row.expand(valSpan);
         return row;

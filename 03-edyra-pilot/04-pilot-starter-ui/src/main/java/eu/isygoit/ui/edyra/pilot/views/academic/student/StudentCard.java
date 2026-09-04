@@ -31,11 +31,7 @@ public class StudentCard extends BaseCard<StudentView, Void> {
         this.student = student;
         this.onRefresh = onRefresh;
 
-        bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(true);
-        bodyContainer.setWidthFull();
-        bodyContainer.setFlexGrow(1);
-        bodyContainer.addClassName("student-card-body");
+        bodyContainer.addClassName("card-body");
         add(bodyContainer);
 
         initCard();
@@ -43,7 +39,7 @@ public class StudentCard extends BaseCard<StudentView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "student-card";
+        return "card";
     }
 
     @Override
@@ -51,7 +47,7 @@ public class StudentCard extends BaseCard<StudentView, Void> {
         HorizontalLayout left = new HorizontalLayout();
         left.setAlignItems(FlexComponent.Alignment.CENTER);
         left.setSpacing(true);
-        left.addClassName("student-card__title-row");
+        left.addClassName("card__title-row");
 
         String fullName = student.getFirstName() + " " + student.getLastName();
         titleSpan = buildTitleSpan(fullName, fullName);
@@ -108,18 +104,16 @@ public class StudentCard extends BaseCard<StudentView, Void> {
         row.addClassName("meta-row");
 
         Icon iconComponent = icon.create();
-        iconComponent.setSize("16px");
-        iconComponent.addClassName("student-card__row-icon");
+        iconComponent.addClassName("card__row-icon");
 
         Span labelSpan = new Span(label + ":");
         labelSpan.addClassName(LumoUtility.FontWeight.SEMIBOLD);
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        labelSpan.addClassName("student-card__row-label");
+        labelSpan.addClassName("card__row-label");
 
         Span valueSpan = new Span(value);
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("student-card__row-value");
-        valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
+        valueSpan.addClassName("card__row-value");
 
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);

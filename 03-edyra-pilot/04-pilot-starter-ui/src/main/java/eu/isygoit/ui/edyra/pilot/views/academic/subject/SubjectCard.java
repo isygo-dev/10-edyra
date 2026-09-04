@@ -33,7 +33,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         bodyContainer.setPadding(false);
         bodyContainer.setSpacing(true);
         bodyContainer.setWidthFull();
-        bodyContainer.addClassName("subject-card-body");
+        bodyContainer.addClassName("card-body");
         add(bodyContainer);
 
         initCard();
@@ -41,7 +41,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "subject-card";
+        return "card";
     }
 
     @Override
@@ -49,7 +49,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         HorizontalLayout left = new HorizontalLayout();
         left.setAlignItems(FlexComponent.Alignment.CENTER);
         left.setSpacing(true);
-        left.addClassName("subject-card__title-row");
+        left.addClassName("card__title-row");
 
         String displayName = subject.getCode() + " - " + subject.getName();
         titleSpan = buildTitleSpan(displayName, displayName);
@@ -105,16 +105,16 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
 
         Icon iconComponent = icon.create();
         iconComponent.setSize("16px");
-        iconComponent.addClassName("subject-card__row-icon");
+        iconComponent.addClassName("card__row-icon");
 
         Span labelSpan = new Span(label + ":");
         labelSpan.addClassName(LumoUtility.FontWeight.SEMIBOLD);
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        labelSpan.addClassName("subject-card__row-label");
+        labelSpan.addClassName("card__row-label");
 
         Span valueSpan = new Span(value);
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("subject-card__row-value");
+        valueSpan.addClassName("card__row-value");
         valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
 
         row.add(iconComponent, labelSpan, valueSpan);

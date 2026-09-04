@@ -34,10 +34,6 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         this.risk = risk;
         this.onRefresh = onRefresh;
 
-        bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(false);
-        bodyContainer.setWidthFull();
-        bodyContainer.setFlexGrow(1);
         bodyContainer.addClassName("risk-card-body");
         add(bodyContainer);
 
@@ -54,8 +50,7 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.setWidthFull();
-        titleRow.getStyle().setFlexWrap(Style.FlexWrap.WRAP);
+        titleRow.addClassName("risk-card__title-row");
 
         Span nameSpan = buildTitleSpan(risk.getName(), risk.getName());
         nameSpan.addClassName("risk-card__name");
@@ -116,8 +111,7 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         row.add(icon.create());
         row.add(new Span(label + ":"));
         Span valSpan = new Span(value);
-        valSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)");
-        valSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
+        valSpan.addClassName("card-row-text");
         row.add(valSpan);
         row.expand(valSpan);
         return row;

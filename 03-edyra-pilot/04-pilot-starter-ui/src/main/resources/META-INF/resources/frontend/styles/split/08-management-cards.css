@@ -1,15 +1,6 @@
 ﻿/* â”€â”€â”€ 8. Cartes de gestion â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
-.school-class-card,
-.subject-card,
-.room-card,
-.enrollment-card,
-.student-card,
-.teacher-card,
-.school-year-card,
-.school-level-card,
-.academic-period-card,
-.regulation-card {
+.card {
     transition: var(--wams-stats-transition);
     background: var(--lumo-base-color);
     border-radius: var(--lumo-border-radius-l);
@@ -17,16 +8,7 @@
     box-shadow: var(--lumo-box-shadow-xs);
 }
 
-.school-class-card:hover,
-.subject-card:hover,
-.room-card:hover,
-.enrollment-card:hover,
-.student-card:hover,
-.teacher-card:hover,
-.school-year-card:hover,
-.school-level-card:hover,
-.academic-period-card:hover,
-.regulation-card:hover {
+.card:hover {
     transform: translateY(-3px);
     box-shadow: var(--lumo-box-shadow-m);
     border-color: var(--lumo-primary-color-50pct);

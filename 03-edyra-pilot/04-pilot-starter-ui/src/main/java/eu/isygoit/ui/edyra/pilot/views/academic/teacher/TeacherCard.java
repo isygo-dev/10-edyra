@@ -35,7 +35,7 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
         bodyContainer.setSpacing(true);
         bodyContainer.setWidthFull();
         bodyContainer.setFlexGrow(1);
-        bodyContainer.addClassName("teacher-card-body");
+        bodyContainer.addClassName("card-body");
         add(bodyContainer);
 
         initCard();
@@ -43,7 +43,7 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "teacher-card";
+        return "card";
     }
 
     @Override
@@ -51,7 +51,7 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
         HorizontalLayout left = new HorizontalLayout();
         left.setAlignItems(FlexComponent.Alignment.CENTER);
         left.setSpacing(true);
-        left.addClassName("teacher-card__title-row");
+        left.addClassName("card__title-row");
 
         String fullName = teacher.getFullName();
         titleSpan = buildTitleSpan(fullName, fullName + " - " + teacher.getSpecialization());
@@ -112,16 +112,16 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
 
         Icon iconComponent = icon.create();
         iconComponent.setSize("16px");
-        iconComponent.addClassName("teacher-card__row-icon");
+        iconComponent.addClassName("card__row-icon");
 
         Span labelSpan = new Span(label + ":");
         labelSpan.addClassName(LumoUtility.FontWeight.SEMIBOLD);
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        labelSpan.addClassName("teacher-card__row-label");
+        labelSpan.addClassName("card__row-label");
 
         Span valueSpan = new Span(value);
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("teacher-card__row-value");
+        valueSpan.addClassName("card__row-value");
         valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
 
         row.add(iconComponent, labelSpan, valueSpan);

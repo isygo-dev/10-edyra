@@ -104,7 +104,7 @@ public class RandomKeyCard extends BaseCard<RandomKeyView, RandomKeyService> {
         String maskedValue = maskKey(dto.getValue());
         Span keyValueSpan = new Span(maskedValue);
         keyValueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        keyValueSpan.addClassName("random-key-card__row-value");
+        keyValueSpan.addClassName("card__row-value");
 
         Button copyBtn = EdyraPilotMainView.createCopyButton(VaadinIcon.COPY, dto.getValue(), I18n.t("kms.random.key.card.copy.tooltip"));
         copyBtn.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY_INLINE);
@@ -133,7 +133,7 @@ public class RandomKeyCard extends BaseCard<RandomKeyView, RandomKeyService> {
 
         Span valueSpan = new Span(value != null ? value : I18n.t("kms.random.key.card.masked"));
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("random-key-card__row-value");
+        valueSpan.addClassName("card__row-value");
         valueSpan.addClassName("random-key-card__row-value--wrap");
 
         row.add(iconComponent, labelSpan, valueSpan);

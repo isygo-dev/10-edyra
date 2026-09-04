@@ -32,10 +32,6 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         this.staff = staff;
         this.onRefresh = onRefresh;
 
-        bodyContainer.setPadding(false);
-        bodyContainer.setSpacing(false);
-        bodyContainer.setWidthFull();
-        bodyContainer.setFlexGrow(1);
         bodyContainer.addClassName("staff-card-body");
         add(bodyContainer);
 
@@ -55,7 +51,7 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.setWidthFull();
+        titleRow.addClassName("staff-card__title-row");
 
         String fullName = staff.getFirstName() + " " + staff.getLastName();
         Span nameSpan = buildTitleSpan(fullName, fullName);
@@ -129,14 +125,13 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.setWidthFull();
         row.addClassName("meta-row");
         row.add(icon.create());
-        row.add(new Span(label + ":"));
+        Span labelSpan = new Span(label + ":");
+        labelSpan.addClassName("card-row-label");
         Span valSpan = new Span(value);
-        valSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)");
-        valSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
-        row.add(valSpan);
+        valSpan.addClassName("card-row-text");
+        row.add(labelSpan, valSpan);
         row.expand(valSpan);
         return row;
     }
@@ -148,18 +143,14 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.setWidthFull();
         row.addClassName("meta-row");
         row.add(icon.create());
         Span val1 = new Span(value1);
-        val1.getStyle().set("font-size", "var(--lumo-font-size-xs)");
-        val1.getStyle().set("color", "var(--lumo-primary-text-color)");
+        val1.addClassName("card-row-text");
         Span sep = new Span("|");
-        sep.getStyle().set("color", "var(--lumo-secondary-text-color)");
-        sep.getStyle().set("font-size", "var(--lumo-font-size-xs)");
+        sep.addClassName("card-row-sep");
         Span val2 = new Span(value2);
-        val2.getStyle().set("font-size", "var(--lumo-font-size-xs)");
-        val2.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        val2.addClassName("card-row-secondary");
         row.add(val1, sep, val2);
         row.expand(val2);
         return row;

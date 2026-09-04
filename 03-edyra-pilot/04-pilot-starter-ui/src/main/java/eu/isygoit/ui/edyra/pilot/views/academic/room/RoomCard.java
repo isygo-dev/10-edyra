@@ -38,7 +38,7 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         bodyContainer.setPadding(false);
         bodyContainer.setSpacing(true);
         bodyContainer.setWidthFull();
-        bodyContainer.addClassName("room-card-body");
+        bodyContainer.addClassName("card-body");
         add(bodyContainer);
 
         initCard();
@@ -46,7 +46,7 @@ public class RoomCard extends BaseCard<RoomView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "room-card";
+        return "card";
     }
 
     @Override
@@ -54,7 +54,7 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         HorizontalLayout left = new HorizontalLayout();
         left.setAlignItems(FlexComponent.Alignment.CENTER);
         left.setSpacing(true);
-        left.addClassName("room-card__title-row");
+        left.addClassName("card__title-row");
 
         String displayName = room.getCode() + " - " + room.getName();
         titleSpan = buildTitleSpan(displayName, displayName);
@@ -118,16 +118,16 @@ public class RoomCard extends BaseCard<RoomView, Void> {
 
         Icon iconComponent = icon.create();
         iconComponent.setSize("16px");
-        iconComponent.addClassName("room-card__row-icon");
+        iconComponent.addClassName("card__row-icon");
 
         Span labelSpan = new Span(label + ":");
         labelSpan.addClassName(LumoUtility.FontWeight.SEMIBOLD);
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        labelSpan.addClassName("room-card__row-label");
+        labelSpan.addClassName("card__row-label");
 
         Span valueSpan = new Span(value);
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("room-card__row-value");
+        valueSpan.addClassName("card__row-value");
         valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
 
         row.add(iconComponent, labelSpan, valueSpan);
