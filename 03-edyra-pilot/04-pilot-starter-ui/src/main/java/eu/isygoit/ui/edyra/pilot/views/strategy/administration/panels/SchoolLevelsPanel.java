@@ -5,10 +5,10 @@ import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolLevelService;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.scoollevel.SchoolLevelCard;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.scoollevel.dialog.CreateSchoolLevelDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.scoollevel.dialog.DeleteSchoolLevelDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.scoollevel.dialog.UpdateSchoolLevelDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel.SchoolLevelCard;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel.dialog.CreateSchoolLevelDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel.dialog.DeleteSchoolLevelDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel.dialog.UpdateSchoolLevelDialog;
 
 import java.util.List;
 

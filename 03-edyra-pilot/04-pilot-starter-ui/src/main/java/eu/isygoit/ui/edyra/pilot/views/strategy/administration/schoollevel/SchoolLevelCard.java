@@ -1,9 +1,11 @@
-package eu.isygoit.ui.edyra.pilot.views.strategy.administration.scoollevel;
+package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -15,6 +17,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationVie
 
 import java.util.List;
 
+@CssImport("./styles/split/13-administration.css")
 public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
 
     private final SchoolLevelDto level;
@@ -26,7 +29,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         this.level = level;
         this.onRefresh = onRefresh;
 
-        bodyContainer.addClassName("card-body");
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();
@@ -42,12 +45,14 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.addClassName("card-title-row");
+        titleRow.addClassName("card__title-row");
 
         Span nameSpan = buildTitleSpan(level.getName(), level.getName());
-        nameSpan.addClassName("card-name");
+        nameSpan.addClassName("card__title");
+
         Span cycleSpan = new Span(level.getCycle());
-        cycleSpan.addClassName("card-sub");
+        cycleSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
+                .set("color", "var(--lumo-secondary-text-color)");
 
         titleRow.add(nameSpan, cycleSpan);
         return titleRow;
@@ -55,7 +60,8 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button editBtn = createEditButton(I18n.t("level.edit.tooltip"), () -> parentView.openLevelUpdateDialog(level));
+        Button editBtn = createEditButton(I18n.t("level.edit.tooltip"),
+                () -> parentView.openLevelUpdateDialog(level));
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("level.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteLevel(level));
@@ -65,26 +71,35 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
-        bodyContainer.add(createInfoRow(I18n.t("level.field.code"), level.getCode()));
-        bodyContainer.add(createInfoRow(I18n.t("level.field.order"), String.valueOf(level.getOrderIndex())));
-        bodyContainer.add(createInfoRow(I18n.t("level.field.active"), level.getActive() ? I18n.t("common.yes") : I18n.t("common.no")));
+
+        bodyContainer.add(createInfoRow(VaadinIcon.CODE, I18n.t("level.field.code"), level.getCode()));
+        bodyContainer.add(createInfoRow(VaadinIcon.SORT, I18n.t("level.field.order"), String.valueOf(level.getOrderIndex())));
+        bodyContainer.add(createInfoRow(VaadinIcon.CHECK, I18n.t("level.field.active"),
+                level.getActive() ? I18n.t("common.yes") : I18n.t("common.no")));
     }
 
-    private HorizontalLayout createInfoRow(String label, String value) {
+    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
         row.addClassName("meta-row");
-        Span labelSpan = new Span(label);
-        labelSpan.addClassName("meta-label");
-        row.add(labelSpan);
-        Span valSpan = new Span(value);
-        valSpan.addClassName("meta-value");
-        row.add(valSpan);
-        row.expand(valSpan);
+
+        Icon iconComponent = icon.create();
+        iconComponent.addClassName("card__row-icon");
+
+        Span labelSpan = new Span(label + ":");
+        labelSpan.addClassName("card__row-label");
+
+        Span valueSpan = new Span(value);
+        valueSpan.addClassName("card__row-value");
+
+        row.add(iconComponent, labelSpan, valueSpan);
+        row.expand(valueSpan);
         return row;
     }
 
     @Override
-    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {}
+    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
+        // nothing
+    }
 }

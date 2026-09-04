@@ -3,12 +3,13 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.dom.Style;
 import eu.isygoit.dto.compliance.IncidentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
@@ -20,6 +21,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels.IncidentPanel;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+@CssImport("./styles/split/17-compliance.css")
 public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
     private final IncidentDto incident;
@@ -34,7 +36,7 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         this.incident = incident;
         this.onRefresh = onRefresh;
 
-        bodyContainer.addClassName("incident-card-body");
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();
@@ -42,7 +44,7 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "incident-card";
+        return "card";
     }
 
     @Override
@@ -50,23 +52,20 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.addClassName("incident-card__title-row");
+        titleRow.addClassName("card__title-row");
 
         Span codeSpan = new Span(incident.getCode());
-        codeSpan.addClassName("incident-code");
+        codeSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
+                .set("color", "var(--lumo-secondary-text-color)");
 
         Span titleSpan = buildTitleSpan(incident.getTitle(), incident.getTitle());
-        titleSpan.addClassName("incident-card__title");
+        titleSpan.addClassName("card__title");
 
-        // Severity chip
         String severityLabel = I18n.t("incident.severity." + incident.getSeverity().name());
-        Span severityChip = buildStatusChip(severityLabel, severityLabel);
-        applyChipColor(severityChip, getChipColorForSeverity(incident.getSeverity()));
+        Span severityChip = buildSeverityChip(severityLabel, incident.getSeverity());
 
-        // Status chip
         String statusLabel = I18n.t("incident.status." + incident.getStatus().name());
-        Span statusChip = buildStatusChip(statusLabel, statusLabel);
-        applyChipColor(statusChip, getChipColorForStatus(incident.getStatus()));
+        Span statusChip = buildStatusChip(statusLabel, incident.getStatus());
 
         titleRow.add(codeSpan, titleSpan, severityChip, statusChip);
         return titleRow;
@@ -74,14 +73,11 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button editBtn = createEditButton(I18n.t("incident.edit.tooltip"), () -> {
-            new UpdateIncidentDialog(service, incident, onRefresh).open();
-        });
+        Button editBtn = createEditButton(I18n.t("incident.edit.tooltip"),
+                () -> new UpdateIncidentDialog(service, incident, onRefresh).open());
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("incident.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> {
-            new DeleteIncidentDialog(service, incident, onRefresh).open();
-        });
+        deleteBtn.addClickListener(e -> new DeleteIncidentDialog(service, incident, onRefresh).open());
         return List.of(editBtn, deleteBtn);
     }
 
@@ -113,31 +109,35 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
         row.addClassName("meta-row");
-        row.add(icon.create());
-        row.add(new Span(label + ":"));
-        Span valSpan = new Span(value);
-        valSpan.addClassName("card-row-text");
-        row.add(valSpan);
-        row.expand(valSpan);
+
+        Icon iconComponent = icon.create();
+        iconComponent.addClassName("card__row-icon");
+
+        Span labelSpan = new Span(label + ":");
+        labelSpan.addClassName("card__row-label");
+
+        Span valueSpan = new Span(value);
+        valueSpan.addClassName("card__row-value");
+
+        row.add(iconComponent, labelSpan, valueSpan);
+        row.expand(valueSpan);
         return row;
     }
 
-    private ChipColor getChipColorForSeverity(IncidentDto.IncidentSeverity severity) {
-        return switch (severity) {
-            case LOW -> ChipColor.SUCCESS;
-            case MEDIUM -> ChipColor.INFO;
-            case HIGH -> ChipColor.WARNING;
-            case CRITICAL -> ChipColor.ERROR;
-        };
+    private Span buildSeverityChip(String label, IncidentDto.IncidentSeverity severity) {
+        Span chip = new Span(label);
+        chip.addClassName("status-chip");
+        String modifier = severity.name().toLowerCase();
+        chip.addClassName("status-chip--severity-" + modifier);
+        return chip;
     }
 
-    private ChipColor getChipColorForStatus(IncidentDto.IncidentStatus status) {
-        return switch (status) {
-            case REPORTED -> ChipColor.WARNING;
-            case INVESTIGATING -> ChipColor.INFO;
-            case RESOLVED -> ChipColor.SUCCESS;
-            case CLOSED -> ChipColor.NEUTRAL;
-        };
+    private Span buildStatusChip(String label, IncidentDto.IncidentStatus status) {
+        Span chip = new Span(label);
+        chip.addClassName("status-chip");
+        String modifier = status.name().toLowerCase();
+        chip.addClassName("status-chip--incident-" + modifier);
+        return chip;
     }
 
     @Override

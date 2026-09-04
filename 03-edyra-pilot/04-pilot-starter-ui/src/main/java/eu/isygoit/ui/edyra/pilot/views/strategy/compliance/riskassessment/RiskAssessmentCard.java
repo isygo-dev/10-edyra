@@ -3,12 +3,13 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.riskassessment;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.dom.Style;
 import eu.isygoit.dto.compliance.RiskAssessmentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
@@ -20,6 +21,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.riskassessment.dialog
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+@CssImport("./styles/split/17-compliance.css")
 public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
 
     private final RiskAssessmentDto risk;
@@ -34,7 +36,7 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         this.risk = risk;
         this.onRefresh = onRefresh;
 
-        bodyContainer.addClassName("risk-card-body");
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();
@@ -42,7 +44,7 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "risk-card";
+        return "card";
     }
 
     @Override
@@ -50,19 +52,15 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.addClassName("risk-card__title-row");
+        titleRow.addClassName("card__title-row");
 
         Span nameSpan = buildTitleSpan(risk.getName(), risk.getName());
-        nameSpan.addClassName("risk-card__name");
+        nameSpan.addClassName("card__title");
 
-        // Risk level chip
         String levelLabel = I18n.t("risk.level." + risk.getRiskLevel().name());
-        Span levelChip = buildStatusChip(levelLabel, levelLabel);
-        applyChipColor(levelChip, getChipColorForRiskLevel(risk.getRiskLevel()));
+        Span levelChip = buildLevelChip(levelLabel, risk.getRiskLevel());
 
-        // Status chip
-        Span statusChip = buildStatusChip(risk.getStatus(), risk.getStatus());
-        applyChipColor(statusChip, risk.getStatus().equals("CLOSED") ? ChipColor.SUCCESS : ChipColor.INFO);
+        Span statusChip = buildStatusChip(risk.getStatus());
 
         titleRow.add(nameSpan, levelChip, statusChip);
         return titleRow;
@@ -70,14 +68,11 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button editBtn = createEditButton(I18n.t("risk.edit.tooltip"), () -> {
-            new UpdateRiskAssessmentDialog(service, risk, onRefresh).open();
-        });
+        Button editBtn = createEditButton(I18n.t("risk.edit.tooltip"),
+                () -> new UpdateRiskAssessmentDialog(service, risk, onRefresh).open());
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("risk.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> {
-            new DeleteRiskAssessmentDialog(service, risk, onRefresh).open();
-        });
+        deleteBtn.addClickListener(e -> new DeleteRiskAssessmentDialog(service, risk, onRefresh).open());
         return List.of(editBtn, deleteBtn);
     }
 
@@ -108,22 +103,35 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         row.setSpacing(true);
         row.setWidthFull();
         row.addClassName("meta-row");
-        row.add(icon.create());
-        row.add(new Span(label + ":"));
-        Span valSpan = new Span(value);
-        valSpan.addClassName("card-row-text");
-        row.add(valSpan);
-        row.expand(valSpan);
+
+        Icon iconComponent = icon.create();
+        iconComponent.addClassName("card__row-icon");
+
+        Span labelSpan = new Span(label + ":");
+        labelSpan.addClassName("card__row-label");
+
+        Span valueSpan = new Span(value);
+        valueSpan.addClassName("card__row-value");
+
+        row.add(iconComponent, labelSpan, valueSpan);
+        row.expand(valueSpan);
         return row;
     }
 
-    private ChipColor getChipColorForRiskLevel(RiskAssessmentDto.RiskLevel level) {
-        return switch (level) {
-            case LOW -> ChipColor.SUCCESS;
-            case MEDIUM -> ChipColor.INFO;
-            case HIGH -> ChipColor.WARNING;
-            case CRITICAL -> ChipColor.ERROR;
-        };
+    private Span buildLevelChip(String label, RiskAssessmentDto.RiskLevel level) {
+        Span chip = new Span(label);
+        chip.addClassName("status-chip");
+        String modifier = level.name().toLowerCase();
+        chip.addClassName("status-chip--risk-" + modifier);
+        return chip;
+    }
+
+    private Span buildStatusChip(String status) {
+        Span chip = new Span(status);
+        chip.addClassName("status-chip");
+        // Use existing 'active'/'inactive' or custom
+        chip.addClassName(status.equals("CLOSED") ? "status-chip--success" : "status-chip--info");
+        return chip;
     }
 
     @Override

@@ -3,12 +3,13 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.retentionpolicy;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.dom.Style;
 import eu.isygoit.dto.compliance.RetentionPolicyDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
@@ -20,6 +21,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.retentionpolicy.dialo
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+@CssImport("./styles/split/17-compliance.css")
 public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
 
     private final RetentionPolicyDto policy;
@@ -34,7 +36,7 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         this.policy = policy;
         this.onRefresh = onRefresh;
 
-        bodyContainer.addClassName("retention-card-body");
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();
@@ -42,7 +44,7 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "retention-card";
+        return "card";
     }
 
     @Override
@@ -50,19 +52,17 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.addClassName("retention-card__title-row");
+        titleRow.addClassName("card__title-row");
 
         Span codeSpan = new Span(policy.getCode());
-        codeSpan.addClassName("retention-code");
+        codeSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
+                .set("color", "var(--lumo-secondary-text-color)");
 
         Span nameSpan = buildTitleSpan(policy.getName(), policy.getName());
-        nameSpan.addClassName("retention-card__name");
+        nameSpan.addClassName("card__title");
 
-        Span activeChip = buildStatusChip(
-                policy.getActive() ? I18n.t("common.active") : I18n.t("common.inactive"),
-                policy.getActive() ? I18n.t("common.active") : I18n.t("common.inactive")
-        );
-        applyChipColor(activeChip, policy.getActive() ? ChipColor.SUCCESS : ChipColor.NEUTRAL);
+        String activeLabel = policy.getActive() ? I18n.t("common.active") : I18n.t("common.inactive");
+        Span activeChip = buildActiveChip(activeLabel, policy.getActive());
 
         titleRow.add(codeSpan, nameSpan, activeChip);
         return titleRow;
@@ -70,14 +70,11 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button editBtn = createEditButton(I18n.t("retention.edit.tooltip"), () -> {
-            new UpdateRetentionPolicyDialog(service, policy, onRefresh).open();
-        });
+        Button editBtn = createEditButton(I18n.t("retention.edit.tooltip"),
+                () -> new UpdateRetentionPolicyDialog(service, policy, onRefresh).open());
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("retention.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> {
-            new DeleteRetentionPolicyDialog(service, policy, onRefresh).open();
-        });
+        deleteBtn.addClickListener(e -> new DeleteRetentionPolicyDialog(service, policy, onRefresh).open());
         return List.of(editBtn, deleteBtn);
     }
 
@@ -90,7 +87,8 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("retention.field.retentionYears"), policy.getRetentionYears() + " years"));
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK, I18n.t("retention.field.effectiveDate"),
                 policy.getEffectiveDate() != null ? policy.getEffectiveDate().format(formatter) : "-"));
-        bodyContainer.add(createInfoRow(VaadinIcon.CHECK, I18n.t("retention.field.autoPurge"), policy.getAutoPurge() ? I18n.t("common.yes") : I18n.t("common.no")));
+        bodyContainer.add(createInfoRow(VaadinIcon.CHECK, I18n.t("retention.field.autoPurge"),
+                policy.getAutoPurge() ? I18n.t("common.yes") : I18n.t("common.no")));
         if (policy.getNotes() != null && !policy.getNotes().isBlank()) {
             bodyContainer.add(createInfoRow(VaadinIcon.COMMENT, I18n.t("retention.field.notes"), policy.getNotes()));
         }
@@ -101,13 +99,26 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
         row.addClassName("meta-row");
-        row.add(icon.create());
-        row.add(new Span(label + ":"));
-        Span valSpan = new Span(value);
-        valSpan.addClassName("card-row-text");
-        row.add(valSpan);
-        row.expand(valSpan);
+
+        Icon iconComponent = icon.create();
+        iconComponent.addClassName("card__row-icon");
+
+        Span labelSpan = new Span(label + ":");
+        labelSpan.addClassName("card__row-label");
+
+        Span valueSpan = new Span(value);
+        valueSpan.addClassName("card__row-value");
+
+        row.add(iconComponent, labelSpan, valueSpan);
+        row.expand(valueSpan);
         return row;
+    }
+
+    private Span buildActiveChip(String label, boolean active) {
+        Span chip = new Span(label);
+        chip.addClassName("status-chip");
+        chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
+        return chip;
     }
 
     @Override

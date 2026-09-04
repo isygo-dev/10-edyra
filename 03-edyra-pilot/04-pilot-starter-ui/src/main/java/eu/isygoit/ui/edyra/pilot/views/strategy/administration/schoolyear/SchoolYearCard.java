@@ -3,7 +3,9 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolyear;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -16,6 +18,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationVie
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+@CssImport("./styles/split/13-administration.css")
 public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
 
     private final SchoolYearDto year;
@@ -27,7 +30,7 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         this.year = year;
         this.onRefresh = onRefresh;
 
-        bodyContainer.addClassName("card-body");
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();
@@ -43,15 +46,13 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.addClassName("card-title-row");
+        titleRow.addClassName("card__title-row");
 
         Span nameSpan = buildTitleSpan(year.getName(), year.getName());
-        nameSpan.addClassName("card-name");
-        Span activeChip = buildStatusChip(
-                year.getActive() ? I18n.t("school.year.active") : I18n.t("school.year.inactive"),
-                year.getActive() ? I18n.t("school.year.active") : I18n.t("school.year.inactive")
-        );
-        applyChipColor(activeChip, year.getActive() ? ChipColor.SUCCESS : ChipColor.NEUTRAL);
+        nameSpan.addClassName("card__title");
+
+        String activeLabel = year.getActive() ? I18n.t("school.year.active") : I18n.t("school.year.inactive");
+        Span activeChip = buildActiveChip(activeLabel, year.getActive());
 
         titleRow.add(nameSpan, activeChip);
         return titleRow;
@@ -59,7 +60,8 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button editBtn = createEditButton(I18n.t("school.year.edit.tooltip"), () -> parentView.openUpdateDialog(year));
+        Button editBtn = createEditButton(I18n.t("school.year.edit.tooltip"),
+                () -> parentView.openUpdateDialog(year));
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("school.year.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteSchoolYear(year));
@@ -74,26 +76,35 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         String start = year.getStartDate() != null ? year.getStartDate().format(formatter) : "-";
         String end = year.getEndDate() != null ? year.getEndDate().format(formatter) : "-";
 
-        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("school.year.start"), start));
-        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("school.year.end"), end));
+        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("school.year.start"), start));
+        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("school.year.end"), end));
     }
 
-    private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
+    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
         row.addClassName("meta-row");
 
-        Span labelSpan = new Span(label);
-        labelSpan.addClassName("meta-label");
-        Span valSpan = new Span(value);
-        valSpan.addClassName("meta-value");
+        Icon iconComponent = icon.create();
+        iconComponent.addClassName("card__row-icon");
 
-        row.add(icon.create());
-        row.add(labelSpan);
-        row.add(valSpan);
-        row.expand(valSpan);
+        Span labelSpan = new Span(label + ":");
+        labelSpan.addClassName("card__row-label");
+
+        Span valueSpan = new Span(value);
+        valueSpan.addClassName("card__row-value");
+
+        row.add(iconComponent, labelSpan, valueSpan);
+        row.expand(valueSpan);
         return row;
+    }
+
+    private Span buildActiveChip(String label, boolean active) {
+        Span chip = new Span(label);
+        chip.addClassName("status-chip");
+        chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
+        return chip;
     }
 
     @Override

@@ -3,7 +3,9 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.budget;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -17,6 +19,7 @@ import java.text.DecimalFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+@CssImport("./styles/split/15-budget.css")
 public class BudgetCard extends BaseCard<BudgetView, Void> {
 
     private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#,##0.00");
@@ -30,7 +33,8 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         this.budget = budget;
         this.onRefresh = onRefresh;
 
-        bodyContainer.addClassName("budget-card-body");
+        // Use standard card body style (no custom class needed)
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();
@@ -38,7 +42,7 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "budget-card";
+        return "card"; // BaseCard will apply this to the main container
     }
 
     @Override
@@ -46,14 +50,13 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.addClassName("budget-card__title-row");
+        titleRow.addClassName("card__title-row"); // standard style
 
         Span nameSpan = buildTitleSpan(budget.getCode() + " - " + budget.getName(), budget.getName());
-        nameSpan.addClassName("budget-card__name");
+        nameSpan.addClassName("card__title"); // standard title style
 
         String statusLabel = I18n.t("budget.status." + budget.getStatus().name());
-        Span statusChip = buildStatusChip(statusLabel, statusLabel);
-        applyChipColor(statusChip, getChipColorForStatus(budget.getStatus()));
+        Span statusChip = buildStatusChip(statusLabel, budget.getStatus());
 
         titleRow.add(nameSpan, statusChip);
         return titleRow;
@@ -78,16 +81,19 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        // Année et période condensés
+        // Année et période
         String period = budget.getBudgetYear() +
                 (budget.getStartDate() != null ? " (" + budget.getStartDate().format(DateTimeFormatter.ofPattern("dd/MM")) + " → " +
                         (budget.getEndDate() != null ? budget.getEndDate().format(DateTimeFormatter.ofPattern("dd/MM")) : "...") + ")" : "");
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, period));
 
-        // Montants en une ligne
+        // Montant prévu
         String planned = budget.getPlannedAmount() != null ? DECIMAL_FORMAT.format(budget.getPlannedAmount()) + " €" : "-";
+        bodyContainer.add(createInfoRow(VaadinIcon.WALLET, I18n.t("budget.plannedAmount.label") + ": " + planned));
+
+        // Montant réalisé
         String actual = budget.getActualAmount() != null ? DECIMAL_FORMAT.format(budget.getActualAmount()) + " €" : "-";
-        bodyContainer.add(createInfoRow(VaadinIcon.MONEY, "Prévu: " + planned + " | Réalisé: " + actual));
+        bodyContainer.add(createInfoRow(VaadinIcon.MONEY, I18n.t("budget.actualAmount.label") + ": " + actual));
 
         // Taux d'exécution + barre
         double rate = budget.getExecutionRate() != null ? budget.getExecutionRate() : 0.0;
@@ -101,13 +107,14 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         progress.setMin(0);
         progress.setMax(1);
         progress.setValue(rate / 100.0);
-        progress.addClassName("execution-progress-compact full-width");
+        progress.setWidth("100%");
+        progress.addClassName("execution-progress-compact");
         String progressStyle = rate < 30 ? "error" : (rate < 70 ? "warning" : "success");
         progress.getElement().setAttribute("theme", progressStyle);
 
         Span rateSpan = new Span(rateLabel);
-        rateSpan.addClassName("rate-span " + (rate < 30 ? "rate-error" : (rate < 70 ? "rate-warning" : "rate-success")));
-
+        rateSpan.addClassName("rate-span");
+        rateSpan.addClassName(rate < 30 ? "rate-error" : (rate < 70 ? "rate-warning" : "rate-success"));
         rateRow.add(progress, rateSpan);
         bodyContainer.add(rateRow);
 
@@ -121,22 +128,42 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.addClassName("meta-row");
-        row.add(icon.create());
+        row.addClassName("meta-row"); // standard meta row
+
+        Icon iconComponent = icon.create();
+        iconComponent.addClassName("card__row-icon"); // standard icon class
+
         Span textSpan = new Span(text);
-        textSpan.addClassName("card-row-text");
-        row.add(textSpan);
+        textSpan.addClassName("card__row-value"); // standard value class
+
+        row.add(iconComponent, textSpan);
         row.expand(textSpan);
         return row;
     }
 
-    private ChipColor getChipColorForStatus(BudgetDto.BudgetStatus status) {
+    /**
+     * Builds a status chip using standard CSS classes from 20-chips.css.
+     */
+    private Span buildStatusChip(String label, BudgetDto.BudgetStatus status) {
+        Span chip = new Span(label);
+        chip.addClassName("status-chip");
+        String modifier = getStatusCssModifier(status);
+        if (modifier != null) {
+            chip.addClassName("status-chip--" + modifier);
+        }
+        return chip;
+    }
+
+    /**
+     * Maps BudgetStatus to the CSS modifier used in 20-chips.css.
+     */
+    private String getStatusCssModifier(BudgetDto.BudgetStatus status) {
         return switch (status) {
-            case DRAFT -> ChipColor.NEUTRAL;
-            case PLANNED -> ChipColor.INFO;
-            case ACTIVE -> ChipColor.SUCCESS;
-            case CLOSED -> ChipColor.WARNING;
-            case ARCHIVED -> ChipColor.NEUTRAL;
+            case DRAFT -> "inactive";      // reuse existing style
+            case PLANNED -> "registered";  // reuse existing style
+            case ACTIVE -> "active";
+            case CLOSED -> "archived";     // closed is considered finished
+            case ARCHIVED -> "archived";
         };
     }
 

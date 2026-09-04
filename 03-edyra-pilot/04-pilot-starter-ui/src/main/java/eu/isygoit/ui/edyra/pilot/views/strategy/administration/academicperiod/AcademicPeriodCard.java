@@ -3,7 +3,9 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.academicperiod;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -16,6 +18,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationVie
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+@CssImport("./styles/split/13-administration.css")
 public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
 
     private final AcademicPeriodDto period;
@@ -27,7 +30,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         this.period = period;
         this.onRefresh = onRefresh;
 
-        bodyContainer.addClassName("card-body");
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();
@@ -43,24 +46,26 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.addClassName("card-title-row");
+        titleRow.addClassName("card__title-row");
 
         Span nameSpan = buildTitleSpan(period.getName(), period.getName());
-        nameSpan.addClassName("card-name");
+        nameSpan.addClassName("card__title");
+
         Span typeSpan = new Span(period.getType());
-        typeSpan.addClassName("card-sub");
-        Span activeChip = buildStatusChip(
-                period.getActive() ? I18n.t("common.active") : I18n.t("common.inactive"),
-                period.getActive() ? I18n.t("common.active") : I18n.t("common.inactive")
-        );
-        applyChipColor(activeChip, period.getActive() ? ChipColor.SUCCESS : ChipColor.NEUTRAL);
+        typeSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
+                .set("color", "var(--lumo-secondary-text-color)");
+
+        String activeLabel = period.getActive() ? I18n.t("common.active") : I18n.t("common.inactive");
+        Span activeChip = buildActiveChip(activeLabel, period.getActive());
+
         titleRow.add(nameSpan, typeSpan, activeChip);
         return titleRow;
     }
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button editBtn = createEditButton(I18n.t("period.edit.tooltip"), () -> parentView.openPeriodUpdateDialog(period));
+        Button editBtn = createEditButton(I18n.t("period.edit.tooltip"),
+                () -> parentView.openPeriodUpdateDialog(period));
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("period.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deletePeriod(period));
@@ -70,29 +75,45 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
+
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         String start = period.getStartDate() != null ? period.getStartDate().format(formatter) : "-";
         String end = period.getEndDate() != null ? period.getEndDate().format(formatter) : "-";
-        bodyContainer.add(createInfoRow(I18n.t("period.field.start"), start));
-        bodyContainer.add(createInfoRow(I18n.t("period.field.end"), end));
-        bodyContainer.add(createInfoRow(I18n.t("period.field.schoolYear"), String.valueOf(period.getSchoolYearId())));
+
+        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("period.field.start"), start));
+        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("period.field.end"), end));
+        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK, I18n.t("period.field.schoolYear"), String.valueOf(period.getSchoolYearId())));
     }
 
-    private HorizontalLayout createInfoRow(String label, String value) {
+    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
         row.addClassName("meta-row");
-        Span labelSpan = new Span(label);
-        labelSpan.addClassName("meta-label");
-        row.add(labelSpan);
-        Span valSpan = new Span(value);
-        valSpan.addClassName("meta-value");
-        row.add(valSpan);
-        row.expand(valSpan);
+
+        Icon iconComponent = icon.create();
+        iconComponent.addClassName("card__row-icon");
+
+        Span labelSpan = new Span(label + ":");
+        labelSpan.addClassName("card__row-label");
+
+        Span valueSpan = new Span(value);
+        valueSpan.addClassName("card__row-value");
+
+        row.add(iconComponent, labelSpan, valueSpan);
+        row.expand(valueSpan);
         return row;
     }
 
+    private Span buildActiveChip(String label, boolean active) {
+        Span chip = new Span(label);
+        chip.addClassName("status-chip");
+        chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
+        return chip;
+    }
+
     @Override
-    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {}
+    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
+        // nothing
+    }
 }

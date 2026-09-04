@@ -1,5 +1,5 @@
 ﻿/* ============================================================
-   â”€â”€â”€ 16. Staff (Personnel) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   16. Staff – view layout and role‑chip overrides
    ============================================================ */
 
 .staff-view {
@@ -51,65 +51,7 @@
     padding-top: var(--lumo-space-s);
 }
 
-.staff-card {
-    background: var(--lumo-base-color);
-    border: 1px solid var(--lumo-contrast-10pct);
-    border-radius: var(--lumo-border-radius-l);
-    padding: var(--lumo-space-xs) var(--lumo-space-m) var(--lumo-space-s);
-    transition: var(--wams-stats-transition);
-    box-shadow: var(--lumo-box-shadow-xs);
-    display: flex;
-    flex-direction: column;
-    gap: var(--lumo-space-xs);
-}
-
-.staff-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--lumo-box-shadow-m);
-    border-color: var(--lumo-primary-color-50pct);
-}
-
-.staff-card .staff-card__name {
-    font-size: var(--lumo-font-size-m);
-    font-weight: 600;
-}
-
-.staff-card .meta-row {
-    display: flex;
-    align-items: center;
-    gap: var(--lumo-space-xs);
-    padding: 0.1rem 0;
-    font-size: var(--lumo-font-size-xs);
-    min-height: 24px;
-    border-bottom: none;
-}
-
-.staff-card .meta-row:last-child {
-    border-bottom: none;
-}
-
-.staff-card .meta-row vaadin-icon {
-    color: var(--lumo-secondary-text-color);
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-}
-
-.staff-card .card-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--lumo-space-xs);
-    margin-top: var(--lumo-space-xs);
-    padding-top: var(--lumo-space-xs);
-    border-top: 1px solid var(--lumo-contrast-10pct);
-}
-
-.staff-card .card-actions vaadin-button {
-    font-size: var(--lumo-font-size-xs);
-    padding: 0.1rem 0.4rem;
-    min-width: auto;
-}
-
+/* ── Empty state ─────────────────────────────────────────────── */
 .staff-view .empty-state {
     text-align: center;
     padding: var(--lumo-space-xl);
@@ -131,12 +73,14 @@
     font-size: var(--lumo-font-size-s);
 }
 
+/* ── Role chips (specific to Staff) ─────────────────────────── */
+/* These extend the base .status-chip from 20-chips.css */
 .status-chip--teacher {
     background: var(--lumo-primary-color-10pct);
     color: var(--lumo-primary-text-color);
 }
 
-.status-chip--admin {
+.status-chip--administrative {
     background: var(--lumo-info-color-10pct);
     color: var(--lumo-info-text-color);
 }
@@ -151,51 +95,12 @@
     color: var(--lumo-success-text-color);
 }
 
-.status-chip--direction {
+.status-chip--management {
     background: var(--lumo-primary-color-10pct);
     color: var(--lumo-primary-text-color);
 }
 
-.status-chip--other {
-    background: var(--lumo-contrast-10pct);
-    color: var(--lumo-secondary-text-color);
-}
-
-.status-chip--on-leave {
-    background: var(--lumo-info-color-10pct);
-    color: var(--lumo-info-text-color);
-}
-
-.status-chip--unpaid-leave {
-    background: var(--lumo-warning-color-10pct);
-    color: var(--lumo-warning-text-color);
-}
-
-.status-chip--sick {
-    background: var(--lumo-warning-color-10pct);
-    color: var(--lumo-warning-text-color);
-}
-
-.status-chip--training {
-    background: var(--lumo-info-color-10pct);
-    color: var(--lumo-info-text-color);
-}
-
-.status-chip--suspended {
-    background: var(--lumo-warning-color-10pct);
-    color: var(--lumo-warning-text-color);
-}
-
-.status-chip--resigned {
-    background: var(--lumo-error-color-10pct);
-    color: var(--lumo-error-text-color);
-}
-
-.status-chip--retired {
-    background: var(--lumo-contrast-10pct);
-    color: var(--lumo-secondary-text-color);
-}
-
+/* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 600px) {
     .staff-toolbar {
         flex-direction: column;
@@ -217,9 +122,5 @@
 
     .staff-grid {
         grid-template-columns: 1fr;
-    }
-
-    .staff-card .meta-row {
-        flex-wrap: wrap;
     }
 }

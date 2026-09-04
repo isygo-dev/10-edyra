@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.budget;
 
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -13,7 +12,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -26,7 +24,10 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.BudgetService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog.*;
+import eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog.BudgetDetailsDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog.CreateBudgetDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog.DeleteBudgetDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog.UpdateBudgetDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,7 +74,7 @@ public class BudgetView extends ManagementVerticalView {
         add(toolbar);
 
         cardsContainer.setWidthFull();
-        cardsContainer.addClassName("budgets-grid");
+        cardsContainer.addClassName("budgets-grid"); // custom grid, can be kept
         add(cardsContainer);
 
         loadingBar.setIndeterminate(true);
@@ -156,7 +157,6 @@ public class BudgetView extends ManagementVerticalView {
                 .sorted()
                 .collect(Collectors.toList());
         yearFilter.setItems(years);
-        // Optionally reset to placeholder
         yearFilter.setValue(null);
     }
 

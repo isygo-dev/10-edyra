@@ -3,7 +3,9 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.regulation;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -15,6 +17,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationVie
 
 import java.util.List;
 
+@CssImport("./styles/split/13-administration.css")
 public class RegulationCard extends BaseCard<AdministrationView, Void> {
 
     private final RegulationDto regulation;
@@ -26,7 +29,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         this.regulation = regulation;
         this.onRefresh = onRefresh;
 
-        bodyContainer.addClassName("card-body");
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();
@@ -42,24 +45,26 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.addClassName("card-title-row");
+        titleRow.addClassName("card__title-row");
 
-        Span nameSpan = buildTitleSpan(regulation.getKey(), regulation.getKey());
-        nameSpan.addClassName("card-name");
+        Span keySpan = buildTitleSpan(regulation.getKey(), regulation.getKey());
+        keySpan.addClassName("card__title");
+
         Span categorySpan = new Span(regulation.getCategory());
-        categorySpan.addClassName("card-sub");
-        Span activeChip = buildStatusChip(
-                regulation.getActive() ? I18n.t("common.active") : I18n.t("common.inactive"),
-                regulation.getActive() ? I18n.t("common.active") : I18n.t("common.inactive")
-        );
-        applyChipColor(activeChip, regulation.getActive() ? ChipColor.SUCCESS : ChipColor.NEUTRAL);
-        titleRow.add(nameSpan, categorySpan, activeChip);
+        categorySpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
+                .set("color", "var(--lumo-secondary-text-color)");
+
+        String activeLabel = regulation.getActive() ? I18n.t("common.active") : I18n.t("common.inactive");
+        Span activeChip = buildActiveChip(activeLabel, regulation.getActive());
+
+        titleRow.add(keySpan, categorySpan, activeChip);
         return titleRow;
     }
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button editBtn = createEditButton(I18n.t("regulation.edit.tooltip"), () -> parentView.openRegulationUpdateDialog(regulation));
+        Button editBtn = createEditButton(I18n.t("regulation.edit.tooltip"),
+                () -> parentView.openRegulationUpdateDialog(regulation));
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("regulation.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteRegulation(regulation));
@@ -69,25 +74,41 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
-        bodyContainer.add(createInfoRow(I18n.t("regulation.field.value"), regulation.getValue()));
-        bodyContainer.add(createInfoRow(I18n.t("regulation.field.description"), regulation.getDescription()));
+
+        bodyContainer.add(createInfoRow(VaadinIcon.TEXT_LABEL, I18n.t("regulation.field.value"), regulation.getValue()));
+        bodyContainer.add(createInfoRow(VaadinIcon.COMMENT, I18n.t("regulation.field.description"),
+                regulation.getDescription() != null ? regulation.getDescription() : "-"));
     }
 
-    private HorizontalLayout createInfoRow(String label, String value) {
+    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
         row.addClassName("meta-row");
-        Span labelSpan = new Span(label);
-        labelSpan.addClassName("meta-label");
-        row.add(labelSpan);
-        Span valSpan = new Span(value != null ? value : "-");
-        valSpan.addClassName("meta-value");
-        row.add(valSpan);
-        row.expand(valSpan);
+
+        Icon iconComponent = icon.create();
+        iconComponent.addClassName("card__row-icon");
+
+        Span labelSpan = new Span(label + ":");
+        labelSpan.addClassName("card__row-label");
+
+        Span valueSpan = new Span(value);
+        valueSpan.addClassName("card__row-value");
+
+        row.add(iconComponent, labelSpan, valueSpan);
+        row.expand(valueSpan);
         return row;
     }
 
+    private Span buildActiveChip(String label, boolean active) {
+        Span chip = new Span(label);
+        chip.addClassName("status-chip");
+        chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
+        return chip;
+    }
+
     @Override
-    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {}
+    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
+        // nothing
+    }
 }

@@ -1,5 +1,5 @@
 ﻿/* ============================================================
-   â”€â”€â”€ 15. Budget â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   15. Budget – clean, minimal, progress‑bar visible
    ============================================================ */
 
 .budget-view {
@@ -7,6 +7,7 @@
     padding: var(--lumo-space-m);
 }
 
+/* ── Toolbar ──────────────────────────────────────────────────── */
 .budget-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -44,6 +45,7 @@
     white-space: nowrap;
 }
 
+/* ── Grid ────────────────────────────────────────────────────── */
 .budgets-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -51,85 +53,59 @@
     padding-top: var(--lumo-space-s);
 }
 
-.budget-card {
-    background: var(--lumo-base-color);
-    border: 1px solid var(--lumo-contrast-10pct);
-    border-radius: var(--lumo-border-radius-l);
-    padding: var(--lumo-space-xs) var(--lumo-space-m) var(--lumo-space-s);
-    transition: var(--wams-stats-transition);
-    box-shadow: var(--lumo-box-shadow-xs);
-    display: flex;
-    flex-direction: column;
-    gap: var(--lumo-space-xs);
+/* ── Rate row – full width so progress bar can expand ────── */
+.rate-row {
+    width: 100%;
 }
 
-.budget-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--lumo-box-shadow-m);
-    border-color: var(--lumo-primary-color-50pct);
-}
-
-.budget-card .budget-card__name {
-    font-size: var(--lumo-font-size-m);
-    font-weight: 600;
-}
-
-.budget-card .meta-row {
-    display: flex;
-    align-items: center;
-    gap: var(--lumo-space-xs);
-    padding: 0.1rem 0;
-    font-size: var(--lumo-font-size-xs);
-    min-height: 24px;
-    border-bottom: none;
-}
-
-.budget-card .meta-row:last-child {
-    border-bottom: none;
-}
-
-.budget-card .meta-row .meta-label {
-    font-weight: 500;
-    color: var(--lumo-secondary-text-color);
-    min-width: 80px;
-}
-
-.budget-card .meta-row .meta-value {
-    color: var(--lumo-primary-text-color);
-    font-weight: 500;
-}
-
-.budget-card .meta-row vaadin-icon {
-    color: var(--lumo-secondary-text-color);
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-}
-
-.budget-card .execution-progress {
-    width: 200px;
-    height: 8px;
-    border-radius: 4px;
-}
-
-.budget-card .execution-progress-compact {
+/* ── Progress bar – track + value styling ──────────────────── */
+.execution-progress-compact {
     height: 6px;
     border-radius: 3px;
-    flex: 1;
+    flex: 1; /* takes available space inside the row */
+    background: var(--lumo-contrast-20pct); /* visible track */
 }
 
-.execution-progress[theme="error"] {
+/* Value part – uses the themed color via CSS variable */
+.execution-progress-compact::part(value) {
+    background: var(--lumo-primary-color);
+    border-radius: 3px;
+}
+
+/* Themed variants – change the primary color variable */
+.execution-progress-compact[theme="error"] {
     --lumo-primary-color: var(--lumo-error-color);
 }
 
-.execution-progress[theme="warning"] {
+.execution-progress-compact[theme="warning"] {
     --lumo-primary-color: var(--lumo-warning-color);
 }
 
-.execution-progress[theme="success"] {
+.execution-progress-compact[theme="success"] {
     --lumo-primary-color: var(--lumo-success-color);
 }
 
+/* ── Rate label ─────────────────────────────────────────────── */
+.rate-span {
+    font-weight: 600;
+    font-size: var(--lumo-font-size-s);
+    min-width: 3.5em;
+    text-align: right;
+}
+
+.rate-error {
+    color: var(--lumo-error-text-color);
+}
+
+.rate-warning {
+    color: var(--lumo-warning-text-color);
+}
+
+.rate-success {
+    color: var(--lumo-success-text-color);
+}
+
+/* ── Empty state ─────────────────────────────────────────────── */
 .budget-view .empty-state {
     text-align: center;
     padding: var(--lumo-space-xl);
@@ -151,62 +127,7 @@
     font-size: var(--lumo-font-size-s);
 }
 
-.budget-card .card-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--lumo-space-xs);
-    margin-top: var(--lumo-space-xs);
-    padding-top: var(--lumo-space-xs);
-    border-top: 1px solid var(--lumo-contrast-10pct);
-}
-
-.budget-card .card-actions vaadin-button {
-    font-size: var(--lumo-font-size-xs);
-    padding: 0.1rem 0.4rem;
-    min-width: auto;
-}
-
-.budget-details-summary {
-    background: var(--lumo-contrast-5pct);
-    padding: var(--lumo-space-s) var(--lumo-space-m);
-    border-radius: var(--lumo-border-radius-m);
-    font-weight: 600;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--lumo-space-s);
-    margin-bottom: var(--lumo-space-m);
-    font-size: var(--lumo-font-size-s);
-}
-
-.budget-details-summary span {
-    white-space: nowrap;
-}
-
-.budget-variance-panel {
-    padding: var(--lumo-space-s);
-}
-
-.budget-variance-panel .vaadin-grid {
-    margin-top: var(--lumo-space-s);
-}
-
-.budget-forecast-panel {
-    padding: var(--lumo-space-s);
-}
-
-.budget-forecast-panel .forecast-result {
-    margin-top: var(--lumo-space-m);
-    padding: var(--lumo-space-m);
-    background: var(--lumo-contrast-5pct);
-    border-radius: var(--lumo-border-radius-m);
-    font-size: var(--lumo-font-size-s);
-    line-height: 1.6;
-}
-
-.budget-forecast-panel .forecast-result strong {
-    color: var(--lumo-primary-text-color);
-}
-
+/* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 600px) {
     .budget-toolbar {
         flex-direction: column;
@@ -228,27 +149,5 @@
 
     .budgets-grid {
         grid-template-columns: 1fr;
-    }
-
-    .budget-card .meta-row {
-        flex-wrap: wrap;
-    }
-
-    .budget-card .meta-row .meta-label {
-        min-width: 60px;
-    }
-
-    .budget-card .execution-progress {
-        width: 100%;
-    }
-
-    .budget-details-summary {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--lumo-space-xs);
-    }
-
-    .budget-details-summary span {
-        white-space: normal;
     }
 }

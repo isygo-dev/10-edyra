@@ -1,4 +1,4 @@
-package eu.isygoit.ui.edyra.pilot.views.strategy.administration.scoollevel.dialog;
+package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel.dialog;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -8,7 +8,6 @@ import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolLevelService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolLevelsPanel;
 
 public class CreateSchoolLevelDialog extends BaseActionDialog {

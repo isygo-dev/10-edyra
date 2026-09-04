@@ -1,11 +1,10 @@
-package eu.isygoit.ui.edyra.pilot.views.strategy.administration.scoollevel.dialog;
+package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolLevelService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolLevelsPanel;
 import lombok.extern.slf4j.Slf4j;
 
