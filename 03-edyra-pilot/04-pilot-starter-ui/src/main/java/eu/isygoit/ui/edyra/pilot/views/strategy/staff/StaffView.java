@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.staff;
 
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -13,7 +12,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -28,6 +26,7 @@ import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog.CreateStaffDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog.DeleteStaffDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog.StaffDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog.UpdateStaffDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
@@ -264,5 +263,14 @@ public class StaffView extends ManagementVerticalView {
      */
     public void openUpdateDialog(StaffDto dto) {
         new UpdateStaffDialog(this, service, dto, this::loadStaff).open();
+    }
+
+    /**
+     * Opens the details dialog for a staff member.
+     *
+     * @param dto the staff member to display details for
+     */
+    public void openDetailsDialog(StaffDto dto) {
+        new StaffDetailsViewDialog(dto).open();
     }
 }

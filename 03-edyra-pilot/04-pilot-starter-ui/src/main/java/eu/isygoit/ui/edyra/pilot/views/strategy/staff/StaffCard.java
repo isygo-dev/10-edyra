@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.staff;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -14,13 +13,9 @@ import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
-import java.text.DecimalFormat;
 import java.util.List;
 
-@CssImport("./styles/split/16-staff.css")
 public class StaffCard extends BaseCard<StaffView, Void> {
-
-    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#,##0.0");
 
     private final StaffDto staff;
     private final Runnable onRefresh;
@@ -31,7 +26,6 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         this.staff = staff;
         this.onRefresh = onRefresh;
 
-        // Use common card body style
         bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
@@ -40,7 +34,7 @@ public class StaffCard extends BaseCard<StaffView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "card"; // relies on 19-cards.css
+        return "card";
     }
 
     @Override
@@ -54,11 +48,11 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         Span nameSpan = buildTitleSpan(fullName, fullName);
         nameSpan.addClassName("card__title");
 
-        // Role chip (uses status-chip base with custom modifier)
+        // Role chip
         String roleLabel = I18n.t("staff.role." + staff.getRole().name());
         Span roleChip = buildRoleChip(roleLabel, staff.getRole());
 
-        // Status chip (uses standard status-chip from 20-chips.css)
+        // Status chip
         String statusLabel = I18n.t("staff.status." + staff.getStatus().name());
         Span statusChip = buildStatusChip(statusLabel, staff.getStatus());
 
@@ -68,73 +62,37 @@ public class StaffCard extends BaseCard<StaffView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
+        Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("staff.details.tooltip"));
+        detailsBtn.addClickListener(e -> parentView.openDetailsDialog(staff));
+
         Button editBtn = createEditButton(I18n.t("staff.edit.tooltip"), () -> parentView.openUpdateDialog(staff));
+
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("staff.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteStaff(staff));
-        return List.of(editBtn, deleteBtn);
+
+        return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        // Code + Department
-        bodyContainer.add(createDoubleRow(VaadinIcon.CODE,
-                staff.getCode(),
-                staff.getDepartment() != null ? staff.getDepartment() : ""));
+        // Code
+        bodyContainer.add(createInfoRow(VaadinIcon.CODE, I18n.t("staff.field.code"), staff.getCode()));
+
+        // Department
+        String dept = staff.getDepartment() != null ? staff.getDepartment() : "-";
+        bodyContainer.add(createInfoRow(VaadinIcon.BUILDING, I18n.t("staff.field.department"), dept));
 
         // Email
-        bodyContainer.add(createInfoRow(VaadinIcon.ENVELOPE,
-                I18n.t("staff.field.email"),
-                staff.getEmail()));
+        bodyContainer.add(createInfoRow(VaadinIcon.ENVELOPE, I18n.t("staff.field.email"), staff.getEmail()));
 
         // Phone
-        bodyContainer.add(createInfoRow(VaadinIcon.PHONE,
-                I18n.t("staff.field.phone"),
-                staff.getPhone()));
-
-        // Contract type
-        String contractLabel = staff.getContractType() != null
-                ? I18n.t("staff.contract." + staff.getContractType().name())
-                : "-";
-        bodyContainer.add(createInfoRow(VaadinIcon.FILE,
-                I18n.t("staff.field.contractType"),
-                contractLabel));
-
-        // Workload
-        String workload = staff.getWorkload() != null
-                ? DECIMAL_FORMAT.format(staff.getWorkload()) + " h/w"
-                : "-";
-        bodyContainer.add(createInfoRow(VaadinIcon.CLOCK,
-                I18n.t("staff.field.workload"),
-                workload));
-
-        // Qualifications
-        if (staff.getQualifications() != null && !staff.getQualifications().isBlank()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.GRAB,
-                    I18n.t("staff.field.qualifications"),
-                    staff.getQualifications()));
-        }
-
-        // Remaining leave days
-        String leaveDays = staff.getRemainingLeaveDays() != null
-                ? staff.getRemainingLeaveDays() + " days"
-                : "-";
-        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR,
-                I18n.t("staff.field.remainingLeave"),
-                leaveDays));
-
-        // Trainings
-        if (staff.getTrainings() != null && !staff.getTrainings().isEmpty()) {
-            String trainings = String.join(", ", staff.getTrainings());
-            bodyContainer.add(createInfoRow(VaadinIcon.BOOK,
-                    I18n.t("staff.field.trainings"),
-                    trainings));
-        }
+        bodyContainer.add(createInfoRow(VaadinIcon.PHONE, I18n.t("staff.field.phone"), staff.getPhone()));
     }
 
-    // ─── Helper rows using common meta-row styling ────────────────
+    // ─── Helper ────────────────────────────────────────────────
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();
@@ -156,35 +114,12 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         return row;
     }
 
-    private HorizontalLayout createDoubleRow(VaadinIcon icon, String value1, String value2) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.addClassName("meta-row");
-
-        Icon iconComponent = icon.create();
-        iconComponent.addClassName("card__row-icon");
-
-        Span val1 = new Span(value1);
-        val1.addClassName("card__row-value");
-        Span sep = new Span("|");
-        sep.addClassName("card__row-sep");
-        Span val2 = new Span(value2);
-        val2.addClassName("card__row-value");
-
-        row.add(iconComponent, val1, sep, val2);
-        row.expand(val2);
-        return row;
-    }
-
-    // ─── Chip builders ─────────────────────────────────────────────
+    // ─── Chip builders ─────────────────────────────────────────
 
     private Span buildRoleChip(String label, StaffDto.StaffRole role) {
         Span chip = new Span(label);
         chip.addClassName("status-chip");
-        // use a modifier like status-chip--teacher, status-chip--admin, etc.
-        String modifier = role.name().toLowerCase();
-        chip.addClassName("status-chip--" + modifier);
+        chip.addClassName("status-chip--" + role.name().toLowerCase());
         return chip;
     }
 
