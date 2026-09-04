@@ -8,7 +8,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 /**
  * The interface Kms token service.
  */
-@FeignClient(configuration = FeignConfig.class, name = "key-service", contextId = "kms-token", path = "/api/v1/private/token")
+@FeignClient(configuration = FeignConfig.class, name = "key-service", contextId = "edyra-studio-token", path = "/api/v1/private/token")
 public interface KmsTokenService extends TokenServiceApi {
 
 }
