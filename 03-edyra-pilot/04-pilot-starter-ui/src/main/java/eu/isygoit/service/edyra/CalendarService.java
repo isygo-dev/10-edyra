@@ -4,11 +4,13 @@ import eu.isygoit.dto.data.CalendarEventDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
@@ -23,46 +25,203 @@ public class CalendarService {
     private final AtomicLong idGenerator = new AtomicLong(1L);
     private final Random random = new Random();
 
-    // Sample data for realistic event generation
-    private static final String[] EVENT_TITLES = {
-            "Conseil de classe", "Réunion pédagogique", "Examen de Mathématiques",
-            "Examen de Français", "Atelier d'orientation", "Sortie scolaire",
-            "Réunion parents-professeurs", "Cours de soutien", "Conférence",
-            "Tournoi sportif", "Spectacle de fin d'année", "Réunion de direction",
-            "Commission de suivi", "Journée portes ouvertes", "Atelier théâtre",
-            "Concert", "Exposition de travaux", "Forum des métiers",
-            "Compétition inter-classes", "Fête de l'école"
-    };
+    private record EventTemplate(
+            String title,
+            String description,
+            List<String> locations,
+            List<String> participantPool,
+            List<String> documentPool,
+            boolean weekendFriendly,
+            int startHour,
+            int endHourExclusive,
+            int minDurationMinutes,
+            int maxDurationMinutes
+    ) {
+    }
 
-    private static final String[] EVENT_DESCRIPTIONS = {
-            "Réunion trimestrielle avec les parents",
-            "Préparation des conseils de classe",
-            "Évaluation des compétences en mathématiques",
-            "Épreuve de français du troisième trimestre",
-            "Information sur les filières de l'enseignement supérieur",
-            "Visite du musée d'histoire naturelle",
-            "Échanges sur la progression des élèves",
-            "Séance de remédiation en mathématiques",
-            "Intervention d'un professionnel sur les métiers",
-            "Tournoi de football inter-classes",
-            "Représentation des élèves en musique",
-            "Réunion de l'équipe de direction",
-            "Suivi des élèves en difficulté",
-            "Présentation de l'établissement aux futurs élèves",
-            "Atelier d'expression théâtrale",
-            "Concert de la chorale de l'école",
-            "Exposition des travaux des élèves en arts plastiques",
-            "Présentation des métiers par des professionnels",
-            "Compétition de basket-ball",
-            "Fête de fin d'année avec les élèves"
-    };
+    // ─── Realistic participant pools ────────────────────────────────
 
-    private static final String[] LOCATIONS = {
-            "Salle de réunion A", "Salle 101", "Salle 102", "Amphithéâtre",
-            "Salle des professeurs", "Salle de conférence", "Terrain de sport",
-            "Musée", "Bibliothèque", "Laboratoire", "Salle de musique",
-            "Salle d'arts plastiques", "Cour de récréation"
-    };
+    private static final List<String> TEACHERS = List.of(
+            "Mme Dupont (Professeure de Mathématiques)", "M. Lefèvre (Professeur de Français)",
+            "Mme Girard (Professeure d'Histoire-Géographie)", "M. Bernard (Professeur de SVT)",
+            "Mme Rousseau (Professeure d'Anglais)", "M. Moreau (Professeur d'EPS)",
+            "Mme Fontaine (Professeure de Physique-Chimie)", "M. Lambert (Professeur de Technologie)"
+    );
+
+    private static final List<String> ADMIN_STAFF = List.of(
+            "Mme Petit (Proviseure)", "M. Simon (Proviseur adjoint)",
+            "Mme Michel (CPE)", "M. Garcia (Gestionnaire)",
+            "Mme Laurent (Secrétaire de direction)", "M. Roux (Intendant)"
+    );
+
+    private static final List<String> PARENTS_STUDENTS = List.of(
+            "Délégués de classe 3ème A", "Délégués de classe 4ème B",
+            "Association des parents d'élèves", "Délégués de classe 2nde C",
+            "Conseil de vie collégienne", "Délégués de classe 1ère D"
+    );
+
+    private static final List<String> EXTERNAL_GUESTS = List.of(
+            "Infirmière scolaire", "Psychologue scolaire", "Intervenant Forum des métiers",
+            "Représentant du rectorat", "Compagnie théâtrale partenaire", "Entraîneur sportif externe"
+    );
+
+    // ─── Event templates: title/description/location/participants are coherent ────
+
+    private static final List<EventTemplate> TEMPLATES = List.of(
+            new EventTemplate("Conseil de classe",
+                    "Bilan trimestriel des résultats et du comportement des élèves de la classe.",
+                    List.of("Salle de réunion A", "Salle des professeurs"),
+                    join(TEACHERS, ADMIN_STAFF, PARENTS_STUDENTS),
+                    List.of("compte_rendu_conseil_classe.pdf", "releve_notes_trimestre.pdf"),
+                    false, 17, 20, 60, 120),
+
+            new EventTemplate("Réunion pédagogique",
+                    "Coordination des équipes enseignantes sur la progression des programmes.",
+                    List.of("Salle des professeurs", "Salle de réunion A"),
+                    join(TEACHERS, ADMIN_STAFF),
+                    List.of("ordre_du_jour_pedagogique.pdf"),
+                    false, 16, 18, 45, 90),
+
+            new EventTemplate("Examen de Mathématiques",
+                    "Épreuve écrite portant sur le programme du trimestre en cours.",
+                    List.of("Salle 101", "Salle 102", "Amphithéâtre"),
+                    join(TEACHERS),
+                    List.of("sujet_examen_mathematiques.pdf", "grille_correction_maths.pdf"),
+                    false, 8, 12, 60, 120),
+
+            new EventTemplate("Examen de Français",
+                    "Épreuve écrite de compréhension et d'expression écrite.",
+                    List.of("Salle 101", "Salle 102", "Amphithéâtre"),
+                    join(TEACHERS),
+                    List.of("sujet_examen_francais.pdf", "grille_correction_francais.pdf"),
+                    false, 8, 12, 60, 180),
+
+            new EventTemplate("Atelier d'orientation",
+                    "Information sur les filières et parcours de l'enseignement supérieur.",
+                    List.of("Amphithéâtre", "Salle de conférence"),
+                    join(ADMIN_STAFF, EXTERNAL_GUESTS, PARENTS_STUDENTS),
+                    List.of("brochure_orientation.pdf"),
+                    false, 13, 17, 60, 90),
+
+            new EventTemplate("Sortie scolaire",
+                    "Visite pédagogique en lien avec le programme d'enseignement.",
+                    List.of("Musée", "Bibliothèque"),
+                    join(TEACHERS, PARENTS_STUDENTS),
+                    List.of("autorisation_sortie.pdf", "feuille_route_sortie.pdf"),
+                    false, 9, 16, 180, 300),
+
+            new EventTemplate("Réunion parents-professeurs",
+                    "Échange individuel entre les familles et l'équipe enseignante.",
+                    List.of("Salle des professeurs", "Salle de réunion A"),
+                    join(TEACHERS, PARENTS_STUDENTS),
+                    List.of(),
+                    false, 17, 20, 90, 180),
+
+            new EventTemplate("Cours de soutien",
+                    "Séance de remédiation pour les élèves en difficulté.",
+                    List.of("Salle 102", "Bibliothèque"),
+                    join(TEACHERS),
+                    List.of("exercices_soutien.pdf"),
+                    false, 16, 18, 45, 60),
+
+            new EventTemplate("Conférence",
+                    "Intervention thématique ouverte aux élèves et aux familles.",
+                    List.of("Amphithéâtre"),
+                    join(EXTERNAL_GUESTS, ADMIN_STAFF),
+                    List.of("support_conference.pdf"),
+                    false, 14, 17, 60, 90),
+
+            new EventTemplate("Tournoi sportif",
+                    "Compétition sportive inter-établissements.",
+                    List.of("Terrain de sport"),
+                    join(EXTERNAL_GUESTS, PARENTS_STUDENTS),
+                    List.of("reglement_tournoi.pdf"),
+                    true, 9, 17, 120, 240),
+
+            new EventTemplate("Spectacle de fin d'année",
+                    "Représentation artistique préparée par les élèves.",
+                    List.of("Amphithéâtre", "Salle de musique"),
+                    join(TEACHERS, PARENTS_STUDENTS, EXTERNAL_GUESTS),
+                    List.of("programme_spectacle.pdf"),
+                    true, 18, 21, 90, 150),
+
+            new EventTemplate("Réunion de direction",
+                    "Point hebdomadaire de l'équipe de direction sur la vie de l'établissement.",
+                    List.of("Salle de réunion A"),
+                    join(ADMIN_STAFF),
+                    List.of("ordre_du_jour_direction.pdf"),
+                    false, 8, 9, 45, 60),
+
+            new EventTemplate("Commission de suivi",
+                    "Suivi personnalisé des élèves signalés en difficulté scolaire ou sociale.",
+                    List.of("Salle de réunion A"),
+                    join(ADMIN_STAFF, TEACHERS, EXTERNAL_GUESTS),
+                    List.of("dossier_suivi_eleve.pdf"),
+                    false, 13, 15, 45, 60),
+
+            new EventTemplate("Journée portes ouvertes",
+                    "Présentation de l'établissement aux futurs élèves et à leurs familles.",
+                    List.of("Cour de récréation", "Amphithéâtre"),
+                    join(ADMIN_STAFF, TEACHERS, PARENTS_STUDENTS),
+                    List.of("plaquette_etablissement.pdf"),
+                    true, 9, 17, 180, 360),
+
+            new EventTemplate("Atelier théâtre",
+                    "Séance d'expression théâtrale animée par une compagnie partenaire.",
+                    List.of("Salle d'arts plastiques", "Amphithéâtre"),
+                    join(EXTERNAL_GUESTS, PARENTS_STUDENTS),
+                    List.of(),
+                    false, 16, 18, 60, 90),
+
+            new EventTemplate("Concert",
+                    "Concert de la chorale et de l'orchestre de l'école.",
+                    List.of("Salle de musique", "Amphithéâtre"),
+                    join(TEACHERS, PARENTS_STUDENTS),
+                    List.of("programme_concert.pdf"),
+                    true, 18, 20, 60, 90),
+
+            new EventTemplate("Exposition de travaux",
+                    "Exposition des réalisations des élèves en arts plastiques.",
+                    List.of("Salle d'arts plastiques", "Cour de récréation"),
+                    join(TEACHERS, PARENTS_STUDENTS),
+                    List.of(),
+                    true, 10, 17, 120, 240),
+
+            new EventTemplate("Forum des métiers",
+                    "Rencontre avec des professionnels pour présenter différents métiers.",
+                    List.of("Amphithéâtre", "Cour de récréation"),
+                    join(EXTERNAL_GUESTS, PARENTS_STUDENTS, ADMIN_STAFF),
+                    List.of("liste_intervenants_forum.pdf"),
+                    false, 9, 17, 180, 300),
+
+            new EventTemplate("Compétition inter-classes",
+                    "Challenge sportif ou académique entre les classes de l'établissement.",
+                    List.of("Terrain de sport", "Amphithéâtre"),
+                    join(TEACHERS, PARENTS_STUDENTS),
+                    List.of("classement_competition.pdf"),
+                    false, 14, 17, 90, 150),
+
+            new EventTemplate("Fête de l'école",
+                    "Événement festif de fin d'année réunissant élèves, familles et personnel.",
+                    List.of("Cour de récréation", "Terrain de sport"),
+                    join(TEACHERS, ADMIN_STAFF, PARENTS_STUDENTS, EXTERNAL_GUESTS),
+                    List.of("programme_fete_ecole.pdf"),
+                    true, 14, 20, 180, 360),
+
+            new EventTemplate("Formation continue des enseignants",
+                    "Session de formation sur les nouvelles pratiques pédagogiques.",
+                    List.of("Salle de conférence", "Amphithéâtre"),
+                    join(TEACHERS, EXTERNAL_GUESTS),
+                    List.of("support_formation.pdf"),
+                    false, 9, 17, 180, 240),
+
+            new EventTemplate("Exercice d'évacuation incendie",
+                    "Simulation de sécurité obligatoire pour l'ensemble de l'établissement.",
+                    List.of("Cour de récréation"),
+                    join(ADMIN_STAFF, TEACHERS),
+                    List.of("rapport_exercice_evacuation.pdf"),
+                    false, 8, 16, 15, 30)
+    );
 
     private static final String[] COLORS = {
             "#1976D2", "#2E7D32", "#EF6C00", "#8E24AA", "#C2185B",
@@ -70,13 +229,20 @@ public class CalendarService {
             "#FF9800", "#9C27B0", "#00BCD4", "#E91E63", "#3F51B5"
     };
 
+    @SafeVarargs
+    private static List<String> join(List<String>... pools) {
+        List<String> merged = new ArrayList<>();
+        for (List<String> pool : pools) {
+            merged.addAll(pool);
+        }
+        return merged;
+    }
+
     public CalendarService() {
         initMockData();
     }
 
     private void initMockData() {
-        // Keep existing mock events (if any) – we'll generate fresh events for the current month.
-        // Clear existing to avoid duplicates, but we'll just generate all new.
         events.clear();
         idGenerator.set(1L);
 
@@ -84,90 +250,90 @@ public class CalendarService {
         YearMonth currentMonth = YearMonth.from(now);
         int daysInMonth = currentMonth.lengthOfMonth();
 
-        // Generate 100 events in the current month
         int targetEvents = 100;
-        int eventsPerDay = targetEvents / daysInMonth;
-        int extra = targetEvents % daysInMonth;
+        int generated = 0;
+        int attempts = 0;
+        int maxAttempts = targetEvents * 5;
 
-        for (int day = 1; day <= daysInMonth; day++) {
-            int count = eventsPerDay + (day <= extra ? 1 : 0);
-            LocalDate date = currentMonth.atDay(day);
+        while (generated < targetEvents && attempts < maxAttempts) {
+            attempts++;
+            LocalDate date = currentMonth.atDay(1 + random.nextInt(daysInMonth));
+            boolean isWeekend = date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY;
 
-            for (int i = 0; i < count; i++) {
-                // Generate event for this day
-                CalendarEventDto event = generateEventForDate(date);
-                events.add(event);
+            EventTemplate template = pickTemplate(isWeekend);
+            if (template == null) {
+                continue;
             }
+
+            events.add(generateEventForDate(date, template));
+            generated++;
         }
 
-        // Ensure we have exactly 100 events (or near)
         log.info("Generated {} events for month {}", events.size(), currentMonth);
     }
 
-    private CalendarEventDto generateEventForDate(LocalDate date) {
-        // Random time between 8:00 and 19:00
-        int hour = 8 + random.nextInt(11); // 8-18
+    private EventTemplate pickTemplate(boolean isWeekend) {
+        List<EventTemplate> eligible = TEMPLATES.stream()
+                .filter(t -> !isWeekend || t.weekendFriendly())
+                .collect(Collectors.toList());
+        return eligible.isEmpty() ? null : eligible.get(random.nextInt(eligible.size()));
+    }
+
+    private CalendarEventDto generateEventForDate(LocalDate date, EventTemplate template) {
+        int hourRange = Math.max(1, template.endHourExclusive() - template.startHour());
+        int hour = template.startHour() + random.nextInt(hourRange);
         int minute = random.nextInt(4) * 15; // 0,15,30,45
         LocalTime startTime = LocalTime.of(hour, minute);
-        LocalTime endTime = startTime.plusMinutes(30 + random.nextInt(6) * 30); // 30-180 min
 
-        // All-day event with 10% probability
-        boolean allDay = random.nextDouble() < 0.1;
+        int durationSpan = Math.max(0, template.maxDurationMinutes() - template.minDurationMinutes());
+        int duration = template.minDurationMinutes() + (durationSpan >= 15 ? random.nextInt(durationSpan / 15 + 1) * 15 : 0);
+        LocalTime endTime = startTime.plusMinutes(duration);
 
-        // Pick random title, description, location
-        int titleIdx = random.nextInt(EVENT_TITLES.length);
-        int descIdx = random.nextInt(EVENT_DESCRIPTIONS.length);
-        int locIdx = random.nextInt(LOCATIONS.length);
-        int colorIdx = random.nextInt(COLORS.length);
+        boolean allDay = random.nextDouble() < 0.05;
 
-        // Random category and status
+        String location = template.locations().get(random.nextInt(template.locations().size()));
+        String colorHex = COLORS[random.nextInt(COLORS.length)];
+
         CalendarEventDto.EventCategory[] categories = CalendarEventDto.EventCategory.values();
         CalendarEventDto.EventStatus[] statuses = CalendarEventDto.EventStatus.values();
         CalendarEventDto.EventCategory category = categories[random.nextInt(categories.length)];
         CalendarEventDto.EventStatus status = statuses[random.nextInt(statuses.length)];
 
-        // Participants: 1 to 5 random names
-        int numParticipants = 1 + random.nextInt(5);
-        List<String> participants = new ArrayList<>();
-        for (int i = 0; i < numParticipants; i++) {
-            participants.add("Participant " + (char) ('A' + random.nextInt(26)));
-        }
+        // Participants: 2 to 5 drawn from the template's realistic pool
+        List<String> pool = new ArrayList<>(template.participantPool());
+        Collections.shuffle(pool, random);
+        int numParticipants = Math.min(pool.size(), 2 + random.nextInt(4));
+        List<String> participants = new ArrayList<>(pool.subList(0, numParticipants));
 
-        // Reminders: 0 to 2
+        // Reminders: realistic offsets, 0 to 2, no duplicates
+        List<String> allReminders = List.of("15 minutes avant", "1 heure avant", "1 jour avant", "1 semaine avant");
         int numReminders = random.nextInt(3);
         List<String> reminders = new ArrayList<>();
-        if (numReminders > 0) {
-            reminders.add("15 minutes before");
-            if (numReminders > 1) {
-                reminders.add("1 hour before");
+        for (int i = 0; i < numReminders; i++) {
+            String reminder = allReminders.get(random.nextInt(allReminders.size()));
+            if (!reminders.contains(reminder)) {
+                reminders.add(reminder);
             }
         }
 
-        // Documents: 0 to 2
-        int numDocs = random.nextInt(3);
-        List<String> documents = new ArrayList<>();
-        if (numDocs > 0) {
-            documents.add("document_" + (idGenerator.get()) + ".pdf");
-            if (numDocs > 1) {
-                documents.add("annexe_" + (idGenerator.get()) + ".pdf");
-            }
-        }
+        // Documents drawn from the template's realistic pool
+        List<String> docPool = new ArrayList<>(template.documentPool());
+        Collections.shuffle(docPool, random);
+        int numDocs = docPool.isEmpty() ? 0 : random.nextInt(docPool.size() + 1);
+        List<String> documents = new ArrayList<>(docPool.subList(0, numDocs));
 
         LocalDateTime startDateTime = LocalDateTime.of(date, allDay ? LocalTime.of(0, 0) : startTime);
         LocalDateTime endDateTime = allDay ? LocalDateTime.of(date, LocalTime.of(23, 59)) : LocalDateTime.of(date, endTime);
 
-        // For all-day events, we set the time to 00:00-23:59, but we might want to keep them as dates only.
-        // We'll keep as LocalDateTime for simplicity.
-
         return CalendarEventDto.builder()
                 .id(idGenerator.getAndIncrement())
-                .title(EVENT_TITLES[titleIdx] + " - " + (idGenerator.get() % 100))
-                .description(EVENT_DESCRIPTIONS[descIdx])
+                .title(template.title() + " – " + String.format("%02d/%02d", date.getDayOfMonth(), date.getMonthValue()))
+                .description(template.description())
                 .startTime(startDateTime)
                 .endTime(endDateTime)
                 .allDay(allDay)
-                .location(LOCATIONS[locIdx])
-                .color(COLORS[colorIdx])
+                .location(location)
+                .color(colorHex)
                 .participants(participants)
                 .reminders(reminders)
                 .documents(documents)

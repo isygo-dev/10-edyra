@@ -1,68 +1,93 @@
 package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.CalendarService;
-import eu.isygoit.ui.edyra.pilot.views.calendar.EventCard;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.stream.Collectors;
 
-/**
- * Daily view showing a list of events for a selected day.
- */
+@CssImport("./styles/split/18-calendar.css")
 public class DailyView extends VerticalLayout {
 
     private final CalendarService service;
     private final Runnable onRefresh;
-    private final VerticalLayout eventsContainer = new VerticalLayout();
-    private final Div emptyState = new Div();
+    private final DailyTableGrid<CalendarEventDto> dailyGrid;
 
     public DailyView(CalendarService service, Runnable onRefresh) {
         this.service = service;
         this.onRefresh = onRefresh;
+
         setPadding(false);
-        setSpacing(true);
+        setSpacing(false);
         setWidthFull();
 
-        emptyState.setText(I18n.t("calendar.day.no.events"));
-        emptyState.addClassName("calendar-day-no-events");
-        emptyState.setVisible(false);
+        DailyTableGridConfig<CalendarEventDto> config = DailyTableGridConfig.<CalendarEventDto>builder()
+                .withStartTimeExtractor(e -> e.getStartTime().toLocalTime())
+                .withEndTimeExtractor(e -> e.getEndTime().toLocalTime())
+                .withTitleExtractor(CalendarEventDto::getTitle)
+                .withDescriptionExtractor(CalendarEventDto::getDescription)
+                .withColorExtractor(e -> e.getColor() != null ? e.getColor() : "#1976D2")
+                .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
+                .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
+                .withOnEventClick(e -> {
+                    // Optional: open details
+                })
+                .withOnEventEdit(e -> {
+                    new eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog(service, e, onRefresh).open();
+                })
+                .withOnEventDelete(e -> {
+                    new eu.isygoit.ui.common.dialog.PinBaseActionDialog(
+                            eu.isygoit.i18n.I18n.t("calendar.delete.dialog.title"),
+                            eu.isygoit.i18n.I18n.t("calendar.delete.dialog.confirmation", e.getTitle()),
+                            onRefresh, true
+                    ) {
+                        @Override
+                        protected boolean onOk() {
+                            if (!validatePin()) {
+                                append(eu.isygoit.i18n.I18n.t("calendar.delete.dialog.invalid.code"));
+                                return false;
+                            }
+                            try {
+                                service.deleteById(e.getId());
+                                append(eu.isygoit.i18n.I18n.t("calendar.delete.dialog.success"));
+                                return true;
+                            } catch (Exception ex) {
+                                append(eu.isygoit.i18n.I18n.t("calendar.delete.dialog.error", ex.getMessage()));
+                                return false;
+                            }
+                        }
+                    }.open();
+                })
+                .withSlotContentPopulator((content, evt) -> {
+                    // Custom render: show title and time
+                    com.vaadin.flow.component.html.Span title = new com.vaadin.flow.component.html.Span(evt.getTitle());
+                    title.addClassName("timetable-slot-title");
+                    content.add(title);
+                    com.vaadin.flow.component.html.Span meta = new com.vaadin.flow.component.html.Span(
+                            evt.getLocation() != null ? evt.getLocation() : ""
+                    );
+                    meta.addClassName("timetable-slot-meta");
+                    content.add(meta);
+                })
+                .withIsEditable(e -> true)
+                .withStartHour(7)
+                .withEndHour(21)
+                .withStepMinutes(30)
+                .withShowNowIndicator(true)
+                .build();
 
-        eventsContainer.setPadding(false);
-        eventsContainer.setSpacing(true);
-        eventsContainer.setWidthFull();
-
-        add(eventsContainer, emptyState);
+        dailyGrid = new DailyTableGrid<>(config);
+        dailyGrid.setWidthFull();
+        add(dailyGrid);
     }
 
     public void setDay(LocalDate date) {
+        // Filter events for this day
         List<CalendarEventDto> events = service.findAll().stream()
                 .filter(e -> e.getStartTime().toLocalDate().equals(date))
-                .sorted((e1, e2) -> e1.getStartTime().compareTo(e2.getStartTime()))
-                .collect(Collectors.toList());
-
-        eventsContainer.removeAll();
-        if (events.isEmpty()) {
-            emptyState.setVisible(true);
-            return;
-        }
-        emptyState.setVisible(false);
-
-        // Header
-        String header = date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy"));
-        H3 title = new H3(header);
-        title.addClassName("daily-view-header");
-        eventsContainer.add(title);
-
-        for (CalendarEventDto evt : events) {
-            EventCard card = new EventCard(evt, service, onRefresh);
-            eventsContainer.add(card);
-        }
+                .collect(java.util.stream.Collectors.toList());
+        dailyGrid.setDate(date, events);
     }
 }
