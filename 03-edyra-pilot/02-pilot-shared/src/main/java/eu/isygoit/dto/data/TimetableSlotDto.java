@@ -1,6 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.common.DayTimeSlot;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,9 +14,10 @@ import java.time.LocalTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TimetableSlotDto implements DayTimeSlot<LocalTime> {
+public class TimetableSlotDto implements DayTimeSlot<LocalTime, IEnumTimeSlotStatus.Types> {
 
     private Long id;
+    private String title;
     private String description;
     private String owner;
     private String location;
@@ -24,7 +26,7 @@ public class TimetableSlotDto implements DayTimeSlot<LocalTime> {
     private LocalTime startTime;
     private LocalTime endTime;
 
-    private SlotStatus status;
+    private IEnumTimeSlotStatus.Types status;
 
     private Long timetableId;
     private Long subjectId;
@@ -35,9 +37,5 @@ public class TimetableSlotDto implements DayTimeSlot<LocalTime> {
     public int getDurationMinutes() {
         if (startTime == null || endTime == null) return 0;
         return (int) java.time.Duration.between(startTime, endTime).toMinutes();
-    }
-
-    public enum SlotStatus {
-        SCHEDULED, CANCELLED, MOVED
     }
 }

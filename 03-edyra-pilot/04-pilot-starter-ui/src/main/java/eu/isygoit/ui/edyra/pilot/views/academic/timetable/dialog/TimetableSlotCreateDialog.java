@@ -5,6 +5,7 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.RoomService;
 import eu.isygoit.service.edyra.SubjectService;
@@ -144,7 +145,7 @@ public class TimetableSlotCreateDialog extends BaseActionDialog {
                     .roomId(roomCombo.getValue().getId())
                     .location(roomCombo.getValue().getName())
                     .description(descriptionField.getValue())
-                    .status(TimetableSlotDto.SlotStatus.SCHEDULED)
+                    .status(IEnumTimeSlotStatus.Types.SCHEDULED)
                     .build();
 
             timetableService.addSlot(timetable.getId(), slot);

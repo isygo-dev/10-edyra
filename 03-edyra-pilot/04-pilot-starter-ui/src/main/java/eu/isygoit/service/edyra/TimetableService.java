@@ -2,6 +2,7 @@ package eu.isygoit.service.edyra;
 
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -339,7 +340,7 @@ public class TimetableService {
                 .owner(teacherName)
                 .roomId(roomId)
                 .location(roomName)
-                .status(TimetableSlotDto.SlotStatus.SCHEDULED)
+                .status(IEnumTimeSlotStatus.Types.SCHEDULED)
                 .build();
     }
 
@@ -502,7 +503,7 @@ public class TimetableService {
                 .roomId(source.getRoomId())
                 .location(source.getLocation())
                 .description(source.getDescription())
-                .status(TimetableSlotDto.SlotStatus.SCHEDULED)
+                .status(IEnumTimeSlotStatus.Types.SCHEDULED)
                 .build();
     }
 }

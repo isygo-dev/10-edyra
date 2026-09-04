@@ -9,6 +9,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.CalendarService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
@@ -176,12 +177,11 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         return sb.toString();
     }
 
-    private ChipColor getChipColorForStatus(CalendarEventDto.EventStatus status) {
+    private ChipColor getChipColorForStatus(IEnumTimeSlotStatus.Types status) {
         return switch (status) {
             case SCHEDULED -> ChipColor.SUCCESS;
             case CANCELLED -> ChipColor.ERROR;
             case POSTPONED -> ChipColor.WARNING;
-            case COMPLETED -> ChipColor.NEUTRAL;
         };
     }
 

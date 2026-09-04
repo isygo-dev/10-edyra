@@ -1,6 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.common.DayTimeSlot;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,7 +15,8 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CalendarEventDto implements DayTimeSlot<LocalDateTime> {
+public class CalendarEventDto implements DayTimeSlot<LocalDateTime, IEnumTimeSlotStatus.Types> {
+
     private Long id;
     private String title;
     private String description;
@@ -28,7 +30,7 @@ public class CalendarEventDto implements DayTimeSlot<LocalDateTime> {
     private List<String> reminders;
     private List<String> documents;
     private EventCategory category;
-    private EventStatus status;
+    private IEnumTimeSlotStatus.Types status;
     private String createdBy;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -40,9 +42,5 @@ public class CalendarEventDto implements DayTimeSlot<LocalDateTime> {
 
     public enum EventCategory {
         MEETING, EXAM, PROJECT, SCHOOL_EVENT, PARENT_MEETING, OTHER
-    }
-
-    public enum EventStatus {
-        SCHEDULED, CANCELLED, POSTPONED, COMPLETED
     }
 }

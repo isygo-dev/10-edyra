@@ -102,7 +102,7 @@ public class TimetableView extends ManagementVerticalView {
                 .withStartTimeExtractor(TimetableSlotDto::getStartTime)
                 .withEndTimeExtractor(TimetableSlotDto::getEndTime)
                 .withDescriptionExtractor(TimetableSlotDto::getDescription)
-                .withOwnerExtractor(TimetableSlotDto::getOwner)
+                .withTitleExtractor(TimetableSlotDto::getTitle)
                 .withOwnerExtractor(TimetableSlotDto::getOwner)
                 .withLocationExtractor(TimetableSlotDto::getLocation)
                 .withCategoryKeyExtractor(slot -> slot.getSubjectId() != null ? slot.getSubjectId() : slot.getDescription())

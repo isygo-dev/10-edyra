@@ -1,6 +1,7 @@
 package eu.isygoit.service.edyra;
 
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -295,9 +296,9 @@ public class CalendarService {
         String colorHex = COLORS[random.nextInt(COLORS.length)];
 
         CalendarEventDto.EventCategory[] categories = CalendarEventDto.EventCategory.values();
-        CalendarEventDto.EventStatus[] statuses = CalendarEventDto.EventStatus.values();
+        IEnumTimeSlotStatus.Types[] statuses = IEnumTimeSlotStatus.Types.values();
         CalendarEventDto.EventCategory category = categories[random.nextInt(categories.length)];
-        CalendarEventDto.EventStatus status = statuses[random.nextInt(statuses.length)];
+        IEnumTimeSlotStatus.Types status = statuses[random.nextInt(statuses.length)];
 
         // Participants: 2 to 5 drawn from the template's realistic pool
         List<String> pool = new ArrayList<>(template.participantPool());
