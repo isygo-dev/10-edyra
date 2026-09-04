@@ -9,14 +9,12 @@ import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-/**
- * Weekly calendar view using WeeklyTableGrid adapted for events.
- */
 @CssImport("./styles/split/18-calendar.css")
 public class WeeklyView extends VerticalLayout {
 
@@ -34,22 +32,20 @@ public class WeeklyView extends VerticalLayout {
         setWidthFull();
 
         WeeklyTableGridConfig<CalendarEventDto> config = WeeklyTableGridConfig.<CalendarEventDto>builder()
-                // Map event to DayOfWeek
-                .dayOfWeekExtractor(e -> e.getStartTime().getDayOfWeek())
-                // Map event to start/end times
-                .startTimeExtractor(e -> e.getStartTime().toLocalTime())
-                .endTimeExtractor(e -> e.getEndTime().toLocalTime())
-                // Subject = title, teacher = empty, room = location
-                .subjectNameExtractor(CalendarEventDto::getTitle)
-                .teacherNameExtractor(e -> "")
-                .roomNameExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
-                // Category key for color
-                .categoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
-                // Description
-                .descriptionExtractor(CalendarEventDto::getDescription)
-                // Actions
-                .onSlotClick(event -> new UpdateEventDialog(service, event, onRefresh).open())
-                .onSlotDelete(event -> {
+                // ---- extractors (unified names) ----
+                .withDayOfWeekExtractor(e -> e.getStartTime().getDayOfWeek())
+                .withStartTimeExtractor(e -> e.getStartTime().toLocalTime())
+                .withEndTimeExtractor(e -> e.getEndTime().toLocalTime())
+                .withTitleExtractor(CalendarEventDto::getTitle)
+                .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
+                .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
+                .withDescriptionExtractor(CalendarEventDto::getDescription)
+
+                // ---- handlers ----
+                .withIsEditable(e -> true)
+                .withOnEventClick(event -> new UpdateEventDialog(service, event, onRefresh).open())
+                .withOnEventEdit(event -> new UpdateEventDialog(service, event, onRefresh).open())
+                .withOnEventDelete(event -> {
                     new eu.isygoit.ui.common.dialog.PinBaseActionDialog(
                             eu.isygoit.i18n.I18n.t("calendar.delete.dialog.title"),
                             eu.isygoit.i18n.I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
@@ -72,21 +68,20 @@ public class WeeklyView extends VerticalLayout {
                         }
                     }.open();
                 })
-                .onEmptyCellClick((day, start) -> {
-                    // Create event at this day and time
+                .withOnEmptyCellClick((day, start) -> {
                     LocalDate date = LocalDate.now().with(day);
                     new eu.isygoit.ui.edyra.pilot.views.calendar.dialog.CreateEventDialog(service, date, onRefresh).open();
                 })
-                .isEditable(e -> true)
-                // Header
-                .daysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+
+                // ---- header & timetable settings ----
+                .withDaysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
                         DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
-                .dayLabelExtractor(day -> eu.isygoit.i18n.I18n.t("timetable.day." + day.name().toLowerCase()))
-                .isTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
-                .startHour(7)
-                .endHour(21)
-                .stepMinutes(30)
-                .palette(List.of(
+                .withDayLabelExtractor(day -> eu.isygoit.i18n.I18n.t("timetable.day." + day.name().toLowerCase()))
+                .withIsTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
+                .withStartHour(7)
+                .withEndHour(21)
+                .withStepMinutes(30)
+                .withPalette(List.of(
                         new String[]{"#E3F2FD", "#1976D2"},
                         new String[]{"#F3E5F5", "#8E24AA"},
                         new String[]{"#E8F5E9", "#2E7D32"},
@@ -96,13 +91,15 @@ public class WeeklyView extends VerticalLayout {
                         new String[]{"#FFF8E1", "#F9A825"},
                         new String[]{"#EDE7F6", "#5E35B1"}
                 ))
-                .showNowIndicator(true)
-                .slotContentPopulator((component, slot) -> {
-                    // Custom render: show title, time, and location
+                .withShowNowIndicator(true)
+
+                // ---- slot content renderer ----
+                .withSlotContentPopulator((component, slot) -> {
                     if (component instanceof com.vaadin.flow.component.orderedlayout.VerticalLayout content) {
                         com.vaadin.flow.component.html.Span title = new com.vaadin.flow.component.html.Span(slot.getTitle());
                         title.addClassName("timetable-slot-title");
                         content.add(title);
+
                         int span = computeSpan(slot);
                         if (span > 1) {
                             com.vaadin.flow.component.html.Span meta = new com.vaadin.flow.component.html.Span(
@@ -129,7 +126,7 @@ public class WeeklyView extends VerticalLayout {
 
     private int computeSpan(CalendarEventDto event) {
         int step = 30;
-        int duration = (int) java.time.Duration.between(
+        int duration = (int) Duration.between(
                 event.getStartTime().toLocalTime(),
                 event.getEndTime().toLocalTime()
         ).toMinutes();
@@ -137,7 +134,6 @@ public class WeeklyView extends VerticalLayout {
     }
 
     public void setWeek(LocalDate date) {
-        // Get all events for the week starting from Monday
         LocalDate start = date.with(DayOfWeek.MONDAY);
         LocalDate end = start.plusDays(6);
         List<CalendarEventDto> events = service.findAll().stream()

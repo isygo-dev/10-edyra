@@ -6,15 +6,13 @@ import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.service.edyra.CalendarService;
 import eu.isygoit.ui.common.time.MonthlyTableGrid;
 import eu.isygoit.ui.common.time.MonthlyTableGridConfig;
+import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Monthly calendar view using MonthlyTableGrid.
- */
 @CssImport("./styles/split/18-calendar.css")
 public class MonthlyView extends VerticalLayout {
 
@@ -32,17 +30,14 @@ public class MonthlyView extends VerticalLayout {
         setWidthFull();
 
         MonthlyTableGridConfig<CalendarEventDto> config = MonthlyTableGridConfig.<CalendarEventDto>builder()
-                .dateExtractor(e -> e.getStartTime().toLocalDate())
-                .titleExtractor(CalendarEventDto::getTitle)
-                .colorExtractor(e -> e.getColor() != null ? e.getColor() : "#1976D2")
-                .descriptionExtractor(CalendarEventDto::getDescription)
-                .onDayClick(onDayClick)
-                .onEventClick(event -> {
-                    // Open event details (or update dialog)
-                    new eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog(service, event, onRefresh).open();
-                })
-                .onEventDelete(event -> {
-                    // Delete with PIN confirmation
+                .withDateExtractor(e -> e.getStartTime().toLocalDate())
+                .withTitleExtractor(CalendarEventDto::getTitle)
+                .withColorExtractor(e -> e.getColor() != null ? e.getColor() : "#1976D2")
+                .withDescriptionExtractor(CalendarEventDto::getDescription)
+                .withOnDayClick(onDayClick)
+                .withOnEventClick(event -> new UpdateEventDialog(service, event, onRefresh).open())
+                .withOnEventEdit(event -> new UpdateEventDialog(service, event, onRefresh).open())
+                .withOnEventDelete(event -> {
                     new eu.isygoit.ui.common.dialog.PinBaseActionDialog(
                             eu.isygoit.i18n.I18n.t("calendar.delete.dialog.title"),
                             eu.isygoit.i18n.I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
