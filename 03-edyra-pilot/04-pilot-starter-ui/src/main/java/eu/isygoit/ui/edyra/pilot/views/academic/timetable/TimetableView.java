@@ -98,34 +98,35 @@ public class TimetableView extends ManagementVerticalView {
     private WeeklyTableGridConfig<TimetableSlotDto> buildConfig() {
         return WeeklyTableGridConfig.<TimetableSlotDto>builder()
                 // Extractors
-                .dayOfWeekExtractor(TimetableSlotDto::getDayOfWeek)
-                .startTimeExtractor(TimetableSlotDto::getStartTime)
-                .endTimeExtractor(TimetableSlotDto::getEndTime)
-                .subjectNameExtractor(TimetableSlotDto::getSubjectName)
-                .teacherNameExtractor(TimetableSlotDto::getTeacherName)
-                .roomNameExtractor(TimetableSlotDto::getRoomName)
-                .categoryKeyExtractor(slot -> slot.getSubjectId() != null ? slot.getSubjectId() : slot.getSubjectName())
+                .withDayOfWeekExtractor(TimetableSlotDto::getDayOfWeek)
+                .withStartTimeExtractor(TimetableSlotDto::getStartTime)
+                .withEndTimeExtractor(TimetableSlotDto::getEndTime)
+                .withDescriptionExtractor(TimetableSlotDto::getDescription)
+                .withOwnerExtractor(TimetableSlotDto::getOwner)
+                .withOwnerExtractor(TimetableSlotDto::getOwner)
+                .withLocationExtractor(TimetableSlotDto::getLocation)
+                .withCategoryKeyExtractor(slot -> slot.getSubjectId() != null ? slot.getSubjectId() : slot.getDescription())
 
                 // Actions
-                .onSlotClick(slot -> openUpdateSlotDialog(slot))
-                .onSlotDelete(slot -> deleteSlot(slot))
-                .onEmptyCellClick((day, start) -> openCreateSlotDialog(day, start))
+                .withOnEventClick(slot -> openUpdateSlotDialog(slot))
+                .withOnEventDelete(slot -> deleteSlot(slot))
+                .withOnEmptyCellClick((day, start) -> openCreateSlotDialog(day, start))
                 // Editable: only if timetable is active (endDate == null)
-                .isEditable(slot -> currentTimetable != null && currentTimetable.getEndDate() == null)
+                .withIsEditable(slot -> currentTimetable != null && currentTimetable.getEndDate() == null)
 
                 // Header
-                .daysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                .withDaysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
                         DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
-                .dayLabelExtractor(day -> I18n.t("timetable.day." + day.name().toLowerCase()))
-                .isTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
+                .withDayLabelExtractor(day -> I18n.t("timetable.day." + day.name().toLowerCase()))
+                .withIsTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
 
                 // Time range
-                .startHour(7)
-                .endHour(20)
-                .stepMinutes(30)
+                .withStartHour(7)
+                .withEndHour(20)
+                .withStepMinutes(30)
 
                 // Palette (same as before)
-                .palette(List.of(
+                .withPalette(List.of(
                         new String[]{"#E3F2FD", "#1976D2"},
                         new String[]{"#F3E5F5", "#8E24AA"},
                         new String[]{"#E8F5E9", "#2E7D32"},
@@ -135,18 +136,18 @@ public class TimetableView extends ManagementVerticalView {
                         new String[]{"#FFF8E1", "#F9A825"},
                         new String[]{"#EDE7F6", "#5E35B1"}
                 ))
-                .showNowIndicator(true)
+                .withShowNowIndicator(true)
 
                 // Custom slot content populator (replicates the old buildSlotChip logic)
-                .slotContentPopulator((component, slot) -> {
+                .withSlotContentPopulator((component, slot) -> {
                     if (component instanceof VerticalLayout content) {
-                        Span subject = new Span(slot.getSubjectName());
+                        Span subject = new Span(slot.getDescription());
                         subject.addClassName("timetable-slot-title");
                         content.add(subject);
 
                         int span = computeSpan(slot);
                         if (span > 1) {
-                            Span meta = new Span(slot.getRoomName() + " · " + slot.getTeacherName());
+                            Span meta = new Span(slot.getLocation() + " · " + slot.getOwner());
                             meta.addClassName("timetable-slot-meta");
                             content.add(meta);
                         }

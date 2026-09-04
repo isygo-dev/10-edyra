@@ -18,7 +18,7 @@ public class CalendarEventDto implements DayTimeSlot<LocalDateTime> {
     private Long id;
     private String title;
     private String description;
-
+    private String owner;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private Boolean allDay;

@@ -37,7 +37,7 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
                                      TimetableDto timetable,
                                      TimetableSlotDto originalSlot,
                                      Runnable onSuccess) {
-        super(I18n.t("timetable.slot.update.title", originalSlot.getSubjectName()), onSuccess);
+        super(I18n.t("timetable.slot.update.title", originalSlot.getDescription()), onSuccess);
         this.parentView = parentView;
         this.timetableService = timetableService;
         this.timetable = timetable;
@@ -142,11 +142,11 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
             originalSlot.setStartTime(startTime.getValue());
             originalSlot.setEndTime(endTime.getValue());
             originalSlot.setSubjectId(subjectCombo.getValue().getId());
-            originalSlot.setSubjectName(subjectCombo.getValue().getName());
+            originalSlot.setDescription(subjectCombo.getValue().getName());
             originalSlot.setTeacherId(teacherCombo.getValue().getId());
-            originalSlot.setTeacherName(teacherCombo.getValue().getFullName());
+            originalSlot.setOwner(teacherCombo.getValue().getFullName());
             originalSlot.setRoomId(roomCombo.getValue().getId());
-            originalSlot.setRoomName(roomCombo.getValue().getName());
+            originalSlot.setLocation(roomCombo.getValue().getName());
             originalSlot.setDescription(descriptionField.getValue());
 
             timetableService.updateSlot(timetable.getId(), originalSlot);

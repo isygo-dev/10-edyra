@@ -6,7 +6,10 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.*;
+import eu.isygoit.service.edyra.RoomService;
+import eu.isygoit.service.edyra.SubjectService;
+import eu.isygoit.service.edyra.TeacherService;
+import eu.isygoit.service.edyra.TimetableService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableView;
@@ -135,11 +138,11 @@ public class TimetableSlotCreateDialog extends BaseActionDialog {
                     .startTime(startTime.getValue())
                     .endTime(endTime.getValue())
                     .subjectId(subjectCombo.getValue().getId())
-                    .subjectName(subjectCombo.getValue().getName())
+                    .description(subjectCombo.getValue().getName())
                     .teacherId(teacherCombo.getValue().getId())
-                    .teacherName(teacherCombo.getValue().getFullName())
+                    .owner(teacherCombo.getValue().getFullName())
                     .roomId(roomCombo.getValue().getId())
-                    .roomName(roomCombo.getValue().getName())
+                    .location(roomCombo.getValue().getName())
                     .description(descriptionField.getValue())
                     .status(TimetableSlotDto.SlotStatus.SCHEDULED)
                     .build();

@@ -7,7 +7,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.DayOfWeek;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Data
@@ -17,18 +16,20 @@ import java.time.LocalTime;
 public class TimetableSlotDto implements DayTimeSlot<LocalTime> {
 
     private Long id;
-    private Long timetableId;
+    private String description;
+    private String owner;
+    private String location;
+
     private DayOfWeek dayOfWeek;
     private LocalTime startTime;
     private LocalTime endTime;
-    private Long subjectId;
-    private String subjectName;
-    private Long teacherId;
-    private String teacherName;
-    private Long roomId;
-    private String roomName;
-    private String description;
+
     private SlotStatus status;
+
+    private Long timetableId;
+    private Long subjectId;
+    private Long teacherId;
+    private Long roomId;
 
     // Calculé pour l'affichage
     public int getDurationMinutes() {

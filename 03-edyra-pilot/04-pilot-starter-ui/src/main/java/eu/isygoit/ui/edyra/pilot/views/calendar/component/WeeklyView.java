@@ -34,6 +34,7 @@ public class WeeklyView extends VerticalLayout {
         WeeklyTableGridConfig<CalendarEventDto> config = WeeklyTableGridConfig.<CalendarEventDto>builder()
                 // ---- extractors (unified names) ----
                 .withDayOfWeekExtractor(e -> e.getStartTime().getDayOfWeek())
+                .withDateExtractor(e -> e.getStartTime().toLocalDate())
                 .withStartTimeExtractor(e -> e.getStartTime().toLocalTime())
                 .withEndTimeExtractor(e -> e.getEndTime().toLocalTime())
                 .withTitleExtractor(CalendarEventDto::getTitle)

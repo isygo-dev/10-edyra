@@ -31,6 +31,8 @@ public class MonthlyView extends VerticalLayout {
 
         MonthlyTableGridConfig<CalendarEventDto> config = MonthlyTableGridConfig.<CalendarEventDto>builder()
                 .withDateExtractor(e -> e.getStartTime().toLocalDate())
+                .withStartTimeExtractor(e -> e.getStartTime().toLocalTime())
+                .withEndTimeExtractor(e -> e.getEndTime().toLocalTime())
                 .withTitleExtractor(CalendarEventDto::getTitle)
                 .withColorExtractor(e -> e.getColor() != null ? e.getColor() : "#1976D2")
                 .withDescriptionExtractor(CalendarEventDto::getDescription)

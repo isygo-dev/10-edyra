@@ -40,7 +40,7 @@ public class TimetableSlotDeleteDialog extends PinBaseActionDialog {
 
     private static String buildMessage(TimetableSlotDto slot) {
         return I18n.t("timetable.slot.delete.confirmation",
-                slot.getSubjectName(),
+                slot.getDescription(),
                 slot.getDayOfWeek().name(),
                 slot.getStartTime().toString());
     }
