@@ -8,6 +8,12 @@
 .student-view,
 .teacher-view,
 .teacher-management-view,
+.enrollment-view,
+.resources-view,
+.budget-view,
+.staff-view,
+.compliance-view,
+.administration-view,
 .academic-calendar-view {
     background: linear-gradient(145deg, var(--lumo-primary-color-10pct), var(--lumo-base-color) 70%);
     min-height: 100vh;

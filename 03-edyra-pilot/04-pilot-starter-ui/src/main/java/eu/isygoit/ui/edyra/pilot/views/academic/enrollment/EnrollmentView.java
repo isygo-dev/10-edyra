@@ -3,10 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.enrollment;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -23,7 +20,6 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.StudentDto;
-import com.vaadin.flow.component.html.H4;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.EnrollmentService;
 import eu.isygoit.service.edyra.SchoolClassService;
@@ -37,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Stack;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -60,7 +57,7 @@ public class EnrollmentView extends ManagementVerticalView {
     private final ComboBox<StudentDto> studentFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
 
-    // Pagination
+    // Pagination (token-based, comme StudentView)
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
@@ -69,10 +66,14 @@ public class EnrollmentView extends ManagementVerticalView {
 
     private List<EnrollmentDto> allEnrollments = new ArrayList<>();
     private List<EnrollmentDto> currentPageItems = new ArrayList<>();
+    private final Stack<String> previousTokens = new Stack<>();
     private int pageSize = 10;
+    private String currentNextToken = null;
+    private String currentToken = null;
     private int currentPage = 1;
     private int totalPages = 0;
     private long totalElements = 0;
+    private boolean truncated = false;
 
     private String currentSearch = "";
     private String currentStatus = null;
@@ -110,6 +111,7 @@ public class EnrollmentView extends ManagementVerticalView {
         loadingBar.setWidth("200px");
         add(loadingBar);
 
+        // Actions
         createButton.addClickListener(e -> openCreateDialog());
         refreshButton.addClickListener(e -> resetPaginationAndLoad());
 
@@ -161,27 +163,30 @@ public class EnrollmentView extends ManagementVerticalView {
         });
 
         prevButton.addClickListener(e -> {
-            if (currentPage > 1) {
-                currentPage--;
-                loadPage();
+            if (!previousTokens.isEmpty()) {
+                String prevToken = previousTokens.pop();
+                loadPage(prevToken);
             }
         });
         nextButton.addClickListener(e -> {
-            if (currentPage < totalPages) {
-                currentPage++;
-                loadPage();
+            if (truncated && currentNextToken != null) {
+                previousTokens.push(currentToken);
+                loadPage(currentNextToken);
             }
         });
 
         resetPaginationAndLoad();
     }
 
-    private void resetPaginationAndLoad() {
+    void resetPaginationAndLoad() {
+        previousTokens.clear();
+        currentNextToken = null;
+        currentToken = null;
         currentPage = 1;
-        loadPage();
+        loadPage(null);
     }
 
-    private void loadPage() {
+    private void loadPage(String nextToken) {
         showLoading(true);
         try {
             allEnrollments = enrollmentService.findAll();
@@ -191,7 +196,6 @@ public class EnrollmentView extends ManagementVerticalView {
                         if (currentStatus != null && !currentStatus.equals(e.getStatus().name())) return false;
                         if (currentSchoolYear != null && !currentSchoolYear.equals(e.getSchoolYear())) return false;
                         if (currentClassId != null) {
-                            // Vérifier si l'inscription a une affectation active dans cette classe
                             boolean hasClass = e.getAssignments().stream()
                                     .anyMatch(a -> a.getClassId().equals(currentClassId) && a.getEndDate() == null);
                             if (!hasClass) return false;
@@ -211,14 +215,31 @@ public class EnrollmentView extends ManagementVerticalView {
             totalPages = (int) Math.ceil((double) totalElements / pageSize);
             if (totalPages == 0) totalPages = 1;
 
+            // Déterminer la page à partir du token
+            if (nextToken != null && nextToken.startsWith("page-")) {
+                try {
+                    currentPage = Integer.parseInt(nextToken.substring(5));
+                } catch (NumberFormatException ignored) {
+                    currentPage = 1;
+                }
+            } else {
+                currentPage = 1;
+            }
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
             int start = (currentPage - 1) * pageSize;
             int end = Math.min(start + pageSize, (int) totalElements);
-            if (start >= totalElements) {
+            if (start >= totalElements && totalElements > 0) {
                 currentPage = 1;
                 start = 0;
                 end = Math.min(pageSize, (int) totalElements);
             }
             currentPageItems = filtered.subList(start, end);
+
+            truncated = end < totalElements;
+            currentNextToken = truncated ? "page-" + (currentPage + 1) : null;
+            currentToken = nextToken;
 
             updatePaginationDisplay();
             renderCards();
@@ -257,8 +278,8 @@ public class EnrollmentView extends ManagementVerticalView {
     private void updatePaginationDisplay() {
         pageInfoLabel.setText(I18n.t("enrollment.view.page.info", currentPage, totalPages, currentPageItems.size()));
         totalCountLabel.setText(I18n.t("enrollment.view.total.count", totalElements));
-        prevButton.setEnabled(currentPage > 1);
-        nextButton.setEnabled(currentPage < totalPages);
+        prevButton.setEnabled(!previousTokens.isEmpty());
+        nextButton.setEnabled(truncated && currentNextToken != null);
     }
 
     private HorizontalLayout buildToolbar() {
@@ -266,9 +287,11 @@ public class EnrollmentView extends ManagementVerticalView {
         toolbar.setWidthFull();
         toolbar.setPadding(false);
         toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         toolbar.addClassName("enrollment-toolbar");
 
+        // Groupe gauche : filtres
         HorizontalLayout leftGroup = new HorizontalLayout();
         leftGroup.setSpacing(true);
         leftGroup.setAlignItems(FlexComponent.Alignment.END);
@@ -283,6 +306,7 @@ public class EnrollmentView extends ManagementVerticalView {
 
         leftGroup.add(searchField, statusFilter, schoolYearFilter, classFilter, studentFilter);
 
+        // Groupe central : pagination
         HorizontalLayout centerGroup = new HorizontalLayout();
         centerGroup.setSpacing(true);
         centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -293,6 +317,7 @@ public class EnrollmentView extends ManagementVerticalView {
         totalCountLabel.addClassName("total-count-label");
         centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
 
+        // Groupe droit : actions
         HorizontalLayout rightGroup = new HorizontalLayout();
         rightGroup.setSpacing(true);
         rightGroup.setAlignItems(FlexComponent.Alignment.END);

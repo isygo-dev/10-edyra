@@ -2,11 +2,6 @@
    14. Resources – view layout and status‑chip overrides
    ============================================================ */
 
-.resources-view {
-    background: var(--lumo-base-color);
-    padding: var(--lumo-space-m);
-}
-
 .resource-toolbar {
     display: flex;
     flex-wrap: wrap;

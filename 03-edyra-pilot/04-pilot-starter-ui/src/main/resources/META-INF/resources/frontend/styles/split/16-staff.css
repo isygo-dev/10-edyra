@@ -2,11 +2,6 @@
    16. Staff – view layout and role‑chip overrides
    ============================================================ */
 
-.staff-view {
-    background: var(--lumo-base-color);
-    padding: var(--lumo-space-m);
-}
-
 .staff-toolbar {
     display: flex;
     flex-wrap: wrap;

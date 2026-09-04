@@ -2,11 +2,6 @@
    13. Administration – view layout and chip overrides
    ============================================================ */
 
-.administration-view {
-    background: var(--lumo-base-color);
-    padding: var(--lumo-space-m);
-}
-
 .administration-stats {
     margin-bottom: var(--lumo-space-m);
     background: var(--lumo-base-color);
