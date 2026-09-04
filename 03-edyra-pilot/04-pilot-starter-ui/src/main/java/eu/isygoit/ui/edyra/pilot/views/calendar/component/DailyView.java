@@ -4,9 +4,13 @@ import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.service.edyra.CalendarService;
+import eu.isygoit.ui.common.time.DailyTableGrid;
+import eu.isygoit.ui.common.time.DailyTableGridConfig;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @CssImport("./styles/split/18-calendar.css")
 public class DailyView extends VerticalLayout {
@@ -28,11 +32,10 @@ public class DailyView extends VerticalLayout {
                 .withEndTimeExtractor(e -> e.getEndTime().toLocalTime())
                 .withTitleExtractor(CalendarEventDto::getTitle)
                 .withDescriptionExtractor(CalendarEventDto::getDescription)
-                .withColorExtractor(e -> e.getColor() != null ? e.getColor() : "#1976D2")
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
                 .withOnEventClick(e -> {
-                    // Optional: open details
+                    // Optional: show details
                 })
                 .withOnEventEdit(e -> {
                     new eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog(service, e, onRefresh).open();
@@ -61,7 +64,7 @@ public class DailyView extends VerticalLayout {
                     }.open();
                 })
                 .withSlotContentPopulator((content, evt) -> {
-                    // Custom render: show title and time
+                    // Custom render: title + location
                     com.vaadin.flow.component.html.Span title = new com.vaadin.flow.component.html.Span(evt.getTitle());
                     title.addClassName("timetable-slot-title");
                     content.add(title);
@@ -76,6 +79,12 @@ public class DailyView extends VerticalLayout {
                 .withEndHour(21)
                 .withStepMinutes(30)
                 .withShowNowIndicator(true)
+                .withOnEmptyCellClick((start, end) -> {
+                    // Create a new event at the clicked time on the current date
+                    LocalDate date = currentDate; // we need to capture the current date
+                    // We'll use the date stored in the view, or pass it via a lambda
+                    new eu.isygoit.ui.edyra.pilot.views.calendar.dialog.CreateEventDialog(service, date, onRefresh).open();
+                })
                 .build();
 
         dailyGrid = new DailyTableGrid<>(config);
@@ -83,11 +92,13 @@ public class DailyView extends VerticalLayout {
         add(dailyGrid);
     }
 
+    private LocalDate currentDate; // store to use in empty cell click
+
     public void setDay(LocalDate date) {
-        // Filter events for this day
+        this.currentDate = date;
         List<CalendarEventDto> events = service.findAll().stream()
                 .filter(e -> e.getStartTime().toLocalDate().equals(date))
-                .collect(java.util.stream.Collectors.toList());
+                .collect(Collectors.toList());
         dailyGrid.setDate(date, events);
     }
 }
