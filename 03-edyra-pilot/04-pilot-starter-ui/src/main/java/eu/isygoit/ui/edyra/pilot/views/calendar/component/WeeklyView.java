@@ -6,6 +6,7 @@ import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.service.edyra.CalendarService;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
 import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
+import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -47,7 +48,7 @@ public class WeeklyView extends VerticalLayout {
                 // Description
                 .descriptionExtractor(CalendarEventDto::getDescription)
                 // Actions
-                .onSlotClick(event -> new eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog(service, event, onRefresh).open())
+                .onSlotClick(event -> new UpdateEventDialog(service, event, onRefresh).open())
                 .onSlotDelete(event -> {
                     new eu.isygoit.ui.common.dialog.PinBaseActionDialog(
                             eu.isygoit.i18n.I18n.t("calendar.delete.dialog.title"),
