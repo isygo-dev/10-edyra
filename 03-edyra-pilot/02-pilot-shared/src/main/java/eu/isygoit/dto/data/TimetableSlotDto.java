@@ -1,19 +1,20 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.dto.common.TimeSlot;
+import eu.isygoit.dto.common.DayTimeSlot;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.DayOfWeek;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TimetableSlotDto implements TimeSlot {
+public class TimetableSlotDto implements DayTimeSlot<LocalTime> {
 
     private Long id;
     private Long timetableId;

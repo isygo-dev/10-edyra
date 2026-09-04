@@ -13,7 +13,6 @@ import eu.isygoit.ui.common.layout.BaseMainLayout;
 import java.util.List;
 
 @CssImport("./styles/edyra-pilot.css")
-@CssImport("./styles/timetable-grid.css")
 public class EdyraPilotMainLayout extends BaseMainLayout {
 
     @Override

@@ -1,6 +1,6 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.dto.common.TimeSlot;
+import eu.isygoit.dto.common.DayTimeSlot;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,12 +14,11 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CalendarEventDto implements TimeSlot {
+public class CalendarEventDto implements DayTimeSlot<LocalDateTime> {
     private Long id;
     private String title;
     private String description;
 
-    private DayOfWeek dayOfWeek;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private Boolean allDay;
@@ -33,6 +32,11 @@ public class CalendarEventDto implements TimeSlot {
     private String createdBy;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    @Override
+    public DayOfWeek getDayOfWeek() {
+        return startTime.getDayOfWeek();
+    }
 
     public enum EventCategory {
         MEETING, EXAM, PROJECT, SCHOOL_EVENT, PARENT_MEETING, OTHER

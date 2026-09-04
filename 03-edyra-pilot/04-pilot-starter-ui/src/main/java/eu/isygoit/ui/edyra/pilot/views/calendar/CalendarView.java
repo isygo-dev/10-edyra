@@ -80,6 +80,8 @@ public class CalendarView extends ManagementVerticalView {
         header.addClassName(LumoUtility.Margin.Bottom.NONE);
         add(header);
 
+        initializeViews();
+
         // Toolbar
         HorizontalLayout toolbar = buildToolbar();
         add(toolbar);
@@ -114,7 +116,6 @@ public class CalendarView extends ManagementVerticalView {
         // Initialize
         currentDate = LocalDate.now();
         datePicker.setValue(currentDate);
-        initializeViews();
         loadView();
     }
 

@@ -77,7 +77,7 @@ public class WeeklyView extends VerticalLayout {
                 .isEditable(e -> true)
                 // Header
                 .daysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
-                        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY))
+                        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
                 .dayLabelExtractor(day -> eu.isygoit.i18n.I18n.t("timetable.day." + day.name().toLowerCase()))
                 .isTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
                 .startHour(7)

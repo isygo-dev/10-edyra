@@ -115,7 +115,7 @@ public class TimetableView extends ManagementVerticalView {
 
                 // Header
                 .daysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
-                        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY))
+                        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
                 .dayLabelExtractor(day -> I18n.t("timetable.day." + day.name().toLowerCase()))
                 .isTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
 
