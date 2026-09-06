@@ -53,7 +53,6 @@ public class StudentCard extends BaseCard<StudentView, Void> {
         titleSpan = buildTitleSpan(fullName, fullName);
 
         statusChip = buildStatusChip(student.getStatus(), student.getStatus());
-        applyChipColor(statusChip, ChipColor.fromStatus(student.getStatus()));
 
         left.add(titleSpan, statusChip);
         return left;

@@ -60,7 +60,6 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         titleSpan = buildTitleSpan(displayName, displayName);
 
         statusChip = buildStatusChip(room.getStatus().name(), room.getStatus().name());
-        applyChipColor(statusChip, ChipColor.fromStatus(room.getStatus().name()));
 
         left.add(titleSpan, statusChip);
         return left;

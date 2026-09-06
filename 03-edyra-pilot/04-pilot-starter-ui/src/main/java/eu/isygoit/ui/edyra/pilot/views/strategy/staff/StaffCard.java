@@ -54,7 +54,7 @@ public class StaffCard extends BaseCard<StaffView, Void> {
 
         // Status chip
         String statusLabel = I18n.t("staff.status." + staff.getStatus().name());
-        Span statusChip = buildStatusChip(statusLabel, staff.getStatus());
+        Span statusChip = buildStatusChip(staff.getStatus().name(), staff.getStatus().name(), statusLabel);
 
         titleRow.add(nameSpan, roleChip, statusChip);
         return titleRow;
@@ -121,17 +121,6 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");
         chip.addClassName("status-chip--" + role.name().toLowerCase());
-        return chip;
-    }
-
-    private Span buildStatusChip(String label, StaffDto.StaffStatus status) {
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        String modifier = getStatusCssModifier(status);
-        if (modifier != null) {
-            chip.addClassName("status-chip--" + modifier);
-        }
         return chip;
     }
 

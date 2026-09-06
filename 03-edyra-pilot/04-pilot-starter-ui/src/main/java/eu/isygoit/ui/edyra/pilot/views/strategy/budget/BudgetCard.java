@@ -54,7 +54,7 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         nameSpan.addClassName("card__title"); // standard title style
 
         String statusLabel = I18n.t("budget.status." + budget.getStatus().name());
-        Span statusChip = buildStatusChip(statusLabel, budget.getStatus());
+        Span statusChip = buildStatusChip(budget.getStatus().name(), budget.getStatus().name(), statusLabel);
 
         titleRow.add(nameSpan, statusChip);
         return titleRow;
@@ -137,20 +137,6 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         row.add(iconComponent, textSpan);
         row.expand(textSpan);
         return row;
-    }
-
-    /**
-     * Builds a status chip using standard CSS classes from 20-chips.css.
-     */
-    private Span buildStatusChip(String label, BudgetDto.BudgetStatus status) {
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        String modifier = getStatusCssModifier(status);
-        if (modifier != null) {
-            chip.addClassName("status-chip--" + modifier);
-        }
-        return chip;
     }
 
     /**

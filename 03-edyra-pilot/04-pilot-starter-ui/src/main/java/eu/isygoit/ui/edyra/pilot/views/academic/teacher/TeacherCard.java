@@ -57,7 +57,6 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
         titleSpan = buildTitleSpan(fullName, fullName + " - " + teacher.getSpecialization());
 
         statusChip = buildStatusChip(teacher.getStatus(), teacher.getStatus());
-        applyChipColor(statusChip, ChipColor.fromStatus(teacher.getStatus()));
 
         left.add(titleSpan, statusChip);
         return left;

@@ -56,7 +56,7 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
 
         // Status chip (uses base status-chip + custom modifier)
         String statusLabel = I18n.t("resource.status." + resource.getStatus().name());
-        Span statusChip = buildStatusChip(statusLabel, resource.getStatus());
+        Span statusChip = buildStatusChip(resource.getStatus().name(), resource.getStatus().name(), statusLabel);
 
         titleRow.add(nameSpan, codeSpan, statusChip);
         return titleRow;
@@ -146,17 +146,6 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
         return row;
-    }
-
-    private Span buildStatusChip(String label, ResourceDto.ResourceStatus status) {
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        String modifier = getStatusCssModifier(status);
-        if (modifier != null) {
-            chip.addClassName("status-chip--" + modifier);
-        }
-        return chip;
     }
 
     private String getStatusCssModifier(ResourceDto.ResourceStatus status) {

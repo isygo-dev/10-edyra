@@ -58,7 +58,7 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         String levelLabel = I18n.t("risk.level." + risk.getRiskLevel().name());
         Span levelChip = buildLevelChip(levelLabel, risk.getRiskLevel());
 
-        Span statusChip = buildStatusChip(risk.getStatus());
+        Span statusChip = buildStatusChip(risk.getStatus(), risk.getStatus());
 
         titleRow.add(nameSpan, levelChip, statusChip);
         return titleRow;
@@ -122,15 +122,6 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         chip.addClassName("status-chip");
         String modifier = level.name().toLowerCase();
         chip.addClassName("status-chip--risk-" + modifier);
-        return chip;
-    }
-
-    private Span buildStatusChip(String status) {
-        Span chip = new Span(status);
-        chip.getElement().setAttribute("title", status);
-        chip.addClassName("status-chip");
-        // Use existing 'active'/'inactive' or custom
-        chip.addClassName(status.equals("CLOSED") ? "status-chip--success" : "status-chip--info");
         return chip;
     }
 

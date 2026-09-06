@@ -60,7 +60,6 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         titleSpan = buildTitleSpan(displayName, displayName);
 
         statusChip = buildStatusChip(schoolClass.getStatus().name(), schoolClass.getStatus().name());
-        applyChipColor(statusChip, ChipColor.fromStatus(schoolClass.getStatus().name()));
 
         left.add(titleSpan, statusChip);
         return left;

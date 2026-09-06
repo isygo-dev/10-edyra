@@ -55,7 +55,6 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         titleSpan = buildTitleSpan(displayName, displayName);
 
         statusChip = buildStatusChip(subject.getStatus().name(), subject.getStatus().name());
-        applyChipColor(statusChip, ChipColor.fromStatus(subject.getStatus().name()));
 
         left.add(titleSpan, statusChip);
         return left;

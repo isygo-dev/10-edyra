@@ -12,8 +12,8 @@ import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.CalendarService;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 
 import java.time.format.DateTimeFormatter;
@@ -61,8 +61,7 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         titleSpan.addClassName("card__title");
 
         String statusLabel = I18n.t("calendar.status." + event.getStatus().name());
-        Span statusChip = buildStatusChip(statusLabel, statusLabel);
-        applyChipColor(statusChip, getChipColorForStatus(event.getStatus()));
+        Span statusChip = buildStatusChip(event.getStatus().name(), event.getStatus().name(), statusLabel);
 
         DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
         String timeStr = event.getStartTime().format(timeFormatter) + " – " + event.getEndTime().format(timeFormatter);

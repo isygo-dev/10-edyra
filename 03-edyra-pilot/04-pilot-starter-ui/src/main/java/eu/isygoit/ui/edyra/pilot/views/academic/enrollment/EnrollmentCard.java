@@ -61,7 +61,6 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
 
         String statusName = enrollment.getStatus() != null ? enrollment.getStatus().name() : "UNKNOWN";
         statusChip = buildStatusChip(statusName, statusName);
-        applyChipColor(statusChip, ChipColor.fromStatus(statusName));
 
         left.add(titleSpan, statusChip);
         return left;

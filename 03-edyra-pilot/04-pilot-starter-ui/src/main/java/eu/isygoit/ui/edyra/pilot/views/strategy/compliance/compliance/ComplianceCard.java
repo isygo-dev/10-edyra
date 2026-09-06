@@ -60,7 +60,7 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
         nameSpan.addClassName("card__title");
 
         String statusLabel = I18n.t("compliance.status." + compliance.getStatus().name());
-        Span statusChip = buildStatusChip(statusLabel, compliance.getStatus());
+        Span statusChip = buildStatusChip(compliance.getStatus().name(), compliance.getStatus().name(), statusLabel);
 
         titleRow.add(codeSpan, nameSpan, statusChip);
         return titleRow;
@@ -121,17 +121,6 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
         return row;
-    }
-
-    private Span buildStatusChip(String label, ComplianceDto.ComplianceStatus status) {
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        String modifier = getStatusCssModifier(status);
-        if (modifier != null) {
-            chip.addClassName("status-chip--" + modifier);
-        }
-        return chip;
     }
 
     private String getStatusCssModifier(ComplianceDto.ComplianceStatus status) {
