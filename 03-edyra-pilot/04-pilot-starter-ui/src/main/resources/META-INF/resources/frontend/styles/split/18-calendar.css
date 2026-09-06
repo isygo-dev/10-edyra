@@ -53,7 +53,6 @@
 }
 
 
-
 .monthly-grid-inner {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -234,22 +233,27 @@
         align-items: stretch;
         gap: var(--lumo-space-s);
     }
+
     .calendar-toolbar .nav-group,
     .calendar-toolbar .action-group {
         width: 100%;
         justify-content: center;
     }
+
     .calendar-view-container {
         padding: var(--lumo-space-xs);
         min-height: 300px;
     }
+
     .monthly-grid-cell {
         min-height: 60px;
         padding: var(--lumo-space-xs);
     }
+
     .monthly-grid-day-number {
         font-size: var(--lumo-font-size-xs);
     }
+
     .event-card-modern .meta-row {
         flex-wrap: wrap;
     }

@@ -19,7 +19,9 @@ import java.util.stream.Collectors;
 @Service
 public class StaffService {
 
-    /** In-memory list of staff members. */
+    /**
+     * In-memory list of staff members.
+     */
     private final List<StaffDto> staffs = new ArrayList<>();
     private final AtomicLong idGenerator = new AtomicLong(1L);
 

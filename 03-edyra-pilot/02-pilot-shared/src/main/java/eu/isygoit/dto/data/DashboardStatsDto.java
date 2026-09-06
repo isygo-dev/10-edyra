@@ -15,27 +15,43 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class DashboardStatsDto {
 
-    /** Total number of students currently enrolled. */
+    /**
+     * Total number of students currently enrolled.
+     */
     private long totalStudents;
 
-    /** Total number of teachers employed. */
+    /**
+     * Total number of teachers employed.
+     */
     private long totalTeachers;
 
-    /** Total number of active classes. */
+    /**
+     * Total number of active classes.
+     */
     private long totalClasses;
 
-    /** Average success rate (percentage). */
+    /**
+     * Average success rate (percentage).
+     */
     private double averageSuccessRate;
 
-    /** Average attendance rate (percentage). */
+    /**
+     * Average attendance rate (percentage).
+     */
     private double attendanceRate;
 
-    /** Number of pending tasks. */
+    /**
+     * Number of pending tasks.
+     */
     private long pendingTasks;
 
-    /** Budget used (percentage of total budget). */
+    /**
+     * Budget used (percentage of total budget).
+     */
     private double budgetUsedPercentage;
 
-    /** Number of active incidents. */
+    /**
+     * Number of active incidents.
+     */
     private long activeIncidents;
 }

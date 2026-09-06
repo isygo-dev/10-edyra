@@ -134,7 +134,8 @@ public class UpdateStaffDialog extends BaseActionDialog {
         qualificationsField.setValue(original.getQualifications());
         contractCombo.setValue(original.getContractType());
         if (original.getWorkload() != null) workloadField.setValue(original.getWorkload());
-        if (original.getRemainingLeaveDays() != null) remainingLeaveField.setValue(Double.valueOf(original.getRemainingLeaveDays()));
+        if (original.getRemainingLeaveDays() != null)
+            remainingLeaveField.setValue(Double.valueOf(original.getRemainingLeaveDays()));
         if (original.getTrainings() != null) trainingsField.setValue(String.join(", ", original.getTrainings()));
         notesField.setValue(original.getNotes());
     }

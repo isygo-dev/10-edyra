@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.resources.dialog;
 
-import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;

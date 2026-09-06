@@ -5,16 +5,8 @@ import eu.isygoit.enums.IEnumTimeSlotStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-import java.util.Random;
+import java.time.*;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
@@ -22,52 +14,28 @@ import java.util.stream.Collectors;
 @Service
 public class CalendarService {
 
-    private final List<CalendarEventDto> events = new ArrayList<>();
-    private final AtomicLong idGenerator = new AtomicLong(1L);
-    private final Random random = new Random();
-
-    private record EventTemplate(
-            String title,
-            String description,
-            List<String> locations,
-            List<String> participantPool,
-            List<String> documentPool,
-            boolean weekendFriendly,
-            int startHour,
-            int endHourExclusive,
-            int minDurationMinutes,
-            int maxDurationMinutes
-    ) {
-    }
-
-    // ─── Realistic participant pools ────────────────────────────────
-
     private static final List<String> TEACHERS = List.of(
             "Mme Dupont (Professeure de Mathématiques)", "M. Lefèvre (Professeur de Français)",
             "Mme Girard (Professeure d'Histoire-Géographie)", "M. Bernard (Professeur de SVT)",
             "Mme Rousseau (Professeure d'Anglais)", "M. Moreau (Professeur d'EPS)",
             "Mme Fontaine (Professeure de Physique-Chimie)", "M. Lambert (Professeur de Technologie)"
     );
-
     private static final List<String> ADMIN_STAFF = List.of(
             "Mme Petit (Proviseure)", "M. Simon (Proviseur adjoint)",
             "Mme Michel (CPE)", "M. Garcia (Gestionnaire)",
             "Mme Laurent (Secrétaire de direction)", "M. Roux (Intendant)"
     );
-
     private static final List<String> PARENTS_STUDENTS = List.of(
             "Délégués de classe 3ème A", "Délégués de classe 4ème B",
             "Association des parents d'élèves", "Délégués de classe 2nde C",
             "Conseil de vie collégienne", "Délégués de classe 1ère D"
     );
-
     private static final List<String> EXTERNAL_GUESTS = List.of(
             "Infirmière scolaire", "Psychologue scolaire", "Intervenant Forum des métiers",
             "Représentant du rectorat", "Compagnie théâtrale partenaire", "Entraîneur sportif externe"
     );
 
-    // ─── Event templates: title/description/location/participants are coherent ────
-
+    // ─── Realistic participant pools ────────────────────────────────
     private static final List<EventTemplate> TEMPLATES = List.of(
             new EventTemplate("Conseil de classe",
                     "Bilan trimestriel des résultats et du comportement des élèves de la classe.",
@@ -223,12 +191,20 @@ public class CalendarService {
                     List.of("rapport_exercice_evacuation.pdf"),
                     false, 8, 16, 15, 30)
     );
-
     private static final String[] COLORS = {
             "#1976D2", "#2E7D32", "#EF6C00", "#8E24AA", "#C2185B",
             "#00838F", "#F9A825", "#5E35B1", "#D32F2F", "#4CAF50",
             "#FF9800", "#9C27B0", "#00BCD4", "#E91E63", "#3F51B5"
     };
+    private final List<CalendarEventDto> events = new ArrayList<>();
+    private final AtomicLong idGenerator = new AtomicLong(1L);
+
+    // ─── Event templates: title/description/location/participants are coherent ────
+    private final Random random = new Random();
+
+    public CalendarService() {
+        initMockData();
+    }
 
     @SafeVarargs
     private static List<String> join(List<String>... pools) {
@@ -237,10 +213,6 @@ public class CalendarService {
             merged.addAll(pool);
         }
         return merged;
-    }
-
-    public CalendarService() {
-        initMockData();
     }
 
     private void initMockData() {
@@ -381,5 +353,19 @@ public class CalendarService {
 
     public void deleteById(Long id) {
         events.removeIf(e -> e.getId().equals(id));
+    }
+
+    private record EventTemplate(
+            String title,
+            String description,
+            List<String> locations,
+            List<String> participantPool,
+            List<String> documentPool,
+            boolean weekendFriendly,
+            int startHour,
+            int endHourExclusive,
+            int minDurationMinutes,
+            int maxDurationMinutes
+    ) {
     }
 }

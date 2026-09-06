@@ -2,12 +2,13 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EDYRA HUB – Documentation du menu</title>
 
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
+          rel="stylesheet">
 
     <style>
         :root {
@@ -25,18 +26,25 @@
             --border: rgba(255, 255, 255, .08);
             --border-gold: rgba(251, 191, 36, .16);
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
             min-height: 100vh;
             background: radial-gradient(circle at 78% 8%, rgba(91, 140, 255, .14), transparent 32%),
-                        radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
-                        var(--bg);
+            radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
+            var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
             display: flex;
             justify-content: center;
             padding: 32px;
         }
+
         .poster {
             width: min(1360px, 100%);
             position: relative;
@@ -46,62 +54,355 @@
             background: linear-gradient(150deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .008));
             box-shadow: 0 50px 130px rgba(0, 0, 0, .6), 0 0 0 1px rgba(251, 191, 36, .05);
         }
-        .glow { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; }
-        .glow-1 { width: 560px; height: 560px; right: -200px; top: -220px; background: rgba(91, 140, 255, .13); }
-        .glow-2 { width: 460px; height: 460px; left: -200px; bottom: -160px; background: rgba(251, 191, 36, .08); }
-        .content { position: relative; z-index: 2; padding: 48px 56px 40px; }
 
-        header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; flex-wrap: wrap; gap: 12px; }
-        .brand { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
-        .brand span { color: var(--gold); }
-        .brand-label { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
-        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(251, 191, 36, .05); }
-        .edition-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+        .glow {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            pointer-events: none;
+        }
 
-        .page-title { margin-bottom: 48px; border-bottom: 1px solid var(--border); padding-bottom: 28px; }
-        .page-title h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 800; letter-spacing: -2px; line-height: 1.1; }
-        .page-title h1 span { color: var(--gold); }
-        .page-title p { color: var(--muted); font-size: 18px; margin-top: 12px; max-width: 720px; line-height: 1.6; }
-        .badge-module { display: inline-block; padding: 4px 16px; border-radius: 50px; background: rgba(251, 191, 36, .1); border: 1px solid var(--border-gold); font-size: 11px; font-weight: 600; color: var(--gold-light); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+        .glow-1 {
+            width: 560px;
+            height: 560px;
+            right: -200px;
+            top: -220px;
+            background: rgba(91, 140, 255, .13);
+        }
 
-        .section-title { display: flex; align-items: center; gap: 16px; margin: 44px 0 20px; }
-        .section-title h2 { font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
-        .section-title .line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-gold), transparent); }
-        .section-title .emoji { font-size: 28px; }
+        .glow-2 {
+            width: 460px;
+            height: 460px;
+            left: -200px;
+            bottom: -160px;
+            background: rgba(251, 191, 36, .08);
+        }
 
-        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
-        .menu-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px 24px 20px; transition: .25s ease; display: flex; flex-direction: column; position: relative; overflow: hidden; }
-        .menu-card:hover { transform: translateY(-4px); background: var(--card-hover); border-color: var(--border-gold); }
-        .menu-card::after { content: ""; position: absolute; width: 80px; height: 80px; right: -20px; bottom: -20px; border-radius: 50%; background: rgba(251, 191, 36, .04); filter: blur(20px); }
-        .menu-card .head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-        .menu-card .icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(251, 191, 36, .08); border: 1px solid var(--border-gold); flex-shrink: 0; font-size: 20px; color: var(--gold); }
-        .menu-card .name { font-size: 18px; font-weight: 700; }
-        .menu-card .route { font-size: 11px; color: var(--muted-2); font-family: monospace; background: rgba(255, 255, 255, .04); padding: 2px 10px; border-radius: 20px; display: inline-block; margin-top: 2px; letter-spacing: .3px; }
-        .menu-card .section-badge { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; padding: 2px 12px; border-radius: 30px; background: rgba(91, 140, 255, .08); border: 1px solid rgba(91, 140, 255, .12); color: var(--blue); margin-bottom: 8px; align-self: flex-start; }
-        .menu-card .section-badge.gold { background: rgba(251, 191, 36, .08); border-color: var(--border-gold); color: var(--gold); }
-        .menu-card .section-badge.purple { background: rgba(168, 85, 247, .08); border-color: rgba(168, 85, 247, .15); color: #a855f7; }
-        .menu-card .section-badge.green { background: rgba(34, 197, 94, .08); border-color: rgba(34, 197, 94, .12); color: #22c55e; }
-        .menu-card .section-badge.orange { background: rgba(251, 146, 60, .08); border-color: rgba(251, 146, 60, .12); color: #fb923c; }
-        .menu-card .section-badge.red { background: rgba(248, 113, 113, .08); border-color: rgba(248, 113, 113, .12); color: #f87171; }
-        .menu-card .section-badge.blue { background: rgba(91, 140, 255, .08); border-color: rgba(91, 140, 255, .12); color: #5b8cff; }
-        .menu-card .objective { color: var(--text); font-size: 14px; font-weight: 600; margin: 8px 0 4px; }
-        .menu-card .desc { color: var(--muted); font-size: 13px; line-height: 1.6; flex: 1; }
-        .menu-card .usage { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-2); }
-        .menu-card .usage strong { color: var(--text); font-weight: 600; }
+        .content {
+            position: relative;
+            z-index: 2;
+            padding: 48px 56px 40px;
+        }
 
-        footer { display: flex; justify-content: space-between; align-items: center; color: var(--muted-2); font-size: 12px; border-top: 1px solid var(--border); padding-top: 20px; margin-top: 48px; flex-wrap: wrap; gap: 10px; }
-        footer strong { color: var(--text); }
-        footer span.g { color: var(--gold); }
-        footer .dot { color: var(--gold); margin: 0 6px; }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .brand {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .brand span {
+            color: var(--gold);
+        }
+
+        .brand-label {
+            margin-left: 14px;
+            padding-left: 14px;
+            border-left: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .edition {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--gold-light);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            padding: 7px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--border-gold);
+            background: rgba(251, 191, 36, .05);
+        }
+
+        .edition-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 10px var(--gold);
+        }
+
+        .page-title {
+            margin-bottom: 48px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 28px;
+        }
+
+        .page-title h1 {
+            font-size: clamp(36px, 5vw, 56px);
+            font-weight: 800;
+            letter-spacing: -2px;
+            line-height: 1.1;
+        }
+
+        .page-title h1 span {
+            color: var(--gold);
+        }
+
+        .page-title p {
+            color: var(--muted);
+            font-size: 18px;
+            margin-top: 12px;
+            max-width: 720px;
+            line-height: 1.6;
+        }
+
+        .badge-module {
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 50px;
+            background: rgba(251, 191, 36, .1);
+            border: 1px solid var(--border-gold);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--gold-light);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 44px 0 20px;
+        }
+
+        .section-title h2 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -.5px;
+        }
+
+        .section-title .line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border-gold), transparent);
+        }
+
+        .section-title .emoji {
+            font-size: 28px;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 20px;
+        }
+
+        .menu-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px 24px 20px;
+            transition: .25s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-card:hover {
+            transform: translateY(-4px);
+            background: var(--card-hover);
+            border-color: var(--border-gold);
+        }
+
+        .menu-card::after {
+            content: "";
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            right: -20px;
+            bottom: -20px;
+            border-radius: 50%;
+            background: rgba(251, 191, 36, .04);
+            filter: blur(20px);
+        }
+
+        .menu-card .head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+
+        .menu-card .icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(251, 191, 36, .08);
+            border: 1px solid var(--border-gold);
+            flex-shrink: 0;
+            font-size: 20px;
+            color: var(--gold);
+        }
+
+        .menu-card .name {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .menu-card .route {
+            font-size: 11px;
+            color: var(--muted-2);
+            font-family: monospace;
+            background: rgba(255, 255, 255, .04);
+            padding: 2px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 2px;
+            letter-spacing: .3px;
+        }
+
+        .menu-card .section-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            padding: 2px 12px;
+            border-radius: 30px;
+            background: rgba(91, 140, 255, .08);
+            border: 1px solid rgba(91, 140, 255, .12);
+            color: var(--blue);
+            margin-bottom: 8px;
+            align-self: flex-start;
+        }
+
+        .menu-card .section-badge.gold {
+            background: rgba(251, 191, 36, .08);
+            border-color: var(--border-gold);
+            color: var(--gold);
+        }
+
+        .menu-card .section-badge.purple {
+            background: rgba(168, 85, 247, .08);
+            border-color: rgba(168, 85, 247, .15);
+            color: #a855f7;
+        }
+
+        .menu-card .section-badge.green {
+            background: rgba(34, 197, 94, .08);
+            border-color: rgba(34, 197, 94, .12);
+            color: #22c55e;
+        }
+
+        .menu-card .section-badge.orange {
+            background: rgba(251, 146, 60, .08);
+            border-color: rgba(251, 146, 60, .12);
+            color: #fb923c;
+        }
+
+        .menu-card .section-badge.red {
+            background: rgba(248, 113, 113, .08);
+            border-color: rgba(248, 113, 113, .12);
+            color: #f87171;
+        }
+
+        .menu-card .section-badge.blue {
+            background: rgba(91, 140, 255, .08);
+            border-color: rgba(91, 140, 255, .12);
+            color: #5b8cff;
+        }
+
+        .menu-card .objective {
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            margin: 8px 0 4px;
+        }
+
+        .menu-card .desc {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            flex: 1;
+        }
+
+        .menu-card .usage {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted-2);
+        }
+
+        .menu-card .usage strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted-2);
+            font-size: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            margin-top: 48px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        footer strong {
+            color: var(--text);
+        }
+
+        footer span.g {
+            color: var(--gold);
+        }
+
+        footer .dot {
+            color: var(--gold);
+            margin: 0 6px;
+        }
 
         @media (max-width: 700px) {
-            body { padding: 12px; }
-            .poster { border-radius: 22px; }
-            .content { padding: 24px 16px; }
-            .brand-label { display: none; }
-            .menu-grid { grid-template-columns: 1fr; }
-            .page-title h1 { font-size: 32px; }
-            .section-title h2 { font-size: 22px; }
+            body {
+                padding: 12px;
+            }
+
+            .poster {
+                border-radius: 22px;
+            }
+
+            .content {
+                padding: 24px 16px;
+            }
+
+            .brand-label {
+                display: none;
+            }
+
+            .menu-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-title h1 {
+                font-size: 32px;
+            }
+
+            .section-title h2 {
+                font-size: 22px;
+            }
         }
     </style>
 </head>
@@ -131,137 +432,220 @@
         </div>
 
         <!-- APERÇU -->
-        <div class="section-title"><span class="emoji">📋</span><h2>Aperçu général</h2><span class="line"></span></div>
+        <div class="section-title"><span class="emoji">📋</span>
+            <h2>Aperçu général</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge">Aperçu</span>
-                <div class="head"><div class="icon">🏠</div><span class="name">Tableau de bord des flux</span></div>
+                <div class="head">
+                    <div class="icon">🏠</div>
+                    <span class="name">Tableau de bord des flux</span></div>
                 <div class="route">/edyra-hub/dashboard</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Superviser l'état de santé des intégrations : connecteurs actifs, volumes échangés, erreurs récentes.</div>
-                <div class="usage"><strong>Usage :</strong> Point d'entrée pour la DSI afin de vérifier que les échanges fonctionnent et détecter les incidents.</div>
+                <div class="desc">Superviser l'état de santé des intégrations : connecteurs actifs, volumes échangés,
+                    erreurs récentes.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Point d'entrée pour la DSI afin de vérifier que les échanges
+                    fonctionnent et détecter les incidents.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge">Aperçu</span>
-                <div class="head"><div class="icon">📜</div><span class="name">Journal d'activité</span></div>
+                <div class="head">
+                    <div class="icon">📜</div>
+                    <span class="name">Journal d'activité</span></div>
                 <div class="route">/edyra-hub/logs</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter l'historique détaillé des échanges (requêtes, réponses, erreurs) à des fins d'audit et de débogage.</div>
-                <div class="usage"><strong>Usage :</strong> Diagnostic des incidents, traçabilité des flux, export pour analyse.</div>
+                <div class="desc">Consulter l'historique détaillé des échanges (requêtes, réponses, erreurs) à des fins
+                    d'audit et de débogage.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Diagnostic des incidents, traçabilité des flux, export pour
+                    analyse.
+                </div>
             </div>
         </div>
 
         <!-- CONNECTEURS -->
-        <div class="section-title"><span class="emoji">🧩</span><h2>Connecteurs</h2><span class="line"></span></div>
+        <div class="section-title"><span class="emoji">🧩</span>
+            <h2>Connecteurs</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge gold">Connecteurs</span>
-                <div class="head"><div class="icon">🧩</div><span class="name">Catalogue de connecteurs</span></div>
+                <div class="head">
+                    <div class="icon">🧩</div>
+                    <span class="name">Catalogue de connecteurs</span></div>
                 <div class="route">/edyra-hub/connectors</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Parcourir et activer les connecteurs pré-bâtis vers les outils tiers, sans développement.</div>
-                <div class="usage"><strong>Usage :</strong> Activation d'une intégration, configuration des paramètres, test de connexion.</div>
+                <div class="desc">Parcourir et activer les connecteurs pré-bâtis vers les outils tiers, sans
+                    développement.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Activation d'une intégration, configuration des paramètres,
+                    test de connexion.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Connecteurs</span>
-                <div class="head"><div class="icon">🏫</div><span class="name">ENT &amp; scolarité</span></div>
+                <div class="head">
+                    <div class="icon">🏫</div>
+                    <span class="name">ENT &amp; scolarité</span></div>
                 <div class="route">/edyra-hub/ent</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Synchroniser les données avec l'Espace Numérique de Travail et les logiciels de vie scolaire.</div>
-                <div class="usage"><strong>Usage :</strong> Alignement des comptes et des emplois du temps, remontée des données scolaires.</div>
+                <div class="desc">Synchroniser les données avec l'Espace Numérique de Travail et les logiciels de vie
+                    scolaire.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Alignement des comptes et des emplois du temps, remontée des
+                    données scolaires.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Connecteurs</span>
-                <div class="head"><div class="icon">💰</div><span class="name">Comptabilité</span></div>
+                <div class="head">
+                    <div class="icon">💰</div>
+                    <span class="name">Comptabilité</span></div>
                 <div class="route">/edyra-hub/accounting</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Relier EDYRA au logiciel comptable pour la facturation, les paiements et le suivi budgétaire.</div>
-                <div class="usage"><strong>Usage :</strong> Export des écritures, rapprochement des paiements, synchronisation des budgets.</div>
+                <div class="desc">Relier EDYRA au logiciel comptable pour la facturation, les paiements et le suivi
+                    budgétaire.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Export des écritures, rapprochement des paiements,
+                    synchronisation des budgets.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Connecteurs</span>
-                <div class="head"><div class="icon">✉️</div><span class="name">SMS &amp; e-mail</span></div>
+                <div class="head">
+                    <div class="icon">✉️</div>
+                    <span class="name">SMS &amp; e-mail</span></div>
                 <div class="route">/edyra-hub/messaging</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Configurer les passerelles d'envoi de notifications par SMS et par courriel aux familles.</div>
-                <div class="usage"><strong>Usage :</strong> Paramétrage des fournisseurs, gabarits de messages, suivi de la délivrabilité.</div>
+                <div class="desc">Configurer les passerelles d'envoi de notifications par SMS et par courriel aux
+                    familles.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Paramétrage des fournisseurs, gabarits de messages, suivi de
+                    la délivrabilité.
+                </div>
             </div>
         </div>
 
         <!-- API & DÉVELOPPEURS -->
-        <div class="section-title"><span class="emoji">🛠️</span><h2>API &amp; développeurs</h2><span class="line"></span></div>
+        <div class="section-title"><span class="emoji">🛠️</span>
+            <h2>API &amp; développeurs</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge purple">API</span>
-                <div class="head"><div class="icon">📡</div><span class="name">API REST</span></div>
+                <div class="head">
+                    <div class="icon">📡</div>
+                    <span class="name">API REST</span></div>
                 <div class="route">/edyra-hub/api</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Accéder à la documentation interactive de l'API et tester les points d'accès en direct.</div>
-                <div class="usage"><strong>Usage :</strong> Intégration sur mesure, exploration des ressources, essais de requêtes.</div>
+                <div class="desc">Accéder à la documentation interactive de l'API et tester les points d'accès en
+                    direct.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Intégration sur mesure, exploration des ressources, essais
+                    de requêtes.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge purple">API</span>
-                <div class="head"><div class="icon">🔁</div><span class="name">Webhooks</span></div>
+                <div class="head">
+                    <div class="icon">🔁</div>
+                    <span class="name">Webhooks</span></div>
                 <div class="route">/edyra-hub/webhooks</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Déclencher des notifications automatiques vers des systèmes externes lors d'événements EDYRA.</div>
-                <div class="usage"><strong>Usage :</strong> Abonnement aux événements, configuration des URL de rappel, suivi des envois.</div>
+                <div class="desc">Déclencher des notifications automatiques vers des systèmes externes lors d'événements
+                    EDYRA.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Abonnement aux événements, configuration des URL de rappel,
+                    suivi des envois.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge purple">API</span>
-                <div class="head"><div class="icon">🔑</div><span class="name">Clés API</span></div>
+                <div class="head">
+                    <div class="icon">🔑</div>
+                    <span class="name">Clés API</span></div>
                 <div class="route">/edyra-hub/api-keys</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer les identifiants d'accès aux API : création, portée des droits, rotation et révocation.</div>
-                <div class="usage"><strong>Usage :</strong> Sécurisation des intégrations, attribution de droits limités, renouvellement des clés.</div>
+                <div class="desc">Gérer les identifiants d'accès aux API : création, portée des droits, rotation et
+                    révocation.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Sécurisation des intégrations, attribution de droits
+                    limités, renouvellement des clés.
+                </div>
             </div>
         </div>
 
         <!-- SÉCURITÉ & SYNCHRO -->
-        <div class="section-title"><span class="emoji">🔐</span><h2>Sécurité &amp; synchronisation</h2><span class="line"></span></div>
+        <div class="section-title"><span class="emoji">🔐</span>
+            <h2>Sécurité &amp; synchronisation</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge red">Sécurité</span>
-                <div class="head"><div class="icon">🛡️</div><span class="name">SSO &amp; authentification</span></div>
+                <div class="head">
+                    <div class="icon">🛡️</div>
+                    <span class="name">SSO &amp; authentification</span></div>
                 <div class="route">/edyra-hub/sso</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Configurer l'authentification unique (SAML, OAuth2) et fédérer les identités de l'établissement.</div>
-                <div class="usage"><strong>Usage :</strong> Connexion des annuaires, paramétrage des fournisseurs d'identité, gestion des accès.</div>
+                <div class="desc">Configurer l'authentification unique (SAML, OAuth2) et fédérer les identités de
+                    l'établissement.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Connexion des annuaires, paramétrage des fournisseurs
+                    d'identité, gestion des accès.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge red">Sécurité</span>
-                <div class="head"><div class="icon">🔄</div><span class="name">Synchronisation</span></div>
+                <div class="head">
+                    <div class="icon">🔄</div>
+                    <span class="name">Synchronisation</span></div>
                 <div class="route">/edyra-hub/sync</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Planifier et contrôler les synchronisations de données entre EDYRA et les systèmes reliés.</div>
-                <div class="usage"><strong>Usage :</strong> Programmation des tâches, gestion des conflits, relance manuelle des flux.</div>
+                <div class="desc">Planifier et contrôler les synchronisations de données entre EDYRA et les systèmes
+                    reliés.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Programmation des tâches, gestion des conflits, relance
+                    manuelle des flux.
+                </div>
             </div>
         </div>
 
         <!-- PARAMÈTRES -->
-        <div class="section-title"><span class="emoji">⚙️</span><h2>Paramètres</h2><span class="line"></span></div>
+        <div class="section-title"><span class="emoji">⚙️</span>
+            <h2>Paramètres</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge orange">Paramètres</span>
-                <div class="head"><div class="icon">⚙️</div><span class="name">Paramètres</span></div>
+                <div class="head">
+                    <div class="icon">⚙️</div>
+                    <span class="name">Paramètres</span></div>
                 <div class="route">/edyra-hub/settings</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Configurer les préférences globales du hub : environnements, quotas, alertes techniques.</div>
-                <div class="usage"><strong>Usage :</strong> Gestion des environnements (test/prod), seuils d'alerte, notifications DSI.</div>
+                <div class="desc">Configurer les préférences globales du hub : environnements, quotas, alertes
+                    techniques.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Gestion des environnements (test/prod), seuils d'alerte,
+                    notifications DSI.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge orange">Paramètres</span>
-                <div class="head"><div class="icon">👤</div><span class="name">Profil</span></div>
+                <div class="head">
+                    <div class="icon">👤</div>
+                    <span class="name">Profil</span></div>
                 <div class="route">/edyra-hub/profile</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Gérer ses informations personnelles : coordonnées, photo, préférences.</div>
-                <div class="usage"><strong>Usage :</strong> Mise à jour du profil, changement de mot de passe, paramètres de langue.</div>
+                <div class="usage"><strong>Usage :</strong> Mise à jour du profil, changement de mot de passe,
+                    paramètres de langue.
+                </div>
             </div>
         </div>
 
         <footer>
             <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
-            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span> Édition 2026</div>
+            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span>
+                Édition 2026
+            </div>
         </footer>
     </div>
 </div>

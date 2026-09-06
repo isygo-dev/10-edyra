@@ -2,12 +2,13 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EDYRA PILOT – Documentation du menu</title>
 
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
+          rel="stylesheet">
 
     <style>
         :root {
@@ -35,8 +36,8 @@
         body {
             min-height: 100vh;
             background: radial-gradient(circle at 78% 8%, rgba(91, 140, 255, .14), transparent 32%),
-                        radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
-                        var(--bg);
+            radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
+            var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
             display: flex;
@@ -60,6 +61,7 @@
             filter: blur(90px);
             pointer-events: none;
         }
+
         .glow-1 {
             width: 560px;
             height: 560px;
@@ -67,6 +69,7 @@
             top: -220px;
             background: rgba(91, 140, 255, .13);
         }
+
         .glow-2 {
             width: 460px;
             height: 460px;
@@ -90,14 +93,17 @@
             flex-wrap: wrap;
             gap: 12px;
         }
+
         .brand {
             font-size: 24px;
             font-weight: 800;
             letter-spacing: -1px;
         }
+
         .brand span {
             color: var(--gold);
         }
+
         .brand-label {
             margin-left: 14px;
             padding-left: 14px;
@@ -107,6 +113,7 @@
             letter-spacing: 1.5px;
             text-transform: uppercase;
         }
+
         .edition {
             display: flex;
             align-items: center;
@@ -120,6 +127,7 @@
             border: 1px solid var(--border-gold);
             background: rgba(251, 191, 36, .05);
         }
+
         .edition-dot {
             width: 5px;
             height: 5px;
@@ -134,15 +142,18 @@
             border-bottom: 1px solid var(--border);
             padding-bottom: 28px;
         }
+
         .page-title h1 {
             font-size: clamp(36px, 5vw, 56px);
             font-weight: 800;
             letter-spacing: -2px;
             line-height: 1.1;
         }
+
         .page-title h1 span {
             color: var(--gold);
         }
+
         .page-title p {
             color: var(--muted);
             font-size: 18px;
@@ -172,16 +183,19 @@
             gap: 16px;
             margin: 44px 0 20px;
         }
+
         .section-title h2 {
             font-size: 28px;
             font-weight: 700;
             letter-spacing: -.5px;
         }
+
         .section-title .line {
             flex: 1;
             height: 1px;
             background: linear-gradient(90deg, var(--border-gold), transparent);
         }
+
         .section-title .emoji {
             font-size: 28px;
         }
@@ -204,11 +218,13 @@
             position: relative;
             overflow: hidden;
         }
+
         .menu-card:hover {
             transform: translateY(-4px);
             background: var(--card-hover);
             border-color: var(--border-gold);
         }
+
         .menu-card::after {
             content: "";
             position: absolute;
@@ -227,6 +243,7 @@
             gap: 14px;
             margin-bottom: 10px;
         }
+
         .menu-card .icon {
             display: flex;
             align-items: center;
@@ -240,10 +257,12 @@
             font-size: 20px;
             color: var(--gold);
         }
+
         .menu-card .name {
             font-size: 18px;
             font-weight: 700;
         }
+
         .menu-card .route {
             font-size: 11px;
             color: var(--muted-2);
@@ -255,6 +274,7 @@
             margin-top: 2px;
             letter-spacing: .3px;
         }
+
         .menu-card .section-badge {
             display: inline-block;
             font-size: 10px;
@@ -269,26 +289,31 @@
             margin-bottom: 8px;
             align-self: flex-start;
         }
+
         .menu-card .section-badge.gold {
             background: rgba(251, 191, 36, .08);
             border-color: var(--border-gold);
             color: var(--gold);
         }
+
         .menu-card .section-badge.purple {
             background: rgba(168, 85, 247, .08);
             border-color: rgba(168, 85, 247, .15);
             color: #a855f7;
         }
+
         .menu-card .section-badge.green {
             background: rgba(34, 197, 94, .08);
             border-color: rgba(34, 197, 94, .12);
             color: #22c55e;
         }
+
         .menu-card .section-badge.orange {
             background: rgba(251, 146, 60, .08);
             border-color: rgba(251, 146, 60, .12);
             color: #fb923c;
         }
+
         .menu-card .section-badge.red {
             background: rgba(248, 113, 113, .08);
             border-color: rgba(248, 113, 113, .12);
@@ -301,12 +326,14 @@
             font-weight: 600;
             margin: 8px 0 4px;
         }
+
         .menu-card .desc {
             color: var(--muted);
             font-size: 13px;
             line-height: 1.6;
             flex: 1;
         }
+
         .menu-card .usage {
             margin-top: 10px;
             padding-top: 10px;
@@ -314,6 +341,7 @@
             font-size: 12px;
             color: var(--muted-2);
         }
+
         .menu-card .usage strong {
             color: var(--text);
             font-weight: 600;
@@ -332,12 +360,15 @@
             flex-wrap: wrap;
             gap: 10px;
         }
+
         footer strong {
             color: var(--text);
         }
+
         footer span.g {
             color: var(--gold);
         }
+
         footer .dot {
             color: var(--gold);
             margin: 0 6px;
@@ -348,21 +379,27 @@
             body {
                 padding: 12px;
             }
+
             .poster {
                 border-radius: 22px;
             }
+
             .content {
                 padding: 24px 16px;
             }
+
             .brand-label {
                 display: none;
             }
+
             .menu-grid {
                 grid-template-columns: 1fr;
             }
+
             .page-title h1 {
                 font-size: 32px;
             }
+
             .section-title h2 {
                 font-size: 22px;
             }
@@ -416,8 +453,12 @@
                 </div>
                 <div class="route">/edyra-pilot/dashboard</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Visualiser en un coup d’œil les indicateurs clés de l’établissement : effectifs, taux de réussite, absentéisme, budget.</div>
-                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour suivre la performance globale et accéder aux alertes.</div>
+                <div class="desc">Visualiser en un coup d’œil les indicateurs clés de l’établissement : effectifs, taux
+                    de réussite, absentéisme, budget.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour suivre la performance globale
+                    et accéder aux alertes.
+                </div>
             </div>
 
             <!-- Calendar -->
@@ -429,8 +470,12 @@
                 </div>
                 <div class="route">/edyra-pilot/calendar</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer les événements institutionnels : conseils de classe, réunions, examens, projets.</div>
-                <div class="usage"><strong>Usage :</strong> Planification stratégique, coordination des équipes, communication des dates clés.</div>
+                <div class="desc">Gérer les événements institutionnels : conseils de classe, réunions, examens,
+                    projets.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Planification stratégique, coordination des équipes,
+                    communication des dates clés.
+                </div>
             </div>
         </div>
 
@@ -451,8 +496,12 @@
                 </div>
                 <div class="route">/edyra-pilot/administration</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer les paramètres généraux de l’établissement : structure, cycles, options, règlements.</div>
-                <div class="usage"><strong>Usage :</strong> Configuration des classes, des niveaux, des périodes scolaires et des règles de gestion.</div>
+                <div class="desc">Gérer les paramètres généraux de l’établissement : structure, cycles, options,
+                    règlements.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Configuration des classes, des niveaux, des périodes
+                    scolaires et des règles de gestion.
+                </div>
             </div>
 
             <!-- Ressources -->
@@ -464,8 +513,11 @@
                 </div>
                 <div class="route">/edyra-pilot/resources</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Suivre l’allocation des moyens : locaux, équipements, affectations des enseignants.</div>
-                <div class="usage"><strong>Usage :</strong> Optimisation des espaces, gestion des plannings, planification des besoins.</div>
+                <div class="desc">Suivre l’allocation des moyens : locaux, équipements, affectations des enseignants.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Optimisation des espaces, gestion des plannings,
+                    planification des besoins.
+                </div>
             </div>
 
             <!-- Budget -->
@@ -477,8 +529,11 @@
                 </div>
                 <div class="route">/edyra-pilot/budget</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Suivre et piloter les finances de l’établissement : dépenses, recettes, prévisions.</div>
-                <div class="usage"><strong>Usage :</strong> Élaboration du budget, suivi des coûts par projet, simulation d’impact financier.</div>
+                <div class="desc">Suivre et piloter les finances de l’établissement : dépenses, recettes, prévisions.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Élaboration du budget, suivi des coûts par projet,
+                    simulation d’impact financier.
+                </div>
             </div>
 
             <!-- Personnel -->
@@ -491,7 +546,9 @@
                 <div class="route">/edyra-pilot/staff</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Gérer les ressources humaines : enseignants, administratifs, contractuels.</div>
-                <div class="usage"><strong>Usage :</strong> Suivi des compétences, des affectations, des absences et des formations.</div>
+                <div class="usage"><strong>Usage :</strong> Suivi des compétences, des affectations, des absences et des
+                    formations.
+                </div>
             </div>
         </div>
 
@@ -513,7 +570,9 @@
                 <div class="route">/edyra-pilot/reports</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Générer des rapports personnalisés : résultats, absences, budget, conformité.</div>
-                <div class="usage"><strong>Usage :</strong> Édition de bilans, export pour les autorités, partage avec les équipes.</div>
+                <div class="usage"><strong>Usage :</strong> Édition de bilans, export pour les autorités, partage avec
+                    les équipes.
+                </div>
             </div>
 
             <!-- Performance -->
@@ -526,7 +585,9 @@
                 <div class="route">/edyra-pilot/performance</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Analyser en profondeur les résultats académiques, les tendances et les écarts.</div>
-                <div class="usage"><strong>Usage :</strong> Identification des forces et faiblesses, pilotage des actions d’amélioration.</div>
+                <div class="usage"><strong>Usage :</strong> Identification des forces et faiblesses, pilotage des
+                    actions d’amélioration.
+                </div>
             </div>
 
             <!-- Projets -->
@@ -539,7 +600,9 @@
                 <div class="route">/edyra-pilot/projects</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Suivre l’avancement des projets d’établissement : actions, budgets, échéances.</div>
-                <div class="usage"><strong>Usage :</strong> Pilotage des initiatives, tableau de bord des réalisations, reporting.</div>
+                <div class="usage"><strong>Usage :</strong> Pilotage des initiatives, tableau de bord des réalisations,
+                    reporting.
+                </div>
             </div>
         </div>
 
@@ -561,7 +624,9 @@
                 <div class="route">/edyra-pilot/settings</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Configurer les préférences du module : alertes, accès, intégrations.</div>
-                <div class="usage"><strong>Usage :</strong> Personnalisation des tableaux de bord, gestion des notifications, liaisons avec les outils externes.</div>
+                <div class="usage"><strong>Usage :</strong> Personnalisation des tableaux de bord, gestion des
+                    notifications, liaisons avec les outils externes.
+                </div>
             </div>
 
             <!-- Profile -->
@@ -574,14 +639,18 @@
                 <div class="route">/edyra-pilot/profile</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Gérer ses informations personnelles : coordonnées, photo, préférences.</div>
-                <div class="usage"><strong>Usage :</strong> Mise à jour du profil, changement de mot de passe, paramètres de langue.</div>
+                <div class="usage"><strong>Usage :</strong> Mise à jour du profil, changement de mot de passe,
+                    paramètres de langue.
+                </div>
             </div>
         </div>
 
         <!-- FOOTER -->
         <footer>
             <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
-            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span> Édition 2026</div>
+            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span>
+                Édition 2026
+            </div>
         </footer>
 
     </div>

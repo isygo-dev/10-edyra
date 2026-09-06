@@ -24,10 +24,9 @@ public class RoomCard extends BaseCard<RoomView, Void> {
 
     private final RoomDto room;
     private final Runnable onRefresh;
-
+    private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
     private Span statusChip;
-    private final VerticalLayout bodyContainer = new VerticalLayout();
     private ContextMenu currentContextMenu;
 
     public RoomCard(RoomView parentView, RoomDto room, Runnable onRefresh) {
@@ -161,7 +160,8 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         MenuItem bookItem = createMenuItem(contextMenu, VaadinIcon.CALENDAR, I18n.t("room.card.menu.book"));
         bookItem.addClickListener(e -> {
             Notification.show(I18n.t("room.card.menu.book.notif", room.getName()))
-                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);;
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+            ;
         });
     }
 

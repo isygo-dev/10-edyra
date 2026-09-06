@@ -63,10 +63,9 @@ public class EnrollmentView extends ManagementVerticalView {
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
-
+    private final Stack<String> previousTokens = new Stack<>();
     private List<EnrollmentDto> allEnrollments = new ArrayList<>();
     private List<EnrollmentDto> currentPageItems = new ArrayList<>();
-    private final Stack<String> previousTokens = new Stack<>();
     private int pageSize = 10;
     private String currentNextToken = null;
     private String currentToken = null;

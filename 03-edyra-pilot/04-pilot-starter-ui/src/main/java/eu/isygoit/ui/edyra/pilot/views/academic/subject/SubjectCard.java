@@ -20,10 +20,9 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
 
     private final SubjectDto subject;
     private final Runnable onRefresh;
-
+    private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
     private Span statusChip;
-    private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public SubjectCard(SubjectView parentView, SubjectDto subject, Runnable onRefresh) {
         super(parentView, null);

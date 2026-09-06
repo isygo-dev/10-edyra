@@ -4,12 +4,13 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>EDYRA STUDIO – Espace enseignant</title>
-    <link href="https://fonts.googleapis.com" rel="preconnect" />
-    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
+          rel="stylesheet"/>
     <style>
         /* (mêmes styles que VUE, adaptés si besoin) */
         :root {
@@ -27,18 +28,25 @@
             --border: #e2e8f0;
             --border-gold: #bfdbfe;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 80% 0%, rgba(37,99,235,.06), transparent 40%),
-                        radial-gradient(circle at 10% 90%, rgba(8,145,178,.05), transparent 40%),
-                        var(--bg);
+            background: radial-gradient(circle at 80% 0%, rgba(37, 99, 235, .06), transparent 40%),
+            radial-gradient(circle at 10% 90%, rgba(8, 145, 178, .05), transparent 40%),
+            var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
             display: flex;
             justify-content: center;
             padding: 32px;
         }
+
         .poster {
             width: min(1200px, 100%);
             position: relative;
@@ -46,10 +54,19 @@
             border: 1px solid var(--border);
             border-radius: 34px;
             background: #ffffff;
-            box-shadow: 0 20px 60px rgba(15,23,42,.06);
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .06);
         }
-        .glow { display: none; }
-        .content { position: relative; z-index: 2; padding: 48px 56px 40px; }
+
+        .glow {
+            display: none;
+        }
+
+        .content {
+            position: relative;
+            z-index: 2;
+            padding: 48px 56px 40px;
+        }
+
         header {
             display: flex;
             align-items: center;
@@ -58,11 +75,49 @@
             flex-wrap: wrap;
             gap: 12px;
         }
-        .brand { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
-        .brand span { color: var(--gold); }
-        .brand-label { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
-        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(37,99,235,.05); }
-        .edition-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+        .brand {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .brand span {
+            color: var(--gold);
+        }
+
+        .brand-label {
+            margin-left: 14px;
+            padding-left: 14px;
+            border-left: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .edition {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--gold-light);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            padding: 7px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--border-gold);
+            background: rgba(37, 99, 235, .05);
+        }
+
+        .edition-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 10px var(--gold);
+        }
+
         .hero-module {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -70,15 +125,38 @@
             margin-bottom: 44px;
             align-items: center;
         }
-        .hero-module h1 { font-size: clamp(42px, 5vw, 64px); line-height: .9; letter-spacing: -4px; font-weight: 800; }
-        .hero-module h1 span { color: var(--gold); }
-        .hero-module .subtitle { font-size: 20px; font-weight: 600; color: var(--gold-light); margin-top: 8px; }
-        .hero-module p.desc { color: var(--muted); font-size: 16px; line-height: 1.7; margin-top: 14px; max-width: 540px; }
+
+        .hero-module h1 {
+            font-size: clamp(42px, 5vw, 64px);
+            line-height: .9;
+            letter-spacing: -4px;
+            font-weight: 800;
+        }
+
+        .hero-module h1 span {
+            color: var(--gold);
+        }
+
+        .hero-module .subtitle {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--gold-light);
+            margin-top: 8px;
+        }
+
+        .hero-module p.desc {
+            color: var(--muted);
+            font-size: 16px;
+            line-height: 1.7;
+            margin-top: 14px;
+            max-width: 540px;
+        }
+
         .hero-module .badge-module {
             display: inline-block;
             padding: 6px 18px;
             border-radius: 50px;
-            background: rgba(37,99,235,.08);
+            background: rgba(37, 99, 235, .08);
             border: 1px solid var(--border-gold);
             font-size: 12px;
             font-weight: 600;
@@ -87,6 +165,7 @@
             text-transform: uppercase;
             margin-bottom: 10px;
         }
+
         .module-visual {
             display: flex;
             justify-content: center;
@@ -97,27 +176,169 @@
             padding: 30px 20px;
             min-height: 200px;
         }
-        .module-visual svg { width: 120px; height: 120px; stroke: var(--gold); fill: none; stroke-width: 1.8; }
-        .section { margin-bottom: 44px; }
-        .section h2 { font-size: 26px; font-weight: 700; letter-spacing: -.5px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
-        .section h2 span { color: var(--gold); }
-        .section h2 .line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-        .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px 22px; transition: .25s; }
-        .card:hover { background: var(--card-hover); border-color: var(--border-gold); transform: translateY(-3px); }
-        .card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-        .card h3 small { font-weight: 400; color: var(--muted-2); font-size: 14px; margin-left: 6px; }
-        .card p, .card li { color: var(--muted); font-size: 14px; line-height: 1.6; }
-        .card ul { list-style: none; margin-top: 12px; }
-        .card ul li { padding: 4px 0 4px 22px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%232563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat; background-size: 14px; }
-        .badge-actor { display: inline-block; background: rgba(8,145,178,.08); border: 1px solid rgba(8,145,178,.15); color: var(--blue); padding: 2px 12px; border-radius: 30px; font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-right: 6px; }
-        footer { display: flex; justify-content: space-between; align-items: center; color: var(--muted-2); font-size: 12px; border-top: 1px solid var(--border); padding-top: 20px; flex-wrap: wrap; gap: 10px; }
-        footer strong { color: var(--text); }
-        footer span.g { color: var(--gold); }
-        footer .dot { color: var(--gold); margin: 0 6px; }
-        @media (max-width: 1000px) { .hero-module { grid-template-columns: 1fr; gap: 24px; } .grid-2 { grid-template-columns: 1fr; } .grid-3 { grid-template-columns: 1fr 1fr; } }
-        @media (max-width: 700px) { body { padding: 10px; } .poster { border-radius: 22px; } .content { padding: 28px 18px; } .grid-3 { grid-template-columns: 1fr; } .brand-label { display: none; } }
+
+        .module-visual svg {
+            width: 120px;
+            height: 120px;
+            stroke: var(--gold);
+            fill: none;
+            stroke-width: 1.8;
+        }
+
+        .section {
+            margin-bottom: 44px;
+        }
+
+        .section h2 {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -.5px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section h2 span {
+            color: var(--gold);
+        }
+
+        .section h2 .line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border), transparent);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px 22px;
+            transition: .25s;
+        }
+
+        .card:hover {
+            background: var(--card-hover);
+            border-color: var(--border-gold);
+            transform: translateY(-3px);
+        }
+
+        .card h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .card h3 small {
+            font-weight: 400;
+            color: var(--muted-2);
+            font-size: 14px;
+            margin-left: 6px;
+        }
+
+        .card p, .card li {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .card ul {
+            list-style: none;
+            margin-top: 12px;
+        }
+
+        .card ul li {
+            padding: 4px 0 4px 22px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%232563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat;
+            background-size: 14px;
+        }
+
+        .badge-actor {
+            display: inline-block;
+            background: rgba(8, 145, 178, .08);
+            border: 1px solid rgba(8, 145, 178, .15);
+            color: var(--blue);
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .5px;
+            margin-right: 6px;
+        }
+
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted-2);
+            font-size: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        footer strong {
+            color: var(--text);
+        }
+
+        footer span.g {
+            color: var(--gold);
+        }
+
+        footer .dot {
+            color: var(--gold);
+            margin: 0 6px;
+        }
+
+        @media (max-width: 1000px) {
+            .hero-module {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 700px) {
+            body {
+                padding: 10px;
+            }
+
+            .poster {
+                border-radius: 22px;
+            }
+
+            .content {
+                padding: 28px 18px;
+            }
+
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .brand-label {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -149,26 +370,59 @@
                 </p>
             </div>
             <div class="module-visual">
-                <svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 5h16"/><path d="M8 9h8"/><path d="M8 13h6"/><path d="M8 17h4"/></svg>
+                <svg viewBox="0 0 24 24">
+                    <path d="M4 19V5"/>
+                    <path d="M4 5h16"/>
+                    <path d="M8 9h8"/>
+                    <path d="M8 13h6"/>
+                    <path d="M8 17h4"/>
+                </svg>
             </div>
         </section>
 
         <section class="section">
             <h2>🎯 Objectifs du module <span>STUDIO</span><span class="line"></span></h2>
             <div class="grid-2">
-                <div class="card"><h3>Gagner du temps</h3><p>Réduire les tâches administratives (saisie des notes, appels, planning) pour libérer du temps dédié à la préparation des cours et à l’accompagnement personnalisé. Les enseignants utilisateurs estiment gagner en moyenne plusieurs heures par semaine grâce à la saisie rapide, aux modèles réutilisables et à l’automatisation des calculs et des relevés.</p></div>
-                <div class="card"><h3>Évaluer avec justesse</h3><p>Proposer des outils d’évaluation variés (compétences, QCM, productions) et un suivi fin des progrès de chaque élève, avec des indicateurs pertinents. Les barèmes, coefficients et grilles de compétences sont entièrement paramétrables par matière et par niveau, pour refléter fidèlement la politique d’évaluation de l’établissement.</p></div>
-                <div class="card"><h3>Communiquer efficacement</h3><p>Faciliter les échanges avec les élèves et les parents via une messagerie intégrée, et partager les ressources pédagogiques en toute simplicité. Chaque message peut être ciblé (un élève, une classe, un groupe de niveau) et reste archivé dans l’historique de la classe pour garder une trace complète des échanges sur l’année.</p></div>
-                <div class="card"><h3>Assurer la continuité pédagogique</h3><p>Permettre un suivi à distance, en cas d’absence ou de fermeture, grâce à la mise à disposition des cours et des devoirs en ligne. Les élèves retrouvent l’intégralité des contenus, consignes et pièces jointes déposés par leurs enseignants, même plusieurs semaines après la séance, ce qui facilite aussi le rattrapage après une absence.</p></div>
+                <div class="card"><h3>Gagner du temps</h3>
+                    <p>Réduire les tâches administratives (saisie des notes, appels, planning) pour libérer du temps
+                        dédié à la préparation des cours et à l’accompagnement personnalisé. Les enseignants
+                        utilisateurs estiment gagner en moyenne plusieurs heures par semaine grâce à la saisie rapide,
+                        aux modèles réutilisables et à l’automatisation des calculs et des relevés.</p></div>
+                <div class="card"><h3>Évaluer avec justesse</h3>
+                    <p>Proposer des outils d’évaluation variés (compétences, QCM, productions) et un suivi fin des
+                        progrès de chaque élève, avec des indicateurs pertinents. Les barèmes, coefficients et grilles
+                        de compétences sont entièrement paramétrables par matière et par niveau, pour refléter
+                        fidèlement la politique d’évaluation de l’établissement.</p></div>
+                <div class="card"><h3>Communiquer efficacement</h3>
+                    <p>Faciliter les échanges avec les élèves et les parents via une messagerie intégrée, et partager
+                        les ressources pédagogiques en toute simplicité. Chaque message peut être ciblé (un élève, une
+                        classe, un groupe de niveau) et reste archivé dans l’historique de la classe pour garder une
+                        trace complète des échanges sur l’année.</p></div>
+                <div class="card"><h3>Assurer la continuité pédagogique</h3>
+                    <p>Permettre un suivi à distance, en cas d’absence ou de fermeture, grâce à la mise à disposition
+                        des cours et des devoirs en ligne. Les élèves retrouvent l’intégralité des contenus, consignes
+                        et pièces jointes déposés par leurs enseignants, même plusieurs semaines après la séance, ce qui
+                        facilite aussi le rattrapage après une absence.</p></div>
             </div>
         </section>
 
         <section class="section">
             <h2>👥 Acteurs concernés <span class="line"></span></h2>
             <div class="grid-3">
-                <div class="card"><h3>Enseignants</h3><p>Utilisateurs principaux : ils saisissent les notes, créent les séances, communiquent avec les élèves et les familles, et pilotent leur classe. Ils disposent d’une vue consolidée de toutes leurs classes et matières, avec des raccourcis pour basculer rapidement entre un contrôle en cours de correction et le cahier de texte du jour.</p></div>
-                <div class="card"><h3>Élèves (lecture)</h3><p>Ils consultent les évaluations, les devoirs et les ressources partagées par leurs professeurs. Ils accèdent également à l’historique de leurs résultats par compétence et peuvent télécharger les documents de cours depuis n’importe quel appareil.</p></div>
-                <div class="card"><h3>Direction (supervision)</h3><p>Accès aux données agrégées pour le pilotage pédagogique (validation des notes, suivi des compétences). La direction peut ainsi repérer rapidement les classes ou les matières nécessitant un accompagnement particulier, sans avoir à solliciter individuellement chaque enseignant.</p></div>
+                <div class="card"><h3>Enseignants</h3>
+                    <p>Utilisateurs principaux : ils saisissent les notes, créent les séances, communiquent avec les
+                        élèves et les familles, et pilotent leur classe. Ils disposent d’une vue consolidée de toutes
+                        leurs classes et matières, avec des raccourcis pour basculer rapidement entre un contrôle en
+                        cours de correction et le cahier de texte du jour.</p></div>
+                <div class="card"><h3>Élèves (lecture)</h3>
+                    <p>Ils consultent les évaluations, les devoirs et les ressources partagées par leurs professeurs.
+                        Ils accèdent également à l’historique de leurs résultats par compétence et peuvent télécharger
+                        les documents de cours depuis n’importe quel appareil.</p></div>
+                <div class="card"><h3>Direction (supervision)</h3>
+                    <p>Accès aux données agrégées pour le pilotage pédagogique (validation des notes, suivi des
+                        compétences). La direction peut ainsi repérer rapidement les classes ou les matières nécessitant
+                        un accompagnement particulier, sans avoir à solliciter individuellement chaque enseignant.</p>
+                </div>
             </div>
         </section>
 
@@ -255,18 +509,31 @@
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Un professeur de mathématiques</h3>
-                    <p>Il crée son cahier de texte pour l’année, dépose les cours et les exercices dès la rentrée, avec un modèle de séance réutilisable chaque semaine. À chaque évaluation, il saisit les notes et les compétences en salle des professeurs depuis sa tablette, en quelques minutes grâce à la saisie rapide. Les élèves et les parents voient instantanément les résultats et les appréciations, et peuvent consulter la courbe de progression sur l’année. Il utilise la messagerie pour envoyer des rappels avant les devoirs surveillés, et programme des relances automatiques une semaine puis un jour avant l’échéance.</p>
+                    <p>Il crée son cahier de texte pour l’année, dépose les cours et les exercices dès la rentrée, avec
+                        un modèle de séance réutilisable chaque semaine. À chaque évaluation, il saisit les notes et les
+                        compétences en salle des professeurs depuis sa tablette, en quelques minutes grâce à la saisie
+                        rapide. Les élèves et les parents voient instantanément les résultats et les appréciations, et
+                        peuvent consulter la courbe de progression sur l’année. Il utilise la messagerie pour envoyer
+                        des rappels avant les devoirs surveillés, et programme des relances automatiques une semaine
+                        puis un jour avant l’échéance.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Une équipe de français</h3>
-                    <p>Les professeurs collaborent sur des grilles d’évaluation communes, harmonisées dès le début d’année pour garantir une notation cohérente entre les classes parallèles. Ils mutualisent leurs ressources dans une bibliothèque partagée et suivent les progrès des élèves sur l’ensemble du cycle, en identifiant collectivement les compétences les moins acquises. Les échanges avec les parents se font via la plateforme, avec accusés de lecture et modèles de messages, ce qui réduit les réunions inutiles et fluidifie la préparation des conseils de classe.</p>
+                    <p>Les professeurs collaborent sur des grilles d’évaluation communes, harmonisées dès le début
+                        d’année pour garantir une notation cohérente entre les classes parallèles. Ils mutualisent leurs
+                        ressources dans une bibliothèque partagée et suivent les progrès des élèves sur l’ensemble du
+                        cycle, en identifiant collectivement les compétences les moins acquises. Les échanges avec les
+                        parents se font via la plateforme, avec accusés de lecture et modèles de messages, ce qui réduit
+                        les réunions inutiles et fluidifie la préparation des conseils de classe.</p>
                 </div>
             </div>
         </section>
 
         <footer>
             <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
-            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span> Édition 2026</div>
+            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span>
+                Édition 2026
+            </div>
         </footer>
     </div>
 </div>

@@ -17,7 +17,6 @@ import eu.isygoit.i18n.I18n;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -31,11 +30,9 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     protected final TextField searchField = new TextField();
     protected final ProgressBar loadingBar = new ProgressBar();
     protected final Button addButton;
-
-    protected List<T> allItems = new ArrayList<>();
-    public List<T> currentItems = new ArrayList<>();
-
     protected final Runnable onRefreshCallback;
+    public List<T> currentItems = new ArrayList<>();
+    protected List<T> allItems = new ArrayList<>();
 
     public BaseAdministrationPanel(Runnable onRefreshCallback) {
         this.onRefreshCallback = onRefreshCallback;
@@ -146,13 +143,20 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     // ---- Méthodes abstraites ----
 
     protected abstract String getSearchPlaceholder();
+
     protected abstract String getAddButtonLabel();
+
     protected abstract String getLoadErrorMessage();
+
     protected abstract List<T> fetchItems();
+
     protected abstract String getSearchKey(T item);
+
     protected abstract Component createCard(T item);
+
     protected abstract void openCreateDialog();
 
     public abstract void deleteItem(T item);
+
     public abstract void updateItem(T item);
 }

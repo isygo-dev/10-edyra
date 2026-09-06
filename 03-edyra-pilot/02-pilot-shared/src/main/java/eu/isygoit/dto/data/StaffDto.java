@@ -18,52 +18,84 @@ import java.util.List;
 @AllArgsConstructor
 public class StaffDto {
 
-    /** Unique identifier of the staff member. */
+    /**
+     * Unique identifier of the staff member.
+     */
     private Long id;
 
-    /** Unique employee code (e.g., "EMP-001"). */
+    /**
+     * Unique employee code (e.g., "EMP-001").
+     */
     private String code;
 
-    /** First name. */
+    /**
+     * First name.
+     */
     private String firstName;
 
-    /** Last name. */
+    /**
+     * Last name.
+     */
     private String lastName;
 
-    /** Professional email address. */
+    /**
+     * Professional email address.
+     */
     private String email;
 
-    /** Contact phone number. */
+    /**
+     * Contact phone number.
+     */
     private String phone;
 
-    /** Role within the institution (teacher, administrator, etc.). */
+    /**
+     * Role within the institution (teacher, administrator, etc.).
+     */
     private StaffRole role;
 
-    /** Current employment status (active, on leave, etc.). */
+    /**
+     * Current employment status (active, on leave, etc.).
+     */
     private StaffStatus status;
 
-    /** Date when the employee was hired. */
+    /**
+     * Date when the employee was hired.
+     */
     private LocalDate hireDate;
 
-    /** Department or service where the employee works (e.g., "Mathematics", "HR"). */
+    /**
+     * Department or service where the employee works (e.g., "Mathematics", "HR").
+     */
     private String department;
 
-    /** List of qualifications or certifications (free text). */
+    /**
+     * List of qualifications or certifications (free text).
+     */
     private String qualifications;
 
-    /** Type of employment contract. */
+    /**
+     * Type of employment contract.
+     */
     private ContractType contractType;
 
-    /** Weekly workload in hours. */
+    /**
+     * Weekly workload in hours.
+     */
     private Double workload;
 
-    /** Number of remaining paid leave days. */
+    /**
+     * Number of remaining paid leave days.
+     */
     private Integer remainingLeaveDays;
 
-    /** List of training sessions attended or planned. */
+    /**
+     * List of training sessions attended or planned.
+     */
     private List<String> trainings;
 
-    /** Additional free-text notes. */
+    /**
+     * Additional free-text notes.
+     */
     private String notes;
 
     /**

@@ -43,59 +43,59 @@ public class TimetableService {
 
         List<TimetableSlotDto> slots1 = new ArrayList<>();
         // Monday
-        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 2L, "Physique-Chimie", 4L, "Sophie Dubois", 2L, "Salle 102"));
-        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
-        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(11,15), LocalTime.of(12,15),
+        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(11, 15), LocalTime.of(12, 15),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(14,0), LocalTime.of(15,0),
+        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(14, 0), LocalTime.of(15, 0),
                 5L, "EPS", 7L, "Thomas Moreau", 5L, "Salle info 1"));
-        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(15,0), LocalTime.of(16,0),
+        slots1.add(createSlot(1L, DayOfWeek.MONDAY, LocalTime.of(15, 0), LocalTime.of(16, 0),
                 7L, "Espagnol", 8L, "Julie Petit", 10L, "Salle 203"));
 
         // Tuesday
-        slots1.add(createSlot(1L, DayOfWeek.TUESDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots1.add(createSlot(1L, DayOfWeek.TUESDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots1.add(createSlot(1L, DayOfWeek.TUESDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots1.add(createSlot(1L, DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots1.add(createSlot(1L, DayOfWeek.TUESDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots1.add(createSlot(1L, DayOfWeek.TUESDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 7L, "Salle 201"));
-        slots1.add(createSlot(1L, DayOfWeek.TUESDAY, LocalTime.of(11,15), LocalTime.of(12,15),
+        slots1.add(createSlot(1L, DayOfWeek.TUESDAY, LocalTime.of(11, 15), LocalTime.of(12, 15),
                 8L, "SVT", 3L, "Pierre Bernard", 4L, "Labo Chimie"));
-        slots1.add(createSlot(1L, DayOfWeek.TUESDAY, LocalTime.of(14,0), LocalTime.of(15,0),
+        slots1.add(createSlot(1L, DayOfWeek.TUESDAY, LocalTime.of(14, 0), LocalTime.of(15, 0),
                 2L, "Physique-Chimie", 4L, "Sophie Dubois", 2L, "Salle 102"));
 
         // Wednesday (morning only in France for collège?)
-        slots1.add(createSlot(1L, DayOfWeek.WEDNESDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots1.add(createSlot(1L, DayOfWeek.WEDNESDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 5L, "EPS", 7L, "Thomas Moreau", 5L, "Salle info 1"));
-        slots1.add(createSlot(1L, DayOfWeek.WEDNESDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots1.add(createSlot(1L, DayOfWeek.WEDNESDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots1.add(createSlot(1L, DayOfWeek.WEDNESDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots1.add(createSlot(1L, DayOfWeek.WEDNESDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
 
         // Thursday
-        slots1.add(createSlot(1L, DayOfWeek.THURSDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots1.add(createSlot(1L, DayOfWeek.THURSDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 7L, "Salle 201"));
-        slots1.add(createSlot(1L, DayOfWeek.THURSDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots1.add(createSlot(1L, DayOfWeek.THURSDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 2L, "Physique-Chimie", 4L, "Sophie Dubois", 2L, "Salle 102"));
-        slots1.add(createSlot(1L, DayOfWeek.THURSDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots1.add(createSlot(1L, DayOfWeek.THURSDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots1.add(createSlot(1L, DayOfWeek.THURSDAY, LocalTime.of(11,15), LocalTime.of(12,15),
+        slots1.add(createSlot(1L, DayOfWeek.THURSDAY, LocalTime.of(11, 15), LocalTime.of(12, 15),
                 8L, "SVT", 3L, "Pierre Bernard", 4L, "Labo Chimie"));
-        slots1.add(createSlot(1L, DayOfWeek.THURSDAY, LocalTime.of(14,0), LocalTime.of(15,0),
+        slots1.add(createSlot(1L, DayOfWeek.THURSDAY, LocalTime.of(14, 0), LocalTime.of(15, 0),
                 7L, "Espagnol", 8L, "Julie Petit", 10L, "Salle 203"));
 
         // Friday
-        slots1.add(createSlot(1L, DayOfWeek.FRIDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots1.add(createSlot(1L, DayOfWeek.FRIDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots1.add(createSlot(1L, DayOfWeek.FRIDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots1.add(createSlot(1L, DayOfWeek.FRIDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
-        slots1.add(createSlot(1L, DayOfWeek.FRIDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots1.add(createSlot(1L, DayOfWeek.FRIDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 5L, "EPS", 7L, "Thomas Moreau", 5L, "Salle info 1"));
-        slots1.add(createSlot(1L, DayOfWeek.FRIDAY, LocalTime.of(11,15), LocalTime.of(12,15),
+        slots1.add(createSlot(1L, DayOfWeek.FRIDAY, LocalTime.of(11, 15), LocalTime.of(12, 15),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 7L, "Salle 201"));
 
         tt1.setSlots(slots1);
@@ -113,18 +113,18 @@ public class TimetableService {
                 .build();
 
         List<TimetableSlotDto> slots2 = new ArrayList<>();
-        slots2.add(createSlot(2L, DayOfWeek.MONDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots2.add(createSlot(2L, DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots2.add(createSlot(2L, DayOfWeek.MONDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots2.add(createSlot(2L, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 2L, "Physique-Chimie", 4L, "Sophie Dubois", 2L, "Salle 102"));
-        slots2.add(createSlot(2L, DayOfWeek.WEDNESDAY, LocalTime.of(14,0), LocalTime.of(15,30),
+        slots2.add(createSlot(2L, DayOfWeek.WEDNESDAY, LocalTime.of(14, 0), LocalTime.of(15, 30),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 4L, "Salle 103"));
-        slots2.add(createSlot(2L, DayOfWeek.THURSDAY, LocalTime.of(10,0), LocalTime.of(11,0),
+        slots2.add(createSlot(2L, DayOfWeek.THURSDAY, LocalTime.of(10, 0), LocalTime.of(11, 0),
                 2L, "Physique-Chimie", 4L, "Sophie Dubois", 2L, "Salle 102"));
         // Add a few more to make it realistic but shorter
-        slots2.add(createSlot(2L, DayOfWeek.TUESDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots2.add(createSlot(2L, DayOfWeek.TUESDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots2.add(createSlot(2L, DayOfWeek.FRIDAY, LocalTime.of(10,0), LocalTime.of(11,0),
+        slots2.add(createSlot(2L, DayOfWeek.FRIDAY, LocalTime.of(10, 0), LocalTime.of(11, 0),
                 5L, "EPS", 7L, "Thomas Moreau", 5L, "Salle info 1"));
         tt2.setSlots(slots2);
         timetables.add(tt2);
@@ -142,57 +142,57 @@ public class TimetableService {
 
         List<TimetableSlotDto> slots3 = new ArrayList<>();
         // Monday
-        slots3.add(createSlot(3L, DayOfWeek.MONDAY, LocalTime.of(8,0), LocalTime.of(9,30),
+        slots3.add(createSlot(3L, DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(9, 30),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots3.add(createSlot(3L, DayOfWeek.MONDAY, LocalTime.of(9,45), LocalTime.of(10,45),
+        slots3.add(createSlot(3L, DayOfWeek.MONDAY, LocalTime.of(9, 45), LocalTime.of(10, 45),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots3.add(createSlot(3L, DayOfWeek.MONDAY, LocalTime.of(11,0), LocalTime.of(12,0),
+        slots3.add(createSlot(3L, DayOfWeek.MONDAY, LocalTime.of(11, 0), LocalTime.of(12, 0),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
-        slots3.add(createSlot(3L, DayOfWeek.MONDAY, LocalTime.of(14,0), LocalTime.of(15,0),
+        slots3.add(createSlot(3L, DayOfWeek.MONDAY, LocalTime.of(14, 0), LocalTime.of(15, 0),
                 8L, "SVT", 3L, "Pierre Bernard", 4L, "Labo Chimie"));
-        slots3.add(createSlot(3L, DayOfWeek.MONDAY, LocalTime.of(15,0), LocalTime.of(16,0),
+        slots3.add(createSlot(3L, DayOfWeek.MONDAY, LocalTime.of(15, 0), LocalTime.of(16, 0),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 7L, "Salle 201"));
 
         // Tuesday
-        slots3.add(createSlot(3L, DayOfWeek.TUESDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots3.add(createSlot(3L, DayOfWeek.TUESDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 2L, "Physique-Chimie", 4L, "Sophie Dubois", 2L, "Salle 102"));
-        slots3.add(createSlot(3L, DayOfWeek.TUESDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots3.add(createSlot(3L, DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 5L, "EPS", 7L, "Thomas Moreau", 5L, "Salle info 1"));
-        slots3.add(createSlot(3L, DayOfWeek.TUESDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots3.add(createSlot(3L, DayOfWeek.TUESDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots3.add(createSlot(3L, DayOfWeek.TUESDAY, LocalTime.of(11,15), LocalTime.of(12,15),
+        slots3.add(createSlot(3L, DayOfWeek.TUESDAY, LocalTime.of(11, 15), LocalTime.of(12, 15),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots3.add(createSlot(3L, DayOfWeek.TUESDAY, LocalTime.of(14,0), LocalTime.of(15,0),
+        slots3.add(createSlot(3L, DayOfWeek.TUESDAY, LocalTime.of(14, 0), LocalTime.of(15, 0),
                 7L, "Espagnol", 8L, "Julie Petit", 10L, "Salle 203"));
 
         // Wednesday
-        slots3.add(createSlot(3L, DayOfWeek.WEDNESDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots3.add(createSlot(3L, DayOfWeek.WEDNESDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
-        slots3.add(createSlot(3L, DayOfWeek.WEDNESDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots3.add(createSlot(3L, DayOfWeek.WEDNESDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 7L, "Salle 201"));
-        slots3.add(createSlot(3L, DayOfWeek.WEDNESDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots3.add(createSlot(3L, DayOfWeek.WEDNESDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 8L, "SVT", 3L, "Pierre Bernard", 4L, "Labo Chimie"));
 
         // Thursday
-        slots3.add(createSlot(3L, DayOfWeek.THURSDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots3.add(createSlot(3L, DayOfWeek.THURSDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots3.add(createSlot(3L, DayOfWeek.THURSDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots3.add(createSlot(3L, DayOfWeek.THURSDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots3.add(createSlot(3L, DayOfWeek.THURSDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots3.add(createSlot(3L, DayOfWeek.THURSDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 2L, "Physique-Chimie", 4L, "Sophie Dubois", 2L, "Salle 102"));
-        slots3.add(createSlot(3L, DayOfWeek.THURSDAY, LocalTime.of(11,15), LocalTime.of(12,15),
+        slots3.add(createSlot(3L, DayOfWeek.THURSDAY, LocalTime.of(11, 15), LocalTime.of(12, 15),
                 5L, "EPS", 7L, "Thomas Moreau", 5L, "Salle info 1"));
-        slots3.add(createSlot(3L, DayOfWeek.THURSDAY, LocalTime.of(14,0), LocalTime.of(15,0),
+        slots3.add(createSlot(3L, DayOfWeek.THURSDAY, LocalTime.of(14, 0), LocalTime.of(15, 0),
                 7L, "Espagnol", 8L, "Julie Petit", 10L, "Salle 203"));
 
         // Friday
-        slots3.add(createSlot(3L, DayOfWeek.FRIDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots3.add(createSlot(3L, DayOfWeek.FRIDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
-        slots3.add(createSlot(3L, DayOfWeek.FRIDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots3.add(createSlot(3L, DayOfWeek.FRIDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 7L, "Salle 201"));
-        slots3.add(createSlot(3L, DayOfWeek.FRIDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots3.add(createSlot(3L, DayOfWeek.FRIDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots3.add(createSlot(3L, DayOfWeek.FRIDAY, LocalTime.of(11,15), LocalTime.of(12,15),
+        slots3.add(createSlot(3L, DayOfWeek.FRIDAY, LocalTime.of(11, 15), LocalTime.of(12, 15),
                 8L, "SVT", 3L, "Pierre Bernard", 4L, "Labo Chimie"));
 
         tt3.setSlots(slots3);
@@ -211,51 +211,51 @@ public class TimetableService {
 
         List<TimetableSlotDto> slots4 = new ArrayList<>();
         // Monday
-        slots4.add(createSlot(4L, DayOfWeek.MONDAY, LocalTime.of(8,0), LocalTime.of(9,30),
+        slots4.add(createSlot(4L, DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(9, 30),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots4.add(createSlot(4L, DayOfWeek.MONDAY, LocalTime.of(9,45), LocalTime.of(11,15),
+        slots4.add(createSlot(4L, DayOfWeek.MONDAY, LocalTime.of(9, 45), LocalTime.of(11, 15),
                 2L, "Physique-Chimie", 4L, "Sophie Dubois", 2L, "Salle 102"));
-        slots4.add(createSlot(4L, DayOfWeek.MONDAY, LocalTime.of(11,30), LocalTime.of(12,30),
+        slots4.add(createSlot(4L, DayOfWeek.MONDAY, LocalTime.of(11, 30), LocalTime.of(12, 30),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots4.add(createSlot(4L, DayOfWeek.MONDAY, LocalTime.of(14,0), LocalTime.of(15,0),
+        slots4.add(createSlot(4L, DayOfWeek.MONDAY, LocalTime.of(14, 0), LocalTime.of(15, 0),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
 
         // Tuesday
-        slots4.add(createSlot(4L, DayOfWeek.TUESDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots4.add(createSlot(4L, DayOfWeek.TUESDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 7L, "Salle 201"));
-        slots4.add(createSlot(4L, DayOfWeek.TUESDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots4.add(createSlot(4L, DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 5L, "EPS", 7L, "Thomas Moreau", 5L, "Salle info 1"));
-        slots4.add(createSlot(4L, DayOfWeek.TUESDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots4.add(createSlot(4L, DayOfWeek.TUESDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 8L, "SVT", 3L, "Pierre Bernard", 4L, "Labo Chimie"));
-        slots4.add(createSlot(4L, DayOfWeek.TUESDAY, LocalTime.of(11,15), LocalTime.of(12,15),
+        slots4.add(createSlot(4L, DayOfWeek.TUESDAY, LocalTime.of(11, 15), LocalTime.of(12, 15),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
 
         // Wednesday
-        slots4.add(createSlot(4L, DayOfWeek.WEDNESDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots4.add(createSlot(4L, DayOfWeek.WEDNESDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots4.add(createSlot(4L, DayOfWeek.WEDNESDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots4.add(createSlot(4L, DayOfWeek.WEDNESDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
-        slots4.add(createSlot(4L, DayOfWeek.WEDNESDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots4.add(createSlot(4L, DayOfWeek.WEDNESDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 7L, "Espagnol", 8L, "Julie Petit", 10L, "Salle 203"));
 
         // Thursday
-        slots4.add(createSlot(4L, DayOfWeek.THURSDAY, LocalTime.of(8,0), LocalTime.of(9,30),
+        slots4.add(createSlot(4L, DayOfWeek.THURSDAY, LocalTime.of(8, 0), LocalTime.of(9, 30),
                 2L, "Physique-Chimie", 4L, "Sophie Dubois", 2L, "Salle 102"));
-        slots4.add(createSlot(4L, DayOfWeek.THURSDAY, LocalTime.of(9,45), LocalTime.of(10,45),
+        slots4.add(createSlot(4L, DayOfWeek.THURSDAY, LocalTime.of(9, 45), LocalTime.of(10, 45),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 7L, "Salle 201"));
-        slots4.add(createSlot(4L, DayOfWeek.THURSDAY, LocalTime.of(11,0), LocalTime.of(12,0),
+        slots4.add(createSlot(4L, DayOfWeek.THURSDAY, LocalTime.of(11, 0), LocalTime.of(12, 0),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots4.add(createSlot(4L, DayOfWeek.THURSDAY, LocalTime.of(14,0), LocalTime.of(15,0),
+        slots4.add(createSlot(4L, DayOfWeek.THURSDAY, LocalTime.of(14, 0), LocalTime.of(15, 0),
                 5L, "EPS", 7L, "Thomas Moreau", 5L, "Salle info 1"));
 
         // Friday
-        slots4.add(createSlot(4L, DayOfWeek.FRIDAY, LocalTime.of(8,0), LocalTime.of(9,0),
+        slots4.add(createSlot(4L, DayOfWeek.FRIDAY, LocalTime.of(8, 0), LocalTime.of(9, 0),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots4.add(createSlot(4L, DayOfWeek.FRIDAY, LocalTime.of(9,0), LocalTime.of(10,0),
+        slots4.add(createSlot(4L, DayOfWeek.FRIDAY, LocalTime.of(9, 0), LocalTime.of(10, 0),
                 8L, "SVT", 3L, "Pierre Bernard", 4L, "Labo Chimie"));
-        slots4.add(createSlot(4L, DayOfWeek.FRIDAY, LocalTime.of(10,15), LocalTime.of(11,15),
+        slots4.add(createSlot(4L, DayOfWeek.FRIDAY, LocalTime.of(10, 15), LocalTime.of(11, 15),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
-        slots4.add(createSlot(4L, DayOfWeek.FRIDAY, LocalTime.of(11,15), LocalTime.of(12,15),
+        slots4.add(createSlot(4L, DayOfWeek.FRIDAY, LocalTime.of(11, 15), LocalTime.of(12, 15),
                 7L, "Espagnol", 8L, "Julie Petit", 10L, "Salle 203"));
 
         tt4.setSlots(slots4);
@@ -274,43 +274,43 @@ public class TimetableService {
 
         List<TimetableSlotDto> slots5 = new ArrayList<>();
         // Monday
-        slots5.add(createSlot(5L, DayOfWeek.MONDAY, LocalTime.of(8,30), LocalTime.of(9,30),
+        slots5.add(createSlot(5L, DayOfWeek.MONDAY, LocalTime.of(8, 30), LocalTime.of(9, 30),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots5.add(createSlot(5L, DayOfWeek.MONDAY, LocalTime.of(9,45), LocalTime.of(10,45),
+        slots5.add(createSlot(5L, DayOfWeek.MONDAY, LocalTime.of(9, 45), LocalTime.of(10, 45),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots5.add(createSlot(5L, DayOfWeek.MONDAY, LocalTime.of(11,0), LocalTime.of(12,0),
+        slots5.add(createSlot(5L, DayOfWeek.MONDAY, LocalTime.of(11, 0), LocalTime.of(12, 0),
                 10L, "Arts plastiques", 10L, "Antoine Simon", 11L, "Salle 204"));
-        slots5.add(createSlot(5L, DayOfWeek.MONDAY, LocalTime.of(14,0), LocalTime.of(15,0),
+        slots5.add(createSlot(5L, DayOfWeek.MONDAY, LocalTime.of(14, 0), LocalTime.of(15, 0),
                 5L, "EPS", 7L, "Thomas Moreau", 5L, "Salle info 1"));
 
         // Tuesday
-        slots5.add(createSlot(5L, DayOfWeek.TUESDAY, LocalTime.of(8,30), LocalTime.of(9,30),
+        slots5.add(createSlot(5L, DayOfWeek.TUESDAY, LocalTime.of(8, 30), LocalTime.of(9, 30),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots5.add(createSlot(5L, DayOfWeek.TUESDAY, LocalTime.of(9,45), LocalTime.of(10,45),
+        slots5.add(createSlot(5L, DayOfWeek.TUESDAY, LocalTime.of(9, 45), LocalTime.of(10, 45),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
-        slots5.add(createSlot(5L, DayOfWeek.TUESDAY, LocalTime.of(11,0), LocalTime.of(12,0),
+        slots5.add(createSlot(5L, DayOfWeek.TUESDAY, LocalTime.of(11, 0), LocalTime.of(12, 0),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 7L, "Salle 201"));
 
         // Wednesday
-        slots5.add(createSlot(5L, DayOfWeek.WEDNESDAY, LocalTime.of(8,30), LocalTime.of(9,30),
+        slots5.add(createSlot(5L, DayOfWeek.WEDNESDAY, LocalTime.of(8, 30), LocalTime.of(9, 30),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
-        slots5.add(createSlot(5L, DayOfWeek.WEDNESDAY, LocalTime.of(9,45), LocalTime.of(10,45),
+        slots5.add(createSlot(5L, DayOfWeek.WEDNESDAY, LocalTime.of(9, 45), LocalTime.of(10, 45),
                 5L, "EPS", 7L, "Thomas Moreau", 5L, "Salle info 1"));
 
         // Thursday
-        slots5.add(createSlot(5L, DayOfWeek.THURSDAY, LocalTime.of(8,30), LocalTime.of(9,30),
+        slots5.add(createSlot(5L, DayOfWeek.THURSDAY, LocalTime.of(8, 30), LocalTime.of(9, 30),
                 1L, "Mathématiques", 1L, "Jean Dupont", 1L, "Salle 101"));
-        slots5.add(createSlot(5L, DayOfWeek.THURSDAY, LocalTime.of(9,45), LocalTime.of(10,45),
+        slots5.add(createSlot(5L, DayOfWeek.THURSDAY, LocalTime.of(9, 45), LocalTime.of(10, 45),
                 8L, "SVT", 3L, "Pierre Bernard", 4L, "Labo Chimie"));
-        slots5.add(createSlot(5L, DayOfWeek.THURSDAY, LocalTime.of(11,0), LocalTime.of(12,0),
+        slots5.add(createSlot(5L, DayOfWeek.THURSDAY, LocalTime.of(11, 0), LocalTime.of(12, 0),
                 10L, "Arts plastiques", 10L, "Antoine Simon", 11L, "Salle 204"));
 
         // Friday
-        slots5.add(createSlot(5L, DayOfWeek.FRIDAY, LocalTime.of(8,30), LocalTime.of(9,30),
+        slots5.add(createSlot(5L, DayOfWeek.FRIDAY, LocalTime.of(8, 30), LocalTime.of(9, 30),
                 4L, "Anglais", 6L, "Isabelle Rousseau", 7L, "Salle 201"));
-        slots5.add(createSlot(5L, DayOfWeek.FRIDAY, LocalTime.of(9,45), LocalTime.of(10,45),
+        slots5.add(createSlot(5L, DayOfWeek.FRIDAY, LocalTime.of(9, 45), LocalTime.of(10, 45),
                 6L, "Histoire-Géographie", 5L, "Nicolas Lefèvre", 7L, "Salle 201"));
-        slots5.add(createSlot(5L, DayOfWeek.FRIDAY, LocalTime.of(11,0), LocalTime.of(12,0),
+        slots5.add(createSlot(5L, DayOfWeek.FRIDAY, LocalTime.of(11, 0), LocalTime.of(12, 0),
                 3L, "Français", 2L, "Marie Martin", 3L, "Amphithéâtre A"));
 
         tt5.setSlots(slots5);
@@ -443,6 +443,7 @@ public class TimetableService {
 
     /**
      * Clôture l'emploi du temps actif et crée une nouvelle version pour la même classe.
+     *
      * @param timetableId l'ID de l'emploi du temps à clôturer
      * @param closingDate la date de clôture
      * @return le nouvel emploi du temps créé

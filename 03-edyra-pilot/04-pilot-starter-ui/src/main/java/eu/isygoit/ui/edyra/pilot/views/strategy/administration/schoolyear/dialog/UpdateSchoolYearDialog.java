@@ -8,7 +8,6 @@ import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolYearService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolYearsPanel;
 
 public class UpdateSchoolYearDialog extends BaseActionDialog {

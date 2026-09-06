@@ -13,8 +13,8 @@ import java.time.format.DateTimeFormatter;
 
 public class EnrollmentDetailsViewDialog extends DetailsViewDialog {
 
-    private final EnrollmentDto dto;
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private final EnrollmentDto dto;
 
     public EnrollmentDetailsViewDialog(EnrollmentDto dto) {
         super(I18n.t("enrollment.dialog.details.title",

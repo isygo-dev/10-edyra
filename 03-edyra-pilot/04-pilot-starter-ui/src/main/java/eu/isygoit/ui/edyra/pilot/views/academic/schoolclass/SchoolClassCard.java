@@ -23,10 +23,9 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
 
     private final SchoolClassDto schoolClass;
     private final Runnable onRefresh;
-
+    private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
     private Span statusChip;
-    private final VerticalLayout bodyContainer = new VerticalLayout();
     private ContextMenu currentContextMenu;
 
     public SchoolClassCard(SchoolClassView parentView, SchoolClassDto schoolClass, Runnable onRefresh) {

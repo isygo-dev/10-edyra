@@ -245,20 +245,25 @@
         flex-direction: column;
         align-items: stretch;
     }
+
     .compliance-toolbar .toolbar-search {
         width: 100% !important;
         min-width: auto;
     }
+
     .compliance-toolbar .toolbar-add-btn {
         width: 100%;
         justify-content: center;
     }
+
     .compliance-grid {
         grid-template-columns: 1fr;
     }
+
     .general-settings-panel .info-grid {
         grid-template-columns: 1fr 1fr;
     }
+
     .audit-toolbar vaadin-text-field {
         width: 100%;
     }

@@ -4,11 +4,11 @@ import com.vaadin.flow.component.Component;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.RegulationService;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.regulation.RegulationCard;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.regulation.dialog.CreateRegulationDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.regulation.dialog.DeleteRegulationDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.regulation.dialog.UpdateRegulationDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
 import java.util.List;
 

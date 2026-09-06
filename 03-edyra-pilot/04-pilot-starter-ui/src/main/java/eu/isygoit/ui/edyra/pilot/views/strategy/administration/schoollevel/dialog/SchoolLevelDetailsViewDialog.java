@@ -20,6 +20,10 @@ public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
         buildContent();
     }
 
+    private static String safeText(String value) {
+        return value != null && !value.isBlank() ? value : "-";
+    }
+
     private void buildContent() {
         VerticalLayout content = new VerticalLayout();
         content.setPadding(true);
@@ -36,9 +40,5 @@ public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
         content.add(createSection(I18n.t("school.level.dialog.details.section.identification"), idGrid));
 
         add(content);
-    }
-
-    private static String safeText(String value) {
-        return value != null && !value.isBlank() ? value : "-";
     }
 }

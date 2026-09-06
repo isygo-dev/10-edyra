@@ -3,6 +3,7 @@ package eu.isygoit.service.edyra;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -35,10 +36,14 @@ public class SchoolLevelService {
     }
 
     // findAll, findById, save, deleteById similar to SchoolYearService
-    public List<SchoolLevelDto> findAll() { return new ArrayList<>(levels); }
+    public List<SchoolLevelDto> findAll() {
+        return new ArrayList<>(levels);
+    }
+
     public Optional<SchoolLevelDto> findById(Long id) {
         return levels.stream().filter(l -> l.getId().equals(id)).findFirst();
     }
+
     public SchoolLevelDto save(SchoolLevelDto dto) {
         if (dto.getId() == null) {
             dto.setId(idGenerator.getAndIncrement());
@@ -49,5 +54,8 @@ public class SchoolLevelService {
         }
         return dto;
     }
-    public void deleteById(Long id) { levels.removeIf(l -> l.getId().equals(id)); }
+
+    public void deleteById(Long id) {
+        levels.removeIf(l -> l.getId().equals(id));
+    }
 }

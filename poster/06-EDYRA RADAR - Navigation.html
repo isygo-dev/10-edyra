@@ -2,12 +2,13 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EDYRA RADAR – Documentation du menu</title>
 
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
+          rel="stylesheet">
 
     <style>
         :root {
@@ -25,18 +26,25 @@
             --border: #e2e8f0;
             --border-gold: #a5f3fc;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 80% 0%, rgba(8,145,178,.06), transparent 40%),
-                        radial-gradient(circle at 10% 90%, rgba(37,99,235,.05), transparent 40%),
-                        var(--bg);
+            background: radial-gradient(circle at 80% 0%, rgba(8, 145, 178, .06), transparent 40%),
+            radial-gradient(circle at 10% 90%, rgba(37, 99, 235, .05), transparent 40%),
+            var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
             display: flex;
             justify-content: center;
             padding: 32px;
         }
+
         .poster {
             width: min(1360px, 100%);
             position: relative;
@@ -44,62 +52,338 @@
             border: 1px solid var(--border);
             border-radius: 34px;
             background: #ffffff;
-            box-shadow: 0 20px 60px rgba(15,23,42,.06);
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .06);
         }
-        .glow { display: none; }
-        .content { position: relative; z-index: 2; padding: 48px 56px 40px; }
 
-        header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; flex-wrap: wrap; gap: 12px; }
-        .brand { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
-        .brand span { color: var(--gold); }
-        .brand-label { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
-        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-deep); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(8,145,178,.06); }
-        .edition-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+        .glow {
+            display: none;
+        }
 
-        .page-title { margin-bottom: 48px; border-bottom: 1px solid var(--border); padding-bottom: 28px; }
-        .page-title h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 800; letter-spacing: -2px; line-height: 1.1; }
-        .page-title h1 span { color: var(--gold); }
-        .page-title p { color: var(--muted); font-size: 18px; margin-top: 12px; max-width: 720px; line-height: 1.6; }
-        .badge-module { display: inline-block; padding: 4px 16px; border-radius: 50px; background: rgba(8,145,178,.08); border: 1px solid var(--border-gold); font-size: 11px; font-weight: 600; color: var(--gold-deep); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+        .content {
+            position: relative;
+            z-index: 2;
+            padding: 48px 56px 40px;
+        }
 
-        .section-title { display: flex; align-items: center; gap: 16px; margin: 44px 0 20px; }
-        .section-title h2 { font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
-        .section-title .line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-gold), transparent); }
-        .section-title .emoji { font-size: 28px; }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
 
-        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
-        .menu-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px 24px 20px; transition: .25s ease; display: flex; flex-direction: column; position: relative; overflow: hidden; }
-        .menu-card:hover { transform: translateY(-4px); background: var(--card-hover); border-color: var(--border-gold); }
-        .menu-card::after { content: ""; position: absolute; width: 80px; height: 80px; right: -20px; bottom: -20px; border-radius: 50%; background: rgba(8,145,178,.04); filter: blur(20px); }
-        .menu-card .head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-        .menu-card .icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(8,145,178,.08); border: 1px solid var(--border-gold); flex-shrink: 0; font-size: 20px; color: var(--gold); }
-        .menu-card .name { font-size: 18px; font-weight: 700; }
-        .menu-card .route { font-size: 11px; color: var(--muted-2); font-family: monospace; background: #f1f5f9; padding: 2px 10px; border-radius: 20px; display: inline-block; margin-top: 2px; letter-spacing: .3px; }
-        .menu-card .section-badge { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; padding: 2px 12px; border-radius: 30px; background: rgba(37,99,235,.08); border: 1px solid rgba(37,99,235,.15); color: var(--blue); margin-bottom: 8px; align-self: flex-start; }
-        .menu-card .section-badge.gold { background: rgba(8,145,178,.08); border-color: var(--border-gold); color: var(--gold); }
-        .menu-card .section-badge.purple { background: rgba(168, 85, 247, .08); border-color: rgba(168, 85, 247, .15); color: #a855f7; }
-        .menu-card .section-badge.green { background: rgba(34, 197, 94, .08); border-color: rgba(34, 197, 94, .12); color: #22c55e; }
-        .menu-card .section-badge.orange { background: rgba(251, 146, 60, .08); border-color: rgba(251, 146, 60, .12); color: #fb923c; }
-        .menu-card .section-badge.red { background: rgba(239,68,68,.08); border-color: rgba(239,68,68,.12); color: #ef4444; }
-        .menu-card .section-badge.blue { background: rgba(37,99,235,.08); border-color: rgba(37,99,235,.12); color: #2563eb; }
-        .menu-card .objective { color: var(--text); font-size: 14px; font-weight: 600; margin: 8px 0 4px; }
-        .menu-card .desc { color: var(--muted); font-size: 13px; line-height: 1.6; flex: 1; }
-        .menu-card .usage { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-2); }
-        .menu-card .usage strong { color: var(--text); font-weight: 600; }
+        .brand {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
 
-        footer { display: flex; justify-content: space-between; align-items: center; color: var(--muted-2); font-size: 12px; border-top: 1px solid var(--border); padding-top: 20px; margin-top: 48px; flex-wrap: wrap; gap: 10px; }
-        footer strong { color: var(--text); }
-        footer span.g { color: var(--gold); }
-        footer .dot { color: var(--gold); margin: 0 6px; }
+        .brand span {
+            color: var(--gold);
+        }
+
+        .brand-label {
+            margin-left: 14px;
+            padding-left: 14px;
+            border-left: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .edition {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--gold-deep);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            padding: 7px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--border-gold);
+            background: rgba(8, 145, 178, .06);
+        }
+
+        .edition-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 10px var(--gold);
+        }
+
+        .page-title {
+            margin-bottom: 48px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 28px;
+        }
+
+        .page-title h1 {
+            font-size: clamp(36px, 5vw, 56px);
+            font-weight: 800;
+            letter-spacing: -2px;
+            line-height: 1.1;
+        }
+
+        .page-title h1 span {
+            color: var(--gold);
+        }
+
+        .page-title p {
+            color: var(--muted);
+            font-size: 18px;
+            margin-top: 12px;
+            max-width: 720px;
+            line-height: 1.6;
+        }
+
+        .badge-module {
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 50px;
+            background: rgba(8, 145, 178, .08);
+            border: 1px solid var(--border-gold);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--gold-deep);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 44px 0 20px;
+        }
+
+        .section-title h2 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -.5px;
+        }
+
+        .section-title .line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border-gold), transparent);
+        }
+
+        .section-title .emoji {
+            font-size: 28px;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 20px;
+        }
+
+        .menu-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px 24px 20px;
+            transition: .25s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-card:hover {
+            transform: translateY(-4px);
+            background: var(--card-hover);
+            border-color: var(--border-gold);
+        }
+
+        .menu-card::after {
+            content: "";
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            right: -20px;
+            bottom: -20px;
+            border-radius: 50%;
+            background: rgba(8, 145, 178, .04);
+            filter: blur(20px);
+        }
+
+        .menu-card .head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+
+        .menu-card .icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(8, 145, 178, .08);
+            border: 1px solid var(--border-gold);
+            flex-shrink: 0;
+            font-size: 20px;
+            color: var(--gold);
+        }
+
+        .menu-card .name {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .menu-card .route {
+            font-size: 11px;
+            color: var(--muted-2);
+            font-family: monospace;
+            background: #f1f5f9;
+            padding: 2px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 2px;
+            letter-spacing: .3px;
+        }
+
+        .menu-card .section-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            padding: 2px 12px;
+            border-radius: 30px;
+            background: rgba(37, 99, 235, .08);
+            border: 1px solid rgba(37, 99, 235, .15);
+            color: var(--blue);
+            margin-bottom: 8px;
+            align-self: flex-start;
+        }
+
+        .menu-card .section-badge.gold {
+            background: rgba(8, 145, 178, .08);
+            border-color: var(--border-gold);
+            color: var(--gold);
+        }
+
+        .menu-card .section-badge.purple {
+            background: rgba(168, 85, 247, .08);
+            border-color: rgba(168, 85, 247, .15);
+            color: #a855f7;
+        }
+
+        .menu-card .section-badge.green {
+            background: rgba(34, 197, 94, .08);
+            border-color: rgba(34, 197, 94, .12);
+            color: #22c55e;
+        }
+
+        .menu-card .section-badge.orange {
+            background: rgba(251, 146, 60, .08);
+            border-color: rgba(251, 146, 60, .12);
+            color: #fb923c;
+        }
+
+        .menu-card .section-badge.red {
+            background: rgba(239, 68, 68, .08);
+            border-color: rgba(239, 68, 68, .12);
+            color: #ef4444;
+        }
+
+        .menu-card .section-badge.blue {
+            background: rgba(37, 99, 235, .08);
+            border-color: rgba(37, 99, 235, .12);
+            color: #2563eb;
+        }
+
+        .menu-card .objective {
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            margin: 8px 0 4px;
+        }
+
+        .menu-card .desc {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            flex: 1;
+        }
+
+        .menu-card .usage {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted-2);
+        }
+
+        .menu-card .usage strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted-2);
+            font-size: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            margin-top: 48px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        footer strong {
+            color: var(--text);
+        }
+
+        footer span.g {
+            color: var(--gold);
+        }
+
+        footer .dot {
+            color: var(--gold);
+            margin: 0 6px;
+        }
 
         @media (max-width: 700px) {
-            body { padding: 12px; }
-            .poster { border-radius: 22px; }
-            .content { padding: 24px 16px; }
-            .brand-label { display: none; }
-            .menu-grid { grid-template-columns: 1fr; }
-            .page-title h1 { font-size: 32px; }
-            .section-title h2 { font-size: 22px; }
+            body {
+                padding: 12px;
+            }
+
+            .poster {
+                border-radius: 22px;
+            }
+
+            .content {
+                padding: 24px 16px;
+            }
+
+            .brand-label {
+                display: none;
+            }
+
+            .menu-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-title h1 {
+                font-size: 32px;
+            }
+
+            .section-title h2 {
+                font-size: 22px;
+            }
         }
     </style>
 </head>
@@ -126,121 +410,204 @@
         </div>
 
         <!-- APERÇU -->
-        <div class="section-title"><span class="emoji">📋</span><h2>Aperçu général</h2><span class="line"></span></div>
+        <div class="section-title"><span class="emoji">📋</span>
+            <h2>Aperçu général</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge">Aperçu</span>
-                <div class="head"><div class="icon">🏠</div><span class="name">Tableau de bord</span></div>
+                <div class="head">
+                    <div class="icon">🏠</div>
+                    <span class="name">Tableau de bord</span></div>
                 <div class="route">/edyra-radar/dashboard</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Visualiser d'un coup d'œil les indicateurs de risque de l'établissement : élèves à surveiller, classes fragiles, tendances récentes. Les widgets sont personnalisables selon le rôle (direction, vie scolaire, CPE) pour n'afficher que l'essentiel.</div>
-                <div class="usage"><strong>Usage :</strong> Point d'entrée quotidien pour repérer les priorités, comparer la semaine en cours à la précédente et accéder directement aux alertes en cours de traitement.</div>
+                <div class="desc">Visualiser d'un coup d'œil les indicateurs de risque de l'établissement : élèves à
+                    surveiller, classes fragiles, tendances récentes. Les widgets sont personnalisables selon le rôle
+                    (direction, vie scolaire, CPE) pour n'afficher que l'essentiel.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Point d'entrée quotidien pour repérer les priorités,
+                    comparer la semaine en cours à la précédente et accéder directement aux alertes en cours de
+                    traitement.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge">Aperçu</span>
-                <div class="head"><div class="icon">🔔</div><span class="name">Alertes</span></div>
+                <div class="head">
+                    <div class="icon">🔔</div>
+                    <span class="name">Alertes</span></div>
                 <div class="route">/edyra-radar/alerts</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Centraliser les signaux faibles détectés automatiquement (chute de notes, absentéisme, désengagement) dans une file unique triée par niveau de gravité. Chaque alerte affiche le détail des facteurs déclencheurs et son évolution depuis sa création.</div>
-                <div class="usage"><strong>Usage :</strong> Traitement des alertes, affectation à un référent, suivi de l'état de résolution et accusé de traitement pour éviter qu'une alerte critique reste sans réponse.</div>
+                <div class="desc">Centraliser les signaux faibles détectés automatiquement (chute de notes, absentéisme,
+                    désengagement) dans une file unique triée par niveau de gravité. Chaque alerte affiche le détail des
+                    facteurs déclencheurs et son évolution depuis sa création.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Traitement des alertes, affectation à un référent, suivi de
+                    l'état de résolution et accusé de traitement pour éviter qu'une alerte critique reste sans réponse.
+                </div>
             </div>
         </div>
 
         <!-- ANALYSE PRÉDICTIVE -->
-        <div class="section-title"><span class="emoji">🔮</span><h2>Analyse prédictive</h2><span class="line"></span></div>
+        <div class="section-title"><span class="emoji">🔮</span>
+            <h2>Analyse prédictive</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge gold">Prédiction</span>
-                <div class="head"><div class="icon">📉</div><span class="name">Risque de décrochage</span></div>
+                <div class="head">
+                    <div class="icon">📉</div>
+                    <span class="name">Risque de décrochage</span></div>
                 <div class="route">/edyra-radar/dropout-risk</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Identifier les élèves présentant un risque de décrochage grâce à un score prédictif expliqué, recalculé chaque nuit à partir des notes, de l'assiduité et du comportement. Le détail des facteurs contributifs est accessible pour chaque élève, sans effet « boîte noire ».</div>
-                <div class="usage"><strong>Usage :</strong> Priorisation des accompagnements, déclenchement d'un plan d'action, suivi de l'évolution du score et ajustement des seuils de sensibilité selon le profil de l'établissement.</div>
+                <div class="desc">Identifier les élèves présentant un risque de décrochage grâce à un score prédictif
+                    expliqué, recalculé chaque nuit à partir des notes, de l'assiduité et du comportement. Le détail des
+                    facteurs contributifs est accessible pour chaque élève, sans effet « boîte noire ».
+                </div>
+                <div class="usage"><strong>Usage :</strong> Priorisation des accompagnements, déclenchement d'un plan
+                    d'action, suivi de l'évolution du score et ajustement des seuils de sensibilité selon le profil de
+                    l'établissement.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Prédiction</span>
-                <div class="head"><div class="icon">📊</div><span class="name">Analyse des tendances</span></div>
+                <div class="head">
+                    <div class="icon">📊</div>
+                    <span class="name">Analyse des tendances</span></div>
                 <div class="route">/edyra-radar/trends</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Suivre l'évolution des résultats, de l'assiduité et de l'engagement dans le temps par niveau, classe ou matière, avec des graphiques interactifs exportables. Les tendances peuvent être comparées à celles des années précédentes ou à un référentiel académique.</div>
-                <div class="usage"><strong>Usage :</strong> Détection des dérives, comparaison entre périodes ou établissements, aide à la décision pédagogique en conseil de classe ou en réunion de direction.</div>
+                <div class="desc">Suivre l'évolution des résultats, de l'assiduité et de l'engagement dans le temps par
+                    niveau, classe ou matière, avec des graphiques interactifs exportables. Les tendances peuvent être
+                    comparées à celles des années précédentes ou à un référentiel académique.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Détection des dérives, comparaison entre périodes ou
+                    établissements, aide à la décision pédagogique en conseil de classe ou en réunion de direction.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Prédiction</span>
-                <div class="head"><div class="icon">👥</div><span class="name">Cohortes &amp; segments</span></div>
+                <div class="head">
+                    <div class="icon">👥</div>
+                    <span class="name">Cohortes &amp; segments</span></div>
                 <div class="route">/edyra-radar/cohorts</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Analyser des groupes d'élèves aux profils similaires (niveau, filière, dispositif suivi) pour comprendre les facteurs de réussite ou de difficulté communs. Les cohortes peuvent être suivies sur plusieurs années pour mesurer des effets de parcours.</div>
-                <div class="usage"><strong>Usage :</strong> Ciblage des dispositifs de soutien, comparaison de cohortes entre elles ou dans le temps, évaluation objective de l'impact d'une action pédagogique.</div>
+                <div class="desc">Analyser des groupes d'élèves aux profils similaires (niveau, filière, dispositif
+                    suivi) pour comprendre les facteurs de réussite ou de difficulté communs. Les cohortes peuvent être
+                    suivies sur plusieurs années pour mesurer des effets de parcours.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Ciblage des dispositifs de soutien, comparaison de cohortes
+                    entre elles ou dans le temps, évaluation objective de l'impact d'une action pédagogique.
+                </div>
             </div>
         </div>
 
         <!-- RECOMMANDATIONS -->
-        <div class="section-title"><span class="emoji">🧭</span><h2>Recommandations &amp; action</h2><span class="line"></span></div>
+        <div class="section-title"><span class="emoji">🧭</span>
+            <h2>Recommandations &amp; action</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge purple">Action</span>
-                <div class="head"><div class="icon">📌</div><span class="name">Recommandations</span></div>
+                <div class="head">
+                    <div class="icon">📌</div>
+                    <span class="name">Recommandations</span></div>
                 <div class="route">/edyra-radar/recommendations</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Obtenir des recommandations actionnables et personnalisées pour chaque situation à risque détectée, classées par niveau de confiance et par efficacité observée sur des cas similaires. Une bibliothèque de dispositifs déjà éprouvés dans l'établissement alimente les suggestions.</div>
-                <div class="usage"><strong>Usage :</strong> Choix d'une intervention, notification au référent concerné, suivi de l'application et retour d'expérience pour affiner les futures recommandations.</div>
+                <div class="desc">Obtenir des recommandations actionnables et personnalisées pour chaque situation à
+                    risque détectée, classées par niveau de confiance et par efficacité observée sur des cas similaires.
+                    Une bibliothèque de dispositifs déjà éprouvés dans l'établissement alimente les suggestions.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Choix d'une intervention, notification au référent concerné,
+                    suivi de l'application et retour d'expérience pour affiner les futures recommandations.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge purple">Action</span>
-                <div class="head"><div class="icon">🚀</div><span class="name">Plans d'action</span></div>
+                <div class="head">
+                    <div class="icon">🚀</div>
+                    <span class="name">Plans d'action</span></div>
                 <div class="route">/edyra-radar/action-plans</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Construire et piloter des plans d'accompagnement : objectifs, responsables, échéances et résultats, avec des jalons intermédiaires et des rappels automatiques. Chaque plan peut associer plusieurs intervenants (enseignant, CPE, famille) sur une même timeline.</div>
-                <div class="usage"><strong>Usage :</strong> Coordination des équipes, suivi de l'avancement en temps réel, mesure de l'efficacité au regard de l'évolution du score de risque de l'élève.</div>
+                <div class="desc">Construire et piloter des plans d'accompagnement : objectifs, responsables, échéances
+                    et résultats, avec des jalons intermédiaires et des rappels automatiques. Chaque plan peut associer
+                    plusieurs intervenants (enseignant, CPE, famille) sur une même timeline.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Coordination des équipes, suivi de l'avancement en temps
+                    réel, mesure de l'efficacité au regard de l'évolution du score de risque de l'élève.
+                </div>
             </div>
         </div>
 
         <!-- RAPPORTS -->
-        <div class="section-title"><span class="emoji">📈</span><h2>Rapports &amp; indicateurs</h2><span class="line"></span></div>
+        <div class="section-title"><span class="emoji">📈</span>
+            <h2>Rapports &amp; indicateurs</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge green">Rapports</span>
-                <div class="head"><div class="icon">📄</div><span class="name">Rapports prédictifs</span></div>
+                <div class="head">
+                    <div class="icon">📄</div>
+                    <span class="name">Rapports prédictifs</span></div>
                 <div class="route">/edyra-radar/reports</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Générer des synthèses sur les risques, les tendances et l'impact des actions menées, à partir de modèles de rapport adaptés au destinataire (direction, rectorat, conseil d'établissement). Les rapports peuvent être programmés pour se générer automatiquement avant chaque échéance clé.</div>
-                <div class="usage"><strong>Usage :</strong> Préparation des conseils de classe, reporting à la direction ou aux instances, export des analyses aux formats PDF et Excel.</div>
+                <div class="desc">Générer des synthèses sur les risques, les tendances et l'impact des actions menées, à
+                    partir de modèles de rapport adaptés au destinataire (direction, rectorat, conseil d'établissement).
+                    Les rapports peuvent être programmés pour se générer automatiquement avant chaque échéance clé.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Préparation des conseils de classe, reporting à la direction
+                    ou aux instances, export des analyses aux formats PDF et Excel.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge green">Rapports</span>
-                <div class="head"><div class="icon">📊</div><span class="name">Indicateurs KPI</span></div>
+                <div class="head">
+                    <div class="icon">📊</div>
+                    <span class="name">Indicateurs KPI</span></div>
                 <div class="route">/edyra-radar/kpi</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Configurer et suivre les indicateurs clés de pilotage (taux de risque, décrochage évité, assiduité, taux de résolution des alertes) avec des objectifs cibles par établissement. Chaque KPI peut être décliné par classe, niveau ou dispositif.</div>
-                <div class="usage"><strong>Usage :</strong> Personnalisation des tableaux de bord, définition de seuils d'alerte, suivi dans le temps et comparaison d'une année sur l'autre.</div>
+                <div class="desc">Configurer et suivre les indicateurs clés de pilotage (taux de risque, décrochage
+                    évité, assiduité, taux de résolution des alertes) avec des objectifs cibles par établissement.
+                    Chaque KPI peut être décliné par classe, niveau ou dispositif.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Personnalisation des tableaux de bord, définition de seuils
+                    d'alerte, suivi dans le temps et comparaison d'une année sur l'autre.
+                </div>
             </div>
         </div>
 
         <!-- PARAMÈTRES -->
-        <div class="section-title"><span class="emoji">⚙️</span><h2>Paramètres</h2><span class="line"></span></div>
+        <div class="section-title"><span class="emoji">⚙️</span>
+            <h2>Paramètres</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge orange">Paramètres</span>
-                <div class="head"><div class="icon">🧠</div><span class="name">Modèles &amp; alertes</span></div>
+                <div class="head">
+                    <div class="icon">🧠</div>
+                    <span class="name">Modèles &amp; alertes</span></div>
                 <div class="route">/edyra-radar/settings</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Paramétrer les seuils de détection, les critères des modèles et les règles de déclenchement des alertes selon le profil et les priorités de l'établissement. Les changements de configuration sont journalisés et peuvent être testés en mode simulation avant activation.</div>
-                <div class="usage"><strong>Usage :</strong> Ajustement de la sensibilité des modèles, choix des indicateurs pris en compte, gestion des règles de notification et des destinataires.</div>
+                <div class="desc">Paramétrer les seuils de détection, les critères des modèles et les règles de
+                    déclenchement des alertes selon le profil et les priorités de l'établissement. Les changements de
+                    configuration sont journalisés et peuvent être testés en mode simulation avant activation.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Ajustement de la sensibilité des modèles, choix des
+                    indicateurs pris en compte, gestion des règles de notification et des destinataires.
+                </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge orange">Paramètres</span>
-                <div class="head"><div class="icon">👤</div><span class="name">Profil</span></div>
+                <div class="head">
+                    <div class="icon">👤</div>
+                    <span class="name">Profil</span></div>
                 <div class="route">/edyra-radar/profile</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Gérer ses informations personnelles : coordonnées, photo, préférences.</div>
-                <div class="usage"><strong>Usage :</strong> Mise à jour du profil, changement de mot de passe, paramètres de langue.</div>
+                <div class="usage"><strong>Usage :</strong> Mise à jour du profil, changement de mot de passe,
+                    paramètres de langue.
+                </div>
             </div>
         </div>
 
         <footer>
             <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
-            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span> Édition 2026</div>
+            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span>
+                Édition 2026
+            </div>
         </footer>
     </div>
 </div>

@@ -20,6 +20,10 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         buildContent();
     }
 
+    private static String safeText(String value) {
+        return value != null && !value.isBlank() ? value : "-";
+    }
+
     private void buildContent() {
         VerticalLayout content = new VerticalLayout();
         content.setPadding(true);
@@ -41,9 +45,5 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         }
 
         add(content);
-    }
-
-    private static String safeText(String value) {
-        return value != null && !value.isBlank() ? value : "-";
     }
 }

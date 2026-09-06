@@ -2,12 +2,13 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EDYRA VUE – Documentation du menu</title>
 
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
+          rel="stylesheet">
 
     <style>
         :root {
@@ -35,8 +36,8 @@
         body {
             min-height: 100vh;
             background: radial-gradient(circle at 78% 8%, rgba(91, 140, 255, .14), transparent 32%),
-                        radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
-                        var(--bg);
+            radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
+            var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
             display: flex;
@@ -60,6 +61,7 @@
             filter: blur(90px);
             pointer-events: none;
         }
+
         .glow-1 {
             width: 560px;
             height: 560px;
@@ -67,6 +69,7 @@
             top: -220px;
             background: rgba(91, 140, 255, .13);
         }
+
         .glow-2 {
             width: 460px;
             height: 460px;
@@ -90,14 +93,17 @@
             flex-wrap: wrap;
             gap: 12px;
         }
+
         .brand {
             font-size: 24px;
             font-weight: 800;
             letter-spacing: -1px;
         }
+
         .brand span {
             color: var(--gold);
         }
+
         .brand-label {
             margin-left: 14px;
             padding-left: 14px;
@@ -107,6 +113,7 @@
             letter-spacing: 1.5px;
             text-transform: uppercase;
         }
+
         .edition {
             display: flex;
             align-items: center;
@@ -120,6 +127,7 @@
             border: 1px solid var(--border-gold);
             background: rgba(251, 191, 36, .05);
         }
+
         .edition-dot {
             width: 5px;
             height: 5px;
@@ -134,15 +142,18 @@
             border-bottom: 1px solid var(--border);
             padding-bottom: 28px;
         }
+
         .page-title h1 {
             font-size: clamp(36px, 5vw, 56px);
             font-weight: 800;
             letter-spacing: -2px;
             line-height: 1.1;
         }
+
         .page-title h1 span {
             color: var(--gold);
         }
+
         .page-title p {
             color: var(--muted);
             font-size: 18px;
@@ -172,16 +183,19 @@
             gap: 16px;
             margin: 44px 0 20px;
         }
+
         .section-title h2 {
             font-size: 28px;
             font-weight: 700;
             letter-spacing: -.5px;
         }
+
         .section-title .line {
             flex: 1;
             height: 1px;
             background: linear-gradient(90deg, var(--border-gold), transparent);
         }
+
         .section-title .emoji {
             font-size: 28px;
         }
@@ -204,11 +218,13 @@
             position: relative;
             overflow: hidden;
         }
+
         .menu-card:hover {
             transform: translateY(-4px);
             background: var(--card-hover);
             border-color: var(--border-gold);
         }
+
         .menu-card::after {
             content: "";
             position: absolute;
@@ -227,6 +243,7 @@
             gap: 14px;
             margin-bottom: 10px;
         }
+
         .menu-card .icon {
             display: flex;
             align-items: center;
@@ -240,10 +257,12 @@
             font-size: 20px;
             color: var(--gold);
         }
+
         .menu-card .name {
             font-size: 18px;
             font-weight: 700;
         }
+
         .menu-card .route {
             font-size: 11px;
             color: var(--muted-2);
@@ -255,6 +274,7 @@
             margin-top: 2px;
             letter-spacing: .3px;
         }
+
         .menu-card .section-badge {
             display: inline-block;
             font-size: 10px;
@@ -269,26 +289,31 @@
             margin-bottom: 8px;
             align-self: flex-start;
         }
+
         .menu-card .section-badge.gold {
             background: rgba(251, 191, 36, .08);
             border-color: var(--border-gold);
             color: var(--gold);
         }
+
         .menu-card .section-badge.purple {
             background: rgba(168, 85, 247, .08);
             border-color: rgba(168, 85, 247, .15);
             color: #a855f7;
         }
+
         .menu-card .section-badge.green {
             background: rgba(34, 197, 94, .08);
             border-color: rgba(34, 197, 94, .12);
             color: #22c55e;
         }
+
         .menu-card .section-badge.orange {
             background: rgba(251, 146, 60, .08);
             border-color: rgba(251, 146, 60, .12);
             color: #fb923c;
         }
+
         .menu-card .section-badge.blue {
             background: rgba(91, 140, 255, .08);
             border-color: rgba(91, 140, 255, .12);
@@ -301,12 +326,14 @@
             font-weight: 600;
             margin: 8px 0 4px;
         }
+
         .menu-card .desc {
             color: var(--muted);
             font-size: 13px;
             line-height: 1.6;
             flex: 1;
         }
+
         .menu-card .usage {
             margin-top: 10px;
             padding-top: 10px;
@@ -314,6 +341,7 @@
             font-size: 12px;
             color: var(--muted-2);
         }
+
         .menu-card .usage strong {
             color: var(--text);
             font-weight: 600;
@@ -332,12 +360,15 @@
             flex-wrap: wrap;
             gap: 10px;
         }
+
         footer strong {
             color: var(--text);
         }
+
         footer span.g {
             color: var(--gold);
         }
+
         footer .dot {
             color: var(--gold);
             margin: 0 6px;
@@ -348,21 +379,27 @@
             body {
                 padding: 12px;
             }
+
             .poster {
                 border-radius: 22px;
             }
+
             .content {
                 padding: 24px 16px;
             }
+
             .brand-label {
                 display: none;
             }
+
             .menu-grid {
                 grid-template-columns: 1fr;
             }
+
             .page-title h1 {
                 font-size: 32px;
             }
+
             .section-title h2 {
                 font-size: 22px;
             }
@@ -416,8 +453,12 @@
                 </div>
                 <div class="route">/edyra-vue/dashboard</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Visualiser en un coup d’œil les informations clés : notes récentes, devoirs à rendre, absences, messages et événements à venir.</div>
-                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour suivre l’actualité de la scolarité et accéder rapidement aux actions prioritaires.</div>
+                <div class="desc">Visualiser en un coup d’œil les informations clés : notes récentes, devoirs à rendre,
+                    absences, messages et événements à venir.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour suivre l’actualité de la
+                    scolarité et accéder rapidement aux actions prioritaires.
+                </div>
             </div>
 
             <!-- Calendar -->
@@ -429,8 +470,12 @@
                 </div>
                 <div class="route">/edyra-vue/calendar</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter l’emploi du temps des cours, les dates d’évaluations, les devoirs à rendre, les sorties et les rendez-vous.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation personnelle, préparation des révisions, gestion des échéances.</div>
+                <div class="desc">Consulter l’emploi du temps des cours, les dates d’évaluations, les devoirs à rendre,
+                    les sorties et les rendez-vous.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Organisation personnelle, préparation des révisions, gestion
+                    des échéances.
+                </div>
             </div>
         </div>
 
@@ -451,8 +496,12 @@
                 </div>
                 <div class="route">/edyra-vue/grades</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Accéder à l’ensemble des notes, aux appréciations des enseignants et aux bulletins périodiques, avec visualisation des tendances.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation des résultats, analyse des progrès, préparation des conseils de classe.</div>
+                <div class="desc">Accéder à l’ensemble des notes, aux appréciations des enseignants et aux bulletins
+                    périodiques, avec visualisation des tendances.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Consultation des résultats, analyse des progrès, préparation
+                    des conseils de classe.
+                </div>
             </div>
 
             <!-- Competencies -->
@@ -464,8 +513,12 @@
                 </div>
                 <div class="route">/edyra-vue/competencies</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Suivre l’acquisition des compétences disciplinaires et transversales, avec des indicateurs de progression.</div>
-                <div class="usage"><strong>Usage :</strong> Identification des forces et des axes d’amélioration, personnalisation du parcours.</div>
+                <div class="desc">Suivre l’acquisition des compétences disciplinaires et transversales, avec des
+                    indicateurs de progression.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Identification des forces et des axes d’amélioration,
+                    personnalisation du parcours.
+                </div>
             </div>
 
             <!-- Attendance -->
@@ -477,8 +530,12 @@
                 </div>
                 <div class="route">/edyra-vue/attendance</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter l’historique des présences, retards et absences, et justifier en ligne les absences.</div>
-                <div class="usage"><strong>Usage :</strong> Suivi de l’assiduité, justification rapide, réception d’alertes en cas d’absence injustifiée.</div>
+                <div class="desc">Consulter l’historique des présences, retards et absences, et justifier en ligne les
+                    absences.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Suivi de l’assiduité, justification rapide, réception
+                    d’alertes en cas d’absence injustifiée.
+                </div>
             </div>
 
             <!-- Timetable -->
@@ -490,8 +547,12 @@
                 </div>
                 <div class="route">/edyra-vue/timetable</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Visualiser les cours par jour et par semaine, avec les salles et les enseignants associés.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation quotidienne, préparation des affaires, repérage des changements de dernière minute.</div>
+                <div class="desc">Visualiser les cours par jour et par semaine, avec les salles et les enseignants
+                    associés.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Organisation quotidienne, préparation des affaires, repérage
+                    des changements de dernière minute.
+                </div>
             </div>
         </div>
 
@@ -512,8 +573,12 @@
                 </div>
                 <div class="route">/edyra-vue/messages</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Échanger de manière sécurisée avec les enseignants, la direction et les autres familles.</div>
-                <div class="usage"><strong>Usage :</strong> Envoi de questions, réception d’informations, suivi des échanges et partage de documents.</div>
+                <div class="desc">Échanger de manière sécurisée avec les enseignants, la direction et les autres
+                    familles.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Envoi de questions, réception d’informations, suivi des
+                    échanges et partage de documents.
+                </div>
             </div>
 
             <!-- Notifications -->
@@ -525,8 +590,12 @@
                 </div>
                 <div class="route">/edyra-vue/notifications</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Recevoir et gérer les alertes personnalisées : nouvelles notes, devoirs à rendre, absences, messages importants.</div>
-                <div class="usage"><strong>Usage :</strong> Paramétrage des préférences, consultation de l’historique, réaction rapide aux événements.</div>
+                <div class="desc">Recevoir et gérer les alertes personnalisées : nouvelles notes, devoirs à rendre,
+                    absences, messages importants.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Paramétrage des préférences, consultation de l’historique,
+                    réaction rapide aux événements.
+                </div>
             </div>
         </div>
 
@@ -547,8 +616,12 @@
                 </div>
                 <div class="route">/edyra-vue/profile</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer ses informations personnelles : coordonnées, photo, préférences de langue et de communication.</div>
-                <div class="usage"><strong>Usage :</strong> Mise à jour des données, changement de mot de passe, paramétrage des canaux de notification.</div>
+                <div class="desc">Gérer ses informations personnelles : coordonnées, photo, préférences de langue et de
+                    communication.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Mise à jour des données, changement de mot de passe,
+                    paramétrage des canaux de notification.
+                </div>
             </div>
 
             <!-- Settings -->
@@ -560,8 +633,12 @@
                 </div>
                 <div class="route">/edyra-vue/settings</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Configurer l’affichage du tableau de bord, les filtres, les thèmes et les raccourcis.</div>
-                <div class="usage"><strong>Usage :</strong> Personnalisation de l’interface, gestion des alertes, liaison avec d’autres services.</div>
+                <div class="desc">Configurer l’affichage du tableau de bord, les filtres, les thèmes et les
+                    raccourcis.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Personnalisation de l’interface, gestion des alertes,
+                    liaison avec d’autres services.
+                </div>
             </div>
         </div>
 
@@ -579,8 +656,12 @@
                     <span class="name">Pour l’élève</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Transparence totale sur ses résultats, autonomie dans le suivi, communication facilitée avec les enseignants.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation quotidienne, planification du travail, réactivité sur les alertes.</div>
+                <div class="desc">Transparence totale sur ses résultats, autonomie dans le suivi, communication
+                    facilitée avec les enseignants.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Consultation quotidienne, planification du travail,
+                    réactivité sur les alertes.
+                </div>
             </div>
 
             <div class="menu-card">
@@ -590,8 +671,12 @@
                     <span class="name">Pour les familles</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Visibilité complète sur le parcours de l’enfant, échanges directs avec l’équipe éducative, suivi de l’assiduité.</div>
-                <div class="usage"><strong>Usage :</strong> Réception des notifications, justification des absences, participation à la vie scolaire.</div>
+                <div class="desc">Visibilité complète sur le parcours de l’enfant, échanges directs avec l’équipe
+                    éducative, suivi de l’assiduité.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Réception des notifications, justification des absences,
+                    participation à la vie scolaire.
+                </div>
             </div>
         </div>
 
@@ -609,8 +694,13 @@
                     <span class="name">Révisions avant un examen</span>
                 </div>
                 <div class="objective">📌 Élève</div>
-                <div class="desc">L’élève consulte son agenda, ses notes et les compétences à valider. Il identifie les matières où il doit progresser et planifie ses révisions. Les parents sont informés des prochaines évaluations.</div>
-                <div class="usage"><strong>Usage :</strong> Organisation du travail, suivi des progrès, communication avec les enseignants.</div>
+                <div class="desc">L’élève consulte son agenda, ses notes et les compétences à valider. Il identifie les
+                    matières où il doit progresser et planifie ses révisions. Les parents sont informés des prochaines
+                    évaluations.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Organisation du travail, suivi des progrès, communication
+                    avec les enseignants.
+                </div>
             </div>
 
             <div class="menu-card">
@@ -620,15 +710,21 @@
                     <span class="name">Absence imprévue</span>
                 </div>
                 <div class="objective">📌 Parent</div>
-                <div class="desc">Un parent justifie en ligne l’absence de son enfant via l’application, avec un certificat médical en pièce jointe. L’enseignant reçoit une notification et valide la justification.</div>
-                <div class="usage"><strong>Usage :</strong> Justification rapide, suivi de l’historique, communication simplifiée.</div>
+                <div class="desc">Un parent justifie en ligne l’absence de son enfant via l’application, avec un
+                    certificat médical en pièce jointe. L’enseignant reçoit une notification et valide la justification.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Justification rapide, suivi de l’historique, communication
+                    simplifiée.
+                </div>
             </div>
         </div>
 
         <!-- FOOTER -->
         <footer>
             <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
-            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span> Édition 2026</div>
+            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span>
+                Édition 2026
+            </div>
         </footer>
 
     </div>

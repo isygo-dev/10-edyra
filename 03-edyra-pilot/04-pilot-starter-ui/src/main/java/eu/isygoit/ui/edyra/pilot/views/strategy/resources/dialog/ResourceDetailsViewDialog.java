@@ -22,6 +22,10 @@ public class ResourceDetailsViewDialog extends DetailsViewDialog {
         buildContent();
     }
 
+    private static String safeText(String value) {
+        return value != null && !value.isBlank() ? value : "-";
+    }
+
     private void buildContent() {
         VerticalLayout content = new VerticalLayout();
         content.setPadding(true);
@@ -70,9 +74,5 @@ public class ResourceDetailsViewDialog extends DetailsViewDialog {
             return "-";
         }
         return value.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-    }
-
-    private static String safeText(String value) {
-        return value != null && !value.isBlank() ? value : "-";
     }
 }

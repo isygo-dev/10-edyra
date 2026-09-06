@@ -21,10 +21,9 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
 
     private final TeacherDto teacher;
     private final Runnable onRefresh;
-
+    private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
     private Span statusChip;
-    private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public TeacherCard(TeacherView parentView, TeacherDto teacher, Runnable onRefresh) {
         super(parentView, null);

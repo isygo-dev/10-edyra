@@ -15,6 +15,7 @@ public class DashboardStatsService implements DashboardService<DashboardStatsDto
 
     /**
      * Returns aggregated dashboard statistics.
+     *
      * @return DashboardStatsDto containing all KPIs
      */
     public DashboardStatsDto getDashboardStats() {

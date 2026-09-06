@@ -20,14 +20,12 @@ import java.util.Optional;
 
 public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
 
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private final EnrollmentDto enrollment;
     private final Runnable onRefresh;
-
+    private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
     private Span statusChip;
-    private final VerticalLayout bodyContainer = new VerticalLayout();
-
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public EnrollmentCard(EnrollmentView parentView, EnrollmentDto enrollment, Runnable onRefresh) {
         super(parentView, null);

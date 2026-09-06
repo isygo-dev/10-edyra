@@ -13,26 +13,130 @@
        diffère encore de cet ordre — à harmoniser côté page d'accueil
        si cet ordre "VUE en premier" est bien la version définitive. */
     const PAGES = [
-        { file: "index.html",                                  group: "home",     kind: "home",         label: "Accueil",        short: "Accueil",  icon: "🏠", color: "gold" },
-        { file: "01-EDYRA Education Ecosystem - Overview.html", group: "overview", kind: "overview",     label: "Écosystème",     short: "Vue d’ensemble", icon: "🌐", color: "gold" },
+        {file: "index.html", group: "home", kind: "home", label: "Accueil", short: "Accueil", icon: "🏠", color: "gold"},
+        {
+            file: "01-EDYRA Education Ecosystem - Overview.html",
+            group: "overview",
+            kind: "overview",
+            label: "Écosystème",
+            short: "Vue d’ensemble",
+            icon: "🌐",
+            color: "gold"
+        },
 
-        { file: "05-EDYRA VUE - Suivi personnalisé.html",      group: "VUE",      kind: "presentation", label: "VUE",            short: "Présentation", icon: "👁️", color: "gold" },
-        { file: "05-EDYRA VUE - Navigation.html",              group: "VUE",      kind: "menu",         label: "VUE",            short: "Menu & navigation", icon: "👁️", color: "gold" },
+        {
+            file: "05-EDYRA VUE - Suivi personnalisé.html",
+            group: "VUE",
+            kind: "presentation",
+            label: "VUE",
+            short: "Présentation",
+            icon: "👁️",
+            color: "gold"
+        },
+        {
+            file: "05-EDYRA VUE - Navigation.html",
+            group: "VUE",
+            kind: "menu",
+            label: "VUE",
+            short: "Menu & navigation",
+            icon: "👁️",
+            color: "gold"
+        },
 
-        { file: "02-EDYRA STUDIO – Espace enseignant.html",    group: "STUDIO",   kind: "presentation", label: "STUDIO",         short: "Présentation", icon: "📘", color: "gold" },
-        { file: "02-EDYRA STUDIO - Navigation.html",           group: "STUDIO",   kind: "menu",         label: "STUDIO",         short: "Menu & navigation", icon: "📘", color: "gold" },
+        {
+            file: "02-EDYRA STUDIO – Espace enseignant.html",
+            group: "STUDIO",
+            kind: "presentation",
+            label: "STUDIO",
+            short: "Présentation",
+            icon: "📘",
+            color: "gold"
+        },
+        {
+            file: "02-EDYRA STUDIO - Navigation.html",
+            group: "STUDIO",
+            kind: "menu",
+            label: "STUDIO",
+            short: "Menu & navigation",
+            icon: "📘",
+            color: "gold"
+        },
 
-        { file: "03-EDYRA PILOT - Cockpit stratégique.html",   group: "PILOT",    kind: "presentation", label: "PILOT",          short: "Présentation", icon: "📈", color: "gold" },
-        { file: "03-EDYRA PILOT - Navigation.html",            group: "PILOT",    kind: "menu",         label: "PILOT",          short: "Menu & navigation", icon: "📈", color: "gold" },
+        {
+            file: "03-EDYRA PILOT - Cockpit stratégique.html",
+            group: "PILOT",
+            kind: "presentation",
+            label: "PILOT",
+            short: "Présentation",
+            icon: "📈",
+            color: "gold"
+        },
+        {
+            file: "03-EDYRA PILOT - Navigation.html",
+            group: "PILOT",
+            kind: "menu",
+            label: "PILOT",
+            short: "Menu & navigation",
+            icon: "📈",
+            color: "gold"
+        },
 
-        { file: "06-EDYRA RADAR - Analyse prédictive.html",    group: "RADAR",    kind: "presentation", label: "RADAR",          short: "Présentation", icon: "📡", color: "blue" },
-        { file: "06-EDYRA RADAR - Navigation.html",            group: "RADAR",    kind: "menu",         label: "RADAR",          short: "Menu & navigation", icon: "📡", color: "blue" },
+        {
+            file: "06-EDYRA RADAR - Analyse prédictive.html",
+            group: "RADAR",
+            kind: "presentation",
+            label: "RADAR",
+            short: "Présentation",
+            icon: "📡",
+            color: "blue"
+        },
+        {
+            file: "06-EDYRA RADAR - Navigation.html",
+            group: "RADAR",
+            kind: "menu",
+            label: "RADAR",
+            short: "Menu & navigation",
+            icon: "📡",
+            color: "blue"
+        },
 
-        { file: "04-EDYRA SPARK - Mobilité.html",              group: "SPARK",    kind: "presentation", label: "SPARK",          short: "Présentation", icon: "📱", color: "gold" },
-        { file: "04-EDYRA SPARK - Navigation.html",            group: "SPARK",    kind: "menu",         label: "SPARK",          short: "Menu & navigation", icon: "📱", color: "gold" },
+        {
+            file: "04-EDYRA SPARK - Mobilité.html",
+            group: "SPARK",
+            kind: "presentation",
+            label: "SPARK",
+            short: "Présentation",
+            icon: "📱",
+            color: "gold"
+        },
+        {
+            file: "04-EDYRA SPARK - Navigation.html",
+            group: "SPARK",
+            kind: "menu",
+            label: "SPARK",
+            short: "Menu & navigation",
+            icon: "📱",
+            color: "gold"
+        },
 
-        { file: "07-EDYRA HUB - Connecteur.html",              group: "HUB",      kind: "presentation", label: "HUB",            short: "Présentation", icon: "🔌", color: "blue" },
-        { file: "07-EDYRA HUB - Navigation.html",              group: "HUB",      kind: "menu",         label: "HUB",            short: "Menu & navigation", icon: "🔌", color: "blue" }
+        {
+            file: "07-EDYRA HUB - Connecteur.html",
+            group: "HUB",
+            kind: "presentation",
+            label: "HUB",
+            short: "Présentation",
+            icon: "🔌",
+            color: "blue"
+        },
+        {
+            file: "07-EDYRA HUB - Navigation.html",
+            group: "HUB",
+            kind: "menu",
+            label: "HUB",
+            short: "Menu & navigation",
+            icon: "🔌",
+            color: "blue"
+        }
     ];
 
     /* ---- Identifier la page courante ---- */
@@ -211,7 +315,10 @@
     const groups = {};
     PAGES.forEach(p => {
         if (p.kind === "home" || p.kind === "overview") return;
-        if (!groups[p.group]) { groups[p.group] = []; order.push(p.group); }
+        if (!groups[p.group]) {
+            groups[p.group] = [];
+            order.push(p.group);
+        }
         groups[p.group].push(p);
     });
 
@@ -333,7 +440,7 @@
             if (e.key === "Escape") closeAllDropdowns();
         });
         window.addEventListener("resize", () => closeAllDropdowns());
-        window.addEventListener("scroll", () => closeAllDropdowns(), { passive: true });
+        window.addEventListener("scroll", () => closeAllDropdowns(), {passive: true});
     }
 
     function wireBurger() {
@@ -357,7 +464,7 @@
     function wireScrollShadow() {
         const onScroll = () => bar.classList.toggle("scrolled", window.scrollY > 4);
         onScroll();
-        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("scroll", onScroll, {passive: true});
     }
 
     /* ---- Injection ---- */

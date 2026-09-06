@@ -4,12 +4,13 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>EDYRA RADAR – Analyse prédictive</title>
-    <link href="https://fonts.googleapis.com" rel="preconnect" />
-    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
+          rel="stylesheet"/>
     <style>
         /* (mêmes styles) */
         :root {
@@ -27,18 +28,25 @@
             --border: #e2e8f0;
             --border-gold: #a5f3fc;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 80% 0%, rgba(8,145,178,.06), transparent 40%),
-                        radial-gradient(circle at 10% 90%, rgba(37,99,235,.05), transparent 40%),
-                        var(--bg);
+            background: radial-gradient(circle at 80% 0%, rgba(8, 145, 178, .06), transparent 40%),
+            radial-gradient(circle at 10% 90%, rgba(37, 99, 235, .05), transparent 40%),
+            var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
             display: flex;
             justify-content: center;
             padding: 32px;
         }
+
         .poster {
             width: min(1200px, 100%);
             position: relative;
@@ -46,10 +54,19 @@
             border: 1px solid var(--border);
             border-radius: 34px;
             background: #ffffff;
-            box-shadow: 0 20px 60px rgba(15,23,42,.06);
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .06);
         }
-        .glow { display: none; }
-        .content { position: relative; z-index: 2; padding: 48px 56px 40px; }
+
+        .glow {
+            display: none;
+        }
+
+        .content {
+            position: relative;
+            z-index: 2;
+            padding: 48px 56px 40px;
+        }
+
         header {
             display: flex;
             align-items: center;
@@ -58,11 +75,49 @@
             flex-wrap: wrap;
             gap: 12px;
         }
-        .brand { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
-        .brand span { color: var(--gold); }
-        .brand-label { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
-        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-deep); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(8,145,178,.06); }
-        .edition-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+        .brand {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .brand span {
+            color: var(--gold);
+        }
+
+        .brand-label {
+            margin-left: 14px;
+            padding-left: 14px;
+            border-left: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .edition {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--gold-deep);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            padding: 7px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--border-gold);
+            background: rgba(8, 145, 178, .06);
+        }
+
+        .edition-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 10px var(--gold);
+        }
+
         .hero-module {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -70,15 +125,38 @@
             margin-bottom: 44px;
             align-items: center;
         }
-        .hero-module h1 { font-size: clamp(42px, 5vw, 64px); line-height: .9; letter-spacing: -4px; font-weight: 800; }
-        .hero-module h1 span { color: var(--gold); }
-        .hero-module .subtitle { font-size: 20px; font-weight: 600; color: var(--gold-deep); margin-top: 8px; }
-        .hero-module p.desc { color: var(--muted); font-size: 16px; line-height: 1.7; margin-top: 14px; max-width: 540px; }
+
+        .hero-module h1 {
+            font-size: clamp(42px, 5vw, 64px);
+            line-height: .9;
+            letter-spacing: -4px;
+            font-weight: 800;
+        }
+
+        .hero-module h1 span {
+            color: var(--gold);
+        }
+
+        .hero-module .subtitle {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--gold-deep);
+            margin-top: 8px;
+        }
+
+        .hero-module p.desc {
+            color: var(--muted);
+            font-size: 16px;
+            line-height: 1.7;
+            margin-top: 14px;
+            max-width: 540px;
+        }
+
         .hero-module .badge-module {
             display: inline-block;
             padding: 6px 18px;
             border-radius: 50px;
-            background: rgba(8,145,178,.08);
+            background: rgba(8, 145, 178, .08);
             border: 1px solid var(--border-gold);
             font-size: 12px;
             font-weight: 600;
@@ -87,6 +165,7 @@
             text-transform: uppercase;
             margin-bottom: 10px;
         }
+
         .module-visual {
             display: flex;
             justify-content: center;
@@ -97,27 +176,169 @@
             padding: 30px 20px;
             min-height: 200px;
         }
-        .module-visual svg { width: 120px; height: 120px; stroke: var(--gold); fill: none; stroke-width: 1.8; }
-        .section { margin-bottom: 44px; }
-        .section h2 { font-size: 26px; font-weight: 700; letter-spacing: -.5px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
-        .section h2 span { color: var(--gold); }
-        .section h2 .line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-        .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px 22px; transition: .25s; }
-        .card:hover { background: var(--card-hover); border-color: var(--border-gold); transform: translateY(-3px); }
-        .card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-        .card h3 small { font-weight: 400; color: var(--muted-2); font-size: 14px; margin-left: 6px; }
-        .card p, .card li { color: var(--muted); font-size: 14px; line-height: 1.6; }
-        .card ul { list-style: none; margin-top: 12px; }
-        .card ul li { padding: 4px 0 4px 22px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%230891b2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat; background-size: 14px; }
-        .badge-actor { display: inline-block; background: rgba(37,99,235,.08); border: 1px solid rgba(37,99,235,.15); color: var(--blue); padding: 2px 12px; border-radius: 30px; font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-right: 6px; }
-        footer { display: flex; justify-content: space-between; align-items: center; color: var(--muted-2); font-size: 12px; border-top: 1px solid var(--border); padding-top: 20px; flex-wrap: wrap; gap: 10px; }
-        footer strong { color: var(--text); }
-        footer span.g { color: var(--gold); }
-        footer .dot { color: var(--gold); margin: 0 6px; }
-        @media (max-width: 1000px) { .hero-module { grid-template-columns: 1fr; gap: 24px; } .grid-2 { grid-template-columns: 1fr; } .grid-3 { grid-template-columns: 1fr 1fr; } }
-        @media (max-width: 700px) { body { padding: 10px; } .poster { border-radius: 22px; } .content { padding: 28px 18px; } .grid-3 { grid-template-columns: 1fr; } .brand-label { display: none; } }
+
+        .module-visual svg {
+            width: 120px;
+            height: 120px;
+            stroke: var(--gold);
+            fill: none;
+            stroke-width: 1.8;
+        }
+
+        .section {
+            margin-bottom: 44px;
+        }
+
+        .section h2 {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -.5px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section h2 span {
+            color: var(--gold);
+        }
+
+        .section h2 .line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border), transparent);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px 22px;
+            transition: .25s;
+        }
+
+        .card:hover {
+            background: var(--card-hover);
+            border-color: var(--border-gold);
+            transform: translateY(-3px);
+        }
+
+        .card h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .card h3 small {
+            font-weight: 400;
+            color: var(--muted-2);
+            font-size: 14px;
+            margin-left: 6px;
+        }
+
+        .card p, .card li {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .card ul {
+            list-style: none;
+            margin-top: 12px;
+        }
+
+        .card ul li {
+            padding: 4px 0 4px 22px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%230891b2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat;
+            background-size: 14px;
+        }
+
+        .badge-actor {
+            display: inline-block;
+            background: rgba(37, 99, 235, .08);
+            border: 1px solid rgba(37, 99, 235, .15);
+            color: var(--blue);
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .5px;
+            margin-right: 6px;
+        }
+
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted-2);
+            font-size: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        footer strong {
+            color: var(--text);
+        }
+
+        footer span.g {
+            color: var(--gold);
+        }
+
+        footer .dot {
+            color: var(--gold);
+            margin: 0 6px;
+        }
+
+        @media (max-width: 1000px) {
+            .hero-module {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 700px) {
+            body {
+                padding: 10px;
+            }
+
+            .poster {
+                border-radius: 22px;
+            }
+
+            .content {
+                padding: 28px 18px;
+            }
+
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .brand-label {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -135,33 +356,65 @@
                 <h1>EDYRA <span>RADAR</span></h1>
                 <div class="subtitle">Anticiper pour mieux agir</div>
                 <p class="desc">
-                    RADAR est la couche d’intelligence prédictive d’EDYRA. 
-                    Il détecte les signaux faibles (décrochage, difficultés, 
-                    absentéisme) et propose des recommandations pour 
+                    RADAR est la couche d’intelligence prédictive d’EDYRA.
+                    Il détecte les signaux faibles (décrochage, difficultés,
+                    absentéisme) et propose des recommandations pour
                     intervenir avant que les problèmes ne s’aggravent.
                 </p>
             </div>
             <div class="module-visual">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 2v4"/>
+                    <path d="M12 18v4"/>
+                    <path d="M4.93 4.93l2.83 2.83"/>
+                    <path d="M16.24 16.24l2.83 2.83"/>
+                    <path d="M2 12h4"/>
+                    <path d="M18 12h4"/>
+                </svg>
             </div>
         </section>
 
         <section class="section">
             <h2>🎯 Objectifs du module <span>RADAR</span><span class="line"></span></h2>
             <div class="grid-2">
-                <div class="card"><h3>Détection précoce</h3><p>Identifier les élèves à risque (décrochage, difficultés d’apprentissage, absentéisme) grâce à des algorithmes d’apprentissage automatique entraînés sur l’historique de l’établissement. Le score de risque est recalculé chaque nuit et affiné à mesure que de nouvelles données (notes, présence, comportement) sont ingérées.</p></div>
-                <div class="card"><h3>Recommandations actionnables</h3><p>Proposer des plans d’action personnalisés aux enseignants et à la direction pour accompagner les élèves en difficulté, en s’appuyant sur des dispositifs déjà éprouvés dans l’établissement. Chaque recommandation est accompagnée d’un niveau de confiance et peut être ajustée manuellement avant validation.</p></div>
-                <div class="card"><h3>Analyse des tendances</h3><p>Mettre en évidence les évolutions sur plusieurs années (résultats, orientation, bien-être) pour ajuster la politique éducative de l’établissement. Les tendances sont ventilées par classe, niveau, matière ou dispositif afin d’identifier précisément où porter les efforts.</p></div>
-                <div class="card"><h3>Optimisation des ressources</h3><p>Orienter les moyens (soutien, heures supplémentaires, projets) vers les classes ou les élèves qui en ont le plus besoin, sur la base de données objectives plutôt que d’impressions. Un simulateur d’impact permet d’estimer le bénéfice attendu avant d’engager les moyens.</p></div>
+                <div class="card"><h3>Détection précoce</h3>
+                    <p>Identifier les élèves à risque (décrochage, difficultés d’apprentissage, absentéisme) grâce à des
+                        algorithmes d’apprentissage automatique entraînés sur l’historique de l’établissement. Le score
+                        de risque est recalculé chaque nuit et affiné à mesure que de nouvelles données (notes,
+                        présence, comportement) sont ingérées.</p></div>
+                <div class="card"><h3>Recommandations actionnables</h3>
+                    <p>Proposer des plans d’action personnalisés aux enseignants et à la direction pour accompagner les
+                        élèves en difficulté, en s’appuyant sur des dispositifs déjà éprouvés dans l’établissement.
+                        Chaque recommandation est accompagnée d’un niveau de confiance et peut être ajustée manuellement
+                        avant validation.</p></div>
+                <div class="card"><h3>Analyse des tendances</h3>
+                    <p>Mettre en évidence les évolutions sur plusieurs années (résultats, orientation, bien-être) pour
+                        ajuster la politique éducative de l’établissement. Les tendances sont ventilées par classe,
+                        niveau, matière ou dispositif afin d’identifier précisément où porter les efforts.</p></div>
+                <div class="card"><h3>Optimisation des ressources</h3>
+                    <p>Orienter les moyens (soutien, heures supplémentaires, projets) vers les classes ou les élèves qui
+                        en ont le plus besoin, sur la base de données objectives plutôt que d’impressions. Un simulateur
+                        d’impact permet d’estimer le bénéfice attendu avant d’engager les moyens.</p></div>
             </div>
         </section>
 
         <section class="section">
             <h2>👥 Acteurs concernés <span class="line"></span></h2>
             <div class="grid-3">
-                <div class="card"><h3>Direction</h3><p>Utilise les alertes et les rapports pour décider des actions stratégiques (affectation des ressources, mise en place de dispositifs). Les tableaux de bord synthétisent la situation de l’établissement en quelques indicateurs clés, utilisables directement en conseil de direction ou en conseil d’établissement.</p></div>
-                <div class="card"><h3>Enseignants</h3><p>Reçoivent des recommandations ciblées pour adapter leur pédagogie et proposer un accompagnement personnalisé à chaque élève signalé. Ils peuvent consulter l’historique des facteurs de risque et documenter les actions déjà menées pour assurer la continuité du suivi.</p></div>
-                <div class="card"><h3>Élèves (bénéficiaires)</h3><p>Les actions correctives visent à améliorer leur parcours, sans stigmatisation ni exposition publique des données individuelles. Les familles peuvent être associées à la démarche via des entretiens programmés à l’initiative de l’équipe pédagogique.</p></div>
+                <div class="card"><h3>Direction</h3>
+                    <p>Utilise les alertes et les rapports pour décider des actions stratégiques (affectation des
+                        ressources, mise en place de dispositifs). Les tableaux de bord synthétisent la situation de
+                        l’établissement en quelques indicateurs clés, utilisables directement en conseil de direction ou
+                        en conseil d’établissement.</p></div>
+                <div class="card"><h3>Enseignants</h3>
+                    <p>Reçoivent des recommandations ciblées pour adapter leur pédagogie et proposer un accompagnement
+                        personnalisé à chaque élève signalé. Ils peuvent consulter l’historique des facteurs de risque
+                        et documenter les actions déjà menées pour assurer la continuité du suivi.</p></div>
+                <div class="card"><h3>Élèves (bénéficiaires)</h3>
+                    <p>Les actions correctives visent à améliorer leur parcours, sans stigmatisation ni exposition
+                        publique des données individuelles. Les familles peuvent être associées à la démarche via des
+                        entretiens programmés à l’initiative de l’équipe pédagogique.</p></div>
             </div>
         </section>
 
@@ -197,7 +450,9 @@
                         <li>Orientation vers des dispositifs (aide, tutorat)</li>
                         <li>Suggestions de regroupements par niveau</li>
                         <li>Feedback aux enseignants pour ajuster les pratiques</li>
-                        <li>Boucle de retour d’expérience : les résultats des actions améliorent les futures recommandations</li>
+                        <li>Boucle de retour d’expérience : les résultats des actions améliorent les futures
+                            recommandations
+                        </li>
                         <li>Bibliothèque de dispositifs classés par efficacité observée</li>
                     </ul>
                 </div>
@@ -209,7 +464,8 @@
                         <li>Export des rapports pour les instances</li>
                         <li>Suivi des indicateurs de bien-être (climat scolaire)</li>
                         <li>Rapports programmables (hebdomadaires, mensuels, avant chaque conseil)</li>
-                        <li>Modèles de rapport personnalisables selon le destinataire (direction, rectorat, famille)</li>
+                        <li>Modèles de rapport personnalisables selon le destinataire (direction, rectorat, famille)
+                        </li>
                     </ul>
                 </div>
                 <div class="card">
@@ -242,18 +498,29 @@
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Un élève en difficulté</h3>
-                    <p>RADAR détecte une baisse progressive des notes en mathématiques (−3 points sur six semaines) combinée à une augmentation des absences non justifiées. Une alerte de niveau modéré est envoyée au professeur principal et à la direction, avec le détail des facteurs déclencheurs. Un plan de soutien est mis en place (tutorat bihebdomadaire, entretien avec la famille, point d’étape à 15 jours), et l’évolution du score de risque est suivie automatiquement jusqu’à sa résorption.</p>
+                    <p>RADAR détecte une baisse progressive des notes en mathématiques (−3 points sur six semaines)
+                        combinée à une augmentation des absences non justifiées. Une alerte de niveau modéré est envoyée
+                        au professeur principal et à la direction, avec le détail des facteurs déclencheurs. Un plan de
+                        soutien est mis en place (tutorat bihebdomadaire, entretien avec la famille, point d’étape à 15
+                        jours), et l’évolution du score de risque est suivie automatiquement jusqu’à sa résorption.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Une classe à risque</h3>
-                    <p>L’analyse des données révèle qu’un quart des élèves d’une même classe présentent des signes de décrochage sur une matière donnée, un signal collectif plus révélateur qu’une somme de cas isolés. L’équipe pédagogique reçoit des recommandations pour adapter les méthodes d’enseignement et organiser des séances de remédiation collective, avec un point de suivi à mi-trimestre. Les résultats s’améliorent sensiblement sur le trimestre suivant, et le retour d’expérience est capitalisé pour les classes similaires.</p>
+                    <p>L’analyse des données révèle qu’un quart des élèves d’une même classe présentent des signes de
+                        décrochage sur une matière donnée, un signal collectif plus révélateur qu’une somme de cas
+                        isolés. L’équipe pédagogique reçoit des recommandations pour adapter les méthodes d’enseignement
+                        et organiser des séances de remédiation collective, avec un point de suivi à mi-trimestre. Les
+                        résultats s’améliorent sensiblement sur le trimestre suivant, et le retour d’expérience est
+                        capitalisé pour les classes similaires.</p>
                 </div>
             </div>
         </section>
 
         <footer>
             <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
-            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span> Édition 2026</div>
+            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span>
+                Édition 2026
+            </div>
         </footer>
     </div>
 </div>

@@ -3,6 +3,7 @@ package eu.isygoit.service.edyra;
 import eu.isygoit.dto.data.RegulationDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -42,10 +43,14 @@ public class RegulationService {
         idGenerator.set(6L);
     }
 
-    public List<RegulationDto> findAll() { return new ArrayList<>(regulations); }
+    public List<RegulationDto> findAll() {
+        return new ArrayList<>(regulations);
+    }
+
     public Optional<RegulationDto> findById(Long id) {
         return regulations.stream().filter(r -> r.getId().equals(id)).findFirst();
     }
+
     public RegulationDto save(RegulationDto dto) {
         if (dto.getId() == null) {
             dto.setId(idGenerator.getAndIncrement());
@@ -56,5 +61,8 @@ public class RegulationService {
         }
         return dto;
     }
-    public void deleteById(Long id) { regulations.removeIf(r -> r.getId().equals(id)); }
+
+    public void deleteById(Long id) {
+        regulations.removeIf(r -> r.getId().equals(id));
+    }
 }

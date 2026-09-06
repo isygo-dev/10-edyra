@@ -4,12 +4,13 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>EDYRA HUB – Connecteur</title>
-    <link href="https://fonts.googleapis.com" rel="preconnect" />
-    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
+          rel="stylesheet"/>
     <style>
         /* (mêmes styles) */
         :root {
@@ -27,18 +28,25 @@
             --border: #e2e8f0;
             --border-gold: #a5f3fc;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at 80% 0%, rgba(8,145,178,.06), transparent 40%),
-                        radial-gradient(circle at 10% 90%, rgba(37,99,235,.05), transparent 40%),
-                        var(--bg);
+            background: radial-gradient(circle at 80% 0%, rgba(8, 145, 178, .06), transparent 40%),
+            radial-gradient(circle at 10% 90%, rgba(37, 99, 235, .05), transparent 40%),
+            var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
             display: flex;
             justify-content: center;
             padding: 32px;
         }
+
         .poster {
             width: min(1200px, 100%);
             position: relative;
@@ -46,10 +54,19 @@
             border: 1px solid var(--border);
             border-radius: 34px;
             background: #ffffff;
-            box-shadow: 0 20px 60px rgba(15,23,42,.06);
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .06);
         }
-        .glow { display: none; }
-        .content { position: relative; z-index: 2; padding: 48px 56px 40px; }
+
+        .glow {
+            display: none;
+        }
+
+        .content {
+            position: relative;
+            z-index: 2;
+            padding: 48px 56px 40px;
+        }
+
         header {
             display: flex;
             align-items: center;
@@ -58,11 +75,49 @@
             flex-wrap: wrap;
             gap: 12px;
         }
-        .brand { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
-        .brand span { color: var(--gold); }
-        .brand-label { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
-        .edition { display: flex; align-items: center; gap: 8px; color: var(--gold-deep); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 16px; border-radius: 50px; border: 1px solid var(--border-gold); background: rgba(8,145,178,.06); }
-        .edition-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+        .brand {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .brand span {
+            color: var(--gold);
+        }
+
+        .brand-label {
+            margin-left: 14px;
+            padding-left: 14px;
+            border-left: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .edition {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--gold-deep);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            padding: 7px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--border-gold);
+            background: rgba(8, 145, 178, .06);
+        }
+
+        .edition-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 10px var(--gold);
+        }
+
         .hero-module {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -70,15 +125,38 @@
             margin-bottom: 44px;
             align-items: center;
         }
-        .hero-module h1 { font-size: clamp(42px, 5vw, 64px); line-height: .9; letter-spacing: -4px; font-weight: 800; }
-        .hero-module h1 span { color: var(--gold); }
-        .hero-module .subtitle { font-size: 20px; font-weight: 600; color: var(--gold-deep); margin-top: 8px; }
-        .hero-module p.desc { color: var(--muted); font-size: 16px; line-height: 1.7; margin-top: 14px; max-width: 540px; }
+
+        .hero-module h1 {
+            font-size: clamp(42px, 5vw, 64px);
+            line-height: .9;
+            letter-spacing: -4px;
+            font-weight: 800;
+        }
+
+        .hero-module h1 span {
+            color: var(--gold);
+        }
+
+        .hero-module .subtitle {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--gold-deep);
+            margin-top: 8px;
+        }
+
+        .hero-module p.desc {
+            color: var(--muted);
+            font-size: 16px;
+            line-height: 1.7;
+            margin-top: 14px;
+            max-width: 540px;
+        }
+
         .hero-module .badge-module {
             display: inline-block;
             padding: 6px 18px;
             border-radius: 50px;
-            background: rgba(8,145,178,.08);
+            background: rgba(8, 145, 178, .08);
             border: 1px solid var(--border-gold);
             font-size: 12px;
             font-weight: 600;
@@ -87,6 +165,7 @@
             text-transform: uppercase;
             margin-bottom: 10px;
         }
+
         .module-visual {
             display: flex;
             justify-content: center;
@@ -97,27 +176,169 @@
             padding: 30px 20px;
             min-height: 200px;
         }
-        .module-visual svg { width: 120px; height: 120px; stroke: var(--gold); fill: none; stroke-width: 1.8; }
-        .section { margin-bottom: 44px; }
-        .section h2 { font-size: 26px; font-weight: 700; letter-spacing: -.5px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
-        .section h2 span { color: var(--gold); }
-        .section h2 .line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-        .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px 22px; transition: .25s; }
-        .card:hover { background: var(--card-hover); border-color: var(--border-gold); transform: translateY(-3px); }
-        .card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-        .card h3 small { font-weight: 400; color: var(--muted-2); font-size: 14px; margin-left: 6px; }
-        .card p, .card li { color: var(--muted); font-size: 14px; line-height: 1.6; }
-        .card ul { list-style: none; margin-top: 12px; }
-        .card ul li { padding: 4px 0 4px 22px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%230891b2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat; background-size: 14px; }
-        .badge-actor { display: inline-block; background: rgba(37,99,235,.08); border: 1px solid rgba(37,99,235,.15); color: var(--blue); padding: 2px 12px; border-radius: 30px; font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-right: 6px; }
-        footer { display: flex; justify-content: space-between; align-items: center; color: var(--muted-2); font-size: 12px; border-top: 1px solid var(--border); padding-top: 20px; flex-wrap: wrap; gap: 10px; }
-        footer strong { color: var(--text); }
-        footer span.g { color: var(--gold); }
-        footer .dot { color: var(--gold); margin: 0 6px; }
-        @media (max-width: 1000px) { .hero-module { grid-template-columns: 1fr; gap: 24px; } .grid-2 { grid-template-columns: 1fr; } .grid-3 { grid-template-columns: 1fr 1fr; } }
-        @media (max-width: 700px) { body { padding: 10px; } .poster { border-radius: 22px; } .content { padding: 28px 18px; } .grid-3 { grid-template-columns: 1fr; } .brand-label { display: none; } }
+
+        .module-visual svg {
+            width: 120px;
+            height: 120px;
+            stroke: var(--gold);
+            fill: none;
+            stroke-width: 1.8;
+        }
+
+        .section {
+            margin-bottom: 44px;
+        }
+
+        .section h2 {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -.5px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section h2 span {
+            color: var(--gold);
+        }
+
+        .section h2 .line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border), transparent);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px 22px;
+            transition: .25s;
+        }
+
+        .card:hover {
+            background: var(--card-hover);
+            border-color: var(--border-gold);
+            transform: translateY(-3px);
+        }
+
+        .card h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .card h3 small {
+            font-weight: 400;
+            color: var(--muted-2);
+            font-size: 14px;
+            margin-left: 6px;
+        }
+
+        .card p, .card li {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .card ul {
+            list-style: none;
+            margin-top: 12px;
+        }
+
+        .card ul li {
+            padding: 4px 0 4px 22px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%230891b2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>') left 2px no-repeat;
+            background-size: 14px;
+        }
+
+        .badge-actor {
+            display: inline-block;
+            background: rgba(37, 99, 235, .08);
+            border: 1px solid rgba(37, 99, 235, .15);
+            color: var(--blue);
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .5px;
+            margin-right: 6px;
+        }
+
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted-2);
+            font-size: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        footer strong {
+            color: var(--text);
+        }
+
+        footer span.g {
+            color: var(--gold);
+        }
+
+        footer .dot {
+            color: var(--gold);
+            margin: 0 6px;
+        }
+
+        @media (max-width: 1000px) {
+            .hero-module {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 700px) {
+            body {
+                padding: 10px;
+            }
+
+            .poster {
+                border-radius: 22px;
+            }
+
+            .content {
+                padding: 28px 18px;
+            }
+
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .brand-label {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -135,33 +356,61 @@
                 <h1>EDYRA <span>HUB</span></h1>
                 <div class="subtitle">Connecter l’écosystème</div>
                 <p class="desc">
-                    HUB est la couche d’intégration d’EDYRA. Il permet de 
-                    relier la plateforme à l’ensemble des outils existants 
-                    (ENT, comptabilité, SMS, email, etc.) via des API REST, 
+                    HUB est la couche d’intégration d’EDYRA. Il permet de
+                    relier la plateforme à l’ensemble des outils existants
+                    (ENT, comptabilité, SMS, email, etc.) via des API REST,
                     des webhooks et des connecteurs pré‑bâtis.
                 </p>
             </div>
             <div class="module-visual">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.9 8.1a3 3 0 0 1 0 7.8"/><path d="M4.1 8.1a3 3 0 0 0 0 7.8"/><path d="M16.2 6.1a3 3 0 0 1 0 11.8"/><path d="M7.8 6.1a3 3 0 0 0 0 11.8"/></svg>
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.9 8.1a3 3 0 0 1 0 7.8"/>
+                    <path d="M4.1 8.1a3 3 0 0 0 0 7.8"/>
+                    <path d="M16.2 6.1a3 3 0 0 1 0 11.8"/>
+                    <path d="M7.8 6.1a3 3 0 0 0 0 11.8"/>
+                </svg>
             </div>
         </section>
 
         <section class="section">
             <h2>🎯 Objectifs du module <span>HUB</span><span class="line"></span></h2>
             <div class="grid-2">
-                <div class="card"><h3>Interopérabilité totale</h3><p>Permettre à EDYRA de communiquer avec tous les systèmes utilisés dans l’établissement (ENT, CRM, outils de comptabilité, plateformes pédagogiques). Les échanges reposent sur des formats standards (JSON, XML, CSV) afin de s’adapter aux contraintes de chaque partenaire technique.</p></div>
-                <div class="card"><h3>Simplicité d’intégration</h3><p>Mettre à disposition des connecteurs prêts à l’emploi et une documentation claire pour les développeurs, afin de réduire les délais de mise en œuvre. Un environnement sandbox permet de tester une intégration de bout en bout avant toute mise en production.</p></div>
-                <div class="card"><h3>Sécurité et gouvernance</h3><p>Garantir la confidentialité des échanges via des protocoles standardisés (OAuth2, SAML) et une gestion fine des autorisations par périmètre fonctionnel. Chaque appel API est journalisé et l’accès peut être restreint par plage d’adresses IP.</p></div>
-                <div class="card"><h3>Évolutivité</h3><p>Permettre l’ajout de nouveaux connecteurs au fil des besoins, sans impact sur le cœur de la plateforme. Le versioning de l’API garantit la compatibilité des intégrations existantes lors des évolutions futures.</p></div>
+                <div class="card"><h3>Interopérabilité totale</h3>
+                    <p>Permettre à EDYRA de communiquer avec tous les systèmes utilisés dans l’établissement (ENT, CRM,
+                        outils de comptabilité, plateformes pédagogiques). Les échanges reposent sur des formats
+                        standards (JSON, XML, CSV) afin de s’adapter aux contraintes de chaque partenaire technique.</p>
+                </div>
+                <div class="card"><h3>Simplicité d’intégration</h3>
+                    <p>Mettre à disposition des connecteurs prêts à l’emploi et une documentation claire pour les
+                        développeurs, afin de réduire les délais de mise en œuvre. Un environnement sandbox permet de
+                        tester une intégration de bout en bout avant toute mise en production.</p></div>
+                <div class="card"><h3>Sécurité et gouvernance</h3>
+                    <p>Garantir la confidentialité des échanges via des protocoles standardisés (OAuth2, SAML) et une
+                        gestion fine des autorisations par périmètre fonctionnel. Chaque appel API est journalisé et
+                        l’accès peut être restreint par plage d’adresses IP.</p></div>
+                <div class="card"><h3>Évolutivité</h3>
+                    <p>Permettre l’ajout de nouveaux connecteurs au fil des besoins, sans impact sur le cœur de la
+                        plateforme. Le versioning de l’API garantit la compatibilité des intégrations existantes lors
+                        des évolutions futures.</p></div>
             </div>
         </section>
 
         <section class="section">
             <h2>👥 Acteurs concernés <span class="line"></span></h2>
             <div class="grid-3">
-                <div class="card"><h3>DSI / Administrateurs</h3><p>Responsables de la mise en place des connecteurs, de la supervision des flux et de la gestion des accès. Ils disposent d’un tableau de bord dédié pour surveiller la santé des intégrations et intervenir rapidement en cas d’incident.</p></div>
-                <div class="card"><h3>Partenaires techniques</h3><p>Fournisseurs de solutions tierces (ENT, logiciels métier) qui utilisent les API d’EDYRA pour synchroniser leurs données. Ils s’appuient sur la documentation OpenAPI et l’environnement de test pour développer et valider leurs propres connecteurs.</p></div>
-                <div class="card"><h3>Chefs d’établissement</h3><p>Bénéficient d’une vue unifiée des données, sans double saisie, pour une gestion plus fluide au quotidien. Ils gagnent en fiabilité administrative grâce à la suppression des ressaisies manuelles entre systèmes.</p></div>
+                <div class="card"><h3>DSI / Administrateurs</h3>
+                    <p>Responsables de la mise en place des connecteurs, de la supervision des flux et de la gestion des
+                        accès. Ils disposent d’un tableau de bord dédié pour surveiller la santé des intégrations et
+                        intervenir rapidement en cas d’incident.</p></div>
+                <div class="card"><h3>Partenaires techniques</h3>
+                    <p>Fournisseurs de solutions tierces (ENT, logiciels métier) qui utilisent les API d’EDYRA pour
+                        synchroniser leurs données. Ils s’appuient sur la documentation OpenAPI et l’environnement de
+                        test pour développer et valider leurs propres connecteurs.</p></div>
+                <div class="card"><h3>Chefs d’établissement</h3>
+                    <p>Bénéficient d’une vue unifiée des données, sans double saisie, pour une gestion plus fluide au
+                        quotidien. Ils gagnent en fiabilité administrative grâce à la suppression des ressaisies
+                        manuelles entre systèmes.</p></div>
             </div>
         </section>
 
@@ -242,18 +491,28 @@
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Intégration avec un ENT existant</h3>
-                    <p>L’établissement utilise un ENT national. Grâce à HUB, les données d’EDYRA (notes, absences, agenda) sont synchronisées quotidiennement à 4h du matin via un connecteur pré-bâti, avec un contrôle automatique des doublons et des écarts. Les familles bénéficient d’un point d’accès unique via SSO, sans double authentification, et la DSI reçoit une alerte immédiate en cas d’échec de synchronisation.</p>
+                    <p>L’établissement utilise un ENT national. Grâce à HUB, les données d’EDYRA (notes, absences,
+                        agenda) sont synchronisées quotidiennement à 4h du matin via un connecteur pré-bâti, avec un
+                        contrôle automatique des doublons et des écarts. Les familles bénéficient d’un point d’accès
+                        unique via SSO, sans double authentification, et la DSI reçoit une alerte immédiate en cas
+                        d’échec de synchronisation.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Interface avec le logiciel de comptabilité</h3>
-                    <p>Les données de scolarité (effectifs, options, changements de statut) sont exportées automatiquement chaque nuit vers le logiciel de gestion financière pour faciliter la facturation et le suivi des paiements. Le rapprochement est effectué via des identifiants uniques pour éviter toute confusion entre élèves, et les écarts (facture orpheline, paiement non reconnu) sont signalés via des alertes consultables dans le tableau de bord des flux.</p>
+                    <p>Les données de scolarité (effectifs, options, changements de statut) sont exportées
+                        automatiquement chaque nuit vers le logiciel de gestion financière pour faciliter la facturation
+                        et le suivi des paiements. Le rapprochement est effectué via des identifiants uniques pour
+                        éviter toute confusion entre élèves, et les écarts (facture orpheline, paiement non reconnu)
+                        sont signalés via des alertes consultables dans le tableau de bord des flux.</p>
                 </div>
             </div>
         </section>
 
         <footer>
             <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
-            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span> Édition 2026</div>
+            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span>
+                Édition 2026
+            </div>
         </footer>
     </div>
 </div>

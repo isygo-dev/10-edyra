@@ -137,8 +137,18 @@ public class RoomView extends ManagementVerticalView {
             }
         });
 
-        prevButton.addClickListener(e -> { if (currentPage > 1) { currentPage--; loadPage(); } });
-        nextButton.addClickListener(e -> { if (currentPage < totalPages) { currentPage++; loadPage(); } });
+        prevButton.addClickListener(e -> {
+            if (currentPage > 1) {
+                currentPage--;
+                loadPage();
+            }
+        });
+        nextButton.addClickListener(e -> {
+            if (currentPage < totalPages) {
+                currentPage++;
+                loadPage();
+            }
+        });
 
         resetPaginationAndLoad();
     }

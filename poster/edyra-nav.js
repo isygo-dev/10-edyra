@@ -8,26 +8,117 @@
 
     /* ---- Registre central de toutes les pages ---- */
     const PAGES = [
-        { file: "index.html",                                  group: "home",     kind: "home",         label: "Accueil",  short: "Accueil",           icon: "🏠" },
-        { file: "01-EDYRA Education Ecosystem - Overview.html", group: "overview", kind: "overview",     label: "Écosystème", short: "Vue d’ensemble",  icon: "🌐" },
+        {file: "index.html", group: "home", kind: "home", label: "Accueil", short: "Accueil", icon: "🏠"},
+        {
+            file: "01-EDYRA Education Ecosystem - Overview.html",
+            group: "overview",
+            kind: "overview",
+            label: "Écosystème",
+            short: "Vue d’ensemble",
+            icon: "🌐"
+        },
 
-        { file: "05-EDYRA VUE - Suivi personnalisé.html",      group: "VUE",      kind: "presentation", label: "VUE",      short: "Présentation",       icon: "👁️" },
-        { file: "05-EDYRA VUE - Navigation.html",              group: "VUE",      kind: "menu",         label: "VUE",      short: "Menu & navigation",  icon: "👁️" },
+        {
+            file: "05-EDYRA VUE - Suivi personnalisé.html",
+            group: "VUE",
+            kind: "presentation",
+            label: "VUE",
+            short: "Présentation",
+            icon: "👁️"
+        },
+        {
+            file: "05-EDYRA VUE - Navigation.html",
+            group: "VUE",
+            kind: "menu",
+            label: "VUE",
+            short: "Menu & navigation",
+            icon: "👁️"
+        },
 
-        { file: "02-EDYRA STUDIO – Espace enseignant.html",    group: "STUDIO",   kind: "presentation", label: "STUDIO",   short: "Présentation",       icon: "📘" },
-        { file: "02-EDYRA STUDIO - Navigation.html",           group: "STUDIO",   kind: "menu",         label: "STUDIO",   short: "Menu & navigation",  icon: "📘" },
+        {
+            file: "02-EDYRA STUDIO – Espace enseignant.html",
+            group: "STUDIO",
+            kind: "presentation",
+            label: "STUDIO",
+            short: "Présentation",
+            icon: "📘"
+        },
+        {
+            file: "02-EDYRA STUDIO - Navigation.html",
+            group: "STUDIO",
+            kind: "menu",
+            label: "STUDIO",
+            short: "Menu & navigation",
+            icon: "📘"
+        },
 
-        { file: "03-EDYRA PILOT - Cockpit stratégique.html",   group: "PILOT",    kind: "presentation", label: "PILOT",    short: "Présentation",       icon: "📈" },
-        { file: "03-EDYRA PILOT - Navigation.html",            group: "PILOT",    kind: "menu",         label: "PILOT",    short: "Menu & navigation",  icon: "📈" },
+        {
+            file: "03-EDYRA PILOT - Cockpit stratégique.html",
+            group: "PILOT",
+            kind: "presentation",
+            label: "PILOT",
+            short: "Présentation",
+            icon: "📈"
+        },
+        {
+            file: "03-EDYRA PILOT - Navigation.html",
+            group: "PILOT",
+            kind: "menu",
+            label: "PILOT",
+            short: "Menu & navigation",
+            icon: "📈"
+        },
 
-        { file: "06-EDYRA RADAR - Analyse prédictive.html",    group: "RADAR",    kind: "presentation", label: "RADAR",    short: "Présentation",       icon: "📡" },
-        { file: "06-EDYRA RADAR - Navigation.html",            group: "RADAR",    kind: "menu",         label: "RADAR",    short: "Menu & navigation",  icon: "📡" },
+        {
+            file: "06-EDYRA RADAR - Analyse prédictive.html",
+            group: "RADAR",
+            kind: "presentation",
+            label: "RADAR",
+            short: "Présentation",
+            icon: "📡"
+        },
+        {
+            file: "06-EDYRA RADAR - Navigation.html",
+            group: "RADAR",
+            kind: "menu",
+            label: "RADAR",
+            short: "Menu & navigation",
+            icon: "📡"
+        },
 
-        { file: "04-EDYRA SPARK - Mobilité.html",              group: "SPARK",    kind: "presentation", label: "SPARK",    short: "Présentation",       icon: "📱" },
-        { file: "04-EDYRA SPARK - Navigation.html",            group: "SPARK",    kind: "menu",         label: "SPARK",    short: "Menu & navigation",  icon: "📱" },
+        {
+            file: "04-EDYRA SPARK - Mobilité.html",
+            group: "SPARK",
+            kind: "presentation",
+            label: "SPARK",
+            short: "Présentation",
+            icon: "📱"
+        },
+        {
+            file: "04-EDYRA SPARK - Navigation.html",
+            group: "SPARK",
+            kind: "menu",
+            label: "SPARK",
+            short: "Menu & navigation",
+            icon: "📱"
+        },
 
-        { file: "07-EDYRA HUB - Connecteur.html",              group: "HUB",      kind: "presentation", label: "HUB",      short: "Présentation",       icon: "🔌" },
-        { file: "07-EDYRA HUB - Navigation.html",              group: "HUB",      kind: "menu",         label: "HUB",      short: "Menu & navigation",  icon: "🔌" }
+        {
+            file: "07-EDYRA HUB - Connecteur.html",
+            group: "HUB",
+            kind: "presentation",
+            label: "HUB",
+            short: "Présentation",
+            icon: "🔌"
+        },
+        {
+            file: "07-EDYRA HUB - Navigation.html",
+            group: "HUB",
+            kind: "menu",
+            label: "HUB",
+            short: "Menu & navigation",
+            icon: "🔌"
+        }
     ];
 
     const MODULE_ORDER = ["STUDIO", "PILOT", "VUE", "RADAR", "SPARK", "HUB"];
@@ -235,7 +326,7 @@
     function wireScrollShadow() {
         const onScroll = () => bar.classList.toggle("scrolled", window.scrollY > 4);
         onScroll();
-        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("scroll", onScroll, {passive: true});
     }
 
     function inject() {

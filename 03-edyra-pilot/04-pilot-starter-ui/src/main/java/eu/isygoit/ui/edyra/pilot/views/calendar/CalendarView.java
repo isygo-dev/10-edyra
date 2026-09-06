@@ -10,7 +10,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
@@ -21,7 +20,6 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.CalendarService;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.calendar.component.DailyView;
@@ -35,7 +33,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.List;
 
 @Slf4j
 @UIScope
@@ -202,7 +199,8 @@ public class CalendarView extends ManagementVerticalView {
         try {
             // Update date picker label
             String label = switch (currentMode) {
-                case MONTH -> I18n.t("calendar.month." + currentDate.getMonth().name().toLowerCase(), currentDate.getYear());
+                case MONTH ->
+                        I18n.t("calendar.month." + currentDate.getMonth().name().toLowerCase(), currentDate.getYear());
                 case WEEK -> I18n.t("calendar.week.label", currentDate);
                 case DAY -> currentDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
             };

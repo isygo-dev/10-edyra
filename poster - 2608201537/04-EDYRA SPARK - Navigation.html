@@ -2,12 +2,13 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EDYRA SPARK – Documentation du menu</title>
 
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
+          rel="stylesheet">
 
     <style>
         :root {
@@ -35,8 +36,8 @@
         body {
             min-height: 100vh;
             background: radial-gradient(circle at 78% 8%, rgba(91, 140, 255, .14), transparent 32%),
-                        radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
-                        var(--bg);
+            radial-gradient(circle at 15% 85%, rgba(251, 191, 36, .09), transparent 32%),
+            var(--bg);
             font-family: "Inter", sans-serif;
             color: var(--text);
             display: flex;
@@ -60,6 +61,7 @@
             filter: blur(90px);
             pointer-events: none;
         }
+
         .glow-1 {
             width: 560px;
             height: 560px;
@@ -67,6 +69,7 @@
             top: -220px;
             background: rgba(91, 140, 255, .13);
         }
+
         .glow-2 {
             width: 460px;
             height: 460px;
@@ -90,14 +93,17 @@
             flex-wrap: wrap;
             gap: 12px;
         }
+
         .brand {
             font-size: 24px;
             font-weight: 800;
             letter-spacing: -1px;
         }
+
         .brand span {
             color: var(--gold);
         }
+
         .brand-label {
             margin-left: 14px;
             padding-left: 14px;
@@ -107,6 +113,7 @@
             letter-spacing: 1.5px;
             text-transform: uppercase;
         }
+
         .edition {
             display: flex;
             align-items: center;
@@ -120,6 +127,7 @@
             border: 1px solid var(--border-gold);
             background: rgba(251, 191, 36, .05);
         }
+
         .edition-dot {
             width: 5px;
             height: 5px;
@@ -134,15 +142,18 @@
             border-bottom: 1px solid var(--border);
             padding-bottom: 28px;
         }
+
         .page-title h1 {
             font-size: clamp(36px, 5vw, 56px);
             font-weight: 800;
             letter-spacing: -2px;
             line-height: 1.1;
         }
+
         .page-title h1 span {
             color: var(--gold);
         }
+
         .page-title p {
             color: var(--muted);
             font-size: 18px;
@@ -172,16 +183,19 @@
             gap: 16px;
             margin: 44px 0 20px;
         }
+
         .section-title h2 {
             font-size: 28px;
             font-weight: 700;
             letter-spacing: -.5px;
         }
+
         .section-title .line {
             flex: 1;
             height: 1px;
             background: linear-gradient(90deg, var(--border-gold), transparent);
         }
+
         .section-title .emoji {
             font-size: 28px;
         }
@@ -204,11 +218,13 @@
             position: relative;
             overflow: hidden;
         }
+
         .menu-card:hover {
             transform: translateY(-4px);
             background: var(--card-hover);
             border-color: var(--border-gold);
         }
+
         .menu-card::after {
             content: "";
             position: absolute;
@@ -227,6 +243,7 @@
             gap: 14px;
             margin-bottom: 10px;
         }
+
         .menu-card .icon {
             display: flex;
             align-items: center;
@@ -240,10 +257,12 @@
             font-size: 20px;
             color: var(--gold);
         }
+
         .menu-card .name {
             font-size: 18px;
             font-weight: 700;
         }
+
         .menu-card .route {
             font-size: 11px;
             color: var(--muted-2);
@@ -255,6 +274,7 @@
             margin-top: 2px;
             letter-spacing: .3px;
         }
+
         .menu-card .section-badge {
             display: inline-block;
             font-size: 10px;
@@ -269,26 +289,31 @@
             margin-bottom: 8px;
             align-self: flex-start;
         }
+
         .menu-card .section-badge.gold {
             background: rgba(251, 191, 36, .08);
             border-color: var(--border-gold);
             color: var(--gold);
         }
+
         .menu-card .section-badge.purple {
             background: rgba(168, 85, 247, .08);
             border-color: rgba(168, 85, 247, .15);
             color: #a855f7;
         }
+
         .menu-card .section-badge.green {
             background: rgba(34, 197, 94, .08);
             border-color: rgba(34, 197, 94, .12);
             color: #22c55e;
         }
+
         .menu-card .section-badge.orange {
             background: rgba(251, 146, 60, .08);
             border-color: rgba(251, 146, 60, .12);
             color: #fb923c;
         }
+
         .menu-card .section-badge.blue {
             background: rgba(91, 140, 255, .08);
             border-color: rgba(91, 140, 255, .12);
@@ -301,12 +326,14 @@
             font-weight: 600;
             margin: 8px 0 4px;
         }
+
         .menu-card .desc {
             color: var(--muted);
             font-size: 13px;
             line-height: 1.6;
             flex: 1;
         }
+
         .menu-card .usage {
             margin-top: 10px;
             padding-top: 10px;
@@ -314,6 +341,7 @@
             font-size: 12px;
             color: var(--muted-2);
         }
+
         .menu-card .usage strong {
             color: var(--text);
             font-weight: 600;
@@ -332,12 +360,15 @@
             flex-wrap: wrap;
             gap: 10px;
         }
+
         footer strong {
             color: var(--text);
         }
+
         footer span.g {
             color: var(--gold);
         }
+
         footer .dot {
             color: var(--gold);
             margin: 0 6px;
@@ -348,21 +379,27 @@
             body {
                 padding: 12px;
             }
+
             .poster {
                 border-radius: 22px;
             }
+
             .content {
                 padding: 24px 16px;
             }
+
             .brand-label {
                 display: none;
             }
+
             .menu-grid {
                 grid-template-columns: 1fr;
             }
+
             .page-title h1 {
                 font-size: 32px;
             }
+
             .section-title h2 {
                 font-size: 22px;
             }
@@ -416,8 +453,12 @@
                 </div>
                 <div class="route">/edyra-spark/mobile</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Présentation des fonctionnalités mobiles et accès rapide aux informations essentielles depuis un smartphone.</div>
-                <div class="usage"><strong>Usage :</strong> Point d’entrée pour consulter l’actualité, les notifications et les raccourcis vers les actions fréquentes.</div>
+                <div class="desc">Présentation des fonctionnalités mobiles et accès rapide aux informations essentielles
+                    depuis un smartphone.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Point d’entrée pour consulter l’actualité, les notifications
+                    et les raccourcis vers les actions fréquentes.
+                </div>
             </div>
 
             <!-- Notifications push -->
@@ -429,8 +470,12 @@
                 </div>
                 <div class="route">/edyra-spark/push-notifications</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Recevoir en temps réel des alertes personnalisées : nouvelles notes, absences, devoirs, messages.</div>
-                <div class="usage"><strong>Usage :</strong> Paramétrage des préférences de notification, consultation de l’historique, gestion des alertes.</div>
+                <div class="desc">Recevoir en temps réel des alertes personnalisées : nouvelles notes, absences,
+                    devoirs, messages.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Paramétrage des préférences de notification, consultation de
+                    l’historique, gestion des alertes.
+                </div>
             </div>
 
             <!-- Mode hors-ligne -->
@@ -442,8 +487,11 @@
                 </div>
                 <div class="route">/edyra-spark/offline</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Accéder aux informations clés (agenda, notes, devoirs) même sans connexion Internet.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation des données synchronisées, gestion des ressources en cache, synchronisation automatique au retour de connexion.</div>
+                <div class="desc">Accéder aux informations clés (agenda, notes, devoirs) même sans connexion Internet.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Consultation des données synchronisées, gestion des
+                    ressources en cache, synchronisation automatique au retour de connexion.
+                </div>
             </div>
         </div>
 
@@ -462,8 +510,12 @@
                     <span class="name">Élèves</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Suivi en mobilité de l’agenda, des notes, des devoirs et des communications. Alertes personnalisées pour ne rien manquer.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation quotidienne, réponse rapide aux messages, gestion des absences.</div>
+                <div class="desc">Suivi en mobilité de l’agenda, des notes, des devoirs et des communications. Alertes
+                    personnalisées pour ne rien manquer.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Consultation quotidienne, réponse rapide aux messages,
+                    gestion des absences.
+                </div>
             </div>
 
             <div class="menu-card">
@@ -473,8 +525,12 @@
                     <span class="name">Familles</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Transparence totale : résultats, absences, messages des enseignants, et suivi en temps réel du parcours de l’enfant.</div>
-                <div class="usage"><strong>Usage :</strong> Réception des notifications, justification des absences, échange avec les professeurs.</div>
+                <div class="desc">Transparence totale : résultats, absences, messages des enseignants, et suivi en temps
+                    réel du parcours de l’enfant.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Réception des notifications, justification des absences,
+                    échange avec les professeurs.
+                </div>
             </div>
 
             <div class="menu-card">
@@ -484,8 +540,12 @@
                     <span class="name">Enseignants</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Saisie rapide des présences, consultation du cahier de texte, envoi de messages aux familles, même en déplacement.</div>
-                <div class="usage"><strong>Usage :</strong> Appel en mobilité, communication avec les élèves et les parents, consultation des plannings.</div>
+                <div class="desc">Saisie rapide des présences, consultation du cahier de texte, envoi de messages aux
+                    familles, même en déplacement.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Appel en mobilité, communication avec les élèves et les
+                    parents, consultation des plannings.
+                </div>
             </div>
 
             <div class="menu-card">
@@ -495,8 +555,12 @@
                     <span class="name">Direction</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Accès aux indicateurs clés (absentéisme, résultats) et aux alertes, pour une réactivité accrue depuis n’importe où.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation des tableaux de bord, validation des rapports, réception des alertes stratégiques.</div>
+                <div class="desc">Accès aux indicateurs clés (absentéisme, résultats) et aux alertes, pour une
+                    réactivité accrue depuis n’importe où.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Consultation des tableaux de bord, validation des rapports,
+                    réception des alertes stratégiques.
+                </div>
             </div>
         </div>
 
@@ -514,8 +578,13 @@
                     <span class="name">Sortie pédagogique</span>
                 </div>
                 <div class="objective">📌 Enseignant en déplacement</div>
-                <div class="desc">L’enseignant utilise SPARK pour faire l’appel en temps réel, noter les observations et envoyer des photos aux familles via la messagerie. Tout est synchronisé automatiquement avec la plateforme.</div>
-                <div class="usage"><strong>Usage :</strong> Gestion des présences, communication instantanée, partage de contenus multimédia.</div>
+                <div class="desc">L’enseignant utilise SPARK pour faire l’appel en temps réel, noter les observations et
+                    envoyer des photos aux familles via la messagerie. Tout est synchronisé automatiquement avec la
+                    plateforme.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Gestion des présences, communication instantanée, partage de
+                    contenus multimédia.
+                </div>
             </div>
 
             <div class="menu-card">
@@ -525,8 +594,12 @@
                     <span class="name">Élève malade</span>
                 </div>
                 <div class="objective">📌 Élève absent</div>
-                <div class="desc">Un élève alité consulte ses devoirs et son agenda depuis son smartphone. Il prévient ses professeurs via la messagerie et reçoit les cours en pièce jointe.</div>
-                <div class="usage"><strong>Usage :</strong> Consultation des ressources, échange avec les enseignants, suivi des travaux à rattraper.</div>
+                <div class="desc">Un élève alité consulte ses devoirs et son agenda depuis son smartphone. Il prévient
+                    ses professeurs via la messagerie et reçoit les cours en pièce jointe.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Consultation des ressources, échange avec les enseignants,
+                    suivi des travaux à rattraper.
+                </div>
             </div>
 
             <div class="menu-card">
@@ -536,15 +609,22 @@
                     <span class="name">Pilotage à distance</span>
                 </div>
                 <div class="objective">📌 Direction en déplacement</div>
-                <div class="desc">Le chef d’établissement consulte les indicateurs clés (absentéisme, résultats) depuis son smartphone et reçoit une alerte sur une classe en difficulté. Il peut prendre une décision immédiate.</div>
-                <div class="usage"><strong>Usage :</strong> Tableau de bord mobile, notifications stratégiques, réactivité renforcée.</div>
+                <div class="desc">Le chef d’établissement consulte les indicateurs clés (absentéisme, résultats) depuis
+                    son smartphone et reçoit une alerte sur une classe en difficulté. Il peut prendre une décision
+                    immédiate.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Tableau de bord mobile, notifications stratégiques,
+                    réactivité renforcée.
+                </div>
             </div>
         </div>
 
         <!-- FOOTER -->
         <footer>
             <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
-            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span> Édition 2026</div>
+            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span>
+                Édition 2026
+            </div>
         </footer>
 
     </div>

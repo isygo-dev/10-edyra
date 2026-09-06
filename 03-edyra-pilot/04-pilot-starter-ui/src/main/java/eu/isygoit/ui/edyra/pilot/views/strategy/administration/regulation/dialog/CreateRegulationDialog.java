@@ -8,7 +8,6 @@ import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.RegulationService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.RegulationsPanel;
 
 public class CreateRegulationDialog extends BaseActionDialog {
