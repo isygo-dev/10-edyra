@@ -1,0 +1,91 @@
+@use "../abstracts/variables" as *;
+@use "../abstracts/mixins" as *;
+
+.card {
+  @include card-base;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.1);
+  }
+
+  &--compact {
+    padding: $space-3;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2;
+    margin-bottom: $space-3;
+  }
+
+  &__title {
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+    color: $color-text;
+  }
+
+  &__meta {
+    display: grid;
+    gap: $space-2;
+  }
+
+  & .meta-row,
+  &__meta-row {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    padding-bottom: $space-2;
+    border-bottom: 1px solid $color-border;
+    margin-top: $space-2;
+
+    &:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+  }
+
+  &__label {
+    min-width: 100px;
+    color: $color-text-muted;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-medium;
+  }
+
+  &__value {
+    flex: 1;
+    color: $color-text;
+    font-size: $font-size-xs;
+    word-break: break-word;
+  }
+
+  &__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+    align-items: center;
+  }
+
+  &__row-icon {
+    width: 18px;
+    height: 18px;
+    color: $color-text-muted;
+  }
+
+  &__row-label {
+    min-width: 100px;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    color: $color-text-muted;
+  }
+
+  &__row-value {
+    flex: 1;
+    font-size: $font-size-xs;
+    color: $color-text;
+    word-break: break-word;
+  }
+}

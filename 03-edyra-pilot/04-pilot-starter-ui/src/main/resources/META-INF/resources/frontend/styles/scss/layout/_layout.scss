@@ -1,0 +1,25 @@
+@use "../abstracts/variables" as *;
+
+.app-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-wrapper {
+  width: min(100%, $container-max-width);
+  margin: 0 auto;
+  padding: $space-4;
+}
+
+.main-content {
+  flex: 1;
+  display: block;
+}
+
+.content-grid,
+.cards-grid {
+  display: grid;
+  gap: $space-4;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
