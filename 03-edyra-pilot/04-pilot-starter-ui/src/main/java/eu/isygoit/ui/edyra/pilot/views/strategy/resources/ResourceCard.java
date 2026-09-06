@@ -150,6 +150,7 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
 
     private Span buildStatusChip(String label, ResourceDto.ResourceStatus status) {
         Span chip = new Span(label);
+        chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");
         String modifier = getStatusCssModifier(status);
         if (modifier != null) {

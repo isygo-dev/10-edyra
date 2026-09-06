@@ -124,6 +124,7 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
     private Span buildSeverityChip(String label, IncidentDto.IncidentSeverity severity) {
         Span chip = new Span(label);
+        chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");
         String modifier = severity.name().toLowerCase();
         chip.addClassName("status-chip--severity-" + modifier);
@@ -132,6 +133,7 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
     private Span buildStatusChip(String label, IncidentDto.IncidentStatus status) {
         Span chip = new Span(label);
+        chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");
         String modifier = status.name().toLowerCase();
         chip.addClassName("status-chip--incident-" + modifier);

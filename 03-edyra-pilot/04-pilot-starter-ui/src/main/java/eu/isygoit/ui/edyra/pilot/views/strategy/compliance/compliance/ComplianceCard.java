@@ -125,6 +125,7 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
 
     private Span buildStatusChip(String label, ComplianceDto.ComplianceStatus status) {
         Span chip = new Span(label);
+        chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");
         String modifier = getStatusCssModifier(status);
         if (modifier != null) {

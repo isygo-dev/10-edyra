@@ -169,18 +169,24 @@ public class ComplianceView extends ManagementVerticalView {
         Div card = new Div();
         card.addClassName("card");
         card.addClassName("card--compact");
-        Icon iconComponent = icon.create();
-        iconComponent.addClassName("card__row-icon");
+        card.addClassName("stat-card");
+
+        Div iconWrap = new Div(icon.create());
+        iconWrap.addClassName("stat-card__icon");
+
         Div valueDiv = new Div();
         valueDiv.setText(value);
-        valueDiv.addClassName("card__title");
+        valueDiv.addClassName("stat-card__value");
+
         Div labelDiv = new Div();
         labelDiv.setText(label);
-        labelDiv.addClassName("card__row-label");
-        VerticalLayout layout = new VerticalLayout(iconComponent, valueDiv, labelDiv);
+        labelDiv.addClassName("stat-card__label");
+
+        VerticalLayout layout = new VerticalLayout(iconWrap, valueDiv, labelDiv);
+        layout.addClassName("stat-card__content");
         layout.setPadding(false);
         layout.setSpacing(false);
-        layout.setAlignItems(Alignment.CENTER);
+        layout.setAlignItems(Alignment.START);
         card.add(layout);
         return card;
     }

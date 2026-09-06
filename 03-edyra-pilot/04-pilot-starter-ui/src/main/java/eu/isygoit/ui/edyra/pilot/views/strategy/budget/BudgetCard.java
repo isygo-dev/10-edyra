@@ -144,6 +144,7 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
      */
     private Span buildStatusChip(String label, BudgetDto.BudgetStatus status) {
         Span chip = new Span(label);
+        chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");
         String modifier = getStatusCssModifier(status);
         if (modifier != null) {

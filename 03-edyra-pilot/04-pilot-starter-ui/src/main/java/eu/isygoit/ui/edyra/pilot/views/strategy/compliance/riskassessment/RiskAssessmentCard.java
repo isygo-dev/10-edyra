@@ -118,6 +118,7 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
 
     private Span buildLevelChip(String label, RiskAssessmentDto.RiskLevel level) {
         Span chip = new Span(label);
+        chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");
         String modifier = level.name().toLowerCase();
         chip.addClassName("status-chip--risk-" + modifier);
@@ -126,6 +127,7 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
 
     private Span buildStatusChip(String status) {
         Span chip = new Span(status);
+        chip.getElement().setAttribute("title", status);
         chip.addClassName("status-chip");
         // Use existing 'active'/'inactive' or custom
         chip.addClassName(status.equals("CLOSED") ? "status-chip--success" : "status-chip--info");
