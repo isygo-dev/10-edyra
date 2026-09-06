@@ -78,7 +78,7 @@ public class TeacherView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("teacher-view");
+        addClassName("management-view");
 
         H2 header = new H2(I18n.t("teacher.view.title"));
         header.addClassName(LumoUtility.FontSize.XXLARGE);

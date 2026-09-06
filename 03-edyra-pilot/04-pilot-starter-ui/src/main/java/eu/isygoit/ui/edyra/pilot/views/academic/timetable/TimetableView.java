@@ -71,7 +71,7 @@ public class TimetableView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("timetable-view");
+        addClassName("management-view");
 
         H2 header = new H2(I18n.t("timetable.view.title"));
         header.addClassName(LumoUtility.FontSize.XXLARGE);

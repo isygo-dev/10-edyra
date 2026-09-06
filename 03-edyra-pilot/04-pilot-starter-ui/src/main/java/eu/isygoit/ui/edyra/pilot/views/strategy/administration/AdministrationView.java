@@ -67,7 +67,7 @@ public class AdministrationView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("administration-view");
+        addClassName("management-view");
 
         // Header
         Div headerBlock = new Div();

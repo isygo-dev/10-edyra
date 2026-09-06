@@ -72,7 +72,7 @@ public class CalendarView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("calendar-view");
+        addClassName("management-view");
 
         // Header
         H2 header = new H2(I18n.t("calendar.view.title"));

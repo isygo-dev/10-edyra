@@ -37,7 +37,7 @@ public class EdyraPilotMainView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("edyra-pilot-dashboard");
+        addClassName("management-view");
 
         add(buildShortcutsBar());
         add(buildHeader());

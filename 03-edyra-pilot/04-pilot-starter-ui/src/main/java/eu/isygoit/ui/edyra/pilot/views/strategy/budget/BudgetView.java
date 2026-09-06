@@ -63,7 +63,7 @@ public class BudgetView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("budget-view");
+        addClassName("management-view");
 
         H2 header = new H2(I18n.t("budget.view.title"));
         header.addClassName(LumoUtility.FontSize.XXLARGE);

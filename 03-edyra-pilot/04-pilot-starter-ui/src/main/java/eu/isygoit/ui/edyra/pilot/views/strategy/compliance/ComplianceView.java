@@ -59,7 +59,7 @@ public class ComplianceView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("compliance-view");
+        addClassName("management-view");
 
         // Header
         Div headerBlock = new Div();

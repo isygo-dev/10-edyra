@@ -75,7 +75,7 @@ public class SubjectView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("subject-view");
+        addClassName("management-view");
 
         H2 header = new H2(I18n.t("subject.view.title"));
         header.addClassName(LumoUtility.FontSize.XXLARGE);

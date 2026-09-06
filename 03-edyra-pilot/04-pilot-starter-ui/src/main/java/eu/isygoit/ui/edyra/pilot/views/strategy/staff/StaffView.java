@@ -67,7 +67,7 @@ public class StaffView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("staff-view");
+        addClassName("management-view");
 
         // Header
         H2 header = new H2(I18n.t("staff.view.title"));

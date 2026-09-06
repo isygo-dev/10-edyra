@@ -77,7 +77,7 @@ public class RoomView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("room-view");
+        addClassName("management-view");
 
         H2 header = new H2(I18n.t("room.view.title"));
         header.addClassName(LumoUtility.FontSize.XXLARGE);

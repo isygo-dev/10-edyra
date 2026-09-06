@@ -82,7 +82,7 @@ public class SchoolClassView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("school-class-view");
+        addClassName("management-view");
 
         H2 header = new H2(I18n.t("school.class.view.title"));
         header.addClassName(LumoUtility.FontSize.XXLARGE);

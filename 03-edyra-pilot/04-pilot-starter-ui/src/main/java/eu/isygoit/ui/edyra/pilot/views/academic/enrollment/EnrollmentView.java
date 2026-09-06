@@ -92,7 +92,7 @@ public class EnrollmentView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("enrollment-view");
+        addClassName("management-view");
 
         H2 header = new H2(I18n.t("enrollment.view.title"));
         header.addClassName(LumoUtility.FontSize.XXLARGE);
