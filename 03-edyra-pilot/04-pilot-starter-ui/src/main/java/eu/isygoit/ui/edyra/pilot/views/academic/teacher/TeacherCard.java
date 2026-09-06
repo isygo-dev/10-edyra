@@ -35,7 +35,7 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
         bodyContainer.setSpacing(true);
         bodyContainer.setWidthFull();
         bodyContainer.setFlexGrow(1);
-        bodyContainer.addClassName("card-body");
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();

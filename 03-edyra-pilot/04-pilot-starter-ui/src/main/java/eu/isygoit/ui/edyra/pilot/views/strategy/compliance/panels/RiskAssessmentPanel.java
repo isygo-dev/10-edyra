@@ -45,7 +45,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
         add(toolbar);
 
         cardsContainer.setWidthFull();
-        cardsContainer.addClassName("compliance-grid");
+        cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
         searchField.setPlaceholder(I18n.t("risk.search.placeholder"));

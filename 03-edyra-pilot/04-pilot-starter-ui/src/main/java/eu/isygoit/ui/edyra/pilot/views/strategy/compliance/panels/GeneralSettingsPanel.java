@@ -33,7 +33,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         // Quick info cards (stylized)
         Div grid = new Div();
-        grid.addClassName("info-grid");
+        grid.addClassName("cards-grid");
         grid.setWidthFull();
 
         grid.add(createInfoCard(VaadinIcon.SHIELD, I18n.t("compliance.general.gdpr"), "RGPD 2025 - Conforme"));
@@ -47,10 +47,15 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
     private Div createInfoCard(VaadinIcon icon, String title, String value) {
         Div card = new Div();
-        card.addClassName("info-card");
-        card.add(icon.create());
-        card.add(new com.vaadin.flow.component.html.Span(title));
-        card.add(new com.vaadin.flow.component.html.Span(value));
+        card.addClassName("card");
+        card.addClassName("card--compact");
+        com.vaadin.flow.component.icon.Icon iconComponent = icon.create();
+        iconComponent.addClassName("card__row-icon");
+        com.vaadin.flow.component.html.Span titleSpan = new com.vaadin.flow.component.html.Span(title);
+        titleSpan.addClassName("card__title");
+        com.vaadin.flow.component.html.Span valueSpan = new com.vaadin.flow.component.html.Span(value);
+        valueSpan.addClassName("card__row-value");
+        card.add(iconComponent, titleSpan, valueSpan);
         return card;
     }
 }

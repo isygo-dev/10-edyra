@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolyear;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -18,7 +17,6 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationVie
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-@CssImport("./styles/split/13-administration.css")
 public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
 
     private final SchoolYearDto year;
@@ -60,12 +58,15 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
+        Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("school.year.details.tooltip"));
+        detailsBtn.addClickListener(e -> parentView.openDetailsDialog(year));
+
         Button editBtn = createEditButton(I18n.t("school.year.edit.tooltip"),
                 () -> parentView.openUpdateDialog(year));
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("school.year.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteSchoolYear(year));
-        return List.of(editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
     @Override

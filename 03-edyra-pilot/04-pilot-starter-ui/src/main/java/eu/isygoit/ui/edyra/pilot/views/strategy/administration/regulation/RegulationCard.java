@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.regulation;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -17,7 +16,6 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationVie
 
 import java.util.List;
 
-@CssImport("./styles/split/13-administration.css")
 public class RegulationCard extends BaseCard<AdministrationView, Void> {
 
     private final RegulationDto regulation;
@@ -63,12 +61,15 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
+        Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("regulation.details.tooltip"));
+        detailsBtn.addClickListener(e -> parentView.openDetailsDialog(regulation));
+
         Button editBtn = createEditButton(I18n.t("regulation.edit.tooltip"),
                 () -> parentView.openRegulationUpdateDialog(regulation));
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("regulation.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteRegulation(regulation));
-        return List.of(editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
     @Override

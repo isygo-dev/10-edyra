@@ -89,7 +89,7 @@ public class StudentView extends ManagementVerticalView {
         add(toolbar);
 
         cardsContainer.setWidthFull();
-        cardsContainer.addClassName("students-grid");
+        cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
         loadingBar.setIndeterminate(true);

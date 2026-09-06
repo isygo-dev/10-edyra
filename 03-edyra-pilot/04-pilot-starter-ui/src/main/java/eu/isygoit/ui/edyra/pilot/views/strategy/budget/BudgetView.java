@@ -74,7 +74,7 @@ public class BudgetView extends ManagementVerticalView {
         add(toolbar);
 
         cardsContainer.setWidthFull();
-        cardsContainer.addClassName("budgets-grid"); // custom grid, can be kept
+        cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
         loadingBar.setIndeterminate(true);

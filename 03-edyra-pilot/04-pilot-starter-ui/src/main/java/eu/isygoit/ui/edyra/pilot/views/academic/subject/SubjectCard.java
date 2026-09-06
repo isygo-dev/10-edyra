@@ -33,7 +33,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         bodyContainer.setPadding(false);
         bodyContainer.setSpacing(true);
         bodyContainer.setWidthFull();
-        bodyContainer.addClassName("card-body");
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();

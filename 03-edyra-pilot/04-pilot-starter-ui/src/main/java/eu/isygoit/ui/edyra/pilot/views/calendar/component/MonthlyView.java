@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
-import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.service.edyra.CalendarService;
@@ -13,7 +12,6 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.function.Consumer;
 
-@CssImport("./styles/split/18-calendar.css")
 public class MonthlyView extends VerticalLayout {
 
     private final MonthlyTableGrid<CalendarEventDto> grid;

@@ -103,7 +103,7 @@ public class EnrollmentView extends ManagementVerticalView {
         add(toolbar);
 
         cardsContainer.setWidthFull();
-        cardsContainer.addClassName("enrollments-grid");
+        cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
         loadingBar.setIndeterminate(true);

@@ -86,7 +86,7 @@ public class SubjectView extends ManagementVerticalView {
         add(toolbar);
 
         cardsContainer.setWidthFull();
-        cardsContainer.addClassName("subjects-grid");
+        cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
         loadingBar.setIndeterminate(true);

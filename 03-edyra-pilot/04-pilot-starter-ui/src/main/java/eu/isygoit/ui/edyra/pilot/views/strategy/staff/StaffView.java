@@ -81,7 +81,7 @@ public class StaffView extends ManagementVerticalView {
 
         // Cards container
         cardsContainer.setWidthFull();
-        cardsContainer.addClassName("staff-grid");
+        cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
         // Loading bar

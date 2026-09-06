@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.resources;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -17,7 +16,6 @@ import eu.isygoit.ui.common.card.BaseCard;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-@CssImport("./styles/split/14-resources.css")
 public class ResourceCard extends BaseCard<ResourcesView, Void> {
 
     private final ResourceDto resource;
@@ -66,11 +64,14 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
+        Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("resource.details.tooltip"));
+        detailsBtn.addClickListener(e -> parentView.openDetailsDialog(resource));
+
         Button editBtn = createEditButton(I18n.t("resource.edit.tooltip"), () -> parentView.openUpdateDialog(resource));
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("resource.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteResource(resource));
-        return List.of(editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
     @Override

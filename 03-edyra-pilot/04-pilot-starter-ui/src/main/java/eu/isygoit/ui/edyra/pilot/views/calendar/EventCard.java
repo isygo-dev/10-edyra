@@ -35,7 +35,7 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         this.service = service;
         this.onRefresh = onRefresh;
 
-        bodyContainer.addClassName("event-card-body");
+        bodyContainer.addClassName("card__meta");
         add(bodyContainer);
 
         initCard();
@@ -43,7 +43,7 @@ public class EventCard extends BaseCard<CalendarView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "event-card-modern";
+        return "card";
     }
 
     @Override
@@ -51,33 +51,29 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.addClassName("event-card__title-row");
+        titleRow.addClassName("card__title-row");
 
-        // Color indicator
         Div colorIndicator = new Div();
-        colorIndicator.addClassName("event-card__color");
+        colorIndicator.addClassName("card__row-icon");
         colorIndicator.addClassName(event.getStatus() != null ? "event-color-" + event.getStatus().name().toLowerCase() : "event-color-default");
 
-        // Title
         Span titleSpan = new Span(event.getTitle());
-        titleSpan.addClassName("card-title");
+        titleSpan.addClassName("card__title");
 
-        // Status chip
         String statusLabel = I18n.t("calendar.status." + event.getStatus().name());
         Span statusChip = buildStatusChip(statusLabel, statusLabel);
         applyChipColor(statusChip, getChipColorForStatus(event.getStatus()));
 
-        // Time
         DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
         String timeStr = event.getStartTime().format(timeFormatter) + " – " + event.getEndTime().format(timeFormatter);
         Span timeSpan = new Span(timeStr);
-        timeSpan.addClassName("card-time");
+        timeSpan.addClassName("card__value");
 
         HorizontalLayout left = new HorizontalLayout(colorIndicator, titleSpan, statusChip);
         left.setAlignItems(Alignment.CENTER);
         left.setSpacing(true);
-        left.addClassName("event-card__left");
-        titleSpan.addClassName("event-card__title-text");
+        left.addClassName("card__title-row");
+        titleSpan.addClassName("card__title");
 
         titleRow.add(left, timeSpan);
         titleRow.expand(left);
@@ -154,7 +150,7 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         row.addClassName("meta-row");
         row.add(icon.create());
         Span textSpan = new Span(text);
-        textSpan.addClassName("card-row-text");
+        textSpan.addClassName("card__row-value");
         row.add(textSpan);
         row.expand(textSpan);
         return row;

@@ -167,15 +167,16 @@ public class ComplianceView extends ManagementVerticalView {
 
     private Component createStatCard(String label, String value, VaadinIcon icon) {
         Div card = new Div();
-        card.addClassName("stat-card");
+        card.addClassName("card");
+        card.addClassName("card--compact");
         Icon iconComponent = icon.create();
-        iconComponent.addClassName("stat-card-icon");
+        iconComponent.addClassName("card__row-icon");
         Div valueDiv = new Div();
         valueDiv.setText(value);
-        valueDiv.addClassName("stat-card-value");
+        valueDiv.addClassName("card__title");
         Div labelDiv = new Div();
         labelDiv.setText(label);
-        labelDiv.addClassName("stat-card-label");
+        labelDiv.addClassName("card__row-label");
         VerticalLayout layout = new VerticalLayout(iconComponent, valueDiv, labelDiv);
         layout.setPadding(false);
         layout.setSpacing(false);

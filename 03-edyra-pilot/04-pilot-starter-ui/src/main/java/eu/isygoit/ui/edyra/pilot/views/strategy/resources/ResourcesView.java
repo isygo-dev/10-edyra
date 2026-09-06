@@ -73,7 +73,7 @@ public class ResourcesView extends ManagementVerticalView {
         add(toolbar);
 
         cardsContainer.setWidthFull();
-        cardsContainer.addClassName("resources-grid");
+        cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
         loadingBar.setIndeterminate(true);
@@ -193,6 +193,10 @@ public class ResourcesView extends ManagementVerticalView {
     }
 
     // ─── Actions appelées depuis les cartes ─────────────────────────────────
+
+    public void openDetailsDialog(ResourceDto dto) {
+        new eu.isygoit.ui.edyra.pilot.views.strategy.resources.dialog.ResourceDetailsViewDialog(dto).open();
+    }
 
     public void deleteResource(ResourceDto dto) {
         new DeleteResourceDialog(this, service, dto, this::loadResources).open();

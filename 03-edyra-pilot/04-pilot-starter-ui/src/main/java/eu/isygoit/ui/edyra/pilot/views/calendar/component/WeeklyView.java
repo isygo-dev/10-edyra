@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
-import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.service.edyra.CalendarService;
@@ -15,7 +14,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-@CssImport("./styles/split/18-calendar.css")
 public class WeeklyView extends VerticalLayout {
 
     private final WeeklyTableGrid<CalendarEventDto> grid;

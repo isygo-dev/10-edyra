@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.retentionpolicy;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -21,7 +20,6 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.retentionpolicy.dialo
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-@CssImport("./styles/split/17-compliance.css")
 public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
 
     private final RetentionPolicyDto policy;

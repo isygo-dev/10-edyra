@@ -31,7 +31,7 @@ public class StudentCard extends BaseCard<StudentView, Void> {
         this.student = student;
         this.onRefresh = onRefresh;
 
-        bodyContainer.addClassName("card-body");
+        bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
         initCard();
