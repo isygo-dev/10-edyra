@@ -21,6 +21,8 @@
     .student-toolbar,
     .teacher-toolbar,
     .academic-toolbar,
+    .report-toolbar,
+    .performance-toolbar,
     .administration-toolbar {
         flex-direction: column;
         align-items: stretch;
