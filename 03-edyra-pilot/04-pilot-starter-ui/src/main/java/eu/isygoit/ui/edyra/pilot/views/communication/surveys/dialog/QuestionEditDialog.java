@@ -9,6 +9,9 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
+import com.vaadin.flow.data.binder.ValidationResult;
+import com.vaadin.flow.data.binder.Validator;
+import com.vaadin.flow.data.validator.StringLengthValidator;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.i18n.I18n;
 
@@ -23,9 +26,10 @@ public class QuestionEditDialog extends Dialog {
     private final SurveyDto survey;
     private final Runnable onSave;
 
+    private final Binder<SurveyDto.QuestionDto> binder = new Binder<>();
     private TextField textField;
     private ComboBox<String> typeCombo;
-    private TextArea optionsArea; // for CHOICE type
+    private TextArea optionsArea;
     private Checkbox requiredCheckbox;
 
     public QuestionEditDialog(SurveyDto.QuestionDto existing, SurveyDto survey, Runnable onSave) {
@@ -34,7 +38,7 @@ public class QuestionEditDialog extends Dialog {
 
         if (existing == null) {
             this.question = SurveyDto.QuestionDto.builder()
-                    .id(System.currentTimeMillis()) // temporary ID
+                    .id(System.currentTimeMillis())
                     .text("")
                     .type("RATING")
                     .options(new ArrayList<>())
@@ -50,7 +54,7 @@ public class QuestionEditDialog extends Dialog {
         setMaxWidth("90%");
 
         buildForm();
-        prefillData();
+        bindFields();
 
         Button saveBtn = new Button(I18n.t("survey.question.edit.save"), e -> save());
         saveBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -65,12 +69,11 @@ public class QuestionEditDialog extends Dialog {
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
         textField = new TextField(I18n.t("survey.question.text"));
-        textField.setRequired(true);
         textField.setPlaceholder(I18n.t("survey.question.text.placeholder"));
+        textField.setWidthFull();
 
         typeCombo = new ComboBox<>(I18n.t("survey.question.type"));
         typeCombo.setItems("RATING", "TEXT", "CHOICE");
-        typeCombo.setRequired(true);
         typeCombo.addValueChangeListener(e -> updateOptionsVisibility());
 
         optionsArea = new TextArea(I18n.t("survey.question.options"));
@@ -79,20 +82,55 @@ public class QuestionEditDialog extends Dialog {
         optionsArea.setVisible(false);
 
         requiredCheckbox = new Checkbox(I18n.t("survey.question.required"));
-        requiredCheckbox.setValue(true);
 
         form.add(textField, typeCombo, optionsArea, requiredCheckbox);
         add(form);
     }
 
-    private void prefillData() {
-        textField.setValue(question.getText());
-        typeCombo.setValue(question.getType());
-        if (question.getOptions() != null && !question.getOptions().isEmpty()) {
-            optionsArea.setValue(String.join("\n", question.getOptions()));
-            optionsArea.setVisible("CHOICE".equals(question.getType()));
-        }
-        requiredCheckbox.setValue(question.isRequired());
+    private void bindFields() {
+        binder.forField(textField)
+                .asRequired(I18n.t("survey.question.error.text.required"))
+                .bind(SurveyDto.QuestionDto::getText, SurveyDto.QuestionDto::setText);
+
+        binder.forField(typeCombo)
+                .asRequired(I18n.t("survey.question.error.type.required"))
+                .bind(SurveyDto.QuestionDto::getType, SurveyDto.QuestionDto::setType);
+
+        binder.forField(optionsArea)
+                .withValidator((Validator<String>) (value, context) -> {
+                    if ("CHOICE".equals(typeCombo.getValue())) {
+                        if (value == null || value.trim().isEmpty()) {
+                            return ValidationResult.error(I18n.t("survey.question.error.options.required"));
+                        }
+                        String[] lines = value.split("\n");
+                        if (lines.length < 2) {
+                            return ValidationResult.error(I18n.t("survey.question.error.options.min"));
+                        }
+                    }
+                    return ValidationResult.ok();
+                })
+                .bind(q -> {
+                    if (q.getOptions() != null) {
+                        return String.join("\n", q.getOptions());
+                    }
+                    return "";
+                }, (q, val) -> {
+                    if (val != null) {
+                        q.setOptions(Arrays.stream(val.split("\n"))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .collect(Collectors.toList()));
+                    } else {
+                        q.setOptions(new ArrayList<>());
+                    }
+                });
+
+        binder.forField(requiredCheckbox)
+                .bind(SurveyDto.QuestionDto::isRequired, SurveyDto.QuestionDto::setRequired);
+
+        // Initial data
+        binder.readBean(question);
+        updateOptionsVisibility();
     }
 
     private void updateOptionsVisibility() {
@@ -100,36 +138,13 @@ public class QuestionEditDialog extends Dialog {
     }
 
     private void save() {
-        if (textField.getValue().isBlank()) {
-            // Simple validation – you can use a Binder for more robust validation
-            textField.setInvalid(true);
-            textField.setErrorMessage(I18n.t("survey.question.error.text.required"));
-            return;
+        if (binder.writeBeanIfValid(question)) {
+            // If new, add to survey
+            if (!survey.getQuestions().contains(question)) {
+                survey.getQuestions().add(question);
+            }
+            close();
+            if (onSave != null) onSave.run();
         }
-        textField.setInvalid(false);
-
-        question.setText(textField.getValue().trim());
-        question.setType(typeCombo.getValue());
-
-        if ("CHOICE".equals(question.getType())) {
-            String raw = optionsArea.getValue();
-            List<String> opts = raw == null ? new ArrayList<>() :
-                    Arrays.stream(raw.split("\n"))
-                            .map(String::trim)
-                            .filter(s -> !s.isEmpty())
-                            .collect(Collectors.toList());
-            question.setOptions(opts);
-        } else {
-            question.setOptions(new ArrayList<>());
-        }
-        question.setRequired(requiredCheckbox.getValue());
-
-        // If new question, add to survey
-        if (!survey.getQuestions().contains(question)) {
-            survey.getQuestions().add(question);
-        }
-
-        close();
-        if (onSave != null) onSave.run();
     }
 }

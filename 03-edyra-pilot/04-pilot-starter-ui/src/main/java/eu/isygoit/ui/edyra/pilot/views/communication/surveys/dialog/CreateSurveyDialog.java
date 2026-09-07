@@ -1,11 +1,17 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog;
 
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.binder.Binder;
+import com.vaadin.flow.data.binder.ValidationResult;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SurveyService;
@@ -14,12 +20,16 @@ import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 public class CreateSurveyDialog extends BaseActionDialog {
 
     private final SurveyView parentView;
     private final SurveyService service;
     private final Runnable onSuccess;
+    private final SurveyDto surveyDto;
 
     private TextField titleField;
     private TextArea descriptionField;
@@ -28,14 +38,28 @@ public class CreateSurveyDialog extends BaseActionDialog {
     private DateTimePicker endDatePicker;
     private ComboBox<String> statusCombo;
 
+    private Binder<SurveyDto> binder;
+
     public CreateSurveyDialog(SurveyView parentView, SurveyService service, Runnable onSuccess) {
         super(I18n.t("survey.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
         this.onSuccess = onSuccess;
+        this.surveyDto = SurveyDto.builder()
+                .title("")
+                .description("")
+                .targetProfiles(new ArrayList<>())
+                .startDate(LocalDateTime.now())
+                .endDate(LocalDateTime.now().plusDays(14))
+                .status("DRAFT")
+                .questions(new ArrayList<>())
+                .totalResponses(0)
+                .build();
+
         setOkButtonText(I18n.t("survey.dialog.create.button"));
-        setWidth("650px");
+        setWidth("750px");
         buildForm();
+        bindFields();
     }
 
     private void buildForm() {
@@ -43,11 +67,12 @@ public class CreateSurveyDialog extends BaseActionDialog {
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
         titleField = new TextField(I18n.t("survey.field.title"));
-        titleField.setRequired(true);
         titleField.setPlaceholder(I18n.t("survey.field.title.placeholder"));
+        titleField.setWidthFull();
 
         descriptionField = new TextArea(I18n.t("survey.field.description"));
         descriptionField.setPlaceholder(I18n.t("survey.field.description.placeholder"));
+        descriptionField.setHeight("80px");
 
         profilesCombo = new MultiSelectComboBox<>(I18n.t("survey.field.targetProfiles"));
         profilesCombo.setItems(service.getAvailableProfiles());
@@ -55,56 +80,88 @@ public class CreateSurveyDialog extends BaseActionDialog {
         profilesCombo.setWidthFull();
 
         startDatePicker = new DateTimePicker(I18n.t("survey.field.startDate"));
-        startDatePicker.setRequiredIndicatorVisible(true);
-        startDatePicker.setValue(LocalDateTime.now());
-
         endDatePicker = new DateTimePicker(I18n.t("survey.field.endDate"));
-        endDatePicker.setRequiredIndicatorVisible(true);
-        endDatePicker.setValue(LocalDateTime.now().plusDays(14));
 
         statusCombo = new ComboBox<>(I18n.t("survey.field.status"));
         statusCombo.setItems(service.getAvailableStatuses());
-        statusCombo.setValue("DRAFT");
-        statusCombo.setRequired(true);
 
-        form.add(titleField, descriptionField, profilesCombo, startDatePicker, endDatePicker, statusCombo);
+        Button manageQuestionsBtn = new Button(I18n.t("survey.dialog.create.manageQuestions"), e -> openManageQuestions());
+        manageQuestionsBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
 
+        HorizontalLayout bottomRow = new HorizontalLayout(manageQuestionsBtn);
+        bottomRow.setWidthFull();
+        bottomRow.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+
+        form.add(titleField, descriptionField, profilesCombo, startDatePicker, endDatePicker, statusCombo, bottomRow);
         add(form);
+    }
+
+    private void bindFields() {
+        binder = new Binder<>();
+
+        binder.forField(titleField)
+                .asRequired(I18n.t("survey.error.title.required"))
+                .bind(SurveyDto::getTitle, SurveyDto::setTitle);
+
+        binder.forField(descriptionField)
+                .bind(SurveyDto::getDescription, SurveyDto::setDescription);
+
+        // 🔥 Conversion explicite Set ↔ List
+        binder.forField(profilesCombo)
+                .asRequired(I18n.t("survey.error.targetProfiles.required"))
+                .withConverter(
+                        (Set<String> set) -> set != null ? new ArrayList<>(set) : new ArrayList<>(),
+                        (List<String> list) -> list != null ? new HashSet<>(list) : new HashSet<>()
+                )
+                .bind(SurveyDto::getTargetProfiles, SurveyDto::setTargetProfiles);
+
+        binder.forField(startDatePicker)
+                .asRequired(I18n.t("survey.error.dates.required"))
+                .bind(SurveyDto::getStartDate, SurveyDto::setStartDate);
+
+        binder.forField(endDatePicker)
+                .asRequired(I18n.t("survey.error.dates.required"))
+                .withValidator((date, ctx) -> {
+                    if (date != null && startDatePicker.getValue() != null && date.isBefore(startDatePicker.getValue())) {
+                        return ValidationResult.error(I18n.t("survey.error.endDate.after.start"));
+                    }
+                    return ValidationResult.ok();
+                })
+                .bind(SurveyDto::getEndDate, SurveyDto::setEndDate);
+
+        binder.forField(statusCombo)
+                .asRequired(I18n.t("survey.error.status.required"))
+                .bind(SurveyDto::getStatus, SurveyDto::setStatus);
+
+        binder.readBean(surveyDto);
+    }
+
+    private void openManageQuestions() {
+        // Écrit les valeurs du formulaire dans le DTO avant d'ouvrir le gestionnaire de questions
+        if (binder != null) {
+            binder.writeBeanIfValid(surveyDto);
+        }
+        ManageQuestionsDialog dialog = new ManageQuestionsDialog(surveyDto, service, () -> {
+            // Rien à faire après la fermeture du gestionnaire
+        });
+        dialog.open();
     }
 
     @Override
     protected boolean onOk() {
-        if (titleField.getValue().isBlank()) {
-            append(I18n.t("survey.error.title.required"));
+        if (binder == null) {
+            append(I18n.t("survey.error.invalid"));
             return false;
         }
-        if (startDatePicker.getValue() == null || endDatePicker.getValue() == null) {
-            append(I18n.t("survey.error.dates.required"));
-            return false;
-        }
-        if (endDatePicker.getValue().isBefore(startDatePicker.getValue())) {
-            append(I18n.t("survey.error.endDate.after.start"));
-            return false;
-        }
-        if (profilesCombo.getValue() == null || profilesCombo.getValue().isEmpty()) {
-            append(I18n.t("survey.error.targetProfiles.required"));
+
+        if (!binder.writeBeanIfValid(surveyDto)) {
+            append(I18n.t("survey.error.invalid"));
             return false;
         }
 
         parentView.showLoading(true);
         try {
-            SurveyDto newSurvey = SurveyDto.builder()
-                    .title(titleField.getValue().trim())
-                    .description(descriptionField.getValue())
-                    .targetProfiles(new ArrayList<>(profilesCombo.getValue()))
-                    .startDate(startDatePicker.getValue())
-                    .endDate(endDatePicker.getValue())
-                    .status(statusCombo.getValue())
-                    .questions(new ArrayList<>()) // will add later
-                    .totalResponses(0)
-                    .build();
-
-            service.save(newSurvey);
+            service.save(surveyDto);
             append(I18n.t("survey.dialog.create.success"));
             return true;
         } catch (Exception e) {

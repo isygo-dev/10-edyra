@@ -70,9 +70,6 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
     @Override
     protected List<Button> buildActionButtons() {
 
-        Button manageBtn = createIconButton(VaadinIcon.CLIPBOARD_CHECK, I18n.t("survey.card.manage.questions.tooltip"));
-        manageBtn.addClickListener(e -> parentView.openManageQuestionsDialog(survey));
-
         Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("survey.card.view.tooltip"));
         detailsBtn.addClickListener(e -> parentView.openDetailsDialog(survey));
 
@@ -82,7 +79,9 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteSurvey(survey));
 
-        return List.of(manageBtn, detailsBtn, editBtn, deleteBtn);
+        Button manageBtn = createIconButton(VaadinIcon.CLIPBOARD_CHECK, I18n.t("survey.card.manage.questions.tooltip"));
+        manageBtn.addClickListener(e -> parentView.openManageQuestionsDialog(survey));
+        return List.of(detailsBtn, editBtn, deleteBtn, manageBtn);
     }
 
     @Override
