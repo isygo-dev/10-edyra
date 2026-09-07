@@ -1,0 +1,124 @@
+package eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog;
+
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.textfield.NumberField;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.dto.data.ProjectDto;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.service.edyra.ProjectService;
+import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+
+public class CreateProjectDialog extends BaseActionDialog {
+
+    private final ProjectView parentView;
+    private final ProjectService service;
+    private final Runnable onSuccess;
+
+    private TextField nameField;
+    private TextArea descriptionField;
+    private DatePicker startDatePicker;
+    private DatePicker endDatePicker;
+    private NumberField budgetField;
+    private ComboBox<String> statusCombo;
+    private TextField responsibleField;
+
+    public CreateProjectDialog(ProjectView parentView, ProjectService service, Runnable onSuccess) {
+        super(I18n.t("project.dialog.create.title"), onSuccess);
+        this.parentView = parentView;
+        this.service = service;
+        this.onSuccess = onSuccess;
+        setOkButtonText(I18n.t("project.dialog.create.button"));
+        setWidth("650px");
+        buildForm();
+    }
+
+    private void buildForm() {
+        FormLayout form = new FormLayout();
+        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+
+        nameField = new TextField(I18n.t("project.field.name"));
+        nameField.setRequired(true);
+        nameField.setPlaceholder(I18n.t("project.field.name.placeholder"));
+
+        descriptionField = new TextArea(I18n.t("project.field.description"));
+        descriptionField.setPlaceholder(I18n.t("project.field.description.placeholder"));
+
+        startDatePicker = new DatePicker(I18n.t("project.field.startDate"));
+        startDatePicker.setRequired(true);
+        startDatePicker.setValue(LocalDate.now());
+
+        endDatePicker = new DatePicker(I18n.t("project.field.endDate"));
+        endDatePicker.setRequired(true);
+        endDatePicker.setValue(LocalDate.now().plusMonths(6));
+
+        budgetField = new NumberField(I18n.t("project.field.budget"));
+        budgetField.setRequired(true);
+        budgetField.setValue(10000.0);
+        budgetField.setStep(1000);
+
+        statusCombo = new ComboBox<>(I18n.t("project.field.status"));
+        statusCombo.setItems(service.getAvailableStatuses());
+        statusCombo.setValue("PLANNED");
+        statusCombo.setRequired(true);
+
+        responsibleField = new TextField(I18n.t("project.field.responsible"));
+        responsibleField.setPlaceholder(I18n.t("project.field.responsible.placeholder"));
+
+        form.add(nameField, descriptionField, startDatePicker, endDatePicker,
+                budgetField, statusCombo, responsibleField);
+
+        add(form);
+    }
+
+    @Override
+    protected boolean onOk() {
+        if (nameField.getValue().isBlank()) {
+            append(I18n.t("project.error.name.required"));
+            return false;
+        }
+        if (startDatePicker.getValue() == null || endDatePicker.getValue() == null) {
+            append(I18n.t("project.error.dates.required"));
+            return false;
+        }
+        if (endDatePicker.getValue().isBefore(startDatePicker.getValue())) {
+            append(I18n.t("project.error.endDate.after.start"));
+            return false;
+        }
+        if (budgetField.getValue() == null || budgetField.getValue() <= 0) {
+            append(I18n.t("project.error.budget.positive"));
+            return false;
+        }
+
+        parentView.showLoading(true);
+        try {
+            ProjectDto newProject = ProjectDto.builder()
+                    .name(nameField.getValue().trim())
+                    .description(descriptionField.getValue())
+                    .startDate(startDatePicker.getValue())
+                    .endDate(endDatePicker.getValue())
+                    .budget(budgetField.getValue())
+                    .status(statusCombo.getValue())
+                    .responsible(responsibleField.getValue().trim())
+                    .progress(0)
+                    .milestones(new ArrayList<>())
+                    .build();
+
+            service.save(newProject);
+            append(I18n.t("project.dialog.create.success"));
+            return true;
+
+        } catch (Exception e) {
+            append(I18n.t("project.dialog.create.error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+}

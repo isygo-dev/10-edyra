@@ -39,9 +39,6 @@ public class PerformanceView extends ManagementVerticalView {
     private final BySubjectPanel bySubjectPanel;
     private final TrendPanel trendPanel;
 
-    private final HorizontalLayout statsRow = new HorizontalLayout();
-    private final Div statsContainer = new Div();
-
     private Tab overviewTab;
     private Tab byClassTab;
     private Tab bySubjectTab;
@@ -64,11 +61,7 @@ public class PerformanceView extends ManagementVerticalView {
         headerBlock.add(header, subtitle);
         add(headerBlock);
 
-        // Stats row
-        buildStatsRow();
-        add(statsContainer);
-
-        // Panels
+        // Panels (no global stats row – each panel handles its own stats update)
         overviewPanel = new OverviewPanel(service, this::updateStats);
         byClassPanel = new ByClassPanel(service, this::updateStats);
         bySubjectPanel = new BySubjectPanel(service, this::updateStats);
@@ -96,10 +89,10 @@ public class PerformanceView extends ManagementVerticalView {
                 overviewPanel.refresh();
             } else if (event.getSelectedTab().equals(byClassTab)) {
                 tabContent.add(byClassPanel);
-                byClassPanel.refresh();
+                byClassPanel.resetPaginationAndLoad();
             } else if (event.getSelectedTab().equals(bySubjectTab)) {
                 tabContent.add(bySubjectPanel);
-                bySubjectPanel.refresh();
+                bySubjectPanel.resetPaginationAndLoad();
             } else if (event.getSelectedTab().equals(trendTab)) {
                 tabContent.add(trendPanel);
                 trendPanel.refresh();
@@ -107,9 +100,6 @@ public class PerformanceView extends ManagementVerticalView {
         });
 
         add(tabs, tabContent);
-
-        // Initial stats
-        updateStats();
     }
 
     private Tab buildTab(VaadinIcon icon, String label) {
@@ -123,60 +113,8 @@ public class PerformanceView extends ManagementVerticalView {
         return new Tab(layout);
     }
 
-    private void buildStatsRow() {
-        statsContainer.setWidthFull();
-        statsContainer.addClassName("performance-stats");
-        statsRow.setWidthFull();
-        statsRow.setSpacing(true);
-        statsRow.setPadding(false);
-        statsRow.setJustifyContentMode(JustifyContentMode.CENTER);
-        statsRow.addClassName("stats-row");
-        statsContainer.add(statsRow);
-    }
-
+    // Dummy stats update (could be used for a global stats row if desired)
     private void updateStats() {
-        statsRow.removeAll();
-        int totalStudents = service.getTotalStudents();
-        double overallAvg = service.getOverallAverage();
-        double overallPassRate = service.getOverallPassRate();
-        int totalClasses = service.getTotalClasses();
-        int totalSubjects = service.getTotalSubjects();
-        double overallSat = service.getOverallSatisfaction();
-        double overallAbs = service.getOverallAbsenteeism();
-
-        statsRow.add(createStatCard(I18n.t("performance.stats.students"), String.valueOf(totalStudents), VaadinIcon.USERS, "primary"));
-        statsRow.add(createStatCard(I18n.t("performance.stats.avg"), String.format("%.1f", overallAvg), VaadinIcon.CHART, "primary"));
-        statsRow.add(createStatCard(I18n.t("performance.stats.passRate"), String.format("%.1f%%", overallPassRate), VaadinIcon.CHECK_CIRCLE, "success"));
-        statsRow.add(createStatCard(I18n.t("performance.stats.classes"), String.valueOf(totalClasses), VaadinIcon.GROUP, "contrast"));
-        statsRow.add(createStatCard(I18n.t("performance.stats.subjects"), String.valueOf(totalSubjects), VaadinIcon.BOOK, "contrast"));
-        statsRow.add(createStatCard(I18n.t("performance.stats.satisfaction"), String.format("%.1f%%", overallSat), VaadinIcon.BOOKMARK, "success"));
-        statsRow.add(createStatCard(I18n.t("performance.stats.absenteeism"), String.format("%.1f j", overallAbs), VaadinIcon.CALENDAR, "warning"));
-    }
-
-    private Component createStatCard(String label, String value, VaadinIcon icon, String theme) {
-        Div card = new Div();
-        card.addClassName("stat-card");
-        if (theme != null) {
-            card.addClassName("stat-card-" + theme);
-        }
-
-        Div iconWrap = new Div(icon.create());
-        iconWrap.addClassName("stat-card__icon");
-
-        Div valueDiv = new Div();
-        valueDiv.setText(value);
-        valueDiv.addClassName("stat-card__value");
-
-        Div labelDiv = new Div();
-        labelDiv.setText(label);
-        labelDiv.addClassName("stat-card__label");
-
-        VerticalLayout layout = new VerticalLayout(iconWrap, valueDiv, labelDiv);
-        layout.addClassName("stat-card__content");
-        layout.setPadding(false);
-        layout.setSpacing(false);
-        layout.setAlignItems(Alignment.START);
-        card.add(layout);
-        return card;
+        // Nothing needed here; each panel updates its own stats.
     }
 }

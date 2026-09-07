@@ -5,6 +5,7 @@
   "dependencies": {
     "@polymer/polymer": "3.5.2",
     "@vaadin/bundles": "24.10.4",
+    "@vaadin/charts": "24.10.4",
     "@vaadin/common-frontend": "0.0.19",
     "@vaadin/polymer-legacy-adapter": "24.10.4",
     "@vaadin/react-components": "24.10.4",
@@ -43,6 +44,7 @@
     "dependencies": {
       "@polymer/polymer": "3.5.2",
       "@vaadin/bundles": "24.10.4",
+      "@vaadin/charts": "24.10.4",
       "@vaadin/common-frontend": "0.0.19",
       "@vaadin/polymer-legacy-adapter": "24.10.4",
       "@vaadin/react-components": "24.10.4",
@@ -77,7 +79,7 @@
       "vite": "7.3.6",
       "vite-plugin-checker": "0.14.5"
     },
-    "hash": "ec5032c977aecb7591968bd83fba342c9fbfad5566ac8a3f406a5cf65aa9c848",
+    "hash": "9f5a47282cb67c2e5a8517f5abe6b45ea11c0a2c98d496979c45ec82fda9d0b9",
     "overrides": {
       "@polymer/polymer": "$@polymer/polymer",
       "@vaadin/a11y-base": "24.10.4",
@@ -88,6 +90,7 @@
       "@vaadin/bundles": "$@vaadin/bundles",
       "@vaadin/button": "24.10.4",
       "@vaadin/card": "24.10.4",
+      "@vaadin/charts": "$@vaadin/charts",
       "@vaadin/checkbox": "24.10.4",
       "@vaadin/checkbox-group": "24.10.4",
       "@vaadin/combo-box": "24.10.4",
@@ -231,6 +234,7 @@
     "@vaadin/upload": "24.10.4",
     "@vaadin/router": "2.0.1",
     "@vaadin/vertical-layout": "24.10.4",
-    "@vaadin/virtual-list": "24.10.4"
+    "@vaadin/virtual-list": "24.10.4",
+    "@vaadin/charts": "$@vaadin/charts"
   }
 }

@@ -1,0 +1,39 @@
+package eu.isygoit.dto.data;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class KpiDto {
+    private Long id;
+    private String name;
+    private String description;
+    private String category;          // e.g., "ACADEMIC", "ATTENDANCE", "SATISFACTION", "FINANCIAL"
+    private String unit;              // e.g., "%", "days", "students", "€"
+    private double currentValue;
+    private double targetValue;
+    private double alertThreshold;    // threshold that triggers an alert (e.g., < 60% for pass rate)
+    private String status;            // "OK", "WARNING", "CRITICAL"
+    private String calculationFrequency; // "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY"
+    private LocalDateTime lastCalculated;
+    private String widgetType;        // "GAUGE", "CHART", "NUMBER", "PROGRESS"
+    private boolean active;
+
+    // Helper to compute status based on current value and threshold
+    public void updateStatus() {
+        if (currentValue >= targetValue) {
+            status = "OK";
+        } else if (currentValue >= alertThreshold) {
+            status = "WARNING";
+        } else {
+            status = "CRITICAL";
+        }
+    }
+}

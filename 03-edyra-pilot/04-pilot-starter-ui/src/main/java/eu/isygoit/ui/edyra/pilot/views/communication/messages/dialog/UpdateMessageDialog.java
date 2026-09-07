@@ -1,0 +1,166 @@
+package eu.isygoit.ui.edyra.pilot.views.communication.messages.dialog;
+
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
+import com.vaadin.flow.component.datetimepicker.DateTimePicker;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.dto.data.MessageDto;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.service.edyra.MessageService;
+import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
+
+import java.util.ArrayList;
+
+public class UpdateMessageDialog extends BaseActionDialog {
+
+    private final MessageView parentView;
+    private final MessageService service;
+    private final MessageDto original;
+    private final Runnable onSuccess;
+
+    private TextField titleField;
+    private TextArea contentField;
+    private TextField senderField;
+    private DateTimePicker sendDatePicker;
+    private DateTimePicker expiryDatePicker;
+    private ComboBox<String> priorityCombo;
+    private ComboBox<String> typeCombo;
+    private ComboBox<String> statusCombo;
+    private MultiSelectComboBox<String> profilesCombo;
+    private MultiSelectComboBox<String> levelsCombo;
+    private MultiSelectComboBox<String> classesCombo;
+
+    public UpdateMessageDialog(MessageView parentView, MessageService service, MessageDto original, Runnable onSuccess) {
+        super(I18n.t("message.dialog.update.title", original.getTitle()), onSuccess);
+        this.parentView = parentView;
+        this.service = service;
+        this.original = original;
+        this.onSuccess = onSuccess;
+        setOkButtonText(I18n.t("message.dialog.update.button"));
+        setWidth("750px");
+        buildForm();
+        prefillData();
+    }
+
+    private void buildForm() {
+        FormLayout form = new FormLayout();
+        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+
+        titleField = new TextField(I18n.t("message.field.title"));
+        titleField.setRequired(true);
+
+        contentField = new TextArea(I18n.t("message.field.content"));
+        contentField.setRequired(true);
+        contentField.setHeight("120px");
+
+        senderField = new TextField(I18n.t("message.field.sender"));
+        senderField.setRequired(true);
+
+        sendDatePicker = new DateTimePicker(I18n.t("message.field.sendDate"));
+        sendDatePicker.setRequiredIndicatorVisible(true);
+
+        expiryDatePicker = new DateTimePicker(I18n.t("message.field.expiryDate"));
+
+        priorityCombo = new ComboBox<>(I18n.t("message.field.priority"));
+        priorityCombo.setItems(service.getAvailablePriorities());
+        priorityCombo.setRequired(true);
+
+        typeCombo = new ComboBox<>(I18n.t("message.field.type"));
+        typeCombo.setItems(service.getAvailableTypes());
+        typeCombo.setRequired(true);
+
+        statusCombo = new ComboBox<>(I18n.t("message.field.status"));
+        statusCombo.setItems(service.getAvailableStatuses());
+        statusCombo.setRequired(true);
+
+        profilesCombo = new MultiSelectComboBox<>(I18n.t("message.field.targetProfiles"));
+        profilesCombo.setItems(service.getAvailableProfiles());
+        profilesCombo.setPlaceholder(I18n.t("message.field.targetProfiles.placeholder"));
+        profilesCombo.setWidthFull();
+
+        levelsCombo = new MultiSelectComboBox<>(I18n.t("message.field.targetLevels"));
+        levelsCombo.setItems(service.getAvailableLevels());
+        levelsCombo.setPlaceholder(I18n.t("message.field.targetLevels.placeholder"));
+        levelsCombo.setWidthFull();
+
+        classesCombo = new MultiSelectComboBox<>(I18n.t("message.field.targetClasses"));
+        classesCombo.setItems(service.getAvailableClasses());
+        classesCombo.setPlaceholder(I18n.t("message.field.targetClasses.placeholder"));
+        classesCombo.setWidthFull();
+
+        form.add(titleField, contentField, senderField, sendDatePicker, expiryDatePicker,
+                priorityCombo, typeCombo, statusCombo, profilesCombo, levelsCombo, classesCombo);
+
+        add(form);
+    }
+
+    private void prefillData() {
+        titleField.setValue(original.getTitle());
+        contentField.setValue(original.getContent());
+        senderField.setValue(original.getSender());
+        sendDatePicker.setValue(original.getSendDate());
+        expiryDatePicker.setValue(original.getExpiryDate());
+        priorityCombo.setValue(original.getPriority());
+        typeCombo.setValue(original.getType());
+        statusCombo.setValue(original.getStatus());
+        profilesCombo.setValue(new ArrayList<>(original.getTargetProfiles()));
+        levelsCombo.setValue(new ArrayList<>(original.getTargetLevels()));
+        classesCombo.setValue(new ArrayList<>(original.getTargetClasses()));
+    }
+
+    @Override
+    protected boolean onOk() {
+        if (titleField.getValue().isBlank()) {
+            append(I18n.t("message.error.title.required"));
+            return false;
+        }
+        if (contentField.getValue().isBlank()) {
+            append(I18n.t("message.error.content.required"));
+            return false;
+        }
+        if (senderField.getValue().isBlank()) {
+            append(I18n.t("message.error.sender.required"));
+            return false;
+        }
+        if (sendDatePicker.getValue() == null) {
+            append(I18n.t("message.error.sendDate.required"));
+            return false;
+        }
+        if (priorityCombo.getValue() == null) {
+            append(I18n.t("message.error.priority.required"));
+            return false;
+        }
+        if (typeCombo.getValue() == null) {
+            append(I18n.t("message.error.type.required"));
+            return false;
+        }
+
+        parentView.showLoading(true);
+        try {
+            original.setTitle(titleField.getValue().trim());
+            original.setContent(contentField.getValue());
+            original.setSender(senderField.getValue().trim());
+            original.setSendDate(sendDatePicker.getValue());
+            original.setExpiryDate(expiryDatePicker.getValue());
+            original.setPriority(priorityCombo.getValue());
+            original.setType(typeCombo.getValue());
+            original.setStatus(statusCombo.getValue());
+            original.setTargetProfiles(new ArrayList<>(profilesCombo.getValue()));
+            original.setTargetLevels(new ArrayList<>(levelsCombo.getValue()));
+            original.setTargetClasses(new ArrayList<>(classesCombo.getValue()));
+
+            service.save(original);
+            append(I18n.t("message.dialog.update.success"));
+            return true;
+
+        } catch (Exception e) {
+            append(I18n.t("message.dialog.update.error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+}

@@ -4,6 +4,7 @@ import eu.isygoit.dto.data.PerformanceDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.Year;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -144,5 +145,44 @@ public class PerformanceService {
 
     public double getOverallAbsenteeism() {
         return mockData.stream().mapToInt(PerformanceDto::getAbsenteeismDays).average().orElse(0);
+    }
+
+    // Additional utility methods
+    public String getDefaultYear() {
+        String currentYear = String.valueOf(Year.now().getValue());
+        List<String> years = getAvailableYears();
+        if (years.contains(currentYear)) {
+            return currentYear;
+        }
+        return years.isEmpty() ? null : years.get(years.size() - 1);
+    }
+
+    public Map<Integer, Double> getAverageByYear(String className, String subject) {
+        return filter(null, className, subject).stream()
+                .collect(Collectors.groupingBy(
+                        PerformanceDto::getYear,
+                        Collectors.averagingDouble(PerformanceDto::getAverageScore)
+                ));
+    }
+
+    public Map<Integer, Double> getBenchmarkByYear(String className, String subject) {
+        return filter(null, className, subject).stream()
+                .collect(Collectors.groupingBy(
+                        PerformanceDto::getYear,
+                        Collectors.averagingDouble(PerformanceDto::getBenchmark)
+                ));
+    }
+
+    // Pagination support – returns sublist and total count
+    public List<PerformanceDto> filterPaginated(Integer year, String className, String subject,
+                                                int offset, int limit) {
+        List<PerformanceDto> all = filter(year, className, subject);
+        int fromIndex = Math.min(offset, all.size());
+        int toIndex = Math.min(offset + limit, all.size());
+        return all.subList(fromIndex, toIndex);
+    }
+
+    public long countFiltered(Integer year, String className, String subject) {
+        return filter(year, className, subject).size();
     }
 }

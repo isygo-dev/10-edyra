@@ -2,16 +2,20 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.data.PerformanceDto;
+import com.vaadin.flow.component.progressbar.ProgressBar;
+import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.PerformanceService;
 
-import java.util.List;
+// Vaadin Charts imports (ensure Vaadin Charts dependency is present)
+import com.vaadin.flow.component.charts.Chart;
+import com.vaadin.flow.component.charts.model.*;
+
 import java.util.Map;
-import java.util.stream.Collectors;
 
 public class TrendPanel extends VerticalLayout {
 
@@ -21,6 +25,7 @@ public class TrendPanel extends VerticalLayout {
     private final ComboBox<String> classFilter = new ComboBox<>();
     private final ComboBox<String> subjectFilter = new ComboBox<>();
     private final Div chartContainer = new Div();
+    private final ProgressBar loadingBar = new ProgressBar();
 
     public TrendPanel(PerformanceService service, Runnable onUpdateStats) {
         this.service = service;
@@ -48,81 +53,92 @@ public class TrendPanel extends VerticalLayout {
 
         toolbar.add(classFilter, subjectFilter);
 
-        chartContainer.setWidthFull();
-        chartContainer.getStyle().set("min-height", "300px");
-        add(toolbar, chartContainer);
+        loadingBar.setIndeterminate(true);
+        loadingBar.setVisible(false);
+        loadingBar.setWidth("200px");
 
+        chartContainer.setWidthFull();
+        chartContainer.getStyle().set("min-height", "400px");
+
+        add(toolbar, loadingBar, chartContainer);
         refresh();
     }
 
     public void refresh() {
-        String cls = classFilter.getValue();
-        String subject = subjectFilter.getValue();
+        showLoading(true);
+        try {
+            String cls = classFilter.getValue();
+            String subject = subjectFilter.getValue();
 
-        List<PerformanceDto> allData = service.filter(null, cls, subject);
+            var avgByYear = service.getAverageByYear(cls, subject);
+            var benchByYear = service.getBenchmarkByYear(cls, subject);
 
-        Map<Integer, Double> avgByYear = allData.stream()
-                .collect(Collectors.groupingBy(
-                        PerformanceDto::getYear,
-                        Collectors.averagingDouble(PerformanceDto::getAverageScore)
-                ));
+            chartContainer.removeAll();
 
-        chartContainer.removeAll();
+            if (avgByYear.isEmpty()) {
+                Div empty = new Div();
+                empty.addClassName(LumoUtility.TextAlignment.CENTER);
+                empty.addClassName(LumoUtility.Padding.LARGE);
+                empty.setText(I18n.t("performance.chart.noData"));
+                chartContainer.add(empty);
+                return;
+            }
 
-        if (avgByYear.isEmpty()) {
-            chartContainer.add(new Span(I18n.t("performance.chart.noData")));
-            return;
+            Chart chart = buildChart(avgByYear, benchByYear);
+            chartContainer.add(chart);
+            if (onUpdateStats != null) onUpdateStats.run();
+
+        } catch (Exception e) {
+            Notification.show(I18n.t("performance.trend.error", e.getMessage()), 5000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
         }
-
-        Div chart = buildModernTrendChart(avgByYear);
-        chartContainer.add(chart);
-        if (onUpdateStats != null) onUpdateStats.run();
     }
 
-    private Div buildModernTrendChart(Map<Integer, Double> data) {
-        Div wrapper = new Div();
-        wrapper.addClassName("trend-chart-modern");
+    private Chart buildChart(Map<Integer, Double> avgByYear, Map<Integer, Double> benchByYear) {
+        Chart chart = new Chart(ChartType.LINE);
+        chart.setWidthFull();
+        chart.setHeight("400px");
 
-        Span title = new Span(I18n.t("performance.trend.title"));
-        title.addClassName("trend-title");
-        wrapper.add(title);
+        Configuration conf = chart.getConfiguration();
+        conf.setTitle(I18n.t("performance.trend.title"));
 
-        Div barsContainer = new Div();
-        barsContainer.addClassName("bars-container-modern");
+        // X axis: years
+        XAxis x = new XAxis();
+        x.setTitle(I18n.t("performance.trend.year"));
+        conf.addxAxis(x);
 
-        double max = data.values().stream().mapToDouble(v -> v).max().orElse(1.0);
-        double min = data.values().stream().mapToDouble(v -> v).min().orElse(0.0);
-        double range = max - min;
-        if (range < 1) range = 1;
+        YAxis y = new YAxis();
+        y.setTitle(I18n.t("performance.trend.score"));
+        conf.addyAxis(y);
 
-        var sortedEntries = data.entrySet().stream()
+        // Average series
+        DataSeries avgSeries = new DataSeries(I18n.t("performance.trend.average"));
+        avgByYear.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
-                .toList();
+                .forEach(e -> avgSeries.add(new DataSeriesItem(e.getKey(), e.getValue())));
+        conf.addSeries(avgSeries);
 
-        for (var entry : sortedEntries) {
-            int year = entry.getKey();
-            double value = entry.getValue();
-
-            Div barGroup = new Div();
-            barGroup.addClassName("bar-group-modern");
-
-            Span valueLabel = new Span(String.format("%.1f", value));
-            valueLabel.addClassName("bar-value-modern");
-
-            Div bar = new Div();
-            double heightPercent = ((value - min) / range) * 100;
-            if (heightPercent < 5) heightPercent = 5;
-            bar.addClassName("bar-modern");
-            bar.getStyle().set("height", heightPercent + "%");
-
-            Span yearLabel = new Span(String.valueOf(year));
-            yearLabel.addClassName("bar-label-modern");
-
-            barGroup.add(valueLabel, bar, yearLabel);
-            barsContainer.add(barGroup);
+        // Benchmark series if present
+        if (benchByYear != null && !benchByYear.isEmpty()) {
+            DataSeries benchSeries = new DataSeries(I18n.t("performance.trend.benchmark"));
+            benchByYear.entrySet().stream()
+                    .sorted(Map.Entry.comparingByKey())
+                    .forEach(e -> benchSeries.add(new DataSeriesItem(e.getKey(), e.getValue())));
+            conf.addSeries(benchSeries);
         }
 
-        wrapper.add(barsContainer);
-        return wrapper;
+        // Tooltip
+        Tooltip tooltip = new Tooltip();
+        tooltip.setShared(true);
+        conf.setTooltip(tooltip);
+
+        return chart;
+    }
+
+    private void showLoading(boolean show) {
+        loadingBar.setVisible(show);
+        chartContainer.setVisible(!show);
     }
 }
