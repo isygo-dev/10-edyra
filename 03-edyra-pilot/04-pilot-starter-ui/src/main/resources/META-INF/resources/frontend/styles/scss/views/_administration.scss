@@ -1,0 +1,105 @@
+// ============================================================
+// EDYRA PILOT – SettingsView Styles
+// ============================================================
+
+.settings-view {
+  // Inherits from .management-view (base styles)
+
+  .settings-header {
+    margin-bottom: var(--lumo-space-l);
+
+    h2 {
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .settings-subtitle {
+      color: var(--lumo-secondary-text-color);
+      font-size: var(--lumo-font-size-m);
+      margin-top: var(--lumo-space-xs);
+    }
+  }
+
+  .settings-tabs {
+    border-bottom: 1px solid var(--lumo-contrast-10pct);
+    margin-bottom: var(--lumo-space-m);
+
+    .tab-icon {
+      margin-right: var(--lumo-space-xs);
+    }
+  }
+
+  .settings-panel {
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-l);
+    box-shadow: var(--lumo-box-shadow-xs);
+    padding: var(--lumo-space-l);
+    margin-top: var(--lumo-space-m);
+
+    .settings-form {
+      max-width: 800px;
+
+      // Adjust form layout spacing
+      .form-layout {
+        gap: var(--lumo-space-m);
+      }
+
+      // Style checkboxes in a row
+      .checkbox-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--lumo-space-m);
+      }
+    }
+
+    // Responsive: reduce padding on small screens
+    @media (max-width: 600px) {
+      padding: var(--lumo-space-m);
+    }
+  }
+
+  .settings-footer {
+    border-top: 1px solid var(--lumo-contrast-10pct);
+    margin-top: var(--lumo-space-xl);
+    padding-top: var(--lumo-space-m);
+
+    // Button is already styled with LUMO_PRIMARY,
+    // but we can add extra spacing if needed.
+    vaadin-button {
+      min-width: 120px;
+    }
+  }
+}
+
+// ─── Overrides for notifications inside dialogs ──────────────────
+// (if you have global notification styles, ensure they match)
+.settings-view {
+  // Make sure the notification is not hidden behind the dialog
+  .notification-container {
+    z-index: 1000;
+  }
+}
+
+// ─── Additional small tweaks for better mobile responsiveness ──
+@media (max-width: 600px) {
+  .settings-view {
+    .settings-panel {
+      .settings-form {
+        max-width: 100%;
+
+        .form-layout {
+          grid-template-columns: 1fr !important; // force single column
+        }
+      }
+    }
+
+    .settings-tabs {
+      overflow-x: auto;
+      white-space: nowrap;
+      // scrollable tabs on mobile
+      .tabs {
+        flex-wrap: nowrap;
+      }
+    }
+  }
+}
