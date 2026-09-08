@@ -1,0 +1,55 @@
+package eu.isygoit.model;
+
+import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.model.jakarta.AuditableEntity;
+import eu.isygoit.model.schema.*;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.DynamicUpdate;
+
+import java.time.LocalDate;
+
+@Data
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@DynamicUpdate
+@Entity
+@Table(name = SchemaTableConstantName.T_SCHOOL_YEAR,
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_SCHOOL_YEAR_TENANT_NAME,
+                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_NAME}),
+        indexes = @Index(name = SchemaIndexConstantName.IDX_SCHOOL_YEAR_TENANT,
+                columnList = SchemaColumnConstantName.C_TENANT))
+public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignable {
+
+    @Id
+    @SequenceGenerator(name = "school_year_seq", sequenceName = "school_year_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "school_year_seq")
+    @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
+    private Long id;
+
+    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
+    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 50)
+    private String name;
+
+    @Temporal(TemporalType.DATE)
+    @Column(name = SchemaColumnConstantName.C_START_DATE)
+    private LocalDate startDate;
+
+    @Temporal(TemporalType.DATE)
+    @Column(name = SchemaColumnConstantName.C_END_DATE)
+    private LocalDate endDate;
+
+    @Builder.Default
+    @ColumnDefault("true")
+    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
+    private Boolean active = true;
+}

@@ -60,6 +60,7 @@ public class KmsAuditLog extends AuditableEntity<Long> implements ITenantAssigna
     @Column(name = SchemaColumnConstantName.C_IP_ADDRESS, length = 50)
     private String ipAddress; // Client IP address
 
+    @Temporal(TemporalType.TIMESTAMP)
     @Column(name = SchemaColumnConstantName.C_TIMESTAMP, nullable = false, updatable = false)
     private LocalDateTime timestamp;
 

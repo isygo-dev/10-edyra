@@ -1,0 +1,80 @@
+package eu.isygoit.model;
+
+import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumReportType;
+import eu.isygoit.model.jakarta.AuditableEntity;
+import eu.isygoit.model.schema.SchemaColumnConstantName;
+import eu.isygoit.model.schema.SchemaConstantSize;
+import eu.isygoit.model.schema.SchemaTableConstantName;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+@Data
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@DynamicUpdate
+@Entity
+@Table(name = SchemaTableConstantName.T_REPORT)
+public class Report extends AuditableEntity<Long> implements ITenantAssignable {
+
+    @Id
+    @SequenceGenerator(name = "report_seq", sequenceName = "report_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "report_seq")
+    @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
+    private Long id;
+
+    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
+    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
+    private String name;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_TYPE, length = IEnumReportType.STR_ENUM_SIZE, nullable = false)
+    private IEnumReportType.Types type;
+
+    @Column(name = SchemaColumnConstantName.C_DESCRIPTION, length = SchemaConstantSize.DESCRIPTION)
+    private String description;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", name = SchemaColumnConstantName.C_PARAMETERS)
+    private Map<String, Object> parameters;
+
+    @Column(name = SchemaColumnConstantName.C_SCHEDULE, length = 100)
+    private String schedule;
+
+    @ElementCollection
+    @CollectionTable(name = SchemaTableConstantName.T_REPORT_RECIPIENTS,
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_REPORT_ID))
+    @Column(name = SchemaColumnConstantName.C_RECIPIENT, length = 200)
+    private List<String> recipients;
+
+    @Column(name = SchemaColumnConstantName.C_FORMAT, length = 10)
+    private String format;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @Column(name = SchemaColumnConstantName.C_LAST_GENERATED_AT)
+    private LocalDateTime lastGeneratedAt;
+
+    @Column(name = SchemaColumnConstantName.C_LAST_GENERATED_BY, length = 100)
+    private String lastGeneratedBy;
+
+    @Builder.Default
+    @ColumnDefault("true")
+    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
+    private Boolean active = true;
+}

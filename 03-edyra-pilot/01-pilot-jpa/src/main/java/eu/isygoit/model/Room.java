@@ -1,0 +1,86 @@
+package eu.isygoit.model;
+
+import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumRoomStatus;
+import eu.isygoit.enums.IEnumRoomType;
+import eu.isygoit.model.jakarta.AuditableEntity;
+import eu.isygoit.model.schema.SchemaColumnConstantName;
+import eu.isygoit.model.schema.SchemaConstantSize;
+import eu.isygoit.model.schema.SchemaTableConstantName;
+import eu.isygoit.model.schema.SchemaUcConstantName;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.DynamicUpdate;
+
+import java.util.List;
+
+@Data
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@DynamicUpdate
+@Entity
+@Table(name = SchemaTableConstantName.T_ROOM,
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_ROOM_TENANT_CODE,
+                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
+public class Room extends AuditableEntity<Long> implements ITenantAssignable {
+
+    @Id
+    @SequenceGenerator(name = "room_seq", sequenceName = "room_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "room_seq")
+    @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
+    private Long id;
+
+    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
+    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 100)
+    private String name;
+
+    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    private String code;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_TYPE, length = IEnumRoomType.STR_ENUM_SIZE, nullable = false)
+    private IEnumRoomType.Types type;
+
+    @Column(name = SchemaColumnConstantName.C_CAPACITY)
+    private Integer capacity;
+
+    @Column(name = SchemaColumnConstantName.C_FLOOR, length = 50)
+    private String floor;
+
+    @Column(name = SchemaColumnConstantName.C_BUILDING, length = 100)
+    private String building;
+
+    @Builder.Default
+    @ColumnDefault("false")
+    @Column(name = SchemaColumnConstantName.C_HAS_PROJECTOR, nullable = false)
+    private Boolean hasProjector = false;
+
+    @Builder.Default
+    @ColumnDefault("false")
+    @Column(name = SchemaColumnConstantName.C_HAS_WHITEBOARD, nullable = false)
+    private Boolean hasWhiteboard = false;
+
+    @Builder.Default
+    @ColumnDefault("false")
+    @Column(name = SchemaColumnConstantName.C_HAS_WIFI, nullable = false)
+    private Boolean hasWiFi = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumRoomStatus.STR_ENUM_SIZE, nullable = false)
+    private IEnumRoomStatus.Types status;
+
+    @ElementCollection
+    @CollectionTable(name = SchemaTableConstantName.T_ROOM_EQUIPMENT,
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM_ID))
+    @Column(name = SchemaColumnConstantName.C_EQUIPMENT, length = 100)
+    private List<String> equipment;
+}

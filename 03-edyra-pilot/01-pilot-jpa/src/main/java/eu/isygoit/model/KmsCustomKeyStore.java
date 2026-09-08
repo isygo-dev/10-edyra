@@ -90,18 +90,21 @@ public class KmsCustomKeyStore extends AuditableEntity<Long> implements ITenantA
     /**
      * Timestamp of the last successful connection to the underlying store
      */
+    @Temporal(TemporalType.TIMESTAMP)
     @Column(name = SchemaColumnConstantName.C_LAST_SUCCESSFUL_CONNECTION)
     private LocalDateTime lastSuccessfulConnection;
 
     /**
      * Timestamp of the last connection attempt
      */
+    @Temporal(TemporalType.TIMESTAMP)
     @Column(name = SchemaColumnConstantName.C_LAST_CONNECTION_ATTEMPT)
     private LocalDateTime lastConnectionAttempt;
 
     /**
      * Timestamp of the last health check
      */
+    @Temporal(TemporalType.TIMESTAMP)
     @Column(name = SchemaColumnConstantName.C_LAST_HEALTH_CHECK)
     private LocalDateTime lastHealthCheck;
 

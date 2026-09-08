@@ -1,0 +1,69 @@
+package eu.isygoit.model;
+
+import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumSurveyStatus;
+import eu.isygoit.model.jakarta.AuditableEntity;
+import eu.isygoit.model.schema.SchemaColumnConstantName;
+import eu.isygoit.model.schema.SchemaConstantSize;
+import eu.isygoit.model.schema.SchemaTableConstantName;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.DynamicUpdate;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Data
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@DynamicUpdate
+@Entity
+@Table(name = SchemaTableConstantName.T_SURVEY)
+public class Survey extends AuditableEntity<Long> implements ITenantAssignable {
+
+    @Id
+    @SequenceGenerator(name = "survey_seq", sequenceName = "survey_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "survey_seq")
+    @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
+    private Long id;
+
+    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
+    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_TITLE, nullable = false, length = 200)
+    private String title;
+
+    @Column(name = SchemaColumnConstantName.C_DESCRIPTION, length = SchemaConstantSize.DESCRIPTION)
+    private String description;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumSurveyStatus.STR_ENUM_SIZE, nullable = false)
+    private IEnumSurveyStatus.Types status;
+
+    @ElementCollection
+    @CollectionTable(name = SchemaTableConstantName.T_SURVEY_TARGET_PROFILES,
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_SURVEY_ID))
+    @Column(name = SchemaColumnConstantName.C_TARGET_PROFILE, length = 20)
+    private List<String> targetProfiles;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @Column(name = SchemaColumnConstantName.C_START_DATE)
+    private LocalDateTime startDate;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @Column(name = SchemaColumnConstantName.C_END_DATE)
+    private LocalDateTime endDate;
+
+    @Column(name = SchemaColumnConstantName.C_TOTAL_RESPONSES)
+    private Integer totalResponses;
+
+    @OneToMany(mappedBy = "survey", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Question> questions = new ArrayList<>();
+}
