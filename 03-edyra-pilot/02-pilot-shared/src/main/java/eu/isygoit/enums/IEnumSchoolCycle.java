@@ -8,8 +8,9 @@ public interface IEnumSchoolCycle {
     int STR_ENUM_SIZE = 7; // "COLLEGE" length (without accent)
 
     enum Types implements IEnum {
-        COLLEGE("COLLEGE"),
-        LYCEE("LYCEE");
+        MIDDLE("MIDDLE"),
+        HIGH("HIGH"),
+        ELEMENTARY("ELEMENTARY");
 
         private final String meaning;
 

@@ -1,0 +1,70 @@
+package eu.isygoit.model;
+
+import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.model.jakarta.AuditableEntity;
+import eu.isygoit.model.schema.SchemaColumnConstantName;
+import eu.isygoit.model.schema.SchemaConstantSize;
+import eu.isygoit.model.schema.SchemaTableConstantName;
+import eu.isygoit.model.schema.SchemaUcConstantName;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.DynamicUpdate;
+
+import java.time.LocalDate;
+
+@Data
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@DynamicUpdate
+@Entity
+@Table(name = SchemaTableConstantName.T_RETENTION_POLICY,
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_RETENTION_POLICY_TENANT_CODE,
+                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
+public class RetentionPolicy extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+
+    @Id
+    @SequenceGenerator(name = "retention_policy_seq", sequenceName = "retention_policy_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "retention_policy_seq")
+    @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
+    private Long id;
+
+    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
+    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 30)
+    private String code;
+
+    @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
+    private String name;
+
+    @Column(name = SchemaColumnConstantName.C_DATA_CATEGORY, length = 50)
+    private String dataCategory;
+
+    @Column(name = SchemaColumnConstantName.C_RETENTION_YEARS)
+    private Integer retentionYears;
+
+    @Builder.Default
+    @ColumnDefault("false")
+    @Column(name = SchemaColumnConstantName.C_AUTO_PURGE, nullable = false)
+    private Boolean autoPurge = false;
+
+    @Lob
+    @Column(name = SchemaColumnConstantName.C_NOTES)
+    private String notes;
+
+    @Temporal(TemporalType.DATE)
+    @Column(name = SchemaColumnConstantName.C_EFFECTIVE_DATE)
+    private LocalDate effectiveDate;
+
+    @Builder.Default
+    @ColumnDefault("true")
+    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
+    private Boolean active = true;
+}

@@ -48,7 +48,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         Span nameSpan = buildTitleSpan(level.getName(), level.getName());
         nameSpan.addClassName("card__title");
 
-        Span cycleSpan = new Span(level.getCycle());
+        Span cycleSpan = new Span(level.getCycle().name());
         cycleSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
                 .set("color", "var(--lumo-secondary-text-color)");
 

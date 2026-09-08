@@ -5,7 +5,9 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.dto.compliance.RiskAssessmentDto;
+import eu.isygoit.dto.data.RiskAssessmentDto;
+import eu.isygoit.enums.IEnumRiskAssessmentStatus;
+import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -17,7 +19,7 @@ public class UpdateRiskAssessmentDialog extends BaseActionDialog {
     private final Runnable onSuccess;
 
     private TextField nameField;
-    private ComboBox<RiskAssessmentDto.RiskLevel> riskLevelCombo;
+    private ComboBox<IEnumRiskLevel.Types> riskLevelCombo;
     private TextField categoryField;
     private TextArea descriptionField;
     private DatePicker assessmentDatePicker;
@@ -51,7 +53,7 @@ public class UpdateRiskAssessmentDialog extends BaseActionDialog {
         nameField = new TextField(I18n.t("risk.field.name"));
         nameField.setRequired(true);
         riskLevelCombo = new ComboBox<>(I18n.t("risk.field.riskLevel"));
-        riskLevelCombo.setItems(RiskAssessmentDto.RiskLevel.values());
+        riskLevelCombo.setItems(IEnumRiskLevel.Types.values());
         riskLevelCombo.setRequired(true);
         riskLevelCombo.setItemLabelGenerator(level -> I18n.t("risk.level." + level.name()));
         categoryField = new TextField(I18n.t("risk.field.category"));
@@ -87,7 +89,7 @@ public class UpdateRiskAssessmentDialog extends BaseActionDialog {
         reviewDatePicker.setValue(original.getReviewDate());
         mitigationPlanField.setValue(original.getMitigationPlan());
         responsibleField.setValue(original.getResponsible());
-        statusField.setValue(original.getStatus());
+        statusField.setValue(original.getStatus().name());
         notesField.setValue(original.getNotes());
     }
 
@@ -119,7 +121,7 @@ public class UpdateRiskAssessmentDialog extends BaseActionDialog {
             original.setReviewDate(reviewDatePicker.getValue());
             original.setMitigationPlan(mitigationPlanField.getValue());
             original.setResponsible(responsibleField.getValue());
-            original.setStatus(statusField.getValue());
+            original.setStatus(IEnumRiskAssessmentStatus.Types.valueOf(statusField.getValue()));
             original.setNotes(notesField.getValue());
             service.saveRiskAssessment(original);
             append(I18n.t("risk.dialog.update.success"));

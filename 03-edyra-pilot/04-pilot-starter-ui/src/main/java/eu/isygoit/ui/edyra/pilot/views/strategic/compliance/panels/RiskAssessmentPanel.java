@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.compliance.RiskAssessmentDto;
+import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.RiskAssessmentCard;

@@ -435,4 +435,26 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_NOTES = "NOTES";
     String C_BUDGET = "BUDGET";
     String C_REPORT_ID = "REPORT_ID";
+
+    // Compliance domain columns
+    String C_USER_ID = "USER_ID";
+    String C_USER_NAME = "USER_NAME";
+    String C_TARGET = "TARGET";
+    String C_USER_AGENT = "USER_AGENT";
+    String C_RESULT = "RESULT";
+    String C_DETAILS = "DETAILS";
+    String C_ASSESSMENT_DATE = "ASSESSMENT_DATE";
+    String C_NEXT_ASSESSMENT_DATE = "NEXT_ASSESSMENT_DATE";
+    String C_SEVERITY = "SEVERITY";
+    String C_REPORTED_DATE = "REPORTED_DATE";
+    String C_RESOLVED_DATE = "RESOLVED_DATE";
+    String C_REPORTED_BY = "REPORTED_BY";
+    String C_RESOLUTION_NOTES = "RESOLUTION_NOTES";
+    String C_DATA_CATEGORY = "DATA_CATEGORY";
+    String C_RETENTION_YEARS = "RETENTION_YEARS";
+    String C_AUTO_PURGE = "AUTO_PURGE";
+    String C_EFFECTIVE_DATE = "EFFECTIVE_DATE";
+    String C_RISK_LEVEL = "RISK_LEVEL";
+    String C_REVIEW_DATE = "REVIEW_DATE";
+    String C_MITIGATION_PLAN = "MITIGATION_PLAN";
 }

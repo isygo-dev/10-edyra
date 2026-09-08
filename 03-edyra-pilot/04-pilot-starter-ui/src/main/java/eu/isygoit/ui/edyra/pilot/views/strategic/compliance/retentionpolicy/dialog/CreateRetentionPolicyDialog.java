@@ -6,7 +6,7 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.dto.compliance.RetentionPolicyDto;
+import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;

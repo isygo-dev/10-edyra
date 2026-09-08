@@ -9,7 +9,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.compliance.IncidentDto;
+import eu.isygoit.dto.data.IncidentDto;
+import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -122,7 +123,7 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         return row;
     }
 
-    private Span buildSeverityChip(String label, IncidentDto.IncidentSeverity severity) {
+    private Span buildSeverityChip(String label, IEnumIncidentSeverity.Types severity) {
         Span chip = new Span(label);
         chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");

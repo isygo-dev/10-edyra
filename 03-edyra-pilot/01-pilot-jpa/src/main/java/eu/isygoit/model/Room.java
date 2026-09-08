@@ -28,7 +28,7 @@ import java.util.List;
 @Table(name = SchemaTableConstantName.T_ROOM,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_ROOM_TENANT_CODE,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
-public class Room extends AuditableEntity<Long> implements ITenantAssignable {
+public class Room extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "room_seq", sequenceName = "room_sequence", allocationSize = 1)

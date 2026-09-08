@@ -5,7 +5,9 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.dto.compliance.RiskAssessmentDto;
+import eu.isygoit.dto.data.RiskAssessmentDto;
+import eu.isygoit.enums.IEnumRiskAssessmentStatus;
+import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -21,7 +23,7 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
     private final Runnable onSuccess;
 
     private TextField nameField;
-    private ComboBox<RiskAssessmentDto.RiskLevel> riskLevelCombo;
+    private ComboBox<IEnumRiskLevel.Types> riskLevelCombo;
     private TextField categoryField;
     private TextArea descriptionField;
     private DatePicker assessmentDatePicker;
@@ -54,9 +56,9 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
         nameField.setRequired(true);
 
         riskLevelCombo = new ComboBox<>(I18n.t("risk.field.riskLevel"));
-        riskLevelCombo.setItems(RiskAssessmentDto.RiskLevel.values());
+        riskLevelCombo.setItems(IEnumRiskLevel.Types.values());
         riskLevelCombo.setRequired(true);
-        riskLevelCombo.setValue(RiskAssessmentDto.RiskLevel.MEDIUM);
+        riskLevelCombo.setValue(IEnumRiskLevel.Types.MEDIUM);
         riskLevelCombo.setItemLabelGenerator(level -> I18n.t("risk.level." + level.name()));
 
         categoryField = new TextField(I18n.t("risk.field.category"));
@@ -123,7 +125,7 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
                     .reviewDate(reviewDatePicker.getValue())
                     .mitigationPlan(mitigationPlanField.getValue())
                     .responsible(responsibleField.getValue())
-                    .status(statusField.getValue())
+                    .status(IEnumRiskAssessmentStatus.Types.valueOf(statusField.getValue()))
                     .notes(notesField.getValue())
                     .build();
             service.saveRiskAssessment(dto);

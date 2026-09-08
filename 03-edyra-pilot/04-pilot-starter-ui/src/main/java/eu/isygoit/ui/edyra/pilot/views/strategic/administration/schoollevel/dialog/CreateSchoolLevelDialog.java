@@ -5,6 +5,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolLevelService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -18,7 +19,7 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
 
     private TextField nameField;
     private TextField codeField;
-    private ComboBox<String> cycleCombo;
+    private ComboBox<IEnumSchoolCycle.Types> cycleCombo;
     private TextField orderField;
     private Checkbox activeCheckbox;
 
@@ -44,7 +45,7 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
         codeField.setRequired(true);
 
         cycleCombo = new ComboBox<>(I18n.t("level.field.cycle"));
-        cycleCombo.setItems("Collège", "Lycée");
+        cycleCombo.setItems(IEnumSchoolCycle.Types.values());
         cycleCombo.setRequired(true);
 
         orderField = new TextField(I18n.t("level.field.order"));

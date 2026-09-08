@@ -26,7 +26,7 @@ import java.util.List;
 @Table(name = SchemaTableConstantName.T_BUDGET,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_BUDGET_TENANT_CODE,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
-public class Budget extends AuditableEntity<Long> implements ITenantAssignable {
+public class Budget extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "budget_seq", sequenceName = "budget_sequence", allocationSize = 1)

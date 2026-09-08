@@ -5,6 +5,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolLevelService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -56,7 +57,7 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
     private void prefill() {
         nameField.setValue(original.getName());
         codeField.setValue(original.getCode());
-        cycleCombo.setValue(original.getCycle());
+        cycleCombo.setValue(String.valueOf(original.getCycle()));
         orderField.setValue(String.valueOf(original.getOrderIndex()));
         activeCheckbox.setValue(original.getActive());
     }
@@ -72,7 +73,7 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
         try {
             original.setName(nameField.getValue().trim());
             original.setCode(codeField.getValue().trim());
-            original.setCycle(cycleCombo.getValue());
+            original.setCycle(IEnumSchoolCycle.Types.valueOf(cycleCombo.getValue()));
             original.setOrderIndex(Integer.parseInt(orderField.getValue().trim()));
             original.setActive(activeCheckbox.getValue());
             service.save(original);

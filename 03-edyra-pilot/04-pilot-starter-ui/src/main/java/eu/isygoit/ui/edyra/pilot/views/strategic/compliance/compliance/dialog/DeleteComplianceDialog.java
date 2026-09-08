@@ -1,7 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.dto.compliance.ComplianceDto;
+import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;

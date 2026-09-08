@@ -5,7 +5,8 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.dto.compliance.ComplianceDto;
+import eu.isygoit.dto.data.ComplianceDto;
+import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -18,7 +19,7 @@ public class CreateComplianceDialog extends BaseActionDialog {
     private TextField codeField;
     private TextField nameField;
     private TextArea descriptionField;
-    private ComboBox<ComplianceDto.ComplianceStatus> statusCombo;
+    private ComboBox<IEnumComplianceStatus.Types> statusCombo;
     private DatePicker assessmentDatePicker;
     private DatePicker nextAssessmentDatePicker;
     private TextField responsibleField;
@@ -53,9 +54,9 @@ public class CreateComplianceDialog extends BaseActionDialog {
         descriptionField.setWidthFull();
 
         statusCombo = new ComboBox<>(I18n.t("compliance.field.status"));
-        statusCombo.setItems(ComplianceDto.ComplianceStatus.values());
+        statusCombo.setItems(IEnumComplianceStatus.Types.values());
         statusCombo.setRequired(true);
-        statusCombo.setValue(ComplianceDto.ComplianceStatus.IN_PROGRESS);
+        statusCombo.setValue(IEnumComplianceStatus.Types.IN_PROGRESS);
         statusCombo.setItemLabelGenerator(status -> I18n.t("compliance.status." + status.name()));
 
         assessmentDatePicker = new DatePicker(I18n.t("compliance.field.assessmentDate"));

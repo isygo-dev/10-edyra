@@ -28,7 +28,7 @@ import java.util.List;
 @Entity
 @Table(name = SchemaTableConstantName.T_STAFF,
         indexes = @Index(name = SchemaIndexConstantName.IDX_STAFF_TENANT, columnList = SchemaColumnConstantName.C_TENANT))
-public class Staff extends AuditableEntity<Long> implements ITenantAssignable {
+public class Staff extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "staff_seq", sequenceName = "staff_sequence", allocationSize = 1)

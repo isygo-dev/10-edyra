@@ -27,7 +27,7 @@ import java.time.LocalDate;
 @Table(name = SchemaTableConstantName.T_RESOURCE,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_RESOURCE_TENANT_CODE,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
-public class Resource extends AuditableEntity<Long> implements ITenantAssignable {
+public class Resource extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "resource_seq", sequenceName = "resource_sequence", allocationSize = 1)

@@ -5,7 +5,9 @@ import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.dto.compliance.IncidentDto;
+import eu.isygoit.dto.data.IncidentDto;
+import eu.isygoit.enums.IEnumIncidentSeverity;
+import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -23,8 +25,8 @@ public class CreateIncidentDialog extends BaseActionDialog {
     private TextField codeField;
     private TextField titleField;
     private TextArea descriptionField;
-    private ComboBox<IncidentDto.IncidentSeverity> severityCombo;
-    private ComboBox<IncidentDto.IncidentStatus> statusCombo;
+    private ComboBox<IEnumIncidentSeverity.Types> severityCombo;
+    private ComboBox<IEnumIncidentStatus.Types> statusCombo;
     private DateTimePicker reportedDatePicker;
     private DateTimePicker resolvedDatePicker;
     private TextField reportedByField;
@@ -60,15 +62,15 @@ public class CreateIncidentDialog extends BaseActionDialog {
         descriptionField.setWidthFull();
 
         severityCombo = new ComboBox<>(I18n.t("incident.field.severity"));
-        severityCombo.setItems(IncidentDto.IncidentSeverity.values());
+        severityCombo.setItems(IEnumIncidentSeverity.Types.values());
         severityCombo.setRequired(true);
-        severityCombo.setValue(IncidentDto.IncidentSeverity.MEDIUM);
+        severityCombo.setValue(IEnumIncidentSeverity.Types.MEDIUM);
         severityCombo.setItemLabelGenerator(sev -> I18n.t("incident.severity." + sev.name()));
 
         statusCombo = new ComboBox<>(I18n.t("incident.field.status"));
-        statusCombo.setItems(IncidentDto.IncidentStatus.values());
+        statusCombo.setItems(IEnumIncidentStatus.Types.values());
         statusCombo.setRequired(true);
-        statusCombo.setValue(IncidentDto.IncidentStatus.REPORTED);
+        statusCombo.setValue(IEnumIncidentStatus.Types.REPORTED);
         statusCombo.setItemLabelGenerator(status -> I18n.t("incident.status." + status.name()));
 
         reportedDatePicker = new DateTimePicker(I18n.t("incident.field.reportedDate"));

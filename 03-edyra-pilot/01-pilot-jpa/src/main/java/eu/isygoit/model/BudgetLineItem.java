@@ -39,9 +39,6 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LINE_ITEM_REF_BUDGET))
     private Budget budget;
 
-    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
-    private String code;
-
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
     private String name;
 

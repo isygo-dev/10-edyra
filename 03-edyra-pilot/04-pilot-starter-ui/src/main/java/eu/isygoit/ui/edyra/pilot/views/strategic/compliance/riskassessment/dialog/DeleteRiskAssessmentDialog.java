@@ -1,7 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.dto.compliance.RiskAssessmentDto;
+import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;

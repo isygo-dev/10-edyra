@@ -9,7 +9,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.compliance.ComplianceDto;
+import eu.isygoit.dto.data.ComplianceDto;
+import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -123,7 +124,7 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
         return row;
     }
 
-    private String getStatusCssModifier(ComplianceDto.ComplianceStatus status) {
+    private String getStatusCssModifier(IEnumComplianceStatus.Types status) {
         return switch (status) {
             case COMPLIANT -> "compliant";
             case NON_COMPLIANT -> "non-compliant";

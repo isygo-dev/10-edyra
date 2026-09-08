@@ -26,7 +26,7 @@ import java.util.List;
 @Entity
 @Table(name = SchemaTableConstantName.T_TEACHER,
         indexes = @Index(name = SchemaIndexConstantName.IDX_TEACHER_TENANT, columnList = SchemaColumnConstantName.C_TENANT))
-public class Teacher extends AuditableEntity<Long> implements ITenantAssignable {
+public class Teacher extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "teacher_seq", sequenceName = "teacher_sequence", allocationSize = 1)
@@ -37,6 +37,9 @@ public class Teacher extends AuditableEntity<Long> implements ITenantAssignable 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    private String code;
 
     @Column(name = SchemaColumnConstantName.C_FIRST_NAME, nullable = false, length = 50)
     private String firstName;

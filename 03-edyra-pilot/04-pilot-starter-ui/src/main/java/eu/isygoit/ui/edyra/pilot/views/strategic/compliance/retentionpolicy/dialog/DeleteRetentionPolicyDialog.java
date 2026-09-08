@@ -1,7 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.dto.compliance.RetentionPolicyDto;
+import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;

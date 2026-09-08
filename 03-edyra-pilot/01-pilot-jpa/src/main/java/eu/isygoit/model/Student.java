@@ -25,7 +25,7 @@ import java.time.LocalDate;
 @Entity
 @Table(name = SchemaTableConstantName.T_STUDENT,
         indexes = @Index(name = SchemaIndexConstantName.IDX_STUDENT_TENANT, columnList = SchemaColumnConstantName.C_TENANT))
-public class Student extends AuditableEntity<Long> implements ITenantAssignable {
+public class Student extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "student_seq", sequenceName = "student_sequence", allocationSize = 1)
@@ -36,6 +36,9 @@ public class Student extends AuditableEntity<Long> implements ITenantAssignable 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    private String code;
 
     @Column(name = SchemaColumnConstantName.C_FIRST_NAME, nullable = false, length = 50)
     private String firstName;

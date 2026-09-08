@@ -9,7 +9,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.compliance.RiskAssessmentDto;
+import eu.isygoit.dto.data.RiskAssessmentDto;
+import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -56,9 +57,10 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         nameSpan.addClassName("card__title");
 
         String levelLabel = I18n.t("risk.level." + risk.getRiskLevel().name());
-        Span levelChip = buildLevelChip(levelLabel, risk.getRiskLevel());
+        Span levelChip = buildStatusChip(risk.getRiskLevel().name(), risk.getRiskLevel().name(), levelLabel);
 
-        Span statusChip = buildStatusChip(risk.getStatus(), risk.getStatus());
+        String statusLabel = I18n.t("risk.status." + risk.getStatus().name());
+        Span statusChip = buildStatusChip(risk.getStatus().name(), risk.getStatus().name(), statusLabel);
 
         titleRow.add(nameSpan, levelChip, statusChip);
         return titleRow;
@@ -114,15 +116,6 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
         return row;
-    }
-
-    private Span buildLevelChip(String label, RiskAssessmentDto.RiskLevel level) {
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        String modifier = level.name().toLowerCase();
-        chip.addClassName("status-chip--risk-" + modifier);
-        return chip;
     }
 
     @Override

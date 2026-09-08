@@ -1,6 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -24,7 +25,7 @@ import org.hibernate.annotations.DynamicUpdate;
 @Table(name = SchemaTableConstantName.T_SCHOOL_LEVEL,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_SCHOOL_LEVEL_TENANT_CODE,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
-public class SchoolLevel extends AuditableEntity<Long> implements ITenantAssignable {
+public class SchoolLevel extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "school_level_seq", sequenceName = "school_level_sequence", allocationSize = 1)
@@ -43,7 +44,7 @@ public class SchoolLevel extends AuditableEntity<Long> implements ITenantAssigna
     private String code;
 
     @Column(name = SchemaColumnConstantName.C_CYCLE, length = 20)
-    private String cycle; // e.g., "COLLEGE", "LYCEE"
+    private IEnumSchoolCycle.Types cycle; // e.g., "COLLEGE", "LYCEE"
 
     @Column(name = SchemaColumnConstantName.C_ORDER_INDEX)
     private Integer orderIndex;

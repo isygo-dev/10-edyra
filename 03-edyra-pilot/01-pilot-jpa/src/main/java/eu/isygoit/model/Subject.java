@@ -24,7 +24,7 @@ import org.hibernate.annotations.DynamicUpdate;
 @Table(name = SchemaTableConstantName.T_SUBJECT,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_SUBJECT_TENANT_CODE,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
-public class Subject extends AuditableEntity<Long> implements ITenantAssignable {
+public class Subject extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "subject_seq", sequenceName = "subject_sequence", allocationSize = 1)

@@ -1,6 +1,7 @@
 package eu.isygoit.service.edyra;
 
-import eu.isygoit.dto.compliance.*;
+import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -42,7 +43,7 @@ public class ComplianceService {
                 .code("GDPR-2025")
                 .name("RGPD 2025")
                 .description("Conformité au Règlement Général sur la Protection des Données pour 2025")
-                .status(ComplianceDto.ComplianceStatus.COMPLIANT)
+                .status(IEnumComplianceStatus.Types.COMPLIANT)
                 .assessmentDate(LocalDate.of(2025, 2, 15))
                 .nextAssessmentDate(LocalDate.of(2026, 2, 15))
                 .responsible("Mme. Sophie Dubois")
@@ -54,7 +55,7 @@ public class ComplianceService {
                 .code("ISO-27001")
                 .name("ISO 27001 2025")
                 .description("Certification sécurité de l'information")
-                .status(ComplianceDto.ComplianceStatus.IN_PROGRESS)
+                .status(IEnumComplianceStatus.Types.IN_PROGRESS)
                 .assessmentDate(LocalDate.of(2025, 3, 1))
                 .nextAssessmentDate(LocalDate.of(2025, 9, 1))
                 .responsible("M. Thomas Moreau")
@@ -66,7 +67,7 @@ public class ComplianceService {
                 .code("CNIL-2024")
                 .name("CNIL 2024")
                 .description("Contrôle CNIL 2024")
-                .status(ComplianceDto.ComplianceStatus.NON_COMPLIANT)
+                .status(IEnumComplianceStatus.Types.NON_COMPLIANT)
                 .assessmentDate(LocalDate.of(2024, 11, 10))
                 .nextAssessmentDate(LocalDate.of(2025, 5, 10))
                 .responsible("Mme. Isabelle Durand")
@@ -83,7 +84,7 @@ public class ComplianceService {
                 .timestamp(LocalDateTime.now().minusHours(2))
                 .ipAddress("192.168.1.45")
                 .userAgent("Mozilla/5.0 ...")
-                .result("SUCCESS")
+                .result(IEnumAuditResult.Types.SUCCESS)
                 .details("Consultation des notes de Lucas Martin")
                 .build());
 
@@ -96,7 +97,7 @@ public class ComplianceService {
                 .timestamp(LocalDateTime.now().minusDays(1))
                 .ipAddress("192.168.1.78")
                 .userAgent("Chrome/120...")
-                .result("SUCCESS")
+                .result(IEnumAuditResult.Types.SUCCESS)
                 .details("Export du rapport trimestriel")
                 .build());
 
@@ -109,7 +110,7 @@ public class ComplianceService {
                 .timestamp(LocalDateTime.now().minusHours(5))
                 .ipAddress("192.168.1.22")
                 .userAgent("Firefox/115...")
-                .result("FAILURE")
+                .result(IEnumAuditResult.Types.FAILURE)
                 .details("Tentative de modification non autorisée")
                 .build());
 
@@ -154,28 +155,28 @@ public class ComplianceService {
         riskAssessments.add(RiskAssessmentDto.builder()
                 .id(riskAssessmentIdGen.getAndIncrement())
                 .name("Data Breach Risk 2025")
-                .riskLevel(RiskAssessmentDto.RiskLevel.MEDIUM)
+                .riskLevel(IEnumRiskLevel.Types.MEDIUM)
                 .category("CYBERSECURITY")
                 .description("Risk of data breach from phishing attacks")
                 .assessmentDate(LocalDate.of(2025, 1, 15))
                 .reviewDate(LocalDate.of(2025, 7, 15))
                 .mitigationPlan("Implement MFA and phishing training")
                 .responsible("M. Thomas Moreau")
-                .status("IN_PROGRESS")
+                .status(IEnumRiskAssessmentStatus.Types.IN_PROGRESS)
                 .notes("MFA deployment scheduled for Q2")
                 .build());
 
         riskAssessments.add(RiskAssessmentDto.builder()
                 .id(riskAssessmentIdGen.getAndIncrement())
                 .name("Physical Access Risk")
-                .riskLevel(RiskAssessmentDto.RiskLevel.LOW)
+                .riskLevel(IEnumRiskLevel.Types.LOW)
                 .category("PHYSICAL")
                 .description("Unauthorized access to server room")
                 .assessmentDate(LocalDate.of(2025, 2, 1))
                 .reviewDate(LocalDate.of(2025, 8, 1))
                 .mitigationPlan("Install biometric access control")
                 .responsible("M. Pierre Bernard")
-                .status("OPEN")
+                .status(IEnumRiskAssessmentStatus.Types.OPEN)
                 .notes("Biometric system ordered")
                 .build());
 
@@ -185,8 +186,8 @@ public class ComplianceService {
                 .code("INC-2025-001")
                 .title("Phishing email reported")
                 .description("A phishing email was received by 3 staff members")
-                .severity(IncidentDto.IncidentSeverity.HIGH)
-                .status(IncidentDto.IncidentStatus.RESOLVED)
+                .severity(IEnumIncidentSeverity.Types.HIGH)
+                .status(IEnumIncidentStatus.Types.RESOLVED)
                 .reportedDate(LocalDateTime.now().minusDays(3))
                 .resolvedDate(LocalDateTime.now().minusDays(1))
                 .reportedBy("Mme. Marie Martin")
@@ -199,8 +200,8 @@ public class ComplianceService {
                 .code("INC-2025-002")
                 .title("Data breach attempt")
                 .description("Suspicious attempt to export student data from outside network")
-                .severity(IncidentDto.IncidentSeverity.CRITICAL)
-                .status(IncidentDto.IncidentStatus.INVESTIGATING)
+                .severity(IEnumIncidentSeverity.Types.CRITICAL)
+                .status(IEnumIncidentStatus.Types.INVESTIGATING)
                 .reportedDate(LocalDateTime.now().minusHours(6))
                 .resolvedDate(null)
                 .reportedBy("Security System")
@@ -225,7 +226,7 @@ public class ComplianceService {
     public ComplianceDto saveCompliance(ComplianceDto dto) {
         if (dto.getId() == null) {
             dto.setId(complianceIdGen.getAndIncrement());
-            if (dto.getStatus() == null) dto.setStatus(ComplianceDto.ComplianceStatus.IN_PROGRESS);
+            if (dto.getStatus() == null) dto.setStatus(IEnumComplianceStatus.Types.IN_PROGRESS);
             compliances.add(dto);
         } else {
             Optional<ComplianceDto> existing = findComplianceById(dto.getId());
