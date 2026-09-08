@@ -1,9 +1,9 @@
 package eu.isygoit.security.config;
 
 import eu.isygoit.jwt.IJwtService;
-import eu.isygoit.jwt.filter.JwtKmsAuthFilter;
-import eu.isygoit.service.ITokenValidationService;
+import eu.isygoit.jwt.filter.JwtKmsClientAuthFilter;
 import eu.isygoit.service.RequestContextService;
+import eu.isygoit.service.TokenServiceApi;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -12,9 +12,9 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-public class JwtAuthFilter extends JwtKmsAuthFilter {
+public class JwtAuthFilter extends JwtKmsClientAuthFilter {
 
-    public JwtAuthFilter(IJwtService jwtService, RequestContextService requestContextService, ITokenValidationService tokenService) {
+    public JwtAuthFilter(IJwtService jwtService, RequestContextService requestContextService, TokenServiceApi tokenService) {
         super(jwtService, requestContextService, tokenService);
     }
 }
