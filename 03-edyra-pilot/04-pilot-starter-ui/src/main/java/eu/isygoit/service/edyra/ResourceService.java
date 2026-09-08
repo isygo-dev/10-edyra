@@ -1,6 +1,8 @@
 package eu.isygoit.service.edyra;
 
 import eu.isygoit.dto.data.ResourceDto;
+import eu.isygoit.enums.IEnumResourceCategory;
+import eu.isygoit.enums.IEnumResourceStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -28,9 +30,9 @@ public class ResourceService {
                 .code("TBI-001")
                 .name("Tableau blanc interactif Promethean")
                 .description("Tableau tactile avec stylet, 86 pouces")
-                .category(ResourceDto.ResourceCategory.EQUIPEMENT_PEDAGOGIQUE)
+                .category(IEnumResourceCategory.Types.EQUIPEMENT_PEDAGOGIQUE)
                 .subCategory("Tableau interactif")
-                .status(ResourceDto.ResourceStatus.AVAILABLE)
+                .status(IEnumResourceStatus.Types.AVAILABLE)
                 .acquisitionDate(LocalDate.of(2023, 9, 1))
                 .lifetimeYears(5)
                 .purchaseCost(2500.0)
@@ -47,9 +49,9 @@ public class ResourceService {
                 .code("ORD-002")
                 .name("Ordinateur portable Dell Latitude 7430")
                 .description("Core i7, 16 Go RAM, 512 Go SSD, écran 14 pouces")
-                .category(ResourceDto.ResourceCategory.INFORMATIQUE)
+                .category(IEnumResourceCategory.Types.INFORMATIQUE)
                 .subCategory("Ordinateur portable")
-                .status(ResourceDto.ResourceStatus.ASSIGNED)
+                .status(IEnumResourceStatus.Types.ASSIGNED)
                 .acquisitionDate(LocalDate.of(2024, 1, 15))
                 .lifetimeYears(3)
                 .purchaseCost(1350.0)
@@ -66,9 +68,9 @@ public class ResourceService {
                 .code("PROJ-003")
                 .name("Vidéoprojecteur Epson EB-2250U")
                 .description("Projecteur HD, 5000 lumens, compatible HDMI")
-                .category(ResourceDto.ResourceCategory.AUDIOVISUEL)
+                .category(IEnumResourceCategory.Types.AUDIOVISUEL)
                 .subCategory("Projecteur")
-                .status(ResourceDto.ResourceStatus.MAINTENANCE)
+                .status(IEnumResourceStatus.Types.MAINTENANCE)
                 .acquisitionDate(LocalDate.of(2022, 6, 20))
                 .lifetimeYears(4)
                 .purchaseCost(1200.0)
@@ -85,9 +87,9 @@ public class ResourceService {
                 .code("BUS-004")
                 .name("Bus scolaire Renault Master")
                 .description("Bus 18 places, climatisé, moteur diesel")
-                .category(ResourceDto.ResourceCategory.VEHICULE)
+                .category(IEnumResourceCategory.Types.VEHICULE)
                 .subCategory("Bus scolaire")
-                .status(ResourceDto.ResourceStatus.AVAILABLE)
+                .status(IEnumResourceStatus.Types.AVAILABLE)
                 .acquisitionDate(LocalDate.of(2020, 8, 15))
                 .lifetimeYears(10)
                 .purchaseCost(35000.0)
@@ -104,9 +106,9 @@ public class ResourceService {
                 .code("CHA-005")
                 .name("Chaise ergonomique Steelcase")
                 .description("Chaise à roulettes, hauteur réglable, dossier inclinable")
-                .category(ResourceDto.ResourceCategory.MOBILIER)
+                .category(IEnumResourceCategory.Types.MOBILIER)
                 .subCategory("Chaise")
-                .status(ResourceDto.ResourceStatus.AVAILABLE)
+                .status(IEnumResourceStatus.Types.AVAILABLE)
                 .acquisitionDate(LocalDate.of(2024, 3, 10))
                 .lifetimeYears(8)
                 .purchaseCost(150.0)
@@ -123,9 +125,9 @@ public class ResourceService {
                 .code("TAB-006")
                 .name("Table pliante en bois")
                 .description("Table rectangulaire 120x70 cm, extensible")
-                .category(ResourceDto.ResourceCategory.MOBILIER)
+                .category(IEnumResourceCategory.Types.MOBILIER)
                 .subCategory("Table")
-                .status(ResourceDto.ResourceStatus.AVAILABLE)
+                .status(IEnumResourceStatus.Types.AVAILABLE)
                 .acquisitionDate(LocalDate.of(2023, 5, 15))
                 .lifetimeYears(10)
                 .purchaseCost(120.0)
@@ -142,9 +144,9 @@ public class ResourceService {
                 .code("IMP-007")
                 .name("Imprimante multifonction Xerox")
                 .description("Impression, scan, copie, recto verso, réseau")
-                .category(ResourceDto.ResourceCategory.INFORMATIQUE)
+                .category(IEnumResourceCategory.Types.INFORMATIQUE)
                 .subCategory("Imprimante")
-                .status(ResourceDto.ResourceStatus.AVAILABLE)
+                .status(IEnumResourceStatus.Types.AVAILABLE)
                 .acquisitionDate(LocalDate.of(2023, 11, 1))
                 .lifetimeYears(5)
                 .purchaseCost(800.0)
@@ -161,9 +163,9 @@ public class ResourceService {
                 .code("LAB-008")
                 .name("Microscope binoculaire Leica")
                 .description("Grossissement x10 à x100, éclairage LED")
-                .category(ResourceDto.ResourceCategory.EQUIPEMENT_PEDAGOGIQUE)
+                .category(IEnumResourceCategory.Types.EQUIPEMENT_PEDAGOGIQUE)
                 .subCategory("Microscope")
-                .status(ResourceDto.ResourceStatus.AVAILABLE)
+                .status(IEnumResourceStatus.Types.AVAILABLE)
                 .acquisitionDate(LocalDate.of(2022, 9, 1))
                 .lifetimeYears(8)
                 .purchaseCost(450.0)
@@ -180,9 +182,9 @@ public class ResourceService {
                 .code("PC-009")
                 .name("Poste fixe Lenovo ThinkCentre")
                 .description("Core i5, 8 Go RAM, 256 Go SSD, écran 24 pouces")
-                .category(ResourceDto.ResourceCategory.INFORMATIQUE)
+                .category(IEnumResourceCategory.Types.INFORMATIQUE)
                 .subCategory("Poste fixe")
-                .status(ResourceDto.ResourceStatus.ASSIGNED)
+                .status(IEnumResourceStatus.Types.ASSIGNED)
                 .acquisitionDate(LocalDate.of(2024, 2, 1))
                 .lifetimeYears(4)
                 .purchaseCost(850.0)
@@ -209,7 +211,7 @@ public class ResourceService {
         if (dto.getId() == null) {
             dto.setId(idGenerator.getAndIncrement());
             if (dto.getStatus() == null) {
-                dto.setStatus(ResourceDto.ResourceStatus.AVAILABLE);
+                dto.setStatus(IEnumResourceStatus.Types.AVAILABLE);
             }
             resources.add(dto);
         } else {
@@ -228,13 +230,13 @@ public class ResourceService {
         resources.removeIf(r -> r.getId().equals(id));
     }
 
-    public List<ResourceDto> findByCategory(ResourceDto.ResourceCategory category) {
+    public List<ResourceDto> findByCategory(IEnumResourceCategory.Types category) {
         return resources.stream()
                 .filter(r -> r.getCategory() == category)
                 .collect(Collectors.toList());
     }
 
-    public List<ResourceDto> findByStatus(ResourceDto.ResourceStatus status) {
+    public List<ResourceDto> findByStatus(IEnumResourceStatus.Types status) {
         return resources.stream()
                 .filter(r -> r.getStatus() == status)
                 .collect(Collectors.toList());
@@ -250,7 +252,7 @@ public class ResourceService {
                 .collect(Collectors.toList());
     }
 
-    public ResourceDto changeStatus(Long id, ResourceDto.ResourceStatus newStatus) {
+    public ResourceDto changeStatus(Long id, IEnumResourceStatus.Types newStatus) {
         Optional<ResourceDto> existing = findById(id);
         if (existing.isPresent()) {
             ResourceDto dto = existing.get();
@@ -265,7 +267,7 @@ public class ResourceService {
         if (existing.isPresent()) {
             ResourceDto dto = existing.get();
             dto.setAssignedTo(assignedTo);
-            dto.setStatus(ResourceDto.ResourceStatus.ASSIGNED);
+            dto.setStatus(IEnumResourceStatus.Types.ASSIGNED);
             return save(dto);
         }
         throw new RuntimeException("Ressource non trouvée avec l'id : " + id);

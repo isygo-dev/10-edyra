@@ -6,6 +6,7 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolClassService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -108,7 +109,7 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
             original.setSection(sectionCombo.getValue());
             original.setMaxStudents(maxStudentsField.getValue());
             original.setDescription(descriptionField.getValue());
-            original.setStatus(SchoolClassDto.ClassStatus.valueOf(statusCombo.getValue()));
+            original.setStatus(IEnumClassStatus.Types.valueOf(statusCombo.getValue()));
 
             service.save(original);
             append(I18n.t("school.class.dialog.update.success"));

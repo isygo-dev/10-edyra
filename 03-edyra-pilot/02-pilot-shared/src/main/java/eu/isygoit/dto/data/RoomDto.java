@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumRoomStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,9 +26,5 @@ public class RoomDto {
     private Boolean hasProjector;
     private Boolean hasWhiteboard;
     private Boolean hasWiFi;
-    private RoomStatus status;
-
-    public enum RoomStatus {
-        AVAILABLE, OCCUPIED, UNDER_MAINTENANCE, CLOSED
-    }
+    private IEnumRoomStatus.Types status;
 }

@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumSubjectStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -18,9 +19,5 @@ public class SubjectDto {
     private Integer weeklyHours;        // Nombre d'heures par semaine (référence)
     private Integer coefficient;        // coefficient dans la moyenne générale
     private String category;            // e.g. "Scientifique", "Littéraire", "Sportive"
-    private SubjectStatus status;
-
-    public enum SubjectStatus {
-        ACTIVE, ARCHIVED
-    }
+    private IEnumSubjectStatus.Types status;
 }

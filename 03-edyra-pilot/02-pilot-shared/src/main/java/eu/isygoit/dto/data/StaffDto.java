@@ -1,5 +1,8 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumContractType;
+import eu.isygoit.enums.IEnumStaffRole;
+import eu.isygoit.enums.IEnumStaffStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -51,12 +54,12 @@ public class StaffDto {
     /**
      * Role within the institution (teacher, administrator, etc.).
      */
-    private StaffRole role;
+    private IEnumStaffRole.Types role;
 
     /**
      * Current employment status (active, on leave, etc.).
      */
-    private StaffStatus status;
+    private IEnumStaffStatus.Types status;
 
     /**
      * Date when the employee was hired.
@@ -76,7 +79,7 @@ public class StaffDto {
     /**
      * Type of employment contract.
      */
-    private ContractType contractType;
+    private IEnumContractType.Types contractType;
 
     /**
      * Weekly workload in hours.
@@ -97,42 +100,4 @@ public class StaffDto {
      * Additional free-text notes.
      */
     private String notes;
-
-    /**
-     * Enumeration of possible roles within the institution.
-     */
-    public enum StaffRole {
-        TEACHER,        // Enseignant
-        ADMINISTRATIVE, // Administratif
-        TECHNICAL,      // Technique
-        SERVICE,        // Service (cafeteria, etc.)
-        MANAGEMENT,     // Direction
-        OTHER           // Autre
-    }
-
-    /**
-     * Enumeration of possible employment statuses.
-     */
-    public enum StaffStatus {
-        ACTIVE,          // Actif
-        ON_LEAVE,        // En congé
-        UNPAID_LEAVE,    // Congé sans solde
-        SICK_LEAVE,      // Maladie
-        TRAINING,        // Formation
-        SUSPENDED,       // Suspendu
-        RESIGNED,        // Résilié
-        RETIRED          // Retraité
-    }
-
-    /**
-     * Enumeration of possible contract types.
-     */
-    public enum ContractType {
-        PERMANENT,          // CDI (France)
-        FIXED_TERM,         // CDD
-        TEMPORARY,          // Intérim
-        INTERN,             // Stagiaire
-        CIVIL_SERVANT,      // Fonctionnaire
-        CONTRACTUAL         // Contractuel
-    }
 }

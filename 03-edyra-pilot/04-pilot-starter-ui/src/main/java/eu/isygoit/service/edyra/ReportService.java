@@ -1,6 +1,7 @@
 package eu.isygoit.service.edyra;
 
 import eu.isygoit.dto.data.ReportDto;
+import eu.isygoit.enums.IEnumReportType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -26,7 +27,7 @@ public class ReportService {
         reports.add(ReportDto.builder()
                 .id(1L)
                 .name("Bilan académique T1")
-                .type(ReportDto.ReportType.ACADEMIC)
+                .type(IEnumReportType.Types.ACADEMIC)
                 .description("Résultats du premier trimestre par classe et matière")
                 .parameters(Map.of(
                         "dateFrom", "2025-09-01",
@@ -44,7 +45,7 @@ public class ReportService {
         reports.add(ReportDto.builder()
                 .id(2L)
                 .name("Suivi des absences")
-                .type(ReportDto.ReportType.ATTENDANCE)
+                .type(IEnumReportType.Types.ATTENDANCE)
                 .description("Rapport des absences par élève et par classe sur la période")
                 .parameters(Map.of(
                         "dateFrom", "2025-09-01",
@@ -62,7 +63,7 @@ public class ReportService {
         reports.add(ReportDto.builder()
                 .id(3L)
                 .name("Budget prévisionnel 2026")
-                .type(ReportDto.ReportType.FINANCE)
+                .type(IEnumReportType.Types.FINANCE)
                 .description("Prévisions budgétaires détaillées par poste")
                 .parameters(Map.of(
                         "year", "2026",

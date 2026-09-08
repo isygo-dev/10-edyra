@@ -1,6 +1,7 @@
 package eu.isygoit.service.edyra;
 
 import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.enums.IEnumRoomStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -24,51 +25,51 @@ public class RoomService {
         rooms.add(RoomDto.builder().id(1L).name("Salle 101").code("R101").type("Classe").capacity(30)
                 .floor("RDC").building("Bâtiment A")
                 .description("Salle standard").hasProjector(true).hasWhiteboard(true).hasWiFi(true)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         rooms.add(RoomDto.builder().id(2L).name("Salle 102").code("R102").type("Classe").capacity(28)
                 .floor("RDC").building("Bâtiment A")
                 .description("Audiovisuel").hasProjector(true).hasWhiteboard(true).hasWiFi(true)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         rooms.add(RoomDto.builder().id(3L).name("Amphithéâtre A").code("AMPH-A").type("Amphithéâtre").capacity(150)
                 .floor("1er").building("Bâtiment B")
                 .description("Grand amphithéâtre").hasProjector(true).hasWhiteboard(false).hasWiFi(true)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         rooms.add(RoomDto.builder().id(4L).name("Labo Chimie").code("LAB-CHIM").type("Laboratoire").capacity(20)
                 .floor("2ème").building("Bâtiment C")
                 .description("TP chimie").hasProjector(false).hasWhiteboard(true).hasWiFi(false)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         rooms.add(RoomDto.builder().id(5L).name("Salle info 1").code("INFO-1").type("Salle informatique").capacity(20)
                 .floor("1er").building("Bâtiment A")
                 .description("20 postes").hasProjector(true).hasWhiteboard(false).hasWiFi(true)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         rooms.add(RoomDto.builder().id(6L).name("Salle 103").code("R103").type("Classe").capacity(25)
                 .floor("RDC").building("Bâtiment A")
                 .description("Petite salle").hasProjector(false).hasWhiteboard(true).hasWiFi(true)
-                .status(RoomDto.RoomStatus.UNDER_MAINTENANCE).build());
+                .status(IEnumRoomStatus.Types.UNDER_MAINTENANCE).build());
         rooms.add(RoomDto.builder().id(7L).name("Salle 201").code("R201").type("Classe").capacity(32)
                 .floor("1er").building("Bâtiment B")
                 .description("Vue sur parc").hasProjector(true).hasWhiteboard(true).hasWiFi(true)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         rooms.add(RoomDto.builder().id(8L).name("Salle 202").code("R202").type("Classe").capacity(30)
                 .floor("1er").building("Bâtiment B")
                 .description("Salle lumineuse").hasProjector(true).hasWhiteboard(true).hasWiFi(true)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         rooms.add(RoomDto.builder().id(9L).name("Salle 104").code("R104").type("Classe").capacity(26)
                 .floor("RDC").building("Bâtiment A")
                 .description("Tableau noir").hasProjector(false).hasWhiteboard(true).hasWiFi(false)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         rooms.add(RoomDto.builder().id(10L).name("Salle 203").code("R203").type("Classe").capacity(28)
                 .floor("1er").building("Bâtiment B")
                 .description("Salle de musique").hasProjector(false).hasWhiteboard(true).hasWiFi(true)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         rooms.add(RoomDto.builder().id(11L).name("Salle 204").code("R204").type("Classe").capacity(30)
                 .floor("1er").building("Bâtiment B")
                 .description("Arts plastiques").hasProjector(true).hasWhiteboard(true).hasWiFi(true)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         rooms.add(RoomDto.builder().id(12L).name("Salle 301").code("R301").type("Classe").capacity(32)
                 .floor("2ème").building("Bâtiment C")
                 .description("Vue sur cour").hasProjector(true).hasWhiteboard(true).hasWiFi(true)
-                .status(RoomDto.RoomStatus.AVAILABLE).build());
+                .status(IEnumRoomStatus.Types.AVAILABLE).build());
         idGenerator.set(13L);
     }
 
@@ -84,7 +85,7 @@ public class RoomService {
         if (dto.getId() == null) {
             dto.setId(idGenerator.getAndIncrement());
             if (dto.getStatus() == null) {
-                dto.setStatus(RoomDto.RoomStatus.AVAILABLE);
+                dto.setStatus(IEnumRoomStatus.Types.AVAILABLE);
             }
             rooms.add(dto);
         } else {
@@ -103,7 +104,7 @@ public class RoomService {
         rooms.removeIf(r -> r.getId().equals(id));
     }
 
-    public RoomDto changeStatus(Long id, RoomDto.RoomStatus newStatus) {
+    public RoomDto changeStatus(Long id, IEnumRoomStatus.Types newStatus) {
         Optional<RoomDto> existing = findById(id);
         if (existing.isPresent()) {
             RoomDto dto = existing.get();
@@ -128,7 +129,7 @@ public class RoomService {
                     .hasProjector(src.getHasProjector())
                     .hasWhiteboard(src.getHasWhiteboard())
                     .hasWiFi(src.getHasWiFi())
-                    .status(RoomDto.RoomStatus.AVAILABLE)
+                    .status(IEnumRoomStatus.Types.AVAILABLE)
                     .build();
             return save(copy);
         }

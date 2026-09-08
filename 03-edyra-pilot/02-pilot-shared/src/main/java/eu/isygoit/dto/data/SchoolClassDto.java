@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumClassStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -18,12 +19,8 @@ public class SchoolClassDto {
     private String section;             // e.g., "Générale", "Technologique", "Sportive"
     private String description;
     private Integer maxStudents;        // Capacité maximale
-    private ClassStatus status;
+    private IEnumClassStatus.Types status;
 
     // Relations (avec données dénormalisées pour l'affichage)
     private Integer studentCount;       // Nombre d'élèves inscrits
-
-    public enum ClassStatus {
-        ACTIVE, ARCHIVED, GRADUATED
-    }
 }

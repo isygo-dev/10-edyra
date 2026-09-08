@@ -18,6 +18,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.RoomService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -293,7 +294,7 @@ public class RoomView extends ManagementVerticalView {
         new DeleteRoomDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
 
-    public void changeStatus(RoomDto dto, RoomDto.RoomStatus newStatus) {
+    public void changeStatus(RoomDto dto, IEnumRoomStatus.Types newStatus) {
         service.changeStatus(dto.getId(), newStatus);
         resetPaginationAndLoad();
         Notification.show(I18n.t("room.status.change.success", dto.getName(), newStatus.name()), 3000, Notification.Position.BOTTOM_END)

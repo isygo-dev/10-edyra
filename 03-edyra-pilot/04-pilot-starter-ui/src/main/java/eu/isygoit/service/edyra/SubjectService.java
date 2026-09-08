@@ -1,6 +1,7 @@
 package eu.isygoit.service.edyra;
 
 import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.enums.IEnumSubjectStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -22,25 +23,25 @@ public class SubjectService {
 
     private void initMockData() {
         subjects.add(SubjectDto.builder().id(1L).code("MATHS").name("Mathématiques")
-                .description("Maths fondamentales et appliquées").coefficient(4).category("Scientifique").status(SubjectDto.SubjectStatus.ACTIVE).build());
+                .description("Maths fondamentales et appliquées").coefficient(4).category("Scientifique").status(IEnumSubjectStatus.Types.ACTIVE).build());
         subjects.add(SubjectDto.builder().id(2L).code("PHYS").name("Physique-Chimie")
-                .description("Sciences physiques et chimiques").coefficient(3).category("Scientifique").status(SubjectDto.SubjectStatus.ACTIVE).build());
+                .description("Sciences physiques et chimiques").coefficient(3).category("Scientifique").status(IEnumSubjectStatus.Types.ACTIVE).build());
         subjects.add(SubjectDto.builder().id(3L).code("FRAN").name("Français")
-                .description("Littérature, grammaire, expression").coefficient(5).category("Littéraire").status(SubjectDto.SubjectStatus.ACTIVE).build());
+                .description("Littérature, grammaire, expression").coefficient(5).category("Littéraire").status(IEnumSubjectStatus.Types.ACTIVE).build());
         subjects.add(SubjectDto.builder().id(4L).code("ANG").name("Anglais")
-                .description("Langue vivante 1").coefficient(3).category("Littéraire").status(SubjectDto.SubjectStatus.ACTIVE).build());
+                .description("Langue vivante 1").coefficient(3).category("Littéraire").status(IEnumSubjectStatus.Types.ACTIVE).build());
         subjects.add(SubjectDto.builder().id(5L).code("EPS").name("EPS")
-                .description("Éducation Physique et Sportive").coefficient(2).category("Sportive").status(SubjectDto.SubjectStatus.ACTIVE).build());
+                .description("Éducation Physique et Sportive").coefficient(2).category("Sportive").status(IEnumSubjectStatus.Types.ACTIVE).build());
         subjects.add(SubjectDto.builder().id(6L).code("HIST-GEO").name("Histoire-Géographie")
-                .description("Histoire et géographie").coefficient(4).category("Littéraire").status(SubjectDto.SubjectStatus.ACTIVE).build());
+                .description("Histoire et géographie").coefficient(4).category("Littéraire").status(IEnumSubjectStatus.Types.ACTIVE).build());
         subjects.add(SubjectDto.builder().id(7L).code("LV2-ESP").name("Espagnol")
-                .description("Langue vivante 2").coefficient(2).category("Littéraire").status(SubjectDto.SubjectStatus.ACTIVE).build());
+                .description("Langue vivante 2").coefficient(2).category("Littéraire").status(IEnumSubjectStatus.Types.ACTIVE).build());
         subjects.add(SubjectDto.builder().id(8L).code("SVT").name("SVT")
-                .description("Sciences de la vie et de la Terre").coefficient(3).category("Scientifique").status(SubjectDto.SubjectStatus.ACTIVE).build());
+                .description("Sciences de la vie et de la Terre").coefficient(3).category("Scientifique").status(IEnumSubjectStatus.Types.ACTIVE).build());
         subjects.add(SubjectDto.builder().id(9L).code("PHILO").name("Philosophie")
-                .description("Philosophie").coefficient(2).category("Littéraire").status(SubjectDto.SubjectStatus.ACTIVE).build());
+                .description("Philosophie").coefficient(2).category("Littéraire").status(IEnumSubjectStatus.Types.ACTIVE).build());
         subjects.add(SubjectDto.builder().id(10L).code("ARTS").name("Arts plastiques")
-                .description("Arts plastiques").coefficient(1).category("Artistique").status(SubjectDto.SubjectStatus.ACTIVE).build());
+                .description("Arts plastiques").coefficient(1).category("Artistique").status(IEnumSubjectStatus.Types.ACTIVE).build());
         idGenerator.set(11L);
     }
 
@@ -55,7 +56,7 @@ public class SubjectService {
     public SubjectDto save(SubjectDto dto) {
         if (dto.getId() == null) {
             dto.setId(idGenerator.getAndIncrement());
-            dto.setStatus(SubjectDto.SubjectStatus.ACTIVE);
+            dto.setStatus(IEnumSubjectStatus.Types.ACTIVE);
             subjects.add(dto);
         } else {
             Optional<SubjectDto> existing = findById(dto.getId());
@@ -77,7 +78,7 @@ public class SubjectService {
         Optional<SubjectDto> existing = findById(id);
         if (existing.isPresent()) {
             SubjectDto dto = existing.get();
-            dto.setStatus(SubjectDto.SubjectStatus.ARCHIVED);
+            dto.setStatus(IEnumSubjectStatus.Types.ARCHIVED);
             return save(dto);
         }
         throw new RuntimeException("Matière non trouvée avec l'id : " + id);
@@ -93,7 +94,7 @@ public class SubjectService {
                     .description(src.getDescription() + " (copie)")
                     .coefficient(src.getCoefficient())
                     .category(src.getCategory())
-                    .status(SubjectDto.SubjectStatus.ACTIVE)
+                    .status(IEnumSubjectStatus.Types.ACTIVE)
                     .build();
             return save(copy);
         }

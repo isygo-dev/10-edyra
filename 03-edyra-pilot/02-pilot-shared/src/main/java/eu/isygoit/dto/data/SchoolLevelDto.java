@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SchoolLevelDto {
+
     private Long id;
     private String name;
     private String code;

@@ -3,7 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import eu.isygoit.dto.data.EnrollmentDto;
-import eu.isygoit.enums.EnrollmentStatus;
+import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.EnrollmentService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -51,24 +51,24 @@ public class ChangeEnrollmentStatusDialog extends BaseActionDialog {
         add(form);
     }
 
-    private List<String> getPossibleStatuses(EnrollmentStatus current) {
+    private List<String> getPossibleStatuses(IEnumEnrollmentStatus.Types current) {
         // Retourner les statuts autorisés (simplifié)
-        return Arrays.stream(EnrollmentStatus.values())
+        return Arrays.stream(IEnumEnrollmentStatus.Types.values())
                 .filter(s -> {
                     // On exclut les statuts non transitionnables (règles métier)
-                    if (current == EnrollmentStatus.PROMISE) {
-                        return s == EnrollmentStatus.PRE_ENROLLED || s == EnrollmentStatus.CANCELLED;
-                    } else if (current == EnrollmentStatus.PRE_ENROLLED) {
-                        return s == EnrollmentStatus.CONFIRMED || s == EnrollmentStatus.CANCELLED;
-                    } else if (current == EnrollmentStatus.CONFIRMED) {
-                        return s == EnrollmentStatus.PARTIALLY_PAID || s == EnrollmentStatus.PAID
-                                || s == EnrollmentStatus.CANCELLED || s == EnrollmentStatus.WAITING_LIST;
-                    } else if (current == EnrollmentStatus.PARTIALLY_PAID) {
-                        return s == EnrollmentStatus.PAID || s == EnrollmentStatus.CANCELLED;
-                    } else if (current == EnrollmentStatus.PAID) {
-                        return s == EnrollmentStatus.WAITING_LIST;
-                    } else if (current == EnrollmentStatus.WAITING_LIST) {
-                        return s == EnrollmentStatus.CONFIRMED || s == EnrollmentStatus.REJECTED;
+                    if (current == IEnumEnrollmentStatus.Types.PROMISE) {
+                        return s == IEnumEnrollmentStatus.Types.PRE_ENROLLED || s == IEnumEnrollmentStatus.Types.CANCELLED;
+                    } else if (current == IEnumEnrollmentStatus.Types.PRE_ENROLLED) {
+                        return s == IEnumEnrollmentStatus.Types.CONFIRMED || s == IEnumEnrollmentStatus.Types.CANCELLED;
+                    } else if (current == IEnumEnrollmentStatus.Types.CONFIRMED) {
+                        return s == IEnumEnrollmentStatus.Types.PARTIALLY_PAID || s == IEnumEnrollmentStatus.Types.PAID
+                                || s == IEnumEnrollmentStatus.Types.CANCELLED || s == IEnumEnrollmentStatus.Types.WAITING_LIST;
+                    } else if (current == IEnumEnrollmentStatus.Types.PARTIALLY_PAID) {
+                        return s == IEnumEnrollmentStatus.Types.PAID || s == IEnumEnrollmentStatus.Types.CANCELLED;
+                    } else if (current == IEnumEnrollmentStatus.Types.PAID) {
+                        return s == IEnumEnrollmentStatus.Types.WAITING_LIST;
+                    } else if (current == IEnumEnrollmentStatus.Types.WAITING_LIST) {
+                        return s == IEnumEnrollmentStatus.Types.CONFIRMED || s == IEnumEnrollmentStatus.Types.REJECTED;
                     } else {
                         return false;
                     }
@@ -90,7 +90,7 @@ public class ChangeEnrollmentStatusDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            EnrollmentStatus newStatus = EnrollmentStatus.valueOf(statusCombo.getValue());
+            IEnumEnrollmentStatus.Types newStatus = IEnumEnrollmentStatus.Types.valueOf(statusCombo.getValue());
             enrollmentService.updateStatus(enrollment.getId(), newStatus);
             append(I18n.t("enrollment.dialog.change.status.success"));
             return true;

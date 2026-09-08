@@ -3,6 +3,7 @@ package eu.isygoit.service.edyra;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
+import eu.isygoit.enums.IEnumTimetableStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -38,7 +39,7 @@ public class TimetableService {
                 .className("6A")
                 .startDate(LocalDate.of(2025, 9, 1))
                 .endDate(null)
-                .status(TimetableDto.TimetableStatus.ACTIVE)
+                .status(IEnumTimetableStatus.Types.ACTIVE)
                 .build();
 
         List<TimetableSlotDto> slots1 = new ArrayList<>();
@@ -109,7 +110,7 @@ public class TimetableService {
                 .className("6A")
                 .startDate(LocalDate.of(2024, 9, 1))
                 .endDate(LocalDate.of(2025, 6, 30))
-                .status(TimetableDto.TimetableStatus.ARCHIVED)
+                .status(IEnumTimetableStatus.Types.ARCHIVED)
                 .build();
 
         List<TimetableSlotDto> slots2 = new ArrayList<>();
@@ -137,7 +138,7 @@ public class TimetableService {
                 .className("3A")
                 .startDate(LocalDate.of(2025, 9, 1))
                 .endDate(null)
-                .status(TimetableDto.TimetableStatus.ACTIVE)
+                .status(IEnumTimetableStatus.Types.ACTIVE)
                 .build();
 
         List<TimetableSlotDto> slots3 = new ArrayList<>();
@@ -206,7 +207,7 @@ public class TimetableService {
                 .className("Seconde 1")
                 .startDate(LocalDate.of(2025, 9, 1))
                 .endDate(null)
-                .status(TimetableDto.TimetableStatus.ACTIVE)
+                .status(IEnumTimetableStatus.Types.ACTIVE)
                 .build();
 
         List<TimetableSlotDto> slots4 = new ArrayList<>();
@@ -269,7 +270,7 @@ public class TimetableService {
                 .className("CM2 A")
                 .startDate(LocalDate.of(2025, 9, 1))
                 .endDate(null)
-                .status(TimetableDto.TimetableStatus.ACTIVE)
+                .status(IEnumTimetableStatus.Types.ACTIVE)
                 .build();
 
         List<TimetableSlotDto> slots5 = new ArrayList<>();
@@ -460,7 +461,7 @@ public class TimetableService {
 
         // Clôturer l'ancien
         oldTt.setEndDate(closingDate);
-        oldTt.setStatus(TimetableDto.TimetableStatus.CLOSED);
+        oldTt.setStatus(IEnumTimetableStatus.Types.CLOSED);
         save(oldTt);
 
         // Créer le nouvel emploi du temps
@@ -469,7 +470,7 @@ public class TimetableService {
                 .className(oldTt.getClassName())
                 .startDate(closingDate.plusDays(1)) // commence le lendemain
                 .endDate(null)
-                .status(TimetableDto.TimetableStatus.ACTIVE)
+                .status(IEnumTimetableStatus.Types.ACTIVE)
                 .name(oldTt.getName() + " (suite)")
                 .build();
         newTt = save(newTt); // sauvegarde d'abord pour obtenir son id, utilisé par les créneaux copiés

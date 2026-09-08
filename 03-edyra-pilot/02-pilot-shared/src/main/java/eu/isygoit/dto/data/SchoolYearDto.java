@@ -12,6 +12,7 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SchoolYearDto {
+
     private Long id;
     private String name;
     private LocalDate startDate;

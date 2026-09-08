@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BudgetAllocationDto {
+
     private Long budgetId;
     private String allocationType;          // "STUDENT" or "CLASS"
     private String targetId;

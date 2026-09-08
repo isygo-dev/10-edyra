@@ -7,6 +7,8 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.BudgetDto;
+import eu.isygoit.enums.IEnumBudgetCategory;
+import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.BudgetService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -21,8 +23,8 @@ public class CreateBudgetDialog extends BaseActionDialog {
     private TextField codeField;
     private TextField nameField;
     private TextArea descriptionField;
-    private ComboBox<BudgetDto.BudgetCategory> categoryCombo;
-    private ComboBox<BudgetDto.BudgetStatus> statusCombo;
+    private ComboBox<IEnumBudgetCategory.Types> categoryCombo;
+    private ComboBox<IEnumBudgetStatus.Types> statusCombo;
     private TextField yearField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
@@ -63,14 +65,14 @@ public class CreateBudgetDialog extends BaseActionDialog {
         descriptionField.setWidthFull();
 
         categoryCombo = new ComboBox<>(I18n.t("budget.field.category"));
-        categoryCombo.setItems(BudgetDto.BudgetCategory.values());
+        categoryCombo.setItems(IEnumBudgetCategory.Types.values());
         categoryCombo.setRequired(true);
         categoryCombo.setItemLabelGenerator(cat -> I18n.t("budget.category." + cat.name()));
 
         statusCombo = new ComboBox<>(I18n.t("budget.field.status"));
-        statusCombo.setItems(BudgetDto.BudgetStatus.values());
+        statusCombo.setItems(IEnumBudgetStatus.Types.values());
         statusCombo.setRequired(true);
-        statusCombo.setValue(BudgetDto.BudgetStatus.DRAFT);
+        statusCombo.setValue(IEnumBudgetStatus.Types.DRAFT);
         statusCombo.setItemLabelGenerator(status -> I18n.t("budget.status." + status.name()));
 
         yearField = new TextField(I18n.t("budget.field.year"));

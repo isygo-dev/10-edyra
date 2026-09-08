@@ -1,6 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.common.DayTimeSlot;
+import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -29,7 +30,7 @@ public class CalendarEventDto implements DayTimeSlot<LocalDateTime, IEnumTimeSlo
     private List<String> participants;
     private List<String> reminders;
     private List<String> documents;
-    private EventCategory category;
+    private IEnumEventCategory.Types category;
     private IEnumTimeSlotStatus.Types status;
     private String createdBy;
     private LocalDateTime createdAt;
@@ -38,9 +39,5 @@ public class CalendarEventDto implements DayTimeSlot<LocalDateTime, IEnumTimeSlo
     @Override
     public DayOfWeek getDayOfWeek() {
         return startTime.getDayOfWeek();
-    }
-
-    public enum EventCategory {
-        MEETING, EXAM, PROJECT, SCHOOL_EVENT, PARENT_MEETING, OTHER
     }
 }

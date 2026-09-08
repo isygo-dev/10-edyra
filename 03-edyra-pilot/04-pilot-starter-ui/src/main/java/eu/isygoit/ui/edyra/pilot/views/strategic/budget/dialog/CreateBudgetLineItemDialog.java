@@ -7,6 +7,7 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.BudgetLineItemDto;
+import eu.isygoit.enums.IEnumLineType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.BudgetService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -19,7 +20,7 @@ public class CreateBudgetLineItemDialog extends BaseActionDialog {
 
     private TextField codeField;
     private TextField nameField;
-    private ComboBox<BudgetLineItemDto.LineType> typeCombo;
+    private ComboBox<IEnumLineType.Types> typeCombo;
     private TextField categoryField;
     private NumberField plannedAmountField;
     private NumberField actualAmountField;
@@ -54,7 +55,7 @@ public class CreateBudgetLineItemDialog extends BaseActionDialog {
         nameField.setRequired(true);
 
         typeCombo = new ComboBox<>(I18n.t("budget.line.field.type"));
-        typeCombo.setItems(BudgetLineItemDto.LineType.values());
+        typeCombo.setItems(IEnumLineType.Types.values());
         typeCombo.setRequired(true);
         typeCombo.setItemLabelGenerator(type -> I18n.t("budget.line.type." + type.name()));
 

@@ -10,6 +10,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.StaffDto;
+import eu.isygoit.enums.IEnumStaffRole;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -116,7 +118,7 @@ public class StaffCard extends BaseCard<StaffView, Void> {
 
     // ─── Chip builders ─────────────────────────────────────────
 
-    private Span buildRoleChip(String label, StaffDto.StaffRole role) {
+    private Span buildRoleChip(String label, IEnumStaffRole.Types role) {
         Span chip = new Span(label);
         chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");
@@ -124,7 +126,7 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         return chip;
     }
 
-    private String getStatusCssModifier(StaffDto.StaffStatus status) {
+    private String getStatusCssModifier(IEnumStaffStatus.Types status) {
         return switch (status) {
             case ACTIVE -> "active";
             case ON_LEAVE -> "on-leave";

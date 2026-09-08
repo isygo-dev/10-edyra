@@ -10,6 +10,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.ResourceDto;
+import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -148,7 +149,7 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         return row;
     }
 
-    private String getStatusCssModifier(ResourceDto.ResourceStatus status) {
+    private String getStatusCssModifier(IEnumResourceStatus.Types status) {
         return switch (status) {
             case AVAILABLE -> "available";
             case ASSIGNED -> "assigned";

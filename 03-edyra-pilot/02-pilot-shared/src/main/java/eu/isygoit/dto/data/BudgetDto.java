@@ -1,5 +1,7 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumBudgetCategory;
+import eu.isygoit.enums.IEnumBudgetStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,12 +15,13 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BudgetDto {
+
     private Long id;
     private String code;
     private String name;
     private String description;
-    private BudgetCategory category;
-    private BudgetStatus status;
+    private IEnumBudgetCategory.Types category;
+    private IEnumBudgetStatus.Types status;
     private String budgetYear;
     private LocalDate startDate;
     private LocalDate endDate;
@@ -37,13 +40,4 @@ public class BudgetDto {
     private Double variance;
     private Double executionRate;
 
-    public enum BudgetCategory {
-        FONCTIONNEMENT, ENSEIGNEMENT, INFORMATIQUE, MAINTENANCE,
-        TRANSPORT, RESTAURATION, INVESTISSEMENT, SALAIRES,
-        FORMATION, EVENEMENTIEL, AUTRE
-    }
-
-    public enum BudgetStatus {
-        DRAFT, PLANNED, ACTIVE, CLOSED, ARCHIVED
-    }
 }

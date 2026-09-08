@@ -11,6 +11,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.dto.data.BudgetDto;
+import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -142,7 +143,7 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
     /**
      * Maps BudgetStatus to the CSS modifier used in 20-chips.css.
      */
-    private String getStatusCssModifier(BudgetDto.BudgetStatus status) {
+    private String getStatusCssModifier(IEnumBudgetStatus.Types status) {
         return switch (status) {
             case DRAFT -> "inactive";      // reuse existing style
             case PLANNED -> "registered";  // reuse existing style

@@ -3,6 +3,9 @@ package eu.isygoit.service.edyra;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLineItemDto;
+import eu.isygoit.enums.IEnumBudgetCategory;
+import eu.isygoit.enums.IEnumBudgetStatus;
+import eu.isygoit.enums.IEnumLineType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -48,8 +51,8 @@ public class BudgetService {
                 .code("BUD-2025-001")
                 .name("Budget fonctionnement 2025")
                 .description("Budget global de fonctionnement de l'établissement")
-                .category(BudgetDto.BudgetCategory.FONCTIONNEMENT)
-                .status(BudgetDto.BudgetStatus.ACTIVE)
+                .category(IEnumBudgetCategory.Types.FONCTIONNEMENT)
+                .status(IEnumBudgetStatus.Types.ACTIVE)
                 .budgetYear("2025")
                 .startDate(LocalDate.of(2025, 1, 1))
                 .endDate(LocalDate.of(2025, 12, 31))
@@ -62,15 +65,15 @@ public class BudgetService {
                 .projectId(null)
                 .build();
         List<BudgetLineItemDto> lines1 = new ArrayList<>();
-        lines1.add(createLineItem(b1.getId(), "SALAIRES", "Salaires enseignants", BudgetLineItemDto.LineType.EXPENSE, 600000.0, 320000.0));
-        lines1.add(createLineItem(b1.getId(), "SALAIRES", "Salaires administratifs", BudgetLineItemDto.LineType.EXPENSE, 200000.0, 110000.0));
-        lines1.add(createLineItem(b1.getId(), "MATERIEL", "Matériel pédagogique", BudgetLineItemDto.LineType.EXPENSE, 50000.0, 28000.0));
-        lines1.add(createLineItem(b1.getId(), "ENERGIE", "Électricité / chauffage", BudgetLineItemDto.LineType.EXPENSE, 45000.0, 22000.0));
-        lines1.add(createLineItem(b1.getId(), "ENTRETIEN", "Entretien locaux", BudgetLineItemDto.LineType.EXPENSE, 60000.0, 32000.0));
-        lines1.add(createLineItem(b1.getId(), "TRANSPORT", "Transports scolaires", BudgetLineItemDto.LineType.EXPENSE, 45000.0, 18000.0));
-        lines1.add(createLineItem(b1.getId(), "RESTAURATION", "Restauration scolaire", BudgetLineItemDto.LineType.EXPENSE, 95000.0, 43000.0));
-        lines1.add(createLineItem(b1.getId(), "SUBVENTIONS", "Subventions État", BudgetLineItemDto.LineType.REVENUE, 200000.0, 150000.0));
-        lines1.add(createLineItem(b1.getId(), "DONS", "Dons entreprises", BudgetLineItemDto.LineType.REVENUE, 15000.0, 8000.0));
+        lines1.add(createLineItem(b1.getId(), "SALAIRES", "Salaires enseignants", IEnumLineType.Types.EXPENSE, 600000.0, 320000.0));
+        lines1.add(createLineItem(b1.getId(), "SALAIRES", "Salaires administratifs", IEnumLineType.Types.EXPENSE, 200000.0, 110000.0));
+        lines1.add(createLineItem(b1.getId(), "MATERIEL", "Matériel pédagogique", IEnumLineType.Types.EXPENSE, 50000.0, 28000.0));
+        lines1.add(createLineItem(b1.getId(), "ENERGIE", "Électricité / chauffage", IEnumLineType.Types.EXPENSE, 45000.0, 22000.0));
+        lines1.add(createLineItem(b1.getId(), "ENTRETIEN", "Entretien locaux", IEnumLineType.Types.EXPENSE, 60000.0, 32000.0));
+        lines1.add(createLineItem(b1.getId(), "TRANSPORT", "Transports scolaires", IEnumLineType.Types.EXPENSE, 45000.0, 18000.0));
+        lines1.add(createLineItem(b1.getId(), "RESTAURATION", "Restauration scolaire", IEnumLineType.Types.EXPENSE, 95000.0, 43000.0));
+        lines1.add(createLineItem(b1.getId(), "SUBVENTIONS", "Subventions État", IEnumLineType.Types.REVENUE, 200000.0, 150000.0));
+        lines1.add(createLineItem(b1.getId(), "DONS", "Dons entreprises", IEnumLineType.Types.REVENUE, 15000.0, 8000.0));
         b1.setLineItems(lines1);
         computeBudgetTotals(b1);
         budgets.add(b1);
@@ -81,8 +84,8 @@ public class BudgetService {
                 .code("BUD-2025-002")
                 .name("Budget enseignement 2025")
                 .description("Budget pour les activités pédagogiques")
-                .category(BudgetDto.BudgetCategory.ENSEIGNEMENT)
-                .status(BudgetDto.BudgetStatus.ACTIVE)
+                .category(IEnumBudgetCategory.Types.ENSEIGNEMENT)
+                .status(IEnumBudgetStatus.Types.ACTIVE)
                 .budgetYear("2025")
                 .startDate(LocalDate.of(2025, 1, 1))
                 .endDate(LocalDate.of(2025, 12, 31))
@@ -95,11 +98,11 @@ public class BudgetService {
                 .projectId(null)
                 .build();
         List<BudgetLineItemDto> lines2 = new ArrayList<>();
-        lines2.add(createLineItem(b2.getId(), "MATERIEL", "Fournitures scolaires", BudgetLineItemDto.LineType.EXPENSE, 30000.0, 18000.0));
-        lines2.add(createLineItem(b2.getId(), "LABO", "Matériel de laboratoire", BudgetLineItemDto.LineType.EXPENSE, 20000.0, 12000.0));
-        lines2.add(createLineItem(b2.getId(), "SORTIES", "Sorties pédagogiques", BudgetLineItemDto.LineType.EXPENSE, 15000.0, 7000.0));
-        lines2.add(createLineItem(b2.getId(), "FORMATION", "Formation enseignants", BudgetLineItemDto.LineType.EXPENSE, 10000.0, 4000.0));
-        lines2.add(createLineItem(b2.getId(), "SUBVENTIONS", "Subventions pédagogiques", BudgetLineItemDto.LineType.REVENUE, 25000.0, 18000.0));
+        lines2.add(createLineItem(b2.getId(), "MATERIEL", "Fournitures scolaires", IEnumLineType.Types.EXPENSE, 30000.0, 18000.0));
+        lines2.add(createLineItem(b2.getId(), "LABO", "Matériel de laboratoire", IEnumLineType.Types.EXPENSE, 20000.0, 12000.0));
+        lines2.add(createLineItem(b2.getId(), "SORTIES", "Sorties pédagogiques", IEnumLineType.Types.EXPENSE, 15000.0, 7000.0));
+        lines2.add(createLineItem(b2.getId(), "FORMATION", "Formation enseignants", IEnumLineType.Types.EXPENSE, 10000.0, 4000.0));
+        lines2.add(createLineItem(b2.getId(), "SUBVENTIONS", "Subventions pédagogiques", IEnumLineType.Types.REVENUE, 25000.0, 18000.0));
         b2.setLineItems(lines2);
         computeBudgetTotals(b2);
         budgets.add(b2);
@@ -110,8 +113,8 @@ public class BudgetService {
                 .code("BUD-2025-003")
                 .name("Budget investissement 2025")
                 .description("Projet d'extension et rénovation")
-                .category(BudgetDto.BudgetCategory.INVESTISSEMENT)
-                .status(BudgetDto.BudgetStatus.PLANNED)
+                .category(IEnumBudgetCategory.Types.INVESTISSEMENT)
+                .status(IEnumBudgetStatus.Types.PLANNED)
                 .budgetYear("2025")
                 .startDate(LocalDate.of(2025, 6, 1))
                 .endDate(LocalDate.of(2026, 12, 31))
@@ -133,8 +136,8 @@ public class BudgetService {
                 .code("BUD-2024-001")
                 .name("Budget fonctionnement 2024")
                 .description("Budget 2024 archivé")
-                .category(BudgetDto.BudgetCategory.FONCTIONNEMENT)
-                .status(BudgetDto.BudgetStatus.ARCHIVED)
+                .category(IEnumBudgetCategory.Types.FONCTIONNEMENT)
+                .status(IEnumBudgetStatus.Types.ARCHIVED)
                 .budgetYear("2024")
                 .startDate(LocalDate.of(2024, 1, 1))
                 .endDate(LocalDate.of(2024, 12, 31))
@@ -147,8 +150,8 @@ public class BudgetService {
                 .projectId(null)
                 .build();
         List<BudgetLineItemDto> lines4 = new ArrayList<>();
-        lines4.add(createLineItem(b4.getId(), "SALAIRES", "Salaires", BudgetLineItemDto.LineType.EXPENSE, 580000.0, 560000.0));
-        lines4.add(createLineItem(b4.getId(), "MATERIEL", "Matériel", BudgetLineItemDto.LineType.EXPENSE, 48000.0, 46000.0));
+        lines4.add(createLineItem(b4.getId(), "SALAIRES", "Salaires", IEnumLineType.Types.EXPENSE, 580000.0, 560000.0));
+        lines4.add(createLineItem(b4.getId(), "MATERIEL", "Matériel", IEnumLineType.Types.EXPENSE, 48000.0, 46000.0));
         b4.setLineItems(lines4);
         computeBudgetTotals(b4);
         budgets.add(b4);
@@ -159,8 +162,8 @@ public class BudgetService {
                 .code("BUD-2025-004")
                 .name("Budget transport 2025")
                 .description("Budget pour les transports scolaires")
-                .category(BudgetDto.BudgetCategory.TRANSPORT)
-                .status(BudgetDto.BudgetStatus.PLANNED)
+                .category(IEnumBudgetCategory.Types.TRANSPORT)
+                .status(IEnumBudgetStatus.Types.PLANNED)
                 .budgetYear("2025")
                 .startDate(LocalDate.of(2025, 1, 1))
                 .endDate(LocalDate.of(2025, 12, 31))
@@ -178,7 +181,7 @@ public class BudgetService {
     }
 
     private BudgetLineItemDto createLineItem(Long budgetId, String category, String name,
-                                             BudgetLineItemDto.LineType type, Double planned, Double actual) {
+                                             IEnumLineType.Types type, Double planned, Double actual) {
         BudgetLineItemDto item = BudgetLineItemDto.builder()
                 .id(lineIdGen.getAndIncrement())
                 .budgetId(budgetId)
@@ -229,7 +232,7 @@ public class BudgetService {
     public BudgetDto save(BudgetDto dto) {
         if (dto.getId() == null) {
             dto.setId(budgetIdGen.getAndIncrement());
-            if (dto.getStatus() == null) dto.setStatus(BudgetDto.BudgetStatus.DRAFT);
+            if (dto.getStatus() == null) dto.setStatus(IEnumBudgetStatus.Types.DRAFT);
             if (dto.getCode() == null || dto.getCode().isBlank()) {
                 dto.setCode(generateCode(dto.getBudgetYear()));
             }
@@ -315,7 +318,7 @@ public class BudgetService {
         if (budgetOpt.isEmpty()) return Collections.emptyList();
         BudgetDto budget = budgetOpt.get();
         double totalExpense = budget.getLineItems().stream()
-                .filter(li -> li.getType() == BudgetLineItemDto.LineType.EXPENSE)
+                .filter(li -> li.getType() == IEnumLineType.Types.EXPENSE)
                 .mapToDouble(BudgetLineItemDto::getActualAmount)
                 .sum();
         if (totalExpense == 0) return Collections.emptyList();

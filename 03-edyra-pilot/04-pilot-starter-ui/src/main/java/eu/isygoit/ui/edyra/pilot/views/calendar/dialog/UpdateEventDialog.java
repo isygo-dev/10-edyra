@@ -7,6 +7,7 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.CalendarService;
@@ -27,7 +28,7 @@ public class UpdateEventDialog extends BaseActionDialog {
     private Checkbox allDayCheckbox;
     private TextField locationField;
     private TextField colorField;
-    private ComboBox<CalendarEventDto.EventCategory> categoryCombo;
+    private ComboBox<IEnumEventCategory.Types> categoryCombo;
     private ComboBox<IEnumTimeSlotStatus.Types> statusCombo;
     private TextField participantsField;
     private TextField remindersField;
@@ -74,7 +75,7 @@ public class UpdateEventDialog extends BaseActionDialog {
         colorField.setPlaceholder("#1976D2");
 
         categoryCombo = new ComboBox<>(I18n.t("calendar.field.category"));
-        categoryCombo.setItems(CalendarEventDto.EventCategory.values());
+        categoryCombo.setItems(IEnumEventCategory.Types.values());
         categoryCombo.setRequired(true);
         categoryCombo.setItemLabelGenerator(cat -> I18n.t("calendar.category." + cat.name()));
 

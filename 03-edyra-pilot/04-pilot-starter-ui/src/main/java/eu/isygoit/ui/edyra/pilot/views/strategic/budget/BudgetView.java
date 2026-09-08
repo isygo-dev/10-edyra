@@ -20,6 +20,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.BudgetDto;
+import eu.isygoit.enums.IEnumBudgetCategory;
+import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.BudgetService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -49,8 +51,8 @@ public class BudgetView extends ManagementVerticalView {
     private final Button createBtn = new Button(I18n.t("budget.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
     private final TextField searchField = new TextField();
-    private final ComboBox<BudgetDto.BudgetCategory> categoryFilter = new ComboBox<>();
-    private final ComboBox<BudgetDto.BudgetStatus> statusFilter = new ComboBox<>();
+    private final ComboBox<IEnumBudgetCategory.Types> categoryFilter = new ComboBox<>();
+    private final ComboBox<IEnumBudgetStatus.Types> statusFilter = new ComboBox<>();
     private final ComboBox<String> yearFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
 
@@ -92,12 +94,12 @@ public class BudgetView extends ManagementVerticalView {
         searchField.addValueChangeListener(e -> filterBudgets());
 
         categoryFilter.setPlaceholder(I18n.t("budget.filter.category"));
-        categoryFilter.setItems(BudgetDto.BudgetCategory.values());
+        categoryFilter.setItems(IEnumBudgetCategory.Types.values());
         categoryFilter.setItemLabelGenerator(cat -> I18n.t("budget.category." + cat.name()));
         categoryFilter.addValueChangeListener(e -> filterBudgets());
 
         statusFilter.setPlaceholder(I18n.t("budget.filter.status"));
-        statusFilter.setItems(BudgetDto.BudgetStatus.values());
+        statusFilter.setItems(IEnumBudgetStatus.Types.values());
         statusFilter.setItemLabelGenerator(status -> I18n.t("budget.status." + status.name()));
         statusFilter.addValueChangeListener(e -> filterBudgets());
 
@@ -162,8 +164,8 @@ public class BudgetView extends ManagementVerticalView {
 
     private void filterBudgets() {
         String search = searchField.getValue();
-        BudgetDto.BudgetCategory category = categoryFilter.getValue();
-        BudgetDto.BudgetStatus status = statusFilter.getValue();
+        IEnumBudgetCategory.Types category = categoryFilter.getValue();
+        IEnumBudgetStatus.Types status = statusFilter.getValue();
         String year = yearFilter.getValue();
 
         currentBudgets = allBudgets.stream()

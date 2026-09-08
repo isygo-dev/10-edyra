@@ -7,6 +7,9 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.StaffDto;
+import eu.isygoit.enums.IEnumContractType;
+import eu.isygoit.enums.IEnumStaffRole;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.StaffService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -29,12 +32,12 @@ public class CreateStaffDialog extends BaseActionDialog {
     private TextField lastNameField;
     private TextField emailField;
     private TextField phoneField;
-    private ComboBox<StaffDto.StaffRole> roleCombo;
-    private ComboBox<StaffDto.StaffStatus> statusCombo;
+    private ComboBox<IEnumStaffRole.Types> roleCombo;
+    private ComboBox<IEnumStaffStatus.Types> statusCombo;
     private DatePicker hireDatePicker;
     private TextField departmentField;
     private TextArea qualificationsField;
-    private ComboBox<StaffDto.ContractType> contractCombo;
+    private ComboBox<IEnumContractType.Types> contractCombo;
     private NumberField workloadField;
     private NumberField remainingLeaveField;
     private TextField trainingsField;
@@ -80,14 +83,14 @@ public class CreateStaffDialog extends BaseActionDialog {
 
         // Role & Status
         roleCombo = new ComboBox<>(I18n.t("staff.field.role"));
-        roleCombo.setItems(StaffDto.StaffRole.values());
+        roleCombo.setItems(IEnumStaffRole.Types.values());
         roleCombo.setRequired(true);
         roleCombo.setItemLabelGenerator(role -> I18n.t("staff.role." + role.name()));
 
         statusCombo = new ComboBox<>(I18n.t("staff.field.status"));
-        statusCombo.setItems(StaffDto.StaffStatus.values());
+        statusCombo.setItems(IEnumStaffStatus.Types.values());
         statusCombo.setRequired(true);
-        statusCombo.setValue(StaffDto.StaffStatus.ACTIVE);
+        statusCombo.setValue(IEnumStaffStatus.Types.ACTIVE);
         statusCombo.setItemLabelGenerator(status -> I18n.t("staff.status." + status.name()));
 
         // Employment details
@@ -100,9 +103,9 @@ public class CreateStaffDialog extends BaseActionDialog {
         qualificationsField.setWidthFull();
 
         contractCombo = new ComboBox<>(I18n.t("staff.field.contractType"));
-        contractCombo.setItems(StaffDto.ContractType.values());
+        contractCombo.setItems(IEnumContractType.Types.values());
         contractCombo.setRequired(true);
-        contractCombo.setValue(StaffDto.ContractType.PERMANENT);
+        contractCombo.setValue(IEnumContractType.Types.PERMANENT);
         contractCombo.setItemLabelGenerator(contract -> I18n.t("staff.contract." + contract.name()));
 
         workloadField = new NumberField(I18n.t("staff.field.workload"));

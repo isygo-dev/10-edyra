@@ -7,7 +7,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.enums.EnrollmentStatus;
+import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.EnrollmentService;
 import eu.isygoit.service.edyra.SchoolClassService;
@@ -130,7 +130,7 @@ public class CreateEnrollmentDialog extends BaseActionDialog {
                     .studentName(studentCombo.getValue().getFullName())
                     .schoolYear(schoolYearCombo.getValue())
                     .registrationDate(registrationDatePicker.getValue())
-                    .status(EnrollmentStatus.PROMISE)
+                    .status(IEnumEnrollmentStatus.Types.PROMISE)
                     .contactPhone(contactPhone.getValue())
                     .contactEmail(contactEmail.getValue())
                     .address(address.getValue())

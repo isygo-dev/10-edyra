@@ -22,6 +22,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
+import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolClassService;
 import eu.isygoit.service.edyra.TimetableService;
@@ -189,9 +190,9 @@ public class TimetableView extends ManagementVerticalView {
         versionCombo.setLabel(I18n.t("timetable.view.filter.version"));
         versionCombo.setItemLabelGenerator(tt -> {
             String label = tt.getStartDate() + (tt.getEndDate() != null ? " → " + tt.getEndDate() : " (actif)");
-            if (tt.getStatus() == TimetableDto.TimetableStatus.ACTIVE) {
+            if (tt.getStatus() == IEnumTimetableStatus.Types.ACTIVE) {
                 label += " ✅";
-            } else if (tt.getStatus() == TimetableDto.TimetableStatus.CLOSED) {
+            } else if (tt.getStatus() == IEnumTimetableStatus.Types.CLOSED) {
                 label += " 🔒";
             }
             return label;
@@ -262,7 +263,7 @@ public class TimetableView extends ManagementVerticalView {
                             .className(cls.getName())
                             .startDate(LocalDate.now())
                             .endDate(null)
-                            .status(TimetableDto.TimetableStatus.ACTIVE)
+                            .status(IEnumTimetableStatus.Types.ACTIVE)
                             .name(I18n.t("timetable.default.name", cls.getName()))
                             .build();
                     currentTimetable = timetableService.save(newTt);
@@ -277,7 +278,7 @@ public class TimetableView extends ManagementVerticalView {
                 }
             } else {
                 Optional<TimetableDto> active = versions.stream()
-                        .filter(t -> t.getStatus() == TimetableDto.TimetableStatus.ACTIVE)
+                        .filter(t -> t.getStatus() == IEnumTimetableStatus.Types.ACTIVE)
                         .findFirst();
                 currentTimetable = active.orElse(versions.get(0));
             }

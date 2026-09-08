@@ -14,6 +14,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -76,7 +77,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         // ─── Archiver (visible si ACTIVE) ────────────────────────────────────
         Button archiveBtn = createIconButton(VaadinIcon.ARCHIVE, I18n.t("school.class.card.archive.tooltip"));
         archiveBtn.addThemeVariants(ButtonVariant.LUMO_WARNING);
-        archiveBtn.setVisible(schoolClass.getStatus() == SchoolClassDto.ClassStatus.ACTIVE);
+        archiveBtn.setVisible(schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE);
         archiveBtn.addClickListener(e -> parentView.archiveClass(schoolClass));
 
         // ─── Dupliquer ──────────────────────────────────────────────────────
@@ -183,17 +184,17 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         });
 
         // ─── Archiver (disponible si ACTIVE) ──────────────────────────────
-        if (schoolClass.getStatus() == SchoolClassDto.ClassStatus.ACTIVE) {
+        if (schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE) {
             MenuItem archiveItem = createMenuItem(contextMenu, VaadinIcon.ARCHIVE, I18n.t("school.class.card.menu.archive"));
             archiveItem.addClickListener(e -> parentView.archiveClass(schoolClass));
         }
 
         // ─── Restaurer (si ARCHIVED ou GRADUATED) ──────────────────────────
-        if (schoolClass.getStatus() == SchoolClassDto.ClassStatus.ARCHIVED ||
-                schoolClass.getStatus() == SchoolClassDto.ClassStatus.GRADUATED) {
+        if (schoolClass.getStatus() == IEnumClassStatus.Types.ARCHIVED ||
+                schoolClass.getStatus() == IEnumClassStatus.Types.GRADUATED) {
             MenuItem restoreItem = createMenuItem(contextMenu, VaadinIcon.REFRESH, I18n.t("school.class.card.menu.restore"));
             restoreItem.addClickListener(e -> {
-                schoolClass.setStatus(SchoolClassDto.ClassStatus.ACTIVE);
+                schoolClass.setStatus(IEnumClassStatus.Types.ACTIVE);
                 parentView.resetPaginationAndLoad();
                 Notification.show(I18n.t("school.class.restore.success", schoolClass.getName()));
             });

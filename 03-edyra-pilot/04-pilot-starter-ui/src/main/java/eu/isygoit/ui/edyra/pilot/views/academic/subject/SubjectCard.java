@@ -11,6 +11,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -68,7 +69,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
 
         Button archiveBtn = createIconButton(VaadinIcon.ARCHIVE, I18n.t("subject.card.archive.tooltip"));
         archiveBtn.addThemeVariants(ButtonVariant.LUMO_WARNING);
-        archiveBtn.setVisible(subject.getStatus() == SubjectDto.SubjectStatus.ACTIVE);
+        archiveBtn.setVisible(subject.getStatus() == IEnumSubjectStatus.Types.ACTIVE);
         archiveBtn.addClickListener(e -> parentView.archiveSubject(subject));
 
         Button duplicateBtn = createIconButton(VaadinIcon.COPY, I18n.t("subject.card.duplicate.tooltip"));

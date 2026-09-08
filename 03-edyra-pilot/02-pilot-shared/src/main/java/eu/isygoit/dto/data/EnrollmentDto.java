@@ -1,6 +1,6 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.EnrollmentStatus;
+import eu.isygoit.enums.IEnumEnrollmentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,7 +21,7 @@ public class EnrollmentDto {
     private String studentName;
     private String schoolYear;      // ex: "2025-2026"
     private LocalDate registrationDate;
-    private EnrollmentStatus status;
+    private IEnumEnrollmentStatus.Types status;
     private String notes;
     private List<PaymentDto> payments;  // Suivi des paiements
 

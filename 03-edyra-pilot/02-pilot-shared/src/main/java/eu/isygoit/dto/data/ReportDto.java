@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumReportType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,9 +15,10 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ReportDto {
+
     private Long id;
     private String name;
-    private ReportType type;           // ACADEMIC, FINANCE, COMPLIANCE, etc.
+    private IEnumReportType.Types type;           // ACADEMIC, FINANCE, COMPLIANCE, etc.
     private String description;
     private Map<String, Object> parameters;  // e.g., { "dateFrom": "2025-01-01", "dateTo": "2025-12-31", "classes": ["3A", "3B"] }
     private String schedule;           // e.g., "DAILY", "WEEKLY", "MONTHLY", or cron expression
@@ -25,8 +27,4 @@ public class ReportDto {
     private LocalDateTime lastGeneratedAt;
     private String lastGeneratedBy;
     private boolean active;
-
-    public enum ReportType {
-        ACADEMIC, FINANCE, COMPLIANCE, ATTENDANCE, PERFORMANCE, CUSTOM
-    }
 }

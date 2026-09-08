@@ -7,6 +7,7 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.RoomService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -113,7 +114,7 @@ public class CreateRoomDialog extends BaseActionDialog {
                     .hasProjector(hasProjector.getValue())
                     .hasWhiteboard(hasWhiteboard.getValue())
                     .hasWiFi(hasWiFi.getValue())
-                    .status(RoomDto.RoomStatus.AVAILABLE)
+                    .status(IEnumRoomStatus.Types.AVAILABLE)
                     .build();
 
             service.save(newRoom);

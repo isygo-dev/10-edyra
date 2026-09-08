@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PerformanceDto {
+
     private String className;
     private String subjectName;
     private int year;

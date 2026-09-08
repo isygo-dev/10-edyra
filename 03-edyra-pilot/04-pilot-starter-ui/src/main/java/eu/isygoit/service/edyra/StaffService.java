@@ -1,6 +1,9 @@
 package eu.isygoit.service.edyra;
 
 import eu.isygoit.dto.data.StaffDto;
+import eu.isygoit.enums.IEnumContractType;
+import eu.isygoit.enums.IEnumStaffRole;
+import eu.isygoit.enums.IEnumStaffStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -42,12 +45,12 @@ public class StaffService {
                 .lastName("Dupont")
                 .email("jean.dupont@ecole.fr")
                 .phone("0612345678")
-                .role(StaffDto.StaffRole.TEACHER)
-                .status(StaffDto.StaffStatus.ACTIVE)
+                .role(IEnumStaffRole.Types.TEACHER)
+                .status(IEnumStaffStatus.Types.ACTIVE)
                 .hireDate(LocalDate.of(2010, 9, 1))
                 .department("Mathematics")
                 .qualifications("CAPES Maths, Master Mathematics")
-                .contractType(StaffDto.ContractType.PERMANENT)
+                .contractType(IEnumContractType.Types.PERMANENT)
                 .workload(18.0)
                 .remainingLeaveDays(15)
                 .trainings(List.of("Digital Teaching", "Active Pedagogy"))
@@ -61,12 +64,12 @@ public class StaffService {
                 .lastName("Martin")
                 .email("marie.martin@ecole.fr")
                 .phone("0623456789")
-                .role(StaffDto.StaffRole.TEACHER)
-                .status(StaffDto.StaffStatus.ACTIVE)
+                .role(IEnumStaffRole.Types.TEACHER)
+                .status(IEnumStaffStatus.Types.ACTIVE)
                 .hireDate(LocalDate.of(2015, 9, 1))
                 .department("French Literature")
                 .qualifications("CAPES Letters, Master Literature")
-                .contractType(StaffDto.ContractType.PERMANENT)
+                .contractType(IEnumContractType.Types.PERMANENT)
                 .workload(18.0)
                 .remainingLeaveDays(12)
                 .trainings(List.of("Critical Reading", "Creative Writing"))
@@ -80,12 +83,12 @@ public class StaffService {
                 .lastName("Bernard")
                 .email("pierre.bernard@ecole.fr")
                 .phone("0634567890")
-                .role(StaffDto.StaffRole.TEACHER)
-                .status(StaffDto.StaffStatus.ON_LEAVE)
+                .role(IEnumStaffRole.Types.TEACHER)
+                .status(IEnumStaffStatus.Types.ON_LEAVE)
                 .hireDate(LocalDate.of(2018, 9, 1))
                 .department("SVT")
                 .qualifications("CAPES SVT, Master Biology")
-                .contractType(StaffDto.ContractType.CIVIL_SERVANT)
+                .contractType(IEnumContractType.Types.CIVIL_SERVANT)
                 .workload(18.0)
                 .remainingLeaveDays(8)
                 .trainings(List.of("Experimental SVT", "Ecology"))
@@ -100,12 +103,12 @@ public class StaffService {
                 .lastName("Dubois")
                 .email("sophie.dubois@ecole.fr")
                 .phone("0645678901")
-                .role(StaffDto.StaffRole.ADMINISTRATIVE)
-                .status(StaffDto.StaffStatus.ACTIVE)
+                .role(IEnumStaffRole.Types.ADMINISTRATIVE)
+                .status(IEnumStaffStatus.Types.ACTIVE)
                 .hireDate(LocalDate.of(2012, 10, 15))
                 .department("Administration")
                 .qualifications("BTS Management, HR License")
-                .contractType(StaffDto.ContractType.PERMANENT)
+                .contractType(IEnumContractType.Types.PERMANENT)
                 .workload(35.0)
                 .remainingLeaveDays(18)
                 .trainings(List.of("HR Management", "GDPR"))
@@ -119,12 +122,12 @@ public class StaffService {
                 .lastName("Lefèvre")
                 .email("nicolas.lefevre@ecole.fr")
                 .phone("0656789012")
-                .role(StaffDto.StaffRole.ADMINISTRATIVE)
-                .status(StaffDto.StaffStatus.ACTIVE)
+                .role(IEnumStaffRole.Types.ADMINISTRATIVE)
+                .status(IEnumStaffStatus.Types.ACTIVE)
                 .hireDate(LocalDate.of(2020, 3, 1))
                 .department("Accounting")
                 .qualifications("BTS Accounting")
-                .contractType(StaffDto.ContractType.PERMANENT)
+                .contractType(IEnumContractType.Types.PERMANENT)
                 .workload(35.0)
                 .remainingLeaveDays(14)
                 .trainings(List.of("SAGE Software", "Advanced Excel"))
@@ -139,12 +142,12 @@ public class StaffService {
                 .lastName("Durand")
                 .email("isabelle.durand@ecole.fr")
                 .phone("0667890123")
-                .role(StaffDto.StaffRole.MANAGEMENT)
-                .status(StaffDto.StaffStatus.ACTIVE)
+                .role(IEnumStaffRole.Types.MANAGEMENT)
+                .status(IEnumStaffStatus.Types.ACTIVE)
                 .hireDate(LocalDate.of(2005, 8, 25))
                 .department("Management")
                 .qualifications("Head of School, Master Management")
-                .contractType(StaffDto.ContractType.CIVIL_SERVANT)
+                .contractType(IEnumContractType.Types.CIVIL_SERVANT)
                 .workload(40.0)
                 .remainingLeaveDays(22)
                 .trainings(List.of("Management", "Crisis Management"))
@@ -159,12 +162,12 @@ public class StaffService {
                 .lastName("Moreau")
                 .email("thomas.moreau@ecole.fr")
                 .phone("0678901234")
-                .role(StaffDto.StaffRole.TECHNICAL)
-                .status(StaffDto.StaffStatus.ACTIVE)
+                .role(IEnumStaffRole.Types.TECHNICAL)
+                .status(IEnumStaffStatus.Types.ACTIVE)
                 .hireDate(LocalDate.of(2016, 6, 1))
                 .department("Maintenance")
                 .qualifications("CAP Maintenance, BTS Electrotechnics")
-                .contractType(StaffDto.ContractType.PERMANENT)
+                .contractType(IEnumContractType.Types.PERMANENT)
                 .workload(35.0)
                 .remainingLeaveDays(10)
                 .trainings(List.of("Electrical Safety", "Building Management"))
@@ -179,12 +182,12 @@ public class StaffService {
                 .lastName("Moulin")
                 .email("catherine.moulin@ecole.fr")
                 .phone("0689012345")
-                .role(StaffDto.StaffRole.SERVICE)
-                .status(StaffDto.StaffStatus.ACTIVE)
+                .role(IEnumStaffRole.Types.SERVICE)
+                .status(IEnumStaffStatus.Types.ACTIVE)
                 .hireDate(LocalDate.of(2019, 9, 1))
                 .department("Catering")
                 .qualifications("CAP Cuisine, HACCP")
-                .contractType(StaffDto.ContractType.PERMANENT)
+                .contractType(IEnumContractType.Types.PERMANENT)
                 .workload(30.0)
                 .remainingLeaveDays(12)
                 .trainings(List.of("HACCP", "Stock Management"))
@@ -199,12 +202,12 @@ public class StaffService {
                 .lastName("Petit")
                 .email("julie.petit@ecole.fr")
                 .phone("0690123456")
-                .role(StaffDto.StaffRole.OTHER)
-                .status(StaffDto.StaffStatus.ACTIVE)
+                .role(IEnumStaffRole.Types.OTHER)
+                .status(IEnumStaffStatus.Types.ACTIVE)
                 .hireDate(LocalDate.of(2024, 1, 15))
                 .department("Communication")
                 .qualifications("Master Communication")
-                .contractType(StaffDto.ContractType.FIXED_TERM)
+                .contractType(IEnumContractType.Types.FIXED_TERM)
                 .workload(25.0)
                 .remainingLeaveDays(5)
                 .trainings(List.of("Digital Marketing", "Social Media"))
@@ -242,7 +245,7 @@ public class StaffService {
     public StaffDto save(StaffDto dto) {
         if (dto.getId() == null) {
             dto.setId(idGenerator.getAndIncrement());
-            if (dto.getStatus() == null) dto.setStatus(StaffDto.StaffStatus.ACTIVE);
+            if (dto.getStatus() == null) dto.setStatus(IEnumStaffStatus.Types.ACTIVE);
             if (dto.getCode() == null || dto.getCode().isBlank()) {
                 dto.setCode(generateCode());
             }
@@ -274,7 +277,7 @@ public class StaffService {
      * @param role the role to filter by
      * @return list of staff members with the specified role
      */
-    public List<StaffDto> findByRole(StaffDto.StaffRole role) {
+    public List<StaffDto> findByRole(IEnumStaffRole.Types role) {
         return staffs.stream()
                 .filter(s -> s.getRole() == role)
                 .collect(Collectors.toList());
@@ -316,7 +319,7 @@ public class StaffService {
      * @param status the status to filter by
      * @return list of staff members with the specified status
      */
-    public List<StaffDto> findByStatus(StaffDto.StaffStatus status) {
+    public List<StaffDto> findByStatus(IEnumStaffStatus.Types status) {
         return staffs.stream()
                 .filter(s -> s.getStatus() == status)
                 .collect(Collectors.toList());

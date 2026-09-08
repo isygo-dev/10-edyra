@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumAssignmentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,12 +20,5 @@ public class AssignmentDto {
     private String className;
     private LocalDate assignmentDate;
     private LocalDate endDate;           // null si encore affectée
-    private AssignmentStatus status;
-
-    public enum AssignmentStatus {
-        PROVISIONAL,    // Affectation provisoire (en attente de validation)
-        DEFINITIVE,     // Affectation définitive
-        TRANSFERRED,    // L'élève a été transféré vers une autre classe
-        ENDED           // L'affectation est terminée (fin d'année ou départ)
-    }
+    private IEnumAssignmentStatus.Types status;
 }

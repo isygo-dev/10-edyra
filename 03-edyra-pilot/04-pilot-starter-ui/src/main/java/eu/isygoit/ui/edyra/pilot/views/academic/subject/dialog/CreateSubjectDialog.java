@@ -6,6 +6,7 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SubjectService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -90,7 +91,7 @@ public class CreateSubjectDialog extends BaseActionDialog {
                     .coefficient(coefficientField.getValue())
                     .category(categoryCombo.getValue())
                     .description(descriptionField.getValue())
-                    .status(SubjectDto.SubjectStatus.ACTIVE)
+                    .status(IEnumSubjectStatus.Types.ACTIVE)
                     .build();
 
             service.save(newSubject);

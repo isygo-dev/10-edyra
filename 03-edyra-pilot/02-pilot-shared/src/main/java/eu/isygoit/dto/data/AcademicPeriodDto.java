@@ -12,6 +12,7 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AcademicPeriodDto {
+
     private Long id;
     private String name;
     private String type;           // "TRIMESTER", "SEMESTER", "TERM"

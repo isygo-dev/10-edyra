@@ -5,6 +5,7 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.ReportDto;
+import eu.isygoit.enums.IEnumReportType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ReportService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -22,7 +23,7 @@ public class UpdateReportDialog extends BaseActionDialog {
     private final Runnable onSuccess;
 
     private TextField nameField;
-    private ComboBox<ReportDto.ReportType> typeCombo;
+    private ComboBox<IEnumReportType.Types> typeCombo;
     private TextArea descriptionArea;
     private TextField parametersField;
     private ComboBox<String> scheduleCombo;
@@ -52,7 +53,7 @@ public class UpdateReportDialog extends BaseActionDialog {
         nameField.setRequired(true);
 
         typeCombo = new ComboBox<>(I18n.t("report.field.type"));
-        typeCombo.setItems(ReportDto.ReportType.values());
+        typeCombo.setItems(IEnumReportType.Types.values());
         typeCombo.setRequired(true);
 
         descriptionArea = new TextArea(I18n.t("report.field.description"));

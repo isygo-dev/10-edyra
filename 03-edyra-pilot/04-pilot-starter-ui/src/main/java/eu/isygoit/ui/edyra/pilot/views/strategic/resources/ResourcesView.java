@@ -20,6 +20,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.ResourceDto;
+import eu.isygoit.enums.IEnumResourceCategory;
+import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ResourceService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -47,8 +49,8 @@ public class ResourcesView extends ManagementVerticalView {
     private final Div cardsContainer = new Div();
     private final Button createBtn = new Button(I18n.t("resource.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final TextField searchField = new TextField();
-    private final ComboBox<ResourceDto.ResourceCategory> categoryFilter = new ComboBox<>();
-    private final ComboBox<ResourceDto.ResourceStatus> statusFilter = new ComboBox<>();
+    private final ComboBox<IEnumResourceCategory.Types> categoryFilter = new ComboBox<>();
+    private final ComboBox<IEnumResourceStatus.Types> statusFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
 
     private List<ResourceDto> allResources = new ArrayList<>();
@@ -87,12 +89,12 @@ public class ResourcesView extends ManagementVerticalView {
         searchField.addValueChangeListener(e -> filterResources());
 
         categoryFilter.setPlaceholder(I18n.t("resource.filter.category"));
-        categoryFilter.setItems(ResourceDto.ResourceCategory.values());
+        categoryFilter.setItems(IEnumResourceCategory.Types.values());
         categoryFilter.setItemLabelGenerator(cat -> I18n.t("resource.category." + cat.name()));
         categoryFilter.addValueChangeListener(e -> filterResources());
 
         statusFilter.setPlaceholder(I18n.t("resource.filter.status"));
-        statusFilter.setItems(ResourceDto.ResourceStatus.values());
+        statusFilter.setItems(IEnumResourceStatus.Types.values());
         statusFilter.setItemLabelGenerator(status -> I18n.t("resource.status." + status.name()));
         statusFilter.addValueChangeListener(e -> filterResources());
 
@@ -143,8 +145,8 @@ public class ResourcesView extends ManagementVerticalView {
 
     private void filterResources() {
         String search = searchField.getValue();
-        ResourceDto.ResourceCategory category = categoryFilter.getValue();
-        ResourceDto.ResourceStatus status = statusFilter.getValue();
+        IEnumResourceCategory.Types category = categoryFilter.getValue();
+        IEnumResourceStatus.Types status = statusFilter.getValue();
 
         currentResources = allResources.stream()
                 .filter(r -> {

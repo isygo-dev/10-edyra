@@ -7,6 +7,8 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.ResourceDto;
+import eu.isygoit.enums.IEnumResourceCategory;
+import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ResourceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -23,9 +25,9 @@ public class CreateResourceDialog extends BaseActionDialog {
     private TextField codeField;
     private TextField nameField;
     private TextArea descriptionField;
-    private ComboBox<ResourceDto.ResourceCategory> categoryCombo;
+    private ComboBox<IEnumResourceCategory.Types> categoryCombo;
     private TextField subCategoryField;
-    private ComboBox<ResourceDto.ResourceStatus> statusCombo;
+    private ComboBox<IEnumResourceStatus.Types> statusCombo;
     private DatePicker acquisitionDatePicker;
     private NumberField lifetimeYearsField;
     private NumberField purchaseCostField;
@@ -65,16 +67,16 @@ public class CreateResourceDialog extends BaseActionDialog {
         descriptionField.setWidthFull();
 
         categoryCombo = new ComboBox<>(I18n.t("resource.field.category"));
-        categoryCombo.setItems(ResourceDto.ResourceCategory.values());
+        categoryCombo.setItems(IEnumResourceCategory.Types.values());
         categoryCombo.setRequired(true);
         categoryCombo.setItemLabelGenerator(cat -> I18n.t("resource.category." + cat.name()));
 
         subCategoryField = new TextField(I18n.t("resource.field.subCategory"));
 
         statusCombo = new ComboBox<>(I18n.t("resource.field.status"));
-        statusCombo.setItems(ResourceDto.ResourceStatus.values());
+        statusCombo.setItems(IEnumResourceStatus.Types.values());
         statusCombo.setRequired(true);
-        statusCombo.setValue(ResourceDto.ResourceStatus.AVAILABLE);
+        statusCombo.setValue(IEnumResourceStatus.Types.AVAILABLE);
         statusCombo.setItemLabelGenerator(status -> I18n.t("resource.status." + status.name()));
 
         acquisitionDatePicker = new DatePicker(I18n.t("resource.field.acquisitionDate"));

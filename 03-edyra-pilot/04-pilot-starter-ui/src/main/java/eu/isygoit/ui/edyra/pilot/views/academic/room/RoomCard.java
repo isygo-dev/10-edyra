@@ -15,6 +15,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -151,10 +152,10 @@ public class RoomCard extends BaseCard<RoomView, Void> {
 
         // Changer le statut
         MenuItem statusItem = contextMenu.addItem(I18n.t("room.card.menu.change.status"));
-        statusItem.getSubMenu().addItem(I18n.t("room.status.available"), e -> parentView.changeStatus(room, RoomDto.RoomStatus.AVAILABLE));
-        statusItem.getSubMenu().addItem(I18n.t("room.status.occupied"), e -> parentView.changeStatus(room, RoomDto.RoomStatus.OCCUPIED));
-        statusItem.getSubMenu().addItem(I18n.t("room.status.under_maintenance"), e -> parentView.changeStatus(room, RoomDto.RoomStatus.UNDER_MAINTENANCE));
-        statusItem.getSubMenu().addItem(I18n.t("room.status.closed"), e -> parentView.changeStatus(room, RoomDto.RoomStatus.CLOSED));
+        statusItem.getSubMenu().addItem(I18n.t("room.status.available"), e -> parentView.changeStatus(room, IEnumRoomStatus.Types.AVAILABLE));
+        statusItem.getSubMenu().addItem(I18n.t("room.status.occupied"), e -> parentView.changeStatus(room, IEnumRoomStatus.Types.OCCUPIED));
+        statusItem.getSubMenu().addItem(I18n.t("room.status.under_maintenance"), e -> parentView.changeStatus(room, IEnumRoomStatus.Types.UNDER_MAINTENANCE));
+        statusItem.getSubMenu().addItem(I18n.t("room.status.closed"), e -> parentView.changeStatus(room, IEnumRoomStatus.Types.CLOSED));
 
         // Réserver (simulé)
         MenuItem bookItem = createMenuItem(contextMenu, VaadinIcon.CALENDAR, I18n.t("room.card.menu.book"));

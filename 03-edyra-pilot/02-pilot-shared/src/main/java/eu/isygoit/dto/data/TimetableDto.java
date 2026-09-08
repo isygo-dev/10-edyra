@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumTimetableStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,9 +24,5 @@ public class TimetableDto {
     private LocalDate endDate; // null si actif
     @Builder.Default
     private List<TimetableSlotDto> slots = new ArrayList<>();
-    private TimetableStatus status;
-
-    public enum TimetableStatus {
-        DRAFT, ACTIVE, CLOSED, ARCHIVED
-    }
+    private IEnumTimetableStatus.Types status;
 }

@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class RegulationDto {
+
     private Long id;
     private String category;       // "GRADING", "ATTENDANCE", "DISCIPLINE"
     private String key;

@@ -20,6 +20,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.StaffDto;
+import eu.isygoit.enums.IEnumStaffRole;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.StaffService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -53,8 +55,8 @@ public class StaffView extends ManagementVerticalView {
     private final Button createBtn = new Button(I18n.t("staff.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
     private final TextField searchField = new TextField();
-    private final ComboBox<StaffDto.StaffRole> roleFilter = new ComboBox<>();
-    private final ComboBox<StaffDto.StaffStatus> statusFilter = new ComboBox<>();
+    private final ComboBox<IEnumStaffRole.Types> roleFilter = new ComboBox<>();
+    private final ComboBox<IEnumStaffStatus.Types> statusFilter = new ComboBox<>();
     private final ComboBox<String> departmentFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
 
@@ -100,12 +102,12 @@ public class StaffView extends ManagementVerticalView {
         searchField.addValueChangeListener(e -> filterStaff());
 
         roleFilter.setPlaceholder(I18n.t("staff.filter.role"));
-        roleFilter.setItems(StaffDto.StaffRole.values());
+        roleFilter.setItems(IEnumStaffRole.Types.values());
         roleFilter.setItemLabelGenerator(role -> I18n.t("staff.role." + role.name()));
         roleFilter.addValueChangeListener(e -> filterStaff());
 
         statusFilter.setPlaceholder(I18n.t("staff.filter.status"));
-        statusFilter.setItems(StaffDto.StaffStatus.values());
+        statusFilter.setItems(IEnumStaffStatus.Types.values());
         statusFilter.setItemLabelGenerator(status -> I18n.t("staff.status." + status.name()));
         statusFilter.addValueChangeListener(e -> filterStaff());
 
@@ -185,8 +187,8 @@ public class StaffView extends ManagementVerticalView {
      */
     private void filterStaff() {
         String search = searchField.getValue();
-        StaffDto.StaffRole role = roleFilter.getValue();
-        StaffDto.StaffStatus status = statusFilter.getValue();
+        IEnumStaffRole.Types role = roleFilter.getValue();
+        IEnumStaffStatus.Types status = statusFilter.getValue();
         String department = departmentFilter.getValue();
 
         currentStaff = allStaff.stream()
