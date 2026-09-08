@@ -92,7 +92,7 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         bodyContainer.add(createIconRow(VaadinIcon.BUILDING, I18n.t("room.card.building"), room.getBuilding()));
         bodyContainer.add(createIconRow(VaadinIcon.FLAG_O, I18n.t("room.card.floor"), room.getFloor()));
         bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("room.card.capacity"), String.valueOf(room.getCapacity())));
-        bodyContainer.add(createIconRow(VaadinIcon.COGS, I18n.t("room.card.type"), room.getType()));
+        bodyContainer.add(createIconRow(VaadinIcon.COGS, I18n.t("room.card.type"), room.getType().name()));
 
         // Équipements
         StringBuilder equipment = new StringBuilder();

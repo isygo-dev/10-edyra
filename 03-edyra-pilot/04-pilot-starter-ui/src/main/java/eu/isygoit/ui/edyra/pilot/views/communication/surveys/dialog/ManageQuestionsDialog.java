@@ -55,7 +55,7 @@ public class ManageQuestionsDialog extends Dialog {
         }).setHeader("").setWidth("40px").setFlexGrow(0);
 
         grid.addColumn(SurveyDto.QuestionDto::getText).setHeader(I18n.t("survey.question.text")).setAutoWidth(true);
-        grid.addColumn(q -> I18n.t("survey.question.type." + q.getType().toLowerCase()))
+        grid.addColumn(q -> I18n.t("survey.question.type." + q.getType().name().toLowerCase()))
                 .setHeader(I18n.t("survey.question.type")).setAutoWidth(true);
         grid.addColumn(q -> q.isRequired() ? I18n.t("survey.question.required.yes") : I18n.t("survey.question.required.no"))
                 .setHeader(I18n.t("survey.question.required")).setAutoWidth(true);

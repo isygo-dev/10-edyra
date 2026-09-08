@@ -7,6 +7,8 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.enums.IEnumKpiFrequency;
+import eu.isygoit.enums.IEnumKpiWidgetType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.KpiService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -28,8 +30,8 @@ public class UpdateKpiDialog extends BaseActionDialog {
     private NumberField currentValueField;
     private NumberField targetValueField;
     private NumberField alertThresholdField;
-    private ComboBox<String> frequencyCombo;
-    private ComboBox<String> widgetCombo;
+    private ComboBox<IEnumKpiFrequency.Types> frequencyCombo;
+    private ComboBox<IEnumKpiWidgetType.Types> widgetCombo;
     private Checkbox activeCheckbox;
 
     public UpdateKpiDialog(KpiView parentView, KpiService service, KpiDto original, Runnable onSuccess) {

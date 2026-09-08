@@ -1,6 +1,8 @@
 package eu.isygoit.service.edyra;
 
 import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.enums.IEnumKpiFrequency;
+import eu.isygoit.enums.IEnumKpiWidgetType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -33,8 +35,8 @@ public class KpiService {
         String[] units = {"%", "jours", "%", "€", "%", "élèves", "%"};
         double[] targets = {85, 5, 80, 8000, 10, 25, 75};
         double[] thresholds = {60, 10, 60, 9000, 20, 30, 50};
-        String[] frequencies = {"MONTHLY", "DAILY", "MONTHLY", "QUARTERLY", "MONTHLY", "YEARLY", "MONTHLY"};
-        String[] widgetTypes = {"GAUGE", "NUMBER", "GAUGE", "NUMBER", "CHART", "NUMBER", "PROGRESS"};
+        IEnumKpiFrequency.Types[] frequencies = {IEnumKpiFrequency.Types.MONTHLY, IEnumKpiFrequency.Types.DAILY, IEnumKpiFrequency.Types.MONTHLY, IEnumKpiFrequency.Types.QUARTERLY, IEnumKpiFrequency.Types.MONTHLY, IEnumKpiFrequency.Types.YEARLY, IEnumKpiFrequency.Types.MONTHLY};
+        IEnumKpiWidgetType.Types[] widgetTypes = {IEnumKpiWidgetType.Types.GAUGE, IEnumKpiWidgetType.Types.NUMBER, IEnumKpiWidgetType.Types.GAUGE, IEnumKpiWidgetType.Types.NUMBER, IEnumKpiWidgetType.Types.CHART, IEnumKpiWidgetType.Types.NUMBER, IEnumKpiWidgetType.Types.PROGRESS};
 
         Random rand = new Random(456L);
 
@@ -137,11 +139,11 @@ public class KpiService {
         return Arrays.asList("OK", "WARNING", "CRITICAL");
     }
 
-    public List<String> getAvailableFrequencies() {
-        return Arrays.asList("DAILY", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY");
+    public List<IEnumKpiFrequency.Types> getAvailableFrequencies() {
+        return Arrays.asList(IEnumKpiFrequency.Types.values());
     }
 
-    public List<String> getAvailableWidgetTypes() {
-        return Arrays.asList("GAUGE", "CHART", "NUMBER", "PROGRESS");
+    public List<IEnumKpiWidgetType.Types> getAvailableWidgetTypes() {
+        return Arrays.asList(IEnumKpiWidgetType.Types.values());
     }
 }

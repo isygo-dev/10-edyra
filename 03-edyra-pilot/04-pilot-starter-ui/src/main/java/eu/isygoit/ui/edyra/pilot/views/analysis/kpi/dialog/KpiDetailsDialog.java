@@ -42,13 +42,13 @@ public class KpiDetailsDialog extends DetailsViewDialog {
         addFieldToGrid(infoGrid, VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("kpi.field.alertThreshold"),
                 dto.getAlertThreshold() + " " + dto.getUnit());
         addFieldToGrid(infoGrid, VaadinIcon.CLOCK, I18n.t("kpi.field.frequency"),
-                I18n.t("kpi.frequency." + dto.getCalculationFrequency().toLowerCase()));
+                I18n.t("kpi.frequency." + dto.getCalculationFrequency().name()));
         addFieldToGrid(infoGrid, VaadinIcon.REPLY, I18n.t("kpi.field.active"),
                 dto.isActive() ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no"));
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("kpi.field.lastCalculated"),
                 dto.getLastCalculated() != null ? dto.getLastCalculated().format(formatter) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.CHART, I18n.t("kpi.field.widgetType"),
-                I18n.t("kpi.widget." + dto.getWidgetType().toLowerCase()));
+                I18n.t("kpi.widget." + dto.getWidgetType().name()));
         content.add(createSection(I18n.t("kpi.dialog.details.section.general"), infoGrid));
 
         // ─── Description ──────────────────────────────────────────────────

@@ -11,13 +11,12 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.binder.Validator;
-import com.vaadin.flow.data.validator.StringLengthValidator;
 import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.enums.IEnumQuestionType;
 import eu.isygoit.i18n.I18n;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.stream.Collectors;
 
 public class QuestionEditDialog extends Dialog {
@@ -28,7 +27,7 @@ public class QuestionEditDialog extends Dialog {
 
     private final Binder<SurveyDto.QuestionDto> binder = new Binder<>();
     private TextField textField;
-    private ComboBox<String> typeCombo;
+    private ComboBox<IEnumQuestionType.Types> typeCombo;
     private TextArea optionsArea;
     private Checkbox requiredCheckbox;
 
@@ -40,7 +39,7 @@ public class QuestionEditDialog extends Dialog {
             this.question = SurveyDto.QuestionDto.builder()
                     .id(System.currentTimeMillis())
                     .text("")
-                    .type("RATING")
+                    .type(IEnumQuestionType.Types.RATING)
                     .options(new ArrayList<>())
                     .required(true)
                     .build();
@@ -73,7 +72,7 @@ public class QuestionEditDialog extends Dialog {
         textField.setWidthFull();
 
         typeCombo = new ComboBox<>(I18n.t("survey.question.type"));
-        typeCombo.setItems("RATING", "TEXT", "CHOICE");
+        typeCombo.setItems(IEnumQuestionType.Types.values());
         typeCombo.addValueChangeListener(e -> updateOptionsVisibility());
 
         optionsArea = new TextArea(I18n.t("survey.question.options"));

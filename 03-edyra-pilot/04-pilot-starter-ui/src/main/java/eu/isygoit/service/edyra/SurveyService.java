@@ -1,6 +1,7 @@
 package eu.isygoit.service.edyra;
 
 import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.enums.IEnumQuestionType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -45,30 +46,30 @@ public class SurveyService {
 
         // Survey 1: Climat scolaire
         questionsList.add(List.of(
-                SurveyDto.QuestionDto.builder().id(1L).text("Notez la qualité des relations entre élèves.").type("RATING").options(null).required(true).build(),
-                SurveyDto.QuestionDto.builder().id(2L).text("Notez la qualité des relations élèves-enseignants.").type("RATING").options(null).required(true).build(),
-                SurveyDto.QuestionDto.builder().id(3L).text("Que pensez-vous des installations sportives ?").type("TEXT").options(null).required(false).build()
+                SurveyDto.QuestionDto.builder().id(1L).text("Notez la qualité des relations entre élèves.").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
+                SurveyDto.QuestionDto.builder().id(2L).text("Notez la qualité des relations élèves-enseignants.").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
+                SurveyDto.QuestionDto.builder().id(3L).text("Que pensez-vous des installations sportives ?").type(IEnumQuestionType.Types.TEXT).options(null).required(false).build()
         ));
 
         // Survey 2: Familles
         questionsList.add(List.of(
-                SurveyDto.QuestionDto.builder().id(4L).text("Etes-vous satisfait de la communication avec l'établissement ?").type("RATING").options(null).required(true).build(),
-                SurveyDto.QuestionDto.builder().id(5L).text("Comment évaluez-vous l'accompagnement de votre enfant ?").type("RATING").options(null).required(true).build(),
-                SurveyDto.QuestionDto.builder().id(6L).text("Souhaitez-vous des améliorations ? (détail)").type("TEXT").options(null).required(false).build()
+                SurveyDto.QuestionDto.builder().id(4L).text("Etes-vous satisfait de la communication avec l'établissement ?").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
+                SurveyDto.QuestionDto.builder().id(5L).text("Comment évaluez-vous l'accompagnement de votre enfant ?").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
+                SurveyDto.QuestionDto.builder().id(6L).text("Souhaitez-vous des améliorations ? (détail)").type(IEnumQuestionType.Types.TEXT).options(null).required(false).build()
         ));
 
         // Survey 3: Services
         questionsList.add(List.of(
-                SurveyDto.QuestionDto.builder().id(7L).text("Qualité de la restauration scolaire.").type("RATING").options(null).required(true).build(),
-                SurveyDto.QuestionDto.builder().id(8L).text("Qualité de l'accueil administratif.").type("RATING").options(null).required(true).build(),
-                SurveyDto.QuestionDto.builder().id(9L).text("Quel service devrait être amélioré en priorité ?").type("CHOICE").options(List.of("Restauration", "Accueil", "Infirmerie", "Autre")).required(true).build()
+                SurveyDto.QuestionDto.builder().id(7L).text("Qualité de la restauration scolaire.").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
+                SurveyDto.QuestionDto.builder().id(8L).text("Qualité de l'accueil administratif.").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
+                SurveyDto.QuestionDto.builder().id(9L).text("Quel service devrait être amélioré en priorité ?").type(IEnumQuestionType.Types.CHOICE).options(List.of("Restauration", "Accueil", "Infirmerie", "Autre")).required(true).build()
         ));
 
         // Survey 4: Personnel
         questionsList.add(List.of(
-                SurveyDto.QuestionDto.builder().id(10L).text("Etes-vous satisfait de l'ambiance générale ?").type("RATING").options(null).required(true).build(),
-                SurveyDto.QuestionDto.builder().id(11L).text("Avez-vous les moyens de travailler sereinement ?").type("RATING").options(null).required(true).build(),
-                SurveyDto.QuestionDto.builder().id(12L).text("Propositions d'amélioration").type("TEXT").options(null).required(false).build()
+                SurveyDto.QuestionDto.builder().id(10L).text("Etes-vous satisfait de l'ambiance générale ?").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
+                SurveyDto.QuestionDto.builder().id(11L).text("Avez-vous les moyens de travailler sereinement ?").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
+                SurveyDto.QuestionDto.builder().id(12L).text("Propositions d'amélioration").type(IEnumQuestionType.Types.TEXT).options(null).required(false).build()
         ));
 
         Random rand = new Random(987L);
@@ -97,7 +98,7 @@ public class SurveyService {
                         .responseCount(survey.getTotalResponses())
                         .build();
 
-                if ("RATING".equals(q.getType())) {
+                if (IEnumQuestionType.Types.RATING.equals(q.getType())) {
                     // Generate rating distribution (1-5)
                     List<SurveyDto.RatingDistribution> dist = new ArrayList<>();
                     int total = survey.getTotalResponses();

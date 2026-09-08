@@ -3,6 +3,7 @@ package eu.isygoit.service.edyra;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLineItemDto;
+import eu.isygoit.enums.IEnumAllocationType;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.enums.IEnumLineType;
@@ -334,7 +335,7 @@ public class BudgetService {
             double allocated = totalExpense * ratio;
             allocations.add(BudgetAllocationDto.builder()
                     .budgetId(budgetId)
-                    .allocationType("CLASS")
+                    .allocationType(IEnumAllocationType.Types.CLASS)
                     .targetId(className)
                     .targetName("Classe " + className)
                     .allocatedAmount(allocated)

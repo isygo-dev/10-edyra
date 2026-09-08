@@ -1,5 +1,7 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumKpiFrequency;
+import eu.isygoit.enums.IEnumKpiWidgetType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,9 +23,9 @@ public class KpiDto {
     private double targetValue;
     private double alertThreshold;    // threshold that triggers an alert (e.g., < 60% for pass rate)
     private String status;            // "OK", "WARNING", "CRITICAL"
-    private String calculationFrequency; // "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY"
+    private IEnumKpiFrequency.Types calculationFrequency; // "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY"
     private LocalDateTime lastCalculated;
-    private String widgetType;        // "GAUGE", "CHART", "NUMBER", "PROGRESS"
+    private IEnumKpiWidgetType.Types widgetType;        // "GAUGE", "CHART", "NUMBER", "PROGRESS"
     private boolean active;
 
     // Helper to compute status based on current value and threshold

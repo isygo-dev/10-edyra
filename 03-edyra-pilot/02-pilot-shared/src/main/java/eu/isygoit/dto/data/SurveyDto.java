@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumQuestionType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -33,9 +34,10 @@ public class SurveyDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class QuestionDto {
+
         private Long id;
         private String text;
-        private String type; // RATING, TEXT, CHOICE
+        private IEnumQuestionType.Types type; // RATING, TEXT, CHOICE
         private List<String> options; // for CHOICE type
         private boolean required;
     }
@@ -57,9 +59,10 @@ public class SurveyDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class QuestionResultDto {
+
         private Long questionId;
         private String questionText;
-        private String type;
+        private IEnumQuestionType.Types type;
         private int responseCount;
         // For RATING
         private Double averageRating;

@@ -8,6 +8,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.RoomDto;
 import eu.isygoit.enums.IEnumRoomStatus;
+import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.RoomService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -22,7 +23,7 @@ public class UpdateRoomDialog extends BaseActionDialog {
 
     private TextField nameField;
     private TextField codeField;
-    private ComboBox<String> typeCombo;
+    private ComboBox<IEnumRoomType.Types> typeCombo;
     private IntegerField capacityField;
     private TextField floorField;
     private TextField buildingField;
@@ -57,7 +58,7 @@ public class UpdateRoomDialog extends BaseActionDialog {
         codeField.setRequired(true);
 
         typeCombo = new ComboBox<>(I18n.t("room.field.type"));
-        typeCombo.setItems("Classe", "Amphithéâtre", "Laboratoire", "Salle informatique", "Salle de sport", "Bureau", "Salle de réunion");
+        typeCombo.setItems(IEnumRoomType.Types.CLASSROOM, IEnumRoomType.Types.AMPHITHEATER, IEnumRoomType.Types.LABORATORY, IEnumRoomType.Types.COMPUTER_LAB, IEnumRoomType.Types.GYM, IEnumRoomType.Types.OFFICE, IEnumRoomType.Types.MEETING_ROOM);
         typeCombo.setRequired(true);
 
         capacityField = new IntegerField(I18n.t("room.field.capacity"));

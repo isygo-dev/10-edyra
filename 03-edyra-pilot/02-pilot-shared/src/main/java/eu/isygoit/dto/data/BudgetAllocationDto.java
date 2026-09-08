@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumAllocationType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,7 +13,7 @@ import lombok.NoArgsConstructor;
 public class BudgetAllocationDto {
 
     private Long budgetId;
-    private String allocationType;          // "STUDENT" or "CLASS"
+    private IEnumAllocationType.Types allocationType;          // "STUDENT" or "CLASS"
     private String targetId;
     private String targetName;
     private Double allocatedAmount;

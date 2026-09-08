@@ -102,7 +102,7 @@ public class KpiCard extends BaseCard<KpiView, Void> {
                 kpi.getAlertThreshold() + " " + kpi.getUnit()));
 
         // Frequency
-        String freqKey = "kpi.frequency." + kpi.getCalculationFrequency().toLowerCase();
+        String freqKey = "kpi.frequency." + kpi.getCalculationFrequency().name().toLowerCase();
         bodyContainer.add(createIconRow(VaadinIcon.CLOCK, I18n.t("kpi.card.frequency"), I18n.t(freqKey)));
 
         // Last calculated

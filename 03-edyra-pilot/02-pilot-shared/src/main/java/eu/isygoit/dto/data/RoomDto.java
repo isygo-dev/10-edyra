@@ -1,6 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.enums.IEnumRoomStatus;
+import eu.isygoit.enums.IEnumRoomType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,7 +20,7 @@ public class RoomDto {
     private List<String> equipment;     // e.g., ["projecteur", "tableau interactif"]
     private String description;
     private String code;           // e.g. "R101", "AMPH-A"
-    private String type;           // e.g. "Classe", "Amphithéâtre", "Laboratoire", "Salle informatique", "Salle de sport"
+    private IEnumRoomType.Types type;           // e.g. "Classe", "Amphithéâtre", "Laboratoire", "Salle informatique", "Salle de sport"
     private Integer capacity;      // nombre de places
     private String floor;          // e.g. "RDC", "1er étage"
     private String building;       // e.g. "Bâtiment A", "Bâtiment B"

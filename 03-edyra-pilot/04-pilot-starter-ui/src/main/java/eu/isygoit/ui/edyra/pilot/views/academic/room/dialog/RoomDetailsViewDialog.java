@@ -30,7 +30,7 @@ public class RoomDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(idGrid, VaadinIcon.TAG, I18n.t("room.field.id"), String.valueOf(dto.getId()));
         addFieldToGrid(idGrid, VaadinIcon.BUILDING, I18n.t("room.field.name"), dto.getName());
         addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("room.field.code"), dto.getCode());
-        addFieldToGrid(idGrid, VaadinIcon.COGS, I18n.t("room.field.type"), dto.getType());
+        addFieldToGrid(idGrid, VaadinIcon.COGS, I18n.t("room.field.type"), dto.getType().name());
         addFieldToGrid(idGrid, VaadinIcon.USERS, I18n.t("room.field.capacity"), String.valueOf(dto.getCapacity()));
         addFieldToGrid(idGrid, VaadinIcon.FLAG_O, I18n.t("room.field.floor"), dto.getFloor());
         addFieldToGrid(idGrid, VaadinIcon.BUILDING, I18n.t("room.field.building"), dto.getBuilding());
