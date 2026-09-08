@@ -1,10 +1,6 @@
-// ============================================================
-// EDYRA PILOT – SettingsView Styles
-// ============================================================
+// _settings.scss
 
 .settings-view {
-  // Inherits from .management-view (base styles)
-
   .settings-header {
     margin-bottom: var(--lumo-space-l);
 
@@ -27,6 +23,15 @@
     .tab-icon {
       margin-right: var(--lumo-space-xs);
     }
+
+    // Make tabs scrollable on mobile
+    @media (max-width: 600px) {
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      .tabs {
+        flex-wrap: nowrap;
+      }
+    }
   }
 
   .settings-panel {
@@ -37,24 +42,35 @@
     margin-top: var(--lumo-space-m);
 
     .settings-form {
-      max-width: 800px;
+      max-width: 900px;
 
-      // Adjust form layout spacing
       .form-layout {
         gap: var(--lumo-space-m);
       }
 
-      // Style checkboxes in a row
+      // Group checkboxes nicely
       .checkbox-group {
         display: flex;
         flex-wrap: wrap;
         gap: var(--lumo-space-m);
       }
+
+      // Add a subtle bottom border to separate sections
+      .section-divider {
+        border-bottom: 1px solid var(--lumo-contrast-10pct);
+        padding-bottom: var(--lumo-space-m);
+        margin-bottom: var(--lumo-space-m);
+      }
     }
 
-    // Responsive: reduce padding on small screens
     @media (max-width: 600px) {
       padding: var(--lumo-space-m);
+      .settings-form {
+        max-width: 100%;
+        .form-layout {
+          grid-template-columns: 1fr !important;
+        }
+      }
     }
   }
 
@@ -63,43 +79,9 @@
     margin-top: var(--lumo-space-xl);
     padding-top: var(--lumo-space-m);
 
-    // Button is already styled with LUMO_PRIMARY,
-    // but we can add extra spacing if needed.
     vaadin-button {
-      min-width: 120px;
-    }
-  }
-}
-
-// ─── Overrides for notifications inside dialogs ──────────────────
-// (if you have global notification styles, ensure they match)
-.settings-view {
-  // Make sure the notification is not hidden behind the dialog
-  .notification-container {
-    z-index: 1000;
-  }
-}
-
-// ─── Additional small tweaks for better mobile responsiveness ──
-@media (max-width: 600px) {
-  .settings-view {
-    .settings-panel {
-      .settings-form {
-        max-width: 100%;
-
-        .form-layout {
-          grid-template-columns: 1fr !important; // force single column
-        }
-      }
-    }
-
-    .settings-tabs {
-      overflow-x: auto;
-      white-space: nowrap;
-      // scrollable tabs on mobile
-      .tabs {
-        flex-wrap: nowrap;
-      }
+      min-width: 140px;
+      font-weight: 500;
     }
   }
 }
