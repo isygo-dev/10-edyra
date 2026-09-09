@@ -81,11 +81,11 @@
             <artifactId>edyra-pilot-shared</artifactId>
             <version>EDYRA-1.0.260408-T1636</version>
         </dependency>
+
         <dependency>
             <groupId>eu.isygo-it.services</groupId>
             <artifactId>service-stack-web</artifactId>
         </dependency>
-
 
         <dependency>
             <groupId>eu.isygo-it.services</groupId>
@@ -93,13 +93,14 @@
         </dependency>
 
         <dependency>
-            <groupId>com.mchange</groupId>
-            <artifactId>c3p0</artifactId>
+            <groupId>eu.isygo-it.services</groupId>
+            <artifactId>service-stack-quartz</artifactId>
         </dependency>
 
         <dependency>
             <groupId>eu.isygo-it.services</groupId>
-            <artifactId>service-stack-quartz</artifactId>
+            <artifactId>key-management-shared</artifactId>
+            <version>WC-1.0.260408-T1636</version>
         </dependency>
 
         <dependency>
@@ -118,6 +119,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>com.mchange</groupId>
+            <artifactId>c3p0</artifactId>
         </dependency>
     </dependencies>
 

@@ -51,7 +51,7 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
     private Student student;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR_ID, referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ENROLLMENT_REF_YEAR))
     private SchoolYear schoolYear;
 

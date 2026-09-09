@@ -54,7 +54,7 @@ public class AcademicPeriod extends AuditableEntity<Long> implements ITenantAssi
     private LocalDate endDate;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR_ID, referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ACADEMIC_PERIOD_REF_YEAR))
     private SchoolYear schoolYear;
 

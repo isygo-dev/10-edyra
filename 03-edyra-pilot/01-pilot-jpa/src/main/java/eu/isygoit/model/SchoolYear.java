@@ -13,6 +13,7 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -25,7 +26,7 @@ import java.time.LocalDate;
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_NAME}),
         indexes = @Index(name = SchemaIndexConstantName.IDX_SCHOOL_YEAR_TENANT,
                 columnList = SchemaColumnConstantName.C_TENANT))
-public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignable {
+public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable, IMultiFileEntity<SchoolYearLinkedFile> {
 
     @Id
     @SequenceGenerator(name = "school_year_seq", sequenceName = "school_year_sequence", allocationSize = 1)
@@ -36,6 +37,9 @@ public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignab
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    private String code;
 
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 50)
     private String name;
@@ -52,4 +56,6 @@ public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignab
     @ColumnDefault("true")
     @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
     private Boolean active = true;
+
+    private List<SchoolYearLinkedFile> additionalFiles;
 }
