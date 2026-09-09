@@ -49,10 +49,12 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         Span nameSpan = buildTitleSpan(year.getName(), year.getName());
         nameSpan.addClassName("card__title");
 
+        // Active chip (only chip, no toggle icon)
         String activeLabel = year.getActive() ? I18n.t("school.year.active") : I18n.t("school.year.inactive");
         Span activeChip = buildActiveChip(activeLabel, year.getActive());
 
         titleRow.add(nameSpan, activeChip);
+        titleRow.expand(nameSpan);
         return titleRow;
     }
 
@@ -64,16 +66,15 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         Button editBtn = createEditButton(I18n.t("school.year.edit.tooltip"),
                 () -> parentView.openUpdateDialog(year));
 
-        // Toggle active button
-        Button toggleBtn = createIconButton(
-                year.getActive() ? VaadinIcon.CHECK : VaadinIcon.CLOSE,
-                I18n.t("school.year.toggle.tooltip")
+        // Toggle button created using BaseCard's helper
+        Button toggleBtn = createToggleButton(
+                year.getActive(),
+                I18n.t("school.year.toggle.enable.tooltip"),
+                I18n.t("school.year.toggle.disable.tooltip"),
+                () -> parentView.toggleActiveSchoolYear(year)
         );
-        toggleBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        toggleBtn.addClickListener(e -> parentView.toggleActiveSchoolYear(year));
 
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("school.year.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteSchoolYear(year));
 
         return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
