@@ -3,7 +3,8 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dial
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.SchoolYearUnifiedService;
+import eu.isygoit.api.SchoolYearUnifiedService;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -13,14 +14,14 @@ import org.springframework.http.ResponseEntity;
 public class CreateSchoolYearDialog extends BaseActionDialog {
 
     private final SchoolYearsPanel parentView;
-    private final SchoolYearServiceApi service;
+    private final SchoolYearUnifiedService service;
     private final Runnable onSuccess;
 
     private TextField nameField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
 
-    public CreateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearServiceApi service, Runnable onSuccess) {
+    public CreateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearUnifiedService service, Runnable onSuccess) {
         super(I18n.t("school.year.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

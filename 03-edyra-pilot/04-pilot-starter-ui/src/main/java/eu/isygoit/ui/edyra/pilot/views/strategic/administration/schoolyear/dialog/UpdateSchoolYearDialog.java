@@ -4,7 +4,7 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.SchoolYearUnifiedService;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -14,7 +14,7 @@ import org.springframework.http.ResponseEntity;
 public class UpdateSchoolYearDialog extends BaseActionDialog {
 
     private final SchoolYearsPanel parentView;
-    private final SchoolYearServiceApi service;
+    private final SchoolYearUnifiedService service;
     private final SchoolYearDto original;
     private final Runnable onSuccess;
 
@@ -23,7 +23,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
     private DatePicker endDatePicker;
     private Checkbox activeCheckbox;
 
-    public UpdateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearServiceApi service,
+    public UpdateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearUnifiedService service,
                                   SchoolYearDto original, Runnable onSuccess) {
         super(I18n.t("school.year.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;

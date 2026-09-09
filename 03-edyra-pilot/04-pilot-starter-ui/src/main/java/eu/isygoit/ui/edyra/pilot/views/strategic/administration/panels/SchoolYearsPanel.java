@@ -1,7 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
-import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.SchoolYearUnifiedService;
+import eu.isygoit.api.SchoolYearUnifiedService;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
@@ -16,10 +17,10 @@ import java.util.Objects;
 
 public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
 
-    private final SchoolYearServiceApi service;
+    private final SchoolYearUnifiedService service;
     private final AdministrationView parentView;
 
-    public SchoolYearsPanel(AdministrationView parentView, SchoolYearServiceApi service, Runnable onRefreshCallback) {
+    public SchoolYearsPanel(AdministrationView parentView, SchoolYearUnifiedService service, Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;
         this.service = service;

@@ -5,7 +5,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.SchoolYearUnifiedService;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 public class UpdateAcademicPeriodDialog extends BaseActionDialog {
     private final AcademicPeriodsPanel parentView;
     private final AcademicPeriodService service;
-    private final SchoolYearServiceApi schoolYearService;
+    private final SchoolYearUnifiedService schoolYearService;
     private final AcademicPeriodDto original;
     private final Runnable onSuccess;
 
@@ -32,7 +32,7 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
     private Checkbox activeCheckbox;
 
     public UpdateAcademicPeriodDialog(AcademicPeriodsPanel parentView, AcademicPeriodService service,
-                                      SchoolYearServiceApi schoolYearService, AcademicPeriodDto original,
+                                      SchoolYearUnifiedService schoolYearService, AcademicPeriodDto original,
                                       Runnable onSuccess) {
         super(I18n.t("period.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
