@@ -63,10 +63,20 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
 
         Button editBtn = createEditButton(I18n.t("school.year.edit.tooltip"),
                 () -> parentView.openUpdateDialog(year));
+
+        // Toggle active button
+        Button toggleBtn = createIconButton(
+                year.getActive() ? VaadinIcon.CHECK : VaadinIcon.CLOSE,
+                I18n.t("school.year.toggle.tooltip")
+        );
+        toggleBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        toggleBtn.addClickListener(e -> parentView.toggleActiveSchoolYear(year));
+
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("school.year.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteSchoolYear(year));
-        return List.of(detailsBtn, editBtn, deleteBtn);
+
+        return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
 
     @Override

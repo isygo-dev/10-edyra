@@ -260,6 +260,7 @@ public class AdministrationView extends ManagementVerticalView {
         regulationsPanel.updateItem(regulation);
     }
 
-    // Les méthodes de chargement et d'affichage ne sont plus nécessaires ici,
-    // car elles sont gérées par les panneaux.
+    public void toggleActiveSchoolYear(SchoolYearDto year) {
+        schoolYearsPanel.toggleActive(year);
+    }
 }
