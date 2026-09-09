@@ -6,14 +6,14 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolYearService;
+import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolYearsPanel;
 
 public class UpdateSchoolYearDialog extends BaseActionDialog {
 
     private final SchoolYearsPanel parentView;
-    private final SchoolYearService service;
+    private final SchoolYearMockService service;
     private final SchoolYearDto original;
     private final Runnable onSuccess;
 
@@ -22,7 +22,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
     private DatePicker endDatePicker;
     private Checkbox activeCheckbox;
 
-    public UpdateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearService service,
+    public UpdateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearMockService service,
                                   SchoolYearDto original, Runnable onSuccess) {
         super(I18n.t("school.year.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;

@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @InjectMapper(mapper = SchoolYearMapper.class, minMapper = SchoolYearMapper.class)
 @InjectService(SchoolYearMultiFileService.class)
 @RestController
-@RequestMapping("/api/v1/schoolyear")
+@RequestMapping("/api/v1/private/schoolyear")
 public class SchoolYearMultiFileController extends MappedMultiFileTenatController<Long, SchoolYear, SchoolYearLinkedFileDto,
         SchoolYearDto, SchoolYearDto, SchoolYearMultiFileService>
         implements SchoolYearMultiFileServiceApi {

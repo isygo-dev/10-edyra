@@ -12,11 +12,11 @@ import java.util.concurrent.atomic.AtomicLong;
 
 @Slf4j
 @Service
-public class SchoolYearService {
+public class SchoolYearMockService {
     private final List<SchoolYearDto> years = new ArrayList<>();
     private final AtomicLong idGenerator = new AtomicLong(1L);
 
-    public SchoolYearService() {
+    public SchoolYearMockService() {
         initMockData();
     }
 

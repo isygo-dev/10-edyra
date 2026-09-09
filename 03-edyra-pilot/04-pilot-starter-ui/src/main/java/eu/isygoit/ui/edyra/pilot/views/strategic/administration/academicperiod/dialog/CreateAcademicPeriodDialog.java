@@ -9,7 +9,7 @@ import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.AcademicPeriodService;
-import eu.isygoit.service.edyra.SchoolYearService;
+import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.AcademicPeriodsPanel;
 
@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 public class CreateAcademicPeriodDialog extends BaseActionDialog {
     private final AcademicPeriodsPanel parentView;
     private final AcademicPeriodService service;
-    private final SchoolYearService schoolYearService;
+    private final SchoolYearMockService schoolYearService;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -30,7 +30,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
     private Checkbox activeCheckbox;
 
     public CreateAcademicPeriodDialog(AcademicPeriodsPanel parentView, AcademicPeriodService service,
-                                      SchoolYearService schoolYearService, Runnable onSuccess) {
+                                      SchoolYearMockService schoolYearService, Runnable onSuccess) {
         super(I18n.t("period.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

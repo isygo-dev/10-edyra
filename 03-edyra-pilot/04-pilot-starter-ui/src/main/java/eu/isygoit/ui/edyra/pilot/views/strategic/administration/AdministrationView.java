@@ -22,7 +22,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.AcademicPeriodService;
 import eu.isygoit.service.edyra.RegulationService;
 import eu.isygoit.service.edyra.SchoolLevelService;
-import eu.isygoit.service.edyra.SchoolYearService;
+import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.*;
@@ -59,7 +59,7 @@ public class AdministrationView extends ManagementVerticalView {
     private Tab regulationsTab;
 
     @Autowired
-    public AdministrationView(SchoolYearService schoolYearService,
+    public AdministrationView(SchoolYearMockService schoolYearService,
                               SchoolLevelService schoolLevelService,
                               AcademicPeriodService academicPeriodService,
                               RegulationService regulationService) {

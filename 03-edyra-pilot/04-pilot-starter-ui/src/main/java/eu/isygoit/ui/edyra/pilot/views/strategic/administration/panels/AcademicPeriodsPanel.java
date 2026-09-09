@@ -4,7 +4,7 @@ import com.vaadin.flow.component.Component;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.AcademicPeriodService;
-import eu.isygoit.service.edyra.SchoolYearService;
+import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.AcademicPeriodCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.CreateAcademicPeriodDialog;
@@ -16,12 +16,12 @@ import java.util.List;
 public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriodDto> {
 
     private final AcademicPeriodService service;
-    private final SchoolYearService schoolYearService;
+    private final SchoolYearMockService schoolYearService;
     private final AdministrationView parentView;
 
     public AcademicPeriodsPanel(AdministrationView parentView,
                                 AcademicPeriodService service,
-                                SchoolYearService schoolYearService,
+                                SchoolYearMockService schoolYearService,
                                 Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;

@@ -5,21 +5,21 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolYearService;
+import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolYearsPanel;
 
 public class CreateSchoolYearDialog extends BaseActionDialog {
 
     private final SchoolYearsPanel parentView;
-    private final SchoolYearService service;
+    private final SchoolYearMockService service;
     private final Runnable onSuccess;
 
     private TextField nameField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
 
-    public CreateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearService service, Runnable onSuccess) {
+    public CreateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearMockService service, Runnable onSuccess) {
         super(I18n.t("school.year.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

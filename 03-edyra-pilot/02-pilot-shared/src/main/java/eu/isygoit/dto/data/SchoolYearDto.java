@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @Builder
@@ -19,4 +20,6 @@ public class SchoolYearDto extends AuditableIdAssignableDto<Long> {
     private LocalDate startDate;
     private LocalDate endDate;
     private Boolean active;
+
+    private List<SchoolYearLinkedFileDto> additionalFiles;
 }

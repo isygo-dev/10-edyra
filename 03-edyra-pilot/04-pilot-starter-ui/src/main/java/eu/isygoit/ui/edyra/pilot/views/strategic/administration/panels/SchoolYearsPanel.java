@@ -3,7 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 import com.vaadin.flow.component.Component;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolYearService;
+import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.SchoolYearCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.CreateSchoolYearDialog;
@@ -14,10 +14,10 @@ import java.util.List;
 
 public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
 
-    private final SchoolYearService service;
+    private final SchoolYearMockService service;
     private final AdministrationView parentView;
 
-    public SchoolYearsPanel(AdministrationView parentView, SchoolYearService service, Runnable onRefreshCallback) {
+    public SchoolYearsPanel(AdministrationView parentView, SchoolYearMockService service, Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;
         this.service = service;
