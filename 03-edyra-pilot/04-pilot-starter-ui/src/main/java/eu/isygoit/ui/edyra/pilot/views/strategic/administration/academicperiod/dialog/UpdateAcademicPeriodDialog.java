@@ -5,13 +5,14 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.AcademicPeriodService;
-import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.AcademicPeriodsPanel;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
 public class UpdateAcademicPeriodDialog extends BaseActionDialog {
     private final AcademicPeriodsPanel parentView;
     private final AcademicPeriodService service;
-    private final SchoolYearMockService schoolYearService;
+    private final SchoolYearServiceApi schoolYearService;
     private final AcademicPeriodDto original;
     private final Runnable onSuccess;
 
@@ -31,7 +32,7 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
     private Checkbox activeCheckbox;
 
     public UpdateAcademicPeriodDialog(AcademicPeriodsPanel parentView, AcademicPeriodService service,
-                                      SchoolYearMockService schoolYearService, AcademicPeriodDto original,
+                                      SchoolYearServiceApi schoolYearService, AcademicPeriodDto original,
                                       Runnable onSuccess) {
         super(I18n.t("period.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
@@ -59,8 +60,14 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
         endDatePicker = new DatePicker(I18n.t("period.field.end"));
         endDatePicker.setRequired(true);
 
-        List<String> yearNames = schoolYearService.findAll().stream()
-                .map(SchoolYearDto::getName).collect(Collectors.toList());
+        // Load school years using the API – use lambda to avoid method reference issues
+        ResponseEntity<List<SchoolYearDto>> response = schoolYearService.findAllList();
+        List<String> yearNames = response.getStatusCode().is2xxSuccessful() && response.getBody() != null
+                ? response.getBody().stream()
+                .map(year -> year.getName())          // explicit lambda
+                .collect(Collectors.toList())
+                : List.of();
+
         schoolYearCombo = new ComboBox<>(I18n.t("period.field.schoolYear"));
         schoolYearCombo.setItems(yearNames);
         schoolYearCombo.setRequired(true);
@@ -75,15 +82,17 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
         typeCombo.setValue(original.getType());
         startDatePicker.setValue(original.getStartDate());
         endDatePicker.setValue(original.getEndDate());
-        // find school year name by id
-        schoolYearService.findById(original.getSchoolYearId())
-                .ifPresent(y -> schoolYearCombo.setValue(y.getName()));
+
+        // Find school year name by ID using the API
+        ResponseEntity<SchoolYearDto> response = schoolYearService.findById(original.getSchoolYearId());
+        if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+            schoolYearCombo.setValue(response.getBody().getName());
+        }
         activeCheckbox.setValue(original.getActive());
     }
 
     @Override
     protected boolean onOk() {
-        // same validation as create
         if (nameField.getValue().isBlank() || typeCombo.getValue() == null ||
                 startDatePicker.getValue() == null || endDatePicker.getValue() == null ||
                 schoolYearCombo.getValue() == null) {
@@ -94,9 +103,17 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
             append(I18n.t("period.error.end.before.start"));
             return false;
         }
-        Long yearId = schoolYearService.findAll().stream()
-                .filter(y -> y.getName().equals(schoolYearCombo.getValue()))
-                .findFirst().map(SchoolYearDto::getId).orElse(null);
+
+        // Find school year ID by name using the API
+        ResponseEntity<List<SchoolYearDto>> response = schoolYearService.findAllList();
+        Long yearId = null;
+        if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+            yearId = response.getBody().stream()
+                    .filter(year -> year.getName().equals(schoolYearCombo.getValue()))
+                    .map(SchoolYearDto::getId)
+                    .findFirst()
+                    .orElse(null);
+        }
         if (yearId == null) {
             append(I18n.t("period.error.invalid.schoolYear"));
             return false;

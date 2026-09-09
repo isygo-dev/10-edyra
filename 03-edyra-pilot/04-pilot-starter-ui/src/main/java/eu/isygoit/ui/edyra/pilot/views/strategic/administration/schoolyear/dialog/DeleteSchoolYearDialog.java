@@ -1,22 +1,23 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolYearsPanel;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 
 @Slf4j
 public class DeleteSchoolYearDialog extends PinBaseActionDialog {
 
     private final SchoolYearsPanel parentView;
-    private final SchoolYearMockService service;
+    private final SchoolYearServiceApi service;
     private final SchoolYearDto year;
 
     public DeleteSchoolYearDialog(SchoolYearsPanel parentView,
-                                  SchoolYearMockService service,
+                                  SchoolYearServiceApi service,
                                   SchoolYearDto year,
                                   Runnable onSuccess) {
         super(I18n.t("school.year.dialog.delete.title"),
@@ -41,11 +42,16 @@ public class DeleteSchoolYearDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteById(year.getId());
-            append(I18n.t("school.year.dialog.delete.success"));
-            return true;
+            ResponseEntity<?> response = service.delete(year.getId());
+            if (response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("school.year.dialog.delete.success"));
+                return true;
+            } else {
+                append(I18n.t("school.year.dialog.delete.error", "HTTP " + response.getStatusCode()));
+                return false;
+            }
         } catch (Exception e) {
-            log.error("Erreur suppression année scolaire {}", year.getId(), e);
+            log.error("Error deleting school year {}", year.getId(), e);
             append(I18n.t("school.year.dialog.delete.error", e.getMessage()));
             return false;
         } finally {

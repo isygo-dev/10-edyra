@@ -3,23 +3,24 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dial
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolYearsPanel;
+import org.springframework.http.ResponseEntity;
 
 public class CreateSchoolYearDialog extends BaseActionDialog {
 
     private final SchoolYearsPanel parentView;
-    private final SchoolYearMockService service;
+    private final SchoolYearServiceApi service;
     private final Runnable onSuccess;
 
     private TextField nameField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
 
-    public CreateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearMockService service, Runnable onSuccess) {
+    public CreateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearServiceApi service, Runnable onSuccess) {
         super(I18n.t("school.year.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -69,11 +70,17 @@ public class CreateSchoolYearDialog extends BaseActionDialog {
                     .name(nameField.getValue().trim())
                     .startDate(startDatePicker.getValue())
                     .endDate(endDatePicker.getValue())
-                    .active(false)  // default
+                    .active(false)
                     .build();
-            service.save(newYear);
-            append(I18n.t("school.year.dialog.create.success"));
-            return true;
+
+            ResponseEntity<SchoolYearDto> response = service.create(newYear);
+            if (response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("school.year.dialog.create.success"));
+                return true;
+            } else {
+                append(I18n.t("school.year.dialog.create.error", "HTTP " + response.getStatusCode()));
+                return false;
+            }
         } catch (Exception e) {
             append(I18n.t("school.year.dialog.create.error", e.getMessage()));
             return false;

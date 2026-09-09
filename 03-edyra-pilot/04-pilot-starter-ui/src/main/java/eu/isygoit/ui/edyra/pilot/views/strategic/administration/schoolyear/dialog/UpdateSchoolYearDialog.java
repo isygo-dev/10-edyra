@@ -4,16 +4,17 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolYearsPanel;
+import org.springframework.http.ResponseEntity;
 
 public class UpdateSchoolYearDialog extends BaseActionDialog {
 
     private final SchoolYearsPanel parentView;
-    private final SchoolYearMockService service;
+    private final SchoolYearServiceApi service;
     private final SchoolYearDto original;
     private final Runnable onSuccess;
 
@@ -22,7 +23,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
     private DatePicker endDatePicker;
     private Checkbox activeCheckbox;
 
-    public UpdateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearMockService service,
+    public UpdateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearServiceApi service,
                                   SchoolYearDto original, Runnable onSuccess) {
         super(I18n.t("school.year.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
@@ -79,13 +80,20 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
+            // Update the original object with new values
             original.setName(nameField.getValue().trim());
             original.setStartDate(startDatePicker.getValue());
             original.setEndDate(endDatePicker.getValue());
             original.setActive(activeCheckbox.getValue());
-            service.save(original);
-            append(I18n.t("school.year.dialog.update.success"));
-            return true;
+
+            ResponseEntity<SchoolYearDto> response = service.update(original.getId(), original);
+            if (response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("school.year.dialog.update.success"));
+                return true;
+            } else {
+                append(I18n.t("school.year.dialog.update.error", "HTTP " + response.getStatusCode()));
+                return false;
+            }
         } catch (Exception e) {
             append(I18n.t("school.year.dialog.update.error", e.getMessage()));
             return false;

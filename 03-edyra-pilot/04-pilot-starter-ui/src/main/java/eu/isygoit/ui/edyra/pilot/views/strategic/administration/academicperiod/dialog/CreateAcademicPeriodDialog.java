@@ -5,21 +5,23 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.AcademicPeriodService;
-import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.AcademicPeriodsPanel;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class CreateAcademicPeriodDialog extends BaseActionDialog {
     private final AcademicPeriodsPanel parentView;
     private final AcademicPeriodService service;
-    private final SchoolYearMockService schoolYearService;
+    private final SchoolYearServiceApi schoolYearService;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -30,7 +32,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
     private Checkbox activeCheckbox;
 
     public CreateAcademicPeriodDialog(AcademicPeriodsPanel parentView, AcademicPeriodService service,
-                                      SchoolYearMockService schoolYearService, Runnable onSuccess) {
+                                      SchoolYearServiceApi schoolYearService, Runnable onSuccess) {
         super(I18n.t("period.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -58,9 +60,14 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
         endDatePicker = new DatePicker(I18n.t("period.field.end"));
         endDatePicker.setRequired(true);
 
-        // Populate school years
-        List<String> yearNames = schoolYearService.findAll().stream()
-                .map(SchoolYearDto::getName).collect(Collectors.toList());
+        // Load school years using the API – use lambda to avoid method reference issues
+        ResponseEntity<List<SchoolYearDto>> response = schoolYearService.findAllList();
+        List<String> yearNames = response.getStatusCode().is2xxSuccessful() && response.getBody() != null
+                ? response.getBody().stream()
+                .map(year -> year.getName())          // explicit lambda
+                .collect(Collectors.toList())
+                : List.of();
+
         schoolYearCombo = new ComboBox<>(I18n.t("period.field.schoolYear"));
         schoolYearCombo.setItems(yearNames);
         schoolYearCombo.setRequired(true);
@@ -84,10 +91,17 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
             append(I18n.t("period.error.end.before.start"));
             return false;
         }
-        // Find school year id by name (simplified: assume unique)
-        Long yearId = schoolYearService.findAll().stream()
-                .filter(y -> y.getName().equals(schoolYearCombo.getValue()))
-                .findFirst().map(SchoolYearDto::getId).orElse(null);
+
+        // Find school year ID by name using the API
+        ResponseEntity<List<SchoolYearDto>> response = schoolYearService.findAllList();
+        Long yearId = null;
+        if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+            yearId = response.getBody().stream()
+                    .filter(year -> year.getName().equals(schoolYearCombo.getValue()))
+                    .map(SchoolYearDto::getId)      // method reference is fine here because we have a concrete type
+                    .findFirst()
+                    .orElse(null);
+        }
         if (yearId == null) {
             append(I18n.t("period.error.invalid.schoolYear"));
             return false;

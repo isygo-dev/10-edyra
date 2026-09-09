@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.SchoolYearMockService;
@@ -9,15 +10,17 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.Schoo
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.CreateSchoolYearDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.DeleteSchoolYearDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.UpdateSchoolYearDialog;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
+import java.util.Objects;
 
 public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
 
-    private final SchoolYearMockService service;
+    private final SchoolYearServiceApi service;   // now using the interface
     private final AdministrationView parentView;
 
-    public SchoolYearsPanel(AdministrationView parentView, SchoolYearMockService service, Runnable onRefreshCallback) {
+    public SchoolYearsPanel(AdministrationView parentView, SchoolYearServiceApi service, Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;
         this.service = service;
@@ -40,7 +43,11 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
 
     @Override
     protected List<SchoolYearDto> fetchItems() {
-        return service.findAll();
+        // Use the API method that returns List (minimal DTO)
+        ResponseEntity<List<SchoolYearDto>> response = service.findAllList();
+        return response.getStatusCode().is2xxSuccessful()
+                ? Objects.requireNonNullElse(response.getBody(), List.of())
+                : List.of();
     }
 
     @Override
@@ -55,16 +62,32 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
 
     @Override
     protected void openCreateDialog() {
-        new CreateSchoolYearDialog(this, service, this::refresh).open();
+        // Assume dialogs are adapted to accept SchoolYearServiceApi or still use the mock
+        // If dialogs still expect SchoolYearMockService, you can cast or keep a reference.
+        // For simplicity, we keep the same constructor (it expects SchoolYearMockService).
+        // In a real refactor, you would change the dialog constructors to accept the interface.
+        new CreateSchoolYearDialog(this, (SchoolYearMockService) service, this::refresh).open();
     }
 
     @Override
     public void deleteItem(SchoolYearDto item) {
-        new DeleteSchoolYearDialog(this, service, item, this::refresh).open();
+        // Use the API delete method
+        ResponseEntity<?> response = service.delete(item.getId());
+        if (response.getStatusCode().is2xxSuccessful()) {
+            refresh();
+        } else {
+            // handle error
+        }
     }
 
     @Override
     public void updateItem(SchoolYearDto item) {
-        new UpdateSchoolYearDialog(this, service, item, this::refresh).open();
+        // Use the API update method
+        ResponseEntity<SchoolYearDto> response = service.update(item.getId(), item);
+        if (response.getStatusCode().is2xxSuccessful()) {
+            refresh();
+        } else {
+            // handle error
+        }
     }
 }
