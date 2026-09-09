@@ -26,6 +26,7 @@ import eu.isygoit.service.edyra.SchoolLevelService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.*;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.SchoolYearDetailsViewDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,11 +59,14 @@ public class AdministrationView extends ManagementVerticalView {
     private Tab periodsTab;
     private Tab regulationsTab;
 
+    private final SchoolYearUnifiedService schoolYearService;
+
     @Autowired
     public AdministrationView(SchoolYearUnifiedService schoolYearService,
                               SchoolLevelService schoolLevelService,
                               AcademicPeriodService academicPeriodService,
                               RegulationService regulationService) {
+        this.schoolYearService = schoolYearService;
 
         setSizeFull();
         setPadding(true);
@@ -213,7 +217,7 @@ public class AdministrationView extends ManagementVerticalView {
     // Nous déléguons aux panneaux correspondants.
 
     public void openDetailsDialog(SchoolYearDto year) {
-        new eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.SchoolYearDetailsViewDialog(year).open();
+        new SchoolYearDetailsViewDialog(year, schoolYearService).open();
     }
 
     public void deleteSchoolYear(SchoolYearDto year) {
