@@ -1,11 +1,11 @@
 package eu.isygoit.service.edyra;
 
-import eu.isygoit.api.SchoolYearMultiFileServiceApi;
-import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.SchoolYearUnifiedService;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -20,8 +20,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 @Slf4j
+@Profile("test")
 @Service
-public class SchoolYearMockService implements SchoolYearServiceApi, SchoolYearMultiFileServiceApi {
+public class SchoolYearMockService implements SchoolYearUnifiedService {
 
     private final List<SchoolYearDto> years = new ArrayList<>();
     private final AtomicLong idGenerator = new AtomicLong(1L);

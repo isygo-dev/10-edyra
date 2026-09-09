@@ -2,14 +2,12 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
 import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.SchoolYearUnifiedService;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.SchoolYearCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.CreateSchoolYearDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.DeleteSchoolYearDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.UpdateSchoolYearDialog;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
@@ -63,10 +61,10 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
     @Override
     protected void openCreateDialog() {
         // Assume dialogs are adapted to accept SchoolYearServiceApi or still use the mock
-        // If dialogs still expect SchoolYearMockService, you can cast or keep a reference.
-        // For simplicity, we keep the same constructor (it expects SchoolYearMockService).
+        // If dialogs still expect SchoolYearUnifiedService, you can cast or keep a reference.
+        // For simplicity, we keep the same constructor (it expects SchoolYearUnifiedService).
         // In a real refactor, you would change the dialog constructors to accept the interface.
-        new CreateSchoolYearDialog(this, (SchoolYearMockService) service, this::refresh).open();
+        new CreateSchoolYearDialog(this, (SchoolYearUnifiedService) service, this::refresh).open();
     }
 
     @Override

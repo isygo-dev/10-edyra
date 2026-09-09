@@ -14,6 +14,7 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.SchoolYearUnifiedService;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
@@ -22,7 +23,6 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.AcademicPeriodService;
 import eu.isygoit.service.edyra.RegulationService;
 import eu.isygoit.service.edyra.SchoolLevelService;
-import eu.isygoit.service.edyra.SchoolYearMockService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.*;
@@ -59,7 +59,7 @@ public class AdministrationView extends ManagementVerticalView {
     private Tab regulationsTab;
 
     @Autowired
-    public AdministrationView(SchoolYearMockService schoolYearService,
+    public AdministrationView(SchoolYearUnifiedService schoolYearService,
                               SchoolLevelService schoolLevelService,
                               AcademicPeriodService academicPeriodService,
                               RegulationService regulationService) {
