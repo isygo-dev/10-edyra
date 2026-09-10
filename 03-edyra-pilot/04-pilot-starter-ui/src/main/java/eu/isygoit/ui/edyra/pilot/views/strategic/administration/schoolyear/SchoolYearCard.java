@@ -49,7 +49,7 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         Span nameSpan = buildTitleSpan(year.getName(), year.getName());
         nameSpan.addClassName("card__title");
 
-        // Active chip (only chip, no toggle icon)
+        // Active chip
         String activeLabel = year.getActive() ? I18n.t("school.year.active") : I18n.t("school.year.inactive");
         Span activeChip = buildActiveChip(activeLabel, year.getActive());
 
@@ -66,7 +66,6 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         Button editBtn = createEditButton(I18n.t("school.year.edit.tooltip"),
                 () -> parentView.openUpdateDialog(year));
 
-        // Toggle button created using BaseCard's helper
         Button toggleBtn = createToggleButton(
                 year.getActive(),
                 I18n.t("school.year.toggle.enable.tooltip"),
@@ -90,6 +89,10 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
 
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("school.year.start"), start));
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("school.year.end"), end));
+
+        // File count row
+        int fileCount = getFileCount();
+        bodyContainer.add(createInfoRow(VaadinIcon.FILE, I18n.t("school.year.files"), String.valueOf(fileCount)));
     }
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
@@ -118,6 +121,10 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         chip.addClassName("status-chip");
         chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
         return chip;
+    }
+
+    private int getFileCount() {
+        return year.getAdditionalFiles() != null ? year.getAdditionalFiles().size() : 0;
     }
 
     @Override

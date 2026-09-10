@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog;
 
-import com.vaadin.flow.component.Unit;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.datepicker.DatePicker;
@@ -27,11 +26,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Slf4j
 public class CreateSchoolYearDialog extends BaseActionDialog {
@@ -45,7 +40,6 @@ public class CreateSchoolYearDialog extends BaseActionDialog {
     private DatePicker endDatePicker;
     private Upload fileUpload;
     private final List<SchoolYearLinkedFileDto> uploadedFiles = new ArrayList<>();
-    // Tracks MIME type per uploaded file name, since MultiFileMemoryBuffer only exposes file names.
     private final Map<String, String> fileMimeTypes = new LinkedHashMap<>();
 
     public CreateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearUnifiedService service, Runnable onSuccess) {
@@ -73,9 +67,7 @@ public class CreateSchoolYearDialog extends BaseActionDialog {
         endDatePicker = new DatePicker(I18n.t("school.year.field.end"));
         endDatePicker.setRequired(true);
 
-        // File upload section
         VerticalLayout uploadSection = buildFileUploadSection();
-
         form.add(nameField, startDatePicker, endDatePicker, uploadSection);
         add(form);
     }
@@ -91,12 +83,21 @@ public class CreateSchoolYearDialog extends BaseActionDialog {
         MultiFileMemoryBuffer buffer = new MultiFileMemoryBuffer();
         fileUpload = new Upload(buffer);
         fileUpload.setMaxFiles(10);
-        fileUpload.setAcceptedFileTypes("application/pdf", "image/*", "application/msword",
+        fileUpload.setAcceptedFileTypes(
+                "application/pdf", "image/*",
+                "application/msword",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+                "application/vnd.ms-excel",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        );
         fileUpload.setDropLabel(new Span(I18n.t("school.year.upload.drop.label")));
+        fileUpload.addClassName("upload-dragger");
+        fileUpload.getStyle()
+                .set("border", "2px dashed var(--lumo-primary-color-50pct)")
+                .set("borderRadius", "var(--lumo-border-radius)")
+                .set("padding", "var(--lumo-space-m)");
+
         fileUpload.addSucceededListener(event -> {
-            // Files are uploaded on creation; just remember the MIME type per file name for later.
             fileMimeTypes.put(event.getFileName(), event.getMIMEType());
         });
         fileUpload.addFileRejectedListener(event -> {
@@ -113,6 +114,7 @@ public class CreateSchoolYearDialog extends BaseActionDialog {
 
         HorizontalLayout uploadControls = new HorizontalLayout(fileUpload, clearFilesBtn);
         uploadControls.setAlignItems(FlexComponent.Alignment.CENTER);
+        uploadControls.setFlexGrow(1, fileUpload);
 
         section.add(sectionTitle, uploadControls);
         return section;
@@ -163,7 +165,6 @@ public class CreateSchoolYearDialog extends BaseActionDialog {
                 return true;
             }
 
-            // Convert buffered files to MultipartFile[]
             MultipartFile[] multipartFiles = fileNames.stream()
                     .map(fileName -> {
                         try {

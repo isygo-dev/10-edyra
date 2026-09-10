@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog;
 
-import com.vaadin.flow.component.Unit;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -8,6 +7,7 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -31,8 +31,11 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.text.CharacterIterator;
+import java.text.StringCharacterIterator;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Slf4j
 public class UpdateSchoolYearDialog extends BaseActionDialog {
@@ -81,7 +84,6 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
 
         activeCheckbox = new Checkbox(I18n.t("school.year.field.active"));
 
-        // File upload section
         VerticalLayout uploadSection = buildFileUploadSection();
 
         form.add(nameField, startDatePicker, endDatePicker, activeCheckbox, uploadSection);
@@ -99,10 +101,20 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
         MultiFileMemoryBuffer buffer = new MultiFileMemoryBuffer();
         fileUpload = new Upload(buffer);
         fileUpload.setMaxFiles(10);
-        fileUpload.setAcceptedFileTypes("application/pdf", "image/*", "application/msword",
+        fileUpload.setAcceptedFileTypes(
+                "application/pdf", "image/*",
+                "application/msword",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+                "application/vnd.ms-excel",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        );
         fileUpload.setDropLabel(new Span(I18n.t("school.year.upload.drop.label")));
+        fileUpload.addClassName("upload-dragger");
+        fileUpload.getStyle()
+                .set("border", "2px dashed var(--lumo-primary-color-50pct)")
+                .set("borderRadius", "var(--lumo-border-radius)")
+                .set("padding", "var(--lumo-space-m)");
+
         fileUpload.addSucceededListener(event -> {
             // Upload the file immediately after selection
             MultiFileMemoryBuffer buf = (MultiFileMemoryBuffer) fileUpload.getReceiver();
@@ -133,7 +145,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
             append(I18n.t("school.year.upload.rejected", event.getErrorMessage()));
         });
 
-        // File list display
+        // File list
         fileListLayout = new VerticalLayout();
         fileListLayout.setSpacing(true);
         fileListLayout.setPadding(false);
@@ -157,38 +169,79 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
             return;
         }
         fileListLayout.setVisible(true);
+
         for (SchoolYearLinkedFileDto fileDto : currentFiles) {
-            HorizontalLayout row = new HorizontalLayout();
-            row.setAlignItems(FlexComponent.Alignment.CENTER);
-            row.setSpacing(true);
-            row.setWidthFull();
+            HorizontalLayout row = createFileRow(fileDto, true);
+            fileListLayout.add(row);
+        }
+    }
 
-            Span fileName = new Span(fileDto.getOriginalFileName());
-            fileName.getStyle().set("flex", "1");
+    private HorizontalLayout createFileRow(SchoolYearLinkedFileDto fileDto, boolean showDelete) {
+        HorizontalLayout row = new HorizontalLayout();
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.setSpacing(true);
+        row.setWidthFull();
+        row.addClassName("file-row");
+        row.getStyle()
+                .set("padding", "var(--lumo-space-s) var(--lumo-space-m)")
+                .set("borderBottom", "1px solid var(--lumo-contrast-10pct)")
+                .set("transition", "background-color 0.2s");
 
-            // Download link
-            Anchor downloadLink = new Anchor(
-                    new StreamResource(fileDto.getOriginalFileName(),
-                            () -> {
-                                ResponseEntity<Resource> response = service.download(original.getId(), fileDto.getId(), fileDto.getVersion());
-                                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                                    try {
-                                        return response.getBody().getInputStream();
-                                    } catch (IOException e) {
-                                        throw new RuntimeException(e);
-                                    }
-                                } else {
-                                    throw new RuntimeException(I18n.t("school.year.download.failed"));
+        // File icon
+        Icon fileIcon = getFileIcon(fileDto.getMimetype());
+        fileIcon.setSize("24px");
+        fileIcon.getStyle().set("color", "var(--lumo-primary-text-color)");
+
+        // File name with tooltip
+        Span fileName = new Span(fileDto.getOriginalFileName());
+        fileName.getStyle()
+                .set("flex", "1")
+                .set("fontWeight", "500")
+                .set("overflow", "hidden")
+                .set("textOverflow", "ellipsis")
+                .set("whiteSpace", "nowrap");
+        fileName.setTitle(fileDto.getOriginalFileName());
+
+        // File size
+        String sizeText = formatFileSize(fileDto.getSize());
+        Span fileSize = new Span(sizeText);
+        fileSize.getStyle()
+                .set("color", "var(--lumo-secondary-text-color)")
+                .set("fontSize", "var(--lumo-font-size-s)");
+
+        // Actions
+        HorizontalLayout actions = new HorizontalLayout();
+        actions.setSpacing(true);
+        actions.setAlignItems(FlexComponent.Alignment.CENTER);
+
+        // Download
+        Anchor downloadLink = new Anchor(
+                new StreamResource(fileDto.getOriginalFileName(),
+                        () -> {
+                            ResponseEntity<Resource> response = service.download(original.getId(), fileDto.getId(), fileDto.getVersion());
+                            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                                try {
+                                    return response.getBody().getInputStream();
+                                } catch (IOException e) {
+                                    throw new RuntimeException(e);
                                 }
-                            }),
-                    ""
-            );
-            downloadLink.add(VaadinIcon.DOWNLOAD.create());
-            downloadLink.setTarget("_blank");
+                            } else {
+                                throw new RuntimeException(I18n.t("school.year.download.failed"));
+                            }
+                        }),
+                ""
+        );
+        Icon downloadIcon = VaadinIcon.DOWNLOAD.create();
+        downloadIcon.setSize("18px");
+        downloadLink.add(downloadIcon);
+        downloadLink.setTarget("_blank");
+        downloadLink.getElement().setAttribute("title", I18n.t("school.year.download.tooltip"));
+        actions.add(downloadLink);
 
-            // Delete button
+        if (showDelete) {
             Button deleteBtn = new Button(VaadinIcon.TRASH.create());
             deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY_INLINE);
+            deleteBtn.setTooltipText(I18n.t("school.year.delete.tooltip"));
             deleteBtn.addClickListener(e -> {
                 ResponseEntity<Boolean> delResponse = service.deleteAdditionalFile(original.getId(), fileDto.getId());
                 if (delResponse.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(delResponse.getBody())) {
@@ -199,10 +252,38 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
                     append(I18n.t("school.year.file.delete.error", delResponse.getStatusCode()));
                 }
             });
-
-            row.add(fileName, downloadLink, deleteBtn);
-            fileListLayout.add(row);
+            actions.add(deleteBtn);
         }
+
+        row.add(fileIcon, fileName, fileSize, actions);
+        row.expand(fileName);
+        return row;
+    }
+
+    private Icon getFileIcon(String mimetype) {
+        if (mimetype == null) return VaadinIcon.FILE.create();
+        if (mimetype.startsWith("image/")) return VaadinIcon.PICTURE.create();
+        if (mimetype.equals("application/pdf")) return VaadinIcon.FILE.create();
+        if (mimetype.contains("word") || mimetype.contains("document")) return VaadinIcon.FILE_TEXT.create();
+        if (mimetype.contains("excel") || mimetype.contains("spreadsheet")) return VaadinIcon.TABLE.create();
+        return VaadinIcon.FILE.create();
+    }
+
+    private String formatFileSize(Long size) {
+        if (size == null || size <= 0) return "0 B";
+        long bytes = size;
+        double absBytes = Math.abs(bytes);
+        if (absBytes < 1024) return bytes + " B";
+        long value = (long) absBytes;
+        CharacterIterator ci = new StringCharacterIterator("KMGTPE");
+        for (int i = 0; i < 6; i++) {
+            value /= 1024;
+            if (value < 1024) {
+                return String.format(Locale.US, "%.1f %cB", (i == 0 ? (bytes / 1024.0) : (bytes / Math.pow(1024, i + 1))), ci.current());
+            }
+            ci.next();
+        }
+        return String.format(Locale.US, "%.1f EB", bytes / Math.pow(1024, 7));
     }
 
     private void prefill() {
@@ -253,7 +334,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
         }
     }
 
-    // Helper MultipartFile (same as in Create dialog)
+    // Helper MultipartFile
     private static class ByteArrayMultipartFile implements MultipartFile {
         private final String name;
         private final String originalFilename;
