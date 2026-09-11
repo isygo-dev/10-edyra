@@ -26,7 +26,6 @@ import eu.isygoit.service.edyra.SchoolLevelService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.*;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.SchoolYearDetailsViewDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -217,7 +216,7 @@ public class AdministrationView extends ManagementVerticalView {
     // Nous déléguons aux panneaux correspondants.
 
     public void openDetailsDialog(SchoolYearDto year) {
-        new SchoolYearDetailsViewDialog(year, schoolYearService).open();
+        schoolYearsPanel.viewItem(year);
     }
 
     public void deleteSchoolYear(SchoolYearDto year) {
@@ -229,7 +228,7 @@ public class AdministrationView extends ManagementVerticalView {
     }
 
     public void openDetailsDialog(SchoolLevelDto level) {
-        new eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.SchoolLevelDetailsViewDialog(level).open();
+        levelsPanel.viewItem(level);
     }
 
     public void deleteLevel(SchoolLevelDto level) {
@@ -241,7 +240,7 @@ public class AdministrationView extends ManagementVerticalView {
     }
 
     public void openDetailsDialog(AcademicPeriodDto period) {
-        new eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.AcademicPeriodDetailsViewDialog(period).open();
+        periodsPanel.viewItem(period);
     }
 
     public void deletePeriod(AcademicPeriodDto period) {
@@ -253,7 +252,7 @@ public class AdministrationView extends ManagementVerticalView {
     }
 
     public void openDetailsDialog(RegulationDto regulation) {
-        new eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.RegulationDetailsViewDialog(regulation).open();
+        regulationsPanel.viewItem(regulation);
     }
 
     public void deleteRegulation(RegulationDto regulation) {

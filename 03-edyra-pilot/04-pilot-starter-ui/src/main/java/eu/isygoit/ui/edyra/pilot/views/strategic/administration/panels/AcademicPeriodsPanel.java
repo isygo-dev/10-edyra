@@ -7,6 +7,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.AcademicPeriodService;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.AcademicPeriodCard;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.AcademicPeriodDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.CreateAcademicPeriodDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.DeleteAcademicPeriodDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.UpdateAcademicPeriodDialog;
@@ -72,5 +73,10 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     @Override
     public void updateItem(AcademicPeriodDto item) {
         new UpdateAcademicPeriodDialog(this, service, schoolYearService, item, this::refresh).open();
+    }
+
+    @Override
+    public void viewItem(AcademicPeriodDto item) {
+        new AcademicPeriodDetailsViewDialog(item).open();
     }
 }

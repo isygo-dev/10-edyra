@@ -8,6 +8,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationVi
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.SchoolYearCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.CreateSchoolYearDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.DeleteSchoolYearDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.SchoolYearDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.UpdateSchoolYearDialog;
 import org.springframework.http.ResponseEntity;
 
@@ -79,6 +80,11 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
     @Override
     public void updateItem(SchoolYearDto item) {
         new UpdateSchoolYearDialog(this, service, item, this::refresh).open();
+    }
+
+    @Override
+    public void viewItem(SchoolYearDto item) {
+        new SchoolYearDetailsViewDialog(item, service).open();
     }
 
     /**

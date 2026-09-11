@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
@@ -70,15 +71,14 @@ public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
         // Files section – aligned with Create / Update dialogs
         // ------------------------------------------------------------------
         if (dto.getAdditionalFiles() != null && !dto.getAdditionalFiles().isEmpty()) {
-            VerticalLayout uploadSection = buildFileSection();
-            content.add(uploadSection);
+            content.add(buildFileSection());
         }
 
         add(content);
     }
 
     // ------------------------------------------------------------------
-    // Files section – same markup & classes as Create / Update dialogs
+    // Files section
     // ------------------------------------------------------------------
 
     private VerticalLayout buildFileSection() {
@@ -90,8 +90,10 @@ public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
         sectionTitle.addClassName("font-bold");
 
         VerticalLayout fileListLayout = new VerticalLayout();
-        fileListLayout.setSpacing(true);
+        fileListLayout.setSpacing(false);
         fileListLayout.setPadding(false);
+        fileListLayout.setWidthFull();
+        fileListLayout.addClassName("files-section__list");
 
         for (SchoolYearLinkedFileDto fileDto : dto.getAdditionalFiles()) {
             fileListLayout.add(createFileRow(fileDto));
@@ -122,40 +124,41 @@ public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
+        row.addClassName("detail-status-row");
 
         Icon iconComponent = icon.create();
-        iconComponent.setSize("18px");
-        iconComponent.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        iconComponent.addClassName("detail-status-row__icon");
 
         Span labelSpan = new Span(label);
-        labelSpan.getStyle()
-                .set("fontWeight", "500")
-                .set("color", "var(--lumo-secondary-text-color)");
+        labelSpan.addClassName("detail-status-row__label");
 
         row.add(iconComponent, labelSpan, valueComponent);
         return row;
     }
 
     // ------------------------------------------------------------------
-    // File row – same markup & inline styles as Create / Update dialogs
+    // File row
     // ------------------------------------------------------------------
 
     private HorizontalLayout createFileRow(SchoolYearLinkedFileDto fileDto) {
-        HorizontalLayout row = baseFileRow();
+        HorizontalLayout row = new HorizontalLayout();
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.setSpacing(true);
+        row.setWidthFull();
+        row.addClassName("file-row");
 
         // File icon
         Icon fileIcon = getFileIcon(fileDto.getMimetype());
-        fileIcon.setSize("24px");
-        fileIcon.getStyle().set("color", "var(--lumo-primary-text-color)");
+        fileIcon.addClassName("file-row__icon");
 
         // File name
-        Span fileName = buildFileNameSpan(fileDto.getOriginalFileName());
+        Span fileName = new Span(fileDto.getOriginalFileName());
+        fileName.addClassName("file-row__name");
+        fileName.setTitle(fileDto.getOriginalFileName());
 
         // File size
         Span fileSize = new Span(formatFileSize(fileDto.getSize()));
-        fileSize.getStyle()
-                .set("color", "var(--lumo-secondary-text-color)")
-                .set("fontSize", "var(--lumo-font-size-s)");
+        fileSize.addClassName("file-row__size");
 
         // Download link
         Anchor downloadLink = new Anchor(
@@ -177,39 +180,15 @@ public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
                 ""
         );
         Icon downloadIcon = VaadinIcon.DOWNLOAD.create();
-        downloadIcon.setSize("18px");
+        downloadIcon.addClassName("file-row__download-icon");
         downloadLink.add(downloadIcon);
         downloadLink.setTarget("_blank");
+        downloadLink.addClassName("file-row__download");
         downloadLink.getElement().setAttribute("title", I18n.t("school.year.download.tooltip"));
 
         row.add(fileIcon, fileName, fileSize, downloadLink);
         row.expand(fileName);
         return row;
-    }
-
-    private HorizontalLayout baseFileRow() {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-        row.getStyle()
-                .set("padding", "var(--lumo-space-s) var(--lumo-space-m)")
-                .set("borderBottom", "1px solid var(--lumo-contrast-10pct)")
-                .set("transition", "background-color 0.2s");
-        return row;
-    }
-
-    private Span buildFileNameSpan(String name) {
-        Span fileName = new Span(name);
-        fileName.getStyle()
-                .set("flex", "1")
-                .set("fontWeight", "500")
-                .set("overflow", "hidden")
-                .set("textOverflow", "ellipsis")
-                .set("whiteSpace", "nowrap");
-        fileName.setTitle(name);
-        return fileName;
     }
 
     // ------------------------------------------------------------------
@@ -219,7 +198,7 @@ public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
     private Icon getFileIcon(String mimetype) {
         if (mimetype == null) return VaadinIcon.FILE.create();
         if (mimetype.startsWith("image/")) return VaadinIcon.PICTURE.create();
-        if (mimetype.equals("application/pdf")) return VaadinIcon.FILE.create();
+        if (mimetype.equals("application/pdf")) return VaadinIcon.FILE_O.create();
         if (mimetype.contains("word") || mimetype.contains("document")) return VaadinIcon.FILE_TEXT.create();
         if (mimetype.contains("excel") || mimetype.contains("spreadsheet")) return VaadinIcon.TABLE.create();
         return VaadinIcon.FILE.create();

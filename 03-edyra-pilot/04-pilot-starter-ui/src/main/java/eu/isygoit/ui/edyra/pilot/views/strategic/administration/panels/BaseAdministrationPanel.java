@@ -159,4 +159,6 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     public abstract void deleteItem(T item);
 
     public abstract void updateItem(T item);
+
+    public abstract void viewItem(T item);
 }

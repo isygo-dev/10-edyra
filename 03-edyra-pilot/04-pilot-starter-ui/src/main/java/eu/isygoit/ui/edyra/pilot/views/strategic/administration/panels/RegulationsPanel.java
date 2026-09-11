@@ -8,6 +8,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationVi
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.RegulationCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.CreateRegulationDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.DeleteRegulationDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.RegulationDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.UpdateRegulationDialog;
 
 import java.util.List;
@@ -66,5 +67,10 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationDto> {
     @Override
     public void updateItem(RegulationDto item) {
         new UpdateRegulationDialog(this, service, item, this::refresh).open();
+    }
+
+    @Override
+    public void viewItem(RegulationDto item) {
+        new RegulationDetailsViewDialog(item).open();
     }
 }

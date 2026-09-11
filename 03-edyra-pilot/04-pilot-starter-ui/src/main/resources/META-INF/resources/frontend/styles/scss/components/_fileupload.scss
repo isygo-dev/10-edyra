@@ -1,8 +1,11 @@
+@use "../abstracts/variables" as *;
+@use "../abstracts/mixins" as *;
+
 // =============================================================================
-// _fileUpload.scss
-// Styles for the file upload section used in Create/Update School Year dialogs
-// and the read-only file list in the School Year details dialog.
-// Aligned with Lumo design tokens for a Jira-inspired look.
+// fileupload.scss
+// File upload section used in Create / Update / Details School Year dialogs.
+// Aligned with the project design tokens (see abstracts/_variables.scss).
+// Note: .status-chip styles live in components/_card.scss — not redefined here.
 // =============================================================================
 
 // -----------------------------------------------------------------------------
@@ -11,20 +14,20 @@
 
 .upload-dragger {
   width: 100%;
-  border: 2px dashed var(--lumo-primary-color-50pct);
-  border-radius: var(--lumo-border-radius-l);
-  padding: var(--lumo-space-m);
-  background-color: var(--lumo-contrast-5pct);
-  transition: border-color 0.2s, background-color 0.2s;
+  border: 2px dashed rgba($color-primary, 0.5);
+  border-radius: $radius-md;
+  padding: $space-4;
+  background: $color-surface-alt;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 
   &:hover {
-    border-color: var(--lumo-primary-color);
-    background-color: var(--lumo-primary-color-10pct);
+    border-color: $color-primary;
+    background: rgba($color-primary, 0.06);
   }
 
   [slot="drop-label"] {
-    color: var(--lumo-secondary-text-color);
-    font-size: var(--lumo-font-size-s);
+    color: $color-text-muted;
+    font-size: $font-size-xs;
   }
 
   vaadin-button[slot="add-button"] {
@@ -34,6 +37,7 @@
 
 // -----------------------------------------------------------------------------
 // 2. Hide the built-in file list inside <vaadin-upload>
+//    (Vaadin does not expose a Java API for this; CSS is the supported way.)
 // -----------------------------------------------------------------------------
 
 .hide-upload-file-list {
@@ -57,168 +61,144 @@
 .file-row {
   display: flex;
   align-items: center;
-  gap: var(--lumo-space-s);
+  gap: $space-2;
   width: 100%;
-  padding: var(--lumo-space-s) var(--lumo-space-m);
-  border-bottom: 1px solid var(--lumo-contrast-10pct);
-  background-color: var(--lumo-base-color);
+  padding: $space-2 $space-4;
+  border-bottom: 1px solid $color-border;
+  background: $color-surface;
   transition: background-color 0.2s ease;
 
   &:hover {
-    background-color: var(--lumo-contrast-5pct);
+    background: $color-surface-alt;
   }
 
   &:last-child {
     border-bottom: none;
   }
 
-  .file-row__icon,
+  // --- File icon ---------------------------------------------------------
+  &__icon,
   vaadin-icon.file-row__icon {
     flex: 0 0 auto;
     width: 24px;
     height: 24px;
-    color: var(--lumo-primary-text-color);
+    color: $color-primary;
   }
 
-  .file-row__name {
+  // --- File name ---------------------------------------------------------
+  &__name {
     flex: 1 1 auto;
     min-width: 0;
-    font-weight: 500;
+    font-weight: $font-weight-medium;
+    font-size: $font-size-xs;
+    color: $color-text;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .file-row__size {
+  // --- File size ---------------------------------------------------------
+  &__size {
     flex: 0 0 auto;
-    margin-left: var(--lumo-space-s);
-    color: var(--lumo-secondary-text-color);
-    font-size: var(--lumo-font-size-s);
+    margin-left: $space-2;
+    color: $color-text-muted;
+    font-size: $font-size-xxs;
   }
 
-  .file-row__download {
+  // --- Download link / icon ---------------------------------------------
+  &__download {
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--lumo-primary-text-color);
+    color: $color-primary;
     text-decoration: none;
+    transition: color 0.2s ease;
 
     &:hover {
-      color: var(--lumo-primary-color);
+      color: darken($color-primary, 12%);
     }
   }
 
-  .file-row__download-icon {
+  &__download-icon {
     width: 18px;
     height: 18px;
   }
-}
 
-// -----------------------------------------------------------------------------
-// 4. Status chips
-// -----------------------------------------------------------------------------
-
-.status-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--lumo-space-s);
-  height: 1.5rem;
-  border-radius: var(--lumo-border-radius-m);
-  font-size: var(--lumo-font-size-xs);
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-
-  &--active,
-  &--success {
-    background-color: var(--lumo-success-color-10pct);
-    color: var(--lumo-success-text-color);
-  }
-
-  &--inactive,
-  &--error {
-    background-color: var(--lumo-error-color-10pct);
-    color: var(--lumo-error-text-color);
-  }
-
-  &--warning,
-  &--pending {
-    background-color: var(--lumo-warning-color-10pct, rgba(255, 180, 0, 0.15));
-    color: var(--lumo-warning-text-color, #a06000);
-  }
-
-  &--neutral {
-    background-color: var(--lumo-contrast-10pct);
-    color: var(--lumo-secondary-text-color);
+  // --- Action container (download + delete buttons) ----------------------
+  &__actions {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
   }
 }
 
 // -----------------------------------------------------------------------------
-// 5. Files section container
+// 4. Files section container
 // -----------------------------------------------------------------------------
 
 .files-section {
   display: flex;
   flex-direction: column;
-  gap: var(--lumo-space-s);
+  gap: $space-2;
   width: 100%;
 
-  .files-section__title {
-    font-weight: 600;
-    font-size: var(--lumo-font-size-m);
-    color: var(--lumo-header-text-color);
+  &__title {
+    font-weight: $font-weight-semibold;
+    font-size: $font-size-md;
+    color: $color-text;
   }
-}
 
-.files-section__list {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  border: 1px solid var(--lumo-contrast-10pct);
-  border-radius: var(--lumo-border-radius-m);
-  overflow: hidden;
+  &__list {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    overflow: hidden;
 
-  .file-row:last-child {
-    border-bottom: none;
+    .file-row:last-child {
+      border-bottom: none;
+    }
   }
 }
 
 // -----------------------------------------------------------------------------
-// 6. Details dialog – status row
+// 5. Details dialog – status row
 // -----------------------------------------------------------------------------
 
 .detail-status-row {
   display: flex;
   align-items: center;
-  gap: var(--lumo-space-s);
+  gap: $space-2;
 
   &__icon {
     width: 18px;
     height: 18px;
-    color: var(--lumo-secondary-text-color);
+    color: $color-text-muted;
     flex: 0 0 auto;
   }
 
   &__label {
-    font-weight: 500;
-    color: var(--lumo-secondary-text-color);
+    font-weight: $font-weight-medium;
+    color: $color-text-muted;
   }
 }
 
 // -----------------------------------------------------------------------------
-// 7. Responsive tweaks
+// 6. Responsive tweaks
 // -----------------------------------------------------------------------------
 
-@media (max-width: 600px) {
+@include mobile {
   .file-row {
     flex-wrap: wrap;
 
-    .file-row__name {
+    &__name {
       flex-basis: 100%;
     }
 
-    .file-row__size {
+    &__size {
       margin-left: 0;
     }
   }

@@ -8,6 +8,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationVi
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.SchoolLevelCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.CreateSchoolLevelDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.DeleteSchoolLevelDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.SchoolLevelDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.UpdateSchoolLevelDialog;
 
 import java.util.List;
@@ -66,5 +67,10 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
     @Override
     public void updateItem(SchoolLevelDto item) {
         new UpdateSchoolLevelDialog(this, service, item, this::refresh).open();
+    }
+
+    @Override
+    public void viewItem(SchoolLevelDto item) {
+        new SchoolLevelDetailsViewDialog(item).open();
     }
 }
