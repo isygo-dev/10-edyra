@@ -9,14 +9,8 @@ public interface SchemaConstantSize extends ComSchemaConstantSize {
      * The constant S_TOKEN.
      */
     int S_TOKEN = 512;
-    //public static final int S_XXX = 1024;
-    //public static final int S_XXX = 1024;
-    //public static final int S_XXX = 1024;
-    //public static final int S_XXX = 1024;
-    //public static final int S_XXX = 1024;
-    //public static final int S_XXX = 1024;
-    //public static final int S_XXX = 1024;
-    //public static final int S_XXX = 1024;
-    //public static final int S_XXX = 1024;
-    //public static final int S_XXX = 1024;
+    int DESCRIPTION = 500;
+    int COLOR_CODE  = 10;
+    int ICON        = 50;
+    int GRADE       = 20;
 }

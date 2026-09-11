@@ -1,0 +1,29 @@
+package eu.isygoit.controller;
+
+import eu.isygoit.annotation.InjectMapperAndService;
+import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
+import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.mapper.SchoolLevelMapper;
+import eu.isygoit.model.SchoolLevel;
+import eu.isygoit.service.impl.SchoolLevelService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * The type School Level controller.
+ */
+@Slf4j
+@Validated
+@Tag(name = "School Level", description = "Endpoints for managing School Level")
+@RestController
+@RequestMapping(path = "/api/v1/private/schoollevel")
+@InjectMapperAndService(handler = KmsExceptionHandler.class, mapper = SchoolLevelMapper.class, minMapper = SchoolLevelMapper.class, service = SchoolLevelService.class)
+public class SchoolLevelController extends MappedCrudTenantController<Long, SchoolLevel, SchoolLevelDto, SchoolLevelDto, SchoolLevelService>
+        implements SchoolLevelServiceApi {
+
+}

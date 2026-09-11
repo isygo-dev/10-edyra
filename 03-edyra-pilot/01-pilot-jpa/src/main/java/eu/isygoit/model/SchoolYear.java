@@ -60,6 +60,6 @@ public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignab
     //Multi file join
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR, referencedColumnName = ComSchemaColumnConstantName.C_CODE
-            , foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_SCHOOLYEAR))
+            , foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_SCHOOL_YEAR))
     private List<SchoolYearLinkedFile> additionalFiles;
 }

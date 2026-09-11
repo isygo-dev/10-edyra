@@ -14,6 +14,7 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.SchoolLevelUnifiedService;
 import eu.isygoit.api.SchoolYearUnifiedService;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.RegulationDto;
@@ -22,7 +23,6 @@ import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.AcademicPeriodService;
 import eu.isygoit.service.edyra.RegulationService;
-import eu.isygoit.service.edyra.SchoolLevelService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.*;
@@ -59,13 +59,15 @@ public class AdministrationView extends ManagementVerticalView {
     private Tab regulationsTab;
 
     private final SchoolYearUnifiedService schoolYearService;
+    private final SchoolLevelUnifiedService schoolLevelService;
 
     @Autowired
     public AdministrationView(SchoolYearUnifiedService schoolYearService,
-                              SchoolLevelService schoolLevelService,
+                              SchoolLevelUnifiedService schoolLevelService,
                               AcademicPeriodService academicPeriodService,
                               RegulationService regulationService) {
         this.schoolYearService = schoolYearService;
+        this.schoolLevelService = schoolLevelService;
 
         setSizeFull();
         setPadding(true);
@@ -85,8 +87,8 @@ public class AdministrationView extends ManagementVerticalView {
         buildStatsRow();
         add(statsContainer);
 
-        // --- Initialisation des panneaux ---
-        // Chaque panneau a un callback pour rafraîchir les stats après son chargement
+        // --- Panel initialisation ---
+        // Each panel has a callback to refresh stats after loading
         Runnable statsUpdater = this::updateStats;
 
         generalPanel = new GeneralSettingsPanel();
@@ -95,7 +97,7 @@ public class AdministrationView extends ManagementVerticalView {
         periodsPanel = new AcademicPeriodsPanel(this, academicPeriodService, schoolYearService, statsUpdater);
         regulationsPanel = new RegulationsPanel(this, regulationService, statsUpdater);
 
-        // --- Construction des onglets ---
+        // --- Tab construction ---
         tabs = new Tabs();
         generalTab = buildTab(VaadinIcon.COG, I18n.t("administration.tab.general"));
         yearsTab = buildTab(VaadinIcon.CALENDAR, I18n.t("administration.tab.school.years"));
@@ -105,7 +107,7 @@ public class AdministrationView extends ManagementVerticalView {
         tabs.add(generalTab, yearsTab, levelsTab, periodsTab, regulationsTab);
         tabs.setSelectedTab(generalTab);
 
-        // Contenu initial
+        // Initial content
         tabContent.add(generalPanel);
         tabContent.setPadding(false);
         tabContent.setSpacing(false);
@@ -133,9 +135,8 @@ public class AdministrationView extends ManagementVerticalView {
 
         add(tabs, tabContent);
 
-        // Chargement initial : toutes les données (pour les stats) et affichage du premier onglet
+        // Initial load: fetch all data (for stats) and show the first tab
         refreshAll();
-        // Note : le premier onglet (général) n'a pas besoin de refresh de données
     }
 
     private Tab buildTab(VaadinIcon icon, String label) {
@@ -145,8 +146,7 @@ public class AdministrationView extends ManagementVerticalView {
         HorizontalLayout layout = new HorizontalLayout(iconComponent, new Span(label));
         layout.setAlignItems(Alignment.CENTER);
         layout.setSpacing(true);
-        Tab tab = new Tab(layout);
-        return tab;
+        return new Tab(layout);
     }
 
     private void buildStatsRow() {
@@ -162,7 +162,7 @@ public class AdministrationView extends ManagementVerticalView {
 
     private void updateStats() {
         statsRow.removeAll();
-        // Récupérer les tailles depuis les panneaux
+
         int yearsCount = schoolYearsPanel.currentItems.size();
         int levelsCount = levelsPanel.currentItems.size();
         int periodsCount = periodsPanel.currentItems.size();
@@ -201,19 +201,17 @@ public class AdministrationView extends ManagementVerticalView {
     }
 
     private void refreshAll() {
-        // Rafraîchir chaque panneau pour charger les données
-        // Les stats seront mises à jour via les callbacks
         schoolYearsPanel.refresh();
         levelsPanel.refresh();
         periodsPanel.refresh();
         regulationsPanel.refresh();
-        // Pour le panneau général, rien à charger
     }
 
-    // --- Méthodes déléguées pour les cartes (appelées par les cartes) ---
-    // Ces méthodes sont nécessaires car les cartes reçoivent une référence à AdministrationView
-    // et appellent les méthodes de suppression/mise à jour.
-    // Nous déléguons aux panneaux correspondants.
+    // ------------------------------------------------------------------
+    // Delegation methods called by the cards
+    // ------------------------------------------------------------------
+
+    // ----- School Year -----
 
     public void openDetailsDialog(SchoolYearDto year) {
         schoolYearsPanel.viewItem(year);
@@ -227,6 +225,12 @@ public class AdministrationView extends ManagementVerticalView {
         schoolYearsPanel.updateItem(year);
     }
 
+    public void toggleActiveSchoolYear(SchoolYearDto year) {
+        schoolYearsPanel.toggleActive(year);
+    }
+
+    // ----- School Level -----
+
     public void openDetailsDialog(SchoolLevelDto level) {
         levelsPanel.viewItem(level);
     }
@@ -238,6 +242,12 @@ public class AdministrationView extends ManagementVerticalView {
     public void openLevelUpdateDialog(SchoolLevelDto level) {
         levelsPanel.updateItem(level);
     }
+
+    public void toggleActiveSchoolLevel(SchoolLevelDto level) {
+        levelsPanel.toggleActive(level);
+    }
+
+    // ----- Academic Period -----
 
     public void openDetailsDialog(AcademicPeriodDto period) {
         periodsPanel.viewItem(period);
@@ -251,6 +261,8 @@ public class AdministrationView extends ManagementVerticalView {
         periodsPanel.updateItem(period);
     }
 
+    // ----- Regulation -----
+
     public void openDetailsDialog(RegulationDto regulation) {
         regulationsPanel.viewItem(regulation);
     }
@@ -261,9 +273,5 @@ public class AdministrationView extends ManagementVerticalView {
 
     public void openRegulationUpdateDialog(RegulationDto regulation) {
         regulationsPanel.updateItem(regulation);
-    }
-
-    public void toggleActiveSchoolYear(SchoolYearDto year) {
-        schoolYearsPanel.toggleActive(year);
     }
 }

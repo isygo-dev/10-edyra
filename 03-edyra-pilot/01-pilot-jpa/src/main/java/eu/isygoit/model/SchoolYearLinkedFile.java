@@ -15,7 +15,7 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity
-@Table(name = SchemaTableConstantName.T_SCHOOLYEAR_LINKED_FILE)
+@Table(name = SchemaTableConstantName.T_SCHOOL_YEAR_LINKED_FILE)
 public class SchoolYearLinkedFile extends LinkedFileModel<Long> implements ITenantAssignable {
 
     @Id

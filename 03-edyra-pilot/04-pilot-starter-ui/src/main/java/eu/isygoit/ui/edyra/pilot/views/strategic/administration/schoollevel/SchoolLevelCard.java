@@ -48,35 +48,46 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         Span nameSpan = buildTitleSpan(level.getName(), level.getName());
         nameSpan.addClassName("card__title");
 
-        Span cycleSpan = new Span(level.getCycle().name());
-        cycleSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
-                .set("color", "var(--lumo-secondary-text-color)");
+        String activeLabel = level.getActive() ? I18n.t("school.level.active") : I18n.t("school.level.inactive");
+        Span activeChip = buildActiveChip(activeLabel, level.getActive());
 
-        titleRow.add(nameSpan, cycleSpan);
+        titleRow.add(nameSpan, activeChip);
+        titleRow.expand(nameSpan);
         return titleRow;
     }
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("level.details.tooltip"));
+        Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("school.level.details.tooltip"));
         detailsBtn.addClickListener(e -> parentView.openDetailsDialog(level));
 
-        Button editBtn = createEditButton(I18n.t("level.edit.tooltip"),
+        Button editBtn = createEditButton(I18n.t("school.level.edit.tooltip"),
                 () -> parentView.openLevelUpdateDialog(level));
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("level.delete.tooltip"));
+
+        Button toggleBtn = createToggleButton(
+                level.getActive(),
+                I18n.t("school.level.toggle.enable.tooltip"),
+                I18n.t("school.level.toggle.disable.tooltip"),
+                () -> parentView.toggleActiveSchoolLevel(level)
+        );
+
+        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("school.level.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteLevel(level));
-        return List.of(detailsBtn, editBtn, deleteBtn);
+
+        return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
 
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        bodyContainer.add(createInfoRow(VaadinIcon.CODE, I18n.t("level.field.code"), level.getCode()));
-        bodyContainer.add(createInfoRow(VaadinIcon.SORT, I18n.t("level.field.order"), String.valueOf(level.getOrderIndex())));
-        bodyContainer.add(createInfoRow(VaadinIcon.CHECK, I18n.t("level.field.active"),
-                level.getActive() ? I18n.t("common.yes") : I18n.t("common.no")));
+        bodyContainer.add(createInfoRow(VaadinIcon.CODE, I18n.t("school.level.field.code"),
+                level.getCode() != null ? level.getCode() : "-"));
+        bodyContainer.add(createInfoRow(VaadinIcon.SORT, I18n.t("school.level.field.order"),
+                level.getOrderIndex() != null ? String.valueOf(level.getOrderIndex()) : "-"));
+        bodyContainer.add(createInfoRow(VaadinIcon.FILE,
+                I18n.t("school.level.files"), String.valueOf(getFileCount())));
     }
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
@@ -97,6 +108,18 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
         return row;
+    }
+
+    private Span buildActiveChip(String label, boolean active) {
+        Span chip = new Span(label);
+        chip.getElement().setAttribute("title", label);
+        chip.addClassName("status-chip");
+        chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
+        return chip;
+    }
+
+    private int getFileCount() {
+        return level.getAdditionalFiles() != null ? level.getAdditionalFiles().size() : 0;
     }
 
     @Override

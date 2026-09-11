@@ -458,4 +458,11 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_REVIEW_DATE = "REVIEW_DATE";
     String C_MITIGATION_PLAN = "MITIGATION_PLAN";
     String C_SCHOOL_YEAR = "SCHOOL_YEAR";
+    String C_MIN_AGE     = "min_age";
+    String C_MAX_AGE     = "max_age";
+    String C_START_GRADE = "start_grade";
+    String C_END_GRADE   = "end_grade";
+    String C_COLOR_CODE  = "color_code";
+    String C_ICON        = "icon";
+    String C_SCHOOL_LEVEL = "school_level";
 }
