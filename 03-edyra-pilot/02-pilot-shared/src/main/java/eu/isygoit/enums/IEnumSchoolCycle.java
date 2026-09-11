@@ -1,11 +1,6 @@
 package eu.isygoit.enums;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -52,51 +47,6 @@ public interface IEnumSchoolCycle {
             this.maxAge = maxAge;
         }
 
-        @Override
-        public String meaning() {
-            return meaning;
-        }
-
-        public String label() {
-            return label;
-        }
-
-        public int minAge() {
-            return minAge;
-        }
-
-        public int maxAge() {
-            return maxAge;
-        }
-
-        public String ageRange() {
-            if (this == SENIOR_LEARNING
-                    || this == PROFESSIONAL
-                    || this == ADULT_LEARNING
-                    || this == CONTINUING_ED) {
-                return minAge + "+";
-            }
-            return minAge + "–" + maxAge;
-        }
-
-        public Group group() {
-            return switch (this) {
-                case INFANT, TODDLER, PRESCHOOL -> Group.EARLY_CHILDHOOD;
-                case ELEMENTARY, MIDDLE, HIGH -> Group.COMPULSORY;
-                case UNDERGRADUATE, GRADUATE, DOCTORATE -> Group.HIGHER;
-                case PROFESSIONAL, ADULT_LEARNING, CONTINUING_ED -> Group.ADULT;
-                case SENIOR_LEARNING -> Group.SENIOR;
-            };
-        }
-
-        // -----------------------------------------------------------------
-        // Age validation
-        // -----------------------------------------------------------------
-
-        public boolean isAgeValid(int age) {
-            return age >= minAge && age <= maxAge;
-        }
-
         public static boolean isAgeValid(Types cycle, int age) {
             return cycle != null && cycle.isAgeValid(age);
         }
@@ -104,10 +54,6 @@ public interface IEnumSchoolCycle {
         public static boolean isAgeValid(Group group, int age) {
             return group != null && group.isAgeValid(age);
         }
-
-        // -----------------------------------------------------------------
-        // Lookup helpers
-        // -----------------------------------------------------------------
 
         public static List<Types> getValuesByGroup(Group group) {
             if (group == null) return Collections.emptyList();
@@ -137,6 +83,55 @@ public interface IEnumSchoolCycle {
             }
             return result;
         }
+
+        @Override
+        public String meaning() {
+            return meaning;
+        }
+
+        // -----------------------------------------------------------------
+        // Age validation
+        // -----------------------------------------------------------------
+
+        public String label() {
+            return label;
+        }
+
+        public int minAge() {
+            return minAge;
+        }
+
+        public int maxAge() {
+            return maxAge;
+        }
+
+        // -----------------------------------------------------------------
+        // Lookup helpers
+        // -----------------------------------------------------------------
+
+        public String ageRange() {
+            if (this == SENIOR_LEARNING
+                    || this == PROFESSIONAL
+                    || this == ADULT_LEARNING
+                    || this == CONTINUING_ED) {
+                return minAge + "+";
+            }
+            return minAge + "–" + maxAge;
+        }
+
+        public Group group() {
+            return switch (this) {
+                case INFANT, TODDLER, PRESCHOOL -> Group.EARLY_CHILDHOOD;
+                case ELEMENTARY, MIDDLE, HIGH -> Group.COMPULSORY;
+                case UNDERGRADUATE, GRADUATE, DOCTORATE -> Group.HIGHER;
+                case PROFESSIONAL, ADULT_LEARNING, CONTINUING_ED -> Group.ADULT;
+                case SENIOR_LEARNING -> Group.SENIOR;
+            };
+        }
+
+        public boolean isAgeValid(int age) {
+            return age >= minAge && age <= maxAge;
+        }
     }
 
     /**
@@ -152,6 +147,14 @@ public interface IEnumSchoolCycle {
         // -----------------------------------------------------------------
         // Aggregate age bounds across all cycles in this group
         // -----------------------------------------------------------------
+
+        /**
+         * Static convenience overload: {@code isAgeValid(COMPULSORY, 12)}.
+         * Null-safe — returns {@code false} when {@code group} is {@code null}.
+         */
+        public static boolean isAgeValid(Group group, int age) {
+            return group != null && group.isAgeValid(age);
+        }
 
         /**
          * Lower bound of this group's age range: the smallest {@code minAge}
@@ -193,6 +196,10 @@ public interface IEnumSchoolCycle {
                     .orElse(0);
         }
 
+        // -----------------------------------------------------------------
+        // Age validation
+        // -----------------------------------------------------------------
+
         /**
          * Display-friendly aggregate age range, e.g. {@code "6–18"} or
          * {@code "65+"} for open-ended groups.
@@ -207,10 +214,6 @@ public interface IEnumSchoolCycle {
             return min + "–" + max;
         }
 
-        // -----------------------------------------------------------------
-        // Age validation
-        // -----------------------------------------------------------------
-
         /**
          * Returns {@code true} if the given age is valid for any cycle
          * belonging to this group.
@@ -218,14 +221,6 @@ public interface IEnumSchoolCycle {
         public boolean isAgeValid(int age) {
             return Types.getValuesByGroup(this).stream()
                     .anyMatch(cycle -> cycle.isAgeValid(age));
-        }
-
-        /**
-         * Static convenience overload: {@code isAgeValid(COMPULSORY, 12)}.
-         * Null-safe — returns {@code false} when {@code group} is {@code null}.
-         */
-        public static boolean isAgeValid(Group group, int age) {
-            return group != null && group.isAgeValid(age);
         }
     }
 }

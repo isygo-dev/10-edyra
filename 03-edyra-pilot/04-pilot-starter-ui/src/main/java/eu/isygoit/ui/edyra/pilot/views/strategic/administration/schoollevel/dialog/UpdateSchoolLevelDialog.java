@@ -60,7 +60,8 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
     private final SchoolLevelsPanel parentView;
     private final SchoolLevelUnifiedService service;
     private final SchoolLevelDto original;
-
+    private final List<SchoolLevelLinkedFileDto> existingFiles = new ArrayList<>();
+    private final List<PendingFile> pendingFiles = new ArrayList<>();
     private TextField nameField;
     private TextField codeField;
     private TextArea descriptionField;
@@ -74,12 +75,8 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
     private HexColorPicker colorCodeField;
     private ComboBox<VaadinIcon> iconCombo;
     private Checkbox activeCheckbox;
-
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
-
-    private final List<SchoolLevelLinkedFileDto> existingFiles = new ArrayList<>();
-    private final List<PendingFile> pendingFiles = new ArrayList<>();
 
     public UpdateSchoolLevelDialog(SchoolLevelsPanel parentView, SchoolLevelUnifiedService service,
                                    SchoolLevelDto original, Runnable onSuccess) {
@@ -321,8 +318,11 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
                             ResponseEntity<Resource> response =
                                     service.download(original.getId(), fileDto.getId(), fileDto.getVersion());
                             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                                try { return response.getBody().getInputStream(); }
-                                catch (IOException e) { throw new RuntimeException(e); }
+                                try {
+                                    return response.getBody().getInputStream();
+                                } catch (IOException e) {
+                                    throw new RuntimeException(e);
+                                }
                             }
                             throw new RuntimeException(I18n.t("school.level.download.failed"));
                         }),
@@ -565,14 +565,43 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
             this.content = content;
         }
 
-        @Override public String getName() { return name; }
-        @Override public String getOriginalFilename() { return originalFilename; }
-        @Override public String getContentType() { return contentType; }
-        @Override public boolean isEmpty() { return content.length == 0; }
-        @Override public long getSize() { return content.length; }
-        @Override public byte[] getBytes() { return content; }
-        @Override public InputStream getInputStream() { return new ByteArrayInputStream(content); }
-        @Override public void transferTo(File dest) {
+        @Override
+        public String getName() {
+            return name;
+        }
+
+        @Override
+        public String getOriginalFilename() {
+            return originalFilename;
+        }
+
+        @Override
+        public String getContentType() {
+            return contentType;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return content.length == 0;
+        }
+
+        @Override
+        public long getSize() {
+            return content.length;
+        }
+
+        @Override
+        public byte[] getBytes() {
+            return content;
+        }
+
+        @Override
+        public InputStream getInputStream() {
+            return new ByteArrayInputStream(content);
+        }
+
+        @Override
+        public void transferTo(File dest) {
             throw new UnsupportedOperationException("Not implemented");
         }
     }

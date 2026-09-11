@@ -42,7 +42,8 @@ public class KpiService {
 
         for (int i = 0; i < names.length; i++) {
             double current = targets[i] - rand.nextDouble() * targets[i] * 0.3;
-            if (categories[i].equals("ATTENDANCE")) current = targets[i] + rand.nextDouble() * 5; // absenteeism can be higher
+            if (categories[i].equals("ATTENDANCE"))
+                current = targets[i] + rand.nextDouble() * 5; // absenteeism can be higher
             if (categories[i].equals("FINANCIAL")) current = targets[i] + rand.nextDouble() * 2000 - 1000;
 
             KpiDto kpi = KpiDto.builder()

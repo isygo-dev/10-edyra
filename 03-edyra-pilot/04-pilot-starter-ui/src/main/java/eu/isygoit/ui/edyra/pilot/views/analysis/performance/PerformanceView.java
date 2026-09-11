@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.performance;
 
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
@@ -17,7 +16,10 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.PerformanceService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels.*;
+import eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels.ByClassPanel;
+import eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels.BySubjectPanel;
+import eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels.OverviewPanel;
+import eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels.TrendPanel;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -50,16 +50,14 @@ public class AdministrationView extends ManagementVerticalView {
     // Stats row
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
-
+    private final SchoolYearUnifiedService schoolYearService;
+    private final SchoolLevelUnifiedService schoolLevelService;
     // Tab references
     private Tab generalTab;
     private Tab yearsTab;
     private Tab levelsTab;
     private Tab periodsTab;
     private Tab regulationsTab;
-
-    private final SchoolYearUnifiedService schoolYearService;
-    private final SchoolLevelUnifiedService schoolLevelService;
 
     @Autowired
     public AdministrationView(SchoolYearUnifiedService schoolYearService,

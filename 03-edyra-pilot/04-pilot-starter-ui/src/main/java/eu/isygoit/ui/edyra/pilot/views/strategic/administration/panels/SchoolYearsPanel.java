@@ -24,22 +24,10 @@ import java.util.Objects;
 
 public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
 
-    /**
-     * Status filter options. Kept as a local enum so it stays scoped to this
-     * panel and doesn't leak into the domain.
-     */
-    private enum StatusFilter {
-        ALL,
-        ACTIVE,
-        INACTIVE
-    }
-
     private final SchoolYearUnifiedService service;
     private final AdministrationView parentView;
-
     // Filter state
     private StatusFilter selectedStatus = StatusFilter.ALL;
-
     // Filter UI
     private ComboBox<StatusFilter> statusFilter;
 
@@ -49,12 +37,12 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
         this.service = service;
     }
 
-    // ── Base panel metadata ───────────────────────────────────────────
-
     @Override
     protected String getSearchPlaceholder() {
         return I18n.t("school.year.search.placeholder");
     }
+
+    // ── Base panel metadata ───────────────────────────────────────────
 
     @Override
     protected String getAddButtonLabel() {
@@ -65,8 +53,6 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
     protected String getLoadErrorMessage() {
         return I18n.t("school.year.load.error");
     }
-
-    // ── Filters ───────────────────────────────────────────────────────
 
     @Override
     protected Component buildAdditionalFilters() {
@@ -97,6 +83,8 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
         return bar;
     }
 
+    // ── Filters ───────────────────────────────────────────────────────
+
     private void clearFilters() {
         selectedStatus = StatusFilter.ALL;
         if (statusFilter != null) {
@@ -104,8 +92,6 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
         }
         refresh();
     }
-
-    // ── Data ──────────────────────────────────────────────────────────
 
     @Override
     protected List<SchoolYearDto> fetchItems() {
@@ -133,6 +119,8 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
                 .toList();
     }
 
+    // ── Data ──────────────────────────────────────────────────────────
+
     @Override
     protected String getSearchKey(SchoolYearDto item) {
         return item.getName();
@@ -143,12 +131,12 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
         return new SchoolYearCard(parentView, item, this::refresh);
     }
 
-    // ── Dialogs ───────────────────────────────────────────────────────
-
     @Override
     protected void openCreateDialog() {
         new CreateSchoolYearDialog(this, service, this::refresh).open();
     }
+
+    // ── Dialogs ───────────────────────────────────────────────────────
 
     @Override
     public void deleteItem(SchoolYearDto item) {
@@ -164,8 +152,6 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
     public void viewItem(SchoolYearDto item) {
         new SchoolYearDetailsViewDialog(item, service).open();
     }
-
-    // ── Toggle active ─────────────────────────────────────────────────
 
     /**
      * Toggles the active status of a school year and refreshes the UI.
@@ -188,7 +174,7 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
         }
     }
 
-    // ── Translation helpers ───────────────────────────────────────────
+    // ── Toggle active ─────────────────────────────────────────────────
 
     private String translateStatus(StatusFilter status) {
         return switch (status) {
@@ -196,5 +182,17 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
             case ACTIVE -> I18n.t("school.year.filter.status.active");
             case INACTIVE -> I18n.t("school.year.filter.status.inactive");
         };
+    }
+
+    // ── Translation helpers ───────────────────────────────────────────
+
+    /**
+     * Status filter options. Kept as a local enum so it stays scoped to this
+     * panel and doesn't leak into the domain.
+     */
+    private enum StatusFilter {
+        ALL,
+        ACTIVE,
+        INACTIVE
     }
 }

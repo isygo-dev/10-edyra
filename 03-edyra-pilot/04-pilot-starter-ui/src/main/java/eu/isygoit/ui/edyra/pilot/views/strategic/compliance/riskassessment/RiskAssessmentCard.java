@@ -10,7 +10,6 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.RiskAssessmentDto;
-import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.card.BaseCard;

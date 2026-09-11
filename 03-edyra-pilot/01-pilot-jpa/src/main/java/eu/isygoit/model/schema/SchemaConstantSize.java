@@ -10,7 +10,7 @@ public interface SchemaConstantSize extends ComSchemaConstantSize {
      */
     int S_TOKEN = 512;
     int DESCRIPTION = 500;
-    int COLOR_CODE  = 10;
-    int ICON        = 50;
-    int GRADE       = 20;
+    int COLOR_CODE = 10;
+    int ICON = 50;
+    int GRADE = 20;
 }

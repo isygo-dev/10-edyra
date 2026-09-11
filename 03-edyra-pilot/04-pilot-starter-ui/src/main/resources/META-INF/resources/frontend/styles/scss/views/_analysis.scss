@@ -45,15 +45,19 @@
     &.stat-card-primary {
       border-left-color: var(--lumo-primary-color);
     }
+
     &.stat-card-success {
       border-left-color: var(--lumo-success-color);
     }
+
     &.stat-card-warning {
       border-left-color: var(--lumo-warning-color);
     }
+
     &.stat-card-error {
       border-left-color: var(--lumo-error-color);
     }
+
     &.stat-card-contrast {
       border-left-color: var(--lumo-contrast-50pct);
     }
@@ -62,11 +66,13 @@
       color: var(--lumo-primary-text-color);
       margin-bottom: var(--lumo-space-xs);
     }
+
     .stat-card__value {
       font-size: var(--lumo-font-size-xxl);
       font-weight: 700;
       line-height: 1.2;
     }
+
     .stat-card__label {
       font-size: var(--lumo-font-size-s);
       color: var(--lumo-secondary-text-color);
@@ -175,11 +181,13 @@
           height: 16px;
           flex-shrink: 0;
         }
+
         .card__row-label {
           color: var(--lumo-secondary-text-color);
           font-weight: 500;
           font-size: var(--lumo-font-size-xs);
         }
+
         .card__row-value {
           font-weight: 600;
           font-size: var(--lumo-font-size-s);
@@ -188,22 +196,28 @@
         &.stat-chip-primary .card__row-value {
           color: var(--lumo-primary-text-color);
         }
+
         &.stat-chip-success .card__row-value {
           color: var(--lumo-success-text-color);
         }
+
         &.stat-chip-warning .card__row-value {
           color: var(--lumo-warning-text-color);
         }
+
         &.stat-chip-error .card__row-value {
           color: var(--lumo-error-text-color);
         }
+
         &.stat-chip-contrast .card__row-value {
           color: var(--lumo-body-text-color);
         }
+
         &.stat-chip-progress {
           background: var(--lumo-contrast-5pct);
           border-color: var(--lumo-contrast-20pct);
         }
+
         &.stat-chip-gap {
           background: var(--lumo-contrast-5pct);
           border-color: var(--lumo-contrast-20pct);
@@ -236,15 +250,19 @@
     &.overview-card-primary {
       border-top-color: var(--lumo-primary-color);
     }
+
     &.overview-card-success {
       border-top-color: var(--lumo-success-color);
     }
+
     &.overview-card-warning {
       border-top-color: var(--lumo-warning-color);
     }
+
     &.overview-card-error {
       border-top-color: var(--lumo-error-color);
     }
+
     &.overview-card-contrast {
       border-top-color: var(--lumo-contrast-50pct);
     }
@@ -336,10 +354,12 @@
       color: var(--lumo-contrast-30pct);
       margin-bottom: var(--lumo-space-m);
     }
+
     h4 {
       font-weight: 600;
       margin: 0;
     }
+
     p {
       margin: var(--lumo-space-xs) 0 0;
     }
@@ -350,6 +370,7 @@
     .compliance-toolbar {
       flex-direction: column;
       align-items: stretch;
+
       vaadin-combo-box {
         min-width: unset;
         width: 100%;

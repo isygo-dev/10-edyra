@@ -169,7 +169,9 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
 
     // ---- Abstract methods to be implemented by subclasses ----
     protected abstract Component buildSpecificFilter();
+
     protected abstract String getFilterValue();
+
     protected abstract FilterType getFilterType();
 
     // ---- Initialization ----
@@ -278,8 +280,6 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
                 .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
     }
 
-    protected enum FilterType { CLASS, SUBJECT }
-
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
@@ -290,4 +290,6 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
             refresh();
         }
     }
+
+    protected enum FilterType {CLASS, SUBJECT}
 }

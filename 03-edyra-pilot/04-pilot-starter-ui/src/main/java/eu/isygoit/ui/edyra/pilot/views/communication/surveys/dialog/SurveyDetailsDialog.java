@@ -10,7 +10,6 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 
 public class SurveyDetailsDialog extends DetailsViewDialog {
 

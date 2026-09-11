@@ -60,6 +60,9 @@ public class KpiView extends ManagementVerticalView {
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
     private final Stack<String> previousTokens = new Stack<>();
+    // Stats row
+    private final HorizontalLayout statsRow = new HorizontalLayout();
+    private final Div statsContainer = new Div();
     private List<KpiDto> allKpis = new ArrayList<>();
     private List<KpiDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
@@ -69,15 +72,10 @@ public class KpiView extends ManagementVerticalView {
     private int totalPages = 0;
     private long totalElements = 0;
     private boolean truncated = false;
-
     private String currentCategory = null;
     private String currentStatus = null;
     private Boolean currentActive = null;
     private String currentSearch = "";
-
-    // Stats row
-    private final HorizontalLayout statsRow = new HorizontalLayout();
-    private final Div statsContainer = new Div();
 
     @Autowired
     public KpiView(KpiService service) {

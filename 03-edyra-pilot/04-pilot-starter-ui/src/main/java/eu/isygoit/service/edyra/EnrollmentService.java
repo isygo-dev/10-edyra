@@ -366,13 +366,17 @@ public class EnrollmentService {
     private boolean isValidTransition(IEnumEnrollmentStatus.Types from, IEnumEnrollmentStatus.Types to) {
         // Règles de transition (simplifiées)
         return switch (from) {
-            case PROMISE -> Set.of(IEnumEnrollmentStatus.Types.PRE_ENROLLED, IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
-            case PRE_ENROLLED -> Set.of(IEnumEnrollmentStatus.Types.CONFIRMED, IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
+            case PROMISE ->
+                    Set.of(IEnumEnrollmentStatus.Types.PRE_ENROLLED, IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
+            case PRE_ENROLLED ->
+                    Set.of(IEnumEnrollmentStatus.Types.CONFIRMED, IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
             case CONFIRMED ->
                     Set.of(IEnumEnrollmentStatus.Types.PARTIALLY_PAID, IEnumEnrollmentStatus.Types.PAID, IEnumEnrollmentStatus.Types.CANCELLED, IEnumEnrollmentStatus.Types.WAITING_LIST).contains(to);
-            case PARTIALLY_PAID -> Set.of(IEnumEnrollmentStatus.Types.PAID, IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
+            case PARTIALLY_PAID ->
+                    Set.of(IEnumEnrollmentStatus.Types.PAID, IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
             case PAID -> Set.of(IEnumEnrollmentStatus.Types.WAITING_LIST).contains(to);
-            case WAITING_LIST -> Set.of(IEnumEnrollmentStatus.Types.CONFIRMED, IEnumEnrollmentStatus.Types.REJECTED).contains(to);
+            case WAITING_LIST ->
+                    Set.of(IEnumEnrollmentStatus.Types.CONFIRMED, IEnumEnrollmentStatus.Types.REJECTED).contains(to);
             case CANCELLED, REJECTED -> false;
             default -> false;
         };

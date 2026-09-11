@@ -36,6 +36,7 @@ public abstract class BaseSettingsPanel extends VerticalLayout {
 
     /**
      * Validate and write the current field values to the shared settings DTO.
+     *
      * @return true if valid and written, false otherwise.
      */
     public boolean validateAndWrite() {

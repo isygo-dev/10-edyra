@@ -13,7 +13,6 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
@@ -35,7 +34,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
-import java.util.stream.Collectors;
 
 @Slf4j
 @UIScope
@@ -62,6 +60,9 @@ public class ProjectView extends ManagementVerticalView {
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
     private final Stack<String> previousTokens = new Stack<>();
+    // Stats row
+    private final HorizontalLayout statsRow = new HorizontalLayout();
+    private final Div statsContainer = new Div();
     private List<ProjectDto> allProjects = new ArrayList<>();
     private List<ProjectDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
@@ -71,15 +72,10 @@ public class ProjectView extends ManagementVerticalView {
     private int totalPages = 0;
     private long totalElements = 0;
     private boolean truncated = false;
-
     private String currentStatus = null;
     private String currentResponsible = null;
     private LocalDate currentFrom = null;
     private LocalDate currentTo = null;
-
-    // Stats row
-    private final HorizontalLayout statsRow = new HorizontalLayout();
-    private final Div statsContainer = new Div();
 
     @Autowired
     public ProjectView(ProjectService service) {

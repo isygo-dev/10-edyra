@@ -1,5 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
+import com.vaadin.flow.component.charts.Chart;
+import com.vaadin.flow.component.charts.model.*;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
@@ -10,10 +12,6 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.PerformanceService;
-
-// Vaadin Charts imports (ensure Vaadin Charts dependency is present)
-import com.vaadin.flow.component.charts.Chart;
-import com.vaadin.flow.component.charts.model.*;
 
 import java.util.Map;
 

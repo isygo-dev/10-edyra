@@ -15,7 +15,6 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.AcademicP
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class CreateAcademicPeriodDialog extends BaseActionDialog {

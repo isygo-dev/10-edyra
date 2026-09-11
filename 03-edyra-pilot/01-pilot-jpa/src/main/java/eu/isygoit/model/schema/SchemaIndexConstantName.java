@@ -237,6 +237,6 @@ public interface SchemaIndexConstantName {
     String IDX_AUDIT_LOG_ACTION = "IDX_AUDIT_LOG_ACTION";
     String IDX_AUDIT_LOG_TIMESTAMP = "IDX_AUDIT_LOG_TIMESTAMP";
     String IDX_SCHOOL_LEVEL_TENANT = "idx_school_level_tenant";
-    String IDX_SCHOOL_LEVEL_CYCLE  = "idx_school_level_cycle";
+    String IDX_SCHOOL_LEVEL_CYCLE = "idx_school_level_cycle";
 }
 

@@ -188,13 +188,22 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     // ---- Abstract methods ----
 
     protected abstract String getSearchPlaceholder();
+
     protected abstract String getAddButtonLabel();
+
     protected abstract String getLoadErrorMessage();
+
     protected abstract List<T> fetchItems();
+
     protected abstract String getSearchKey(T item);
+
     protected abstract Component createCard(T item);
+
     protected abstract void openCreateDialog();
+
     public abstract void deleteItem(T item);
+
     public abstract void updateItem(T item);
+
     public abstract void viewItem(T item);
 }
