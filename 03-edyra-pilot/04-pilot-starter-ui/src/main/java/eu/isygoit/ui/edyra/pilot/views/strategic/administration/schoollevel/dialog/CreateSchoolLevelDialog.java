@@ -13,14 +13,17 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
+import com.vaadin.flow.data.renderer.ComponentRenderer;
 import eu.isygoit.api.SchoolLevelUnifiedService;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.HexColorPicker;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolLevelsPanel;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +37,7 @@ import java.io.InputStream;
 import java.text.CharacterIterator;
 import java.text.StringCharacterIterator;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -41,21 +45,30 @@ import java.util.Locale;
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class CreateSchoolLevelDialog extends BaseActionDialog {
 
+    private static final List<String> GRADE_OPTIONS = Arrays.asList(
+            "PS", "MS", "GS",
+            "CP", "CE1", "CE2", "CM1", "CM2",
+            "6ème", "5ème", "4ème", "3ème",
+            "2nde", "1ère", "Terminale"
+    );
+
+    private static final List<VaadinIcon> ICON_OPTIONS = Arrays.stream(VaadinIcon.values()).toList();
+
     private final SchoolLevelsPanel parentView;
     private final SchoolLevelUnifiedService service;
 
     private TextField nameField;
     private TextField codeField;
-    private TextField descriptionField;
+    private TextArea descriptionField;
     private ComboBox<IEnumSchoolCycle.Types> cycleCombo;
     private IntegerField orderField;
     private IntegerField minAgeField;
     private IntegerField maxAgeField;
-    private TextField startGradeField;
-    private TextField endGradeField;
+    private ComboBox<String> startGradeCombo;
+    private ComboBox<String> endGradeCombo;
     private IntegerField capacityField;
-    private TextField colorCodeField;
-    private TextField iconField;
+    private HexColorPicker colorCodeField;
+    private ComboBox<VaadinIcon> iconCombo;
     private Checkbox activeCheckbox;
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
@@ -72,41 +85,135 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
         buildForm();
     }
 
+    // ------------------------------------------------------------------
+    // Form construction
+    // ------------------------------------------------------------------
+
     private void buildForm() {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
+        // ----- Identification -----
         nameField = new TextField(I18n.t("school.level.field.name"));
         nameField.setRequired(true);
+        nameField.setMaxLength(100);
+        nameField.setClearButtonVisible(true);
 
         codeField = new TextField(I18n.t("school.level.field.code"));
         codeField.setRequired(true);
+        codeField.setMaxLength(20);
+        codeField.setHelperText(I18n.t("school.level.field.code.help"));
+        codeField.setPattern("[A-Z0-9_-]+");
+        codeField.setAllowedCharPattern("[A-Za-z0-9_-]");
+        codeField.setClearButtonVisible(true);
 
-        descriptionField = new TextField(I18n.t("school.level.field.description"));
+        descriptionField = new TextArea(I18n.t("school.level.field.description"));
+        descriptionField.setMaxLength(2000);
+        descriptionField.setMinHeight("80px");
+        descriptionField.setMaxHeight("200px");
 
+        // ----- Classification -----
         cycleCombo = new ComboBox<>(I18n.t("school.level.field.cycle"));
         cycleCombo.setItems(IEnumSchoolCycle.Types.values());
+        cycleCombo.setItemLabelGenerator(this::translateCycle);
         cycleCombo.setRequired(true);
+        cycleCombo.setClearButtonVisible(true);
 
         orderField = new IntegerField(I18n.t("school.level.field.order"));
         orderField.setRequired(true);
+        orderField.setMin(0);
+        orderField.setMax(999);
+        orderField.setStep(1);
+        orderField.setStepButtonsVisible(true);
+        orderField.setHelperText(I18n.t("school.level.field.order.help"));
 
+        // ----- Age range -----
         minAgeField = new IntegerField(I18n.t("school.level.field.minAge"));
+        minAgeField.setMin(0);
+        minAgeField.setMax(120);
+        minAgeField.setStep(1);
+        minAgeField.setStepButtonsVisible(true);
+
         maxAgeField = new IntegerField(I18n.t("school.level.field.maxAge"));
-        startGradeField = new TextField(I18n.t("school.level.field.startGrade"));
-        endGradeField = new TextField(I18n.t("school.level.field.endGrade"));
+        maxAgeField.setMin(0);
+        maxAgeField.setMax(120);
+        maxAgeField.setStep(1);
+        maxAgeField.setStepButtonsVisible(true);
+
+        // Auto-fill age fields when a cycle is selected
+        cycleCombo.addValueChangeListener(event -> {
+            IEnumSchoolCycle.Types cycle = event.getValue();
+            if (cycle == null) return;
+            minAgeField.setValue(cycle.minAge());
+            maxAgeField.setValue(cycle.maxAge());
+            minAgeField.setHelperText(cycle.ageRange());
+        });
+
+        // ----- Grade range -----
+        startGradeCombo = new ComboBox<>(I18n.t("school.level.field.startGrade"));
+        startGradeCombo.setItems(GRADE_OPTIONS);
+        startGradeCombo.setClearButtonVisible(true);
+        startGradeCombo.setAllowCustomValue(true);
+
+        endGradeCombo = new ComboBox<>(I18n.t("school.level.field.endGrade"));
+        endGradeCombo.setItems(GRADE_OPTIONS);
+        endGradeCombo.setClearButtonVisible(true);
+        endGradeCombo.setAllowCustomValue(true);
+
+        // ----- Capacity & metadata -----
         capacityField = new IntegerField(I18n.t("school.level.field.capacity"));
-        colorCodeField = new TextField(I18n.t("school.level.field.colorCode"));
-        iconField = new TextField(I18n.t("school.level.field.icon"));
+        capacityField.setMin(0);
+        capacityField.setMax(10000);
+        capacityField.setStep(1);
+        capacityField.setStepButtonsVisible(true);
+
+        colorCodeField = new HexColorPicker(I18n.t("school.level.field.colorCode"));
+        colorCodeField.setHelperText(I18n.t("school.level.field.colorCode.help"));
+
+        iconCombo = new ComboBox<>(I18n.t("school.level.field.icon"));
+        iconCombo.setItems(ICON_OPTIONS);
+        iconCombo.setItemLabelGenerator(icon -> icon.name().toLowerCase(Locale.ROOT).replace('_', ' '));
+        iconCombo.setClearButtonVisible(true);
+        iconCombo.setRenderer(new ComponentRenderer<>(icon -> {
+            Icon preview = icon.create();
+            preview.addClassName("icon-preview");
+            Span label = new Span(icon.name().toLowerCase(Locale.ROOT).replace('_', ' '));
+            HorizontalLayout row = new HorizontalLayout(preview, label);
+            row.setAlignItems(FlexComponent.Alignment.CENTER);
+            row.setSpacing(true);
+            return row;
+        }));
+
         activeCheckbox = new Checkbox(I18n.t("school.level.field.active"));
         activeCheckbox.setValue(true);
 
         form.add(nameField, codeField, descriptionField, cycleCombo, orderField,
-                minAgeField, maxAgeField, startGradeField, endGradeField,
-                capacityField, colorCodeField, iconField, activeCheckbox,
+                minAgeField, maxAgeField, startGradeCombo, endGradeCombo,
+                capacityField, colorCodeField, iconCombo, activeCheckbox,
                 buildFileUploadSection());
         add(form);
     }
+
+    // ------------------------------------------------------------------
+    // Cycle label — flat list with group prefix
+    // ------------------------------------------------------------------
+
+    /**
+     * Cycle item label: "{group} — {name} ({age range})".
+     * The group prefix gives users the same visual grouping they'd get
+     * from a grouped ComboBox, without relying on a grouped items overload.
+     * <p>
+     * Example: {@code "Compulsory education — Middle school (collège) (11–15)"}
+     */
+    private String translateCycle(IEnumSchoolCycle.Types cycle) {
+        String groupKey = "school.cycle.group." + cycle.group().name().toLowerCase(Locale.ROOT);
+        String cycleKey = "school.cycle." + cycle.name().toLowerCase(Locale.ROOT);
+        return I18n.t(groupKey) + " — " + I18n.t(cycleKey) + " (" + cycle.ageRange() + ")";
+    }
+
+    // ------------------------------------------------------------------
+    // File upload section
+    // ------------------------------------------------------------------
 
     private VerticalLayout buildFileUploadSection() {
         VerticalLayout section = new VerticalLayout();
@@ -159,7 +266,10 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
 
     private void refreshFileList() {
         fileListLayout.removeAll();
-        if (pendingFiles.isEmpty()) { fileListLayout.setVisible(false); return; }
+        if (pendingFiles.isEmpty()) {
+            fileListLayout.setVisible(false);
+            return;
+        }
         fileListLayout.setVisible(true);
         for (PendingFile pending : pendingFiles) {
             fileListLayout.add(createPendingFileRow(pending));
@@ -191,7 +301,10 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
         Button removeBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
         removeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
         removeBtn.setTooltipText(I18n.t("school.level.file.remove.pending"));
-        removeBtn.addClickListener(e -> { pendingFiles.remove(pending); refreshFileList(); });
+        removeBtn.addClickListener(e -> {
+            pendingFiles.remove(pending);
+            refreshFileList();
+        });
 
         row.add(fileIcon, fileName, fileSize, pendingChip, removeBtn);
         row.expand(fileName);
@@ -225,6 +338,10 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
         return String.format(Locale.US, "%.1f EB", bytes / Math.pow(1024, 7));
     }
 
+    // ------------------------------------------------------------------
+    // Save
+    // ------------------------------------------------------------------
+
     @Override
     protected boolean onOk() {
         if (nameField.getValue().isBlank() || codeField.getValue().isBlank()
@@ -232,22 +349,28 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
             append(I18n.t("school.level.error.fields.required"));
             return false;
         }
+        if (minAgeField.getValue() != null && maxAgeField.getValue() != null
+                && minAgeField.getValue() > maxAgeField.getValue()) {
+            append(I18n.t("school.level.error.age.range"));
+            return false;
+        }
 
         parentView.showLoading(true);
         try {
             SchoolLevelDto newLevel = SchoolLevelDto.builder()
                     .name(nameField.getValue().trim())
-                    .code(codeField.getValue().trim())
-                    .description(descriptionField.getValue() != null ? descriptionField.getValue().trim() : null)
+                    .code(codeField.getValue().trim().toUpperCase(Locale.ROOT))
+                    .description(descriptionField.getValue() != null && !descriptionField.getValue().isBlank()
+                            ? descriptionField.getValue().trim() : null)
                     .cycle(cycleCombo.getValue())
                     .orderIndex(orderField.getValue())
                     .minAge(minAgeField.getValue())
                     .maxAge(maxAgeField.getValue())
-                    .startGrade(startGradeField.getValue())
-                    .endGrade(endGradeField.getValue())
+                    .startGrade(startGradeCombo.getValue())
+                    .endGrade(endGradeCombo.getValue())
                     .capacity(capacityField.getValue())
                     .colorCode(colorCodeField.getValue())
-                    .icon(iconField.getValue())
+                    .icon(iconCombo.getValue() != null ? iconCombo.getValue().name() : null)
                     .active(activeCheckbox.getValue())
                     .build();
 
@@ -302,6 +425,10 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
             parentView.showLoading(false);
         }
     }
+
+    // ------------------------------------------------------------------
+    // Inner types
+    // ------------------------------------------------------------------
 
     private static class PendingFile {
         final String name;
