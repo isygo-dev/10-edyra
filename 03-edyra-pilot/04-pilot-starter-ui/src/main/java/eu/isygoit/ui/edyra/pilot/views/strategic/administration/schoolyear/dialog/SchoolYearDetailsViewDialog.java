@@ -26,6 +26,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 @Slf4j
+@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
 
     private final SchoolYearDto dto;

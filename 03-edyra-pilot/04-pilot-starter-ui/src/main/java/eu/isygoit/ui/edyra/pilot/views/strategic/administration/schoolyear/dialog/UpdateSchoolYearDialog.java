@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dial
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Anchor;
@@ -38,6 +39,7 @@ import java.util.List;
 import java.util.Locale;
 
 @Slf4j
+@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class UpdateSchoolYearDialog extends BaseActionDialog {
 
     private final SchoolYearsPanel parentView;

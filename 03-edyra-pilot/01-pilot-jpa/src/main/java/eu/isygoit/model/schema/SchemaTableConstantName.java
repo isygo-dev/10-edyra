@@ -115,4 +115,5 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_INCIDENT = "T_INCIDENT";
     String T_RETENTION_POLICY = "T_RETENTION_POLICY";
     String T_RISK_ASSESSMENT = "T_RISK_ASSESSMENT";
+    String T_SCHOOLYEAR_LINKED_FILE = "T_SCHOOLYEAR_LINKED_FILE";
 }

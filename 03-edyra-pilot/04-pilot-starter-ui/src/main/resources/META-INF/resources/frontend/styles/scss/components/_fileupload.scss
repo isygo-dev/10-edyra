@@ -13,18 +13,22 @@
 // -----------------------------------------------------------------------------
 
 .upload-dragger {
-  width: 100%;
-  border: 2px dashed rgba($color-primary, 0.5);
-  border-radius: $radius-md;
-  padding: $space-4;
-  background: $color-surface-alt;
+  // !important is required here: vaadin-upload's own Lumo shadow styles set
+  // border/background on the host with equal-or-higher effective specificity,
+  // so plain overrides from this page-level stylesheet lose the cascade.
+  width: 100% !important;
+  border: 2px dashed rgba($color-primary, 0.5) !important;
+  border-radius: $radius-md !important;
+  padding: $space-4 !important;
+  background: $color-surface-alt !important;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 
   &:hover {
-    border-color: $color-primary;
-    background: rgba($color-primary, 0.06);
+    border-color: $color-primary !important;
+    background: rgba($color-primary, 0.06) !important;
   }
 
+  // These work: slotted light-DOM content is still styled by page stylesheets.
   [slot="drop-label"] {
     color: $color-text-muted;
     font-size: $font-size-xs;
@@ -36,23 +40,22 @@
 }
 
 // -----------------------------------------------------------------------------
-// 2. Hide the built-in file list inside <vaadin-upload>
-//    (Vaadin does not expose a Java API for this; CSS is the supported way.)
+// 2. Hiding the built-in file list inside <vaadin-upload>
 // -----------------------------------------------------------------------------
-
-.hide-upload-file-list {
-  &::part(file-list) {
-    display: none !important;
-  }
-
-  vaadin-upload-file-list {
-    display: none !important;
-  }
-
-  [part="file-list"] {
-    display: none !important;
-  }
-}
+// NOTE: this can NOT be done from this stylesheet. `<vaadin-upload>` renders
+// `<vaadin-upload-file-list>` inside its own shadow root, and that element has
+// a further nested shadow root of its own for the actual rows. A page-level
+// stylesheet cannot select into shadow DOM with plain selectors (`vaadin-upload-file-list { }`,
+// `[part="file-list"] { }`) — those rules are dead code and never match anything.
+// Even `::part()` only pierces ONE shadow boundary, so it can't be relied on
+// to reach the nested list either.
+//
+// The actual fix is a `themeFor` CSS injection that Vaadin drops directly
+// inside every <vaadin-upload> shadow root at runtime. See:
+//   frontend/styles/upload-file-list-theme.css
+// registered via:
+//   @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+// on CreateSchoolYearDialog / UpdateSchoolYearDialog.
 
 // -----------------------------------------------------------------------------
 // 3. File rows (shared by Create / Update / Details dialogs)

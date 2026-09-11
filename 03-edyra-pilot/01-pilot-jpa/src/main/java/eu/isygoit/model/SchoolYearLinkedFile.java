@@ -1,6 +1,8 @@
 package eu.isygoit.model;
 
 import eu.isygoit.model.extendable.LinkedFileModel;
+import eu.isygoit.model.schema.SchemaColumnConstantName;
+import eu.isygoit.model.schema.SchemaTableConstantName;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -13,7 +15,7 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity
-@Table(name = "SCHOOLYEAR_LINKED_FILE")
+@Table(name = SchemaTableConstantName.T_SCHOOLYEAR_LINKED_FILE)
 public class SchoolYearLinkedFile extends LinkedFileModel<Long> implements ITenantAssignable {
 
     @Id
@@ -21,6 +23,6 @@ public class SchoolYearLinkedFile extends LinkedFileModel<Long> implements ITena
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "schoolyear_multi_file_sequence_generator")
     private Long id;
 
-    @Column(name = "TENANT_ID", nullable = false, updatable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT, nullable = false, updatable = false)
     private String tenant;
 }
