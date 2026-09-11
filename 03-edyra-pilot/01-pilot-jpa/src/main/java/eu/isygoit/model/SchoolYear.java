@@ -57,5 +57,9 @@ public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignab
     @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
     private Boolean active = true;
 
+    //Multi file join
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR, referencedColumnName = ComSchemaColumnConstantName.C_CODE
+            , foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_SCHOOLYEAR))
     private List<SchoolYearLinkedFile> additionalFiles;
 }

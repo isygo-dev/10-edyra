@@ -52,7 +52,12 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
 
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
-    private final List<SchoolYearLinkedFileDto> currentFiles = new ArrayList<>();
+
+    /** Files already persisted on the server (with IDs). */
+    private final List<SchoolYearLinkedFileDto> existingFiles = new ArrayList<>();
+
+    /** Files selected by the user but not yet uploaded (uploaded only when Update is clicked). */
+    private final List<PendingFile> pendingFiles = new ArrayList<>();
 
     public UpdateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearUnifiedService service,
                                   SchoolYearDto original, Runnable onSuccess) {
@@ -109,6 +114,8 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         );
         fileUpload.setDropLabel(new Span(I18n.t("school.year.upload.drop.label")));
+        // Hide the built-in file list – we render our own combined list below
+        fileUpload.addClassName("hide-upload-file-list");
         fileUpload.addClassName("upload-dragger");
         fileUpload.getStyle()
                 .set("border", "2px dashed var(--lumo-primary-color-50pct)")
@@ -116,28 +123,20 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
                 .set("padding", "var(--lumo-space-m)");
 
         fileUpload.addSucceededListener(event -> {
-            // Upload the file immediately after selection
+            // Buffer the file locally – do NOT upload to server yet.
             MultiFileMemoryBuffer buf = (MultiFileMemoryBuffer) fileUpload.getReceiver();
             try {
                 byte[] content = buf.getInputStream(event.getFileName()).readAllBytes();
-                MultipartFile multipartFile = new ByteArrayMultipartFile(
-                        event.getFileName(),
+                pendingFiles.add(new PendingFile(
                         event.getFileName(),
                         event.getMIMEType(),
                         content
-                );
-                ResponseEntity<List<SchoolYearLinkedFileDto>> response =
-                        service.uploadAdditionalFile(original.getId(), multipartFile);
-                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                    currentFiles.addAll(response.getBody());
-                    refreshFileList();
-                    append(I18n.t("school.year.upload.success"));
-                } else {
-                    append(I18n.t("school.year.upload.error", response.getStatusCode()));
-                }
+                ));
+                refreshFileList();
+                // Reset the upload component so it can accept the next file
                 fileUpload.clearFileList();
             } catch (IOException e) {
-                log.error("Error uploading file", e);
+                log.error("Error buffering file {}", event.getFileName(), e);
                 append(I18n.t("school.year.upload.error", e.getMessage()));
             }
         });
@@ -145,7 +144,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
             append(I18n.t("school.year.upload.rejected", event.getErrorMessage()));
         });
 
-        // File list
+        // Combined file list (existing + pending)
         fileListLayout = new VerticalLayout();
         fileListLayout.setSpacing(true);
         fileListLayout.setPadding(false);
@@ -157,59 +156,44 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
 
     private void loadExistingFiles() {
         if (original.getAdditionalFiles() != null) {
-            currentFiles.addAll(original.getAdditionalFiles());
+            existingFiles.addAll(original.getAdditionalFiles());
             refreshFileList();
         }
     }
 
     private void refreshFileList() {
         fileListLayout.removeAll();
-        if (currentFiles.isEmpty()) {
+        if (existingFiles.isEmpty() && pendingFiles.isEmpty()) {
             fileListLayout.setVisible(false);
             return;
         }
         fileListLayout.setVisible(true);
 
-        for (SchoolYearLinkedFileDto fileDto : currentFiles) {
-            HorizontalLayout row = createFileRow(fileDto, true);
-            fileListLayout.add(row);
+        // Show pending files first (they are the most recent user action)
+        for (PendingFile pending : pendingFiles) {
+            fileListLayout.add(createPendingFileRow(pending));
+        }
+        // Then existing persisted files
+        for (SchoolYearLinkedFileDto fileDto : existingFiles) {
+            fileListLayout.add(createExistingFileRow(fileDto));
         }
     }
 
-    private HorizontalLayout createFileRow(SchoolYearLinkedFileDto fileDto, boolean showDelete) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-        row.getStyle()
-                .set("padding", "var(--lumo-space-s) var(--lumo-space-m)")
-                .set("borderBottom", "1px solid var(--lumo-contrast-10pct)")
-                .set("transition", "background-color 0.2s");
+    /** Row for a file already saved on the server: download + delete. */
+    private HorizontalLayout createExistingFileRow(SchoolYearLinkedFileDto fileDto) {
+        HorizontalLayout row = baseFileRow();
 
-        // File icon
         Icon fileIcon = getFileIcon(fileDto.getMimetype());
         fileIcon.setSize("24px");
         fileIcon.getStyle().set("color", "var(--lumo-primary-text-color)");
 
-        // File name with tooltip
-        Span fileName = new Span(fileDto.getOriginalFileName());
-        fileName.getStyle()
-                .set("flex", "1")
-                .set("fontWeight", "500")
-                .set("overflow", "hidden")
-                .set("textOverflow", "ellipsis")
-                .set("whiteSpace", "nowrap");
-        fileName.setTitle(fileDto.getOriginalFileName());
+        Span fileName = buildFileNameSpan(fileDto.getOriginalFileName());
 
-        // File size
-        String sizeText = formatFileSize(fileDto.getSize());
-        Span fileSize = new Span(sizeText);
+        Span fileSize = new Span(formatFileSize(fileDto.getSize()));
         fileSize.getStyle()
                 .set("color", "var(--lumo-secondary-text-color)")
                 .set("fontSize", "var(--lumo-font-size-s)");
 
-        // Actions
         HorizontalLayout actions = new HorizontalLayout();
         actions.setSpacing(true);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -218,7 +202,8 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
         Anchor downloadLink = new Anchor(
                 new StreamResource(fileDto.getOriginalFileName(),
                         () -> {
-                            ResponseEntity<Resource> response = service.download(original.getId(), fileDto.getId(), fileDto.getVersion());
+                            ResponseEntity<Resource> response =
+                                    service.download(original.getId(), fileDto.getId(), fileDto.getVersion());
                             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                                 try {
                                     return response.getBody().getInputStream();
@@ -238,26 +223,84 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
         downloadLink.getElement().setAttribute("title", I18n.t("school.year.download.tooltip"));
         actions.add(downloadLink);
 
-        if (showDelete) {
-            Button deleteBtn = new Button(VaadinIcon.TRASH.create());
-            deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY_INLINE);
-            deleteBtn.setTooltipText(I18n.t("school.year.delete.tooltip"));
-            deleteBtn.addClickListener(e -> {
-                ResponseEntity<Boolean> delResponse = service.deleteAdditionalFile(original.getId(), fileDto.getId());
-                if (delResponse.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(delResponse.getBody())) {
-                    currentFiles.remove(fileDto);
-                    refreshFileList();
-                    append(I18n.t("school.year.file.deleted"));
-                } else {
-                    append(I18n.t("school.year.file.delete.error", delResponse.getStatusCode()));
-                }
-            });
-            actions.add(deleteBtn);
-        }
+        // Delete (immediate on server)
+        Button deleteBtn = new Button(VaadinIcon.TRASH.create());
+        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY_INLINE);
+        deleteBtn.setTooltipText(I18n.t("school.year.delete.tooltip"));
+        deleteBtn.addClickListener(e -> {
+            ResponseEntity<Boolean> delResponse =
+                    service.deleteAdditionalFile(original.getId(), fileDto.getId());
+            if (delResponse.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(delResponse.getBody())) {
+                existingFiles.remove(fileDto);
+                refreshFileList();
+                append(I18n.t("school.year.file.deleted"));
+            } else {
+                append(I18n.t("school.year.file.delete.error", delResponse.getStatusCode()));
+            }
+        });
+        actions.add(deleteBtn);
 
         row.add(fileIcon, fileName, fileSize, actions);
         row.expand(fileName);
         return row;
+    }
+
+    /** Row for a file waiting to be uploaded: only a "pending" chip and a remove action. */
+    private HorizontalLayout createPendingFileRow(PendingFile pending) {
+        HorizontalLayout row = baseFileRow();
+
+        Icon fileIcon = getFileIcon(pending.mimeType);
+        fileIcon.setSize("24px");
+        fileIcon.getStyle().set("color", "var(--lumo-primary-text-color)");
+
+        Span fileName = buildFileNameSpan(pending.name);
+
+        Span fileSize = new Span(formatFileSize((long) pending.content.length));
+        fileSize.getStyle()
+                .set("color", "var(--lumo-secondary-text-color)")
+                .set("fontSize", "var(--lumo-font-size-s)");
+
+        Span pendingChip = new Span(I18n.t("school.year.file.pending"));
+        pendingChip.addClassName("status-chip");
+        pendingChip.addClassName("status-chip--warning");
+        pendingChip.getElement().setAttribute("title", I18n.t("school.year.file.pending.tooltip"));
+
+        Button removeBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
+        removeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+        removeBtn.setTooltipText(I18n.t("school.year.file.remove.pending"));
+        removeBtn.addClickListener(e -> {
+            pendingFiles.remove(pending);
+            refreshFileList();
+        });
+
+        row.add(fileIcon, fileName, fileSize, pendingChip, removeBtn);
+        row.expand(fileName);
+        return row;
+    }
+
+    private HorizontalLayout baseFileRow() {
+        HorizontalLayout row = new HorizontalLayout();
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.setSpacing(true);
+        row.setWidthFull();
+        row.addClassName("file-row");
+        row.getStyle()
+                .set("padding", "var(--lumo-space-s) var(--lumo-space-m)")
+                .set("borderBottom", "1px solid var(--lumo-contrast-10pct)")
+                .set("transition", "background-color 0.2s");
+        return row;
+    }
+
+    private Span buildFileNameSpan(String name) {
+        Span fileName = new Span(name);
+        fileName.getStyle()
+                .set("flex", "1")
+                .set("fontWeight", "500")
+                .set("overflow", "hidden")
+                .set("textOverflow", "ellipsis")
+                .set("whiteSpace", "nowrap");
+        fileName.setTitle(name);
+        return fileName;
     }
 
     private Icon getFileIcon(String mimetype) {
@@ -279,7 +322,8 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
         for (int i = 0; i < 6; i++) {
             value /= 1024;
             if (value < 1024) {
-                return String.format(Locale.US, "%.1f %cB", (i == 0 ? (bytes / 1024.0) : (bytes / Math.pow(1024, i + 1))), ci.current());
+                return String.format(Locale.US, "%.1f %cB",
+                        (i == 0 ? (bytes / 1024.0) : (bytes / Math.pow(1024, i + 1))), ci.current());
             }
             ci.next();
         }
@@ -295,6 +339,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
+        // ---- Validation ----
         if (nameField.getValue().isBlank()) {
             append(I18n.t("school.year.error.name.required"));
             return false;
@@ -310,21 +355,53 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
+            // ---- 1. Update the school year ----
             original.setName(nameField.getValue().trim());
             original.setStartDate(startDatePicker.getValue());
             original.setEndDate(endDatePicker.getValue());
             original.setActive(activeCheckbox.getValue());
-            // Keep additionalFiles in sync with currentFiles
-            original.setAdditionalFiles(new ArrayList<>(currentFiles));
 
             ResponseEntity<SchoolYearDto> response = service.update(original.getId(), original);
-            if (response.getStatusCode().is2xxSuccessful()) {
-                append(I18n.t("school.year.dialog.update.success"));
-                return true;
-            } else {
+            if (!response.getStatusCode().is2xxSuccessful()) {
                 append(I18n.t("school.year.dialog.update.error", "HTTP " + response.getStatusCode()));
                 return false;
             }
+
+            // ---- 2. Upload any pending files ----
+            int uploadedCount = 0;
+            if (!pendingFiles.isEmpty()) {
+                for (PendingFile pending : pendingFiles) {
+                    try {
+                        MultipartFile multipartFile = new ByteArrayMultipartFile(
+                                pending.name,
+                                pending.name,
+                                pending.mimeType,
+                                pending.content
+                        );
+                        ResponseEntity<List<SchoolYearLinkedFileDto>> uploadResp =
+                                service.uploadAdditionalFile(original.getId(), multipartFile);
+                        if (uploadResp.getStatusCode().is2xxSuccessful() && uploadResp.getBody() != null) {
+                            existingFiles.addAll(uploadResp.getBody());
+                            uploadedCount++;
+                        } else {
+                            append(I18n.t("school.year.upload.error", uploadResp.getStatusCode()));
+                        }
+                    } catch (Exception ex) {
+                        log.error("Failed to upload pending file {}", pending.name, ex);
+                        append(I18n.t("school.year.upload.error", ex.getMessage()));
+                    }
+                }
+                pendingFiles.clear();
+                refreshFileList();
+            }
+
+            if (uploadedCount > 0) {
+                append(I18n.t("school.year.dialog.update.success.with.files", uploadedCount));
+            } else {
+                append(I18n.t("school.year.dialog.update.success"));
+            }
+            return true;
+
         } catch (Exception e) {
             log.error("Error updating school year", e);
             append(I18n.t("school.year.dialog.update.error", e.getMessage()));
@@ -334,7 +411,24 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
         }
     }
 
-    // Helper MultipartFile
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
+
+    /** Represents a file selected by the user but not yet uploaded to the server. */
+    private static class PendingFile {
+        final String name;
+        final String mimeType;
+        final byte[] content;
+
+        PendingFile(String name, String mimeType, byte[] content) {
+            this.name = name;
+            this.mimeType = mimeType;
+            this.content = content;
+        }
+    }
+
+    /** Simple MultipartFile wrapper backed by a byte array. */
     private static class ByteArrayMultipartFile implements MultipartFile {
         private final String name;
         private final String originalFilename;

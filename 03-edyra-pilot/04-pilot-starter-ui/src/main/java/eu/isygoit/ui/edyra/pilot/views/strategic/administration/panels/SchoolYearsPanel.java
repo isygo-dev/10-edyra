@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
 import eu.isygoit.api.SchoolYearUnifiedService;
-import eu.isygoit.api.SchoolYearUnifiedService;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
@@ -12,6 +11,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialo
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.UpdateSchoolYearDialog;
 import org.springframework.http.ResponseEntity;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -44,9 +44,16 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
     @Override
     protected List<SchoolYearDto> fetchItems() {
         ResponseEntity<List<SchoolYearDto>> response = service.findAllList();
-        return response.getStatusCode().is2xxSuccessful()
+        List<SchoolYearDto> items = response.getStatusCode().is2xxSuccessful()
                 ? Objects.requireNonNullElse(response.getBody(), List.of())
                 : List.of();
+
+        // Sort by startDate descending (most recent first); nulls last
+        return items.stream()
+                .sorted(Comparator.comparing(
+                        SchoolYearDto::getStartDate,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
     }
 
     @Override
@@ -87,9 +94,6 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
         if (response.getStatusCode().is2xxSuccessful()) {
             refresh();
         } else {
-            // Show error notification (e.g., using Notification.show)
-            // You can also use the panel's append() or a dialog if available.
-            // Since BaseAdministrationPanel might not have append, we'll use a simple notification.
             com.vaadin.flow.component.notification.Notification.show(
                     I18n.t("school.year.error.toggle", response.getStatusCode()),
                     3000,

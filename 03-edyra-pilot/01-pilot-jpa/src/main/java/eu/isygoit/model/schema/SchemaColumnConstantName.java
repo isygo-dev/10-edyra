@@ -457,4 +457,5 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_RISK_LEVEL = "RISK_LEVEL";
     String C_REVIEW_DATE = "REVIEW_DATE";
     String C_MITIGATION_PLAN = "MITIGATION_PLAN";
+    String C_SCHOOL_YEAR = "SCHOOL_YEAR";
 }
