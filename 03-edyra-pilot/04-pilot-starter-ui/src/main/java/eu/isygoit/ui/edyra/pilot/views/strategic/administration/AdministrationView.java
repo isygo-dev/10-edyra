@@ -14,6 +14,7 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.AcademicPeriodUnifiedService;
 import eu.isygoit.api.SchoolLevelUnifiedService;
 import eu.isygoit.api.SchoolYearUnifiedService;
 import eu.isygoit.dto.data.AcademicPeriodDto;
@@ -21,7 +22,6 @@ import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.AcademicPeriodService;
 import eu.isygoit.service.edyra.RegulationService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -50,8 +50,12 @@ public class AdministrationView extends ManagementVerticalView {
     // Stats row
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
+
+    // Services (kept as fields so panels can be rebuilt if needed)
     private final SchoolYearUnifiedService schoolYearService;
     private final SchoolLevelUnifiedService schoolLevelService;
+    private final AcademicPeriodUnifiedService academicPeriodService;
+
     // Tab references
     private Tab generalTab;
     private Tab yearsTab;
@@ -62,10 +66,11 @@ public class AdministrationView extends ManagementVerticalView {
     @Autowired
     public AdministrationView(SchoolYearUnifiedService schoolYearService,
                               SchoolLevelUnifiedService schoolLevelService,
-                              AcademicPeriodService academicPeriodService,
+                              AcademicPeriodUnifiedService academicPeriodService,
                               RegulationService regulationService) {
         this.schoolYearService = schoolYearService;
         this.schoolLevelService = schoolLevelService;
+        this.academicPeriodService = academicPeriodService;
 
         setSizeFull();
         setPadding(true);
@@ -257,6 +262,10 @@ public class AdministrationView extends ManagementVerticalView {
 
     public void openPeriodUpdateDialog(AcademicPeriodDto period) {
         periodsPanel.updateItem(period);
+    }
+
+    public void toggleActivePeriod(AcademicPeriodDto period) {
+        periodsPanel.toggleActive(period);
     }
 
     // ----- Regulation -----

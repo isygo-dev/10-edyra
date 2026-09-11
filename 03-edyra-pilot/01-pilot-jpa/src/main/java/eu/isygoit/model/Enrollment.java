@@ -27,11 +27,11 @@ import java.util.List;
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_ENROLLMENT_TENANT_STUDENT_YEAR,
                 columnNames = {SchemaColumnConstantName.C_TENANT,
                         SchemaColumnConstantName.C_STUDENT_ID,
-                        SchemaColumnConstantName.C_SCHOOL_YEAR_ID}),
+                        SchemaColumnConstantName.C_SCHOOL_YEAR}),
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_TENANT, columnList = SchemaColumnConstantName.C_TENANT),
                 @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_STUDENT, columnList = SchemaColumnConstantName.C_STUDENT_ID),
-                @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_YEAR, columnList = SchemaColumnConstantName.C_SCHOOL_YEAR_ID)
+                @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_YEAR, columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
         })
 public class Enrollment extends AuditableEntity<Long> implements ITenantAssignable {
 
@@ -42,18 +42,50 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
     private Long id;
 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT,
+            updatable = false, nullable = false)
     private String tenant;
+
+    // ------------------------------------------------------------------
+    // Student link — unchanged
+    // ------------------------------------------------------------------
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_STUDENT_ID,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ENROLLMENT_REF_STUDENT))
     private Student student;
 
+    // ------------------------------------------------------------------
+    // School-year link — code is the write side, @ManyToOne is read-only
+    // ------------------------------------------------------------------
+
+    /**
+     * Write-side of the school year link: the school year code
+     * (e.g. {@code "SY2026"}). Set directly by the application when
+     * creating / updating an enrollment.
+     */
+    @Column(name = SchemaColumnConstantName.C_SCHOOL_YEAR, nullable = false, length = 20)
+    private String schoolYear;
+
+    /**
+     * Read-only navigation to the full {@link SchoolYear} entity, mapped to
+     * the same FK column as {@link #schoolYear}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #schoolYear}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR_ID, referencedColumnName = SchemaColumnConstantName.C_CODE,
+    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ENROLLMENT_REF_YEAR))
-    private SchoolYear schoolYear;
+    private SchoolYear schoolYearRef;
+
+    // ------------------------------------------------------------------
+    // Enrollment details
+    // ------------------------------------------------------------------
 
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_REGISTRATION_DATE)
@@ -93,6 +125,10 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
     @ColumnDefault("false")
     @Column(name = SchemaColumnConstantName.C_IS_REPEATING, nullable = false)
     private Boolean isRepeating = false;
+
+    // ------------------------------------------------------------------
+    // Collections
+    // ------------------------------------------------------------------
 
     @OneToMany(mappedBy = "enrollment", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Payment> payments = new ArrayList<>();

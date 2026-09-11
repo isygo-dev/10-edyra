@@ -10,6 +10,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.AcademicPeriodDto;
+import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
@@ -23,7 +24,9 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public AcademicPeriodCard(AdministrationView parentView, AcademicPeriodDto period, Runnable onRefresh) {
+    public AcademicPeriodCard(AdministrationView parentView,
+                              AcademicPeriodDto period,
+                              Runnable onRefresh) {
         super(parentView, null);
         this.period = period;
         this.onRefresh = onRefresh;
@@ -39,6 +42,18 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         return "card";
     }
 
+    // ------------------------------------------------------------------
+    // Title — icon + name + code chip + type chip + active chip
+    // ------------------------------------------------------------------
+
+    private static VaadinIcon iconForType(IEnumAcademicPeriodType.Types type) {
+        return switch (type) {
+            case YEAR -> VaadinIcon.CALENDAR;
+            case SEMESTER, TRIMESTER, QUARTER, TERM, BIMESTER -> VaadinIcon.CALENDAR_CLOCK;
+            case MODULE -> VaadinIcon.PUZZLE_PIECE;
+        };
+    }
+
     @Override
     protected Component buildTitle() {
         HorizontalLayout titleRow = new HorizontalLayout();
@@ -46,19 +61,48 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         titleRow.setSpacing(true);
         titleRow.addClassName("card__title-row");
 
+        Icon leadingIcon = buildTypeIcon();
+        titleRow.add(leadingIcon);
+
         Span nameSpan = buildTitleSpan(period.getName(), period.getName());
         nameSpan.addClassName("card__title");
+        titleRow.add(nameSpan);
 
-        Span typeSpan = new Span(period.getType());
-        typeSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
-                .set("color", "var(--lumo-secondary-text-color)");
+        if (period.getCode() != null && !period.getCode().isBlank()) {
+            Span codeChip = new Span(period.getCode());
+            codeChip.addClassName("status-chip");
+            codeChip.addClassName("status-chip--neutral");
+            codeChip.getElement().setAttribute("title", I18n.t("period.field.code"));
+            titleRow.add(codeChip);
+        }
 
-        String activeLabel = period.getActive() ? I18n.t("common.active") : I18n.t("common.inactive");
-        Span activeChip = buildActiveChip(activeLabel, period.getActive());
+        if (period.getType() != null) {
+            Span typeChip = new Span(translateType(period.getType()));
+            typeChip.addClassName("status-chip");
+            typeChip.addClassName("status-chip--info");
+            typeChip.getElement().setAttribute("title", I18n.t("period.field.type"));
+            titleRow.add(typeChip);
+        }
 
-        titleRow.add(nameSpan, typeSpan, activeChip);
+        boolean active = Boolean.TRUE.equals(period.getActive());
+        String activeLabel = active ? I18n.t("common.active") : I18n.t("common.inactive");
+        titleRow.add(buildActiveChip(activeLabel, active));
+
+        titleRow.expand(nameSpan);
         return titleRow;
     }
+
+    private Icon buildTypeIcon() {
+        IEnumAcademicPeriodType.Types type = period.getType();
+        VaadinIcon v = (type != null) ? iconForType(type) : VaadinIcon.CALENDAR;
+        Icon icon = v.create();
+        icon.addClassName("card__title-icon");
+        return icon;
+    }
+
+    // ------------------------------------------------------------------
+    // Actions
+    // ------------------------------------------------------------------
 
     @Override
     protected List<Button> buildActionButtons() {
@@ -67,24 +111,56 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
 
         Button editBtn = createEditButton(I18n.t("period.edit.tooltip"),
                 () -> parentView.openPeriodUpdateDialog(period));
+
+        Button toggleBtn = createToggleButton(
+                period.getActive(),
+                I18n.t("period.toggle.enable.tooltip"),
+                I18n.t("period.toggle.disable.tooltip"),
+                () -> parentView.toggleActivePeriod(period)
+        );
+
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("period.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deletePeriod(period));
-        return List.of(detailsBtn, editBtn, deleteBtn);
+
+        return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
+
+    // ------------------------------------------------------------------
+    // Body — key data
+    // ------------------------------------------------------------------
 
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        String start = period.getStartDate() != null ? period.getStartDate().format(formatter) : "-";
-        String end = period.getEndDate() != null ? period.getEndDate().format(formatter) : "-";
+        bodyContainer.add(createInfoRow(
+                VaadinIcon.BOOK,
+                I18n.t("period.field.schoolYear"),
+                safeText(period.getSchoolYear())
+        ));
+
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        String start = period.getStartDate() != null ? period.getStartDate().format(fmt) : "-";
+        String end = period.getEndDate() != null ? period.getEndDate().format(fmt) : "-";
 
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("period.field.start"), start));
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("period.field.end"), end));
-        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK, I18n.t("period.field.schoolYear"), String.valueOf(period.getSchoolYearId())));
+
+        bodyContainer.add(createInfoRow(
+                VaadinIcon.FILE,
+                I18n.t("period.files"),
+                String.valueOf(getFileCount())
+        ));
     }
+
+    private int getFileCount() {
+        return period.getAdditionalFiles() != null ? period.getAdditionalFiles().size() : 0;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable bits
+    // ------------------------------------------------------------------
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();
@@ -100,6 +176,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
 
         Span valueSpan = new Span(value);
         valueSpan.addClassName("card__row-value");
+        valueSpan.getElement().setAttribute("title", value);
 
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
@@ -112,6 +189,14 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         chip.addClassName("status-chip");
         chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
         return chip;
+    }
+
+    private String translateType(IEnumAcademicPeriodType.Types type) {
+        return I18n.t("academic.period.type." + type.name().toLowerCase());
+    }
+
+    private String safeText(String value) {
+        return value != null && !value.isBlank() ? value : "-";
     }
 
     @Override

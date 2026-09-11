@@ -239,7 +239,6 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_PRIVATE_WRAPPING_KEY = "PRIVATE_WRAPPING_KEY";
     String C_KMS_KEY_ID = "KMS_KEY_ID";
 
-    String C_SCHOOL_YEAR_ID = "SCHOOL_YEAR_ID";
     String C_LEVEL_ID = "LEVEL_ID";
     String C_STUDENT_ID = "STUDENT_ID";
     String C_CLASS_ID = "CLASS_ID";
@@ -458,11 +457,12 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_REVIEW_DATE = "REVIEW_DATE";
     String C_MITIGATION_PLAN = "MITIGATION_PLAN";
     String C_SCHOOL_YEAR = "SCHOOL_YEAR";
-    String C_MIN_AGE = "min_age";
-    String C_MAX_AGE = "max_age";
-    String C_START_GRADE = "start_grade";
-    String C_END_GRADE = "end_grade";
-    String C_COLOR_CODE = "color_code";
-    String C_ICON = "icon";
-    String C_SCHOOL_LEVEL = "school_level";
+    String C_MIN_AGE = "MIN_AGE";
+    String C_MAX_AGE = "MAX_AGE";
+    String C_START_GRADE = "START_GRADE";
+    String C_END_GRADE = "END_GRADE";
+    String C_COLOR_CODE = "COLOR_CODE";
+    String C_ICON = "ICON";
+    String C_SCHOOL_LEVEL = "SCHOOL_LEVEL";
+    String C_ACADEMIC_PERIOD = "ACADEMIC_PERIOD";
 }

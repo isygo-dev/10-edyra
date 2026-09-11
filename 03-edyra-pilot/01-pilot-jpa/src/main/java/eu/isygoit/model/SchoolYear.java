@@ -21,11 +21,26 @@ import java.util.List;
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_SCHOOL_YEAR,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_SCHOOL_YEAR_TENANT_NAME,
-                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_NAME}),
-        indexes = @Index(name = SchemaIndexConstantName.IDX_SCHOOL_YEAR_TENANT,
-                columnList = SchemaColumnConstantName.C_TENANT))
+@Table(
+        name = SchemaTableConstantName.T_SCHOOL_YEAR,
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_SCHOOL_YEAR_TENANT_NAME,
+                        columnNames = {
+                                SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_NAME
+                        }
+                ),
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UK_SCHOOL_YEAR_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE
+                )
+        },
+        indexes = @Index(
+                name = SchemaIndexConstantName.IDX_SCHOOL_YEAR_TENANT,
+                columnList = SchemaColumnConstantName.C_TENANT
+        )
+)
 public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable, IMultiFileEntity<SchoolYearLinkedFile> {
 
     @Id
@@ -59,7 +74,8 @@ public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignab
 
     //Multi file join
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR, referencedColumnName = ComSchemaColumnConstantName.C_CODE
+    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR,
+            referencedColumnName = ComSchemaColumnConstantName.C_CODE
             , foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_SCHOOL_YEAR))
     private List<SchoolYearLinkedFile> additionalFiles;
 }

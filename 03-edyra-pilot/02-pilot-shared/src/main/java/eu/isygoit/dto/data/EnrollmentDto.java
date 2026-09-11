@@ -19,7 +19,14 @@ public class EnrollmentDto {
     private Long id;
     private Long studentId;
     private String studentName;
-    private String schoolYear;      // ex: "2025-2026"
+
+    /**
+     * Write-side of the school year link: the school year code
+     * (e.g. {@code "SY2026"}). Set directly by the application when
+     * creating / updating a class.
+     */
+    private String schoolYear;
+
     private LocalDate registrationDate;
     private IEnumEnrollmentStatus.Types status;
     private String notes;

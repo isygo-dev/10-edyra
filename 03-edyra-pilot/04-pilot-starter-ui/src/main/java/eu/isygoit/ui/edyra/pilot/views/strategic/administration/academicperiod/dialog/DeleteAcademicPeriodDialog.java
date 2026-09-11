@@ -1,21 +1,25 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.AcademicPeriodUnifiedService;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.AcademicPeriodService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.AcademicPeriodsPanel;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 
 @Slf4j
 public class DeleteAcademicPeriodDialog extends PinBaseActionDialog {
+
     private final AcademicPeriodsPanel parentView;
-    private final AcademicPeriodService service;
+    private final AcademicPeriodUnifiedService service;
     private final AcademicPeriodDto period;
 
-    public DeleteAcademicPeriodDialog(AcademicPeriodsPanel parentView, AcademicPeriodService service,
-                                      AcademicPeriodDto period, Runnable onSuccess) {
+    public DeleteAcademicPeriodDialog(AcademicPeriodsPanel parentView,
+                                      AcademicPeriodUnifiedService service,
+                                      AcademicPeriodDto period,
+                                      Runnable onSuccess) {
         super(I18n.t("period.dialog.delete.title"),
                 I18n.t("period.dialog.delete.confirmation", period.getName()),
                 onSuccess, true);
@@ -35,13 +39,19 @@ public class DeleteAcademicPeriodDialog extends PinBaseActionDialog {
             parentView.showLoading(false);
             return false;
         }
+
         parentView.showLoading(true);
         try {
-            service.deleteById(period.getId());
-            append(I18n.t("period.dialog.delete.success"));
-            return true;
+            ResponseEntity<?> response = service.delete(period.getId());
+            if (response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("period.dialog.delete.success"));
+                return true;
+            } else {
+                append(I18n.t("period.dialog.delete.error", "HTTP " + response.getStatusCode()));
+                return false;
+            }
         } catch (Exception e) {
-            log.error("Erreur suppression période {}", period.getId(), e);
+            log.error("Error deleting academic period {}", period.getId(), e);
             append(I18n.t("period.dialog.delete.error", e.getMessage()));
             return false;
         } finally {

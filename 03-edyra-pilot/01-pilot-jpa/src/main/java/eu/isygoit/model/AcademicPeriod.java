@@ -14,6 +14,7 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -22,11 +23,18 @@ import java.time.LocalDate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_ACADEMIC_PERIOD,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_ACADEMIC_PERIOD_TENANT_NAME_YEAR,
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_ACADEMIC_PERIOD_TENANT_CODE_YEAR,
                 columnNames = {SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_NAME,
-                        SchemaColumnConstantName.C_SCHOOL_YEAR_ID}))
-public class AcademicPeriod extends AuditableEntity<Long> implements ITenantAssignable {
+                        SchemaColumnConstantName.C_CODE,
+                        SchemaColumnConstantName.C_SCHOOL_YEAR}),
+        indexes = {
+                @Index(name = SchemaIndexConstantName.IDX_ACADEMIC_PERIOD_TENANT,
+                        columnList = SchemaColumnConstantName.C_TENANT),
+                @Index(name = SchemaIndexConstantName.IDX_ACADEMIC_PERIOD_SCHOOL_YEAR,
+                        columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
+        })
+public class AcademicPeriod extends AuditableEntity<Long>
+        implements ITenantAssignable, ICodeAssignable, IMultiFileEntity<AcademicPeriodLinkedFile> {
 
     @Id
     @SequenceGenerator(name = "academic_period_seq", sequenceName = "academic_period_sequence", allocationSize = 1)
@@ -35,8 +43,12 @@ public class AcademicPeriod extends AuditableEntity<Long> implements ITenantAssi
     private Long id;
 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT,
+            updatable = false, nullable = false)
     private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    private String code;
 
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 50)
     private String name;
@@ -53,13 +65,48 @@ public class AcademicPeriod extends AuditableEntity<Long> implements ITenantAssi
     @Column(name = SchemaColumnConstantName.C_END_DATE)
     private LocalDate endDate;
 
+    // ------------------------------------------------------------------
+    // School-year link
+    // The column stores the school year CODE (e.g. "SY2026"), not the id.
+    // ------------------------------------------------------------------
+
+    /**
+     * Write-side of the school year link: the business code of the school year.
+     * The application sets this field directly (from the combo box on the dialog).
+     * JPA treats it as a plain string column, so Hibernate will include it in
+     * INSERT and UPDATE statements.
+     */
+    @Column(name = SchemaColumnConstantName.C_SCHOOL_YEAR, nullable = false, length = SchemaConstantSize.CODE)
+    private String schoolYear;
+
+    /**
+     * Read-only navigation to the full {@link SchoolYear} entity, mapped to the
+     * same column as {@link #schoolYear}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does not
+     * try to write the column twice — the write side is handled by
+     * {@link #schoolYear}. Use this field when you need access to the school
+     * year's dates, name, or active status without an extra query.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR_ID, referencedColumnName = SchemaColumnConstantName.C_CODE,
+    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ACADEMIC_PERIOD_REF_YEAR))
-    private SchoolYear schoolYear;
+    private SchoolYear schoolYearRef;
 
     @Builder.Default
     @ColumnDefault("true")
     @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
     private Boolean active = true;
+
+    // ------------------------------------------------------------------
+    // Multi-file join (same pattern as SchoolYear / SchoolLevel)
+    // ------------------------------------------------------------------
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = SchemaColumnConstantName.C_ACADEMIC_PERIOD,
+            referencedColumnName = ComSchemaColumnConstantName.C_CODE,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_ACADEMICPERIOD))
+    private List<AcademicPeriodLinkedFile> additionalFiles;
 }

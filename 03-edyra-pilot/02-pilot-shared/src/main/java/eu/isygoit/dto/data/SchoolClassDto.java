@@ -15,7 +15,14 @@ public class SchoolClassDto {
     private Long id;
     private String name;                // e.g., "6A", "Seconde 1"
     private String level;               // e.g., "6ème", "5ème"
-    private String schoolYear;          // e.g., "2025-2026"
+
+    /**
+     * Write-side of the school year link: the school year code
+     * (e.g. {@code "SY2026"}). Set directly by the application when
+     * creating / updating a class.
+     */
+    private String schoolYear;
+
     private String section;             // e.g., "Générale", "Technologique", "Sportive"
     private String description;
     private Integer maxStudents;        // Capacité maximale

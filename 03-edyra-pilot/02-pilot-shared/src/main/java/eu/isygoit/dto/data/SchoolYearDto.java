@@ -16,6 +16,7 @@ import java.util.List;
 public class SchoolYearDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
+    private String code;
     private String name;
     private LocalDate startDate;
     private LocalDate endDate;
