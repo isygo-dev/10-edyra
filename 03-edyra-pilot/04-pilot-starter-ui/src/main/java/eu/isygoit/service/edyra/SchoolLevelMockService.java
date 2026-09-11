@@ -37,146 +37,143 @@ public class SchoolLevelMockService implements SchoolLevelUnifiedService {
         initMockData();
     }
 
+    // ------------------------------------------------------------------
+    // Mock data — one entry per school cycle, ordered by pedagogical stage
+    // ------------------------------------------------------------------
+
     private void initMockData() {
-        levels.add(SchoolLevelDto.builder()
-                .id(1L).name("CP").code("CP")
-                .description("Cours Préparatoire — première année du primaire")
-                .cycle(IEnumSchoolCycle.Types.ELEMENTARY)
-                .orderIndex(1).minAge(6).maxAge(7)
-                .startGrade("CP").endGrade("CP")
-                .capacity(120).colorCode("#F59E0B").icon("child-care")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        long id = 1L;
 
-        levels.add(SchoolLevelDto.builder()
-                .id(2L).name("CE1").code("CE1")
-                .description("Cours Élémentaire 1ère année")
-                .cycle(IEnumSchoolCycle.Types.ELEMENTARY)
-                .orderIndex(2).minAge(7).maxAge(8)
-                .startGrade("CE1").endGrade("CE1")
-                .capacity(120).colorCode("#F59E0B").icon("child-care")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        // ─── Early childhood (0–6) ─────────────────────────────────────────
+        levels.add(level(id++,
+                "Crèche", "CRE",
+                "Accueil collectif des jeunes enfants de moins de 3 ans",
+                IEnumSchoolCycle.Types.INFANT,
+                1, 0, 1, "–", "–",
+                30, "#FBBF24", "CHILD_CARE"));
 
-        levels.add(SchoolLevelDto.builder()
-                .id(3L).name("CE2").code("CE2")
-                .description("Cours Élémentaire 2ème année")
-                .cycle(IEnumSchoolCycle.Types.ELEMENTARY)
-                .orderIndex(3).minAge(8).maxAge(9)
-                .startGrade("CE2").endGrade("CE2")
-                .capacity(120).colorCode("#F59E0B").icon("child-care")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        levels.add(level(id++,
+                "Halte-garderie", "HGR",
+                "Mode d'accueil ponctuel pour la petite enfance",
+                IEnumSchoolCycle.Types.TODDLER,
+                2, 1, 3, "–", "–",
+                25, "#F59E0B", "CHILD"));
 
-        levels.add(SchoolLevelDto.builder()
-                .id(4L).name("CM1").code("CM1")
-                .description("Cours Moyen 1ère année")
-                .cycle(IEnumSchoolCycle.Types.ELEMENTARY)
-                .orderIndex(4).minAge(9).maxAge(10)
-                .startGrade("CM1").endGrade("CM1")
-                .capacity(120).colorCode("#F59E0B").icon("child-care")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        levels.add(level(id++,
+                "Maternelle", "MAT",
+                "École maternelle — petite, moyenne et grande section",
+                IEnumSchoolCycle.Types.PRESCHOOL,
+                3, 3, 6, "PS", "GS",
+                90, "#F97316", "CHILD_CARE"));
 
-        levels.add(SchoolLevelDto.builder()
-                .id(5L).name("CM2").code("CM2")
-                .description("Cours Moyen 2ème année — fin du primaire")
-                .cycle(IEnumSchoolCycle.Types.ELEMENTARY)
-                .orderIndex(5).minAge(10).maxAge(11)
-                .startGrade("CM2").endGrade("CM2")
-                .capacity(120).colorCode("#F59E0B").icon("child-care")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        // ─── Compulsory education (6–18) ───────────────────────────────────
+        levels.add(level(id++,
+                "Primaire", "PRI",
+                "École élémentaire — du CP au CM2",
+                IEnumSchoolCycle.Types.ELEMENTARY,
+                4, 6, 11, "CP", "CM2",
+                150, "#10B981", "SCHOOL"));
 
-        levels.add(SchoolLevelDto.builder()
-                .id(6L).name("6ème").code("6")
-                .description("Sixième — première année du collège")
-                .cycle(IEnumSchoolCycle.Types.MIDDLE)
-                .orderIndex(6).minAge(11).maxAge(12)
-                .startGrade("6ème").endGrade("6ème")
-                .capacity(150).colorCode("#3B82F6").icon("school")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        levels.add(level(id++,
+                "Collège", "COL",
+                "Cycle collège — de la 6ème à la 3ème",
+                IEnumSchoolCycle.Types.MIDDLE,
+                5, 11, 15, "6ème", "3ème",
+                300, "#3B82F6", "SCHOOL"));
 
-        levels.add(SchoolLevelDto.builder()
-                .id(7L).name("5ème").code("5")
-                .description("Cinquième")
-                .cycle(IEnumSchoolCycle.Types.MIDDLE)
-                .orderIndex(7).minAge(12).maxAge(13)
-                .startGrade("5ème").endGrade("5ème")
-                .capacity(150).colorCode("#3B82F6").icon("school")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        levels.add(level(id++,
+                "Lycée", "LYC",
+                "Cycle lycée — de la 2nde à la Terminale",
+                IEnumSchoolCycle.Types.HIGH,
+                6, 15, 18, "2nde", "Terminale",
+                280, "#6366F1", "WORKSPACE_PREMIUM"));
 
-        levels.add(SchoolLevelDto.builder()
-                .id(8L).name("4ème").code("4")
-                .description("Quatrième")
-                .cycle(IEnumSchoolCycle.Types.MIDDLE)
-                .orderIndex(8).minAge(13).maxAge(14)
-                .startGrade("4ème").endGrade("4ème")
-                .capacity(150).colorCode("#3B82F6").icon("school")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        // ─── Higher education (18–28) ──────────────────────────────────────
+        levels.add(level(id++,
+                "Licence", "LIC",
+                "Cycle licence — L1, L2, L3 (180 crédits ECTS)",
+                IEnumSchoolCycle.Types.UNDERGRADUATE,
+                7, 18, 21, "L1", "L3",
+                200, "#8B5CF6", "ACADEMY_CAP"));
 
-        levels.add(SchoolLevelDto.builder()
-                .id(9L).name("3ème").code("3")
-                .description("Troisième — fin du collège")
-                .cycle(IEnumSchoolCycle.Types.MIDDLE)
-                .orderIndex(9).minAge(14).maxAge(15)
-                .startGrade("3ème").endGrade("3ème")
-                .capacity(150).colorCode("#3B82F6").icon("school")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        levels.add(level(id++,
+                "Master", "MST",
+                "Cycle master — M1, M2 (120 crédits ECTS)",
+                IEnumSchoolCycle.Types.GRADUATE,
+                8, 21, 24, "M1", "M2",
+                120, "#A855F7", "GRADUATION_CAP"));
 
-        levels.add(SchoolLevelDto.builder()
-                .id(10L).name("Seconde").code("2ND")
-                .description("Seconde — première année du lycée")
-                .cycle(IEnumSchoolCycle.Types.HIGH)
-                .orderIndex(10).minAge(15).maxAge(16)
-                .startGrade("2nde").endGrade("2nde")
-                .capacity(200).colorCode("#8B5CF6").icon("workspace-premium")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        levels.add(level(id++,
+                "Doctorat", "DOC",
+                "Cycle doctoral — thèse et soutenance",
+                IEnumSchoolCycle.Types.DOCTORATE,
+                9, 24, 28, "D1", "D3",
+                40, "#D946EF", "STAR"));
 
-        levels.add(SchoolLevelDto.builder()
-                .id(11L).name("Première").code("1ERE")
-                .description("Première")
-                .cycle(IEnumSchoolCycle.Types.HIGH)
-                .orderIndex(11).minAge(16).maxAge(17)
-                .startGrade("1ère").endGrade("1ère")
-                .capacity(200).colorCode("#8B5CF6").icon("workspace-premium")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        // ─── Adult & continuing education (18+) ────────────────────────────
+        levels.add(level(id++,
+                "Formation professionnelle", "FPR",
+                "Parcours de qualification et de reconversion professionnelle",
+                IEnumSchoolCycle.Types.PROFESSIONAL,
+                10, 18, 65, "–", "–",
+                60, "#14B8A6", "TOOLS"));
 
-        levels.add(SchoolLevelDto.builder()
-                .id(12L).name("Terminale").code("TLE")
-                .description("Terminale — dernière année du lycée")
-                .cycle(IEnumSchoolCycle.Types.HIGH)
-                .orderIndex(12).minAge(17).maxAge(18)
-                .startGrade("Tle").endGrade("Tle")
-                .capacity(200).colorCode("#8B5CF6").icon("workspace-premium")
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
+        levels.add(level(id++,
+                "Formation continue", "FCO",
+                "Formation continue tout au long de la vie professionnelle",
+                IEnumSchoolCycle.Types.CONTINUING_ED,
+                11, 18, 65, "–", "–",
+                80, "#0891B2", "REFRESH"));
 
-        idGenerator.set(13L);
+        levels.add(level(id++,
+                "Formation pour adultes", "FAD",
+                "Reprise d'études et formation pour adultes en reprise",
+                IEnumSchoolCycle.Types.ADULT_LEARNING,
+                12, 18, 65, "–", "–",
+                50, "#06B6D4", "LIGHTBULB"));
+
+        // ─── Senior & lifelong learning (65+) ──────────────────────────────
+        levels.add(level(id++,
+                "Université du 3ᵉ âge", "U3A",
+                "Programmes d'apprentissage et de culture pour seniors",
+                IEnumSchoolCycle.Types.SENIOR_LEARNING,
+                13, 65, 120, "–", "–",
+                100, "#64748B", "GLOBE"));
+
+        idGenerator.set(id);
 
         // Initialize file maps for each level
         levels.forEach(l -> {
             fileStorage.put(l.getId(), new HashMap<>());
             fileMetadata.put(l.getId(), new ArrayList<>());
         });
+    }
+
+    /**
+     * Compact builder helper so the mock data stays readable.
+     */
+    private SchoolLevelDto level(long id, String name, String code, String description,
+                                 IEnumSchoolCycle.Types cycle,
+                                 int orderIndex, int minAge, int maxAge,
+                                 String startGrade, String endGrade,
+                                 int capacity, String colorCode, String icon) {
+        return SchoolLevelDto.builder()
+                .id(id)
+                .name(name)
+                .code(code)
+                .description(description)
+                .cycle(cycle)
+                .orderIndex(orderIndex)
+                .minAge(minAge)
+                .maxAge(maxAge)
+                .startGrade(startGrade)
+                .endGrade(endGrade)
+                .capacity(capacity)
+                .colorCode(colorCode)
+                .icon(icon)
+                .active(true)
+                .additionalFiles(new ArrayList<>())
+                .build();
     }
 
     // ========== IMappedCrudFetchApi ==========
@@ -233,7 +230,10 @@ public class SchoolLevelMockService implements SchoolLevelUnifiedService {
         Map<String, String> criteria = new HashMap<>();
         criteria.put("name", "String (exact match)");
         criteria.put("code", "String (exact match)");
-        criteria.put("cycle", "Enum (ELEMENTARY / MIDDLE / HIGH)");
+        criteria.put("cycle", "Enum — see IEnumSchoolCycle.Types "
+                + "(INFANT, TODDLER, PRESCHOOL, ELEMENTARY, MIDDLE, HIGH, "
+                + "UNDERGRADUATE, GRADUATE, DOCTORATE, PROFESSIONAL, "
+                + "ADULT_LEARNING, CONTINUING_ED, SENIOR_LEARNING)");
         criteria.put("active", "Boolean (true/false)");
         return ResponseEntity.ok(criteria);
     }

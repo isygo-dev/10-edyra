@@ -10,11 +10,13 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 
 import java.util.List;
+import java.util.Locale;
 
 public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
 
@@ -38,6 +40,10 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         return "card";
     }
 
+    // ------------------------------------------------------------------
+    // Title — name + code + active chip
+    // ------------------------------------------------------------------
+
     @Override
     protected Component buildTitle() {
         HorizontalLayout titleRow = new HorizontalLayout();
@@ -45,16 +51,36 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         titleRow.setSpacing(true);
         titleRow.addClassName("card__title-row");
 
+        // Name
         Span nameSpan = buildTitleSpan(level.getName(), level.getName());
         nameSpan.addClassName("card__title");
 
-        String activeLabel = level.getActive() ? I18n.t("school.level.active") : I18n.t("school.level.inactive");
-        Span activeChip = buildActiveChip(activeLabel, level.getActive());
+        // Code chip (compact, e.g. "COL")
+        if (level.getCode() != null && !level.getCode().isBlank()) {
+            Span codeChip = new Span(level.getCode());
+            codeChip.addClassName("status-chip");
+            codeChip.addClassName("status-chip--neutral");
+            codeChip.getElement().setAttribute("title", I18n.t("school.level.field.code"));
+            titleRow.add(nameSpan, codeChip);
+        } else {
+            titleRow.add(nameSpan);
+        }
 
-        titleRow.add(nameSpan, activeChip);
+        // Active chip
+        boolean active = Boolean.TRUE.equals(level.getActive());
+        String activeLabel = active
+                ? I18n.t("school.level.active")
+                : I18n.t("school.level.inactive");
+        Span activeChip = buildActiveChip(activeLabel, active);
+
+        titleRow.add(activeChip);
         titleRow.expand(nameSpan);
         return titleRow;
     }
+
+    // ------------------------------------------------------------------
+    // Actions
+    // ------------------------------------------------------------------
 
     @Override
     protected List<Button> buildActionButtons() {
@@ -78,17 +104,99 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
 
+    // ------------------------------------------------------------------
+    // Body — key data
+    // ------------------------------------------------------------------
+
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        bodyContainer.add(createInfoRow(VaadinIcon.CODE, I18n.t("school.level.field.code"),
-                level.getCode() != null ? level.getCode() : "-"));
-        bodyContainer.add(createInfoRow(VaadinIcon.SORT, I18n.t("school.level.field.order"),
-                level.getOrderIndex() != null ? String.valueOf(level.getOrderIndex()) : "-"));
-        bodyContainer.add(createInfoRow(VaadinIcon.FILE,
-                I18n.t("school.level.files"), String.valueOf(getFileCount())));
+        // Cycle — compact group → cycle label with age range
+        bodyContainer.add(createInfoRow(
+                VaadinIcon.SITEMAP,
+                I18n.t("school.level.field.cycle"),
+                buildCompactCycleLabel()
+        ));
+
+        // Age range — compact, only shown when defined
+        String ageRange = buildAgeRange();
+        if (ageRange != null) {
+            bodyContainer.add(createInfoRow(
+                    VaadinIcon.USER,
+                    I18n.t("school.level.field.ageRange"),
+                    ageRange
+            ));
+        }
+
+        // Capacity — only shown when defined
+        if (level.getCapacity() != null) {
+            bodyContainer.add(createInfoRow(
+                    VaadinIcon.GROUP,
+                    I18n.t("school.level.field.capacity"),
+                    String.valueOf(level.getCapacity())
+            ));
+        }
+
+        // Order
+        if (level.getOrderIndex() != null) {
+            bodyContainer.add(createInfoRow(
+                    VaadinIcon.SORT,
+                    I18n.t("school.level.field.order"),
+                    String.valueOf(level.getOrderIndex())
+            ));
+        }
+
+        // File count
+        bodyContainer.add(createInfoRow(
+                VaadinIcon.FILE,
+                I18n.t("school.level.files"),
+                String.valueOf(getFileCount())
+        ));
     }
+
+    // ------------------------------------------------------------------
+    // Compact value builders
+    // ------------------------------------------------------------------
+
+    /**
+     * Compact cycle label: {@code "Compulsory — Middle school (11–15)"}.
+     * Falls back to the raw enum name if the i18n keys are missing,
+     * and to {@code "-"} if no cycle is set.
+     */
+    private String buildCompactCycleLabel() {
+        IEnumSchoolCycle.Types cycle = level.getCycle();
+        if (cycle == null) return "-";
+
+        String groupKey = "school.cycle.group." + cycle.group().name().toLowerCase(Locale.ROOT);
+        String cycleKey = "school.cycle." + cycle.name().toLowerCase(Locale.ROOT);
+
+        String groupLabel = I18n.t(groupKey);
+        String cycleLabel = I18n.t(cycleKey);
+
+        return groupLabel + " — " + cycleLabel + " (" + cycle.ageRange() + ")";
+    }
+
+    /**
+     * Compact age range: {@code "6–11"} or {@code "18+"}.
+     * Returns {@code null} when both bounds are missing so the caller can skip the row.
+     */
+    private String buildAgeRange() {
+        Integer min = level.getMinAge();
+        Integer max = level.getMaxAge();
+        if (min == null && max == null) return null;
+        if (min == null) return "–" + max;
+        if (max == null) return min + "+";
+        return min + "–" + max;
+    }
+
+    private int getFileCount() {
+        return level.getAdditionalFiles() != null ? level.getAdditionalFiles().size() : 0;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable bits
+    // ------------------------------------------------------------------
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();
@@ -104,6 +212,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
 
         Span valueSpan = new Span(value);
         valueSpan.addClassName("card__row-value");
+        valueSpan.getElement().setAttribute("title", value);
 
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
@@ -116,10 +225,6 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         chip.addClassName("status-chip");
         chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
         return chip;
-    }
-
-    private int getFileCount() {
-        return level.getAdditionalFiles() != null ? level.getAdditionalFiles().size() : 0;
     }
 
     @Override
