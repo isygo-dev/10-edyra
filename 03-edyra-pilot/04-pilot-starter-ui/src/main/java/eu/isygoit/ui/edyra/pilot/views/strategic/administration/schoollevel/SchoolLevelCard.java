@@ -41,7 +41,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
     }
 
     // ------------------------------------------------------------------
-    // Title — name + code + active chip
+    // Title — icon + name + code chip + active chip
     // ------------------------------------------------------------------
 
     @Override
@@ -50,6 +50,12 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
         titleRow.addClassName("card__title-row");
+
+        // Level icon (from the entity), rendered before the name
+        Icon levelIcon = buildLevelIcon();
+        if (levelIcon != null) {
+            titleRow.add(levelIcon);
+        }
 
         // Name
         Span nameSpan = buildTitleSpan(level.getName(), level.getName());
@@ -76,6 +82,35 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         titleRow.add(activeChip);
         titleRow.expand(nameSpan);
         return titleRow;
+    }
+
+    /**
+     * Builds the leading icon from the level's {@code icon} field.
+     * <p>
+     * The field stores a {@link VaadinIcon} constant name (e.g. {@code "SCHOOL"},
+     * {@code "CHILD_CARE"}). If the name is missing or doesn't match a valid
+     * constant, a neutral fallback is used so the title always keeps its layout.
+     */
+    private Icon buildLevelIcon() {
+        String iconName = level.getIcon();
+        VaadinIcon vaadinIcon = null;
+        if (iconName != null && !iconName.isBlank()) {
+            try {
+                vaadinIcon = VaadinIcon.valueOf(iconName);
+            } catch (IllegalArgumentException ignored) {
+                // Unknown icon name — fall through to the default
+            }
+        }
+        if (vaadinIcon == null) {
+            vaadinIcon = VaadinIcon.ACADEMY_CAP;   // sensible default for a school level
+        }
+        Icon icon = vaadinIcon.create();
+        icon.addClassName("card__title-icon");
+        icon.getElement().setAttribute("title",
+                iconName != null && !iconName.isBlank()
+                        ? I18n.t("school.level.field.icon") + ": " + iconName.toLowerCase(Locale.ROOT).replace('_', ' ')
+                        : I18n.t("school.level.field.icon"));
+        return icon;
     }
 
     // ------------------------------------------------------------------
@@ -161,8 +196,6 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
 
     /**
      * Compact cycle label: {@code "Compulsory — Middle school (11–15)"}.
-     * Falls back to the raw enum name if the i18n keys are missing,
-     * and to {@code "-"} if no cycle is set.
      */
     private String buildCompactCycleLabel() {
         IEnumSchoolCycle.Types cycle = level.getCycle();
@@ -179,7 +212,6 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
 
     /**
      * Compact age range: {@code "6–11"} or {@code "18+"}.
-     * Returns {@code null} when both bounds are missing so the caller can skip the row.
      */
     private String buildAgeRange() {
         Integer min = level.getMinAge();

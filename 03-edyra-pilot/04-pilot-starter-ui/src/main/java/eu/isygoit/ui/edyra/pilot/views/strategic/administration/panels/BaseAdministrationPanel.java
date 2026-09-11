@@ -40,49 +40,94 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         setSpacing(true);
         setWidthFull();
 
-        // 1. Initialiser le bouton d'ajout AVANT de construire la barre d'outils
+        // Add button built first — the toolbar references it
         addButton = new Button(getAddButtonLabel(), new Icon(VaadinIcon.PLUS_CIRCLE));
         addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
-        // 2. Construire la barre d'outils (utilise addButton et searchField)
+        // Toolbar uses addButton + searchField
         HorizontalLayout toolbar = buildToolbar();
         add(toolbar);
 
-        // 3. Conteneur de cartes
+        // Cards container
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
-        // 4. Barre de chargement
+        // Loading bar
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
         loadingBar.setWidth("200px");
         add(loadingBar);
 
-        // 5. Configurer la recherche
+        // Search field — same label-based shape as the additional filters,
+        // so the whole toolbar renders on a single visual row.
+        searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(getSearchPlaceholder());
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> filterItems());
     }
 
+    // ----------------------------------------------------------------
+    // Toolbar
+    // ----------------------------------------------------------------
+
     protected HorizontalLayout buildToolbar() {
         HorizontalLayout toolbar = new HorizontalLayout();
         toolbar.setWidthFull();
         toolbar.setSpacing(true);
-        toolbar.setAlignItems(Alignment.CENTER);
+        // END aligns the bottom of each field — i.e. the inputs, since
+        // Vaadin renders the label above the input. This keeps the search
+        // field, all filter combos, and the add button on the same baseline.
+        toolbar.setAlignItems(Alignment.END);
         toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
         toolbar.addClassName("administration-toolbar");
 
         searchField.setWidth("220px");
         searchField.addClassName("toolbar-search");
 
-        HorizontalLayout left = new HorizontalLayout(searchField);
+        // Left cluster — search + optional filters
+        HorizontalLayout left = new HorizontalLayout();
+        left.setAlignItems(Alignment.END);
+        left.setSpacing(true);
+        left.setPadding(false);
+        left.addClassName("toolbar-left");
+        left.add(searchField);
+
+        Component extraFilters = buildAdditionalFilters();
+        if (extraFilters != null) {
+            left.add(extraFilters);
+        }
+
+        // Right cluster — add button, bottom-aligned so it sits on the
+        // same row as the inputs.
         HorizontalLayout right = new HorizontalLayout(addButton);
+        right.setAlignItems(Alignment.END);
+        right.setPadding(false);
+        right.addClassName("toolbar-right");
+
         toolbar.add(left, right);
         return toolbar;
     }
+
+    /**
+     * Optional hook for subclasses that need extra filter controls on the
+     * toolbar (e.g. group / cycle / status combos).
+     * <p>
+     * Return {@code null} (the default) to keep the toolbar as-is.
+     * The returned component is appended to the left side of the toolbar,
+     * next to the search field. Use {@code setAlignItems(Alignment.END)}
+     * inside the returned component so its fields line up with the search
+     * field.
+     */
+    protected Component buildAdditionalFilters() {
+        return null;
+    }
+
+    // ----------------------------------------------------------------
+    // Refresh & filtering
+    // ----------------------------------------------------------------
 
     public void refresh() {
         showLoading(true);
@@ -140,25 +185,16 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
                 .addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
     }
 
-    // ---- Méthodes abstraites ----
+    // ---- Abstract methods ----
 
     protected abstract String getSearchPlaceholder();
-
     protected abstract String getAddButtonLabel();
-
     protected abstract String getLoadErrorMessage();
-
     protected abstract List<T> fetchItems();
-
     protected abstract String getSearchKey(T item);
-
     protected abstract Component createCard(T item);
-
     protected abstract void openCreateDialog();
-
     public abstract void deleteItem(T item);
-
     public abstract void updateItem(T item);
-
     public abstract void viewItem(T item);
 }
