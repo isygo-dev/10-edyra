@@ -115,7 +115,7 @@ public class SchoolLevel extends AuditableEntity<Long>
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_LEVEL,
-            referencedColumnName = ComSchemaColumnConstantName.C_CODE,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_SCHOOL_LEVEL))
     private List<SchoolLevelLinkedFile> additionalFiles;
 }

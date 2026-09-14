@@ -106,7 +106,7 @@ public class AcademicPeriod extends AuditableEntity<Long>
     // ------------------------------------------------------------------
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = SchemaColumnConstantName.C_ACADEMIC_PERIOD,
-            referencedColumnName = ComSchemaColumnConstantName.C_CODE,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_ACADEMICPERIOD))
     private List<AcademicPeriodLinkedFile> additionalFiles;
 }

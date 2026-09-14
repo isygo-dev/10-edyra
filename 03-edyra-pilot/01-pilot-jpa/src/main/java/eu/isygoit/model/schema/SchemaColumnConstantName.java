@@ -465,4 +465,65 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_ICON = "ICON";
     String C_SCHOOL_LEVEL = "SCHOOL_LEVEL";
     String C_ACADEMIC_PERIOD = "ACADEMIC_PERIOD";
+
+    // ── Institution profile — identity ──
+    String C_FUNDING_TYPE = "FUNDING_TYPE";
+    String C_LEGAL_FORM = "LEGAL_FORM";
+    String C_REGISTRATION_NUMBER = "REGISTRATION_NUMBER";
+    String C_TAX_IDENTIFIER = "TAX_IDENTIFIER";
+    String C_ACCREDITATION_BODY = "ACCREDITATION_BODY";
+
+    // ── Institution profile — address ──
+    String C_CAMPUS_NAME = "CAMPUS_NAME";
+    String C_LATITUDE = "LATITUDE";
+    String C_LONGITUDE = "LONGITUDE";
+
+    // ── Institution profile — contact ──
+    String C_FAX = "FAX";
+    String C_EMAIL_ALT = "EMAIL_ALT";
+    String C_FACEBOOK_URL = "FACEBOOK_URL";
+    String C_TWITTER_URL = "TWITTER_URL";
+    String C_LINKEDIN_URL = "LINKEDIN_URL";
+    String C_INSTAGRAM_URL = "INSTAGRAM_URL";
+
+    // ── Institution profile — leadership ──
+    String C_VICE_PRINCIPAL_EMAIL = "VICE_PRINCIPAL_EMAIL";
+    String C_VICE_PRINCIPAL_PHONE = "VICE_PRINCIPAL_PHONE";
+    String C_ACADEMIC_DIRECTOR_NAME = "ACADEMIC_DIRECTOR_NAME";
+
+    // ── Institution profile — academic info ──
+    String C_TEACHER_COUNT = "TEACHER_COUNT";
+    String C_STAFF_COUNT = "STAFF_COUNT";
+    String C_MAX_STUDENT_CAPACITY = "MAX_STUDENT_CAPACITY";
+    String C_OPENING_HOURS = "OPENING_HOURS";
+
+    String C_LEGAL_NAME = "LEGAL_NAME";
+    String C_DISPLAY_NAME = "DISPLAY_NAME";
+    String C_SHORT_NAME = "SHORT_NAME";
+    String C_INSTITUTION_CODE = "INSTITUTION_CODE";
+    String C_INSTITUTION_TYPE = "INSTITUTION_TYPE";
+    String C_FOUNDED_YEAR = "FOUNDED_YEAR";
+    String C_ADDRESS_LINE1 = "ADDRESS_LINE1";
+    String C_ADDRESS_LINE2 = "ADDRESS_LINE2";
+    String C_CITY = "CITY";
+    String C_STATE = "STATE";
+    String C_POSTAL_CODE = "POSTAL_CODE";
+    String C_COUNTRY = "COUNTRY";
+    String C_PHONE_ALT = "PHONE_ALT";
+    String C_WEBSITE = "WEBSITE";
+    String C_PRINCIPAL_NAME = "PRINCIPAL_NAME";
+    String C_PRINCIPAL_EMAIL = "PRINCIPAL_EMAIL";
+    String C_PRINCIPAL_PHONE = "PRINCIPAL_PHONE";
+    String C_VICE_PRINCIPAL_NAME = "VICE_PRINCIPAL_NAME";
+    String C_ACADEMIC_LEVELS = "ACADEMIC_LEVELS";
+    String C_STUDENT_COUNT = "STUDENT_COUNT";
+    String C_CURRENT_SCHOOL_YEAR_CODE = "CURRENT_SCHOOL_YEAR_CODE";
+    String C_CURRENT_ACADEMIC_PERIOD_CODE = "CURRENT_ACADEMIC_PERIOD_CODE";
+    String C_GRADING_SYSTEM = "GRADING_SYSTEM";
+    String C_PASSING_GRADE = "PASSING_GRADE";
+    String C_MAX_GRADE = "MAX_GRADE";
+    String C_ESTABLISHED_DATE = "ESTABLISHED_DATE";
+    String C_INSTITUTION_PROFILE = "INSTITUTION_PROFILE";
+    String INSTITUTION = "INSTITUTION";
+    String C_IMAGE_PATH = "IMAGE_PATH";
 }

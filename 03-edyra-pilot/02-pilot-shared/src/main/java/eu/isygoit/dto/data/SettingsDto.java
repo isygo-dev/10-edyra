@@ -8,63 +8,51 @@ import lombok.NoArgsConstructor;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Platform / institution settings — mirrors {@code Settings}.
+ */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class SettingsDto {
 
-    // ─── General ────────────────────────────────────────────────
-    private String siteName;
-    private String siteShortName;
-    private String defaultLanguage;
-    private String timezone;
-    private String dateFormat;
+    // ─── Localization (complement) ──────────────────────────────
     private String timeFormat;
-    private boolean maintenanceMode;
-    private String maintenanceMessage;
-
-    // ─── Branding & Appearance ──────────────────────────────────
-    private String logoUrl;
-    private String faviconUrl;
-    private String primaryColor;
-    private String secondaryColor;
-    private String loginBackgroundImage;
-    private boolean showPoweredBy;
 
     // ─── Notifications ──────────────────────────────────────────
     private boolean emailNotifications;
     private boolean pushNotifications;
     private boolean smsNotifications;
-    private String notificationLevel; // ALL, IMPORTANT_ONLY, NONE
+    private String notificationLevel;
     private String emailSender;
     private String emailReplyTo;
     private String smsProvider;
     private String smsApiKey;
 
-    // ─── Security & Access ──────────────────────────────────────
+    // ─── Security ───────────────────────────────────────────────
     private int sessionTimeoutMinutes;
     private int maxLoginAttempts;
     private boolean twoFactorAuthRequired;
-    private String passwordPolicy; // LOW, MEDIUM, STRONG
+    private String passwordPolicy;
     private int passwordMinLength;
     private boolean requireSpecialChar;
     private boolean requireNumber;
     private boolean requireUppercase;
     private int lockoutDurationMinutes;
 
-    // ─── Integrations ────────────────────────────────────────────
+    // ─── Integrations ───────────────────────────────────────────
     private String apiKey;
     private String apiSecret;
     private String webhookUrl;
-    private String externalSystem; // e.g., ENT, SIS
+    private String externalSystem;
     private boolean syncEnabled;
-    private String syncFrequency; // DAILY, WEEKLY, MONTHLY
+    private String syncFrequency;
     private String syncEndpoint;
     private boolean allowPublicApi;
 
-    // ─── Reports & Templates ────────────────────────────────────
-    private String defaultReportFormat; // PDF, CSV, XLSX
+    // ─── Reports ────────────────────────────────────────────────
+    private String defaultReportFormat;
     private String defaultTemplate;
     private boolean autoGenerateReports;
     private String reportFooter;
@@ -72,10 +60,10 @@ public class SettingsDto {
     private String reportWatermark;
 
     // ─── User Interface ──────────────────────────────────────────
-    private String defaultTheme; // LIGHT, DARK, SYSTEM
+    private String defaultTheme;
     private boolean compactLayout;
     private boolean showTips;
-    private String menuCollapseMode; // EXPANDED, COLLAPSED, AUTO
+    private String menuCollapseMode;
 
     // ─── Advanced / System ──────────────────────────────────────
     private boolean debugMode;
@@ -86,7 +74,7 @@ public class SettingsDto {
     private String systemEmail;
     private boolean enableCaching;
 
-    // ─── Extra extensibility ────────────────────────────────────
+    // ─── Extensibility ──────────────────────────────────────────
     @Builder.Default
     private Map<String, String> extraSettings = new HashMap<>();
 }

@@ -1,0 +1,104 @@
+package eu.isygoit.model;
+
+import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.model.jakarta.AuditableEntity;
+import eu.isygoit.model.schema.*;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.DynamicUpdate;
+
+import java.util.List;
+
+/**
+ * Institution general information.
+ * <p>
+ * Single source of truth for the institution's identity, address, contact,
+ * leadership, academic capacity, and branding. Scoped per tenant — one row
+ * per tenant.
+ * <p>
+ * Out of scope: platform behaviour configuration (notifications, security,
+ * integrations, reports, UI theme) — see {@link Settings}.
+ */
+@Data
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@DynamicUpdate
+@Entity
+@Table(name = SchemaTableConstantName.T_INSTITUTION,
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_INSTITUTION_TENANT,
+                columnNames = {SchemaColumnConstantName.C_TENANT}))
+@SecondaryTable(name = SchemaTableConstantName.T_INSTITUTION_FILE,
+        pkJoinColumns = @PrimaryKeyJoinColumn(name = SchemaColumnConstantName.C_ID,
+                referencedColumnName = SchemaColumnConstantName.C_ID
+                , foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_INSTITUTION_FILE_REF_FILE))
+)
+public class Institution extends AuditableEntity<Long>
+        implements ITenantAssignable, ICodeAssignable,
+        IImageEntity, IFileEntity, IMultiFileEntity<InstitutionLinkedFile> {
+
+    @Id
+    @SequenceGenerator(name = "institution_seq",
+            sequenceName = "institution_sequence",
+            allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "institution_seq")
+    @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
+    private Long id;
+
+    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
+    @Column(name = SchemaColumnConstantName.C_TENANT,
+            length = SchemaConstantSize.TENANT,
+            updatable = false, nullable = false)
+    private String tenant;
+
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    private String code;
+
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL /* CASCADE only for OneToOne*/)
+    @JoinColumn(name = SchemaColumnConstantName.C_INSTITUTION_PROFILE, referencedColumnName = SchemaColumnConstantName.C_ID
+            , foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_INSTITUTION_REF_PROFILE))
+    private InstitutionProfile institutionProfile;
+
+    /*
+    IImageEntity
+     */
+    @Column(name = SchemaColumnConstantName.C_IMAGE_PATH)
+    private String imagePath;
+
+    /*
+    IFileEntity : SecondaryTable / MsgTemplateFile
+     */
+    @Column(name = SchemaColumnConstantName.C_FILE_NAME, table = SchemaTableConstantName.T_INSTITUTION_FILE)
+    private String fileName;
+    @Column(name = SchemaColumnConstantName.C_ORIGINAL_FILE_NAME, table = SchemaTableConstantName.T_INSTITUTION_FILE)
+    private String originalFileName;
+    @ColumnDefault("'NA'")
+    @Column(name = SchemaColumnConstantName.C_PATH, table = SchemaTableConstantName.T_INSTITUTION_FILE)
+    private String path;
+    @Column(name = SchemaColumnConstantName.C_EXTENSION, table = SchemaTableConstantName.T_INSTITUTION_FILE)
+    private String extension;
+    @Column(name = SchemaColumnConstantName.C_TYPE, table = SchemaTableConstantName.T_INSTITUTION_FILE)
+    private String type;
+
+    @ElementCollection
+    @CollectionTable(name = SchemaTableConstantName.T_INSTITUTION_FILE_TAGS
+            , joinColumns = @JoinColumn(name = SchemaColumnConstantName.INSTITUTION,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_INSTITUTION_FILE)))
+    @Column(name = SchemaColumnConstantName.C_TAG_OWNER)
+    private List<String> tags;
+
+    /*
+    IMultiFileEntity
+     */
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = SchemaColumnConstantName.C_INSTITUTION,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_INSTITUTION))
+    private List<InstitutionLinkedFile> additionalFiles;
+}

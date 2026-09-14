@@ -10,6 +10,7 @@ import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.SchoolYear;
 import eu.isygoit.model.SchoolYearLinkedFile;
 import eu.isygoit.model.schema.ComSchemaColumnConstantName;
+import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.remote.kms.KmsIncrementalKeyService;
 import eu.isygoit.repository.SchoolYearLinkedFileRepository;
 import eu.isygoit.repository.SchoolYearRepository;
@@ -40,7 +41,7 @@ public class SchoolYearMultiFileService
         return AppNextCode.builder()
                 .tenant(TenantConstants.DEFAULT_TENANT_NAME)
                 .entity(SchoolYearLinkedFile.class.getSimpleName())
-                .attribute(ComSchemaColumnConstantName.C_CODE)
+                .attribute(SchemaColumnConstantName.C_CODE)
                 .prefix("SCYLF")
                 .valueLength(6L)
                 .codeValue(1L)
