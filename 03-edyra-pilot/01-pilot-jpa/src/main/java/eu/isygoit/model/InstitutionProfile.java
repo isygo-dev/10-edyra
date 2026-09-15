@@ -34,8 +34,8 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_INSTITUTION_PROFILE,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_INSTITUTION_PROFILE_TENANT,
-                columnNames = {SchemaColumnConstantName.C_TENANT}))
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_INSTITUTION_PROFILE_LEGAL_NAME,
+                columnNames = {SchemaColumnConstantName.C_LEGAL_NAME}))
 public class InstitutionProfile extends AuditableEntity<Long> {
 
     @Id

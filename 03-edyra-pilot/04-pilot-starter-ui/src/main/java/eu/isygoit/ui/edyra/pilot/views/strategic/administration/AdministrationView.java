@@ -15,6 +15,7 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.AcademicPeriodUnifiedService;
+import eu.isygoit.api.InstitutionServiceApi;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
@@ -55,6 +56,7 @@ public class AdministrationView extends ManagementVerticalView {
     private final SchoolYearFacadeServiceApi schoolYearService;
     private final SchoolLevelFacadeServiceApi schoolLevelService;
     private final AcademicPeriodUnifiedService academicPeriodService;
+    private final InstitutionServiceApi institutionService;
 
     // Tab references
     private Tab generalTab;
@@ -67,10 +69,12 @@ public class AdministrationView extends ManagementVerticalView {
     public AdministrationView(SchoolYearFacadeServiceApi schoolYearService,
                               SchoolLevelFacadeServiceApi schoolLevelService,
                               AcademicPeriodUnifiedService academicPeriodService,
+                              InstitutionServiceApi institutionService,
                               RegulationService regulationService) {
         this.schoolYearService = schoolYearService;
         this.schoolLevelService = schoolLevelService;
         this.academicPeriodService = academicPeriodService;
+        this.institutionService = institutionService;
 
         setSizeFull();
         setPadding(true);
@@ -94,7 +98,7 @@ public class AdministrationView extends ManagementVerticalView {
         // Each panel has a callback to refresh stats after loading
         Runnable statsUpdater = this::updateStats;
 
-        generalPanel = new GeneralSettingsPanel();
+        generalPanel = new GeneralSettingsPanel(institutionService);
         schoolYearsPanel = new SchoolYearsPanel(this, schoolYearService, statsUpdater);
         levelsPanel = new SchoolLevelsPanel(this, schoolLevelService, statsUpdater);
         periodsPanel = new AcademicPeriodsPanel(this, academicPeriodService, schoolYearService, statsUpdater);
