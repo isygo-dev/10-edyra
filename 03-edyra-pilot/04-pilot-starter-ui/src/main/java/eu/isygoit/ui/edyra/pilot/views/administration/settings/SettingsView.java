@@ -150,16 +150,11 @@ public class SettingsView extends ManagementVerticalView {
      */
     private SettingsDto loadOrCreateSettings() {
         // 1) Try to read the existing record(s)
-        ResponseEntity<List<SettingsDto>> listResponse = service.findAllList();
+        ResponseEntity<List<SettingsDto>> listResponse = service.findAllListFull();
         if (listResponse.getStatusCode().is2xxSuccessful()
                 && listResponse.getBody() != null
                 && !listResponse.getBody().isEmpty()) {
-            Long id = listResponse.getBody().get(0).getId();
-            ResponseEntity<SettingsDto> full = service.findById(id);
-            if (full.getStatusCode().is2xxSuccessful() && full.getBody() != null) {
-                return full.getBody();
-            }
-            // Fallback: use the item from the list
+
             return listResponse.getBody().get(0);
         }
 

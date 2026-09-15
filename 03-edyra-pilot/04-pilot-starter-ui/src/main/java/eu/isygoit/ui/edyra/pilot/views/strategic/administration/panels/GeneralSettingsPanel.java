@@ -17,7 +17,11 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.*;
+import com.vaadin.flow.component.textfield.EmailField;
+import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.NumberField;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.validator.IntegerRangeValidator;
@@ -41,15 +45,13 @@ import java.util.function.Function;
 @Slf4j
 public class GeneralSettingsPanel extends VerticalLayout {
 
-    // Silence "unused" for imports — StringLengthValidator / Set
-    @SuppressWarnings("unused")
-    private static final Set<String> UNUSED = Set.of();
     // ==================================================================
     // Services & state
     // ==================================================================
     private final InstitutionServiceApi service;
     private final InstitutionDto institution;
     private final Binder<InstitutionDto> binder = new Binder<>(InstitutionDto.class);
+
     // ─── Identity ─────────────────────────────────────────────────────
     private TextField codeField;
     private Checkbox activeCheck;
@@ -63,9 +65,10 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private TextField registrationNumberField;
     private TextField taxIdentifierField;
     private TextField accreditationBodyField;
-    private TextArea descriptionArea;
+    private TextArea  descriptionArea;
     private IntegerField foundedYearField;
     private DatePicker establishedDatePicker;
+
     // ─── Address ──────────────────────────────────────────────────────
     private TextField campusNameField;
     private TextField addressLine1Field;
@@ -76,6 +79,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private TextField countryField;
     private NumberField latitudeField;
     private NumberField longitudeField;
+
     // ─── Contact ──────────────────────────────────────────────────────
     private TextField phoneField;
     private TextField phoneAltField;
@@ -87,6 +91,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private TextField twitterUrlField;
     private TextField linkedinUrlField;
     private TextField instagramUrlField;
+
     // ─── Leadership ───────────────────────────────────────────────────
     private TextField principalNameField;
     private EmailField principalEmailField;
@@ -95,6 +100,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private EmailField vicePrincipalEmailField;
     private TextField vicePrincipalPhoneField;
     private TextField academicDirectorNameField;
+
     // ─── Academic ─────────────────────────────────────────────────────
     private MultiSelectComboBox<String> academicLevelsCombo;
     private IntegerField studentCountField;
@@ -107,10 +113,12 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private ComboBox<String> gradingSystemCombo;
     private IntegerField passingGradeField;
     private IntegerField maxGradeField;
+
     // ─── Localization ─────────────────────────────────────────────────
     private ComboBox<String> defaultLanguageCombo;
     private ComboBox<String> timezoneCombo;
     private ComboBox<String> dateFormatCombo;
+
     // ─── Branding ─────────────────────────────────────────────────────
     private TextField logoUrlField;
     private TextField faviconUrlField;
@@ -118,6 +126,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private HexColorPicker secondaryHexColorPicker;
     private TextField loginBackgroundImageField;
     private Checkbox showPoweredByCheck;
+
     // ─── Maintenance ──────────────────────────────────────────────────
     private Checkbox maintenanceModeCheck;
     private TextArea maintenanceMessageArea;
@@ -141,31 +150,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
         binder.readBean(institution);
     }
 
-    private static com.vaadin.flow.data.validator.RegexpValidator urlValidator(boolean required) {
-        return new com.vaadin.flow.data.validator.RegexpValidator(
-                I18n.t("administration.institution.error.invalidUrl"),
-                "^(https?://).+") {
-            @Override
-            public ValidationResult apply(String value, com.vaadin.flow.data.binder.ValueContext context) {
-                if (!required && (value == null || value.isBlank())) {
-                    return ValidationResult.ok();
-                }
-                return super.apply(value, context);
-            }
-        };
-    }
-
-    private static Field field(Component c) {
-        return new Field(c, 1);
-    }
-
-    private static Field wide(Component c, int colspan) {
-        return new Field(c, colspan);
-    }
-
-    /**
-     * Public API for the parent view to reload from the backend.
-     */
+    /** Public API for the parent view to reload from the backend. */
     public void refresh() {
         InstitutionDto fresh = loadOrCreateInstitution();
         copyInto(fresh, institution);
@@ -181,15 +166,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
         if (list.getStatusCode().is2xxSuccessful()
                 && list.getBody() != null
                 && !list.getBody().isEmpty()) {
-            Long id = list.getBody().get(0).getId();
-            ResponseEntity<InstitutionDto> full = service.findById(id);
-            if (full.getStatusCode().is2xxSuccessful() && full.getBody() != null) {
-                InstitutionDto dto = full.getBody();
-                if (dto.getInstitutionProfile() == null) {
-                    dto.setInstitutionProfile(new InstitutionProfileDto());
-                }
-                return dto;
+            InstitutionDto institutionDto = list.getBody().get(0);
+            if (institutionDto.getInstitutionProfile() == null) {
+                institutionDto.setInstitutionProfile(new InstitutionProfileDto());
             }
+            return institutionDto;
         }
 
         // 2) Nothing yet → create a default record
@@ -215,10 +196,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
         dto.setId(1L);
         return dto;
     }
-
-    // ==================================================================
-    // Helpers
-    // ==================================================================
 
     // ==================================================================
     // Form construction
@@ -690,9 +667,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 3000, Notification.Position.BOTTOM_END);
     }
 
-    /**
-     * Binds a Vaadin field to a nested {@link InstitutionProfileDto} property, null-safely.
-     */
+    // ==================================================================
+    // Helpers
+    // ==================================================================
+
+    /** Binds a Vaadin field to a nested {@link InstitutionProfileDto} property, null-safely. */
     private <T> void bindProfile(Binder.BindingBuilder<InstitutionDto, T> builder,
                                  Function<InstitutionProfileDto, T> getter,
                                  BiConsumer<InstitutionProfileDto, T> setter) {
@@ -714,9 +693,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
         return p;
     }
 
-    /**
-     * Creates a section card with a header (icon + title) and a responsive FormLayout.
-     */
+    /** Creates a section card with a header (icon + title) and a responsive FormLayout. */
     private Div createSection(String titleKey, VaadinIcon icon, Field[] fields) {
         Div section = new Div();
         section.addClassName("admin-section");
@@ -754,9 +731,21 @@ public class GeneralSettingsPanel extends VerticalLayout {
         return section;
     }
 
-    /**
-     * In-place copy so the shared reference stays stable across rebuilds.
-     */
+    private static com.vaadin.flow.data.validator.RegexpValidator urlValidator(boolean required) {
+        return new com.vaadin.flow.data.validator.RegexpValidator(
+                I18n.t("administration.institution.error.invalidUrl"),
+                "^(https?://).+") {
+            @Override
+            public ValidationResult apply(String value, com.vaadin.flow.data.binder.ValueContext context) {
+                if (!required && (value == null || value.isBlank())) {
+                    return ValidationResult.ok();
+                }
+                return super.apply(value, context);
+            }
+        };
+    }
+
+    /** In-place copy so the shared reference stays stable across rebuilds. */
     private void copyInto(InstitutionDto src, InstitutionDto dst) {
         if (src == null || dst == null) return;
         dst.setId(src.getId());
@@ -853,6 +842,12 @@ public class GeneralSettingsPanel extends VerticalLayout {
     // ==================================================================
     // Field descriptor for section builder
     // ==================================================================
-    private record Field(Component component, int colspan) {
-    }
+    private record Field(Component component, int colspan) {}
+
+    private static Field field(Component c)              { return new Field(c, 1); }
+    private static Field wide(Component c, int colspan)  { return new Field(c, colspan); }
+
+    // Silence "unused" for imports — StringLengthValidator / Set
+    @SuppressWarnings("unused")
+    private static final Set<String> UNUSED = Set.of();
 }
