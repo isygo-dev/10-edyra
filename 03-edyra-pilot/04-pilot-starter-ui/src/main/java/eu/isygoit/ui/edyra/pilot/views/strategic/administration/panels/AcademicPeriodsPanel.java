@@ -10,10 +10,9 @@ import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.AcademicPeriodCard;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.AcademicPeriodDetailsViewDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.CreateAcademicPeriodDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.DeleteAcademicPeriodDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.UpdateAcademicPeriodDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.*;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.StatusFilter;
 import org.springframework.http.ResponseEntity;
 
 import java.util.Comparator;
@@ -32,10 +31,8 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     private StatusFilter selectedStatus = StatusFilter.ALL;
     private boolean schoolYearsLoaded = false;
 
-    // ─── Filter UI ─────────────────────────────────────────────────
+    // Kept to populate asynchronously.
     private ComboBox<SchoolYearDto> schoolYearFilter;
-    private ComboBox<IEnumAcademicPeriodType.Types> typeFilter;
-    private ComboBox<StatusFilter> statusFilter;
 
     public AcademicPeriodsPanel(AdministrationView parentView,
                                 AcademicPeriodUnifiedService service,
@@ -48,53 +45,35 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     }
 
     // ==================================================================
-    // Base contract
+    // Filters
     // ==================================================================
-
-    @Override protected String getSearchPlaceholder()  { return I18n.t("period.search.placeholder"); }
-    @Override protected String getAddButtonLabel()     { return I18n.t("period.create.button"); }
-    @Override protected String getLoadErrorMessage()   { return I18n.t("period.load.error"); }
-    @Override protected String getStatusI18nPrefix()   { return "period.filter.status"; }
-    @Override protected boolean isActive(AcademicPeriodDto item) {
-        return Boolean.TRUE.equals(item.getActive());
-    }
 
     @Override
     protected Component buildAdditionalFilters() {
-        // School year
-        schoolYearFilter = buildObjectFilter(
-                I18n.t("period.filter.schoolYear"), "period.filter.schoolYear.all",
-                SchoolYearDto::getName,
-                v -> selectedSchoolYear = v);
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::refresh);
 
-        // Type
-        typeFilter = buildObjectFilter(
-                I18n.t("period.filter.type"), "period.filter.type.all",
-                this::translateType,
-                v -> selectedType = v);
-        typeFilter.setItems(IEnumAcademicPeriodType.Types.values());
+        schoolYearFilter = bar.addObjectFilter(
+                "period.filter.schoolYear", "period.filter.schoolYear.all",
+                SchoolYearDto::getName, v -> selectedSchoolYear = v);
 
-        // Status
-        statusFilter = buildStatusFilter(v -> selectedStatus = v);
+        bar.addEnumFilter("period.filter.type",
+                IEnumAcademicPeriodType.Types.values(),
+                this::translateType, v -> selectedType = v);
 
-        return buildFilterBar(
-                schoolYearFilter, typeFilter, statusFilter,
-                buildClearFiltersButton(this::resetFilters));
-    }
-
-    private void resetFilters() {
-        selectedSchoolYear = null;
-        selectedType = null;
-        selectedStatus = StatusFilter.ALL;
-
-        if (schoolYearFilter != null) schoolYearFilter.clear();
-        if (typeFilter != null) typeFilter.clear();
-        if (statusFilter != null) statusFilter.setValue(StatusFilter.ALL);
+        bar.addStatusFilter(getStatusI18nPrefix(), v -> selectedStatus = v);
+        return bar;
     }
 
     // ==================================================================
-    // Data
+    // Base contract
     // ==================================================================
+
+    @Override protected String getSearchPlaceholder() { return I18n.t("period.search.placeholder"); }
+    @Override protected String getAddButtonLabel()    { return I18n.t("period.create.button"); }
+    @Override protected String getLoadErrorMessage()  { return I18n.t("period.load.error"); }
+    @Override protected String getStatusI18nPrefix()  { return "period.filter.status"; }
+    @Override protected boolean isActive(AcademicPeriodDto item) { return Boolean.TRUE.equals(item.getActive()); }
 
     @Override
     protected List<AcademicPeriodDto> fetchItems() {
@@ -107,18 +86,13 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
 
         if (selectedSchoolYear != null) {
             String code = selectedSchoolYear.getCode();
-            items = items.stream()
-                    .filter(i -> Objects.equals(i.getSchoolYear(), code))
-                    .toList();
+            items = items.stream().filter(i -> Objects.equals(i.getSchoolYear(), code)).toList();
         }
         if (selectedType != null) {
-            items = items.stream()
-                    .filter(i -> i.getType() == selectedType)
-                    .toList();
+            items = items.stream().filter(i -> i.getType() == selectedType).toList();
         }
         items = applyStatusFilter(items, selectedStatus);
 
-        // Sort by startDate ascending; nulls last
         return items.stream()
                 .sorted(Comparator.comparing(
                         AcademicPeriodDto::getStartDate,
@@ -126,12 +100,12 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
                 .toList();
     }
 
-    /** Loads the school years once and populates the filter dropdown. */
     private void loadSchoolYears() {
         if (schoolYearsLoaded || schoolYearService == null) return;
         try {
             ResponseEntity<List<SchoolYearDto>> response = schoolYearService.findAllList();
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null
+            if (response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null
                     && schoolYearFilter != null) {
                 schoolYearFilter.setItems(response.getBody());
             }
@@ -142,10 +116,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
         }
     }
 
-    @Override protected String getSearchKey(AcademicPeriodDto item) {
-        return item.getName();
-    }
-
+    @Override protected String getSearchKey(AcademicPeriodDto item) { return item.getName(); }
     @Override protected Component createCard(AcademicPeriodDto item) {
         return new AcademicPeriodCard(parentView, item, this::refresh);
     }
@@ -153,32 +124,22 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     @Override protected void openCreateDialog() {
         new CreateAcademicPeriodDialog(this, service, schoolYearService, this::refresh).open();
     }
-
     @Override public void deleteItem(AcademicPeriodDto item) {
         new DeleteAcademicPeriodDialog(this, service, item, this::refresh).open();
     }
-
     @Override public void updateItem(AcademicPeriodDto item) {
         new UpdateAcademicPeriodDialog(this, service, schoolYearService, item, this::refresh).open();
     }
-
     @Override public void viewItem(AcademicPeriodDto item) {
         new AcademicPeriodDetailsViewDialog(item, service).open();
     }
-
-    // ==================================================================
-    // Toggle active
-    // ==================================================================
 
     public void toggleActive(AcademicPeriodDto period) {
         if (period == null) return;
         period.setActive(!Boolean.TRUE.equals(period.getActive()));
         ResponseEntity<AcademicPeriodDto> response = service.update(period.getId(), period);
-        if (response.getStatusCode().is2xxSuccessful()) {
-            refresh();
-        } else {
-            showError(I18n.t("period.error.toggle", response.getStatusCode()));
-        }
+        if (response.getStatusCode().is2xxSuccessful()) refresh();
+        else showError(I18n.t("period.error.toggle", response.getStatusCode()));
     }
 
     // ==================================================================
