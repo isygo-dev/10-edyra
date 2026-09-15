@@ -50,10 +50,14 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
         bar.setOnRefresh(this::refresh);
 
         // Group filter drives the cycle filter below.
-        bar.addObjectFilter(
+        // addObjectFilter() returns an empty ComboBox — it does not infer
+        // its items from the enum, so the return value must be captured
+        // and fed explicitly (the cycle filter below does exactly this).
+        ComboBox<IEnumSchoolCycle.Group> groupFilter = bar.addObjectFilter(
                 "school.level.filter.group", "school.level.filter.group.all",
                 this::translateGroup,
                 v -> { selectedGroup = v; onGroupChanged(); });
+        groupFilter.setItems(IEnumSchoolCycle.Group.values());
 
         cycleFilter = bar.addObjectFilter(
                 "school.level.filter.cycle", "school.level.filter.cycle.all",
@@ -80,9 +84,11 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
     }
 
     private List<IEnumSchoolCycle.Types> currentCycleOptions() {
+        // List.copyOf: rejects null elements (ComboBox NPEs on those when
+        // rendering) and detaches from any mutable list the enum exposes.
         return (selectedGroup == null)
                 ? Arrays.asList(IEnumSchoolCycle.Types.values())
-                : IEnumSchoolCycle.Types.getValuesByGroup(selectedGroup);
+                : List.copyOf(IEnumSchoolCycle.Types.getValuesByGroup(selectedGroup));
     }
 
     // ==================================================================
