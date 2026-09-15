@@ -63,7 +63,7 @@ public class FilterBar extends Div {
     private boolean collapsed = false;
 
     public FilterBar() {
-        this(false);
+        this(true);
     }
 
     /**
