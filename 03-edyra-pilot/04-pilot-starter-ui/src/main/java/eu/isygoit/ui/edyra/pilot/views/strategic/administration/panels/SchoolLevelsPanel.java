@@ -7,7 +7,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import eu.isygoit.api.SchoolLevelUnifiedService;
+import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
@@ -23,7 +23,7 @@ import java.util.*;
 
 public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
 
-    private final SchoolLevelUnifiedService service;
+    private final SchoolLevelFacadeServiceApi service;
     private final AdministrationView parentView;
     // ── Filter state ───────────────────────────────────────────────────
     private IEnumSchoolCycle.Group selectedGroup;
@@ -33,7 +33,7 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
     private ComboBox<IEnumSchoolCycle.Group> groupFilter;
     private ComboBox<IEnumSchoolCycle.Types> cycleFilter;
     private ComboBox<StatusFilter> statusFilter;
-    public SchoolLevelsPanel(AdministrationView parentView, SchoolLevelUnifiedService service, Runnable onRefreshCallback) {
+    public SchoolLevelsPanel(AdministrationView parentView, SchoolLevelFacadeServiceApi service, Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;
         this.service = service;

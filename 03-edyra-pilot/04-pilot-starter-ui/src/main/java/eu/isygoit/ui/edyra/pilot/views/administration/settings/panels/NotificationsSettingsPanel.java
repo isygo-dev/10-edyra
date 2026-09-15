@@ -25,6 +25,11 @@ public class NotificationsSettingsPanel extends BaseSettingsPanel {
     }
 
     @Override
+    protected String getTitleKey() {
+        return "settings.notifications.title";
+    }
+
+    @Override
     protected void buildForm() {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(

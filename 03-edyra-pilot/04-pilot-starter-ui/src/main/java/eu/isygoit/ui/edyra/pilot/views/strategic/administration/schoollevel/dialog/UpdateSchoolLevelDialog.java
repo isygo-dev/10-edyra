@@ -20,7 +20,7 @@ import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.server.StreamResource;
-import eu.isygoit.api.SchoolLevelUnifiedService;
+import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
 import eu.isygoit.enums.IEnumSchoolCycle;
@@ -58,7 +58,7 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
     private static final List<VaadinIcon> ICON_OPTIONS = Arrays.stream(VaadinIcon.values()).toList();
 
     private final SchoolLevelsPanel parentView;
-    private final SchoolLevelUnifiedService service;
+    private final SchoolLevelFacadeServiceApi service;
     private final SchoolLevelDto original;
     private final List<SchoolLevelLinkedFileDto> existingFiles = new ArrayList<>();
     private final List<PendingFile> pendingFiles = new ArrayList<>();
@@ -78,7 +78,7 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
 
-    public UpdateSchoolLevelDialog(SchoolLevelsPanel parentView, SchoolLevelUnifiedService service,
+    public UpdateSchoolLevelDialog(SchoolLevelsPanel parentView, SchoolLevelFacadeServiceApi service,
                                    SchoolLevelDto original, Runnable onSuccess) {
         super(I18n.t("school.level.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;

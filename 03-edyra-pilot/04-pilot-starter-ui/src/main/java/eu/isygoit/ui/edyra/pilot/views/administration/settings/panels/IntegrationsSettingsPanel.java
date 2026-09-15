@@ -25,6 +25,11 @@ public class IntegrationsSettingsPanel extends BaseSettingsPanel {
     }
 
     @Override
+    protected String getTitleKey() {
+        return "settings.integrations.title";
+    }
+
+    @Override
     protected void buildForm() {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(

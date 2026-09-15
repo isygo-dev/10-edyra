@@ -18,6 +18,11 @@ public class UISettingsPanel extends BaseSettingsPanel {
     }
 
     @Override
+    protected String getTitleKey() {
+        return "settings.ui.title";
+    }
+
+    @Override
     protected void buildForm() {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(

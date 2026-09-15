@@ -1,6 +1,6 @@
 package eu.isygoit.service.edyra;
 
-import eu.isygoit.api.SchoolYearUnifiedService;
+import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Profile("test")
 @Service
-public class SchoolYearMockService implements SchoolYearUnifiedService {
+public class SchoolYearMockService implements SchoolYearFacadeServiceApi {
 
     private final List<SchoolYearDto> years = new ArrayList<>();
     private final AtomicLong idGenerator = new AtomicLong(1L);

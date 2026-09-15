@@ -17,7 +17,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import eu.isygoit.api.AcademicPeriodUnifiedService;
-import eu.isygoit.api.SchoolYearUnifiedService;
+import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
 import eu.isygoit.dto.data.SchoolYearDto;
@@ -45,7 +45,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
 
     private final AcademicPeriodsPanel parentView;
     private final AcademicPeriodUnifiedService service;
-    private final SchoolYearUnifiedService schoolYearService;
+    private final SchoolYearFacadeServiceApi schoolYearService;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -61,7 +61,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
 
     public CreateAcademicPeriodDialog(AcademicPeriodsPanel parentView,
                                       AcademicPeriodUnifiedService service,
-                                      SchoolYearUnifiedService schoolYearService,
+                                      SchoolYearFacadeServiceApi schoolYearService,
                                       Runnable onSuccess) {
         super(I18n.t("period.dialog.create.title"), onSuccess);
         this.parentView = parentView;

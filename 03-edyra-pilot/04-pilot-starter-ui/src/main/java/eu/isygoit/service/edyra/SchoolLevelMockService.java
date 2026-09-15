@@ -1,6 +1,6 @@
 package eu.isygoit.service.edyra;
 
-import eu.isygoit.api.SchoolLevelUnifiedService;
+import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Profile("test")
 @Service
-public class SchoolLevelMockService implements SchoolLevelUnifiedService {
+public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
 
     private final List<SchoolLevelDto> levels = new ArrayList<>();
     private final AtomicLong idGenerator = new AtomicLong(1L);

@@ -18,7 +18,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
-import eu.isygoit.api.SchoolLevelUnifiedService;
+import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
 import eu.isygoit.enums.IEnumSchoolCycle;
@@ -55,7 +55,7 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
     private static final List<VaadinIcon> ICON_OPTIONS = Arrays.stream(VaadinIcon.values()).toList();
 
     private final SchoolLevelsPanel parentView;
-    private final SchoolLevelUnifiedService service;
+    private final SchoolLevelFacadeServiceApi service;
     private final List<PendingFile> pendingFiles = new ArrayList<>();
     private TextField nameField;
     private TextField codeField;
@@ -73,7 +73,7 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
 
-    public CreateSchoolLevelDialog(SchoolLevelsPanel parentView, SchoolLevelUnifiedService service, Runnable onSuccess) {
+    public CreateSchoolLevelDialog(SchoolLevelsPanel parentView, SchoolLevelFacadeServiceApi service, Runnable onSuccess) {
         super(I18n.t("school.level.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

@@ -26,6 +26,11 @@ public class AdvancedSettingsPanel extends BaseSettingsPanel {
     }
 
     @Override
+    protected String getTitleKey() {
+        return "settings.advanced.title";
+    }
+
+    @Override
     protected void buildForm() {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(

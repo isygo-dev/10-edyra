@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
-import eu.isygoit.api.SchoolYearUnifiedService;
+import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
 import eu.isygoit.i18n.I18n;
@@ -30,9 +30,9 @@ import java.util.Locale;
 public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
 
     private final SchoolYearDto dto;
-    private final SchoolYearUnifiedService service;
+    private final SchoolYearFacadeServiceApi service;
 
-    public SchoolYearDetailsViewDialog(SchoolYearDto dto, SchoolYearUnifiedService service) {
+    public SchoolYearDetailsViewDialog(SchoolYearDto dto, SchoolYearFacadeServiceApi service) {
         super(I18n.t("school.year.dialog.details.title", dto.getName() != null ? dto.getName() : "#" + dto.getId()));
         this.dto = dto;
         this.service = service;

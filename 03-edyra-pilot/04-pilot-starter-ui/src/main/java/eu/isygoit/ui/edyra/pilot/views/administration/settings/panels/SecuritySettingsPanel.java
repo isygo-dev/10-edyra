@@ -26,6 +26,11 @@ public class SecuritySettingsPanel extends BaseSettingsPanel {
     }
 
     @Override
+    protected String getTitleKey() {
+        return "settings.security.title";
+    }
+
+    @Override
     protected void buildForm() {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(

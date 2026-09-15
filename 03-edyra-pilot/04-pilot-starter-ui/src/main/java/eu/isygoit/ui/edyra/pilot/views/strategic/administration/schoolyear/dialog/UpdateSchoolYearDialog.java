@@ -17,7 +17,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import com.vaadin.flow.server.StreamResource;
-import eu.isygoit.api.SchoolYearUnifiedService;
+import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
 import eu.isygoit.i18n.I18n;
@@ -43,7 +43,7 @@ import java.util.Locale;
 public class UpdateSchoolYearDialog extends BaseActionDialog {
 
     private final SchoolYearsPanel parentView;
-    private final SchoolYearUnifiedService service;
+    private final SchoolYearFacadeServiceApi service;
     private final SchoolYearDto original;
     private final Runnable onSuccess;
     private final List<SchoolYearLinkedFileDto> existingFiles = new ArrayList<>();
@@ -55,7 +55,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
 
-    public UpdateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearUnifiedService service,
+    public UpdateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearFacadeServiceApi service,
                                   SchoolYearDto original, Runnable onSuccess) {
         super(I18n.t("school.year.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;

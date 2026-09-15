@@ -5,6 +5,7 @@ import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -58,6 +59,11 @@ public class Institution extends AuditableEntity<Long>
     //@Convert(converter = LowerCaseConverter.class)
     @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
+
+    @Builder.Default
+    @ColumnDefault("true")
+    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
+    private Boolean active = true;
 
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL /* CASCADE only for OneToOne*/)
     @JoinColumn(name = SchemaColumnConstantName.C_INSTITUTION_PROFILE, referencedColumnName = SchemaColumnConstantName.C_ID

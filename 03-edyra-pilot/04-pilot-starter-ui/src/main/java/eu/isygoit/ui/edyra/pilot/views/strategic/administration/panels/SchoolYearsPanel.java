@@ -7,7 +7,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import eu.isygoit.api.SchoolYearUnifiedService;
+import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
@@ -24,14 +24,14 @@ import java.util.Objects;
 
 public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
 
-    private final SchoolYearUnifiedService service;
+    private final SchoolYearFacadeServiceApi service;
     private final AdministrationView parentView;
     // Filter state
     private StatusFilter selectedStatus = StatusFilter.ALL;
     // Filter UI
     private ComboBox<StatusFilter> statusFilter;
 
-    public SchoolYearsPanel(AdministrationView parentView, SchoolYearUnifiedService service, Runnable onRefreshCallback) {
+    public SchoolYearsPanel(AdministrationView parentView, SchoolYearFacadeServiceApi service, Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;
         this.service = service;

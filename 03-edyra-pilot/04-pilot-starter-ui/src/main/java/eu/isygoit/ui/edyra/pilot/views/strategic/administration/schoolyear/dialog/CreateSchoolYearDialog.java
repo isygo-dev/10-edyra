@@ -14,7 +14,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
-import eu.isygoit.api.SchoolYearUnifiedService;
+import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
 import eu.isygoit.i18n.I18n;
@@ -39,7 +39,7 @@ import java.util.Locale;
 public class CreateSchoolYearDialog extends BaseActionDialog {
 
     private final SchoolYearsPanel parentView;
-    private final SchoolYearUnifiedService service;
+    private final SchoolYearFacadeServiceApi service;
     private final Runnable onSuccess;
     private final List<PendingFile> pendingFiles = new ArrayList<>();
     private TextField nameField;
@@ -48,7 +48,7 @@ public class CreateSchoolYearDialog extends BaseActionDialog {
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
 
-    public CreateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearUnifiedService service, Runnable onSuccess) {
+    public CreateSchoolYearDialog(SchoolYearsPanel parentView, SchoolYearFacadeServiceApi service, Runnable onSuccess) {
         super(I18n.t("school.year.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

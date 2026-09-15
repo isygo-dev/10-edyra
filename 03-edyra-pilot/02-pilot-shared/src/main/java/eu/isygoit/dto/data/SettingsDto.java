@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,7 +16,9 @@ import java.util.Map;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class SettingsDto {
+public class SettingsDto extends AuditableIdAssignableDto<Long> {
+
+    private Long id;
 
     // ─── Localization (complement) ──────────────────────────────
     private String timeFormat;

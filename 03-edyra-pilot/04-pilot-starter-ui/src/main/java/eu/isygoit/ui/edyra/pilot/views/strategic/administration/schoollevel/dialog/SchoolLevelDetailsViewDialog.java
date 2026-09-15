@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
-import eu.isygoit.api.SchoolLevelUnifiedService;
+import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
 import eu.isygoit.enums.IEnumSchoolCycle;
@@ -30,9 +30,9 @@ import java.util.Locale;
 public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
 
     private final SchoolLevelDto dto;
-    private final SchoolLevelUnifiedService service;
+    private final SchoolLevelFacadeServiceApi service;
 
-    public SchoolLevelDetailsViewDialog(SchoolLevelDto dto, SchoolLevelUnifiedService service) {
+    public SchoolLevelDetailsViewDialog(SchoolLevelDto dto, SchoolLevelFacadeServiceApi service) {
         super(I18n.t("school.level.dialog.details.title",
                 dto.getName() != null ? dto.getName() : "#" + dto.getId()));
         this.dto = dto;

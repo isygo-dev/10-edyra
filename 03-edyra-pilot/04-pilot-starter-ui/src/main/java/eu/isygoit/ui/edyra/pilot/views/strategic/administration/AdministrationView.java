@@ -15,8 +15,8 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.AcademicPeriodUnifiedService;
-import eu.isygoit.api.SchoolLevelUnifiedService;
-import eu.isygoit.api.SchoolYearUnifiedService;
+import eu.isygoit.api.SchoolLevelFacadeServiceApi;
+import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
@@ -52,8 +52,8 @@ public class AdministrationView extends ManagementVerticalView {
     private final Div statsContainer = new Div();
 
     // Services (kept as fields so panels can be rebuilt if needed)
-    private final SchoolYearUnifiedService schoolYearService;
-    private final SchoolLevelUnifiedService schoolLevelService;
+    private final SchoolYearFacadeServiceApi schoolYearService;
+    private final SchoolLevelFacadeServiceApi schoolLevelService;
     private final AcademicPeriodUnifiedService academicPeriodService;
 
     // Tab references
@@ -64,8 +64,8 @@ public class AdministrationView extends ManagementVerticalView {
     private Tab regulationsTab;
 
     @Autowired
-    public AdministrationView(SchoolYearUnifiedService schoolYearService,
-                              SchoolLevelUnifiedService schoolLevelService,
+    public AdministrationView(SchoolYearFacadeServiceApi schoolYearService,
+                              SchoolLevelFacadeServiceApi schoolLevelService,
                               AcademicPeriodUnifiedService academicPeriodService,
                               RegulationService regulationService) {
         this.schoolYearService = schoolYearService;

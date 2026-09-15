@@ -8,7 +8,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import eu.isygoit.api.AcademicPeriodUnifiedService;
-import eu.isygoit.api.SchoolYearUnifiedService;
+import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
@@ -30,7 +30,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     private final AcademicPeriodUnifiedService service;
     // ── Filter state ───────────────────────────────────────────────────
     private SchoolYearDto selectedSchoolYear;
-    private final SchoolYearUnifiedService schoolYearService;
+    private final SchoolYearFacadeServiceApi schoolYearService;
     private final AdministrationView parentView;
     private IEnumAcademicPeriodType.Types selectedType;
     private StatusFilter selectedStatus = StatusFilter.ALL;
@@ -42,7 +42,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
 
     public AcademicPeriodsPanel(AdministrationView parentView,
                                 AcademicPeriodUnifiedService service,
-                                SchoolYearUnifiedService schoolYearService,
+                                SchoolYearFacadeServiceApi schoolYearService,
                                 Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;
