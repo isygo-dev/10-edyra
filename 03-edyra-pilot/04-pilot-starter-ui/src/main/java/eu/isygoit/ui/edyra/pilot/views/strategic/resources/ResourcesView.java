@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.resources;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H4;
@@ -26,6 +25,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ResourceService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.resources.dialog.CreateResourceDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.resources.dialog.DeleteResourceDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.resources.dialog.ResourceDetailsViewDialog;
@@ -52,8 +52,10 @@ public class ResourcesView extends ManagementVerticalView {
     private final ProgressBar loadingBar = new ProgressBar();
     private final TextField searchField = new TextField();
     private final Button createBtn = new Button(I18n.t("resource.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
-    private final ComboBox<IEnumResourceCategory.Types> categoryFilter = new ComboBox<>();
-    private final ComboBox<IEnumResourceStatus.Types> statusFilter = new ComboBox<>();
+
+    // ─── Filter state — owned by FilterBar via the listeners below ─
+    private IEnumResourceCategory.Types selectedCategory;
+    private IEnumResourceStatus.Types selectedStatus;
 
     // ─── Data ──────────────────────────────────────────────────────
     private List<ResourceDto> allResources = new ArrayList<>();
@@ -64,16 +66,13 @@ public class ResourcesView extends ManagementVerticalView {
         this.service = service;
 
         setSizeFull();
-        // Chrome, padding and responsive behaviour come from the shared
-        // .administration-view rules — do NOT set Vaadin's own padding or
-        // spacing, they would fight the container-query-driven CSS.
         setPadding(false);
         setSpacing(false);
         addClassName("management-view");
         addClassName("administration-view");
         addClassName("resources-view");
 
-        // ─── Header — same markup as AdministrationView / SettingsView ─
+        // ─── Header ─────────────────────────────────────────────────
         Div headerBlock = new Div();
         headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("resource.view.title"));
@@ -82,7 +81,7 @@ public class ResourcesView extends ManagementVerticalView {
         headerBlock.add(header, subtitle);
         add(headerBlock);
 
-        // ─── Panel shell — same structure as BaseAdministrationPanel ──
+        // ─── Panel shell ────────────────────────────────────────────
         VerticalLayout panel = new VerticalLayout();
         panel.setPadding(false);
         panel.setSpacing(false);
@@ -108,7 +107,7 @@ public class ResourcesView extends ManagementVerticalView {
     }
 
     // ==================================================================
-    // Toolbar — search + add, mirrors BaseAdministrationPanel
+    // Toolbar — same construction as BaseAdministrationPanel.buildToolbar
     // ==================================================================
 
     private Component buildToolbar() {
@@ -134,28 +133,26 @@ public class ResourcesView extends ManagementVerticalView {
     }
 
     // ==================================================================
-    // Filter row — its own full-width row, below the toolbar
+    // Filter bar — FilterBar component, NOT a raw HorizontalLayout.
+    // Its own structure and .panel__filters styling come from the shared
+    // component, exactly like BaseAdministrationPanel uses it.
     // ==================================================================
 
     private Component buildFilterBar() {
-        categoryFilter.setPlaceholder(I18n.t("resource.filter.category"));
-        categoryFilter.setItems(IEnumResourceCategory.Types.values());
-        categoryFilter.setItemLabelGenerator(cat -> I18n.t("resource.category." + cat.name()));
-        categoryFilter.setClearButtonVisible(true);
-        categoryFilter.addValueChangeListener(e -> filterResources());
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::loadResources);
 
-        statusFilter.setPlaceholder(I18n.t("resource.filter.status"));
-        statusFilter.setItems(IEnumResourceStatus.Types.values());
-        statusFilter.setItemLabelGenerator(status -> I18n.t("resource.status." + status.name()));
-        statusFilter.setClearButtonVisible(true);
-        statusFilter.addValueChangeListener(e -> filterResources());
+        bar.addEnumFilter("resource.filter.category",
+                IEnumResourceCategory.Types.values(),
+                cat -> I18n.t("resource.category." + cat.name()),
+                v -> { selectedCategory = v; filterResources(); });
 
-        HorizontalLayout filters = new HorizontalLayout(categoryFilter, statusFilter);
-        filters.setSpacing(false);
-        filters.setPadding(false);
-        filters.setAlignItems(Alignment.END);
-        filters.addClassName("panel__filters");
-        return filters;
+        bar.addEnumFilter("resource.filter.status",
+                IEnumResourceStatus.Types.values(),
+                status -> I18n.t("resource.status." + status.name()),
+                v -> { selectedStatus = v; filterResources(); });
+
+        return bar;
     }
 
     // ==================================================================
@@ -179,8 +176,6 @@ public class ResourcesView extends ManagementVerticalView {
 
     private void filterResources() {
         String search = searchField.getValue();
-        IEnumResourceCategory.Types category = categoryFilter.getValue();
-        IEnumResourceStatus.Types status = statusFilter.getValue();
 
         currentResources = allResources.stream()
                 .filter(r -> {
@@ -191,8 +186,8 @@ public class ResourcesView extends ManagementVerticalView {
                     }
                     return true;
                 })
-                .filter(r -> category == null || r.getCategory() == category)
-                .filter(r -> status == null || r.getStatus() == status)
+                .filter(r -> selectedCategory == null || r.getCategory() == selectedCategory)
+                .filter(r -> selectedStatus == null || r.getStatus() == selectedStatus)
                 .collect(Collectors.toList());
 
         renderCards();
@@ -209,10 +204,6 @@ public class ResourcesView extends ManagementVerticalView {
         }
     }
 
-    /**
-     * Same markup contract as BaseAdministrationPanel.buildEmptyState so the
-     * .panel__empty rules in components/_panel.scss apply without overrides.
-     */
     private Component buildEmptyState() {
         Div empty = new Div();
         empty.addClassName("panel__empty");
@@ -232,15 +223,12 @@ public class ResourcesView extends ManagementVerticalView {
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        // Dim/disable the grid while loading — same contract as
-        // BaseAdministrationPanel.showLoading. Do NOT hide the grid: the
-        // .is-loading class handles the visual state.
         cardsContainer.setClassName("is-loading", show);
         createBtn.setEnabled(!show);
     }
 
     // ==================================================================
-    // Actions appelées depuis les cartes
+    // Actions
     // ==================================================================
 
     public void openDetailsDialog(ResourceDto dto) {

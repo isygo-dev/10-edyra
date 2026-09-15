@@ -27,6 +27,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.BudgetService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.BudgetDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.CreateBudgetDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.DeleteBudgetDialog;
@@ -37,6 +38,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -54,9 +56,15 @@ public class BudgetView extends ManagementVerticalView {
     private final TextField searchField = new TextField();
     private final Button createBtn = new Button(I18n.t("budget.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
-    private final ComboBox<IEnumBudgetCategory.Types> categoryFilter = new ComboBox<>();
-    private final ComboBox<IEnumBudgetStatus.Types> statusFilter = new ComboBox<>();
-    private final ComboBox<String> yearFilter = new ComboBox<>();
+
+    // Kept as a field because the year list is populated from the fetched
+    // data (see AcademicPeriodsPanel.schoolYearFilter for the same pattern).
+    private ComboBox<String> yearFilter;
+
+    // ─── Filter state — owned by FilterBar via the listeners below ─
+    private IEnumBudgetCategory.Types selectedCategory;
+    private IEnumBudgetStatus.Types selectedStatus;
+    private String selectedYear;
 
     // ─── Data ──────────────────────────────────────────────────────
     private List<BudgetDto> allBudgets = new ArrayList<>();
@@ -67,16 +75,13 @@ public class BudgetView extends ManagementVerticalView {
         this.service = service;
 
         setSizeFull();
-        // Chrome, padding and responsive behaviour come from the shared
-        // .administration-view rules — do NOT set Vaadin's own padding or
-        // spacing, they would fight the container-query-driven CSS.
         setPadding(false);
         setSpacing(false);
         addClassName("management-view");
         addClassName("administration-view");
         addClassName("budget-view");
 
-        // ─── Header — same markup as AdministrationView / SettingsView ─
+        // ─── Header ─────────────────────────────────────────────────
         Div headerBlock = new Div();
         headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("budget.view.title"));
@@ -85,7 +90,7 @@ public class BudgetView extends ManagementVerticalView {
         headerBlock.add(header, subtitle);
         add(headerBlock);
 
-        // ─── Panel shell — same structure as BaseAdministrationPanel ──
+        // ─── Panel shell ────────────────────────────────────────────
         VerticalLayout panel = new VerticalLayout();
         panel.setPadding(false);
         panel.setSpacing(false);
@@ -111,7 +116,7 @@ public class BudgetView extends ManagementVerticalView {
     }
 
     // ==================================================================
-    // Toolbar — search + refresh + add, mirrors BaseAdministrationPanel
+    // Toolbar
     // ==================================================================
 
     private Component buildToolbar() {
@@ -123,8 +128,6 @@ public class BudgetView extends ManagementVerticalView {
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> filterBudgets());
 
-        // Refresh: secondary action, sits next to the primary add button so
-        // the whole toolbar keeps the search-left / actions-right contract.
         refreshBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         refreshBtn.addClassName("toolbar-refresh-btn");
         refreshBtn.addClickListener(e -> loadBudgets());
@@ -149,32 +152,30 @@ public class BudgetView extends ManagementVerticalView {
     }
 
     // ==================================================================
-    // Filter row — its own full-width row, below the toolbar
+    // Filter bar — FilterBar component
     // ==================================================================
 
     private Component buildFilterBar() {
-        categoryFilter.setPlaceholder(I18n.t("budget.filter.category"));
-        categoryFilter.setItems(IEnumBudgetCategory.Types.values());
-        categoryFilter.setItemLabelGenerator(cat -> I18n.t("budget.category." + cat.name()));
-        categoryFilter.setClearButtonVisible(true);
-        categoryFilter.addValueChangeListener(e -> filterBudgets());
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::loadBudgets);
 
-        statusFilter.setPlaceholder(I18n.t("budget.filter.status"));
-        statusFilter.setItems(IEnumBudgetStatus.Types.values());
-        statusFilter.setItemLabelGenerator(status -> I18n.t("budget.status." + status.name()));
-        statusFilter.setClearButtonVisible(true);
-        statusFilter.addValueChangeListener(e -> filterBudgets());
+        bar.addEnumFilter("budget.filter.category",
+                IEnumBudgetCategory.Types.values(),
+                cat -> I18n.t("budget.category." + cat.name()),
+                v -> { selectedCategory = v; filterBudgets(); });
 
-        yearFilter.setPlaceholder(I18n.t("budget.filter.year"));
-        yearFilter.setClearButtonVisible(true);
-        yearFilter.addValueChangeListener(e -> filterBudgets());
+        bar.addEnumFilter("budget.filter.status",
+                IEnumBudgetStatus.Types.values(),
+                status -> I18n.t("budget.status." + status.name()),
+                v -> { selectedStatus = v; filterBudgets(); });
 
-        HorizontalLayout filters = new HorizontalLayout(categoryFilter, statusFilter, yearFilter);
-        filters.setSpacing(false);
-        filters.setPadding(false);
-        filters.setAlignItems(Alignment.END);
-        filters.addClassName("panel__filters");
-        return filters;
+        // Dynamic list — populated from the fetched budgets.
+        yearFilter = bar.addObjectFilter(
+                "budget.filter.year", "budget.filter.year.all",
+                Function.identity(),
+                v -> { selectedYear = v; filterBudgets(); });
+
+        return bar;
     }
 
     // ==================================================================
@@ -198,20 +199,21 @@ public class BudgetView extends ManagementVerticalView {
     }
 
     private void updateYearFilter() {
+        String previous = selectedYear;
         List<String> years = allBudgets.stream()
                 .map(BudgetDto::getBudgetYear)
+                .filter(y -> y != null && !y.isBlank())
                 .distinct()
                 .sorted()
                 .collect(Collectors.toList());
         yearFilter.setItems(years);
-        yearFilter.setValue(null);
+        if (previous == null || !years.contains(previous)) {
+            yearFilter.clear(); // fires listener → selectedYear = null
+        }
     }
 
     private void filterBudgets() {
         String search = searchField.getValue();
-        IEnumBudgetCategory.Types category = categoryFilter.getValue();
-        IEnumBudgetStatus.Types status = statusFilter.getValue();
-        String year = yearFilter.getValue();
 
         currentBudgets = allBudgets.stream()
                 .filter(b -> {
@@ -223,9 +225,9 @@ public class BudgetView extends ManagementVerticalView {
                     }
                     return true;
                 })
-                .filter(b -> category == null || b.getCategory() == category)
-                .filter(b -> status == null || b.getStatus() == status)
-                .filter(b -> year == null || year.equals(b.getBudgetYear()))
+                .filter(b -> selectedCategory == null || b.getCategory() == selectedCategory)
+                .filter(b -> selectedStatus == null || b.getStatus() == selectedStatus)
+                .filter(b -> selectedYear == null || selectedYear.equals(b.getBudgetYear()))
                 .collect(Collectors.toList());
 
         renderCards();
@@ -242,10 +244,6 @@ public class BudgetView extends ManagementVerticalView {
         }
     }
 
-    /**
-     * Same markup contract as BaseAdministrationPanel.buildEmptyState so the
-     * .panel__empty rules in components/_panel.scss apply without overrides.
-     */
     private Component buildEmptyState() {
         Div empty = new Div();
         empty.addClassName("panel__empty");
@@ -265,9 +263,6 @@ public class BudgetView extends ManagementVerticalView {
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        // Dim/disable the grid while loading — same contract as
-        // BaseAdministrationPanel.showLoading. Do NOT hide the grid: the
-        // .is-loading class handles the visual state.
         cardsContainer.setClassName("is-loading", show);
         createBtn.setEnabled(!show);
         refreshBtn.setEnabled(!show);

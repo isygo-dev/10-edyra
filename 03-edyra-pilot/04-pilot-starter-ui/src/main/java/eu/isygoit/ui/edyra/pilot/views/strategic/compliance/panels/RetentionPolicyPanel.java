@@ -1,24 +1,28 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.panels;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.StatusFilter;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.RetentionPolicyCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.dialog.CreateRetentionPolicyDialog;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class RetentionPolicyPanel extends VerticalLayout {
@@ -28,7 +32,16 @@ public class RetentionPolicyPanel extends VerticalLayout {
 
     private final Div cardsContainer = new Div();
     private final TextField searchField = new TextField();
-    private final Button addButton = new Button(I18n.t("retention.add.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
+    private final Button addButton = new Button(I18n.t("retention.add.button"), VaadinIcon.PLUS_CIRCLE.create());
+    private final ProgressBar loadingBar = new ProgressBar();
+
+    // Kept as a field because its item list is derived from the fetched
+    // retention policies on every refresh.
+    private ComboBox<String> dataCategoryFilter;
+
+    // ─── Filter state — assigned by the FilterBar listeners ─────────
+    private String selectedDataCategory;
+    private StatusFilter selectedStatus = StatusFilter.ALL;
 
     private List<RetentionPolicyDto> allItems = new ArrayList<>();
     private List<RetentionPolicyDto> currentItems = new ArrayList<>();
@@ -37,75 +50,171 @@ public class RetentionPolicyPanel extends VerticalLayout {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
 
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         setWidthFull();
+        addClassName("admin-panel");
 
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
+        add(buildFilterBar());
+
+        loadingBar.setIndeterminate(true);
+        loadingBar.setVisible(false);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        add(loadingBar);
 
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
+        refresh();
+    }
+
+    // ==================================================================
+    // Toolbar
+    // ==================================================================
+
+    private Component buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(I18n.t("retention.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> filterItems());
 
+        addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
-        refresh();
-    }
-
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, addButton);
         toolbar.setWidthFull();
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(Alignment.CENTER);
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(Alignment.END);
         toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        toolbar.addClassName("compliance-toolbar");
-        searchField.setWidth("220px");
-        addButton.addClassName("toolbar-add-btn");
-        toolbar.add(searchField, addButton);
+        toolbar.addClassName("administration-toolbar");
         return toolbar;
     }
 
+    // ==================================================================
+    // Filter bar — dataCategory (dynamic), active (StatusFilter)
+    // ==================================================================
+
+    private Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        // Client-side filtering: onRefresh re-applies the filter predicates,
+        // it does NOT re-fetch.
+        bar.setOnRefresh(this::filterItems);
+
+        // dataCategory is a free-form String on the DTO, so options are
+        // derived from the fetched items — same pattern as StaffView's
+        // department filter.
+        dataCategoryFilter = bar.addObjectFilter(
+                "retention.filter.dataCategory", "retention.filter.dataCategory.all",
+                s -> s,
+                v -> { selectedDataCategory = v; filterItems(); });
+
+        // active is a real Boolean on the DTO, so the two-state StatusFilter
+        // is the correct fit — no enum to expose.
+        bar.addStatusFilter("retention.filter.status", v -> selectedStatus = v);
+
+        return bar;
+    }
+
+    // ==================================================================
+    // Load / Filter / Render
+    // ==================================================================
+
     public void refresh() {
-        allItems = service.findAllRetentionPolicies();
-        filterItems();
-        if (onUpdateStats != null) onUpdateStats.run();
+        showLoading(true);
+        try {
+            allItems = service.findAllRetentionPolicies();
+            updateDataCategoryOptions();
+            filterItems();
+            if (onUpdateStats != null) onUpdateStats.run();
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    /**
+     * Rebuilds the dataCategory filter's item list from the current items
+     * and drops the selection if it's gone. {@code combo.clear()} fires the
+     * value-change listener, which nulls {@code selectedDataCategory}, so
+     * the field stays consistent without touching it here.
+     */
+    private void updateDataCategoryOptions() {
+        String previous = selectedDataCategory;
+        List<String> options = allItems.stream()
+                .map(RetentionPolicyDto::getDataCategory)
+                .filter(Objects::nonNull)
+                .filter(s -> !s.isBlank())
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+        dataCategoryFilter.setItems(options);
+        if (previous == null || !options.contains(previous)) {
+            dataCategoryFilter.clear(); // fires listener → nulls the field
+        }
     }
 
     private void filterItems() {
         String search = searchField.getValue();
-        if (search == null || search.isEmpty()) {
-            currentItems = new ArrayList<>(allItems);
-        } else {
-            String lower = search.toLowerCase();
-            currentItems = allItems.stream()
-                    .filter(item -> item.getName().toLowerCase().contains(lower) ||
-                            item.getCode().toLowerCase().contains(lower))
-                    .collect(Collectors.toList());
-        }
+        String lower = (search == null || search.isEmpty()) ? null : search.toLowerCase();
+
+        currentItems = allItems.stream()
+                .filter(i -> selectedDataCategory == null
+                        || selectedDataCategory.equals(i.getDataCategory()))
+                .filter(i -> {
+                    if (selectedStatus == null || selectedStatus == StatusFilter.ALL) return true;
+                    boolean wantActive = selectedStatus == StatusFilter.ACTIVE;
+                    return Boolean.TRUE.equals(i.getActive()) == wantActive;
+                })
+                .filter(i -> lower == null
+                        || contains(i.getName(), lower)
+                        || contains(i.getCode(), lower))
+                .collect(Collectors.toList());
+
         renderCards();
+    }
+
+    private static boolean contains(String value, String lowerNeedle) {
+        return value != null && value.toLowerCase().contains(lowerNeedle);
     }
 
     private void renderCards() {
         cardsContainer.removeAll();
         if (currentItems.isEmpty()) {
-            Div empty = new Div();
-            empty.addClassName(LumoUtility.TextAlignment.CENTER);
-            empty.addClassName(LumoUtility.Padding.XLARGE);
-            empty.add(new H4(I18n.t("retention.empty.title")),
-                    new Paragraph(I18n.t("retention.empty.description")));
-            cardsContainer.add(empty);
+            cardsContainer.add(buildEmptyState());
             return;
         }
         for (RetentionPolicyDto dto : currentItems) {
-            RetentionPolicyCard card = new RetentionPolicyCard(this, service, dto, this::refresh);
-            cardsContainer.add(card);
+            cardsContainer.add(new RetentionPolicyCard(this, service, dto, this::refresh));
         }
+    }
+
+    private Component buildEmptyState() {
+        Div empty = new Div();
+        empty.addClassName("panel__empty");
+
+        Div iconWrap = new Div(VaadinIcon.CALENDAR_CLOCK.create());
+        iconWrap.addClassName("panel__empty__icon");
+
+        H4 title = new H4(I18n.t("retention.empty.title"));
+        title.addClassName("panel__empty__title");
+
+        Paragraph description = new Paragraph(I18n.t("retention.empty.description"));
+        description.addClassName("panel__empty__description");
+
+        empty.add(iconWrap, title, description);
+        return empty;
+    }
+
+    public void showLoading(boolean show) {
+        loadingBar.setVisible(show);
+        cardsContainer.setClassName("is-loading", show);
+        addButton.setEnabled(!show);
     }
 
     private void openCreateDialog() {

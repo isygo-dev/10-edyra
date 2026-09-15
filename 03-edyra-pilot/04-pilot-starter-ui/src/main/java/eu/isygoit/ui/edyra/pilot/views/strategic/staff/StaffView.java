@@ -27,6 +27,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.StaffService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.CreateStaffDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.DeleteStaffDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.StaffDetailsViewDialog;
@@ -37,6 +38,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -58,9 +60,15 @@ public class StaffView extends ManagementVerticalView {
     private final TextField searchField = new TextField();
     private final Button createBtn = new Button(I18n.t("staff.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
-    private final ComboBox<IEnumStaffRole.Types> roleFilter = new ComboBox<>();
-    private final ComboBox<IEnumStaffStatus.Types> statusFilter = new ComboBox<>();
-    private final ComboBox<String> departmentFilter = new ComboBox<>();
+
+    // Kept as a field because the department list is populated from the
+    // fetched data (same pattern as AcademicPeriodsPanel.schoolYearFilter).
+    private ComboBox<String> departmentFilter;
+
+    // ─── Filter state — owned by FilterBar via the listeners below ─
+    private IEnumStaffRole.Types selectedRole;
+    private IEnumStaffStatus.Types selectedStatus;
+    private String selectedDepartment;
 
     // ─── Data ──────────────────────────────────────────────────────
     private List<StaffDto> allStaff = new ArrayList<>();
@@ -71,16 +79,13 @@ public class StaffView extends ManagementVerticalView {
         this.service = service;
 
         setSizeFull();
-        // Chrome, padding and responsive behaviour come from the shared
-        // .administration-view rules — do NOT set Vaadin's own padding or
-        // spacing, they would fight the container-query-driven CSS.
         setPadding(false);
         setSpacing(false);
         addClassName("management-view");
         addClassName("administration-view");
         addClassName("staff-view");
 
-        // ─── Header — same markup as AdministrationView / SettingsView ─
+        // ─── Header ─────────────────────────────────────────────────
         Div headerBlock = new Div();
         headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("staff.view.title"));
@@ -89,7 +94,7 @@ public class StaffView extends ManagementVerticalView {
         headerBlock.add(header, subtitle);
         add(headerBlock);
 
-        // ─── Panel shell — same structure as BaseAdministrationPanel ──
+        // ─── Panel shell ────────────────────────────────────────────
         VerticalLayout panel = new VerticalLayout();
         panel.setPadding(false);
         panel.setSpacing(false);
@@ -111,12 +116,11 @@ public class StaffView extends ManagementVerticalView {
 
         add(panel);
 
-        // Initial load
         loadStaff();
     }
 
     // ==================================================================
-    // Toolbar — search + refresh + add, mirrors BaseAdministrationPanel
+    // Toolbar
     // ==================================================================
 
     private Component buildToolbar() {
@@ -128,8 +132,6 @@ public class StaffView extends ManagementVerticalView {
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> filterStaff());
 
-        // Refresh: secondary action, sits next to the primary add button so
-        // the whole toolbar keeps the search-left / actions-right contract.
         refreshBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         refreshBtn.addClassName("toolbar-refresh-btn");
         refreshBtn.addClickListener(e -> loadStaff());
@@ -154,32 +156,30 @@ public class StaffView extends ManagementVerticalView {
     }
 
     // ==================================================================
-    // Filter row — its own full-width row, below the toolbar
+    // Filter bar — FilterBar component
     // ==================================================================
 
     private Component buildFilterBar() {
-        roleFilter.setPlaceholder(I18n.t("staff.filter.role"));
-        roleFilter.setItems(IEnumStaffRole.Types.values());
-        roleFilter.setItemLabelGenerator(role -> I18n.t("staff.role." + role.name()));
-        roleFilter.setClearButtonVisible(true);
-        roleFilter.addValueChangeListener(e -> filterStaff());
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::loadStaff);
 
-        statusFilter.setPlaceholder(I18n.t("staff.filter.status"));
-        statusFilter.setItems(IEnumStaffStatus.Types.values());
-        statusFilter.setItemLabelGenerator(status -> I18n.t("staff.status." + status.name()));
-        statusFilter.setClearButtonVisible(true);
-        statusFilter.addValueChangeListener(e -> filterStaff());
+        bar.addEnumFilter("staff.filter.role",
+                IEnumStaffRole.Types.values(),
+                role -> I18n.t("staff.role." + role.name()),
+                v -> { selectedRole = v; filterStaff(); });
 
-        departmentFilter.setPlaceholder(I18n.t("staff.filter.department"));
-        departmentFilter.setClearButtonVisible(true);
-        departmentFilter.addValueChangeListener(e -> filterStaff());
+        bar.addEnumFilter("staff.filter.status",
+                IEnumStaffStatus.Types.values(),
+                status -> I18n.t("staff.status." + status.name()),
+                v -> { selectedStatus = v; filterStaff(); });
 
-        HorizontalLayout filters = new HorizontalLayout(roleFilter, statusFilter, departmentFilter);
-        filters.setSpacing(false);
-        filters.setPadding(false);
-        filters.setAlignItems(Alignment.END);
-        filters.addClassName("panel__filters");
-        return filters;
+        // Dynamic list — populated from the fetched staff.
+        departmentFilter = bar.addObjectFilter(
+                "staff.filter.department", "staff.filter.department.all",
+                Function.identity(),
+                v -> { selectedDepartment = v; filterStaff(); });
+
+        return bar;
     }
 
     // ==================================================================
@@ -204,7 +204,7 @@ public class StaffView extends ManagementVerticalView {
 
     /** Updates the department filter dropdown with distinct department names. */
     private void updateDepartmentFilter() {
-        String previous = departmentFilter.getValue();
+        String previous = selectedDepartment;
         List<String> departments = allStaff.stream()
                 .map(StaffDto::getDepartment)
                 .filter(d -> d != null && !d.isBlank())
@@ -212,16 +212,14 @@ public class StaffView extends ManagementVerticalView {
                 .sorted()
                 .collect(Collectors.toList());
         departmentFilter.setItems(departments);
-        // Preserve the current selection if it still exists, otherwise clear.
-        departmentFilter.setValue(departments.contains(previous) ? previous : null);
+        if (previous == null || !departments.contains(previous)) {
+            departmentFilter.clear(); // fires listener → selectedDepartment = null
+        }
     }
 
     /** Applies the current search and filter criteria to the staff list. */
     private void filterStaff() {
         String search = searchField.getValue();
-        IEnumStaffRole.Types role = roleFilter.getValue();
-        IEnumStaffStatus.Types status = statusFilter.getValue();
-        String department = departmentFilter.getValue();
 
         currentStaff = allStaff.stream()
                 .filter(s -> {
@@ -234,9 +232,9 @@ public class StaffView extends ManagementVerticalView {
                     }
                     return true;
                 })
-                .filter(s -> role == null || s.getRole() == role)
-                .filter(s -> status == null || s.getStatus() == status)
-                .filter(s -> department == null || department.equals(s.getDepartment()))
+                .filter(s -> selectedRole == null || s.getRole() == selectedRole)
+                .filter(s -> selectedStatus == null || s.getStatus() == selectedStatus)
+                .filter(s -> selectedDepartment == null || selectedDepartment.equals(s.getDepartment()))
                 .collect(Collectors.toList());
 
         renderCards();
@@ -253,10 +251,6 @@ public class StaffView extends ManagementVerticalView {
         }
     }
 
-    /**
-     * Same markup contract as BaseAdministrationPanel.buildEmptyState so the
-     * .panel__empty rules in components/_panel.scss apply without overrides.
-     */
     private Component buildEmptyState() {
         Div empty = new Div();
         empty.addClassName("panel__empty");
@@ -274,16 +268,8 @@ public class StaffView extends ManagementVerticalView {
         return empty;
     }
 
-    /**
-     * Shows or hides the loading indicator and disables controls during loading.
-     *
-     * @param show true to show loading, false to hide
-     */
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        // Dim/disable the grid while loading — same contract as
-        // BaseAdministrationPanel.showLoading. Do NOT hide the grid: the
-        // .is-loading class handles the visual state.
         cardsContainer.setClassName("is-loading", show);
         createBtn.setEnabled(!show);
         refreshBtn.setEnabled(!show);
@@ -293,29 +279,14 @@ public class StaffView extends ManagementVerticalView {
     // Actions
     // ==================================================================
 
-    /**
-     * Opens the delete confirmation dialog for a staff member.
-     *
-     * @param dto the staff member to delete
-     */
     public void deleteStaff(StaffDto dto) {
         new DeleteStaffDialog(this, service, dto, this::loadStaff).open();
     }
 
-    /**
-     * Opens the update dialog for a staff member.
-     *
-     * @param dto the staff member to update
-     */
     public void openUpdateDialog(StaffDto dto) {
         new UpdateStaffDialog(this, service, dto, this::loadStaff).open();
     }
 
-    /**
-     * Opens the details dialog for a staff member.
-     *
-     * @param dto the staff member to display details for
-     */
     public void openDetailsDialog(StaffDto dto) {
         new StaffDetailsViewDialog(dto).open();
     }

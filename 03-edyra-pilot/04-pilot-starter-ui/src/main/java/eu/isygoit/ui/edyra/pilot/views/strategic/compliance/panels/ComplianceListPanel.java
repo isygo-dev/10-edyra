@@ -1,25 +1,30 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.panels;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.ComplianceDto;
+import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.ComplianceCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.dialog.CreateComplianceDialog;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class ComplianceListPanel extends VerticalLayout {
 
@@ -28,7 +33,17 @@ public class ComplianceListPanel extends VerticalLayout {
 
     private final Div cardsContainer = new Div();
     private final TextField searchField = new TextField();
-    private final Button addButton = new Button(I18n.t("compliance.add.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
+    private final Button addButton = new Button(I18n.t("compliance.add.button"), VaadinIcon.PLUS_CIRCLE.create());
+    private final ProgressBar loadingBar = new ProgressBar();
+
+    // Kept as a field because the responsible list is populated from the
+    // fetched items, not from a fixed enum.
+    private ComboBox<String> responsibleFilter;
+
+    // Filter state — assigned by the FilterBar listeners.
+    private String selectedName;
+    private IEnumComplianceStatus.Types selectedStatus;
+    private String selectedResponsible;
 
     private List<ComplianceDto> allItems = new ArrayList<>();
     private List<ComplianceDto> currentItems = new ArrayList<>();
@@ -37,80 +52,176 @@ public class ComplianceListPanel extends VerticalLayout {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
 
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         setWidthFull();
+        addClassName("admin-panel");
 
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
+        add(buildFilterBar());
+
+        loadingBar.setIndeterminate(true);
+        loadingBar.setVisible(false);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        add(loadingBar);
 
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
+        refresh();
+    }
+
+    // ==================================================================
+    // Toolbar
+    // ==================================================================
+
+    private Component buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(I18n.t("compliance.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> filterItems());
 
+        addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
-        refresh();
-    }
-
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, addButton);
         toolbar.setWidthFull();
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(Alignment.CENTER);
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(Alignment.END);
         toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        toolbar.addClassName("compliance-toolbar");
-
-        searchField.setWidth("220px");
-        searchField.addClassName("toolbar-search");
-        addButton.addClassName("toolbar-add-btn");
-
-        HorizontalLayout left = new HorizontalLayout(searchField);
-        HorizontalLayout right = new HorizontalLayout(addButton);
-        toolbar.add(left, right);
+        toolbar.addClassName("administration-toolbar");
         return toolbar;
     }
 
+    // ==================================================================
+    // Filter bar — name (dynamic), status (enum), responsible (dynamic)
+    // ==================================================================
+
+    private Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        // Client-side filtering: onRefresh re-applies the filter predicates,
+        // it does NOT re-fetch.
+        bar.setOnRefresh(this::filterItems);
+
+        // Name — dynamic list, derived from the fetched items.
+        ComboBox<String> nameFilter = bar.addObjectFilter(
+                "compliance.filter.name", "compliance.filter.name.all",
+                s -> s,
+                v -> { selectedName = v; filterItems(); });
+
+        // Status — enum-backed, one entry per IEnumComplianceStatus.Types.
+        bar.addEnumFilter("compliance.filter.status",
+                IEnumComplianceStatus.Types.values(),
+                s -> I18n.t("compliance.status." + s.name()),
+                v -> { selectedStatus = v; filterItems(); });
+
+        // Responsible — dynamic list, same pattern as name.
+        responsibleFilter = bar.addObjectFilter(
+                "compliance.filter.responsible", "compliance.filter.responsible.all",
+                s -> s,
+                v -> { selectedResponsible = v; filterItems(); });
+
+        return bar;
+    }
+
+    // ==================================================================
+    // Load / Filter / Render
+    // ==================================================================
+
     public void refresh() {
-        allItems = service.findAllCompliance();
-        filterItems();
-        if (onUpdateStats != null) onUpdateStats.run();
+        showLoading(true);
+        try {
+            allItems = service.findAllCompliance();
+            updateResponsibleOptions();
+            filterItems();
+            if (onUpdateStats != null) onUpdateStats.run();
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    /**
+     * Rebuilds the responsible filter's item list from the current items and
+     * drops the selection if it's gone. {@code combo.clear()} fires the
+     * value-change listener, which nulls {@code selectedResponsible} — so
+     * the field stays consistent without touching it here.
+     */
+    private void updateResponsibleOptions() {
+        String previous = selectedResponsible;
+        List<String> options = allItems.stream()
+                .map(ComplianceDto::getResponsible)
+                .filter(Objects::nonNull)
+                .filter(s -> !s.isBlank())
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+        responsibleFilter.setItems(options);
+        if (previous == null || !options.contains(previous)) {
+            responsibleFilter.clear(); // fires listener → nulls the field
+        }
     }
 
     private void filterItems() {
         String search = searchField.getValue();
-        if (search == null || search.isEmpty()) {
-            currentItems = new ArrayList<>(allItems);
-        } else {
-            String lower = search.toLowerCase();
-            currentItems = allItems.stream()
-                    .filter(item -> item.getName().toLowerCase().contains(lower) ||
-                            item.getCode().toLowerCase().contains(lower))
-                    .collect(Collectors.toList());
-        }
+        String lower = (search == null || search.isEmpty()) ? null : search.toLowerCase();
+
+        currentItems = allItems.stream()
+                .filter(item -> selectedName == null
+                        || selectedName.equals(item.getName()))
+                .filter(item -> selectedStatus == null
+                        || item.getStatus() == selectedStatus)
+                .filter(item -> selectedResponsible == null
+                        || selectedResponsible.equals(item.getResponsible()))
+                .filter(item -> lower == null
+                        || contains(item.getName(), lower)
+                        || contains(item.getCode(), lower))
+                .collect(Collectors.toList());
+
         renderCards();
+    }
+
+    private static boolean contains(String value, String lowerNeedle) {
+        return value != null && value.toLowerCase().contains(lowerNeedle);
     }
 
     private void renderCards() {
         cardsContainer.removeAll();
         if (currentItems.isEmpty()) {
-            Div empty = new Div();
-            empty.addClassName(LumoUtility.TextAlignment.CENTER);
-            empty.addClassName(LumoUtility.Padding.XLARGE);
-            empty.add(new H4(I18n.t("compliance.empty.title")),
-                    new Paragraph(I18n.t("compliance.empty.description")));
-            cardsContainer.add(empty);
+            cardsContainer.add(buildEmptyState());
             return;
         }
         for (ComplianceDto dto : currentItems) {
-            ComplianceCard card = new ComplianceCard(this, service, dto, this::refresh);
-            cardsContainer.add(card);
+            cardsContainer.add(new ComplianceCard(this, service, dto, this::refresh));
         }
+    }
+
+    private Component buildEmptyState() {
+        Div empty = new Div();
+        empty.addClassName("panel__empty");
+
+        Div iconWrap = new Div(VaadinIcon.SHIELD.create());
+        iconWrap.addClassName("panel__empty__icon");
+
+        H4 title = new H4(I18n.t("compliance.empty.title"));
+        title.addClassName("panel__empty__title");
+
+        Paragraph description = new Paragraph(I18n.t("compliance.empty.description"));
+        description.addClassName("panel__empty__description");
+
+        empty.add(iconWrap, title, description);
+        return empty;
+    }
+
+    public void showLoading(boolean show) {
+        loadingBar.setVisible(show);
+        cardsContainer.setClassName("is-loading", show);
+        addButton.setEnabled(!show);
     }
 
     private void openCreateDialog() {

@@ -1,61 +1,107 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.panels;
 
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.i18n.I18n;
 
 /**
  * General settings/information panel for the Compliance module.
- * Displays an overview of compliance status and quick links.
+ * <p>
+ * Every block is an {@code .admin-section} card so the panel reads as a
+ * vertical list of surfaces that matches the institution settings form.
  */
 public class GeneralSettingsPanel extends VerticalLayout {
 
     public GeneralSettingsPanel() {
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         setWidthFull();
-        addClassName("general-settings-panel");
+        addClassName("admin-panel");
 
-        H3 title = new H3(I18n.t("compliance.general.title"));
-        title.addClassName(LumoUtility.FontSize.LARGE);
-        title.addClassName(LumoUtility.Margin.Bottom.SMALL);
+        add(buildOverviewSection());
+        add(buildStatusSection());
+    }
 
-        Div infoBox = new Div();
-        infoBox.addClassName("info-box");
-        infoBox.setWidthFull();
+    private Div buildOverviewSection() {
+        Div section = new Div();
+        section.addClassName("admin-section");
+        section.setWidthFull();
+
+        Div header = new Div();
+        header.addClassName("admin-section__header");
+
+        Icon ico = VaadinIcon.SHIELD.create();
+        ico.addClassName("admin-section__icon");
+
+        H4 title = new H4(I18n.t("compliance.general.title"));
+        title.addClassName("admin-section__title");
+
+        header.add(ico, title);
 
         Paragraph desc = new Paragraph(I18n.t("compliance.general.description"));
-        desc.addClassName(LumoUtility.TextColor.SECONDARY);
+        desc.addClassName("admin-section__description");
 
-        // Quick info cards (stylized)
+        section.add(header, desc);
+        return section;
+    }
+
+    private Div buildStatusSection() {
+        Div section = new Div();
+        section.addClassName("admin-section");
+        section.setWidthFull();
+
+        Div header = new Div();
+        header.addClassName("admin-section__header");
+
+        Icon ico = VaadinIcon.CLIPBOARD.create();
+        ico.addClassName("admin-section__icon");
+
+        H4 title = new H4(I18n.t("compliance.general.status.title"));
+        title.addClassName("admin-section__title");
+
+        header.add(ico, title);
+
         Div grid = new Div();
         grid.addClassName("cards-grid");
         grid.setWidthFull();
 
-        grid.add(createInfoCard(VaadinIcon.SHIELD, I18n.t("compliance.general.gdpr"), "RGPD 2025 - Conforme"));
-        grid.add(createInfoCard(VaadinIcon.CLIPBOARD, I18n.t("compliance.general.audit"), "Dernier audit : 15/02/2025"));
-        grid.add(createInfoCard(VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("compliance.general.risk"), "2 risques actifs"));
-        grid.add(createInfoCard(VaadinIcon.WARNING, I18n.t("compliance.general.incident"), "1 incident en cours"));
+        grid.add(createInfoCard(VaadinIcon.SHIELD, I18n.t("compliance.general.gdpr"),
+                I18n.t("compliance.general.gdpr.value")));
+        grid.add(createInfoCard(VaadinIcon.CLIPBOARD, I18n.t("compliance.general.audit"),
+                I18n.t("compliance.general.audit.value")));
+        grid.add(createInfoCard(VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("compliance.general.risk"),
+                I18n.t("compliance.general.risk.value")));
+        grid.add(createInfoCard(VaadinIcon.WARNING, I18n.t("compliance.general.incident"),
+                I18n.t("compliance.general.incident.value")));
 
-        infoBox.add(desc, grid);
-        add(title, infoBox);
+        section.add(header, grid);
+        return section;
     }
 
     private Div createInfoCard(VaadinIcon icon, String title, String value) {
         Div card = new Div();
         card.addClassName("card");
-        card.addClassName("card--compact");
-        com.vaadin.flow.component.icon.Icon iconComponent = icon.create();
+
+        Icon iconComponent = icon.create();
         iconComponent.addClassName("card__row-icon");
-        com.vaadin.flow.component.html.Span titleSpan = new com.vaadin.flow.component.html.Span(title);
+
+        Div text = new Div();
+        text.addClassName("card__row");
+
+        Div titleSpan = new Div();
+        titleSpan.setText(title);
         titleSpan.addClassName("card__title");
-        com.vaadin.flow.component.html.Span valueSpan = new com.vaadin.flow.component.html.Span(value);
+
+        Div valueSpan = new Div();
+        valueSpan.setText(value);
         valueSpan.addClassName("card__row-value");
-        card.add(iconComponent, titleSpan, valueSpan);
+
+        text.add(titleSpan, valueSpan);
+        card.add(iconComponent, text);
         return card;
     }
 }

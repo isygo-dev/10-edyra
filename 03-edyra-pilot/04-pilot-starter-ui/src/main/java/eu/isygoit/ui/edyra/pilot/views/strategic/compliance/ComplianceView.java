@@ -4,6 +4,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -42,7 +43,7 @@ public class ComplianceView extends ManagementVerticalView {
     private final RiskAssessmentPanel riskAssessmentPanel;
     private final IncidentPanel incidentPanel;
 
-    // Stats row
+    // Stats
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
 
@@ -57,24 +58,29 @@ public class ComplianceView extends ManagementVerticalView {
     public ComplianceView(ComplianceService service) {
         this.service = service;
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        // Chrome, padding and responsive behaviour come from the shared
+        // .administration-view rules — do NOT set Vaadin's own padding or
+        // spacing, they would fight the container-query-driven CSS.
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("compliance-view");
 
-        // Header
+        // ─── Header — same markup as AdministrationView / SettingsView ─
         Div headerBlock = new Div();
-        headerBlock.addClassName("compliance-header");
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("compliance.view.title"));
         Paragraph subtitle = new Paragraph(I18n.t("compliance.view.subtitle"));
-        subtitle.addClassName("compliance-subtitle");
+        subtitle.addClassName("administration-subtitle");
         headerBlock.add(header, subtitle);
         add(headerBlock);
 
-        // Stats row
+        // ─── Stats row ──────────────────────────────────────────────
         buildStatsRow();
         add(statsContainer);
 
-        // Create panels
+        // ─── Panels ─────────────────────────────────────────────────
         generalPanel = new GeneralSettingsPanel();
         compliancePanel = new ComplianceListPanel(service, this::updateStats);
         auditLogPanel = new AuditLogPanel(service);
@@ -82,8 +88,9 @@ public class ComplianceView extends ManagementVerticalView {
         riskAssessmentPanel = new RiskAssessmentPanel(service, this::updateStats);
         incidentPanel = new IncidentPanel(service, this::updateStats);
 
-        // Tabs
+        // ─── Tabs ───────────────────────────────────────────────────
         tabs = new Tabs();
+        tabs.addClassName("administration-tabs");
         generalTab = buildTab(VaadinIcon.COG, I18n.t("compliance.tab.general"));
         complianceTab = buildTab(VaadinIcon.SHIELD, I18n.t("compliance.tab.compliance"));
         auditLogTab = buildTab(VaadinIcon.CLIPBOARD, I18n.t("compliance.tab.audit"));
@@ -93,29 +100,30 @@ public class ComplianceView extends ManagementVerticalView {
         tabs.add(generalTab, complianceTab, auditLogTab, retentionTab, riskTab, incidentTab);
         tabs.setSelectedTab(generalTab);
 
-        // Initially show general panel
         tabContent.add(generalPanel);
         tabContent.setPadding(false);
         tabContent.setSpacing(false);
         tabContent.setWidthFull();
+        tabContent.addClassName("administration-tab-content");
 
         tabs.addSelectedChangeListener(event -> {
             tabContent.removeAll();
-            if (event.getSelectedTab().equals(generalTab)) {
+            Tab selected = event.getSelectedTab();
+            if (selected.equals(generalTab)) {
                 tabContent.add(generalPanel);
-            } else if (event.getSelectedTab().equals(complianceTab)) {
+            } else if (selected.equals(complianceTab)) {
                 tabContent.add(compliancePanel);
                 compliancePanel.refresh();
-            } else if (event.getSelectedTab().equals(auditLogTab)) {
+            } else if (selected.equals(auditLogTab)) {
                 tabContent.add(auditLogPanel);
                 auditLogPanel.refresh();
-            } else if (event.getSelectedTab().equals(retentionTab)) {
+            } else if (selected.equals(retentionTab)) {
                 tabContent.add(retentionPolicyPanel);
                 retentionPolicyPanel.refresh();
-            } else if (event.getSelectedTab().equals(riskTab)) {
+            } else if (selected.equals(riskTab)) {
                 tabContent.add(riskAssessmentPanel);
                 riskAssessmentPanel.refresh();
-            } else if (event.getSelectedTab().equals(incidentTab)) {
+            } else if (selected.equals(incidentTab)) {
                 tabContent.add(incidentPanel);
                 incidentPanel.refresh();
             }
@@ -131,44 +139,54 @@ public class ComplianceView extends ManagementVerticalView {
         Icon iconComponent = icon.create();
         iconComponent.setSize("16px");
         iconComponent.addClassName("tab-icon");
-        com.vaadin.flow.component.html.Span labelSpan = new com.vaadin.flow.component.html.Span(label);
-        HorizontalLayout layout = new HorizontalLayout(iconComponent, labelSpan);
+        HorizontalLayout layout = new HorizontalLayout(iconComponent, new Span(label));
         layout.setAlignItems(Alignment.CENTER);
         layout.setSpacing(true);
-        return new Tab(layout);
+        Tab tab = new Tab(layout);
+        // Same tooltip contract as AdministrationView: the label must stay
+        // discoverable once the strip scrolls on a narrow screen.
+        tab.getElement().setAttribute("title", label);
+        return tab;
     }
 
     private void buildStatsRow() {
         statsContainer.setWidthFull();
-        statsContainer.addClassName("compliance-stats");
+        statsContainer.addClassName("administration-stats");
         statsRow.setWidthFull();
-        statsRow.setSpacing(true);
+        // Gap and column count come from .stats-row (CSS grid); Vaadin's own
+        // spacing/justification apply to flex rows and would fight it.
+        statsRow.setSpacing(false);
         statsRow.setPadding(false);
-        statsRow.setJustifyContentMode(JustifyContentMode.CENTER);
         statsRow.addClassName("stats-row");
         statsContainer.add(statsRow);
     }
 
     private void updateStats() {
         statsRow.removeAll();
-        // Get counts from service
+
         int complianceCount = service.findAllCompliance().size();
         int auditCount = service.findAllAuditLogs().size();
         int retentionCount = service.findAllRetentionPolicies().size();
         int riskCount = service.findAllRiskAssessments().size();
         int incidentCount = service.findAllIncidents().size();
 
-        statsRow.add(createStatCard(I18n.t("compliance.stats.compliance"), String.valueOf(complianceCount), VaadinIcon.SHIELD));
-        statsRow.add(createStatCard(I18n.t("compliance.stats.audit"), String.valueOf(auditCount), VaadinIcon.CLIPBOARD));
-        statsRow.add(createStatCard(I18n.t("compliance.stats.retention"), String.valueOf(retentionCount), VaadinIcon.CALENDAR_CLOCK));
-        statsRow.add(createStatCard(I18n.t("compliance.stats.risk"), String.valueOf(riskCount), VaadinIcon.EXCLAMATION_CIRCLE));
-        statsRow.add(createStatCard(I18n.t("compliance.stats.incident"), String.valueOf(incidentCount), VaadinIcon.WARNING));
+        statsRow.add(createStatCard(I18n.t("compliance.stats.compliance"),
+                String.valueOf(complianceCount), VaadinIcon.SHIELD));
+        statsRow.add(createStatCard(I18n.t("compliance.stats.audit"),
+                String.valueOf(auditCount), VaadinIcon.CLIPBOARD));
+        statsRow.add(createStatCard(I18n.t("compliance.stats.retention"),
+                String.valueOf(retentionCount), VaadinIcon.CALENDAR_CLOCK));
+        statsRow.add(createStatCard(I18n.t("compliance.stats.risk"),
+                String.valueOf(riskCount), VaadinIcon.EXCLAMATION_CIRCLE));
+        statsRow.add(createStatCard(I18n.t("compliance.stats.incident"),
+                String.valueOf(incidentCount), VaadinIcon.WARNING));
     }
 
     private Component createStatCard(String label, String value, VaadinIcon icon) {
+        // .stat-card already carries the full surface treatment (background,
+        // border, radius, shadow, hover); stacking .card on top of it only
+        // duplicated those declarations and the hover lift.
         Div card = new Div();
-        card.addClassName("card");
-        card.addClassName("card--compact");
         card.addClassName("stat-card");
 
         Div iconWrap = new Div(icon.create());

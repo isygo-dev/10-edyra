@@ -14,6 +14,7 @@ import eu.isygoit.i18n.I18n;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -52,7 +53,6 @@ public class FilterBar extends Div {
     public FilterBar() {
         addClassName("filter-card");
 
-        // ── Header: ⚙ Filters ─────────────────────────────────────
         Div header = new Div();
         header.addClassName("filter-card__header");
 
@@ -64,10 +64,8 @@ public class FilterBar extends Div {
 
         header.add(filterIcon, title);
 
-        // ── Controls row: the filter selects ──────────────────────
         controls.addClassName("filter-card__controls");
 
-        // ── Chips row: active-filter chips + Clear all ────────────
         chipsRow.addClassName("filter-card__chips");
         chipsRow.setVisible(false);
 
@@ -87,7 +85,7 @@ public class FilterBar extends Div {
     }
 
     // ==============================================================
-    // Public API (unchanged — panels need no modification)
+    // Public API
     // ==============================================================
 
     public void setOnRefresh(Runnable onRefresh) {
@@ -112,13 +110,42 @@ public class FilterBar extends Div {
         return combo;
     }
 
-    /** Adds a nullable object filter (school year, level, etc.). */
+    /**
+     * Adds a nullable object filter (school year, level, free-text key, …).
+     * <p>
+     * The label generator is declared {@code Function<? super E, String>}
+     * rather than {@code ItemLabelGenerator<E>} on purpose. With the latter,
+     * a polymorphic label generator like {@link Function#identity()} or a
+     * bare {@code s -> s} gives the compiler no way to pin {@code E} from
+     * the arguments alone, and it falls back to {@code Object}; the consumer
+     * lambda then sees its parameter as the raw type variable {@code E} and
+     * the assignment to a concrete field fails with
+     * {@code Required: String, Provided: E}.
+     * <p>
+     * The wildcard gives inference the lower bound it needs: any function
+     * that accepts {@code E} or one of its supertypes and returns
+     * {@code String} satisfies the parameter, so callers can pass
+     * {@code Function.identity()}, {@code String::valueOf},
+     * {@code s -> s}, or a concrete method reference such as
+     * {@code this::translateCycle} without a type witness or annotations.
+     *
+     * @param labelKey       i18n key for the filter's placeholder
+     * @param allPlaceholderKey i18n key for the "no filter" placeholder
+     * @param labelGenerator maps an item to its display label
+     * @param onChange       invoked on every value change; receives the
+     *                       new selection (possibly {@code null} on clear)
+     * @return the ComboBox, so callers can populate a dynamic item list later
+     */
     public <E> ComboBox<E> addObjectFilter(
             String labelKey, String allPlaceholderKey,
-            ItemLabelGenerator<E> labelGenerator, Consumer<E> onChange) {
+            Function<? super E, String> labelGenerator, Consumer<E> onChange) {
         ComboBox<E> combo = new ComboBox<>(I18n.t(labelKey));
         combo.setPlaceholder(I18n.t(allPlaceholderKey));
-        register(combo, I18n.t(labelKey), labelGenerator, onChange,
+        // Adapt the contravariant generator to the exact ItemLabelGenerator<E>
+        // the ComboBox requires. labelGenerator::apply accepts any ? super E,
+        // hence any E, and returns String — a valid ItemLabelGenerator<E>.
+        ItemLabelGenerator<E> adapted = labelGenerator::apply;
+        register(combo, I18n.t(labelKey), adapted, onChange,
                 v -> v != null,
                 null);
         return combo;
