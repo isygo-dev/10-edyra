@@ -14,16 +14,9 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import eu.isygoit.api.AcademicPeriodUnifiedService;
-import eu.isygoit.api.InstitutionServiceApi;
-import eu.isygoit.api.SchoolLevelFacadeServiceApi;
-import eu.isygoit.api.SchoolYearFacadeServiceApi;
-import eu.isygoit.dto.data.AcademicPeriodDto;
-import eu.isygoit.dto.data.RegulationDto;
-import eu.isygoit.dto.data.SchoolLevelDto;
-import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.api.*;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.RegulationService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.*;
@@ -70,7 +63,7 @@ public class AdministrationView extends ManagementVerticalView {
                               SchoolLevelFacadeServiceApi schoolLevelService,
                               AcademicPeriodUnifiedService academicPeriodService,
                               InstitutionServiceApi institutionService,
-                              RegulationService regulationService) {
+                              RegulationServiceApi regulationService) {
         this.schoolYearService = schoolYearService;
         this.schoolLevelService = schoolLevelService;
         this.academicPeriodService = academicPeriodService;
@@ -274,15 +267,15 @@ public class AdministrationView extends ManagementVerticalView {
 
     // ----- Regulation -----
 
-    public void openDetailsDialog(RegulationDto regulation) {
+    public void openDetailsDialog(RegulationMinDto regulation) {
         regulationsPanel.viewItem(regulation);
     }
 
-    public void deleteRegulation(RegulationDto regulation) {
+    public void deleteRegulation(RegulationMinDto regulation) {
         regulationsPanel.deleteItem(regulation);
     }
 
-    public void openRegulationUpdateDialog(RegulationDto regulation) {
+    public void openRegulationUpdateDialog(RegulationMinDto regulation) {
         regulationsPanel.updateItem(regulation);
     }
 }

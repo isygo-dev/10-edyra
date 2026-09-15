@@ -1,49 +1,361 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog;
 
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Pre;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+
 public class RegulationDetailsViewDialog extends DetailsViewDialog {
+
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
     private final RegulationDto dto;
 
     public RegulationDetailsViewDialog(RegulationDto dto) {
         super(I18n.t("regulation.dialog.details.title", safeText(dto.getKey())));
         this.dto = dto;
-        setWidth("600px");
-        setMaxWidth("90%");
+        setWidth("780px");
+        setMaxWidth("94%");
         setResizable(true);
         buildContent();
     }
 
-    private static String safeText(String value) {
-        return value != null && !value.isBlank() ? value : "-";
-    }
+    // ==================================================================
+    // Root layout
+    // ==================================================================
 
     private void buildContent() {
         VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
+        content.setPadding(false);
         content.setSpacing(true);
         content.setWidthFull();
+        content.addClassName("regulation-details");
 
-        Div idGrid = createDetailGrid();
-        addFieldToGrid(idGrid, VaadinIcon.TAG, I18n.t("regulation.field.id"), String.valueOf(dto.getId()));
-        addFieldToGrid(idGrid, VaadinIcon.KEY, I18n.t("regulation.field.key"), safeText(dto.getKey()));
-        addFieldToGrid(idGrid, VaadinIcon.LIST, I18n.t("regulation.field.category"), safeText(dto.getCategory()));
-        addFieldToGrid(idGrid, VaadinIcon.TEXT_LABEL, I18n.t("regulation.field.value"), safeText(dto.getValue()));
-        addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("regulation.field.active"), Boolean.TRUE.equals(dto.getActive()) ? I18n.t("common.yes") : I18n.t("common.no"));
-        content.add(createSection(I18n.t("regulation.dialog.details.section.identification"), idGrid));
+        content.add(buildHero());
+
+        content.add(buildSection(
+                I18n.t("regulation.dialog.details.section.identification"),
+                VaadinIcon.INFO_CIRCLE,
+                buildIdentificationGrid()));
+
+        content.add(buildSection(
+                I18n.t("regulation.dialog.details.section.scope"),
+                VaadinIcon.CROSSHAIRS,
+                buildScopeGrid()));
+
+        if (isValueMode()) {
+            content.add(buildSection(
+                    I18n.t("regulation.dialog.details.section.value"),
+                    VaadinIcon.TEXT_LABEL,
+                    buildValueGrid()));
+        }
+
+        if (isScriptMode()) {
+            content.add(buildSection(
+                    I18n.t("regulation.dialog.details.section.script"),
+                    VaadinIcon.CODE,
+                    buildScriptGrid()));
+        }
 
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
-            Div descGrid = createDetailGrid();
-            addFieldToGrid(descGrid, VaadinIcon.FILE_TEXT, I18n.t("regulation.field.description"), dto.getDescription());
-            content.add(createSection(I18n.t("regulation.dialog.details.section.description"), descGrid));
+            content.add(buildSection(
+                    I18n.t("regulation.dialog.details.section.description"),
+                    VaadinIcon.FILE_TEXT,
+                    buildDescriptionGrid()));
         }
 
         add(content);
+    }
+
+    // ==================================================================
+    // Hero — key, category, mode, active badge
+    // ==================================================================
+
+    private Component buildHero() {
+        Div hero = new Div();
+        hero.addClassName("regulation-details__hero");
+
+        HorizontalLayout headerRow = new HorizontalLayout();
+        headerRow.setWidthFull();
+        headerRow.setAlignItems(FlexComponent.Alignment.CENTER);
+        headerRow.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+
+        Span keySpan = new Span(safeText(dto.getKey()));
+        keySpan.addClassName("regulation-details__key");
+
+        headerRow.add(keySpan, buildActiveChip());
+
+        HorizontalLayout chipRow = new HorizontalLayout();
+        chipRow.setSpacing(true);
+        chipRow.setPadding(false);
+        chipRow.getStyle().set("flex-wrap", "wrap");
+
+        if (dto.getCategory() != null) {
+            chipRow.add(buildChip(VaadinIcon.TAG, enumName(dto.getCategory()), "chip--neutral"));
+        }
+        if (dto.getMode() != null) {
+            boolean script = isScriptMode();
+            chipRow.add(buildChip(
+                    script ? VaadinIcon.CODE : VaadinIcon.TEXT_LABEL,
+                    enumName(dto.getMode()),
+                    script ? "chip--script" : "chip--value"));
+        }
+        if (isValueMode() && dto.getValueType() != null) {
+            chipRow.add(buildChip(VaadinIcon.CODE, enumName(dto.getValueType()), "chip--value-type"));
+        }
+        if (isScriptMode() && dto.getScriptLanguage() != null) {
+            chipRow.add(buildChip(VaadinIcon.FILE_CODE, enumName(dto.getScriptLanguage()), "chip--script"));
+        }
+        if (dto.getScopeType() != null) {
+            String label = enumName(dto.getScopeType());
+            if (dto.getScopeRef() != null && !dto.getScopeRef().isBlank()) {
+                label += " · " + dto.getScopeRef();
+            }
+            chipRow.add(buildChip(VaadinIcon.CROSSHAIRS, label, "chip--scope"));
+        }
+
+        hero.add(headerRow, chipRow);
+        return hero;
+    }
+
+    private Span buildActiveChip() {
+        boolean active = Boolean.TRUE.equals(dto.getActive());
+        Span chip = new Span(active ? I18n.t("common.active") : I18n.t("common.inactive"));
+        chip.addClassName("chip");
+        chip.addClassName(active ? "chip--active" : "chip--inactive");
+        return chip;
+    }
+
+    private Span buildChip(VaadinIcon icon, String label, String variantClass) {
+        Icon ic = icon.create();
+        ic.setSize("12px");
+        ic.addClassName("chip__icon");
+
+        Span span = new Span();
+        span.addClassName("chip");
+        span.addClassName(variantClass);
+        span.getElement().appendChild(ic.getElement(), new Span(label).getElement());
+        return span;
+    }
+
+    // ==================================================================
+    // Section builder
+    // ==================================================================
+
+    private Component buildSection(String title, VaadinIcon icon, Component body) {
+        Div section = new Div();
+        section.addClassName("regulation-details__section");
+
+        HorizontalLayout header = new HorizontalLayout();
+        header.setAlignItems(FlexComponent.Alignment.CENTER);
+        header.setSpacing(true);
+        header.addClassName("regulation-details__section-header");
+
+        Icon ic = icon.create();
+        ic.setSize("16px");
+        ic.addClassName("regulation-details__section-icon");
+
+        H4 titleComp = new H4(title);
+        titleComp.addClassName(LumoUtility.Margin.NONE);
+        titleComp.addClassName("regulation-details__section-title");
+
+        header.add(ic, titleComp);
+
+        section.add(header, body);
+        return section;
+    }
+
+    // ==================================================================
+    // Identification
+    // ==================================================================
+
+    private Component buildIdentificationGrid() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.HASH,
+                I18n.t("regulation.field.id"),
+                dto.getId() != null ? String.valueOf(dto.getId()) : "—");
+        addFieldToGrid(grid, VaadinIcon.KEY,
+                I18n.t("regulation.field.key"),
+                safeText(dto.getKey()));
+        addFieldToGrid(grid, VaadinIcon.TAG,
+                I18n.t("regulation.field.category"),
+                enumName(dto.getCategory()));
+        addFieldToGrid(grid, VaadinIcon.COG,
+                I18n.t("regulation.field.mode"),
+                enumName(dto.getMode()));
+        return grid;
+    }
+
+    // ==================================================================
+    // Scope & versioning
+    // ==================================================================
+
+    private Component buildScopeGrid() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CROSSHAIRS,
+                I18n.t("regulation.field.scopeType"),
+                enumName(dto.getScopeType()));
+        addFieldToGrid(grid, VaadinIcon.LOCATION_ARROW,
+                I18n.t("regulation.field.scopeRef"),
+                safeText(dto.getScopeRef()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR,
+                I18n.t("regulation.field.effectiveFrom"),
+                formatDate(dto.getEffectiveFrom()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR,
+                I18n.t("regulation.field.effectiveTo"),
+                dto.getEffectiveTo() != null ? formatDate(dto.getEffectiveTo()) : "∞");
+        return grid;
+    }
+
+    // ==================================================================
+    // VALUE payload
+    // ==================================================================
+
+    private Component buildValueGrid() {
+        VerticalLayout layout = new VerticalLayout();
+        layout.setPadding(false);
+        layout.setSpacing(true);
+        layout.setWidthFull();
+
+        Div meta = createDetailGrid();
+        addFieldToGrid(meta, VaadinIcon.TEXT_LABEL,
+                I18n.t("regulation.field.valueType"),
+                enumName(dto.getValueType()));
+        layout.add(meta);
+
+        layout.add(buildCodeBlock(dto.getValue(), "regulation-details__code--value"));
+        return layout;
+    }
+
+    // ==================================================================
+    // SCRIPT payload
+    // ==================================================================
+
+    private Component buildScriptGrid() {
+        VerticalLayout layout = new VerticalLayout();
+        layout.setPadding(false);
+        layout.setSpacing(true);
+        layout.setWidthFull();
+
+        Div meta = createDetailGrid();
+        addFieldToGrid(meta, VaadinIcon.FILE_CODE,
+                I18n.t("regulation.field.scriptLanguage"),
+                enumName(dto.getScriptLanguage()));
+        addFieldToGrid(meta, VaadinIcon.SIGN_IN,
+                I18n.t("regulation.field.inputType"),
+                safeText(dto.getInputType()));
+        addFieldToGrid(meta, VaadinIcon.SIGN_OUT,
+                I18n.t("regulation.field.outputType"),
+                safeText(dto.getOutputType()));
+        // ✅ hash : String — requis par addFieldToGrid
+        addFieldToGrid(meta, VaadinIcon.HASH,
+                I18n.t("regulation.field.scriptHash"),
+                safeText(dto.getScriptHash()));
+        layout.add(meta);
+
+        // ✅ ligne copiable séparée (composant, pas String)
+        if (dto.getScriptHash() != null && !dto.getScriptHash().isBlank()) {
+            layout.add(buildCopyHashRow());
+        }
+
+        layout.add(buildCodeBlock(dto.getScript(), "regulation-details__code--script"));
+        return layout;
+    }
+
+    /**
+     * Ligne dédiée sous la grille : libellé + hash monospace + bouton copie.
+     * Retourne un {@link Component}, ajouté via {@code layout.add(...)} —
+     * jamais via {@code addFieldToGrid(...)} qui n'accepte que des {@code String}.
+     */
+    private Component buildCopyHashRow() {
+        String hash = dto.getScriptHash();
+
+        Span label = new Span(I18n.t("regulation.field.scriptHash") + " :");
+        label.addClassName("regulation-details__hash-label");
+
+        Span value = new Span(hash);
+        value.addClassName("regulation-details__hash");
+        value.getElement().setAttribute("title", hash);
+
+        Button copy = new Button(VaadinIcon.COPY.create());
+        copy.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+        copy.getElement().setAttribute("title", I18n.t("common.copy"));
+        copy.addClickListener(e -> {
+            copy.getElement().executeJs("navigator.clipboard.writeText($0)", hash);
+            Notification.show(I18n.t("common.copied"), 2000,
+                    Notification.Position.BOTTOM_END);
+        });
+
+        HorizontalLayout row = new HorizontalLayout(label, value, copy);
+        row.setPadding(false);
+        row.setSpacing(true);
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.addClassName("regulation-details__hash-row");
+        row.expand(value);
+        return row;
+    }
+
+    // ==================================================================
+    // Description
+    // ==================================================================
+
+    private Component buildDescriptionGrid() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.FILE_TEXT,
+                I18n.t("regulation.field.description"),
+                dto.getDescription());
+        return grid;
+    }
+
+    // ==================================================================
+    // Reusable widgets
+    // ==================================================================
+
+    private Component buildCodeBlock(String content, String variantClass) {
+        Pre pre = new Pre();
+        pre.addClassName("regulation-details__code");
+        pre.addClassName(variantClass);
+        pre.setText(content != null && !content.isBlank() ? content : "—");
+        return pre;
+    }
+
+    // ==================================================================
+    // Helpers
+    // ==================================================================
+
+    private boolean isValueMode() {
+        return dto.getMode() != null && "VALUE".equals(dto.getMode().name());
+    }
+
+    private boolean isScriptMode() {
+        return dto.getMode() != null && "SCRIPT".equals(dto.getMode().name());
+    }
+
+    private static String formatDate(LocalDate d) {
+        return d != null ? d.format(DATE_FMT) : "—";
+    }
+
+    private static String enumName(Enum<?> e) {
+        return e == null ? "—" : e.name();
+    }
+
+    private static String safeText(String value) {
+        return value != null && !value.isBlank() ? value : "—";
     }
 }

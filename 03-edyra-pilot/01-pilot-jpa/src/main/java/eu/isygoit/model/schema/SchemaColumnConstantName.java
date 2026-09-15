@@ -526,4 +526,16 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_INSTITUTION_PROFILE = "INSTITUTION_PROFILE";
     String INSTITUTION = "INSTITUTION";
     String C_IMAGE_PATH = "IMAGE_PATH";
+    // ─── Regulation ────────────────────────────────────────────────────
+    String C_MODE             = "MODE";
+    String C_VALUE_TYPE       = "VALUE_TYPE";
+    String C_SCRIPT_LANGUAGE  = "SCRIPT_LANGUAGE";
+    String C_SCRIPT           = "SCRIPT";
+    String C_INPUT_TYPE       = "INPUT_TYPE";
+    String C_OUTPUT_TYPE      = "OUTPUT_TYPE";
+    String C_SCRIPT_HASH      = "SCRIPT_HASH";
+    String C_SCOPE_TYPE       = "SCOPE_TYPE";
+    String C_SCOPE_REF        = "SCOPE_REF";
+    String C_EFFECTIVE_FROM   = "EFFECTIVE_FROM";
+    String C_EFFECTIVE_TO     = "EFFECTIVE_TO";
 }

@@ -61,13 +61,16 @@ public interface SchemaConstantSize extends ComSchemaConstantSize {
     int OPENING_HOURS = 100;
 
     // ── Settings-specific sizes ──
-    public static final int PROVIDER = 50;
-    public static final int API_KEY = 255;
-    public static final int FREQUENCY = 20;
-    public static final int NOTIFICATION_LEVEL = 20;
-    public static final int PASSWORD_POLICY = 20;
-    public static final int REPORT_FORMAT = 20;
-    public static final int THEME = 20;
-    public static final int MENU_MODE = 20;
-    public static final int LOG_LEVEL = 10;
+    int PROVIDER = 50;
+    int API_KEY = 255;
+    int FREQUENCY = 20;
+    int NOTIFICATION_LEVEL = 20;
+    int PASSWORD_POLICY = 20;
+    int REPORT_FORMAT = 20;
+    int THEME = 20;
+    int MENU_MODE = 20;
+    int LOG_LEVEL = 10;
+    int KEY  = 100;
+    int FQN  = 255;   // fully-qualified class names
+    int HASH = 64;    // SHA-256 hex length
 }
