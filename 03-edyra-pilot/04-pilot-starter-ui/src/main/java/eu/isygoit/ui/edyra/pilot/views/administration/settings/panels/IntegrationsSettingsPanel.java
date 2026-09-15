@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.administration.settings.panels;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.ValidationResult;
@@ -24,33 +24,30 @@ public class IntegrationsSettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override
-    protected String getTitleKey() {
-        return "settings.integrations.title";
-    }
+    @Override protected VaadinIcon getSectionIcon()    { return VaadinIcon.PUZZLE_PIECE; }
+    @Override protected String    getSectionTitleKey() { return "settings.integrations.title"; }
 
     @Override
     protected void buildForm() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("600px", 2)
-        );
-        form.addClassName("settings-form");
-
         apiKeyField = new TextField(I18n.t("settings.integrations.apiKey"));
         apiKeyField.setPlaceholder(I18n.t("settings.integrations.apiKey.placeholder"));
+
         apiSecretField = new PasswordField(I18n.t("settings.integrations.apiSecret"));
         apiSecretField.setPlaceholder(I18n.t("settings.integrations.apiSecret.placeholder"));
+
         webhookUrlField = new TextField(I18n.t("settings.integrations.webhookUrl"));
         webhookUrlField.setPlaceholder(I18n.t("settings.integrations.webhookUrl.placeholder"));
+
         externalSystemField = new TextField(I18n.t("settings.integrations.externalSystem"));
         externalSystemField.setPlaceholder(I18n.t("settings.integrations.externalSystem.placeholder"));
+
         syncEnabledCheck = new Checkbox(I18n.t("settings.integrations.syncEnabled"));
         syncFrequencyCombo = new ComboBox<>(I18n.t("settings.integrations.syncFrequency"));
         syncFrequencyCombo.setItems("DAILY", "WEEKLY", "MONTHLY");
+
         syncEndpointField = new TextField(I18n.t("settings.integrations.syncEndpoint"));
         syncEndpointField.setPlaceholder(I18n.t("settings.integrations.syncEndpoint.placeholder"));
+
         allowPublicApiCheck = new Checkbox(I18n.t("settings.integrations.allowPublicApi"));
 
         form.add(apiKeyField, apiSecretField);
@@ -60,8 +57,6 @@ public class IntegrationsSettingsPanel extends BaseSettingsPanel {
         form.setColspan(syncEndpointField, 2);
         form.add(allowPublicApiCheck);
         form.setColspan(allowPublicApiCheck, 2);
-
-        add(form);
     }
 
     @Override

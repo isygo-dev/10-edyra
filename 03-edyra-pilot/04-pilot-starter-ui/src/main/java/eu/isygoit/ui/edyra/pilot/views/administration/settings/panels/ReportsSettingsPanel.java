@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.administration.settings.panels;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SettingsDto;
 import eu.isygoit.i18n.I18n;
@@ -20,28 +20,23 @@ public class ReportsSettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override
-    protected String getTitleKey() {
-        return "settings.reports.title";
-    }
+    @Override protected VaadinIcon getSectionIcon()    { return VaadinIcon.CHART; }
+    @Override protected String    getSectionTitleKey() { return "settings.reports.title"; }
 
     @Override
     protected void buildForm() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("600px", 2)
-        );
-        form.addClassName("settings-form");
-
         reportFormatCombo = new ComboBox<>(I18n.t("settings.reports.defaultFormat"));
         reportFormatCombo.setItems("PDF", "CSV", "XLSX", "HTML");
+
         defaultTemplateField = new TextField(I18n.t("settings.reports.defaultTemplate"));
         defaultTemplateField.setPlaceholder(I18n.t("settings.reports.defaultTemplate.placeholder"));
+
         autoGenerateCheck = new Checkbox(I18n.t("settings.reports.autoGenerate"));
-        includeLogoCheck = new Checkbox(I18n.t("settings.reports.includeLogo"));
+        includeLogoCheck  = new Checkbox(I18n.t("settings.reports.includeLogo"));
+
         reportFooterField = new TextField(I18n.t("settings.reports.footer"));
         reportFooterField.setPlaceholder(I18n.t("settings.reports.footer.placeholder"));
+
         reportWatermarkField = new TextField(I18n.t("settings.reports.watermark"));
         reportWatermarkField.setPlaceholder(I18n.t("settings.reports.watermark.placeholder"));
 
@@ -51,8 +46,6 @@ public class ReportsSettingsPanel extends BaseSettingsPanel {
         form.setColspan(reportFooterField, 2);
         form.add(reportWatermarkField);
         form.setColspan(reportWatermarkField, 2);
-
-        add(form);
     }
 
     @Override

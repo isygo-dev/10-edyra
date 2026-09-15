@@ -18,7 +18,6 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.SettingsServiceApi;
 import eu.isygoit.dto.data.SettingsDto;
 import eu.isygoit.i18n.I18n;
@@ -56,22 +55,24 @@ public class SettingsView extends ManagementVerticalView {
     public SettingsView(SettingsServiceApi service) {
         this.service = service;
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
-        addClassName("settings-view");
+        // Chrome, spacing and responsive behaviour come from the shared
+        // .administration-view rules — do NOT set Vaadin's own padding or
+        // spacing, they would fight the container-query-driven CSS.
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("settings-view");
 
         // ─── Load (or create) the singleton settings record via the API ───
         this.settings = loadOrCreateSettings();
 
-        // ─── Header ─────────────────────────────────────────────────
+        // ─── Header — same markup as AdministrationView ──────────────
         Div headerBlock = new Div();
-        headerBlock.addClassName("settings-header");
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("settings.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
         Paragraph subtitle = new Paragraph(I18n.t("settings.view.subtitle"));
-        subtitle.addClassName("settings-subtitle");
+        subtitle.addClassName("administration-subtitle");
         headerBlock.add(header, subtitle);
         add(headerBlock);
 
@@ -104,13 +105,13 @@ public class SettingsView extends ManagementVerticalView {
         tabs.add(localizationTab, notificationsTab, securityTab,
                 integrationsTab, reportsTab, uiTab, advancedTab);
         tabs.setSelectedTab(localizationTab);
-        tabs.setWidthFull();
-        tabs.addClassName("settings-tabs");
+        tabs.addClassName("administration-tabs");
         add(tabs);
 
         tabContent.setPadding(false);
         tabContent.setSpacing(false);
         tabContent.setWidthFull();
+        tabContent.addClassName("administration-tab-content");
         add(tabContent);
 
         tabs.addSelectedChangeListener(event -> {
@@ -123,7 +124,7 @@ public class SettingsView extends ManagementVerticalView {
 
         tabContent.add(panelMap.get(localizationTab));
 
-        // ─── Footer: Discard + Save ────────────────────────────────
+        // ─── Sticky save bar — same treatment as the institution form ─
         Button discardButton = new Button(I18n.t("settings.discard.button"), VaadinIcon.REFRESH.create());
         discardButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         discardButton.addClickListener(e -> discardSettings());
@@ -132,45 +133,37 @@ public class SettingsView extends ManagementVerticalView {
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         saveButton.addClickListener(e -> saveSettings());
 
-        HorizontalLayout footer = new HorizontalLayout(discardButton, saveButton);
-        footer.setWidthFull();
-        footer.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
-        footer.addClassName(LumoUtility.Padding.Top.LARGE);
-        footer.addClassName("settings-footer");
-        add(footer);
+        HorizontalLayout saveBar = new HorizontalLayout(discardButton, saveButton);
+        saveBar.setWidthFull();
+        saveBar.setSpacing(false);
+        saveBar.setPadding(false);
+        saveBar.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+        saveBar.addClassName("admin-save-bar");
+        add(saveBar);
     }
 
     // ==================================================================
     // Load / Save / Discard — all via the SettingsServiceApi contract
     // ==================================================================
 
-    /**
-     * Load the singleton settings record through the CRUD API.
-     * If none exists yet, create a default one via {@code create(...)}.
-     */
     private SettingsDto loadOrCreateSettings() {
-        // 1) Try to read the existing record(s)
         ResponseEntity<List<SettingsDto>> listResponse = service.findAllListFull();
         if (listResponse.getStatusCode().is2xxSuccessful()
                 && listResponse.getBody() != null
                 && !listResponse.getBody().isEmpty()) {
-
             return listResponse.getBody().get(0);
         }
 
-        // 2) Nothing persisted yet — create a default record
         ResponseEntity<SettingsDto> created = service.create(new SettingsDto());
         if (created.getStatusCode().is2xxSuccessful() && created.getBody() != null) {
             return created.getBody();
         }
 
-        // 3) Last-resort fallback (should not happen with the mock)
         log.warn("Could not load or create Settings via API; using in-memory default");
         return new SettingsDto();
     }
 
     private void saveSettings() {
-        // Validate every panel and write into the shared instance
         boolean allValid = true;
         for (BaseSettingsPanel panel : panelMap.values()) {
             if (!panel.validateAndWrite()) {
@@ -193,7 +186,6 @@ public class SettingsView extends ManagementVerticalView {
                 throw new IllegalStateException("HTTP " + response.getStatusCode());
             }
 
-            // Keep the shared instance in sync with what the backend returned
             if (response.getBody() != null) {
                 copyInto(response.getBody(), settings);
             }
@@ -209,7 +201,6 @@ public class SettingsView extends ManagementVerticalView {
     }
 
     private void discardSettings() {
-        // Nothing persisted yet → reset to a fresh DTO in memory
         if (settings.getId() == null) {
             copyInto(new SettingsDto(), settings);
         } else {
@@ -230,11 +221,14 @@ public class SettingsView extends ManagementVerticalView {
         Icon iconComponent = icon.create();
         iconComponent.setSize("16px");
         iconComponent.addClassName("tab-icon");
-        Span labelSpan = new Span(label);
-        HorizontalLayout layout = new HorizontalLayout(iconComponent, labelSpan);
+        HorizontalLayout layout = new HorizontalLayout(iconComponent, new Span(label));
         layout.setAlignItems(FlexComponent.Alignment.CENTER);
         layout.setSpacing(true);
-        return new Tab(layout);
+        Tab tab = new Tab(layout);
+        // Same tooltip contract as AdministrationView: the label must stay
+        // discoverable once the strip scrolls on a narrow screen.
+        tab.getElement().setAttribute("title", label);
+        return tab;
     }
 
     /** In-place copy so the shared reference stays stable across all panels. */

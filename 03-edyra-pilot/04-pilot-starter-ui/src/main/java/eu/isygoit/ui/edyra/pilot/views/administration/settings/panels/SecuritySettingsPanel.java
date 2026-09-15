@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.administration.settings.panels;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.data.validator.IntegerRangeValidator;
 import eu.isygoit.dto.data.SettingsDto;
@@ -25,20 +25,11 @@ public class SecuritySettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override
-    protected String getTitleKey() {
-        return "settings.security.title";
-    }
+    @Override protected VaadinIcon getSectionIcon()    { return VaadinIcon.LOCK; }
+    @Override protected String    getSectionTitleKey() { return "settings.security.title"; }
 
     @Override
     protected void buildForm() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("600px", 2)
-        );
-        form.addClassName("settings-form");
-
         sessionTimeoutField = new IntegerField(I18n.t("settings.security.sessionTimeout"));
         sessionTimeoutField.setPlaceholder(I18n.t("settings.security.sessionTimeout.placeholder"));
         sessionTimeoutField.setSuffixComponent(new Span("min"));
@@ -56,14 +47,15 @@ public class SecuritySettingsPanel extends BaseSettingsPanel {
         passwordMinLengthField = new IntegerField(I18n.t("settings.security.passwordMinLength"));
         passwordMinLengthField.setMin(6);
         passwordMinLengthField.setMax(20);
+
         lockoutDurationField = new IntegerField(I18n.t("settings.security.lockoutDuration"));
         lockoutDurationField.setSuffixComponent(new Span("min"));
         lockoutDurationField.setMin(1);
         lockoutDurationField.setMax(120);
 
         requireSpecialCharCheck = new Checkbox(I18n.t("settings.security.requireSpecialChar"));
-        requireNumberCheck = new Checkbox(I18n.t("settings.security.requireNumber"));
-        requireUppercaseCheck = new Checkbox(I18n.t("settings.security.requireUppercase"));
+        requireNumberCheck      = new Checkbox(I18n.t("settings.security.requireNumber"));
+        requireUppercaseCheck   = new Checkbox(I18n.t("settings.security.requireUppercase"));
 
         form.add(sessionTimeoutField, maxLoginAttemptsField);
         form.add(twoFactorCheck, passwordPolicyCombo);
@@ -71,8 +63,6 @@ public class SecuritySettingsPanel extends BaseSettingsPanel {
         form.add(requireSpecialCharCheck, requireNumberCheck);
         form.add(requireUppercaseCheck);
         form.setColspan(requireUppercaseCheck, 2);
-
-        add(form);
     }
 
     @Override

@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.administration.settings.panels;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.ValidationResult;
@@ -25,32 +25,29 @@ public class AdvancedSettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override
-    protected String getTitleKey() {
-        return "settings.advanced.title";
-    }
+    @Override protected VaadinIcon getSectionIcon()    { return VaadinIcon.TOOLS; }
+    @Override protected String    getSectionTitleKey() { return "settings.advanced.title"; }
 
     @Override
     protected void buildForm() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("600px", 2)
-        );
-        form.addClassName("settings-form");
-
         debugModeCheck = new Checkbox(I18n.t("settings.advanced.debugMode"));
+
         logLevelCombo = new ComboBox<>(I18n.t("settings.advanced.logLevel"));
         logLevelCombo.setItems("TRACE", "DEBUG", "INFO", "WARN", "ERROR");
+
         auditTrailCheck = new Checkbox(I18n.t("settings.advanced.auditTrail"));
+
         dataRetentionField = new IntegerField(I18n.t("settings.advanced.dataRetentionDays"));
         dataRetentionField.setMin(1);
         dataRetentionField.setMax(3650);
         dataRetentionField.setSuffixComponent(new Span("jours"));
+
         backupScheduleCombo = new ComboBox<>(I18n.t("settings.advanced.backupSchedule"));
         backupScheduleCombo.setItems("DAILY", "WEEKLY", "MONTHLY", "NONE");
+
         systemEmailField = new TextField(I18n.t("settings.advanced.systemEmail"));
         systemEmailField.setPlaceholder(I18n.t("settings.advanced.systemEmail.placeholder"));
+
         cachingCheck = new Checkbox(I18n.t("settings.advanced.enableCaching"));
 
         form.add(debugModeCheck, logLevelCombo);
@@ -61,8 +58,6 @@ public class AdvancedSettingsPanel extends BaseSettingsPanel {
         form.add(backupScheduleCombo, systemEmailField);
         form.add(cachingCheck);
         form.setColspan(cachingCheck, 2);
-
-        add(form);
     }
 
     @Override
