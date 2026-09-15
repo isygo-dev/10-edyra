@@ -20,63 +20,33 @@ import java.util.function.Predicate;
 /**
  * Jira-style filter bar rendered as a card.
  * <p>
- * Three stacked sections inside a single card surface:
+ * Layout:
  * <pre>
  *   ┌─ card ──────────────────────────────────────────────────────┐
- *   │  ⚙ Filters                                            ⌃     │  ← header + collapse toggle (top-center)
+ *   │                          ( ⌃ )                              │  ← collapse handle, top-center
+ *   │  ⚙ Filters                                                  │  ← header
  *   │  ─────────────────────────────────────────────────────────  │
  *   │  [ Group ▾ ]   [ Cycle ▾ ]   [ Status ▾ ]                   │  ← controls
  *   │  ─────────────────────────────────────────────────────────  │
- *   │  ACTIVE   [Group: Primary ✕] [Status: Active ✕]   Clear all │  ← chips
+ *   │  ACTIVE   [Group: Primary ✕] [Status: Active ✕]   Clear all │  ← chips + link-style clear
  *   └─────────────────────────────────────────────────────────────┘
  * </pre>
  * The chips row hides itself entirely when no filter is set, so a card with
  * no active filters stays compact.
  * <p>
- * The whole controls + chips block lives in a {@code .filter-card__body}
- * wrapper that can be collapsed. The toggle sits at the top-center of the
- * card (absolutely positioned by the stylesheet), so the header keeps its
- * left-aligned icon + title and the button straddles the top edge like a
- * small handle. Collapsing hides the body only — the header, and therefore
- * the way back, stays put.
+ * The controls + chips block lives in a {@code .filter-card__body} wrapper
+ * that can be collapsed. The toggle is absolutely positioned at the top
+ * center of the card, straddling the top edge like a pill-shaped handle,
+ * so the header keeps its left-aligned icon + title and nothing competes
+ * for horizontal space. Collapsing hides the body only — the header, and
+ * therefore the way back, stays put.
  * <p>
- * Layout, shadows, radii, and hover states all live in {@code .filter-card*}
- * in the stylesheet. This class only emits structure.
+ * Layout, shadows, radii, and hover states all live in the {@code _filter}
+ * SCSS partial. This class only emits structure.
  * <p>
  * A panel only declares its filters; the bar takes care of chips, the
- * "clear all" button, collapsing, and batching the resulting refresh into
+ * "clear all" link, collapsing, and batching the resulting refresh into
  * one call.
- *
- * <h2>Required stylesheet additions</h2>
- * <pre>
- * .filter-card {
- *     position: relative;             // anchor for the toggle
- * }
- *
- * .filter-card__collapse {
- *     position: absolute;
- *     top: 0;
- *     left: 50%;
- *     transform: translateX(-50%);
- *     padding: 0 var(--lumo-space-s);
- *     min-width: 3rem;
- *     height: 1.1rem;
- *     color: var(--lumo-secondary-text-color);
- *     background: var(--lumo-base-color);
- *     border: 1px solid var(--lumo-contrast-10pct);
- *     border-top: none;
- *     border-radius: 0 0 var(--lumo-border-radius-m) var(--lumo-border-radius-m);
- * }
- *
- * .filter-card__collapse:hover {
- *     color: var(--lumo-primary-text-color);
- * }
- *
- * // optional: subtle marker when filters are active while collapsed
- * .filter-card--collapsed.filter-card--has-active .filter-card__collapse {
- *     color: var(--lumo-primary-text-color);
- * }
- * </pre>
  */
 public class FilterBar extends Div {
 
@@ -103,7 +73,19 @@ public class FilterBar extends Div {
     public FilterBar(boolean startCollapsed) {
         addClassName("filter-card");
 
-        // ---- header ------------------------------------------------
+        // ---- collapse handle (top-center, absolutely positioned) ----
+        collapseToggle = new Button();
+        collapseToggle.setIcon(VaadinIcon.CHEVRON_UP.create());
+        collapseToggle.addThemeVariants(
+                ButtonVariant.LUMO_TERTIARY_INLINE,
+                ButtonVariant.LUMO_SMALL);
+        collapseToggle.addClassName("filter-card__collapse");
+        collapseToggle.getElement().setAttribute("aria-expanded", "true");
+        collapseToggle.getElement().setAttribute("aria-label",
+                I18n.t("common.filter.collapse"));
+        collapseToggle.addClickListener(e -> toggleCollapsed());
+
+        // ---- header (icon + title, left-aligned) --------------------
         Div header = new Div();
         header.addClassName("filter-card__header");
 
@@ -115,17 +97,7 @@ public class FilterBar extends Div {
 
         header.add(filterIcon, title);
 
-        // ---- collapse toggle (top-center) --------------------------
-        collapseToggle = new Button();
-        collapseToggle.setIcon(VaadinIcon.CHEVRON_UP.create());
-        collapseToggle.addThemeVariants(
-                ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
-        collapseToggle.addClassName("filter-card__collapse");
-        collapseToggle.getElement().setAttribute("aria-expanded", "true");
-        collapseToggle.getElement().setAttribute("aria-label", I18n.t("common.filter.collapse"));
-        collapseToggle.addClickListener(e -> toggleCollapsed());
-
-        // ---- body (controls + chips) -------------------------------
+        // ---- body (controls + chips, hidden when collapsed) --------
         controls.addClassName("filter-card__controls");
 
         chipsRow.addClassName("filter-card__chips");
@@ -136,8 +108,13 @@ public class FilterBar extends Div {
 
         chipsList.addClassName("filter-card__chips-list");
 
+        // Jira-style "Clear all" — rendered as a text link.
+        // Theme variants provide the semantic "low-emphasis" role;
+        // the SCSS partial strips the chrome so it reads as a link.
         clearAllButton = new Button(I18n.t("common.filter.clear"));
-        clearAllButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
+        clearAllButton.addThemeVariants(
+                ButtonVariant.LUMO_TERTIARY_INLINE,
+                ButtonVariant.LUMO_SMALL);
         clearAllButton.addClassName("filter-card__clear");
         clearAllButton.addClickListener(e -> clearAll());
 
@@ -146,7 +123,9 @@ public class FilterBar extends Div {
         body.addClassName("filter-card__body");
         body.add(controls, chipsRow);
 
-        add(header, collapseToggle, body);
+        // Order matters visually only for the in-flow items; the handle
+        // is positioned absolutely so it can be added first.
+        add(collapseToggle, header, body);
 
         if (startCollapsed) {
             setCollapsed(true);
@@ -170,7 +149,8 @@ public class FilterBar extends Div {
         collapseToggle.setIcon((collapsed
                 ? VaadinIcon.CHEVRON_DOWN
                 : VaadinIcon.CHEVRON_UP).create());
-        collapseToggle.getElement().setAttribute("aria-expanded", String.valueOf(!collapsed));
+        collapseToggle.getElement().setAttribute("aria-expanded",
+                String.valueOf(!collapsed));
         collapseToggle.getElement().setAttribute("aria-label",
                 I18n.t(collapsed ? "common.filter.expand" : "common.filter.collapse"));
 
@@ -222,11 +202,11 @@ public class FilterBar extends Div {
      * {@code s -> s}, or a concrete method reference such as
      * {@code this::translateCycle} without a type witness or annotations.
      *
-     * @param labelKey       i18n key for the filter's placeholder
+     * @param labelKey          i18n key for the filter's placeholder
      * @param allPlaceholderKey i18n key for the "no filter" placeholder
-     * @param labelGenerator maps an item to its display label
-     * @param onChange       invoked on every value change; receives the
-     *                       new selection (possibly {@code null} on clear)
+     * @param labelGenerator    maps an item to its display label
+     * @param onChange          invoked on every value change; receives the
+     *                          new selection (possibly {@code null} on clear)
      * @return the ComboBox, so callers can populate a dynamic item list later
      */
     public <E> ComboBox<E> addObjectFilter(
@@ -245,7 +225,8 @@ public class FilterBar extends Div {
     }
 
     /** Adds a {@link StatusFilter} whose labels come from {@code i18nPrefix.*}. */
-    public ComboBox<StatusFilter> addStatusFilter(String i18nPrefix, Consumer<StatusFilter> onChange) {
+    public ComboBox<StatusFilter> addStatusFilter(
+            String i18nPrefix, Consumer<StatusFilter> onChange) {
         ComboBox<StatusFilter> combo = new ComboBox<>(I18n.t("common.filter.status"));
         combo.setItems(StatusFilter.values());
         combo.setValue(StatusFilter.ALL);
@@ -315,7 +296,7 @@ public class FilterBar extends Div {
         }
         chipsRow.setVisible(any);
 
-        // Lets the stylesheet hint "there are filters" while collapsed.
+        // Lets the SCSS hint "there are filters" while collapsed.
         setClassName("filter-card--has-active", any);
     }
 
