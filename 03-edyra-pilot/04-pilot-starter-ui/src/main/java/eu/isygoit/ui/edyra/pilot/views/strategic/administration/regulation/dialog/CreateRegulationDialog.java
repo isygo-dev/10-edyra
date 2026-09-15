@@ -8,6 +8,9 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.RegulationsPanel;
 import org.springframework.http.ResponseEntity;
 
+/**
+ * Create dialog for a regulation. Identity is editable.
+ */
 public class CreateRegulationDialog extends AbstractRegulationFormDialog {
 
     public CreateRegulationDialog(RegulationsPanel parentView,

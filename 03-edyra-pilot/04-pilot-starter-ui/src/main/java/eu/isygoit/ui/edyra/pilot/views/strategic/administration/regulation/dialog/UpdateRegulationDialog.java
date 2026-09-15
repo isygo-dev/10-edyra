@@ -12,8 +12,8 @@ import org.springframework.http.ResponseEntity;
  * Update dialog for a regulation.
  * <p>
  * Identity fields ({@code category}, {@code key}, {@code scopeType}) are
- * immutable — shown read-only. The rest of the payload is editable, with a
- * dynamic VALUE / SCRIPT switch and a runtime-resizable script editor.
+ * immutable and rendered read-only. The rest of the payload is editable,
+ * with a dynamic VALUE / SCRIPT switch and a runtime-resizable script editor.
  */
 public class UpdateRegulationDialog extends AbstractRegulationFormDialog {
 
@@ -41,7 +41,7 @@ public class UpdateRegulationDialog extends AbstractRegulationFormDialog {
         keyField.setValue(nz(original.getKey()));
         scopeTypeCombo.setValue(original.getScopeType());
 
-        // ─── Scope ref : null when TENANT → "" ─────────────────────
+        // Scope ref : null when TENANT → ""
         scopeRefField.setValue(nz(original.getScopeRef()));
         scopeRefField.setEnabled(original.getScopeType() != IEnumRegulationScopeType.Types.TENANT);
 
@@ -98,7 +98,7 @@ public class UpdateRegulationDialog extends AbstractRegulationFormDialog {
 
         parentView.showLoading(true);
         try {
-            // ─── Mode payload ──────────────────────────────────────
+            // ─── Payload ───────────────────────────────────────────
             original.setMode(modeCombo.getValue());
             original.setValueType(script ? null : valueTypeCombo.getValue());
             original.setValue(script ? null : trim(valueField.getValue()));

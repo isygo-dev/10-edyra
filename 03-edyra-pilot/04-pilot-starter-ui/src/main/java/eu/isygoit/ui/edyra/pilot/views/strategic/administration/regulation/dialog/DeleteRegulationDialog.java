@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dial
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.RegulationServiceApi;
-import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.RegulationMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
@@ -11,12 +10,15 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class DeleteRegulationDialog extends PinBaseActionDialog {
+
     private final RegulationsPanel parentView;
     private final RegulationServiceApi service;
     private final RegulationMinDto regulation;
 
-    public DeleteRegulationDialog(RegulationsPanel parentView, RegulationServiceApi service,
-                                  RegulationMinDto regulation, Runnable onSuccess) {
+    public DeleteRegulationDialog(RegulationsPanel parentView,
+                                  RegulationServiceApi service,
+                                  RegulationMinDto regulation,
+                                  Runnable onSuccess) {
         super(I18n.t("regulation.dialog.delete.title"),
                 I18n.t("regulation.dialog.delete.confirmation", regulation.getKey()),
                 onSuccess, true);
@@ -42,7 +44,7 @@ public class DeleteRegulationDialog extends PinBaseActionDialog {
             append(I18n.t("regulation.dialog.delete.success"));
             return true;
         } catch (Exception e) {
-            log.error("Erreur suppression règle {}", regulation.getId(), e);
+            log.error("Failed to delete regulation id={}", regulation.getId(), e);
             append(I18n.t("regulation.dialog.delete.error", e.getMessage()));
             return false;
         } finally {

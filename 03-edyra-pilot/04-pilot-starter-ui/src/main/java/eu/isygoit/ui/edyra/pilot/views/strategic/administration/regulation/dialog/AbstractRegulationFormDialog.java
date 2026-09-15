@@ -25,11 +25,11 @@ import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.RegulationsPanel;
 
 /**
- * Shared form dialog for creating / updating a regulation.
+ * Shared form dialog for creating or updating a regulation.
  * <p>
- * Provides a consistent sectioned layout, a VALUE / SCRIPT dynamic switch,
- * and a runtime-resizable script editor. Subclasses only provide
- * the title, the identity read-only flag, and the persistence logic.
+ * Provides a consistent sectioned layout, a dynamic VALUE / SCRIPT payload
+ * switch, and a runtime-resizable script editor. Subclasses only supply the
+ * title, the identity read-only flag, and the persistence logic.
  */
 public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
 
@@ -40,26 +40,26 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
     protected ComboBox<IEnumRegulationCategory.Types> categoryCombo;
     protected TextField keyField;
 
-    // ─── Mode ──────────────────────────────────────────────────────
+    // ─── Payload ───────────────────────────────────────────────────
     protected ComboBox<IEnumRegulationMode.Types> modeCombo;
 
-    // ─── VALUE payload ─────────────────────────────────────────────
+    // VALUE payload
     protected ComboBox<IEnumRegulationValueType.Types> valueTypeCombo;
     protected TextArea valueField;
-    protected Div valueSection;
 
-    // ─── SCRIPT payload ────────────────────────────────────────────
+    // SCRIPT payload
     protected ComboBox<IEnumScriptLanguage.Types> scriptLanguageCombo;
     protected TextArea scriptField;
     protected TextField inputTypeField;
     protected TextField outputTypeField;
-    protected Div scriptSection;
 
-    // ─── Scope ─────────────────────────────────────────────────────
+    // Dynamic groups
+    protected Div valueGroup;
+    protected Div scriptGroup;
+
+    // ─── Scope & versioning ────────────────────────────────────────
     protected ComboBox<IEnumRegulationScopeType.Types> scopeTypeCombo;
     protected TextField scopeRefField;
-
-    // ─── Versioning ────────────────────────────────────────────────
     protected DatePicker effectiveFromPicker;
     protected DatePicker effectiveToPicker;
 
@@ -80,8 +80,8 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
         this.parentView = parentView;
         this.service = service;
 
-        setWidth("820px");
-        setMaxWidth("94%");
+        setWidth("840px");
+        setMaxWidth("95%");
         buildForm(identityReadOnly);
     }
 
@@ -95,14 +95,14 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
         root.setWidthFull();
 
         root.add(buildIdentificationSection(identityReadOnly));
-        root.add(buildPayloadSections());
+        root.add(buildPayloadSection());
         root.add(buildScopeSection(identityReadOnly));
         root.add(buildMetadataSection());
 
         add(root);
     }
 
-    // ─── Section: Identification ────────────────────────────────────
+    // ─── Section: Identification ───────────────────────────────────
 
     private Component buildIdentificationSection(boolean readOnly) {
         categoryCombo = new ComboBox<>(I18n.t("regulation.field.category"));
@@ -119,18 +119,8 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
         keyField.setReadOnly(readOnly);
         keyField.setWidthFull();
 
-        modeCombo = new ComboBox<>(I18n.t("regulation.field.mode"));
-        modeCombo.setItems(IEnumRegulationMode.Types.values());
-        modeCombo.setItemLabelGenerator(Enum::name);
-        modeCombo.setValue(IEnumRegulationMode.Types.VALUE);
-        modeCombo.setRequired(true);
-        modeCombo.setWidthFull();
-        modeCombo.addValueChangeListener(e -> toggleMode(e.getValue()));
-
         FormLayout grid = newGrid();
         grid.add(categoryCombo, keyField);
-        grid.add(modeCombo);
-        grid.setColspan(modeCombo, 2);
 
         return section(
                 I18n.t("regulation.section.identity"),
@@ -138,10 +128,19 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
                 grid);
     }
 
-    // ─── Section: Payload (VALUE + SCRIPT) ──────────────────────────
+    // ─── Section: Payload (VALUE + SCRIPT, dynamic) ────────────────
 
-    private Component buildPayloadSections() {
-        // VALUE
+    private Component buildPayloadSection() {
+        // ── Mode selector (drives the whole section) ──────────────
+        modeCombo = new ComboBox<>(I18n.t("regulation.field.mode"));
+        modeCombo.setItems(IEnumRegulationMode.Types.values());
+        modeCombo.setItemLabelGenerator(Enum::name);
+        modeCombo.setValue(IEnumRegulationMode.Types.VALUE);
+        modeCombo.setRequired(true);
+        modeCombo.setWidthFull();
+        modeCombo.setHelperText(I18n.t("regulation.field.mode.helper"));
+
+        // ── VALUE group ────────────────────────────────────────────
         valueTypeCombo = new ComboBox<>(I18n.t("regulation.field.valueType"));
         valueTypeCombo.setItems(IEnumRegulationValueType.Types.values());
         valueTypeCombo.setItemLabelGenerator(Enum::name);
@@ -160,12 +159,11 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
         valueGrid.add(valueField);
         valueGrid.setColspan(valueField, 2);
 
-        valueSection = section(
-                I18n.t("regulation.section.value"),
-                VaadinIcon.TEXT_LABEL,
-                valueGrid);
+        valueGroup = new Div(valueGrid);
+        valueGroup.addClassName("regulation-form__payload-group");
+        valueGroup.setWidthFull();
 
-        // SCRIPT
+        // ── SCRIPT group ───────────────────────────────────────────
         scriptLanguageCombo = new ComboBox<>(I18n.t("regulation.field.scriptLanguage"));
         scriptLanguageCombo.setItems(IEnumScriptLanguage.Types.values());
         scriptLanguageCombo.setItemLabelGenerator(Enum::name);
@@ -193,18 +191,26 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
         scriptGrid.setColspan(scriptField, 2);
         scriptGrid.add(inputTypeField, outputTypeField);
 
-        scriptSection = section(
-                I18n.t("regulation.section.script"),
-                VaadinIcon.CODE,
-                scriptGrid);
-        scriptSection.setVisible(false);
+        scriptGroup = new Div(scriptGrid);
+        scriptGroup.addClassName("regulation-form__payload-group");
+        scriptGroup.setWidthFull();
+        scriptGroup.setVisible(false);
 
-        Div payload = new Div(valueSection, scriptSection);
-        payload.setWidthFull();
-        return payload;
+        // ── Wire mode → visibility ─────────────────────────────────
+        modeCombo.addValueChangeListener(e -> toggleMode(e.getValue()));
+
+        // ── Assemble ───────────────────────────────────────────────
+        Div body = new Div(modeCombo, valueGroup, scriptGroup);
+        body.addClassName("regulation-form__payload-body");
+        body.setWidthFull();
+
+        return section(
+                I18n.t("regulation.section.payload"),
+                VaadinIcon.EDIT,
+                body);
     }
 
-    // ─── Section: Scope & versioning ────────────────────────────────
+    // ─── Section: Scope & versioning ───────────────────────────────
 
     private Component buildScopeSection(boolean scopeTypeReadOnly) {
         scopeTypeCombo = new ComboBox<>(I18n.t("regulation.field.scopeType"));
@@ -214,6 +220,7 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
         scopeTypeCombo.setRequired(true);
         scopeTypeCombo.setReadOnly(scopeTypeReadOnly);
         scopeTypeCombo.setWidthFull();
+        scopeTypeCombo.setHelperText(I18n.t("regulation.field.scopeType.helper"));
         scopeTypeCombo.addValueChangeListener(e -> {
             boolean tenant = e.getValue() == IEnumRegulationScopeType.Types.TENANT;
             scopeRefField.setEnabled(!tenant);
@@ -229,9 +236,11 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
 
         effectiveFromPicker = new DatePicker(I18n.t("regulation.field.effectiveFrom"));
         effectiveFromPicker.setWidthFull();
+        effectiveFromPicker.setHelperText(I18n.t("regulation.field.effectiveFrom.helper"));
 
         effectiveToPicker = new DatePicker(I18n.t("regulation.field.effectiveTo"));
         effectiveToPicker.setWidthFull();
+        effectiveToPicker.setHelperText(I18n.t("regulation.field.effectiveTo.helper"));
 
         FormLayout grid = newGrid();
         grid.add(scopeTypeCombo, scopeRefField);
@@ -243,7 +252,7 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
                 grid);
     }
 
-    // ─── Section: Metadata ──────────────────────────────────────────
+    // ─── Section: Metadata ─────────────────────────────────────────
 
     private Component buildMetadataSection() {
         descriptionField = new TextField(I18n.t("regulation.field.description"));
@@ -251,6 +260,7 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
 
         activeCheckbox = new Checkbox(I18n.t("regulation.field.active"));
         activeCheckbox.setValue(true);
+        activeCheckbox.setHelperText(I18n.t("regulation.field.active.helper"));
 
         FormLayout grid = newGrid();
         grid.add(descriptionField);
@@ -308,12 +318,8 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
 
     /**
      * Enables vertical resize on the native {@code <textarea>} inside the
-     * Vaadin web component, so the user can drag the bottom-right handle
-     * at runtime.
-     *
-     * @param field         the Vaadin TextArea
-     * @param initialHeight starting height (CSS value)
-     * @param minHeight     minimum height once resized (CSS value)
+     * Vaadin web component so the user can drag the bottom-right handle at
+     * runtime. Initial and minimum heights are applied via CSS.
      */
     private static void makeResizable(TextArea field, String initialHeight, String minHeight) {
         field.setHeight(initialHeight);
@@ -337,8 +343,8 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
 
     protected void toggleMode(IEnumRegulationMode.Types mode) {
         boolean script = mode == IEnumRegulationMode.Types.SCRIPT;
-        valueSection.setVisible(!script);
-        scriptSection.setVisible(script);
+        valueGroup.setVisible(!script);
+        scriptGroup.setVisible(script);
         valueField.setRequired(!script);
         scriptField.setRequired(script);
     }
@@ -347,7 +353,7 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
     // Helpers
     // ==================================================================
 
-    /** Null → empty string. Required for Vaadin TextField / TextArea. */
+    /** Null → empty string. Required by Vaadin {@code TextField.setValue}. */
     protected static String nz(String s) {
         return s == null ? "" : s;
     }

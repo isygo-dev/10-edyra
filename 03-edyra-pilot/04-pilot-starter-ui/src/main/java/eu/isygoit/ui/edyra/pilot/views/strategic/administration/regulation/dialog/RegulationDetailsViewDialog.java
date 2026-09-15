@@ -21,6 +21,10 @@ import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
+/**
+ * Read-only view of a regulation — hero card, sectioned details,
+ * and dedicated code blocks for VALUE / SCRIPT payloads.
+ */
 public class RegulationDetailsViewDialog extends DetailsViewDialog {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy");
@@ -50,32 +54,32 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         content.add(buildHero());
 
         content.add(buildSection(
-                I18n.t("regulation.dialog.details.section.identification"),
+                I18n.t("regulation.section.identity"),
                 VaadinIcon.INFO_CIRCLE,
                 buildIdentificationGrid()));
 
         content.add(buildSection(
-                I18n.t("regulation.dialog.details.section.scope"),
+                I18n.t("regulation.section.scope"),
                 VaadinIcon.CROSSHAIRS,
                 buildScopeGrid()));
 
         if (isValueMode()) {
             content.add(buildSection(
-                    I18n.t("regulation.dialog.details.section.value"),
+                    I18n.t("regulation.section.value"),
                     VaadinIcon.TEXT_LABEL,
                     buildValueGrid()));
         }
 
         if (isScriptMode()) {
             content.add(buildSection(
-                    I18n.t("regulation.dialog.details.section.script"),
+                    I18n.t("regulation.section.script"),
                     VaadinIcon.CODE,
                     buildScriptGrid()));
         }
 
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
             content.add(buildSection(
-                    I18n.t("regulation.dialog.details.section.description"),
+                    I18n.t("regulation.section.description"),
                     VaadinIcon.FILE_TEXT,
                     buildDescriptionGrid()));
         }
@@ -84,7 +88,7 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     }
 
     // ==================================================================
-    // Hero — key, category, mode, active badge
+    // Hero — key, active chip, category / mode / scope chips
     // ==================================================================
 
     private Component buildHero() {
@@ -176,7 +180,6 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         titleComp.addClassName("regulation-details__section-title");
 
         header.add(ic, titleComp);
-
         section.add(header, body);
         return section;
     }
@@ -263,13 +266,12 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(meta, VaadinIcon.SIGN_OUT,
                 I18n.t("regulation.field.outputType"),
                 safeText(dto.getOutputType()));
-        // ✅ hash : String — requis par addFieldToGrid
         addFieldToGrid(meta, VaadinIcon.HASH,
                 I18n.t("regulation.field.scriptHash"),
                 safeText(dto.getScriptHash()));
         layout.add(meta);
 
-        // ✅ ligne copiable séparée (composant, pas String)
+        // Dedicated copy row below the grid (needs a Component, not a String)
         if (dto.getScriptHash() != null && !dto.getScriptHash().isBlank()) {
             layout.add(buildCopyHashRow());
         }
@@ -279,14 +281,14 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     }
 
     /**
-     * Ligne dédiée sous la grille : libellé + hash monospace + bouton copie.
-     * Retourne un {@link Component}, ajouté via {@code layout.add(...)} —
-     * jamais via {@code addFieldToGrid(...)} qui n'accepte que des {@code String}.
+     * Copy row beneath the grid: label + monospace hash + copy button.
+     * Returns a {@link Component} for {@code layout.add(...)} — never
+     * routed through {@code addFieldToGrid(...)}, which only accepts strings.
      */
     private Component buildCopyHashRow() {
         String hash = dto.getScriptHash();
 
-        Span label = new Span(I18n.t("regulation.field.scriptHash") + " :");
+        Span label = new Span(I18n.t("regulation.field.scriptHash") + ":");
         label.addClassName("regulation-details__hash-label");
 
         Span value = new Span(hash);

@@ -3,9 +3,8 @@
 // ═══════════════════════════════════════════════════════════════════
 
 // ───────────────────────────────────────────────────────────────────
-// SETTINGS VIEW
+// SETTINGS VIEW  (unchanged — kept for reference)
 // ───────────────────────────────────────────────────────────────────
-
 .settings-view {
   .settings-header {
     margin-bottom: var(--lumo-space-l);
@@ -26,18 +25,12 @@
     border-bottom: 1px solid var(--lumo-contrast-10pct);
     margin-bottom: var(--lumo-space-m);
 
-    .tab-icon {
-      margin-right: var(--lumo-space-xs);
-    }
+    .tab-icon { margin-right: var(--lumo-space-xs); }
 
-    // Make tabs scrollable on mobile
     @media (max-width: 600px) {
       overflow-x: auto;
       flex-wrap: nowrap;
-
-      .tabs {
-        flex-wrap: nowrap;
-      }
+      .tabs { flex-wrap: nowrap; }
     }
   }
 
@@ -50,19 +43,8 @@
 
     .settings-form {
       max-width: 900px;
-
-      .form-layout {
-        gap: var(--lumo-space-m);
-      }
-
-      // Group checkboxes nicely
-      .checkbox-group {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--lumo-space-m);
-      }
-
-      // Add a subtle bottom border to separate sections
+      .form-layout { gap: var(--lumo-space-m); }
+      .checkbox-group { display: flex; flex-wrap: wrap; gap: var(--lumo-space-m); }
       .section-divider {
         border-bottom: 1px solid var(--lumo-contrast-10pct);
         padding-bottom: var(--lumo-space-m);
@@ -72,13 +54,9 @@
 
     @media (max-width: 600px) {
       padding: var(--lumo-space-m);
-
       .settings-form {
         max-width: 100%;
-
-        .form-layout {
-          grid-template-columns: 1fr !important;
-        }
+        .form-layout { grid-template-columns: 1fr !important; }
       }
     }
   }
@@ -87,11 +65,7 @@
     border-top: 1px solid var(--lumo-contrast-10pct);
     margin-top: var(--lumo-space-xl);
     padding-top: var(--lumo-space-m);
-
-    vaadin-button {
-      min-width: 140px;
-      font-weight: 500;
-    }
+    vaadin-button { min-width: 140px; font-weight: 500; }
   }
 }
 
@@ -135,7 +109,22 @@
   width: 100%;
 }
 
-// ─── Code editors (value + script) ────────────────────────────────
+// ─── Payload (mode + dynamic group) ──────────────────────────────
+.regulation-form__payload-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+}
+
+.regulation-form__payload-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+  padding-top: var(--lumo-space-xs);
+  border-top: 1px dashed var(--lumo-contrast-10pct);
+}
+
+// ─── Code editors (VALUE + SCRIPT) ────────────────────────────────
 .regulation-form__code::part(input-field) {
   background: var(--lumo-contrast-5pct);
   border-radius: var(--lumo-border-radius-m);
@@ -147,7 +136,10 @@
   line-height: 1.55;
 }
 
-// ─── Regulation — details dialog (read-only view) ─────────────────
+// ───────────────────────────────────────────────────────────────────
+// REGULATION — DETAILS DIALOG (read-only view)
+// ───────────────────────────────────────────────────────────────────
+
 .regulation-details {
   gap: var(--lumo-space-m);
 }
@@ -185,44 +177,15 @@
   white-space: nowrap;
 }
 
-.chip__icon {
-  flex-shrink: 0;
-}
+.chip__icon { flex-shrink: 0; }
 
-.chip--active {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.chip--inactive {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.chip--neutral {
-  background: var(--lumo-contrast-5pct);
-  color: var(--lumo-secondary-text-color);
-}
-
-.chip--value {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.chip--script {
-  background: #ede9fe;
-  color: #6d28d9;
-}
-
-.chip--value-type {
-  background: #e0f2fe;
-  color: #075985;
-}
-
-.chip--scope {
-  background: #fef3c7;
-  color: #92400e;
-}
+.chip--active      { background: #d1fae5; color: #065f46; }
+.chip--inactive    { background: #fee2e2; color: #991b1b; }
+.chip--neutral     { background: var(--lumo-contrast-5pct); color: var(--lumo-secondary-text-color); }
+.chip--value       { background: #dbeafe; color: #1e40af; }
+.chip--script      { background: #ede9fe; color: #6d28d9; }
+.chip--value-type  { background: #e0f2fe; color: #075985; }
+.chip--scope       { background: #fef3c7; color: #92400e; }
 
 // ─── Details sections ─────────────────────────────────────────────
 .regulation-details__section {
@@ -238,9 +201,7 @@
   border-bottom: 1px solid var(--lumo-contrast-10pct);
 }
 
-.regulation-details__section-icon {
-  color: var(--lumo-primary-color);
-}
+.regulation-details__section-icon { color: var(--lumo-primary-color); }
 
 .regulation-details__section-title {
   font-size: var(--lumo-font-size-m);
@@ -265,13 +226,8 @@
   overflow: auto;
 }
 
-.regulation-details__code--value {
-  background: color-mix(in srgb, #3b82f6 6%, var(--lumo-contrast-5pct));
-}
-
-.regulation-details__code--script {
-  background: color-mix(in srgb, #a855f7 6%, var(--lumo-contrast-5pct));
-}
+.regulation-details__code--value  { background: color-mix(in srgb, #3b82f6 6%, var(--lumo-contrast-5pct)); }
+.regulation-details__code--script { background: color-mix(in srgb, #a855f7 6%, var(--lumo-contrast-5pct)); }
 
 // ─── Details hash row (copyable) ──────────────────────────────────
 .regulation-details__hash-row {
