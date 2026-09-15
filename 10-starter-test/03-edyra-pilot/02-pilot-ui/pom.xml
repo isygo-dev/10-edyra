@@ -70,6 +70,13 @@
             <version>EDYRA-1.0.260408-T1636</version>
             <scope>compile</scope>
         </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-devtools</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
     </dependencies>
 
     <build>
@@ -143,8 +150,6 @@
                 <version>3.5.13</version>
                 <configuration>
                     <mainClass>eu.isygoit.EdyraStudioStarter</mainClass>
-                    <executable>true</executable>
-                    <workingDirectory>target</workingDirectory>
                 </configuration>
             </plugin>
         </plugins>

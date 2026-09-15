@@ -10,3 +10,8 @@ spring:
     multipart:
       max-file-size: -1
       max-request-size: -1
+
+vaadin:
+  productionMode: false
+  frontend:
+    hotdeploy: true

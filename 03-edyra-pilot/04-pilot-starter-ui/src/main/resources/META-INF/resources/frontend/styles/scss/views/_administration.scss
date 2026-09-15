@@ -63,39 +63,46 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
 }
 
 // ─── Header ───────────────────────────────────────────────────────
+// Deliberately *not* a hero banner: it shares the same flat surface,
+// radius ladder and gutters as .admin-section below it, so the view
+// reads as one system rather than page chrome stacked over a card grid.
+// The module identity is carried by the accent rail alone — the one
+// device that distinguishes this block, kept to a single 4px stripe so
+// it stays an accent and not a wash.
 .administration-header {
   position: relative;
   width: 100%;
-  padding: $space-5 $space-6;
+  padding: $space-5;
   border: 1px solid $color-border;
-  border-radius: $radius-xl;
-  background:
-          linear-gradient(135deg, rgba($color-primary, 0.07), rgba($color-info, 0.03)),
-          $color-surface;
+  background: $color-surface;
   box-shadow: $shadow-sm;
-  overflow: hidden;
 
-  // Accent rail — the only place the module colour is used at full strength.
+  // Accent rail — flat colour, not the gradient used on buttons, so it
+  // matches the single-colour `[selected]` tab underline below it.
   &::before {
     content: "";
     position: absolute;
     inset-block: 0;
     inset-inline-start: 0;
     width: 4px;
-    background: var(--admin-accent-gradient);
+    background: var(--admin-accent);
   }
 
   h2 {
     margin: 0;
-    font-size: clamp(1.35rem, 2.4vw, #{$font-size-xl});
+    // cqi, not vw: the padding around this title is container-driven, so
+    // the type scale has to be too or the two reflow at different widths.
+    font-size: clamp(1.35rem, 2.4cqi, #{$font-size-xl});
     font-weight: $font-weight-bold;
     letter-spacing: -0.025em;
     color: $color-text;
   }
 
   @container adminview (max-width: #{$bp-panel-compact}) {
-    padding: $space-4;
-    border-radius: $radius-lg;
+    // Matches .admin-section's compact step exactly, so the header and
+    // the first card below it share an outer edge on a phone.
+    padding: $space-4 $space-3;
+    border-radius: $radius-md;
   }
 }
 
