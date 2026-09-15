@@ -43,9 +43,19 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
                   linear-gradient(135deg, #{$color-primary}, #{$color-info})
   );
 
+  // Size container for the view chrome below (header, stats, tabs), for
+  // the same reason .admin-panel is one: this element *is* the content
+  // area, so its width — not the viewport's — is what its children have
+  // to fit into.
+  container-type: inline-size;
+  container-name: adminview;
+
   gap: $space-5;
   padding: $space-5;
 
+  // The one rule that must stay viewport-keyed: an element cannot query
+  // the container it establishes itself. Its own padding is a phone
+  // ergonomics call anyway, not a "do the controls still fit" one.
   @media (max-width: $bp-panel-compact) {
     padding: $space-4 $space-3;
     gap: $space-4;
@@ -83,7 +93,7 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
     color: $color-text;
   }
 
-  @media (max-width: $bp-panel-compact) {
+  @container adminview (max-width: #{$bp-panel-compact}) {
     padding: $space-4;
     border-radius: $radius-lg;
   }
@@ -107,7 +117,7 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   }
 
-  @media (max-width: $bp-panel-compact) {
+  @container adminview (max-width: #{$bp-panel-compact}) {
     .stats-row {
       // Two compact tiles per row reads better than one giant tile.
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -174,7 +184,7 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
     }
   }
 
-  @media (max-width: $bp-panel-compact) {
+  @container adminview (max-width: #{$bp-panel-compact}) {
     vaadin-tab {
       font-size: $font-size-xs;
       padding-inline: $space-2;
@@ -183,7 +193,7 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
 
   // Below this the strip no longer fits: Vaadin's own overflow buttons
   // take over, so the labels stay readable instead of being squeezed.
-  @media (max-width: $bp-panel-mobile) {
+  @container adminview (max-width: #{$bp-panel-mobile}) {
     vaadin-tab {
       padding-inline: $space-1;
 
@@ -254,6 +264,10 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
   }
 
   @include toolbar.toolbar-stacked;
+}
+
+@container panel (max-width: #{$bp-panel-mobile}) {
+  @include toolbar.toolbar-single-column;
 }
 
 // ─── Add button accent ────────────────────────────────────────────
@@ -362,7 +376,7 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
     }
   }
 
-  @media (max-width: $bp-panel-compact) {
+  @container panel (max-width: #{$bp-panel-compact}) {
     padding: $space-4 $space-3;
     border-radius: $radius-md;
 
@@ -396,9 +410,9 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
     font-weight: $font-weight-medium;
   }
 
-  // On a phone the two buttons share the width, so the primary action is
-  // always thumb-reachable at the bottom of this very long form.
-  @media (max-width: $bp-panel-compact) {
+  // In a narrow panel the two buttons share the width, so the primary
+  // action is always thumb-reachable at the bottom of this very long form.
+  @container panel (max-width: #{$bp-panel-compact}) {
     padding: $space-3;
 
     vaadin-button {

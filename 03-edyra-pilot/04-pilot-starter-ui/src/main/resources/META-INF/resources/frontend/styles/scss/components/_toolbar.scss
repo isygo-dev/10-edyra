@@ -164,12 +164,17 @@ $toolbar-filter-max:    240px;   // …and widest before it just looks stretched
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// STACKED TOOLBAR
+// NARROW LAYOUTS
 // ═══════════════════════════════════════════════════════════════════
-// Everything full-width, action button last and thumb-sized. Exposed as
-// a mixin because the condition differs by context: panels inside a size
-// container query the container (see .admin-panel), everything else falls
-// back to the viewport.
+// Two thresholds, because they answer two different questions. Both are
+// exposed as mixins since the condition differs by context: panels inside
+// a size container query the container (see .admin-panel), everything
+// else falls back to the viewport.
+
+// ≤ compact — the action button can no longer sit beside the filters.
+// The filters themselves are left alone: the bounded flex above still
+// packs three per row at this width, and the 240px cap is what keeps a
+// lone filter on the last row from stretching across the whole panel.
 @mixin toolbar-stacked {
   .toolbar-left,
   .toolbar-right {
@@ -189,6 +194,20 @@ $toolbar-filter-max:    240px;   // …and widest before it just looks stretched
     max-width: none;
   }
 
+  .toolbar-clear-filters {
+    justify-content: flex-start;
+  }
+}
+
+// ≤ mobile — two filters side by side would be too cramped to read, so
+// go to one per row. Only here is the cap lifted, because "full width" is
+// now unambiguous rather than "whatever is left on a ragged row".
+// Stays in the flex model rather than switching to a one-column grid:
+// Vaadin fields carry their own `width: 12em`, which `justify-self:
+// stretch` cannot override, so a grid track left them at 168px instead of
+// filling the row. `flex-basis` does override width, so this actually
+// reaches full width.
+@mixin toolbar-single-column {
   .panel__filters > vaadin-combo-box {
     flex-basis: 100%;
     max-width: none;
@@ -197,13 +216,13 @@ $toolbar-filter-max:    240px;   // …and widest before it just looks stretched
   .panel__filters > vaadin-button {
     flex: 1 1 100%;
   }
-
-  .toolbar-clear-filters {
-    justify-content: flex-start;
-  }
 }
 
 // Fallback for toolbars that are not inside a size container.
 @media (max-width: $bp-panel-compact) {
   @include toolbar-stacked;
+}
+
+@media (max-width: $bp-panel-mobile) {
+  @include toolbar-single-column;
 }
