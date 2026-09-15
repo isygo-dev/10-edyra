@@ -6,8 +6,22 @@
 // (see .administration-view .toolbar-add-btn); the layout, wrapping and
 // responsive behaviour live here so all panels reflow identically.
 //
-// Contract: never set a width in Java on a toolbar child — it defeats the
-// flex shrink rules below.
+// ─── Why there are almost no breakpoints here ────────────────────
+// These panels render inside the AppLayout content area, i.e.
+// `viewport − drawer`, and the drawer is 220px expanded / 60px collapsed
+// (tokens.css). One viewport width therefore maps to two very different
+// toolbar widths, so a viewport-keyed @media query cannot know when the
+// controls stop fitting: on a 1366px laptop with the drawer open the
+// toolbar only has ~1100px, yet a `max-width: 1200px` rule never fires
+// and the row gets crushed to its min-widths.
+//
+// So the layout is intrinsic instead: an auto-fit grid for the filters
+// and `min()` flex bases, both of which resolve against the *available*
+// width. Where a genuine threshold is still needed, it is expressed as a
+// @container query (see toolbar-stacked below), never as @media.
+//
+// Contract: never set a width in Java on a toolbar child — it defeats
+// the shrink rules below.
 //
 // RTL: the app ships an ar_SA locale, so use logical properties
 // (inline-start/end, margin-inline, …) rather than left/right.
@@ -17,6 +31,10 @@
 @use "../abstracts/mixins" as *;
 
 $toolbar-overlay-width: 260px;   // filter combo-box dropdown width
+$toolbar-search-max:    420px;   // a search box wider than this just looks empty
+$toolbar-left-basis:    520px;   // below this the left cluster drops under the action
+$toolbar-filter-min:    170px;   // narrowest a filter control stays usable at
+$toolbar-filter-max:    240px;   // …and widest before it just looks stretched
 
 .toolbar {
   display: flex;
@@ -53,13 +71,21 @@ $toolbar-overlay-width: 260px;   // filter combo-box dropdown width
 }
 
 // ─── Left cluster — search + every extra filter ──────────────────
+// Two stacked rows (search, then filters) rather than one long row: with
+// three to five filters a single row never fits beside the action button
+// at real content widths, and stacking is predictable at every size.
 .toolbar-left {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: $space-2;
-  flex: 1 1 auto;
-  min-width: 0;                      // allows shrinking below intrinsic width
+  min-width: 0;
+
+  // `min()` — not a bare 520px — so the basis can never exceed the
+  // container and force an overflow before the wrap kicks in.
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: min(100%, #{$toolbar-left-basis});
 }
 
 // ─── Right cluster — primary action ──────────────────────────────
@@ -72,8 +98,9 @@ $toolbar-overlay-width: 260px;   // filter combo-box dropdown width
 
 // ─── Search field ────────────────────────────────────────────────
 .toolbar-search {
-  flex: 0 1 240px;
-  min-width: 180px;
+  flex: 1 1 100%;                    // own row inside the left cluster
+  max-width: $toolbar-search-max;    // …but never wider than it needs to be
+  min-width: 0;
 
   // Prefix search glyph, when the panel sets one.
   vaadin-icon {
@@ -100,15 +127,28 @@ $toolbar-overlay-width: 260px;   // filter combo-box dropdown width
   flex-wrap: wrap;
   align-items: flex-end;
   gap: $space-2;
-  flex: 1 1 auto;
+  flex: 1 1 100%;                    // own row, under the search
   min-width: 0;
 
+  // Bounded growth is what makes this container-relative without a single
+  // breakpoint: as many filters per row as fit at $toolbar-filter-min,
+  // then they share the slack — but only up to $toolbar-filter-max, so a
+  // short last row never balloons to full width (the failure the old
+  // `flex: 1 1 200px` rule had) and a wide monitor never stretches them.
+  //
+  // An auto-fit grid was the obvious alternative and is wrong here: with a
+  // definite track max, auto-fit derives the column count from the *max*,
+  // so capping tracks at 240px silently dropped a 1146px toolbar from five
+  // columns to three.
   > vaadin-combo-box {
-    flex: 0 1 180px;
-    min-width: 140px;
+    flex: 1 1 #{$toolbar-filter-min};
+    max-width: $toolbar-filter-max;
+    min-width: 0;                    // else the field's intrinsic 12em overflows
     --vaadin-combo-box-overlay-width: #{$toolbar-overlay-width};
   }
 
+  // A tertiary text button stretched to field width reads as a mis-sized
+  // input; keep it at its natural size.
   > vaadin-button {
     flex: 0 0 auto;
   }
@@ -124,44 +164,13 @@ $toolbar-overlay-width: 260px;   // filter combo-box dropdown width
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// RESPONSIVE
+// STACKED TOOLBAR
 // ═══════════════════════════════════════════════════════════════════
-
-// ─── Large tablet / small laptop (900–1200px) ────────────────────
-// Search takes the full first row; filters wrap to a second row.
-@media (max-width: $bp-panel-wide) {
-  .toolbar-search {
-    flex: 1 1 100%;
-    max-width: none;
-  }
-
-  .panel__filters {
-    flex: 1 1 100%;
-  }
-}
-
-// ─── Tablet (720–900px) ──────────────────────────────────────────
-// Filters grow/wrap naturally instead of a hard 50% split, so an odd
-// filter count (3 combos, etc.) never leaves one stranded alone on a
-// half-empty row.
-@media (max-width: $bp-panel-tablet) {
-  .panel__filters > vaadin-combo-box {
-    flex: 1 1 200px;
-    min-width: 160px;
-    max-width: none;
-  }
-
-  // Clear-filters always gets its own row here, instead of floating
-  // next to whichever combo happens to land last.
-  .panel__filters > vaadin-button {
-    flex: 1 1 100%;
-    justify-content: flex-start;
-  }
-}
-
-// ─── Mobile (<720px) ─────────────────────────────────────────────
-// Everything stacks vertically; the add button becomes full-width.
-@media (max-width: $bp-panel-compact) {
+// Everything full-width, action button last and thumb-sized. Exposed as
+// a mixin because the condition differs by context: panels inside a size
+// container query the container (see .admin-panel), everything else falls
+// back to the viewport.
+@mixin toolbar-stacked {
   .toolbar-left,
   .toolbar-right {
     width: 100%;
@@ -176,16 +185,25 @@ $toolbar-overlay-width: 260px;   // filter combo-box dropdown width
     }
   }
 
-  .toolbar-search,
-  .panel__filters,
-  .panel__filters > vaadin-combo-box,
+  .toolbar-search {
+    max-width: none;
+  }
+
+  .panel__filters > vaadin-combo-box {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
   .panel__filters > vaadin-button {
     flex: 1 1 100%;
-    width: 100% !important;
-    min-width: 0;
   }
 
   .toolbar-clear-filters {
     justify-content: flex-start;
   }
+}
+
+// Fallback for toolbars that are not inside a size container.
+@media (max-width: $bp-panel-compact) {
+  @include toolbar-stacked;
 }

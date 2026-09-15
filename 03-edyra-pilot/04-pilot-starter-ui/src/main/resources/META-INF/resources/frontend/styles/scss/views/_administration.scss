@@ -20,6 +20,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 @use "../abstracts/variables" as *;
+@use "../components/toolbar" as toolbar;
 
 // ─── Local variables ──────────────────────────────────────────────
 $chip-active-bg:      #d1fae5;  $chip-active-fg:      #065f46;
@@ -203,13 +204,22 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
 // ═══════════════════════════════════════════════════════════════════
 
 .admin-panel {
+  // The panel sits in the AppLayout content area (`viewport − drawer`,
+  // the drawer being 220px open / 60px collapsed), so its own width is
+  // what the toolbar has to fit into — not the viewport's. Declaring it a
+  // size container lets the rules below reflow on the width that actually
+  // exists, including when the user collapses the drawer without the
+  // viewport changing at all.
+  container-type: inline-size;
+  container-name: panel;
+
   display: flex;
   flex-direction: column;
   gap: $space-4;
   width: 100%;
   padding: $space-4 0 0;
 
-  @media (max-width: $bp-panel-compact) {
+  @container panel (max-width: #{$bp-panel-compact}) {
     gap: $space-3;
   }
 }
@@ -228,14 +238,22 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
   border-radius: $radius-lg;
   background: $color-surface;
   box-shadow: $shadow-sm;
+}
 
-  @media (max-width: $bp-panel-compact) {
+// Narrow *content area* — not necessarily a narrow screen. This is the
+// case the old viewport breakpoints kept missing: a 1366px laptop with
+// the drawer open leaves the toolbar ~1100px, and a phone-width @media
+// query never fires for it.
+@container panel (max-width: #{$bp-panel-compact}) {
+  .administration-toolbar {
     flex-direction: column;
     align-items: stretch;
     gap: $space-2;
     padding: $space-3;
     border-radius: $radius-md;
   }
+
+  @include toolbar.toolbar-stacked;
 }
 
 // ─── Add button accent ────────────────────────────────────────────
