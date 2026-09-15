@@ -15,7 +15,6 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.i18n.I18n;
 
 import java.util.ArrayList;
@@ -38,9 +37,15 @@ import java.util.stream.Collectors;
  *     <li>{@link #isActive} — required for the status filter</li>
  * </ul>
  * <p>
- * <b>Responsive layout</b>: all widths are controlled by CSS
- * ({@code _administration.scss}), not by Java. Never call {@code setWidth(...)}
- * on toolbar children — it prevents the flexbox shrink behaviour.
+ * <b>Responsive layout</b>: all widths are controlled by CSS, not by Java.
+ * Never call {@code setWidth(...)} on toolbar children — it defeats the
+ * flexbox shrink rules. The classes this panel emits are owned by:
+ * <ul>
+ *     <li>{@code .toolbar-*} / {@code .panel__filters} — {@code components/_toolbar.scss}</li>
+ *     <li>{@code .panel__empty} / {@code .panel__loading} — {@code components/_panel.scss}</li>
+ *     <li>{@code .cards-grid} — {@code layout/_layout.scss}</li>
+ *     <li>{@code .admin-panel} / {@code .administration-toolbar} — {@code views/_administration.scss}</li>
+ * </ul>
  *
  * @param <T> the DTO type
  */
@@ -70,32 +75,39 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
 
     protected BaseAdministrationPanel(Runnable onRefreshCallback) {
         this.onRefreshCallback = onRefreshCallback;
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         setWidthFull();
+        addClassName("admin-panel");
 
-        // Add button — created first because the toolbar references it
+        // Search field — sizing is CSS-only (.toolbar-search); configured
+        // before buildToolbar() so the toolbar receives a finished field.
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
+        searchField.setPlaceholder(getSearchPlaceholder());
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
+        searchField.setClearButtonVisible(true);
+        searchField.setValueChangeMode(ValueChangeMode.LAZY);
+        searchField.addValueChangeListener(e -> filterItems());
+
+        // Add button — created before the toolbar, which references it
         addButton = new Button(getAddButtonLabel(), new Icon(VaadinIcon.PLUS_CIRCLE));
         addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
         add(buildToolbar());
 
+        // Slim progress bar sits directly under the toolbar so the refresh
+        // indicator is next to the control that triggered it.
+        loadingBar.setIndeterminate(true);
+        loadingBar.setVisible(false);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        add(loadingBar);
+
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
-
-        loadingBar.setIndeterminate(true);
-        loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
-
-        // Search field — width is set via CSS (.toolbar-search)
-        searchField.setLabel(I18n.t("common.filter.search"));
-        searchField.setPlaceholder(getSearchPlaceholder());
-        searchField.setClearButtonVisible(true);
-        searchField.setValueChangeMode(ValueChangeMode.LAZY);
-        searchField.addValueChangeListener(e -> filterItems());
     }
 
     // ==================================================================
@@ -316,12 +328,7 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     protected void renderCards() {
         cardsContainer.removeAll();
         if (currentItems.isEmpty()) {
-            Div empty = new Div();
-            empty.addClassName(LumoUtility.TextAlignment.CENTER);
-            empty.addClassName(LumoUtility.Padding.XLARGE);
-            empty.add(new H4(I18n.t("common.empty.title")),
-                    new Paragraph(I18n.t("common.empty.description")));
-            cardsContainer.add(empty);
+            cardsContainer.add(buildEmptyState());
             return;
         }
         for (T item : currentItems) {
@@ -329,9 +336,35 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         }
     }
 
+    /**
+     * Empty-state placeholder. It spans the full grid width via
+     * {@code .panel__empty} rather than sitting in the first column.
+     */
+    protected Component buildEmptyState() {
+        Div empty = new Div();
+        empty.addClassName("panel__empty");
+
+        Div iconWrap = new Div(VaadinIcon.INBOX.create());
+        iconWrap.addClassName("panel__empty__icon");
+
+        H4 title = new H4(I18n.t("common.empty.title"));
+        title.addClassName("panel__empty__title");
+
+        Paragraph description = new Paragraph(I18n.t("common.empty.description"));
+        description.addClassName("panel__empty__description");
+
+        empty.add(iconWrap, title, description);
+        return empty;
+    }
+
+    /**
+     * Keeps the already-rendered cards in place (dimmed) while a refresh is in
+     * flight, so the page height — and the scroll position with it — stays put
+     * instead of collapsing and snapping back when the results arrive.
+     */
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        cardsContainer.setVisible(!show);
+        cardsContainer.setClassName("is-loading", show);
         addButton.setEnabled(!show);
     }
 

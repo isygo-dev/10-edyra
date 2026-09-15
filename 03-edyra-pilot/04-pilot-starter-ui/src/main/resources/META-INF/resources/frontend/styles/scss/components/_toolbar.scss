@@ -1,5 +1,22 @@
+// ═══════════════════════════════════════════════════════════════════
+// TOOLBAR — search + filters + primary action
+//
+// Shared by every list panel (administration, compliance, academic, …).
+// View partials must only add view-specific *decoration* on top of these
+// (see .administration-view .toolbar-add-btn); the layout, wrapping and
+// responsive behaviour live here so all panels reflow identically.
+//
+// Contract: never set a width in Java on a toolbar child — it defeats the
+// flex shrink rules below.
+//
+// RTL: the app ships an ar_SA locale, so use logical properties
+// (inline-start/end, margin-inline, …) rather than left/right.
+// ═══════════════════════════════════════════════════════════════════
+
 @use "../abstracts/variables" as *;
 @use "../abstracts/mixins" as *;
+
+$toolbar-overlay-width: 260px;   // filter combo-box dropdown width
 
 .toolbar {
   display: flex;
@@ -32,5 +49,143 @@
       width: 100%;
       min-width: 0;
     }
+  }
+}
+
+// ─── Left cluster — search + every extra filter ──────────────────
+.toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $space-2;
+  flex: 1 1 auto;
+  min-width: 0;                      // allows shrinking below intrinsic width
+}
+
+// ─── Right cluster — primary action ──────────────────────────────
+.toolbar-right {
+  display: flex;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  margin-inline-start: auto;         // pins to the end when wrapping
+}
+
+// ─── Search field ────────────────────────────────────────────────
+.toolbar-search {
+  flex: 0 1 240px;
+  min-width: 180px;
+
+  // Prefix search glyph, when the panel sets one.
+  vaadin-icon {
+    color: $color-text-soft;
+  }
+
+  &:focus-within vaadin-icon {
+    color: $color-primary;
+  }
+}
+
+// ─── Add button ──────────────────────────────────────────────────
+// Neutral base only. Accent/brand treatment belongs to the view partial
+// that opts into it, so restyling one view never leaks into the others.
+.toolbar-add-btn {
+  flex: 0 0 auto;
+  font-weight: $font-weight-semibold;
+  white-space: nowrap;
+}
+
+// ─── Filter bar (built by BaseAdministrationPanel#buildFilterBar) ─
+.panel__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $space-2;
+  flex: 1 1 auto;
+  min-width: 0;
+
+  > vaadin-combo-box {
+    flex: 0 1 180px;
+    min-width: 140px;
+    --vaadin-combo-box-overlay-width: #{$toolbar-overlay-width};
+  }
+
+  > vaadin-button {
+    flex: 0 0 auto;
+  }
+}
+
+// ─── Clear filters button ────────────────────────────────────────
+.toolbar-clear-filters {
+  color: $color-text-muted;
+
+  &:hover {
+    color: $color-danger;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RESPONSIVE
+// ═══════════════════════════════════════════════════════════════════
+
+// ─── Large tablet / small laptop (900–1200px) ────────────────────
+// Search takes the full first row; filters wrap to a second row.
+@media (max-width: $bp-panel-wide) {
+  .toolbar-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .panel__filters {
+    flex: 1 1 100%;
+  }
+}
+
+// ─── Tablet (720–900px) ──────────────────────────────────────────
+// Filters grow/wrap naturally instead of a hard 50% split, so an odd
+// filter count (3 combos, etc.) never leaves one stranded alone on a
+// half-empty row.
+@media (max-width: $bp-panel-tablet) {
+  .panel__filters > vaadin-combo-box {
+    flex: 1 1 200px;
+    min-width: 160px;
+    max-width: none;
+  }
+
+  // Clear-filters always gets its own row here, instead of floating
+  // next to whichever combo happens to land last.
+  .panel__filters > vaadin-button {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+}
+
+// ─── Mobile (<720px) ─────────────────────────────────────────────
+// Everything stacks vertically; the add button becomes full-width.
+@media (max-width: $bp-panel-compact) {
+  .toolbar-left,
+  .toolbar-right {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .toolbar-right {
+    justify-content: stretch;
+
+    vaadin-button {
+      width: 100%;
+    }
+  }
+
+  .toolbar-search,
+  .panel__filters,
+  .panel__filters > vaadin-combo-box,
+  .panel__filters > vaadin-button {
+    flex: 1 1 100%;
+    width: 100% !important;
+    min-width: 0;
+  }
+
+  .toolbar-clear-filters {
+    justify-content: flex-start;
   }
 }

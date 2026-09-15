@@ -1,13 +1,27 @@
 // ═══════════════════════════════════════════════════════════════════
-// ADMINISTRATION — Settings · Regulation · Toolbar filters · Cards
+// ADMINISTRATION VIEW
+//   View chrome (header · stats · tabs) · Admin panel shell & sections
+//   Regulation dialogs
+//
+// Only selectors specific to this view live here. The shared primitives
+// this view builds on are owned elsewhere and must not be redefined:
+//   · .toolbar-* / .panel__filters  → components/_toolbar.scss
+//   · .panel__empty / .panel__loading → components/_panel.scss
+//   · .cards-grid                    → layout/_layout.scss
+//   · .card / .status-chip           → components/_card.scss
+//   · .stats-row / .stat-card        → components/_stats.scss
+// View-specific tweaks on top of them are scoped under
+// `.administration-view` so they cannot leak into the other panel views.
+//
+// Layout contract (mirrored in BaseAdministrationPanel's javadoc): every
+// width/wrap decision lives in CSS, never in Java.
+//
+// RTL: the app ships an ar_SA locale — use logical properties.
 // ═══════════════════════════════════════════════════════════════════
 
-// ─── Local variables ──────────────────────────────────────────────
-$admin-overlay-width: 260px;
-$admin-bp-compact:    720px;
-$admin-bp-tablet:     900px;
-$admin-bp-wide:      1200px;
+@use "../abstracts/variables" as *;
 
+// ─── Local variables ──────────────────────────────────────────────
 $chip-active-bg:      #d1fae5;  $chip-active-fg:      #065f46;
 $chip-inactive-bg:    #fee2e2;  $chip-inactive-fg:    #991b1b;
 $chip-value-bg:       #dbeafe;  $chip-value-fg:       #1e40af;
@@ -16,237 +30,363 @@ $chip-value-type-bg:  #e0f2fe;  $chip-value-type-fg:  #075985;
 $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
 
 // ═══════════════════════════════════════════════════════════════════
-// SETTINGS VIEW
+// VIEW CHROME — header · stats · tabs
 // ═══════════════════════════════════════════════════════════════════
 
-.settings-view {
-  .settings-header {
-    margin-bottom: var(--lumo-space-l);
+.administration-view {
+  // Per-module brand accent (see modules.css). Falls back to the design
+  // token so the view still renders correctly outside a module layout.
+  --admin-accent: var(--wams-module-accent, #{$color-primary});
+  --admin-accent-gradient: var(
+                  --wams-module-accent-gradient,
+                  linear-gradient(135deg, #{$color-primary}, #{$color-info})
+  );
 
-    h2 {
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
+  gap: $space-5;
+  padding: $space-5;
 
-    .settings-subtitle {
-      color: var(--lumo-secondary-text-color);
-      font-size: var(--lumo-font-size-m);
-      margin-top: var(--lumo-space-xs);
-    }
-  }
-
-  .settings-tabs {
-    border-bottom: 1px solid var(--lumo-contrast-10pct);
-    margin-bottom: var(--lumo-space-m);
-
-    .tab-icon { margin-right: var(--lumo-space-xs); }
-
-    @media (max-width: $admin-bp-compact) {
-      overflow-x: auto;
-      flex-wrap: nowrap;
-      .tabs { flex-wrap: nowrap; }
-    }
-  }
-
-  .settings-panel {
-    background: var(--lumo-base-color);
-    border-radius: var(--lumo-border-radius-l);
-    box-shadow: var(--lumo-box-shadow-xs);
-    padding: var(--lumo-space-l);
-    margin-top: var(--lumo-space-m);
-
-    .settings-form {
-      max-width: 900px;
-      .form-layout { gap: var(--lumo-space-m); }
-      .checkbox-group { display: flex; flex-wrap: wrap; gap: var(--lumo-space-m); }
-      .section-divider {
-        border-bottom: 1px solid var(--lumo-contrast-10pct);
-        padding-bottom: var(--lumo-space-m);
-        margin-bottom: var(--lumo-space-m);
-      }
-    }
-
-    @media (max-width: 600px) {
-      padding: var(--lumo-space-m);
-      .settings-form {
-        max-width: 100%;
-        .form-layout { grid-template-columns: 1fr !important; }
-      }
-    }
-  }
-
-  .settings-footer {
-    border-top: 1px solid var(--lumo-contrast-10pct);
-    margin-top: var(--lumo-space-xl);
-    padding-top: var(--lumo-space-m);
-    vaadin-button { min-width: 140px; font-weight: 500; }
+  @media (max-width: $bp-panel-compact) {
+    padding: $space-4 $space-3;
+    gap: $space-4;
   }
 }
 
+// ─── Header ───────────────────────────────────────────────────────
+.administration-header {
+  position: relative;
+  width: 100%;
+  padding: $space-5 $space-6;
+  border: 1px solid $color-border;
+  border-radius: $radius-xl;
+  background:
+          linear-gradient(135deg, rgba($color-primary, 0.07), rgba($color-info, 0.03)),
+          $color-surface;
+  box-shadow: $shadow-sm;
+  overflow: hidden;
+
+  // Accent rail — the only place the module colour is used at full strength.
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 4px;
+    background: var(--admin-accent-gradient);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.4vw, #{$font-size-xl});
+    font-weight: $font-weight-bold;
+    letter-spacing: -0.025em;
+    color: $color-text;
+  }
+
+  @media (max-width: $bp-panel-compact) {
+    padding: $space-4;
+    border-radius: $radius-lg;
+  }
+}
+
+.administration-subtitle {
+  margin: $space-2 0 0;
+  max-width: 68ch;
+  color: $color-text-muted;
+  font-size: $font-size-sm;
+  line-height: 1.55;
+}
+
+// ─── Stats row ────────────────────────────────────────────────────
+// .stats-row / .stat-card are owned by components/_stats.scss; only the
+// administration-specific density is tuned here.
+.administration-stats {
+  width: 100%;
+
+  .stats-row {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  }
+
+  @media (max-width: $bp-panel-compact) {
+    .stats-row {
+      // Two compact tiles per row reads better than one giant tile.
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: $space-3;
+    }
+
+    .stat-card {
+      min-height: 0;
+      padding: $space-3;
+
+      &__icon {
+        width: 2.1rem;
+        height: 2.1rem;
+        border-radius: 0.65rem;
+      }
+
+      &__value {
+        font-size: $font-size-xl;
+      }
+
+      &__label {
+        font-size: $font-size-xxs;
+        letter-spacing: 0.06em;
+      }
+    }
+  }
+}
+
+// ─── Tabs ─────────────────────────────────────────────────────────
+.administration-tabs {
+  width: 100%;
+  border-bottom: 1px solid $color-border;
+
+  &::part(tabs) {
+    // Let the tab strip scroll instead of squeezing five labels together.
+    scroll-behavior: smooth;
+  }
+
+  &::part(forward-button),
+  &::part(back-button) {
+    color: $color-text-muted;
+  }
+
+  vaadin-tab {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    color: $color-text-muted;
+    transition: color 0.2s ease;
+    white-space: nowrap;
+
+    .tab-icon {
+      flex-shrink: 0;
+      color: currentColor;
+      margin-inline-end: 2px;
+    }
+
+    &:hover {
+      color: $color-text;
+    }
+
+    &[selected] {
+      color: var(--admin-accent);
+      font-weight: $font-weight-semibold;
+    }
+  }
+
+  @media (max-width: $bp-panel-compact) {
+    vaadin-tab {
+      font-size: $font-size-xs;
+      padding-inline: $space-2;
+    }
+  }
+
+  // Below this the strip no longer fits: Vaadin's own overflow buttons
+  // take over, so the labels stay readable instead of being squeezed.
+  @media (max-width: $bp-panel-mobile) {
+    vaadin-tab {
+      padding-inline: $space-1;
+
+      .tab-icon {
+        margin-inline-end: 0;
+      }
+    }
+  }
+}
+
+.administration-tab-content {
+  width: 100%;
+  padding: 0;
+}
+
 // ═══════════════════════════════════════════════════════════════════
-// TOOLBAR — search + filters + add button
+// ADMIN PANEL SHELL — every tab body (list panels + settings form)
 // ═══════════════════════════════════════════════════════════════════
 
+.admin-panel {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  width: 100%;
+  padding: $space-4 0 0;
+
+  @media (max-width: $bp-panel-compact) {
+    gap: $space-3;
+  }
+}
+
+// ─── Toolbar surface ──────────────────────────────────────────────
+// Layout/wrapping comes from components/_toolbar.scss; this only lifts
+// the administration toolbar onto its own surface.
 .administration-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--lumo-space-s) var(--lumo-space-m);
+  gap: $space-2 $space-4;
   width: 100%;
-  padding-bottom: var(--lumo-space-xs);
-}
+  padding: $space-3 $space-4;
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-surface;
+  box-shadow: $shadow-sm;
 
-// ─── Left cluster — search + every extra filter ──────────────────
-.toolbar-left {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--lumo-space-s);
-  flex: 1 1 auto;
-  min-width: 0;                      // allows shrinking below intrinsic width
-}
-
-// ─── Right cluster — add button ──────────────────────────────────
-.toolbar-right {
-  display: flex;
-  align-items: flex-end;
-  flex: 0 0 auto;
-  margin-left: auto;                 // pins to the right when wrapping
-}
-
-// ─── Search field ────────────────────────────────────────────────
-.toolbar-search {
-  flex: 0 1 240px;
-  min-width: 180px;
-}
-
-// ─── Filter bar (built by buildFilterBar) ────────────────────────
-.panel__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--lumo-space-s);
-  flex: 1 1 auto;
-  min-width: 0;
-
-  > vaadin-combo-box {
-    flex: 0 1 180px;
-    min-width: 140px;
-    --vaadin-combo-box-overlay-width: #{$admin-overlay-width};
-  }
-
-  > vaadin-button {
-    flex: 0 0 auto;
-  }
-}
-
-// ─── Clear filters button ────────────────────────────────────────
-.toolbar-clear-filters {
-  color: var(--lumo-secondary-text-color);
-
-  &:hover {
-    color: var(--lumo-error-color);
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// RESPONSIVE TOOLBAR
-// ═══════════════════════════════════════════════════════════════════
-
-// ─── Large tablet / small laptop (900–1200px) ────────────────────
-// Search takes the full first row; filters wrap to a second row.
-@media (max-width: $admin-bp-wide) {
-  .toolbar-search {
-    flex: 1 1 100%;
-    max-width: none;
-  }
-
-  .panel__filters {
-    flex: 1 1 100%;
-  }
-}
-
-// ─── Tablet (720–900px) ──────────────────────────────────────────
-// Filters grow/wrap naturally instead of a hard 50% split, so an odd
-// filter count (3 combos, etc.) never leaves one stranded alone on a
-// half-empty row.
-@media (max-width: $admin-bp-tablet) {
-  .panel__filters > vaadin-combo-box {
-    flex: 1 1 200px;
-    min-width: 160px;
-    max-width: none;
-  }
-
-  // Clear-filters always gets its own row here, instead of floating
-  // next to whichever combo happens to land last.
-  .panel__filters > vaadin-button {
-    flex: 1 1 100%;
-    justify-content: flex-start;
-  }
-}
-
-// ─── Mobile (<720px) ─────────────────────────────────────────────
-// Everything stacks vertically; add button becomes full-width.
-@media (max-width: $admin-bp-compact) {
-  .administration-toolbar {
+  @media (max-width: $bp-panel-compact) {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--lumo-space-s);
+    gap: $space-2;
+    padding: $space-3;
+    border-radius: $radius-md;
+  }
+}
+
+// ─── Add button accent ────────────────────────────────────────────
+// Scoped to this view on purpose: .toolbar-add-btn is shared with the
+// compliance panels, which still expect the neutral base treatment.
+.administration-view .toolbar-add-btn {
+  border-radius: $radius-sm;
+  background: var(--admin-accent-gradient);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba($color-primary, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  cursor: pointer;
+
+  vaadin-icon,
+  iron-icon {
+    color: currentColor;
   }
 
-  .toolbar-left,
-  .toolbar-right {
+  &:hover {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba($color-primary, 0.3);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &[disabled] {
+    background: $color-border;
+    color: $color-text-soft;
+    box-shadow: none;
+    filter: none;
+    transform: none;
+  }
+}
+
+.administration-view .toolbar-search:focus-within vaadin-icon {
+  color: var(--admin-accent);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SETTINGS SECTIONS — GeneralSettingsPanel (institution profile)
+// ═══════════════════════════════════════════════════════════════════
+
+.admin-section {
+  width: 100%;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-sm;
+  padding: $space-5;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+
+  &:hover,
+  &:focus-within {
+    border-color: rgba($color-primary, 0.22);
+    box-shadow: $shadow-md;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding-bottom: $space-3;
+    margin-bottom: $space-4;
+    border-bottom: 1px solid $color-border;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    box-sizing: content-box;
+    width: 1.05rem;
+    height: 1.05rem;
+    padding: 0.55rem;
+    border-radius: $radius-sm;
+    background: linear-gradient(135deg, rgba($color-primary, 0.16), rgba($color-info, 0.14));
+    color: $color-primary;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+    letter-spacing: -0.01em;
+    color: $color-text;
+  }
+
+  // FormLayout already picks the column count via its responsive steps;
+  // this only tightens the gutters and stops long values overflowing.
+  &__form {
     width: 100%;
-    margin-left: 0;
-  }
+    --vaadin-form-layout-column-spacing: #{$space-4};
+    --vaadin-form-layout-row-spacing: #{$space-3};
 
-  .toolbar-right {
-    justify-content: stretch;
-
-    vaadin-button {
-      width: 100%;
+    vaadin-form-item,
+    vaadin-text-field,
+    vaadin-text-area,
+    vaadin-email-field,
+    vaadin-integer-field,
+    vaadin-number-field,
+    vaadin-combo-box,
+    vaadin-multi-select-combo-box,
+    vaadin-date-picker {
+      min-width: 0;
     }
   }
 
-  .toolbar-search,
-  .panel__filters,
-  .panel__filters > vaadin-combo-box,
-  .panel__filters > vaadin-button {
-    flex: 1 1 100%;
-    width: 100% !important;
-    min-width: 0;
-  }
+  @media (max-width: $bp-panel-compact) {
+    padding: $space-4 $space-3;
+    border-radius: $radius-md;
 
-  .toolbar-clear-filters {
-    justify-content: flex-start;
+    &__header {
+      gap: $space-2;
+      margin-bottom: $space-3;
+    }
+
+    &__icon {
+      padding: 0.45rem;
+    }
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// CARDS GRID — responsive column counts
-// ═══════════════════════════════════════════════════════════════════
+// ─── Sticky save bar ──────────────────────────────────────────────
+.admin-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  gap: $space-2;
+  padding: $space-3 $space-4;
+  margin-top: $space-2;
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  background: rgba($color-surface, 0.92);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 -2px 12px $color-shadow;
 
-.cards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--lumo-space-m);
-  width: 100%;
-  padding: var(--lumo-space-s) 0;
-
-  @media (min-width: 1600px) {
-    grid-template-columns: repeat(4, 1fr);
+  vaadin-button {
+    min-width: 132px;
+    font-weight: $font-weight-medium;
   }
 
-  @media (min-width: 1200px) and (max-width: 1599px) {
-    grid-template-columns: repeat(3, 1fr);
-  }
+  // On a phone the two buttons share the width, so the primary action is
+  // always thumb-reachable at the bottom of this very long form.
+  @media (max-width: $bp-panel-compact) {
+    padding: $space-3;
 
-  @media (min-width: 760px) and (max-width: 1199px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  @media (max-width: 759px) {
-    grid-template-columns: 1fr;
+    vaadin-button {
+      flex: 1 1 0;
+      min-width: 0;
+    }
   }
 }
 
@@ -309,6 +449,13 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
   font-family: var(--lumo-font-family-monospace, monospace);
   font-size: var(--lumo-font-size-s);
   line-height: 1.55;
+}
+
+@media (max-width: $bp-panel-compact) {
+  .regulation-form__section {
+    padding: var(--lumo-space-s);
+    border-radius: var(--lumo-border-radius-m);
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -440,4 +587,25 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
   font-size: var(--lumo-font-size-xs);
   color: var(--lumo-body-text-color);
   word-break: break-all;
+}
+
+@media (max-width: $bp-panel-compact) {
+  .regulation-details__hero {
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+  }
+
+  .regulation-details__section {
+    padding: var(--lumo-space-s);
+    border-radius: var(--lumo-border-radius-m);
+  }
+
+  .regulation-details__code {
+    max-height: 220px;
+    font-size: var(--lumo-font-size-xs);
+  }
+
+  // The hash label + value no longer fit side by side on a phone.
+  .regulation-details__hash-row {
+    flex-wrap: wrap;
+  }
 }

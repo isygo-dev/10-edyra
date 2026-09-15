@@ -70,9 +70,12 @@ public class AdministrationView extends ManagementVerticalView {
         this.institutionService = institutionService;
 
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        // Padding and spacing come from .administration-view so they can shrink
+        // on small screens; Vaadin's fixed defaults cannot.
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
 
         // Header
         Div headerBlock = new Div();
@@ -99,6 +102,7 @@ public class AdministrationView extends ManagementVerticalView {
 
         // --- Tab construction ---
         tabs = new Tabs();
+        tabs.addClassName("administration-tabs");
         generalTab = buildTab(VaadinIcon.COG, I18n.t("administration.tab.general"));
         yearsTab = buildTab(VaadinIcon.CALENDAR, I18n.t("administration.tab.school.years"));
         levelsTab = buildTab(VaadinIcon.LEVEL_UP, I18n.t("administration.tab.levels"));
@@ -112,6 +116,7 @@ public class AdministrationView extends ManagementVerticalView {
         tabContent.setPadding(false);
         tabContent.setSpacing(false);
         tabContent.setWidthFull();
+        tabContent.addClassName("administration-tab-content");
 
         tabs.addSelectedChangeListener(event -> {
             tabContent.removeAll();
@@ -146,16 +151,21 @@ public class AdministrationView extends ManagementVerticalView {
         HorizontalLayout layout = new HorizontalLayout(iconComponent, new Span(label));
         layout.setAlignItems(Alignment.CENTER);
         layout.setSpacing(true);
-        return new Tab(layout);
+        Tab tab = new Tab(layout);
+        // Keeps the tab identifiable once the strip is scrolled and the label
+        // is clipped on a narrow screen.
+        tab.getElement().setAttribute("title", label);
+        return tab;
     }
 
     private void buildStatsRow() {
         statsContainer.setWidthFull();
         statsContainer.addClassName("administration-stats");
         statsRow.setWidthFull();
-        statsRow.setSpacing(true);
+        // Gap and column count come from .stats-row (CSS grid); Vaadin's own
+        // spacing/justification apply to flex rows and would fight it.
+        statsRow.setSpacing(false);
         statsRow.setPadding(false);
-        statsRow.setJustifyContentMode(JustifyContentMode.CENTER);
         statsRow.addClassName("stats-row");
         statsContainer.add(statsRow);
     }
@@ -175,9 +185,10 @@ public class AdministrationView extends ManagementVerticalView {
     }
 
     private Component createStatCard(String label, String value, VaadinIcon icon) {
+        // .stat-card already carries the full surface treatment (background,
+        // border, radius, shadow, hover); stacking .card on top of it only
+        // duplicated those declarations and the hover lift.
         Div card = new Div();
-        card.addClassName("card");
-        card.addClassName("card--compact");
         card.addClassName("stat-card");
 
         Div iconWrap = new Div(icon.create());

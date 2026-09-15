@@ -38,7 +38,6 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
@@ -138,7 +137,9 @@ public class GeneralSettingsPanel extends VerticalLayout {
         this.service = service;
 
         setPadding(false);
-        setSpacing(true);
+        // Vertical rhythm comes from .admin-panel's gap so it can tighten on
+        // small screens; Vaadin's spacing token is fixed.
+        setSpacing(false);
         setWidthFull();
         addClassName("admin-panel");
         addClassName("institution-panel");
@@ -439,11 +440,14 @@ public class GeneralSettingsPanel extends VerticalLayout {
         saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         saveButton.addClickListener(e -> onSave());
 
+        // Sticks to the bottom of the viewport while the (very long) form is
+        // scrolled — see .admin-save-bar. Padding/gap live there too.
         HorizontalLayout saveBar = new HorizontalLayout(discardButton, saveButton);
         saveBar.setWidthFull();
+        saveBar.setSpacing(false);
+        saveBar.setPadding(false);
         saveBar.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
         saveBar.addClassName("admin-save-bar");
-        saveBar.addClassName(LumoUtility.Padding.Top.MEDIUM);
 
         add(identitySection, addressSection, contactSection, leadershipSection,
                 academicSection, localizationSection, brandingSection, maintenanceSection,
@@ -846,8 +850,4 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
     private static Field field(Component c)              { return new Field(c, 1); }
     private static Field wide(Component c, int colspan)  { return new Field(c, colspan); }
-
-    // Silence "unused" for imports — StringLengthValidator / Set
-    @SuppressWarnings("unused")
-    private static final Set<String> UNUSED = Set.of();
 }

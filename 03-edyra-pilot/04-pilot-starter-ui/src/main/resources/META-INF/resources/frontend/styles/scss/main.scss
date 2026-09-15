@@ -6,14 +6,19 @@
 
 @use "layout/layout";
 
+// Components own the shared primitives (toolbars, cards, panel states, …).
+// View partials below may only add view-scoped decoration on top of them —
+// never redefine a shared selector, or the later import silently wins.
 @use "components/header";
 @use "components/toolbar";
 @use "components/card";
+@use "components/panel";
 @use "components/fileupload";
 @use "components/stats";
 @use "components/button";
 
 @use "views/academic";
 @use "views/administration";
+@use "views/settings";
 @use "views/calendar";
 @use "views/analysis";

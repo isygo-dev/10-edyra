@@ -1,0 +1,72 @@
+// ═══════════════════════════════════════════════════════════════════
+// SETTINGS VIEW — views/administration/settings/SettingsView
+//
+// Moved out of _administration.scss: it styles a different view
+// (.settings-view, not .administration-view) and only ever applied there.
+// ═══════════════════════════════════════════════════════════════════
+
+@use "../abstracts/variables" as *;
+
+.settings-view {
+  .settings-header {
+    margin-bottom: var(--lumo-space-l);
+
+    h2 {
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .settings-subtitle {
+      color: var(--lumo-secondary-text-color);
+      font-size: var(--lumo-font-size-m);
+      margin-top: var(--lumo-space-xs);
+    }
+  }
+
+  .settings-tabs {
+    border-bottom: 1px solid var(--lumo-contrast-10pct);
+    margin-bottom: var(--lumo-space-m);
+
+    .tab-icon { margin-inline-end: var(--lumo-space-xs); }
+
+    @media (max-width: $bp-panel-compact) {
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      .tabs { flex-wrap: nowrap; }
+    }
+  }
+
+  .settings-panel {
+    background: var(--lumo-base-color);
+    border-radius: var(--lumo-border-radius-l);
+    box-shadow: var(--lumo-box-shadow-xs);
+    padding: var(--lumo-space-l);
+    margin-top: var(--lumo-space-m);
+
+    .settings-form {
+      max-width: 900px;
+      .form-layout { gap: var(--lumo-space-m); }
+      .checkbox-group { display: flex; flex-wrap: wrap; gap: var(--lumo-space-m); }
+      .section-divider {
+        border-bottom: 1px solid var(--lumo-contrast-10pct);
+        padding-bottom: var(--lumo-space-m);
+        margin-bottom: var(--lumo-space-m);
+      }
+    }
+
+    @media (max-width: 600px) {
+      padding: var(--lumo-space-m);
+      .settings-form {
+        max-width: 100%;
+        .form-layout { grid-template-columns: 1fr !important; }
+      }
+    }
+  }
+
+  .settings-footer {
+    border-top: 1px solid var(--lumo-contrast-10pct);
+    margin-top: var(--lumo-space-xl);
+    padding-top: var(--lumo-space-m);
+    vaadin-button { min-width: 140px; font-weight: 500; }
+  }
+}
