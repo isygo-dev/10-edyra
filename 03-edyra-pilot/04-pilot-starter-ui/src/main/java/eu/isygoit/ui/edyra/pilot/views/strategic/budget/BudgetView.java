@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.budget;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -12,13 +13,13 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
@@ -47,95 +48,138 @@ public class BudgetView extends ManagementVerticalView {
 
     private final BudgetService service;
 
+    // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
+    private final ProgressBar loadingBar = new ProgressBar();
+    private final TextField searchField = new TextField();
     private final Button createBtn = new Button(I18n.t("budget.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
-    private final TextField searchField = new TextField();
     private final ComboBox<IEnumBudgetCategory.Types> categoryFilter = new ComboBox<>();
     private final ComboBox<IEnumBudgetStatus.Types> statusFilter = new ComboBox<>();
     private final ComboBox<String> yearFilter = new ComboBox<>();
-    private final ProgressBar loadingBar = new ProgressBar();
 
+    // ─── Data ──────────────────────────────────────────────────────
     private List<BudgetDto> allBudgets = new ArrayList<>();
     private List<BudgetDto> currentBudgets = new ArrayList<>();
 
     @Autowired
     public BudgetView(BudgetService service) {
         this.service = service;
+
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        // Chrome, padding and responsive behaviour come from the shared
+        // .administration-view rules — do NOT set Vaadin's own padding or
+        // spacing, they would fight the container-query-driven CSS.
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("budget-view");
 
+        // ─── Header — same markup as AdministrationView / SettingsView ─
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("budget.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("budget.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
 
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        // ─── Panel shell — same structure as BaseAdministrationPanel ──
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
 
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        add(cardsContainer);
+        panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
 
-        // Listeners
-        createBtn.addClickListener(e -> new CreateBudgetDialog(this, service, this::loadBudgets).open());
-        refreshBtn.addClickListener(e -> loadBudgets());
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        panel.add(cardsContainer);
 
+        add(panel);
+
+        loadBudgets();
+    }
+
+    // ==================================================================
+    // Toolbar — search + refresh + add, mirrors BaseAdministrationPanel
+    // ==================================================================
+
+    private Component buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(I18n.t("budget.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> filterBudgets());
 
+        // Refresh: secondary action, sits next to the primary add button so
+        // the whole toolbar keeps the search-left / actions-right contract.
+        refreshBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        refreshBtn.addClassName("toolbar-refresh-btn");
+        refreshBtn.addClickListener(e -> loadBudgets());
+
+        createBtn.addClassName("toolbar-add-btn");
+        createBtn.addClickListener(e -> new CreateBudgetDialog(this, service, this::loadBudgets).open());
+
+        HorizontalLayout actions = new HorizontalLayout(refreshBtn, createBtn);
+        actions.setSpacing(false);
+        actions.setPadding(false);
+        actions.setAlignItems(Alignment.END);
+        actions.addClassName("toolbar-actions");
+
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, actions);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(Alignment.END);
+        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
+        return toolbar;
+    }
+
+    // ==================================================================
+    // Filter row — its own full-width row, below the toolbar
+    // ==================================================================
+
+    private Component buildFilterBar() {
         categoryFilter.setPlaceholder(I18n.t("budget.filter.category"));
         categoryFilter.setItems(IEnumBudgetCategory.Types.values());
         categoryFilter.setItemLabelGenerator(cat -> I18n.t("budget.category." + cat.name()));
+        categoryFilter.setClearButtonVisible(true);
         categoryFilter.addValueChangeListener(e -> filterBudgets());
 
         statusFilter.setPlaceholder(I18n.t("budget.filter.status"));
         statusFilter.setItems(IEnumBudgetStatus.Types.values());
         statusFilter.setItemLabelGenerator(status -> I18n.t("budget.status." + status.name()));
+        statusFilter.setClearButtonVisible(true);
         statusFilter.addValueChangeListener(e -> filterBudgets());
 
         yearFilter.setPlaceholder(I18n.t("budget.filter.year"));
+        yearFilter.setClearButtonVisible(true);
         yearFilter.addValueChangeListener(e -> filterBudgets());
 
-        loadBudgets();
+        HorizontalLayout filters = new HorizontalLayout(categoryFilter, statusFilter, yearFilter);
+        filters.setSpacing(false);
+        filters.setPadding(false);
+        filters.setAlignItems(Alignment.END);
+        filters.addClassName("panel__filters");
+        return filters;
     }
 
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(Alignment.CENTER);
-        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        toolbar.addClassName("budget-toolbar");
-
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(Alignment.END);
-        searchField.setWidth("200px");
-        categoryFilter.setWidth("160px");
-        statusFilter.setWidth("140px");
-        yearFilter.setWidth("120px");
-        leftGroup.add(searchField, categoryFilter, statusFilter, yearFilter);
-
-        HorizontalLayout rightGroup = new HorizontalLayout();
-        rightGroup.setSpacing(true);
-        rightGroup.setAlignItems(Alignment.END);
-        refreshBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        createBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(refreshBtn, createBtn);
-
-        toolbar.add(leftGroup, rightGroup);
-        return toolbar;
-    }
+    // ==================================================================
+    // Load / Filter / Render
+    // ==================================================================
 
     private void loadBudgets() {
         showLoading(true);
@@ -145,7 +189,8 @@ public class BudgetView extends ManagementVerticalView {
             filterBudgets();
         } catch (Exception e) {
             log.error("Erreur chargement budgets", e);
-            Notification.show(I18n.t("budget.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("budget.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
@@ -189,33 +234,48 @@ public class BudgetView extends ManagementVerticalView {
     private void renderCards() {
         cardsContainer.removeAll();
         if (currentBudgets.isEmpty()) {
-            Div empty = new Div();
-            empty.addClassName(LumoUtility.TextAlignment.CENTER);
-            empty.addClassName(LumoUtility.Padding.XLARGE);
-            Icon emptyIcon = VaadinIcon.MONEY.create();
-            emptyIcon.setSize("48px");
-            emptyIcon.addClassName("empty-state-icon");
-            H4 emptyTitle = new H4(I18n.t("budget.empty.title"));
-            Paragraph emptyDesc = new Paragraph(I18n.t("budget.empty.description"));
-            emptyDesc.addClassName(LumoUtility.TextColor.SECONDARY);
-            empty.add(emptyIcon, emptyTitle, emptyDesc);
-            cardsContainer.add(empty);
+            cardsContainer.add(buildEmptyState());
             return;
         }
         for (BudgetDto dto : currentBudgets) {
-            BudgetCard card = new BudgetCard(this, dto, this::loadBudgets);
-            cardsContainer.add(card);
+            cardsContainer.add(new BudgetCard(this, dto, this::loadBudgets));
         }
+    }
+
+    /**
+     * Same markup contract as BaseAdministrationPanel.buildEmptyState so the
+     * .panel__empty rules in components/_panel.scss apply without overrides.
+     */
+    private Component buildEmptyState() {
+        Div empty = new Div();
+        empty.addClassName("panel__empty");
+
+        Div iconWrap = new Div(VaadinIcon.MONEY.create());
+        iconWrap.addClassName("panel__empty__icon");
+
+        H4 title = new H4(I18n.t("budget.empty.title"));
+        title.addClassName("panel__empty__title");
+
+        Paragraph description = new Paragraph(I18n.t("budget.empty.description"));
+        description.addClassName("panel__empty__description");
+
+        empty.add(iconWrap, title, description);
+        return empty;
     }
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        cardsContainer.setVisible(!show);
+        // Dim/disable the grid while loading — same contract as
+        // BaseAdministrationPanel.showLoading. Do NOT hide the grid: the
+        // .is-loading class handles the visual state.
+        cardsContainer.setClassName("is-loading", show);
         createBtn.setEnabled(!show);
         refreshBtn.setEnabled(!show);
     }
 
-    // ─── Actions ─────────────────────────────────────────────────────────
+    // ==================================================================
+    // Actions
+    // ==================================================================
 
     public void openBudgetDetails(BudgetDto budget) {
         new BudgetDetailsDialog(service, budget, this::loadBudgets).open();

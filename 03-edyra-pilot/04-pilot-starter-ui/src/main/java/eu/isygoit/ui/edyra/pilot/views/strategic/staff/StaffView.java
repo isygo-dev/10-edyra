@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.staff;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -12,13 +13,13 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumStaffStatus;
@@ -51,109 +52,140 @@ public class StaffView extends ManagementVerticalView {
 
     private final StaffService service;
 
+    // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
+    private final ProgressBar loadingBar = new ProgressBar();
+    private final TextField searchField = new TextField();
     private final Button createBtn = new Button(I18n.t("staff.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
-    private final TextField searchField = new TextField();
     private final ComboBox<IEnumStaffRole.Types> roleFilter = new ComboBox<>();
     private final ComboBox<IEnumStaffStatus.Types> statusFilter = new ComboBox<>();
     private final ComboBox<String> departmentFilter = new ComboBox<>();
-    private final ProgressBar loadingBar = new ProgressBar();
 
+    // ─── Data ──────────────────────────────────────────────────────
     private List<StaffDto> allStaff = new ArrayList<>();
     private List<StaffDto> currentStaff = new ArrayList<>();
 
     @Autowired
     public StaffView(StaffService service) {
         this.service = service;
+
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        // Chrome, padding and responsive behaviour come from the shared
+        // .administration-view rules — do NOT set Vaadin's own padding or
+        // spacing, they would fight the container-query-driven CSS.
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("staff-view");
 
-        // Header
+        // ─── Header — same markup as AdministrationView / SettingsView ─
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("staff.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("staff.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
 
-        // Toolbar
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        // ─── Panel shell — same structure as BaseAdministrationPanel ──
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
 
-        // Cards container
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        add(cardsContainer);
+        panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
-        // Loading bar
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
 
-        // Event listeners
-        createBtn.addClickListener(e -> new CreateStaffDialog(this, service, this::loadStaff).open());
-        refreshBtn.addClickListener(e -> loadStaff());
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        panel.add(cardsContainer);
 
-        searchField.setPlaceholder(I18n.t("staff.search.placeholder"));
-        searchField.setClearButtonVisible(true);
-        searchField.setValueChangeMode(ValueChangeMode.LAZY);
-        searchField.addValueChangeListener(e -> filterStaff());
-
-        roleFilter.setPlaceholder(I18n.t("staff.filter.role"));
-        roleFilter.setItems(IEnumStaffRole.Types.values());
-        roleFilter.setItemLabelGenerator(role -> I18n.t("staff.role." + role.name()));
-        roleFilter.addValueChangeListener(e -> filterStaff());
-
-        statusFilter.setPlaceholder(I18n.t("staff.filter.status"));
-        statusFilter.setItems(IEnumStaffStatus.Types.values());
-        statusFilter.setItemLabelGenerator(status -> I18n.t("staff.status." + status.name()));
-        statusFilter.addValueChangeListener(e -> filterStaff());
-
-        departmentFilter.setPlaceholder(I18n.t("staff.filter.department"));
-        departmentFilter.addValueChangeListener(e -> filterStaff());
+        add(panel);
 
         // Initial load
         loadStaff();
     }
 
-    /**
-     * Builds the toolbar with search and filter components.
-     */
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(Alignment.CENTER);
-        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        toolbar.getStyle().set("flex-wrap", "wrap");
-        toolbar.addClassName("staff-toolbar");
+    // ==================================================================
+    // Toolbar — search + refresh + add, mirrors BaseAdministrationPanel
+    // ==================================================================
 
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(Alignment.END);
-        leftGroup.getStyle().set("flex-wrap", "wrap");
-        searchField.setWidth("200px");
-        roleFilter.setWidth("160px");
-        statusFilter.setWidth("140px");
-        departmentFilter.setWidth("150px");
-        leftGroup.add(searchField, roleFilter, statusFilter, departmentFilter);
+    private Component buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
+        searchField.setPlaceholder(I18n.t("staff.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
+        searchField.setClearButtonVisible(true);
+        searchField.setValueChangeMode(ValueChangeMode.LAZY);
+        searchField.addValueChangeListener(e -> filterStaff());
 
-        HorizontalLayout rightGroup = new HorizontalLayout();
-        rightGroup.setSpacing(true);
-        rightGroup.setAlignItems(Alignment.END);
+        // Refresh: secondary action, sits next to the primary add button so
+        // the whole toolbar keeps the search-left / actions-right contract.
         refreshBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        createBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(refreshBtn, createBtn);
+        refreshBtn.addClassName("toolbar-refresh-btn");
+        refreshBtn.addClickListener(e -> loadStaff());
 
-        toolbar.add(leftGroup, rightGroup);
+        createBtn.addClassName("toolbar-add-btn");
+        createBtn.addClickListener(e -> new CreateStaffDialog(this, service, this::loadStaff).open());
+
+        HorizontalLayout actions = new HorizontalLayout(refreshBtn, createBtn);
+        actions.setSpacing(false);
+        actions.setPadding(false);
+        actions.setAlignItems(Alignment.END);
+        actions.addClassName("toolbar-actions");
+
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, actions);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(Alignment.END);
+        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
         return toolbar;
     }
 
-    /**
-     * Loads all staff members from the service.
-     */
+    // ==================================================================
+    // Filter row — its own full-width row, below the toolbar
+    // ==================================================================
+
+    private Component buildFilterBar() {
+        roleFilter.setPlaceholder(I18n.t("staff.filter.role"));
+        roleFilter.setItems(IEnumStaffRole.Types.values());
+        roleFilter.setItemLabelGenerator(role -> I18n.t("staff.role." + role.name()));
+        roleFilter.setClearButtonVisible(true);
+        roleFilter.addValueChangeListener(e -> filterStaff());
+
+        statusFilter.setPlaceholder(I18n.t("staff.filter.status"));
+        statusFilter.setItems(IEnumStaffStatus.Types.values());
+        statusFilter.setItemLabelGenerator(status -> I18n.t("staff.status." + status.name()));
+        statusFilter.setClearButtonVisible(true);
+        statusFilter.addValueChangeListener(e -> filterStaff());
+
+        departmentFilter.setPlaceholder(I18n.t("staff.filter.department"));
+        departmentFilter.setClearButtonVisible(true);
+        departmentFilter.addValueChangeListener(e -> filterStaff());
+
+        HorizontalLayout filters = new HorizontalLayout(roleFilter, statusFilter, departmentFilter);
+        filters.setSpacing(false);
+        filters.setPadding(false);
+        filters.setAlignItems(Alignment.END);
+        filters.addClassName("panel__filters");
+        return filters;
+    }
+
+    // ==================================================================
+    // Load / Filter / Render
+    // ==================================================================
+
     private void loadStaff() {
         showLoading(true);
         try {
@@ -162,29 +194,29 @@ public class StaffView extends ManagementVerticalView {
             filterStaff();
         } catch (Exception e) {
             log.error("Error loading staff", e);
-            Notification.show(I18n.t("staff.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("staff.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
         }
     }
 
-    /**
-     * Updates the department filter dropdown with distinct department names.
-     */
+    /** Updates the department filter dropdown with distinct department names. */
     private void updateDepartmentFilter() {
+        String previous = departmentFilter.getValue();
         List<String> departments = allStaff.stream()
                 .map(StaffDto::getDepartment)
+                .filter(d -> d != null && !d.isBlank())
                 .distinct()
                 .sorted()
                 .collect(Collectors.toList());
         departmentFilter.setItems(departments);
-        departmentFilter.setValue(null);
+        // Preserve the current selection if it still exists, otherwise clear.
+        departmentFilter.setValue(departments.contains(previous) ? previous : null);
     }
 
-    /**
-     * Applies the current search and filter criteria to the staff list.
-     */
+    /** Applies the current search and filter criteria to the staff list. */
     private void filterStaff() {
         String search = searchField.getValue();
         IEnumStaffRole.Types role = roleFilter.getValue();
@@ -210,29 +242,36 @@ public class StaffView extends ManagementVerticalView {
         renderCards();
     }
 
-    /**
-     * Renders the staff cards in the container.
-     */
     private void renderCards() {
         cardsContainer.removeAll();
         if (currentStaff.isEmpty()) {
-            Div empty = new Div();
-            empty.addClassName(LumoUtility.TextAlignment.CENTER);
-            empty.addClassName(LumoUtility.Padding.XLARGE);
-            Icon emptyIcon = VaadinIcon.USERS.create();
-            emptyIcon.setSize("48px");
-            emptyIcon.addClassName("empty-state-icon");
-            H4 emptyTitle = new H4(I18n.t("staff.empty.title"));
-            Paragraph emptyDesc = new Paragraph(I18n.t("staff.empty.description"));
-            emptyDesc.addClassName(LumoUtility.TextColor.SECONDARY);
-            empty.add(emptyIcon, emptyTitle, emptyDesc);
-            cardsContainer.add(empty);
+            cardsContainer.add(buildEmptyState());
             return;
         }
         for (StaffDto dto : currentStaff) {
-            StaffCard card = new StaffCard(this, dto, this::loadStaff);
-            cardsContainer.add(card);
+            cardsContainer.add(new StaffCard(this, dto, this::loadStaff));
         }
+    }
+
+    /**
+     * Same markup contract as BaseAdministrationPanel.buildEmptyState so the
+     * .panel__empty rules in components/_panel.scss apply without overrides.
+     */
+    private Component buildEmptyState() {
+        Div empty = new Div();
+        empty.addClassName("panel__empty");
+
+        Div iconWrap = new Div(VaadinIcon.USERS.create());
+        iconWrap.addClassName("panel__empty__icon");
+
+        H4 title = new H4(I18n.t("staff.empty.title"));
+        title.addClassName("panel__empty__title");
+
+        Paragraph description = new Paragraph(I18n.t("staff.empty.description"));
+        description.addClassName("panel__empty__description");
+
+        empty.add(iconWrap, title, description);
+        return empty;
     }
 
     /**
@@ -242,12 +281,17 @@ public class StaffView extends ManagementVerticalView {
      */
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        cardsContainer.setVisible(!show);
+        // Dim/disable the grid while loading — same contract as
+        // BaseAdministrationPanel.showLoading. Do NOT hide the grid: the
+        // .is-loading class handles the visual state.
+        cardsContainer.setClassName("is-loading", show);
         createBtn.setEnabled(!show);
         refreshBtn.setEnabled(!show);
     }
 
-    // ─── Actions ─────────────────────────────────────────────────────────
+    // ==================================================================
+    // Actions
+    // ==================================================================
 
     /**
      * Opens the delete confirmation dialog for a staff member.
