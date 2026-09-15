@@ -1,4 +1,10 @@
-// _settings.scss
+// ═══════════════════════════════════════════════════════════════════
+// ADMINISTRATION — Settings + Regulation dialogs
+// ═══════════════════════════════════════════════════════════════════
+
+// ───────────────────────────────────────────────────────────────────
+// SETTINGS VIEW
+// ───────────────────────────────────────────────────────────────────
 
 .settings-view {
   .settings-header {
@@ -28,6 +34,7 @@
     @media (max-width: 600px) {
       overflow-x: auto;
       flex-wrap: nowrap;
+
       .tabs {
         flex-wrap: nowrap;
       }
@@ -65,6 +72,7 @@
 
     @media (max-width: 600px) {
       padding: var(--lumo-space-m);
+
       .settings-form {
         max-width: 100%;
 
@@ -85,4 +93,204 @@
       font-weight: 500;
     }
   }
+}
+
+// ───────────────────────────────────────────────────────────────────
+// REGULATION — FORM DIALOGS (create / update)
+// ───────────────────────────────────────────────────────────────────
+
+.regulation-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-m);
+  padding: var(--lumo-space-xs) 0;
+}
+
+// ─── Section card ─────────────────────────────────────────────────
+.regulation-form__section {
+  background: var(--lumo-base-color);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-l);
+  padding: var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-s);
+}
+
+.regulation-form__section-header {
+  padding-bottom: var(--lumo-space-xs);
+  margin-bottom: var(--lumo-space-s);
+  border-bottom: 1px solid var(--lumo-contrast-10pct);
+}
+
+.regulation-form__section-icon {
+  color: var(--lumo-primary-color);
+}
+
+.regulation-form__section-title {
+  font-size: var(--lumo-font-size-m);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+// ─── Grid ─────────────────────────────────────────────────────────
+.regulation-form__grid {
+  width: 100%;
+}
+
+// ─── Code editors (value + script) ────────────────────────────────
+.regulation-form__code::part(input-field) {
+  background: var(--lumo-contrast-5pct);
+  border-radius: var(--lumo-border-radius-m);
+}
+
+.regulation-form__code textarea {
+  font-family: var(--lumo-font-family-monospace, monospace);
+  font-size: var(--lumo-font-size-s);
+  line-height: 1.55;
+}
+
+// ─── Regulation — details dialog (read-only view) ─────────────────
+.regulation-details {
+  gap: var(--lumo-space-m);
+}
+
+.regulation-details__hero {
+  background: linear-gradient(135deg,
+          color-mix(in srgb, var(--lumo-primary-color) 8%, transparent),
+          color-mix(in srgb, var(--lumo-primary-color) 2%, transparent));
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-l);
+  padding: var(--lumo-space-m) var(--lumo-space-l);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+}
+
+.regulation-details__key {
+  font-family: var(--lumo-font-family-monospace, monospace);
+  font-size: var(--lumo-font-size-l);
+  font-weight: 700;
+  color: var(--lumo-header-text-color);
+  word-break: break-all;
+}
+
+// ─── Chips ────────────────────────────────────────────────────────
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.chip__icon {
+  flex-shrink: 0;
+}
+
+.chip--active {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.chip--inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.chip--neutral {
+  background: var(--lumo-contrast-5pct);
+  color: var(--lumo-secondary-text-color);
+}
+
+.chip--value {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.chip--script {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.chip--value-type {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.chip--scope {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+// ─── Details sections ─────────────────────────────────────────────
+.regulation-details__section {
+  background: var(--lumo-base-color);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-l);
+  padding: var(--lumo-space-m);
+}
+
+.regulation-details__section-header {
+  padding-bottom: var(--lumo-space-xs);
+  margin-bottom: var(--lumo-space-s);
+  border-bottom: 1px solid var(--lumo-contrast-10pct);
+}
+
+.regulation-details__section-icon {
+  color: var(--lumo-primary-color);
+}
+
+.regulation-details__section-title {
+  font-size: var(--lumo-font-size-m);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+// ─── Details code blocks ──────────────────────────────────────────
+.regulation-details__code {
+  font-family: var(--lumo-font-family-monospace, monospace);
+  font-size: var(--lumo-font-size-s);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--lumo-contrast-5pct);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-m);
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  margin: 0;
+  color: var(--lumo-body-text-color);
+  max-height: 320px;
+  overflow: auto;
+}
+
+.regulation-details__code--value {
+  background: color-mix(in srgb, #3b82f6 6%, var(--lumo-contrast-5pct));
+}
+
+.regulation-details__code--script {
+  background: color-mix(in srgb, #a855f7 6%, var(--lumo-contrast-5pct));
+}
+
+// ─── Details hash row (copyable) ──────────────────────────────────
+.regulation-details__hash-row {
+  background: var(--lumo-contrast-5pct);
+  border: 1px dashed var(--lumo-contrast-20pct);
+  border-radius: var(--lumo-border-radius-m);
+  padding: var(--lumo-space-xs) var(--lumo-space-m);
+}
+
+.regulation-details__hash-label {
+  font-size: var(--lumo-font-size-xs);
+  color: var(--lumo-secondary-text-color);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.regulation-details__hash {
+  font-family: var(--lumo-font-family-monospace, monospace);
+  font-size: var(--lumo-font-size-xs);
+  color: var(--lumo-body-text-color);
+  word-break: break-all;
 }
