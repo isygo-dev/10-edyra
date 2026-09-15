@@ -58,28 +58,20 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
     @Override
     protected Component buildAdditionalFilters() {
         // Group
-        groupFilter = new ComboBox<>(I18n.t("school.level.filter.group"));
+        groupFilter = buildObjectFilter(
+                I18n.t("school.level.filter.group"), "school.level.filter.group.all",
+                this::translateGroup,
+                v -> {
+                    selectedGroup = v;
+                    onGroupChanged();
+                });
         groupFilter.setItems(IEnumSchoolCycle.Group.values());
-        groupFilter.setItemLabelGenerator(this::translateGroup);
-        groupFilter.setClearButtonVisible(true);
-        groupFilter.setPlaceholder(I18n.t("school.level.filter.group.all"));
-        groupFilter.setWidth("200px");
-        groupFilter.addValueChangeListener(e -> {
-            selectedGroup = e.getValue();
-            onGroupChanged();
-            triggerRefresh();
-        });
 
         // Cycle (dependent on group)
-        cycleFilter = new ComboBox<>(I18n.t("school.level.filter.cycle"));
-        cycleFilter.setItemLabelGenerator(this::translateCycle);
-        cycleFilter.setClearButtonVisible(true);
-        cycleFilter.setPlaceholder(I18n.t("school.level.filter.cycle.all"));
-        cycleFilter.setWidth("260px");
-        cycleFilter.addValueChangeListener(e -> {
-            selectedCycle = e.getValue();
-            triggerRefresh();
-        });
+        cycleFilter = buildObjectFilter(
+                I18n.t("school.level.filter.cycle"), "school.level.filter.cycle.all",
+                this::translateCycle,
+                v -> selectedCycle = v);
         refreshCycleOptions();
 
         // Status

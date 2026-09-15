@@ -62,27 +62,17 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     @Override
     protected Component buildAdditionalFilters() {
         // School year
-        schoolYearFilter = new ComboBox<>(I18n.t("period.filter.schoolYear"));
-        schoolYearFilter.setItemLabelGenerator(SchoolYearDto::getName);
-        schoolYearFilter.setClearButtonVisible(true);
-        schoolYearFilter.setPlaceholder(I18n.t("period.filter.schoolYear.all"));
-        schoolYearFilter.setWidth("200px");
-        schoolYearFilter.addValueChangeListener(e -> {
-            selectedSchoolYear = e.getValue();
-            triggerRefresh();
-        });
+        schoolYearFilter = buildObjectFilter(
+                I18n.t("period.filter.schoolYear"), "period.filter.schoolYear.all",
+                SchoolYearDto::getName,
+                v -> selectedSchoolYear = v);
 
         // Type
-        typeFilter = new ComboBox<>(I18n.t("period.filter.type"));
+        typeFilter = buildObjectFilter(
+                I18n.t("period.filter.type"), "period.filter.type.all",
+                this::translateType,
+                v -> selectedType = v);
         typeFilter.setItems(IEnumAcademicPeriodType.Types.values());
-        typeFilter.setItemLabelGenerator(this::translateType);
-        typeFilter.setClearButtonVisible(true);
-        typeFilter.setPlaceholder(I18n.t("period.filter.type.all"));
-        typeFilter.setWidth("180px");
-        typeFilter.addValueChangeListener(e -> {
-            selectedType = e.getValue();
-            triggerRefresh();
-        });
 
         // Status
         statusFilter = buildStatusFilter(v -> selectedStatus = v);

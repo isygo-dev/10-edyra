@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.ItemLabelGenerator;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
@@ -30,11 +31,16 @@ import java.util.stream.Collectors;
  * <ul>
  *     <li>{@link StatusFilter} enum and {@link #buildStatusFilter} / {@link #applyStatusFilter} helpers</li>
  *     <li>{@link #buildEnumFilter} — nullable enum ComboBox with a clear button</li>
+ *     <li>{@link #buildObjectFilter} — nullable non-enum ComboBox with a clear button</li>
  *     <li>{@link #buildFilterBar} — consistent bottom-aligned filter layout</li>
  *     <li>{@link #buildClearFiltersButton} — one-click reset without cascading refreshes</li>
  *     <li>{@link #triggerRefresh} / {@link #withSuppressedRefresh} — refresh batching</li>
  *     <li>{@link #isActive} — required for the status filter</li>
  * </ul>
+ * <p>
+ * <b>Responsive layout</b>: all widths are controlled by CSS
+ * ({@code _administration.scss}), not by Java. Never call {@code setWidth(...)}
+ * on toolbar children — it prevents the flexbox shrink behaviour.
  *
  * @param <T> the DTO type
  */
@@ -84,6 +90,7 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         loadingBar.setWidth("200px");
         add(loadingBar);
 
+        // Search field — width is set via CSS (.toolbar-search)
         searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(getSearchPlaceholder());
         searchField.setClearButtonVisible(true);
@@ -98,17 +105,16 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     protected HorizontalLayout buildToolbar() {
         HorizontalLayout toolbar = new HorizontalLayout();
         toolbar.setWidthFull();
-        toolbar.setSpacing(true);
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
         toolbar.setAlignItems(Alignment.END);
         toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
         toolbar.addClassName("administration-toolbar");
 
-        searchField.setWidth("220px");
-        searchField.addClassName("toolbar-search");
-
+        // ── Left cluster — search + optional filters ──────────────
         HorizontalLayout left = new HorizontalLayout();
         left.setAlignItems(Alignment.END);
-        left.setSpacing(true);
+        left.setSpacing(false);
         left.setPadding(false);
         left.addClassName("toolbar-left");
         left.add(searchField);
@@ -118,8 +124,10 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
             left.add(extra);
         }
 
+        // ── Right cluster — add button ────────────────────────────
         HorizontalLayout right = new HorizontalLayout(addButton);
         right.setAlignItems(Alignment.END);
+        right.setSpacing(false);
         right.setPadding(false);
         right.addClassName("toolbar-right");
 
@@ -127,7 +135,12 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         return toolbar;
     }
 
-    /** Hook for extra filter controls. Default: none. */
+    /**
+     * Hook for extra filter controls. Default: none.
+     * <p>
+     * Use {@link #buildFilterBar(Component...)} to assemble the returned
+     * component so it inherits the shared styling and responsive behaviour.
+     */
     protected Component buildAdditionalFilters() {
         return null;
     }
@@ -139,6 +152,8 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     /**
      * Builds a nullable enum ComboBox with a clear button. Selecting a value
      * (or clearing it) triggers {@code onChange} and a batched refresh.
+     * <p>
+     * No width is set — the CSS flex rules handle sizing responsively.
      */
     protected <E extends Enum<E>> ComboBox<E> buildEnumFilter(
             String label, E[] values, Consumer<E> onChange) {
@@ -146,7 +161,33 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         combo.setItems(values);
         combo.setItemLabelGenerator(Enum::name);
         combo.setClearButtonVisible(true);
-        combo.setWidth("200px");
+        combo.addValueChangeListener(e -> {
+            onChange.accept(e.getValue());
+            triggerRefresh();
+        });
+        return combo;
+    }
+
+    /**
+     * Builds a nullable, non-enum ComboBox filter (e.g. a school year, or any
+     * object list loaded at runtime) with a clear button. Selecting a value
+     * (or clearing it) runs {@code onChange} and a batched refresh.
+     * <p>
+     * Items are NOT set here — callers populate them via
+     * {@code combo.setItems(...)} once the source list is available (either
+     * immediately, for static lists, or later for lists loaded async, e.g.
+     * {@link AcademicPeriodsPanel#loadSchoolYears()}).
+     * <p>
+     * No width is set — the CSS flex rules handle sizing responsively. Never
+     * call {@code setWidth(...)} on the returned combo.
+     */
+    protected <E> ComboBox<E> buildObjectFilter(
+            String label, String allPlaceholderKey,
+            ItemLabelGenerator<E> labelGenerator, Consumer<E> onChange) {
+        ComboBox<E> combo = new ComboBox<>(label);
+        combo.setItemLabelGenerator(labelGenerator);
+        combo.setClearButtonVisible(true);
+        combo.setPlaceholder(I18n.t(allPlaceholderKey));
         combo.addValueChangeListener(e -> {
             onChange.accept(e.getValue());
             triggerRefresh();
@@ -164,7 +205,6 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         combo.setItemLabelGenerator(this::translateStatus);
         combo.setValue(StatusFilter.ALL);
         combo.setClearButtonVisible(false);
-        combo.setWidth("160px");
         combo.addValueChangeListener(e -> {
             StatusFilter v = e.getValue() != null ? e.getValue() : StatusFilter.ALL;
             onChange.accept(v);
@@ -204,15 +244,15 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
 
     /**
      * Wraps filters in a bottom-aligned {@link HorizontalLayout} with
-     * consistent styling (aligned with the search field).
+     * consistent styling. Width and wrapping are handled by
+     * {@code .panel__filters} in {@code _administration.scss}.
      */
     protected HorizontalLayout buildFilterBar(Component... components) {
         HorizontalLayout bar = new HorizontalLayout(components);
         bar.setAlignItems(Alignment.END);
-        bar.setSpacing(true);
+        bar.setSpacing(false);
         bar.setPadding(false);
         bar.addClassName("panel__filters");
-        bar.getStyle().set("flex-wrap", "wrap");
         return bar;
     }
 

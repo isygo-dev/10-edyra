@@ -1,10 +1,12 @@
 // ═══════════════════════════════════════════════════════════════════
-// ADMINISTRATION — Settings · Regulation · Toolbar filters
+// ADMINISTRATION — Settings · Regulation · Toolbar filters · Cards
 // ═══════════════════════════════════════════════════════════════════
 
 // ─── Local variables ──────────────────────────────────────────────
 $admin-overlay-width: 260px;
 $admin-bp-compact:    720px;
+$admin-bp-tablet:     900px;
+$admin-bp-wide:      1200px;
 
 $chip-active-bg:      #d1fae5;  $chip-active-fg:      #065f46;
 $chip-inactive-bg:    #fee2e2;  $chip-inactive-fg:    #991b1b;
@@ -82,25 +84,63 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// SHARED TOOLBAR FILTERS (base panel + regulation panel)
+// TOOLBAR — search + filters + add button
 // ═══════════════════════════════════════════════════════════════════
 
-.toolbar-left {
+.administration-toolbar {
+  display: flex;
   flex-wrap: wrap;
-  gap: var(--lumo-space-s);
+  align-items: flex-end;
+  gap: var(--lumo-space-s) var(--lumo-space-m);
+  width: 100%;
+  padding-bottom: var(--lumo-space-xs);
 }
 
-// One class for every filter bar — regulation, school years, levels, periods
-.panel__filters,
-.regulation-filters {
+// ─── Left cluster — search + every extra filter ──────────────────
+.toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--lumo-space-s);
+  flex: 1 1 auto;
+  min-width: 0;                      // allows shrinking below intrinsic width
+}
 
-  vaadin-combo-box {
+// ─── Right cluster — add button ──────────────────────────────────
+.toolbar-right {
+  display: flex;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  margin-left: auto;                 // pins to the right when wrapping
+}
+
+// ─── Search field ────────────────────────────────────────────────
+.toolbar-search {
+  flex: 0 1 240px;
+  min-width: 180px;
+}
+
+// ─── Filter bar (built by buildFilterBar) ────────────────────────
+.panel__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--lumo-space-s);
+  flex: 1 1 auto;
+  min-width: 0;
+
+  > vaadin-combo-box {
+    flex: 0 1 180px;
+    min-width: 140px;
     --vaadin-combo-box-overlay-width: #{$admin-overlay-width};
+  }
+
+  > vaadin-button {
+    flex: 0 0 auto;
   }
 }
 
-// Clear-filters button used across all panels
+// ─── Clear filters button ────────────────────────────────────────
 .toolbar-clear-filters {
   color: var(--lumo-secondary-text-color);
 
@@ -109,21 +149,104 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
   }
 }
 
-// Compact mode — vertical stack for both clusters and every filter bar
+// ═══════════════════════════════════════════════════════════════════
+// RESPONSIVE TOOLBAR
+// ═══════════════════════════════════════════════════════════════════
+
+// ─── Large tablet / small laptop (900–1200px) ────────────────────
+// Search takes the full first row; filters wrap to a second row.
+@media (max-width: $admin-bp-wide) {
+  .toolbar-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .panel__filters {
+    flex: 1 1 100%;
+  }
+}
+
+// ─── Tablet (720–900px) ──────────────────────────────────────────
+// Filters grow/wrap naturally instead of a hard 50% split, so an odd
+// filter count (3 combos, etc.) never leaves one stranded alone on a
+// half-empty row.
+@media (max-width: $admin-bp-tablet) {
+  .panel__filters > vaadin-combo-box {
+    flex: 1 1 200px;
+    min-width: 160px;
+    max-width: none;
+  }
+
+  // Clear-filters always gets its own row here, instead of floating
+  // next to whichever combo happens to land last.
+  .panel__filters > vaadin-button {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+}
+
+// ─── Mobile (<720px) ─────────────────────────────────────────────
+// Everything stacks vertically; add button becomes full-width.
 @media (max-width: $admin-bp-compact) {
-  .toolbar-left,
-  .panel__filters,
-  .regulation-filters {
+  .administration-toolbar {
     flex-direction: column;
     align-items: stretch;
+    gap: var(--lumo-space-s);
+  }
 
-    vaadin-combo-box {
-      width: 100% !important;
+  .toolbar-left,
+  .toolbar-right {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .toolbar-right {
+    justify-content: stretch;
+
+    vaadin-button {
+      width: 100%;
     }
   }
 
+  .toolbar-search,
+  .panel__filters,
+  .panel__filters > vaadin-combo-box,
+  .panel__filters > vaadin-button {
+    flex: 1 1 100%;
+    width: 100% !important;
+    min-width: 0;
+  }
+
   .toolbar-clear-filters {
-    align-self: flex-end;
+    justify-content: flex-start;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CARDS GRID — responsive column counts
+// ═══════════════════════════════════════════════════════════════════
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--lumo-space-m);
+  width: 100%;
+  padding: var(--lumo-space-s) 0;
+
+  @media (min-width: 1600px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  @media (min-width: 1200px) and (max-width: 1599px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  @media (min-width: 760px) and (max-width: 1199px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 759px) {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -175,7 +298,8 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
   border-top: 1px dashed var(--lumo-contrast-10pct);
 }
 
-// Code editors — native textarea is made resizable via JS (see AbstractRegulationFormDialog)
+// Code editors — the native textarea is made resizable via JS
+// (see AbstractRegulationFormDialog.makeResizable)
 .regulation-form__code::part(input-field) {
   background: var(--lumo-contrast-5pct);
   border-radius: var(--lumo-border-radius-m);
@@ -316,20 +440,4 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
   font-size: var(--lumo-font-size-xs);
   color: var(--lumo-body-text-color);
   word-break: break-all;
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// CARDS GRID (used by every administration panel)
-// ═══════════════════════════════════════════════════════════════════
-
-.cards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--lumo-space-m);
-  width: 100%;
-  padding: var(--lumo-space-s) 0;
-
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
-  }
 }
