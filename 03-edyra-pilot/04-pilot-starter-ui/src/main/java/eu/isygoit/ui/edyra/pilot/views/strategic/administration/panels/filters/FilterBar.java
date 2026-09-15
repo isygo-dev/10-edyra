@@ -5,10 +5,10 @@ import com.vaadin.flow.component.ItemLabelGenerator;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.i18n.I18n;
 
 import java.util.ArrayList;
@@ -17,23 +17,32 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * Composable filter bar.
+ * Jira-style filter bar rendered as a card.
  * <p>
- * Layout (all widths/gaps owned by {@code .filter-bar*} in the stylesheet):
+ * Three stacked sections inside a single card surface:
  * <pre>
- *   ┌ controls ──────────────────────────────────────────────┐
- *   │ [ Filter 1 ]  [ Filter 2 ]  [ Status ]                 │
- *   ├ chips (auto-hidden when empty) ────────────────────────┤
- *   │ ⚙ Status: Active ✕   Type: Final ✕        Clear all   │
- *   └────────────────────────────────────────────────────────┘
+ *   ┌─ card ──────────────────────────────────────────────────────┐
+ *   │  ⚙ Filters                                                  │  ← header
+ *   │  ─────────────────────────────────────────────────────────  │
+ *   │  [ Group ▾ ]   [ Cycle ▾ ]   [ Status ▾ ]                   │  ← controls
+ *   │  ─────────────────────────────────────────────────────────  │
+ *   │  ACTIVE   [Group: Primary ✕] [Status: Active ✕]   Clear all │  ← chips
+ *   └─────────────────────────────────────────────────────────────┘
  * </pre>
- * A panel only declares its filters here; the bar takes care of chips,
- * the "clear all" button, and batching the resulting refresh into one call.
+ * The chips row hides itself entirely when no filter is set, so a card with
+ * no active filters stays compact.
+ * <p>
+ * Layout, shadows, radii, and hover states all live in {@code .filter-card*}
+ * in the stylesheet. This class only emits structure.
+ * <p>
+ * A panel only declares its filters; the bar takes care of chips, the
+ * "clear all" button, and batching the resulting refresh into one call.
  */
-public class FilterBar extends VerticalLayout {
+public class FilterBar extends Div {
 
-    private final HorizontalLayout controls = new HorizontalLayout();
-    private final HorizontalLayout chipsRow = new HorizontalLayout();
+    private final Div controls = new Div();
+    private final Div chipsRow = new Div();
+    private final Div chipsList = new Div();
     private final Button clearAllButton;
     private final List<FilterRegistration<?>> registrations = new ArrayList<>();
 
@@ -41,33 +50,44 @@ public class FilterBar extends VerticalLayout {
     private boolean suppressRefresh = false;
 
     public FilterBar() {
-        setPadding(false);
-        setSpacing(false);
-        setWidthFull();
-        addClassName("filter-bar");
+        addClassName("filter-card");
 
-        controls.setPadding(false);
-        controls.setSpacing(false);
-        controls.setAlignItems(Alignment.END);
-        controls.setWrap(true);
-        controls.addClassName("filter-bar__controls");
+        // ── Header: ⚙ Filters ─────────────────────────────────────
+        Div header = new Div();
+        header.addClassName("filter-card__header");
 
-        chipsRow.setPadding(false);
-        chipsRow.setSpacing(false);
-        chipsRow.setAlignItems(Alignment.CENTER);
-        chipsRow.addClassName("filter-bar__chips");
+        Icon filterIcon = VaadinIcon.FILTER.create();
+        filterIcon.addClassName("filter-card__icon");
+
+        Span title = new Span(I18n.t("common.filter.title"));
+        title.addClassName("filter-card__title");
+
+        header.add(filterIcon, title);
+
+        // ── Controls row: the filter selects ──────────────────────
+        controls.addClassName("filter-card__controls");
+
+        // ── Chips row: active-filter chips + Clear all ────────────
+        chipsRow.addClassName("filter-card__chips");
         chipsRow.setVisible(false);
 
-        clearAllButton = new Button(I18n.t("common.filter.clear"), VaadinIcon.CLOSE_SMALL.create());
+        Span chipsLabel = new Span(I18n.t("common.filter.active"));
+        chipsLabel.addClassName("filter-card__chips-label");
+
+        chipsList.addClassName("filter-card__chips-list");
+
+        clearAllButton = new Button(I18n.t("common.filter.clear"));
         clearAllButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
-        clearAllButton.addClassName("filter-bar__clear");
+        clearAllButton.addClassName("filter-card__clear");
         clearAllButton.addClickListener(e -> clearAll());
 
-        add(controls, chipsRow);
+        chipsRow.add(chipsLabel, chipsList, clearAllButton);
+
+        add(header, controls, chipsRow);
     }
 
     // ==============================================================
-    // Public API
+    // Public API (unchanged — panels need no modification)
     // ==============================================================
 
     public void setOnRefresh(Runnable onRefresh) {
@@ -87,8 +107,8 @@ public class FilterBar extends VerticalLayout {
         ComboBox<E> combo = new ComboBox<>(I18n.t(labelKey));
         combo.setItems(values);
         register(combo, I18n.t(labelKey), labelGenerator, onChange,
-                v -> v != null,        // any selected value counts as active
-                null);                 // cleared = null
+                v -> v != null,
+                null);
         return combo;
     }
 
@@ -112,8 +132,8 @@ public class FilterBar extends VerticalLayout {
         register(combo, I18n.t("common.filter.status"),
                 s -> translateStatus(i18nPrefix, s),
                 v -> onChange.accept(v != null ? v : StatusFilter.ALL),
-                v -> v != null && v != StatusFilter.ALL,  // ALL is "not filtering"
-                StatusFilter.ALL);                        // cleared = ALL
+                v -> v != null && v != StatusFilter.ALL,
+                StatusFilter.ALL);
         return combo;
     }
 
@@ -164,21 +184,14 @@ public class FilterBar extends VerticalLayout {
     }
 
     private void rebuildChips() {
-        chipsRow.removeAll();
-
-        Icon icon = VaadinIcon.FILTER.create();
-        icon.addClassName("filter-bar__chips-icon");
-        chipsRow.add(icon);
+        chipsList.removeAll();
 
         boolean any = false;
         for (FilterRegistration<?> reg : registrations) {
             if (reg.isActive()) {
-                chipsRow.add(reg.toChip(this::clearAll));
+                chipsList.add(reg.toChip(this::clearAll));
                 any = true;
             }
-        }
-        if (any) {
-            chipsRow.add(clearAllButton);
         }
         chipsRow.setVisible(any);
     }

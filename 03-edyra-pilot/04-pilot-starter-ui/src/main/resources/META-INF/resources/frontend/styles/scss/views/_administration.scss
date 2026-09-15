@@ -10,6 +10,7 @@
 //   · .cards-grid                    → layout/_layout.scss
 //   · .card / .status-chip           → components/_card.scss
 //   · .stats-row / .stat-card        → components/_stats.scss
+//   · .administration-toolbar / .filter-card* → views/_filter.scss
 // View-specific tweaks on top of them are scoped under
 // `.administration-view` so they cannot leak into the other panel views.
 //
@@ -20,7 +21,6 @@
 // ═══════════════════════════════════════════════════════════════════
 
 @use "../abstracts/variables" as *;
-@use "../components/toolbar" as toolbar;
 
 // ─── Local variables ──────────────────────────────────────────────
 $chip-active-bg:      #d1fae5;  $chip-active-fg:      #065f46;
@@ -232,42 +232,6 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
   @container panel (max-width: #{$bp-panel-compact}) {
     gap: $space-3;
   }
-}
-
-// ─── Toolbar surface ──────────────────────────────────────────────
-// Layout/wrapping comes from components/_toolbar.scss; this only lifts
-// the administration toolbar onto its own surface.
-.administration-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: $space-2 $space-4;
-  width: 100%;
-  padding: $space-3 $space-4;
-  border: 1px solid $color-border;
-  border-radius: $radius-lg;
-  background: $color-surface;
-  box-shadow: $shadow-sm;
-}
-
-// Narrow *content area* — not necessarily a narrow screen. This is the
-// case the old viewport breakpoints kept missing: a 1366px laptop with
-// the drawer open leaves the toolbar ~1100px, and a phone-width @media
-// query never fires for it.
-@container panel (max-width: #{$bp-panel-compact}) {
-  .administration-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: $space-2;
-    padding: $space-3;
-    border-radius: $radius-md;
-  }
-
-  @include toolbar.toolbar-stacked;
-}
-
-@container panel (max-width: #{$bp-panel-mobile}) {
-  @include toolbar.toolbar-single-column;
 }
 
 // ─── Add button accent ────────────────────────────────────────────

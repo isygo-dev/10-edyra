@@ -34,6 +34,7 @@
     "magic-string": "0.30.21",
     "rollup-plugin-brotli": "3.1.0",
     "rollup-plugin-visualizer": "6.0.11",
+    "sass-embedded": "^1.104.1",
     "strip-css-comments": "5.0.0",
     "transform-ast": "2.4.4",
     "typescript": "5.9.3",
@@ -79,7 +80,7 @@
       "vite": "7.3.6",
       "vite-plugin-checker": "0.14.5"
     },
-    "hash": "9f5a47282cb67c2e5a8517f5abe6b45ea11c0a2c98d496979c45ec82fda9d0b9",
+    "hash": "085c962e236985a0ba58828503b2449c4eae6bea02f4b778c8bc442fbf2f1c94",
     "overrides": {
       "@polymer/polymer": "$@polymer/polymer",
       "@vaadin/a11y-base": "24.10.4",
@@ -236,5 +237,8 @@
     "@vaadin/vertical-layout": "24.10.4",
     "@vaadin/virtual-list": "24.10.4",
     "@vaadin/charts": "$@vaadin/charts"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }

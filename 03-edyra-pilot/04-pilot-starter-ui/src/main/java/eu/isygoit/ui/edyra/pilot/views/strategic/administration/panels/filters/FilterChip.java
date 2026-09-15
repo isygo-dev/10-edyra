@@ -7,8 +7,11 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 
 /**
  * A removable chip representing one active filter.
- * Renders as {@code Label: Value ✕}. Entire visual treatment lives in
- * {@code .filter-chip} in the stylesheet.
+ * <p>
+ * Renders as {@code Label: Value ✕}. The chip is a Jira-style lozenge —
+ * primary-tinted background, compact typography, and a small ✕ button that
+ * highlights on hover. All visuals live in {@code .filter-chip*} in the
+ * stylesheet.
  */
 public class FilterChip extends Div {
 
@@ -24,6 +27,8 @@ public class FilterChip extends Div {
 
         Icon remove = VaadinIcon.CLOSE_SMALL.create();
         remove.addClassName("filter-chip__remove");
+        remove.getElement().setAttribute("role", "button");
+        remove.getElement().setAttribute("aria-label", "Remove filter");
         remove.getElement().addEventListener("click", e -> onRemove.run());
 
         add(labelEl, valueEl, remove);

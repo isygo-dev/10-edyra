@@ -22,12 +22,21 @@ import java.util.stream.Collectors;
 /**
  * Generic panel for entity management.
  * <p>
- * Subclasses only declare their filters via {@link #buildAdditionalFilters()}
- * (returning a {@code FilterBar}) and implement the abstract contract.
- * Everything related to filter lifecycle lives in {@code FilterBar}.
+ * Layout, top to bottom:
+ * <ol>
+ *     <li>Toolbar — search field (left) and add button (right).</li>
+ *     <li>Filter bar — its own full-width row, below the toolbar. Subclasses
+ *         provide it via {@link #buildAdditionalFilters()}.</li>
+ *     <li>Loading bar.</li>
+ *     <li>Card grid.</li>
+ * </ol>
+ * Subclasses only declare their filters (returning a {@code FilterBar}) and
+ * implement the abstract contract; everything about filter lifecycle lives
+ * in {@code FilterBar}.
  * <p>
- * <b>Responsive layout:</b> widths are CSS-only. Never call {@code setWidth(...)}
- * on toolbar children — it defeats the flexbox shrink rules.
+ * <b>Responsive layout:</b> widths are CSS-only. Never call
+ * {@code setWidth(...)} on toolbar children — it defeats the flexbox
+ * shrink rules.
  */
 public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
 
@@ -61,14 +70,23 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
+        // Row 1 — search + add button
         add(buildToolbar());
 
+        // Row 2 — filter bar on its own full-width row, below the toolbar
+        Component filters = buildAdditionalFilters();
+        if (filters != null) {
+            add(filters);
+        }
+
+        // Row 3 — slim progress indicator
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
         loadingBar.setWidthFull();
         loadingBar.addClassName("panel__loading");
         add(loadingBar);
 
+        // Row 4 — card grid
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
@@ -83,23 +101,7 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
         toolbar.addClassName("administration-toolbar");
 
-        HorizontalLayout left = new HorizontalLayout();
-        left.setAlignItems(Alignment.END);
-        left.setSpacing(false);
-        left.setPadding(false);
-        left.addClassName("toolbar-left");
-        left.add(searchField);
-
-        Component extra = buildAdditionalFilters();
-        if (extra != null) left.add(extra);
-
-        HorizontalLayout right = new HorizontalLayout(addButton);
-        right.setAlignItems(Alignment.END);
-        right.setSpacing(false);
-        right.setPadding(false);
-        right.addClassName("toolbar-right");
-
-        toolbar.add(left, right);
+        toolbar.add(searchField, addButton);
         return toolbar;
     }
 
