@@ -23,7 +23,7 @@ import java.util.function.Predicate;
  * Three stacked sections inside a single card surface:
  * <pre>
  *   ┌─ card ──────────────────────────────────────────────────────┐
- *   │  ⚙ Filters                                                  │  ← header
+ *   │  ⚙ Filters                                            ⌃     │  ← header + collapse toggle (top-center)
  *   │  ─────────────────────────────────────────────────────────  │
  *   │  [ Group ▾ ]   [ Cycle ▾ ]   [ Status ▾ ]                   │  ← controls
  *   │  ─────────────────────────────────────────────────────────  │
@@ -33,26 +33,77 @@ import java.util.function.Predicate;
  * The chips row hides itself entirely when no filter is set, so a card with
  * no active filters stays compact.
  * <p>
+ * The whole controls + chips block lives in a {@code .filter-card__body}
+ * wrapper that can be collapsed. The toggle sits at the top-center of the
+ * card (absolutely positioned by the stylesheet), so the header keeps its
+ * left-aligned icon + title and the button straddles the top edge like a
+ * small handle. Collapsing hides the body only — the header, and therefore
+ * the way back, stays put.
+ * <p>
  * Layout, shadows, radii, and hover states all live in {@code .filter-card*}
  * in the stylesheet. This class only emits structure.
  * <p>
  * A panel only declares its filters; the bar takes care of chips, the
- * "clear all" button, and batching the resulting refresh into one call.
+ * "clear all" button, collapsing, and batching the resulting refresh into
+ * one call.
+ *
+ * <h2>Required stylesheet additions</h2>
+ * <pre>
+ * .filter-card {
+ *     position: relative;             // anchor for the toggle
+ * }
+ *
+ * .filter-card__collapse {
+ *     position: absolute;
+ *     top: 0;
+ *     left: 50%;
+ *     transform: translateX(-50%);
+ *     padding: 0 var(--lumo-space-s);
+ *     min-width: 3rem;
+ *     height: 1.1rem;
+ *     color: var(--lumo-secondary-text-color);
+ *     background: var(--lumo-base-color);
+ *     border: 1px solid var(--lumo-contrast-10pct);
+ *     border-top: none;
+ *     border-radius: 0 0 var(--lumo-border-radius-m) var(--lumo-border-radius-m);
+ * }
+ *
+ * .filter-card__collapse:hover {
+ *     color: var(--lumo-primary-text-color);
+ * }
+ *
+ * // optional: subtle marker when filters are active while collapsed
+ * .filter-card--collapsed.filter-card--has-active .filter-card__collapse {
+ *     color: var(--lumo-primary-text-color);
+ * }
+ * </pre>
  */
 public class FilterBar extends Div {
 
     private final Div controls = new Div();
     private final Div chipsRow = new Div();
     private final Div chipsList = new Div();
+    private final Div body = new Div();
+    private final Button collapseToggle;
     private final Button clearAllButton;
     private final List<FilterRegistration<?>> registrations = new ArrayList<>();
 
     private Runnable onRefresh = () -> {};
     private boolean suppressRefresh = false;
+    private boolean collapsed = false;
 
     public FilterBar() {
+        this(false);
+    }
+
+    /**
+     * @param startCollapsed when {@code true}, the bar renders with its
+     *                       controls and chips already hidden
+     */
+    public FilterBar(boolean startCollapsed) {
         addClassName("filter-card");
 
+        // ---- header ------------------------------------------------
         Div header = new Div();
         header.addClassName("filter-card__header");
 
@@ -64,6 +115,17 @@ public class FilterBar extends Div {
 
         header.add(filterIcon, title);
 
+        // ---- collapse toggle (top-center) --------------------------
+        collapseToggle = new Button();
+        collapseToggle.setIcon(VaadinIcon.CHEVRON_UP.create());
+        collapseToggle.addThemeVariants(
+                ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);
+        collapseToggle.addClassName("filter-card__collapse");
+        collapseToggle.getElement().setAttribute("aria-expanded", "true");
+        collapseToggle.getElement().setAttribute("aria-label", I18n.t("common.filter.collapse"));
+        collapseToggle.addClickListener(e -> toggleCollapsed());
+
+        // ---- body (controls + chips) -------------------------------
         controls.addClassName("filter-card__controls");
 
         chipsRow.addClassName("filter-card__chips");
@@ -81,7 +143,14 @@ public class FilterBar extends Div {
 
         chipsRow.add(chipsLabel, chipsList, clearAllButton);
 
-        add(header, controls, chipsRow);
+        body.addClassName("filter-card__body");
+        body.add(controls, chipsRow);
+
+        add(header, collapseToggle, body);
+
+        if (startCollapsed) {
+            setCollapsed(true);
+        }
     }
 
     // ==============================================================
@@ -90,6 +159,30 @@ public class FilterBar extends Div {
 
     public void setOnRefresh(Runnable onRefresh) {
         this.onRefresh = onRefresh != null ? onRefresh : () -> {};
+    }
+
+    /** Collapses or expands the controls + chips block. */
+    public void setCollapsed(boolean collapsed) {
+        this.collapsed = collapsed;
+
+        body.setVisible(!collapsed);
+
+        collapseToggle.setIcon((collapsed
+                ? VaadinIcon.CHEVRON_DOWN
+                : VaadinIcon.CHEVRON_UP).create());
+        collapseToggle.getElement().setAttribute("aria-expanded", String.valueOf(!collapsed));
+        collapseToggle.getElement().setAttribute("aria-label",
+                I18n.t(collapsed ? "common.filter.expand" : "common.filter.collapse"));
+
+        setClassName("filter-card--collapsed", collapsed);
+    }
+
+    public boolean isCollapsed() {
+        return collapsed;
+    }
+
+    public void toggleCollapsed() {
+        setCollapsed(!collapsed);
     }
 
     /** Adds an enum-backed filter using {@link Enum#name()} as the item label. */
@@ -221,6 +314,9 @@ public class FilterBar extends Div {
             }
         }
         chipsRow.setVisible(any);
+
+        // Lets the stylesheet hint "there are filters" while collapsed.
+        setClassName("filter-card--has-active", any);
     }
 
     private static String translateStatus(String prefix, StatusFilter status) {
