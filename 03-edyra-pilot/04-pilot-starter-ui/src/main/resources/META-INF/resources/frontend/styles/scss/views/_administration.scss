@@ -1,10 +1,22 @@
 // ═══════════════════════════════════════════════════════════════════
-// ADMINISTRATION — Settings + Regulation dialogs
+// ADMINISTRATION — Settings · Regulation · Toolbar filters
 // ═══════════════════════════════════════════════════════════════════
 
-// ───────────────────────────────────────────────────────────────────
-// SETTINGS VIEW  (unchanged — kept for reference)
-// ───────────────────────────────────────────────────────────────────
+// ─── Local variables ──────────────────────────────────────────────
+$admin-overlay-width: 260px;
+$admin-bp-compact:    720px;
+
+$chip-active-bg:      #d1fae5;  $chip-active-fg:      #065f46;
+$chip-inactive-bg:    #fee2e2;  $chip-inactive-fg:    #991b1b;
+$chip-value-bg:       #dbeafe;  $chip-value-fg:       #1e40af;
+$chip-script-bg:      #ede9fe;  $chip-script-fg:      #6d28d9;
+$chip-value-type-bg:  #e0f2fe;  $chip-value-type-fg:  #075985;
+$chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
+
+// ═══════════════════════════════════════════════════════════════════
+// SETTINGS VIEW
+// ═══════════════════════════════════════════════════════════════════
+
 .settings-view {
   .settings-header {
     margin-bottom: var(--lumo-space-l);
@@ -27,7 +39,7 @@
 
     .tab-icon { margin-right: var(--lumo-space-xs); }
 
-    @media (max-width: 600px) {
+    @media (max-width: $admin-bp-compact) {
       overflow-x: auto;
       flex-wrap: nowrap;
       .tabs { flex-wrap: nowrap; }
@@ -69,9 +81,55 @@
   }
 }
 
-// ───────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
+// SHARED TOOLBAR FILTERS (base panel + regulation panel)
+// ═══════════════════════════════════════════════════════════════════
+
+.toolbar-left {
+  flex-wrap: wrap;
+  gap: var(--lumo-space-s);
+}
+
+// One class for every filter bar — regulation, school years, levels, periods
+.panel__filters,
+.regulation-filters {
+  gap: var(--lumo-space-s);
+
+  vaadin-combo-box {
+    --vaadin-combo-box-overlay-width: #{$admin-overlay-width};
+  }
+}
+
+// Clear-filters button used across all panels
+.toolbar-clear-filters {
+  color: var(--lumo-secondary-text-color);
+
+  &:hover {
+    color: var(--lumo-error-color);
+  }
+}
+
+// Compact mode — vertical stack for both clusters and every filter bar
+@media (max-width: $admin-bp-compact) {
+  .toolbar-left,
+  .panel__filters,
+  .regulation-filters {
+    flex-direction: column;
+    align-items: stretch;
+
+    vaadin-combo-box {
+      width: 100% !important;
+    }
+  }
+
+  .toolbar-clear-filters {
+    align-self: flex-end;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // REGULATION — FORM DIALOGS (create / update)
-// ───────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
 
 .regulation-form {
   display: flex;
@@ -80,7 +138,6 @@
   padding: var(--lumo-space-xs) 0;
 }
 
-// ─── Section card ─────────────────────────────────────────────────
 .regulation-form__section {
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
@@ -94,22 +151,16 @@
   border-bottom: 1px solid var(--lumo-contrast-10pct);
 }
 
-.regulation-form__section-icon {
-  color: var(--lumo-primary-color);
-}
-
+.regulation-form__section-icon  { color: var(--lumo-primary-color); }
 .regulation-form__section-title {
   font-size: var(--lumo-font-size-m);
   font-weight: 600;
   letter-spacing: 0.01em;
 }
 
-// ─── Grid ─────────────────────────────────────────────────────────
-.regulation-form__grid {
-  width: 100%;
-}
+.regulation-form__grid { width: 100%; }
 
-// ─── Payload (mode + dynamic group) ──────────────────────────────
+// Payload: mode selector + dynamic VALUE / SCRIPT group
 .regulation-form__payload-body {
   display: flex;
   flex-direction: column;
@@ -124,7 +175,7 @@
   border-top: 1px dashed var(--lumo-contrast-10pct);
 }
 
-// ─── Code editors (VALUE + SCRIPT) ────────────────────────────────
+// Code editors — native textarea is made resizable via JS (see AbstractRegulationFormDialog)
 .regulation-form__code::part(input-field) {
   background: var(--lumo-contrast-5pct);
   border-radius: var(--lumo-border-radius-m);
@@ -136,18 +187,22 @@
   line-height: 1.55;
 }
 
-// ───────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
 // REGULATION — DETAILS DIALOG (read-only view)
-// ───────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════
 
 .regulation-details {
   gap: var(--lumo-space-m);
 }
 
 .regulation-details__hero {
-  background: linear-gradient(135deg,
-          color-mix(in srgb, var(--lumo-primary-color) 8%, transparent),
-          color-mix(in srgb, var(--lumo-primary-color) 2%, transparent));
+  // Fallback for older browsers that don't support color-mix()
+  background: var(--lumo-contrast-5pct);
+  background: linear-gradient(
+                  135deg,
+                  color-mix(in srgb, var(--lumo-primary-color) 8%, transparent),
+                  color-mix(in srgb, var(--lumo-primary-color) 2%, transparent)
+  );
   border: 1px solid var(--lumo-contrast-10pct);
   border-radius: var(--lumo-border-radius-l);
   padding: var(--lumo-space-m) var(--lumo-space-l);
@@ -164,30 +219,34 @@
   word-break: break-all;
 }
 
-// ─── Chips ────────────────────────────────────────────────────────
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: var(--lumo-font-size-xs);
-  font-weight: 600;
-  line-height: 1.6;
-  white-space: nowrap;
+// ─── Chips (scoped to regulation-details + regulation-form) ──────
+.regulation-details,
+.regulation-form {
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+
+  .chip__icon { flex-shrink: 0; }
+
+  .chip--active     { background: $chip-active-bg;     color: $chip-active-fg; }
+  .chip--inactive   { background: $chip-inactive-bg;   color: $chip-inactive-fg; }
+  .chip--neutral    { background: var(--lumo-contrast-5pct);
+    color: var(--lumo-secondary-text-color); }
+  .chip--value      { background: $chip-value-bg;      color: $chip-value-fg; }
+  .chip--script     { background: $chip-script-bg;     color: $chip-script-fg; }
+  .chip--value-type { background: $chip-value-type-bg; color: $chip-value-type-fg; }
+  .chip--scope      { background: $chip-scope-bg;      color: $chip-scope-fg; }
 }
 
-.chip__icon { flex-shrink: 0; }
-
-.chip--active      { background: #d1fae5; color: #065f46; }
-.chip--inactive    { background: #fee2e2; color: #991b1b; }
-.chip--neutral     { background: var(--lumo-contrast-5pct); color: var(--lumo-secondary-text-color); }
-.chip--value       { background: #dbeafe; color: #1e40af; }
-.chip--script      { background: #ede9fe; color: #6d28d9; }
-.chip--value-type  { background: #e0f2fe; color: #075985; }
-.chip--scope       { background: #fef3c7; color: #92400e; }
-
-// ─── Details sections ─────────────────────────────────────────────
+// ─── Sections ─────────────────────────────────────────────────────
 .regulation-details__section {
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
@@ -201,15 +260,14 @@
   border-bottom: 1px solid var(--lumo-contrast-10pct);
 }
 
-.regulation-details__section-icon { color: var(--lumo-primary-color); }
-
+.regulation-details__section-icon  { color: var(--lumo-primary-color); }
 .regulation-details__section-title {
   font-size: var(--lumo-font-size-m);
   font-weight: 600;
   letter-spacing: 0.01em;
 }
 
-// ─── Details code blocks ──────────────────────────────────────────
+// ─── Code blocks ──────────────────────────────────────────────────
 .regulation-details__code {
   font-family: var(--lumo-font-family-monospace, monospace);
   font-size: var(--lumo-font-size-s);
@@ -226,10 +284,19 @@
   overflow: auto;
 }
 
-.regulation-details__code--value  { background: color-mix(in srgb, #3b82f6 6%, var(--lumo-contrast-5pct)); }
-.regulation-details__code--script { background: color-mix(in srgb, #a855f7 6%, var(--lumo-contrast-5pct)); }
+.regulation-details__code--value {
+  // Fallback
+  background: #f5f8ff;
+  background: color-mix(in srgb, #3b82f6 6%, var(--lumo-contrast-5pct));
+}
 
-// ─── Details hash row (copyable) ──────────────────────────────────
+.regulation-details__code--script {
+  // Fallback
+  background: #f8f5ff;
+  background: color-mix(in srgb, #a855f7 6%, var(--lumo-contrast-5pct));
+}
+
+// ─── Copyable hash row ────────────────────────────────────────────
 .regulation-details__hash-row {
   background: var(--lumo-contrast-5pct);
   border: 1px dashed var(--lumo-contrast-20pct);
@@ -249,4 +316,20 @@
   font-size: var(--lumo-font-size-xs);
   color: var(--lumo-body-text-color);
   word-break: break-all;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CARDS GRID (used by every administration panel)
+// ═══════════════════════════════════════════════════════════════════
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--lumo-space-m);
+  width: 100%;
+  padding: var(--lumo-space-s) 0;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
 }

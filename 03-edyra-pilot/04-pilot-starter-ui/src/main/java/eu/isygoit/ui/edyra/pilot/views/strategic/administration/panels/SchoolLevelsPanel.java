@@ -1,12 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.enums.IEnumSchoolCycle;
@@ -19,110 +14,95 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dial
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.UpdateSchoolLevelDialog;
 import org.springframework.http.ResponseEntity;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
 
     private final SchoolLevelFacadeServiceApi service;
     private final AdministrationView parentView;
-    // ── Filter state ───────────────────────────────────────────────────
+
+    // ─── Filter state ──────────────────────────────────────────────
     private IEnumSchoolCycle.Group selectedGroup;
     private IEnumSchoolCycle.Types selectedCycle;
     private StatusFilter selectedStatus = StatusFilter.ALL;
-    // ── Filter UI ──────────────────────────────────────────────────────
+
+    // ─── Filter UI ─────────────────────────────────────────────────
     private ComboBox<IEnumSchoolCycle.Group> groupFilter;
     private ComboBox<IEnumSchoolCycle.Types> cycleFilter;
     private ComboBox<StatusFilter> statusFilter;
-    public SchoolLevelsPanel(AdministrationView parentView, SchoolLevelFacadeServiceApi service, Runnable onRefreshCallback) {
+
+    public SchoolLevelsPanel(AdministrationView parentView,
+                             SchoolLevelFacadeServiceApi service,
+                             Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;
         this.service = service;
     }
 
-    @Override
-    protected String getSearchPlaceholder() {
-        return I18n.t("school.level.search.placeholder");
-    }
+    // ==================================================================
+    // Base contract
+    // ==================================================================
 
-    // ── Base panel metadata ───────────────────────────────────────────
-
-    @Override
-    protected String getAddButtonLabel() {
-        return I18n.t("school.level.create.button");
-    }
-
-    @Override
-    protected String getLoadErrorMessage() {
-        return I18n.t("school.level.load.error");
+    @Override protected String getSearchPlaceholder()  { return I18n.t("school.level.search.placeholder"); }
+    @Override protected String getAddButtonLabel()     { return I18n.t("school.level.create.button"); }
+    @Override protected String getLoadErrorMessage()   { return I18n.t("school.level.load.error"); }
+    @Override protected String getStatusI18nPrefix()   { return "school.level.filter.status"; }
+    @Override protected boolean isActive(SchoolLevelDto item) {
+        return Boolean.TRUE.equals(item.getActive());
     }
 
     @Override
     protected Component buildAdditionalFilters() {
-        // Group filter
+        // Group
         groupFilter = new ComboBox<>(I18n.t("school.level.filter.group"));
         groupFilter.setItems(IEnumSchoolCycle.Group.values());
         groupFilter.setItemLabelGenerator(this::translateGroup);
         groupFilter.setClearButtonVisible(true);
         groupFilter.setPlaceholder(I18n.t("school.level.filter.group.all"));
         groupFilter.setWidth("200px");
-        groupFilter.addValueChangeListener(event -> {
-            selectedGroup = event.getValue();
+        groupFilter.addValueChangeListener(e -> {
+            selectedGroup = e.getValue();
             onGroupChanged();
-            if (service != null) {
-                refresh();
-            }
+            triggerRefresh();
         });
 
-        // Cycle filter
+        // Cycle (dependent on group)
         cycleFilter = new ComboBox<>(I18n.t("school.level.filter.cycle"));
         cycleFilter.setItemLabelGenerator(this::translateCycle);
         cycleFilter.setClearButtonVisible(true);
         cycleFilter.setPlaceholder(I18n.t("school.level.filter.cycle.all"));
         cycleFilter.setWidth("260px");
-        cycleFilter.addValueChangeListener(event -> {
-            selectedCycle = event.getValue();
-            if (service != null) {
-                refresh();
-            }
+        cycleFilter.addValueChangeListener(e -> {
+            selectedCycle = e.getValue();
+            triggerRefresh();
         });
         refreshCycleOptions();
 
-        // Status filter
-        statusFilter = new ComboBox<>(I18n.t("school.level.filter.status"));
-        statusFilter.setItems(StatusFilter.values());
-        statusFilter.setItemLabelGenerator(this::translateStatus);
-        statusFilter.setValue(StatusFilter.ALL);
-        statusFilter.setClearButtonVisible(false);
-        statusFilter.setWidth("160px");
-        statusFilter.addValueChangeListener(event -> {
-            selectedStatus = event.getValue() != null ? event.getValue() : StatusFilter.ALL;
-            if (service != null) {
-                refresh();
-            }
-        });
+        // Status
+        statusFilter = buildStatusFilter(v -> selectedStatus = v);
 
-        // Clear filters button
-        Button clearFiltersBtn = new Button(
-                I18n.t("school.level.filter.clear"),
-                VaadinIcon.CLOSE_SMALL.create());
-        clearFiltersBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        clearFiltersBtn.addClickListener(e -> clearFilters());
-
-        HorizontalLayout bar = new HorizontalLayout(
-                groupFilter, cycleFilter, statusFilter, clearFiltersBtn);
-        bar.setAlignItems(FlexComponent.Alignment.END);   // align with searchField's input row
-        bar.setSpacing(true);
-        bar.setPadding(false);
-        bar.addClassName("panel__filters");
-        return bar;
+        return buildFilterBar(
+                groupFilter, cycleFilter, statusFilter,
+                buildClearFiltersButton(this::resetFilters));
     }
 
-    // ── Filters ───────────────────────────────────────────────────────
+    private void resetFilters() {
+        selectedGroup = null;
+        selectedCycle = null;
+        selectedStatus = StatusFilter.ALL;
 
-    /**
-     * When a group is picked, narrow the cycle list to that group and drop
-     * any cycle selection that no longer belongs to the chosen group.
-     */
+        if (groupFilter != null) groupFilter.clear();
+        if (cycleFilter != null) cycleFilter.clear();
+        if (statusFilter != null) statusFilter.setValue(StatusFilter.ALL);
+
+        refreshCycleOptions();
+    }
+
+    /** Narrows the cycle list to the selected group; drops an invalid selection. */
     private void onGroupChanged() {
         List<IEnumSchoolCycle.Types> options = (selectedGroup == null)
                 ? Arrays.asList(IEnumSchoolCycle.Types.values())
@@ -130,9 +110,7 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
 
         if (selectedCycle != null && !options.contains(selectedCycle)) {
             selectedCycle = null;
-            if (cycleFilter != null) {
-                cycleFilter.setValue(null);
-            }
+            if (cycleFilter != null) cycleFilter.setValue(null);
         }
         if (cycleFilter != null) {
             cycleFilter.setItems(options);
@@ -147,18 +125,9 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
         cycleFilter.setItems(options);
     }
 
-    private void clearFilters() {
-        selectedGroup = null;
-        selectedCycle = null;
-        selectedStatus = StatusFilter.ALL;
-
-        if (groupFilter != null) groupFilter.clear();
-        if (cycleFilter != null) cycleFilter.clear();
-        if (statusFilter != null) statusFilter.setValue(StatusFilter.ALL);
-
-        refreshCycleOptions();
-        refresh();
-    }
+    // ==================================================================
+    // Data
+    // ==================================================================
 
     @Override
     protected List<SchoolLevelDto> fetchItems() {
@@ -167,30 +136,17 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
                 ? Objects.requireNonNullElse(response.getBody(), List.of())
                 : List.of();
 
-        // Group filter
         if (selectedGroup != null) {
             items = items.stream()
                     .filter(i -> i.getCycle() != null && i.getCycle().group() == selectedGroup)
                     .toList();
         }
-
-        // Cycle filter
         if (selectedCycle != null) {
             items = items.stream()
                     .filter(i -> i.getCycle() == selectedCycle)
                     .toList();
         }
-
-        // Status filter
-        if (selectedStatus == StatusFilter.ACTIVE) {
-            items = items.stream()
-                    .filter(i -> Boolean.TRUE.equals(i.getActive()))
-                    .toList();
-        } else if (selectedStatus == StatusFilter.INACTIVE) {
-            items = items.stream()
-                    .filter(i -> !Boolean.TRUE.equals(i.getActive()))
-                    .toList();
-        }
+        items = applyStatusFilter(items, selectedStatus);
 
         // Sort by orderIndex ascending; nulls last
         return items.stream()
@@ -200,39 +156,33 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
                 .toList();
     }
 
-    // ── Data ──────────────────────────────────────────────────────────
-
-    @Override
-    protected String getSearchKey(SchoolLevelDto item) {
+    @Override protected String getSearchKey(SchoolLevelDto item) {
         return item.getName();
     }
 
-    @Override
-    protected Component createCard(SchoolLevelDto item) {
+    @Override protected Component createCard(SchoolLevelDto item) {
         return new SchoolLevelCard(parentView, item, this::refresh);
     }
 
-    @Override
-    protected void openCreateDialog() {
+    @Override protected void openCreateDialog() {
         new CreateSchoolLevelDialog(this, service, this::refresh).open();
     }
 
-    // ── Dialogs ───────────────────────────────────────────────────────
-
-    @Override
-    public void deleteItem(SchoolLevelDto item) {
+    @Override public void deleteItem(SchoolLevelDto item) {
         new DeleteSchoolLevelDialog(this, service, item, this::refresh).open();
     }
 
-    @Override
-    public void updateItem(SchoolLevelDto item) {
+    @Override public void updateItem(SchoolLevelDto item) {
         new UpdateSchoolLevelDialog(this, service, item, this::refresh).open();
     }
 
-    @Override
-    public void viewItem(SchoolLevelDto item) {
+    @Override public void viewItem(SchoolLevelDto item) {
         new SchoolLevelDetailsViewDialog(item, service).open();
     }
+
+    // ==================================================================
+    // Toggle active
+    // ==================================================================
 
     public void toggleActive(SchoolLevelDto level) {
         if (level == null) return;
@@ -241,42 +191,20 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
         if (response.getStatusCode().is2xxSuccessful()) {
             refresh();
         } else {
-            com.vaadin.flow.component.notification.Notification.show(
-                    I18n.t("school.level.error.toggle", response.getStatusCode()),
-                    3000,
-                    com.vaadin.flow.component.notification.Notification.Position.MIDDLE
-            );
+            showError(I18n.t("school.level.error.toggle", response.getStatusCode()));
         }
     }
 
-    // ── Toggle active ─────────────────────────────────────────────────
+    // ==================================================================
+    // Translation helpers
+    // ==================================================================
 
     private String translateGroup(IEnumSchoolCycle.Group group) {
         return I18n.t("school.cycle.group." + group.name().toLowerCase(Locale.ROOT));
     }
 
-    // ── Translation helpers ───────────────────────────────────────────
-
     private String translateCycle(IEnumSchoolCycle.Types cycle) {
         String cycleKey = "school.cycle." + cycle.name().toLowerCase(Locale.ROOT);
         return I18n.t(cycleKey) + " (" + cycle.ageRange() + ")";
-    }
-
-    private String translateStatus(StatusFilter status) {
-        return switch (status) {
-            case ALL -> I18n.t("school.level.filter.status.all");
-            case ACTIVE -> I18n.t("school.level.filter.status.active");
-            case INACTIVE -> I18n.t("school.level.filter.status.inactive");
-        };
-    }
-
-    /**
-     * Status filter options. Kept as a local enum so it stays scoped to this
-     * panel and doesn't leak into the domain.
-     */
-    private enum StatusFilter {
-        ALL,
-        ACTIVE,
-        INACTIVE
     }
 }

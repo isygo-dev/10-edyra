@@ -2,6 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
@@ -17,51 +19,71 @@ import eu.isygoit.i18n.I18n;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
- * Panneau générique pour la gestion des entités (années, niveaux, périodes, règlements).
+ * Generic panel for entity management (school years, levels, periods, regulations).
+ * <p>
+ * Provides a toolbar with search + optional extra filters, a card grid,
+ * loading feedback, and a set of helpers shared by every admin panel:
+ * <ul>
+ *     <li>{@link StatusFilter} enum and {@link #buildStatusFilter} / {@link #applyStatusFilter} helpers</li>
+ *     <li>{@link #buildEnumFilter} — nullable enum ComboBox with a clear button</li>
+ *     <li>{@link #buildFilterBar} — consistent bottom-aligned filter layout</li>
+ *     <li>{@link #buildClearFiltersButton} — one-click reset without cascading refreshes</li>
+ *     <li>{@link #triggerRefresh} / {@link #withSuppressedRefresh} — refresh batching</li>
+ *     <li>{@link #isActive} — required for the status filter</li>
+ * </ul>
  *
- * @param <T> Type de l'entité DTO
+ * @param <T> the DTO type
  */
 public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
 
+    /** Common active/inactive filter used by all admin panels. */
+    public enum StatusFilter { ALL, ACTIVE, INACTIVE }
+
+    // ─── Layout ────────────────────────────────────────────────────
     protected final Div cardsContainer = new Div();
     protected final TextField searchField = new TextField();
     protected final ProgressBar loadingBar = new ProgressBar();
     protected final Button addButton;
     protected final Runnable onRefreshCallback;
+
+    // ─── Data ──────────────────────────────────────────────────────
     public List<T> currentItems = new ArrayList<>();
     protected List<T> allItems = new ArrayList<>();
 
-    public BaseAdministrationPanel(Runnable onRefreshCallback) {
+    // ─── Refresh batching ──────────────────────────────────────────
+    /** When {@code true}, {@link #triggerRefresh()} becomes a no-op. */
+    protected boolean suppressRefresh = false;
+
+    // ==================================================================
+    // Constructor
+    // ==================================================================
+
+    protected BaseAdministrationPanel(Runnable onRefreshCallback) {
         this.onRefreshCallback = onRefreshCallback;
         setPadding(true);
         setSpacing(true);
         setWidthFull();
 
-        // Add button built first — the toolbar references it
+        // Add button — created first because the toolbar references it
         addButton = new Button(getAddButtonLabel(), new Icon(VaadinIcon.PLUS_CIRCLE));
         addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
-        // Toolbar uses addButton + searchField
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
-        // Cards container
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
-        // Loading bar
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
         loadingBar.setWidth("200px");
         add(loadingBar);
 
-        // Search field — same label-based shape as the additional filters,
-        // so the whole toolbar renders on a single visual row.
         searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(getSearchPlaceholder());
         searchField.setClearButtonVisible(true);
@@ -69,17 +91,14 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         searchField.addValueChangeListener(e -> filterItems());
     }
 
-    // ----------------------------------------------------------------
+    // ==================================================================
     // Toolbar
-    // ----------------------------------------------------------------
+    // ==================================================================
 
     protected HorizontalLayout buildToolbar() {
         HorizontalLayout toolbar = new HorizontalLayout();
         toolbar.setWidthFull();
         toolbar.setSpacing(true);
-        // END aligns the bottom of each field — i.e. the inputs, since
-        // Vaadin renders the label above the input. This keeps the search
-        // field, all filter combos, and the add button on the same baseline.
         toolbar.setAlignItems(Alignment.END);
         toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
         toolbar.addClassName("administration-toolbar");
@@ -87,7 +106,6 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         searchField.setWidth("220px");
         searchField.addClassName("toolbar-search");
 
-        // Left cluster — search + optional filters
         HorizontalLayout left = new HorizontalLayout();
         left.setAlignItems(Alignment.END);
         left.setSpacing(true);
@@ -95,13 +113,11 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         left.addClassName("toolbar-left");
         left.add(searchField);
 
-        Component extraFilters = buildAdditionalFilters();
-        if (extraFilters != null) {
-            left.add(extraFilters);
+        Component extra = buildAdditionalFilters();
+        if (extra != null) {
+            left.add(extra);
         }
 
-        // Right cluster — add button, bottom-aligned so it sits on the
-        // same row as the inputs.
         HorizontalLayout right = new HorizontalLayout(addButton);
         right.setAlignItems(Alignment.END);
         right.setPadding(false);
@@ -111,23 +127,120 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         return toolbar;
     }
 
-    /**
-     * Optional hook for subclasses that need extra filter controls on the
-     * toolbar (e.g. group / cycle / status combos).
-     * <p>
-     * Return {@code null} (the default) to keep the toolbar as-is.
-     * The returned component is appended to the left side of the toolbar,
-     * next to the search field. Use {@code setAlignItems(Alignment.END)}
-     * inside the returned component so its fields line up with the search
-     * field.
-     */
+    /** Hook for extra filter controls. Default: none. */
     protected Component buildAdditionalFilters() {
         return null;
     }
 
-    // ----------------------------------------------------------------
+    // ==================================================================
+    // Filter helpers — shared by all subclasses
+    // ==================================================================
+
+    /**
+     * Builds a nullable enum ComboBox with a clear button. Selecting a value
+     * (or clearing it) triggers {@code onChange} and a batched refresh.
+     */
+    protected <E extends Enum<E>> ComboBox<E> buildEnumFilter(
+            String label, E[] values, Consumer<E> onChange) {
+        ComboBox<E> combo = new ComboBox<>(label);
+        combo.setItems(values);
+        combo.setItemLabelGenerator(Enum::name);
+        combo.setClearButtonVisible(true);
+        combo.setWidth("200px");
+        combo.addValueChangeListener(e -> {
+            onChange.accept(e.getValue());
+            triggerRefresh();
+        });
+        return combo;
+    }
+
+    /**
+     * Builds a status filter (ALL / ACTIVE / INACTIVE) whose labels come from
+     * {@link #getStatusI18nPrefix()}.
+     */
+    protected ComboBox<StatusFilter> buildStatusFilter(Consumer<StatusFilter> onChange) {
+        ComboBox<StatusFilter> combo = new ComboBox<>(I18n.t("common.filter.status"));
+        combo.setItems(StatusFilter.values());
+        combo.setItemLabelGenerator(this::translateStatus);
+        combo.setValue(StatusFilter.ALL);
+        combo.setClearButtonVisible(false);
+        combo.setWidth("160px");
+        combo.addValueChangeListener(e -> {
+            StatusFilter v = e.getValue() != null ? e.getValue() : StatusFilter.ALL;
+            onChange.accept(v);
+            triggerRefresh();
+        });
+        return combo;
+    }
+
+    /**
+     * Applies a status filter to a list, using {@link #isActive(Object)} as the
+     * predicate source.
+     */
+    protected List<T> applyStatusFilter(List<T> items, StatusFilter status) {
+        if (status == null || status == StatusFilter.ALL) {
+            return items;
+        }
+        boolean wantActive = status == StatusFilter.ACTIVE;
+        return items.stream()
+                .filter(i -> wantActive == isActive(i))
+                .toList();
+    }
+
+    /**
+     * Builds a clear-filters button. When clicked it runs {@code onClear}
+     * inside {@link #withSuppressedRefresh} then triggers a single refresh.
+     */
+    protected Button buildClearFiltersButton(Runnable onClear) {
+        Button btn = new Button(I18n.t("common.filter.clear"), VaadinIcon.CLOSE_SMALL.create());
+        btn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        btn.addClassName("toolbar-clear-filters");
+        btn.addClickListener(e -> {
+            withSuppressedRefresh(onClear);
+            refresh();
+        });
+        return btn;
+    }
+
+    /**
+     * Wraps filters in a bottom-aligned {@link HorizontalLayout} with
+     * consistent styling (aligned with the search field).
+     */
+    protected HorizontalLayout buildFilterBar(Component... components) {
+        HorizontalLayout bar = new HorizontalLayout(components);
+        bar.setAlignItems(Alignment.END);
+        bar.setSpacing(true);
+        bar.setPadding(false);
+        bar.addClassName("panel__filters");
+        bar.getStyle().set("flex-wrap", "wrap");
+        return bar;
+    }
+
+    // ==================================================================
+    // Refresh batching
+    // ==================================================================
+
+    /** No-op when {@link #suppressRefresh} is set; otherwise calls {@link #refresh()}. */
+    protected void triggerRefresh() {
+        if (!suppressRefresh) {
+            refresh();
+        }
+    }
+
+    /** Runs {@code action} with {@link #suppressRefresh} enabled. */
+    protected void withSuppressedRefresh(Runnable action) {
+        boolean previous = suppressRefresh;
+        suppressRefresh = true;
+        try {
+            action.run();
+        } finally {
+            suppressRefresh = previous;
+        }
+    }
+
+    // ==================================================================
     // Refresh & filtering
-    // ----------------------------------------------------------------
+    // ==================================================================
 
     public void refresh() {
         showLoading(true);
@@ -151,7 +264,10 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         } else {
             String lower = search.toLowerCase();
             currentItems = allItems.stream()
-                    .filter(item -> getSearchKey(item).toLowerCase().contains(lower))
+                    .filter(item -> {
+                        String key = getSearchKey(item);
+                        return key != null && key.toLowerCase().contains(lower);
+                    })
                     .collect(Collectors.toList());
         }
         renderCards();
@@ -185,7 +301,27 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
                 .addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
     }
 
-    // ---- Abstract methods ----
+    // ==================================================================
+    // Status filter translations
+    // ==================================================================
+
+    protected String translateStatus(StatusFilter status) {
+        String prefix = getStatusI18nPrefix();
+        return switch (status) {
+            case ALL      -> I18n.t(prefix + ".all");
+            case ACTIVE   -> I18n.t(prefix + ".active");
+            case INACTIVE -> I18n.t(prefix + ".inactive");
+        };
+    }
+
+    /** i18n prefix for status filter labels. Override to customize. */
+    protected String getStatusI18nPrefix() {
+        return "common.status";
+    }
+
+    // ==================================================================
+    // Abstract contract
+    // ==================================================================
 
     protected abstract String getSearchPlaceholder();
 
@@ -206,4 +342,12 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     public abstract void updateItem(T item);
 
     public abstract void viewItem(T item);
+
+    /**
+     * Reads the {@code active} flag of a DTO. Required for the status filter.
+     * Panels without an {@code active} field should return {@code true}.
+     */
+    protected boolean isActive(T item) {
+        return true;
+    }
 }
