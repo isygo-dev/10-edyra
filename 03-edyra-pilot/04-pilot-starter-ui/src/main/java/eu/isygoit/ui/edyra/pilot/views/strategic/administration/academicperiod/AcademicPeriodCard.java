@@ -9,26 +9,38 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import eu.isygoit.api.AcademicPeriodFacadeService;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+@Slf4j
 public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
 
     private final AcademicPeriodDto period;
+    private final AcademicPeriodFacadeService service;   // nullable — Optional
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public AcademicPeriodCard(AdministrationView parentView,
                               AcademicPeriodDto period,
                               Runnable onRefresh) {
+        this(parentView, period, null, onRefresh);
+    }
+
+    public AcademicPeriodCard(AdministrationView parentView,
+                              AcademicPeriodDto period,
+                              AcademicPeriodFacadeService service,
+                              Runnable onRefresh) {
         super(parentView, null);
         this.period = period;
+        this.service = service;
         this.onRefresh = onRefresh;
 
         bodyContainer.addClassName("card__body");
@@ -44,10 +56,6 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
             case MODULE -> VaadinIcon.PUZZLE_PIECE;
         };
     }
-
-    // ------------------------------------------------------------------
-    // Title — icon + name + code chip + type chip + active chip
-    // ------------------------------------------------------------------
 
     @Override
     protected String cardCssClassName() {
@@ -100,10 +108,6 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         return icon;
     }
 
-    // ------------------------------------------------------------------
-    // Actions
-    // ------------------------------------------------------------------
-
     @Override
     protected List<Button> buildActionButtons() {
         Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("period.details.tooltip"));
@@ -125,10 +129,6 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
 
         return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
-
-    // ------------------------------------------------------------------
-    // Body — key data
-    // ------------------------------------------------------------------
 
     @Override
     protected void buildBodyRows() {
@@ -154,13 +154,29 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         ));
     }
 
+    /**
+     * The min DTO returned by the list endpoint carries no {@code additionalFiles}.
+     * If we have a service, lazily re-fetch the full DTO to render an accurate count;
+     * otherwise fall back to whatever the DTO provides.
+     */
     private int getFileCount() {
-        return period.getAdditionalFiles() != null ? period.getAdditionalFiles().size() : 0;
+        if (period.getAdditionalFiles() != null && !period.getAdditionalFiles().isEmpty()) {
+            return period.getAdditionalFiles().size();
+        }
+        if (service == null || period.getId() == null) {
+            return period.getAdditionalFiles() != null ? period.getAdditionalFiles().size() : 0;
+        }
+        try {
+            var response = service.findById(period.getId());
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null
+                    && response.getBody().getAdditionalFiles() != null) {
+                return response.getBody().getAdditionalFiles().size();
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to fetch file count for academic period {}", period.getId(), ex);
+        }
+        return 0;
     }
-
-    // ------------------------------------------------------------------
-    // Reusable bits
-    // ------------------------------------------------------------------
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();

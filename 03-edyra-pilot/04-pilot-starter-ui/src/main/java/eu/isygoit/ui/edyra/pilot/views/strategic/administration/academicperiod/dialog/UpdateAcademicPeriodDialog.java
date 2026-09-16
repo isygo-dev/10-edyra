@@ -194,11 +194,35 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
         return section;
     }
 
+    /**
+     * The list endpoint returns min DTOs without {@code additionalFiles}.
+     * If the DTO passed to this dialog has no files, re-fetch the full DTO
+     * by id so the existing-file list can be rendered. Falls back to the
+     * original DTO on any error.
+     */
     private void loadExistingFiles() {
-        if (original.getAdditionalFiles() != null) {
-            existingFiles.addAll(original.getAdditionalFiles());
-            refreshFileList();
+        AcademicPeriodDto source = original;
+
+        boolean needsReload = original != null
+                && original.getId() != null
+                && (original.getAdditionalFiles() == null || original.getAdditionalFiles().isEmpty());
+
+        if (needsReload) {
+            try {
+                var response = service.findById(original.getId());
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    source = response.getBody();
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to reload full academic period {}", original.getId(), ex);
+            }
         }
+
+        existingFiles.clear();
+        if (source.getAdditionalFiles() != null) {
+            existingFiles.addAll(source.getAdditionalFiles());
+        }
+        refreshFileList();
     }
 
     private void refreshFileList() {
@@ -374,6 +398,11 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
             original.setEndDate(endDatePicker.getValue());
             original.setSchoolYear(schoolYearCombo.getValue().getCode());
             original.setActive(activeCheckbox.getValue());
+
+            // Ensure the DTO carries its files forward on update.
+            if (original.getAdditionalFiles() == null || original.getAdditionalFiles().isEmpty()) {
+                original.setAdditionalFiles(new ArrayList<>(existingFiles));
+            }
 
             ResponseEntity<AcademicPeriodDto> response = service.update(original.getId(), original);
             if (!response.getStatusCode().is2xxSuccessful()) {

@@ -34,13 +34,36 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
     public AcademicPeriodDetailsViewDialog(AcademicPeriodDto dto,
                                            AcademicPeriodFacadeService service) {
         super(I18n.t("period.dialog.details.title",
-                dto.getName() != null ? dto.getName() : "#" + dto.getId()));
-        this.dto = dto;
+                dto != null && dto.getName() != null ? dto.getName()
+                        : (dto != null ? "#" + dto.getId() : "-")));
         this.service = service;
+        this.dto = reloadFullIfNeeded(dto, service);
         setWidth("760px");
         setMaxWidth("90%");
         setResizable(true);
         buildContent();
+    }
+
+    /**
+     * The list endpoint returns min DTOs without {@code additionalFiles}. If the
+     * DTO we received has no files, re-fetch the full DTO by id so the file
+     * section can be rendered. Falls back to the original DTO on any error.
+     */
+    private static AcademicPeriodDto reloadFullIfNeeded(AcademicPeriodDto dto,
+                                                        AcademicPeriodFacadeService service) {
+        if (dto == null || dto.getId() == null || service == null) return dto;
+        if (dto.getAdditionalFiles() != null && !dto.getAdditionalFiles().isEmpty()) {
+            return dto;
+        }
+        try {
+            var response = service.findById(dto.getId());
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to reload full academic period {}", dto.getId(), ex);
+        }
+        return dto;
     }
 
     private void buildContent() {
