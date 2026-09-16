@@ -13,9 +13,4 @@ import java.util.List;
 @Repository
 public interface ReceiptRepository extends JpaPagingAndSortingTenantAssignableRepository<Receipt, Long> {
 
-    List<Receipt> findByTenantAndMessage(String tenant, Message message);
-
-    @Modifying
-    @Transactional
-    void deleteByMessageId(@Param("messageId") Long messageId);
 }

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @Tag(name = "BudgetAllocation", description = "Endpoints for managing BudgetAllocation")
 @RestController
-@RequestMapping(path = "/api/v1/private/budget/allocation")
+@RequestMapping(path = "/api/v1/private/budget-allocation")
 @InjectMapperAndService(handler = KmsExceptionHandler.class, mapper = BudgetAllocationMapper.class, minMapper = BudgetAllocationMapper.class, service = BudgetAllocationService.class)
 public class BudgetAllocationController extends MappedCrudTenantController<Long, BudgetAllocation, BudgetAllocationDto, BudgetAllocationDto, BudgetAllocationService>
         implements BudgetAllocationServiceApi {

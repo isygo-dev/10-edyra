@@ -11,7 +11,4 @@ import java.util.Optional;
 @Repository
 public interface TeacherRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Teacher, Long> {
 
-    Optional<Teacher> findByTenantAndEmail(String tenant, String email);
-
-    List<Teacher> findByTenantAndStatus(String tenant, IEnumTeacherStatus.Types status);
 }

@@ -9,7 +9,4 @@ import java.util.List;
 @Repository
 public interface RetentionPolicyRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<RetentionPolicy, Long> {
 
-    List<RetentionPolicy> findByTenantAndActiveTrue(String tenant);
-
-    List<RetentionPolicy> findByTenantAndDataCategory(String tenant, String dataCategory);
 }

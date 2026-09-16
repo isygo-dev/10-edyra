@@ -12,9 +12,5 @@ import java.util.List;
 @Repository
 public interface IncidentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Incident, Long> {
 
-    List<Incident> findByTenantAndStatus(String tenant, IEnumIncidentStatus.Types status);
 
-    List<Incident> findByTenantAndSeverity(String tenant, IEnumIncidentSeverity.Types severity);
-
-    List<Incident> findByTenantAndReportedDateBetween(String tenant, LocalDateTime from, LocalDateTime to);
 }

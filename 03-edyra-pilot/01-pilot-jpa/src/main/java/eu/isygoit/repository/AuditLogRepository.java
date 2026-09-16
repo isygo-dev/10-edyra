@@ -12,9 +12,4 @@ import java.util.List;
 @Repository
 public interface AuditLogRepository extends JpaPagingAndSortingTenantAssignableRepository<AuditLog, Long> {
 
-    List<AuditLog> findByTenantAndUserIdOrderByTimestampDesc(String tenant, String userId);
-
-    Page<AuditLog> findByTenantAndAction(String tenant, String action, Pageable pageable);
-
-    Page<AuditLog> findByTenantAndTimestampBetween(String tenant, LocalDateTime from, LocalDateTime to, Pageable pageable);
 }

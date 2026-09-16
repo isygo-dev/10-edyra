@@ -3,11 +3,9 @@ package eu.isygoit.controller;
 import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.BudgetLineServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
-import eu.isygoit.dto.data.BudgetLineDto;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
 import eu.isygoit.mapper.BudgetLineMapper;
-import eu.isygoit.model.BudgetLine;
 import eu.isygoit.model.BudgetLineItem;
 import eu.isygoit.service.impl.BudgetLineService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @Tag(name = "BudgetLine", description = "Endpoints for managing BudgetLine")
 @RestController
-@RequestMapping(path = "/api/v1/private/budget/line")
+@RequestMapping(path = "/api/v1/private/budget-line")
 @InjectMapperAndService(handler = KmsExceptionHandler.class, mapper = BudgetLineMapper.class, minMapper = BudgetLineMapper.class, service = BudgetLineService.class)
 public class BudgetLineController extends MappedCrudTenantController<Long, BudgetLineItem, BudgetLineItemDto, BudgetLineItemDto, BudgetLineService>
         implements BudgetLineServiceApi {

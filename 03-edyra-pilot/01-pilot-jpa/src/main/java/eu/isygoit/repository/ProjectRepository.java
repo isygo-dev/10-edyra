@@ -11,7 +11,4 @@ import java.util.Optional;
 @Repository
 public interface ProjectRepository extends JpaPagingAndSortingTenantAssignableRepository<Project, Long> {
 
-    Optional<Project> findByTenantAndName(String tenant, String name);
-
-    List<Project> findByTenantAndStatus(String tenant, IEnumProjectStatus.Types status);
 }

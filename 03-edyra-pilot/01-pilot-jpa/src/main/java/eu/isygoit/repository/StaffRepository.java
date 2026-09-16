@@ -10,8 +10,4 @@ import java.util.List;
 
 @Repository
 public interface StaffRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Staff, Long> {
-
-    List<Staff> findByTenantAndStatus(String tenant, IEnumStaffStatus.Types status);
-
-    List<Staff> findByTenantAndRole(String tenant, IEnumStaffRole.Types role);
 }

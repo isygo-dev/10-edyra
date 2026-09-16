@@ -9,5 +9,4 @@ import java.util.List;
 @Repository
 public interface SchoolLevelRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<SchoolLevel, Long> {
 
-    List<SchoolLevel> findByTenantAndActiveTrue(String tenant);
 }

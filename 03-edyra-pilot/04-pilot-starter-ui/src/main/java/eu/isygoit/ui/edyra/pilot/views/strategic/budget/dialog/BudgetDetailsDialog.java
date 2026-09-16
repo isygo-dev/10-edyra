@@ -13,32 +13,51 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.component.textfield.NumberField;
+import eu.isygoit.api.BudgetAllocationFacadeService;
 import eu.isygoit.api.BudgetFacadeService;
+import eu.isygoit.api.BudgetLineFacadeService;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLineItemDto;
+import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
+/**
+ * Détail d'un budget.
+ *
+ * <p>Utilise les trois facades Budget / BudgetLine / BudgetAllocation
+ * — il n'y a pas de méthode « sub-resource » sur {@code BudgetFacadeService}.
+ * Les variances et prévisions sont calculées côté client à partir des
+ * données du DTO, sans appel à un service dédié.</p>
+ */
 public class BudgetDetailsDialog extends BaseActionDialog {
 
-    private final BudgetFacadeService service;
+    private final BudgetFacadeService budgetService;
+    private final BudgetLineFacadeService lineService;
+    private final BudgetAllocationFacadeService allocationService;
     private final BudgetDto budget;
     private final Runnable onRefresh;
 
     private Grid<BudgetLineItemDto> lineGrid;
     private Grid<BudgetAllocationDto> allocGrid;
     private Div summary;
+    private VerticalLayout lineLayout;
 
-    public BudgetDetailsDialog(BudgetFacadeService service, BudgetDto budget, Runnable onRefresh) {
+    public BudgetDetailsDialog(BudgetFacadeService budgetService,
+                               BudgetLineFacadeService lineService,
+                               BudgetAllocationFacadeService allocationService,
+                               BudgetDto budget,
+                               Runnable onRefresh) {
         super(I18n.t("budget.details.title", budget.getCode() + " - " + budget.getName()), null);
-        this.service = service;
+        this.budgetService = budgetService;
+        this.lineService = lineService;
+        this.allocationService = allocationService;
         this.budget = budget;
         this.onRefresh = onRefresh;
         setWidth("950px");
@@ -69,7 +88,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         Div tabContent = new Div();
         tabContent.setWidthFull();
 
-        VerticalLayout lineLayout = buildLineTab();
+        lineLayout = buildLineTab();
         allocGrid = buildAllocationsGrid();
 
         tabs.addSelectedChangeListener(event -> {
@@ -92,7 +111,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     }
 
     // ==================================================================
-    // Lignes
+    // Lignes — via BudgetLineFacadeService
     // ==================================================================
 
     private VerticalLayout buildLineTab() {
@@ -100,7 +119,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         Button addLineBtn = new Button(I18n.t("budget.line.add.button"), VaadinIcon.PLUS_CIRCLE.create());
         addLineBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addLineBtn.addClickListener(e ->
-                new CreateBudgetLineItemDialog(service, budget.getId(), () -> {
+                new CreateBudgetLineItemDialog(lineService, budget.getId(), () -> {
                     refreshBudget();
                     lineGrid.setItems(loadLineItems());
                     updateSummary();
@@ -118,17 +137,13 @@ public class BudgetDetailsDialog extends BaseActionDialog {
 
     private List<BudgetLineItemDto> loadLineItems() {
         try {
-            var response = service.findLineItems(budget.getId());
-            return response.getBody() != null ? response.getBody() : new ArrayList<>();
-        } catch (Exception e) {
-            return new ArrayList<>();
-        }
-    }
-
-    private List<BudgetAllocationDto> loadAllocations() {
-        try {
-            var response = service.findAllocations(budget.getId());
-            return response.getBody() != null ? response.getBody() : new ArrayList<>();
+            var response = lineService.findAllListFull();
+            List<BudgetLineItemDto> all = response.getBody() != null ? response.getBody() : new ArrayList<>();
+            return all.stream()
+                    .filter(l -> Objects.equals(l.getBudgetId(), budget.getId()))
+                    .sorted(Comparator.comparing(BudgetLineItemDto::getPosition,
+                            Comparator.nullsLast(Comparator.naturalOrder())))
+                    .collect(Collectors.toList());
         } catch (Exception e) {
             return new ArrayList<>();
         }
@@ -160,7 +175,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
             Button deleteBtn = new Button(VaadinIcon.TRASH.create());
             deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
             deleteBtn.addClickListener(e ->
-                    new DeleteBudgetLineItemDialog(service, budget.getId(), item, () -> {
+                    new DeleteBudgetLineItemDialog(lineService, item, () -> {
                         refreshBudget();
                         grid.setItems(loadLineItems());
                         updateSummary();
@@ -172,8 +187,20 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     }
 
     // ==================================================================
-    // Allocations
+    // Allocations — via BudgetAllocationFacadeService
     // ==================================================================
+
+    private List<BudgetAllocationDto> loadAllocations() {
+        try {
+            var response = allocationService.findAllListFull();
+            List<BudgetAllocationDto> all = response.getBody() != null ? response.getBody() : new ArrayList<>();
+            return all.stream()
+                    .filter(a -> Objects.equals(a.getBudgetId(), budget.getId()))
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
+    }
 
     private Grid<BudgetAllocationDto> buildAllocationsGrid() {
         Grid<BudgetAllocationDto> grid = new Grid<>();
@@ -190,35 +217,60 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     }
 
     // ==================================================================
-    // Variance / Forecast
+    // Variance — calculée côté client
     // ==================================================================
 
     private Div buildVariancePanel() {
         Div panel = new Div();
         panel.addClassName("budget-variance-panel");
-        Map<String, Object> analysis = service.analyzeVariance(budget.getId()).getBody();
-        if (analysis == null || analysis.isEmpty()) {
-            panel.add(new Span(I18n.t("budget.variance.no.data")));
-            return panel;
-        }
 
         VerticalLayout layout = new VerticalLayout();
         layout.setPadding(false);
         layout.setSpacing(true);
-
         layout.add(new H4(I18n.t("budget.variance.summary")));
-        layout.add(new Span(I18n.t("budget.field.planned") + ": " + formatMoney(asBD(analysis.get("plannedTotal")))));
-        layout.add(new Span(I18n.t("budget.field.actual") + ": " + formatMoney(asBD(analysis.get("actualTotal")))));
 
-        BigDecimal variance = asBD(analysis.get("variance"));
+        BigDecimal planned = budget.getPlannedAmount() != null ? budget.getPlannedAmount() : BigDecimal.ZERO;
+        BigDecimal actual = budget.getActualAmount() != null ? budget.getActualAmount() : BigDecimal.ZERO;
+        BigDecimal variance = planned.subtract(actual);
+
+        layout.add(new Span(I18n.t("budget.field.planned") + ": " + formatMoney(planned)));
+        layout.add(new Span(I18n.t("budget.field.actual") + ": " + formatMoney(actual)));
+
         Span varianceSpan = new Span(I18n.t("budget.field.variance") + ": " + formatMoney(variance));
         varianceSpan.getStyle().set("color",
                 variance.signum() >= 0 ? "var(--lumo-success-color)" : "var(--lumo-error-color)");
         layout.add(varianceSpan);
 
+        // Breakdown par catégorie de ligne
+        Map<IEnumBudgetLineCategory.Types, BigDecimal[]> byCat = new LinkedHashMap<>();
+        for (BudgetLineItemDto l : loadLineItems()) {
+            if (l.getCategory() == null) continue;
+            BigDecimal[] bucket = byCat.computeIfAbsent(l.getCategory(),
+                    k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            if (l.getPlannedAmount() != null) bucket[0] = bucket[0].add(l.getPlannedAmount());
+            if (l.getActualAmount() != null) bucket[1] = bucket[1].add(l.getActualAmount());
+        }
+        if (!byCat.isEmpty()) {
+            layout.add(new H4(I18n.t("budget.variance.by.category")));
+            byCat.forEach((cat, vals) -> {
+                BigDecimal v = vals[0].subtract(vals[1]);
+                Span line = new Span(
+                        I18n.t("budget.lineCategory." + cat.name()) + " — "
+                                + I18n.t("budget.field.planned") + " " + formatMoney(vals[0]) + ", "
+                                + I18n.t("budget.field.actual") + " " + formatMoney(vals[1]) + ", "
+                                + I18n.t("budget.field.variance") + " " + formatMoney(v));
+                line.getStyle().set("font-size", "var(--lumo-font-size-s)");
+                layout.add(line);
+            });
+        }
+
         panel.add(layout);
         return panel;
     }
+
+    // ==================================================================
+    // Prévision — calculée côté client
+    // ==================================================================
 
     private Div buildForecastPanel() {
         Div panel = new Div();
@@ -243,19 +295,19 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         resultDiv.setWidthFull();
 
         simulateBtn.addClickListener(e -> {
-            Double rate = growthField.getValue();
-            Map<String, Object> forecast = service.forecastBudget(budget.getId(), rate).getBody();
-            if (forecast == null || forecast.isEmpty()) {
-                resultDiv.setText(I18n.t("budget.forecast.no.data"));
-                return;
-            }
+            double rate = growthField.getValue() != null ? growthField.getValue() : 0.0;
+            BigDecimal factor = BigDecimal.valueOf(1 + rate);
+
+            BigDecimal planned = budget.getPlannedAmount() != null ? budget.getPlannedAmount() : BigDecimal.ZERO;
+            BigDecimal actual = budget.getActualAmount() != null ? budget.getActualAmount() : BigDecimal.ZERO;
+            BigDecimal fp = planned.multiply(factor).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal fa = actual.multiply(factor).setScale(2, RoundingMode.HALF_UP);
+
             StringBuilder sb = new StringBuilder();
-            sb.append(I18n.t("budget.field.planned")).append(": ")
-                    .append(formatMoney(asBD(forecast.get("forecastPlanned")))).append("<br>");
-            sb.append(I18n.t("budget.field.actual")).append(": ")
-                    .append(formatMoney(asBD(forecast.get("forecastActual")))).append("<br>");
+            sb.append(I18n.t("budget.field.planned")).append(": ").append(formatMoney(fp)).append("<br>");
+            sb.append(I18n.t("budget.field.actual")).append(": ").append(formatMoney(fa)).append("<br>");
             sb.append(I18n.t("budget.field.variance")).append(": ")
-                    .append(formatMoney(asBD(forecast.get("variance")))).append("<br>");
+                    .append(formatMoney(fp.subtract(fa))).append("<br>");
             resultDiv.getElement().setProperty("innerHTML", sb.toString());
         });
 
@@ -273,7 +325,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     // ==================================================================
 
     private void refreshBudget() {
-        var response = service.findById(budget.getId());
+        var response = budgetService.findById(budget.getId());
         if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
             BudgetDto updated = response.getBody();
             budget.setPlannedAmount(updated.getPlannedAmount());
@@ -281,6 +333,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
             budget.setExecutionRate(updated.getExecutionRate());
             budget.setVariance(updated.getVariance());
             budget.setLineItems(updated.getLineItems());
+            budget.setAllocations(updated.getAllocations());
         }
         if (onRefresh != null) onRefresh.run();
     }
@@ -298,13 +351,6 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         summary.add(new Span(" | "));
         int nbLines = budget.getLineItems() != null ? budget.getLineItems().size() : 0;
         summary.add(new Span(I18n.t("budget.field.lineItems") + ": " + nbLines));
-    }
-
-    private BigDecimal asBD(Object value) {
-        if (value == null) return BigDecimal.ZERO;
-        if (value instanceof BigDecimal bd) return bd;
-        if (value instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
-        return BigDecimal.ZERO;
     }
 
     private String formatMoney(BigDecimal amount) {

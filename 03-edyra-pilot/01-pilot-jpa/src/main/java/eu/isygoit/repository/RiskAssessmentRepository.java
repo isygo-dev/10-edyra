@@ -12,9 +12,4 @@ import java.util.List;
 @Repository
 public interface RiskAssessmentRepository extends JpaPagingAndSortingTenantAssignableRepository<RiskAssessment, Long> {
 
-    List<RiskAssessment> findByTenantAndStatus(String tenant, IEnumRiskAssessmentStatus.Types status);
-
-    List<RiskAssessment> findByTenantAndRiskLevel(String tenant, IEnumRiskLevel.Types riskLevel);
-
-    List<RiskAssessment> findByTenantAndReviewDateBefore(String tenant, LocalDate date);
 }

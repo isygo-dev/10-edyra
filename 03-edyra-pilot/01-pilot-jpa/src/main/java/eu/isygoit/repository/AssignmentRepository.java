@@ -12,11 +12,4 @@ import java.util.List;
 @Repository
 public interface AssignmentRepository extends JpaPagingAndSortingTenantAssignableRepository<Assignment, Long> {
 
-    List<Assignment> findByTenantAndEnrollmentOrderByAssignmentDateDesc(String tenant, Enrollment enrollment);
-
-    List<Assignment> findByTenantAndEnrollmentAndEndDateIsNull(String tenant, Enrollment enrollment);
-
-    List<Assignment> findByTenantAndStatus(String tenant, IEnumAssignmentStatus.Types status);
-
-    List<Assignment> findByTenantAndEndDateBefore(String tenant, LocalDate date);
 }

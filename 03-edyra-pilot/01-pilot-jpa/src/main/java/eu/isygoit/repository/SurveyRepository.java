@@ -11,7 +11,4 @@ import java.util.Optional;
 @Repository
 public interface SurveyRepository extends JpaPagingAndSortingTenantAssignableRepository<Survey, Long> {
 
-    Optional<Survey> findByTenantAndTitle(String tenant, String title);
-
-    List<Survey> findByTenantAndStatus(String tenant, IEnumSurveyStatus.Types status);
 }

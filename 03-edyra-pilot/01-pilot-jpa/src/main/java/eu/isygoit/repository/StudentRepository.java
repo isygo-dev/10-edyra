@@ -15,10 +15,4 @@ import java.util.Optional;
 @Repository
 public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Student, Long> {
 
-    Optional<Student> findByTenantAndEmail(String tenant, String email);
-
-    List<Student> findByTenantAndStatus(String tenant, IEnumStudentStatus.Types status);
-
-    @Query("SELECT s FROM Student s WHERE LOWER(s.firstName) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(s.lastName) LIKE LOWER(CONCAT('%', :search, '%'))")
-    Page<Student> searchByTenant(@Param("tenant") String tenant, @Param("search") String search, Pageable pageable);
 }

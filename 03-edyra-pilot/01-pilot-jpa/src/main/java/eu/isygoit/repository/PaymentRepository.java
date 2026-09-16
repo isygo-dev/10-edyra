@@ -11,7 +11,4 @@ import java.util.List;
 @Repository
 public interface PaymentRepository extends JpaPagingAndSortingTenantAssignableRepository<Payment, Long> {
 
-    List<Payment> findByTenantAndEnrollmentOrderByPaymentDateDesc(String tenant, Enrollment enrollment);
-
-    List<Payment> findByTenantAndEnrollmentAndPaymentDateBetween(String tenant, Enrollment enrollment, LocalDate from, LocalDate to);
 }

@@ -9,5 +9,4 @@ import java.util.List;
 @Repository
 public interface AcademicPeriodRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<AcademicPeriod, Long> {
 
-    List<AcademicPeriod> findByTenantAndActiveTrue(String tenant);
 }

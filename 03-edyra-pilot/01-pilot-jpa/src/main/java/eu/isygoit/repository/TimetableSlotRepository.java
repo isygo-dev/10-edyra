@@ -15,18 +15,4 @@ import java.util.List;
 @Repository
 public interface TimetableSlotRepository extends JpaPagingAndSortingTenantAssignableRepository<TimetableSlot, Long> {
 
-    List<TimetableSlot> findByTimetableOrderByDayOfWeekAscStartTimeAsc(Timetable timetable);
-
-    List<TimetableSlot> findByTenantAndTeacherAndDayOfWeekAndStatus(
-            String tenant, Teacher teacher, DayOfWeek dayOfWeek, IEnumTimeSlotStatus.Types status);
-
-    List<TimetableSlot> findByTenantAndRoomAndDayOfWeekAndStatus(
-            String tenant, Room room, DayOfWeek dayOfWeek, IEnumTimeSlotStatus.Types status);
-
-    @Query("SELECT s FROM TimetableSlot s WHERE s.timetable.tenant = :tenant AND s.timetable.schoolClass = :class AND s.status = :status")
-    List<TimetableSlot> findActiveSlotsForClass(@Param("tenant") String tenant, @Param("class") SchoolClass schoolClass, @Param("status") IEnumTimeSlotStatus.Types status);
-
-    @Modifying
-    @Transactional
-    void deleteByTimetableId(Long timetableId);
 }

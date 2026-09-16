@@ -5,7 +5,8 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
-import eu.isygoit.api.BudgetFacadeService;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.BudgetLineFacadeService;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.enums.IEnumLineType;
@@ -15,9 +16,16 @@ import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 
+/**
+ * Création d'une ligne budgétaire.
+ *
+ * <p>Passe par {@link BudgetLineFacadeService#create} — le {@code budgetId}
+ * est porté par le DTO, ce qui attache automatiquement la ligne à son budget
+ * côté service (le mock synchronise les totaux).</p>
+ */
 public class CreateBudgetLineItemDialog extends BaseActionDialog {
 
-    private final BudgetFacadeService service;
+    private final BudgetLineFacadeService lineService;
     private final Long budgetId;
     private final Runnable onSuccess;
 
@@ -35,9 +43,9 @@ public class CreateBudgetLineItemDialog extends BaseActionDialog {
     private NumberField positionField;
     private TextArea notesField;
 
-    public CreateBudgetLineItemDialog(BudgetFacadeService service, Long budgetId, Runnable onSuccess) {
+    public CreateBudgetLineItemDialog(BudgetLineFacadeService lineService, Long budgetId, Runnable onSuccess) {
         super(I18n.t("budget.line.dialog.create.title"), onSuccess);
-        this.service = service;
+        this.lineService = lineService;
         this.budgetId = budgetId;
         this.onSuccess = onSuccess;
 
@@ -145,7 +153,11 @@ public class CreateBudgetLineItemDialog extends BaseActionDialog {
                     .additionalFiles(new ArrayList<>())
                     .build();
 
-            service.addLineItem(budgetId, newItem);
+            var response = lineService.create(newItem);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("budget.line.dialog.create.error", "HTTP " + response.getStatusCode()));
+                return false;
+            }
             append(I18n.t("budget.line.dialog.create.success"));
             return true;
         } catch (Exception e) {

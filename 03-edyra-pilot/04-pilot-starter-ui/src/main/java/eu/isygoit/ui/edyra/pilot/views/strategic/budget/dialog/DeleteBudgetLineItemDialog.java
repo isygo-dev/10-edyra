@@ -1,29 +1,32 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.api.BudgetFacadeService;
+import eu.isygoit.api.BudgetLineFacadeService;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Suppression d'une ligne budgétaire.
+ *
+ * <p>Passe par {@link BudgetLineFacadeService#delete} — le mock met à jour
+ * les totaux du budget parent côté service.</p>
+ */
 @Slf4j
 public class DeleteBudgetLineItemDialog extends PinBaseActionDialog {
 
-    private final BudgetFacadeService service;
-    private final Long budgetId;
+    private final BudgetLineFacadeService lineService;
     private final BudgetLineItemDto lineItem;
 
-    public DeleteBudgetLineItemDialog(BudgetFacadeService service,
-                                      Long budgetId,
+    public DeleteBudgetLineItemDialog(BudgetLineFacadeService lineService,
                                       BudgetLineItemDto lineItem,
                                       Runnable onSuccess) {
         super(I18n.t("budget.line.dialog.delete.title"),
                 I18n.t("budget.line.dialog.delete.confirmation", lineItem.getName()),
                 onSuccess,
                 true);
-        this.service = service;
-        this.budgetId = budgetId;
+        this.lineService = lineService;
         this.lineItem = lineItem;
 
         setOkButtonText(I18n.t("budget.line.dialog.delete.button"));
@@ -39,7 +42,11 @@ public class DeleteBudgetLineItemDialog extends PinBaseActionDialog {
         }
 
         try {
-            service.deleteLineItem(budgetId, lineItem.getId());
+            var response = lineService.delete(lineItem.getId());
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("budget.line.dialog.delete.error", "HTTP " + response.getStatusCode()));
+                return false;
+            }
             append(I18n.t("budget.line.dialog.delete.success"));
             return true;
         } catch (Exception e) {

@@ -14,11 +14,4 @@ import java.util.List;
 @Repository
 public interface MilestoneRepository extends JpaPagingAndSortingTenantAssignableRepository<Milestone, Long> {
 
-    List<Milestone> findByTenantAndProjectOrderByDueDateAsc(String tenant, Project project);
-
-    List<Milestone> findByTenantAndProjectAndCompletedFalseAndDueDateBefore(String tenant, Project project, LocalDate date);
-
-    @Modifying
-    @Transactional
-    void deleteByProjectId(@Param("projectId") Long projectId);
 }

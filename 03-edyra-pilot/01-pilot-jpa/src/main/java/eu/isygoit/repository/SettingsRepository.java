@@ -12,9 +12,4 @@ import java.util.Optional;
 @Repository
 public interface SettingsRepository extends JpaPagingAndSortingTenantAssignableRepository<Settings, Long> {
 
-    Optional<Settings> findByTenant(String tenant);
-
-    @Modifying
-    @Transactional
-    void deleteByTenant(@Param("tenant") String tenant);
 }

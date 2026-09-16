@@ -21,7 +21,9 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.BudgetAllocationFacadeService;
 import eu.isygoit.api.BudgetFacadeService;
+import eu.isygoit.api.BudgetLineFacadeService;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
@@ -44,14 +46,15 @@ import java.util.stream.Collectors;
 /**
  * EDYRA PILOT — Budget.
  *
- * <p>Structure identique à {@code SettingsView} / {@code ResourcesView} :
+ * <p>Dépend des trois facades exposées par la couche service :
  * <ul>
- *     <li>{@code administration-header} → titre + sous-titre</li>
- *     <li>{@code admin-panel} → conteneur toolbar + filtres + grille</li>
- *     <li>{@code administration-toolbar} → recherche + actions</li>
- *     <li>{@code FilterBar} partagée — mêmes enums que le DTO</li>
+ *     <li>{@link BudgetFacadeService} — CRUD + fichiers sur l'agrégat racine</li>
+ *     <li>{@link BudgetLineFacadeService} — CRUD + fichiers sur les lignes</li>
+ *     <li>{@link BudgetAllocationFacadeService} — CRUD + fichiers sur les allocations</li>
  * </ul>
- * Aucun padding / spacing Vaadin — la mise en page vient du CSS partagé.</p>
+ * Les lignes et allocations sont adressées via leur propre facade et filtrées
+ * par {@code budgetId} — il n'existe pas de méthode « sub-resource » sur la
+ * facade Budget, conformément au contrat {@code IMappedCrudApi}.</p>
  */
 @Slf4j
 @UIScope
@@ -60,8 +63,9 @@ import java.util.stream.Collectors;
 @PermitAll
 public class BudgetView extends ManagementVerticalView {
 
-    /** Facade API — plus de dépendance directe au mock. */
-    private final BudgetFacadeService service;
+    private final BudgetFacadeService budgetService;
+    private final BudgetLineFacadeService lineService;
+    private final BudgetAllocationFacadeService allocationService;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -70,7 +74,9 @@ public class BudgetView extends ManagementVerticalView {
     private final Button createBtn = new Button(I18n.t("budget.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
 
-    /** Filtre année — type Integer, aligné sur BudgetDto.budgetYear. */
+    /**
+     * Filtre année — Integer, aligné sur BudgetDto.budgetYear.
+     */
     private ComboBox<Integer> yearFilter;
 
     // ─── Filter state ──────────────────────────────────────────────
@@ -83,8 +89,12 @@ public class BudgetView extends ManagementVerticalView {
     private List<BudgetDto> currentBudgets = new ArrayList<>();
 
     @Autowired
-    public BudgetView(BudgetFacadeService service) {
-        this.service = service;
+    public BudgetView(BudgetFacadeService budgetService,
+                      BudgetLineFacadeService lineService,
+                      BudgetAllocationFacadeService allocationService) {
+        this.budgetService = budgetService;
+        this.lineService = lineService;
+        this.allocationService = allocationService;
 
         setSizeFull();
         setPadding(false);
@@ -128,7 +138,7 @@ public class BudgetView extends ManagementVerticalView {
     }
 
     // ==================================================================
-    // Toolbar — search + refresh + create
+    // Toolbar
     // ==================================================================
 
     private Component buildToolbar() {
@@ -146,7 +156,7 @@ public class BudgetView extends ManagementVerticalView {
 
         createBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         createBtn.addClassName("toolbar-add-btn");
-        createBtn.addClickListener(e -> new CreateBudgetDialog(this, service, this::loadBudgets).open());
+        createBtn.addClickListener(e -> new CreateBudgetDialog(this, budgetService, this::loadBudgets).open());
 
         HorizontalLayout actions = new HorizontalLayout(refreshBtn, createBtn);
         actions.setSpacing(false);
@@ -165,7 +175,7 @@ public class BudgetView extends ManagementVerticalView {
     }
 
     // ==================================================================
-    // Filter bar — FilterBar component (partagée)
+    // Filter bar — FilterBar partagée
     // ==================================================================
 
     private Component buildFilterBar() {
@@ -188,10 +198,10 @@ public class BudgetView extends ManagementVerticalView {
                     filterBudgets();
                 });
 
-        // Année — liste alimentée depuis les budgets chargés.
+        // Integer filter — label generator (T → String) via String::valueOf
         yearFilter = bar.addObjectFilter(
                 "budget.filter.year", "budget.filter.year.all",
-                Integer::valueOf,
+                String::valueOf,
                 v -> {
                     selectedYear = v;
                     filterBudgets();
@@ -207,7 +217,7 @@ public class BudgetView extends ManagementVerticalView {
     private void loadBudgets() {
         showLoading(true);
         try {
-            var response = service.findAllListFull();
+            var response = budgetService.findAllListFull();
             allBudgets = response.getBody() != null ? response.getBody() : new ArrayList<>();
             updateYearFilter();
             filterBudgets();
@@ -301,14 +311,14 @@ public class BudgetView extends ManagementVerticalView {
     // ==================================================================
 
     public void openBudgetDetails(BudgetDto budget) {
-        new BudgetDetailsDialog(service, budget, this::loadBudgets).open();
+        new BudgetDetailsDialog(budgetService, lineService, allocationService, budget, this::loadBudgets).open();
     }
 
     public void deleteBudget(BudgetDto dto) {
-        new DeleteBudgetDialog(this, service, dto, this::loadBudgets).open();
+        new DeleteBudgetDialog(this, budgetService, dto, this::loadBudgets).open();
     }
 
     public void openUpdateDialog(BudgetDto dto) {
-        new UpdateBudgetDialog(this, service, dto, this::loadBudgets).open();
+        new UpdateBudgetDialog(this, budgetService, dto, this::loadBudgets).open();
     }
 }

@@ -14,11 +14,4 @@ import java.util.List;
 @Repository
 public interface BudgetLineItemRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<BudgetLineItem, Long> {
 
-    List<BudgetLineItem> findByTenantAndBudgetOrderByName(String tenant, Budget budget);
-
-    List<BudgetLineItem> findByTenantAndBudgetAndType(String tenant, Budget budget, IEnumLineType.Types type);
-
-    @Modifying
-    @Transactional
-    void deleteByBudgetId(@Param("budgetId") Long budgetId);
 }

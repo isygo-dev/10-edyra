@@ -12,9 +12,4 @@ import java.util.Optional;
 @Repository
 public interface SchoolClassRepository extends JpaPagingAndSortingTenantAssignableRepository<SchoolClass, Long> {
 
-    Optional<SchoolClass> findByTenantAndNameAndSchoolYear(String tenant, String name, SchoolYear schoolYear);
-
-    List<SchoolClass> findByTenantAndSchoolYearAndStatus(String tenant, SchoolYear schoolYear, IEnumClassStatus.Types status);
-
-    List<SchoolClass> findByTenantAndSchoolYear(String tenant, SchoolYear schoolYear);
 }

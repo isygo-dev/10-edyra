@@ -11,7 +11,4 @@ import java.util.List;
 @Repository
 public interface ComplianceRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Compliance, Long> {
 
-    List<Compliance> findByTenantAndStatus(String tenant, IEnumComplianceStatus.Types status);
-
-    List<Compliance> findByTenantAndNextAssessmentDateBefore(String tenant, LocalDate date);
 }

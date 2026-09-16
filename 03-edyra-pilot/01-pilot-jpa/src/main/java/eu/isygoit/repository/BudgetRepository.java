@@ -10,7 +10,4 @@ import java.util.List;
 @Repository
 public interface BudgetRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Budget, Long> {
 
-    List<Budget> findByTenantAndStatus(String tenant, IEnumBudgetStatus.Types status);
-
-    List<Budget> findByTenantAndBudgetYear(String tenant, String budgetYear);
 }

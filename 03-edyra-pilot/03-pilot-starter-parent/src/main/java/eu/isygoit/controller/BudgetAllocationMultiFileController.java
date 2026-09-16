@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @InjectMapper(mapper = BudgetAllocationMapper.class, minMapper = BudgetAllocationMapper.class)
 @InjectService(BudgetAllocationMultiFileService.class)
 @RestController
-@RequestMapping("/api/v1/private/budget/allocation")
+@RequestMapping("/api/v1/private/budget-allocation")
 public class BudgetAllocationMultiFileController extends MappedMultiFileTenatController<Long, BudgetAllocation, BudgetAllocationLinkedFileDto,
         BudgetAllocationDto, BudgetAllocationDto, BudgetAllocationMultiFileService>
         implements BudgetAllocationMultiFileServiceApi {

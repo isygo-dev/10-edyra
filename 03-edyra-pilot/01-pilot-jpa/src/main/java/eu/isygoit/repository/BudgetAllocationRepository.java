@@ -14,13 +14,4 @@ import java.util.List;
 @Repository
 public interface BudgetAllocationRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<BudgetAllocation, Long> {
 
-    List<BudgetAllocation> findByTenantAndBudget(String tenant, Budget budget);
-
-    List<BudgetAllocation> findByTenantAndTargetId(String tenant, String targetId);
-
-    List<BudgetAllocation> findByTenantAndAllocationType(String tenant, IEnumAllocationType.Types allocationType);
-
-    @Modifying
-    @Transactional
-    void deleteByBudgetId(@Param("budgetId") Long budgetId);
 }
