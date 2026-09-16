@@ -40,6 +40,10 @@ import static eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.BudgetLink
 /**
  * Édition d'une ligne budgétaire, avec gestion des pièces jointes
  * (liste existante, téléchargement, suppression, upload en attente).
+ *
+ * <p>Note Vaadin 24 : {@code AbstractSinglePropertyField} refuse les valeurs
+ * {@code null} sur les champs texte. Tous les {@code setValue(...)} sur un
+ * champ String passent par {@link #safe(String)}.</p>
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
@@ -154,19 +158,38 @@ public class UpdateBudgetLineItemDialog extends BaseActionDialog {
     }
 
     private void prefill() {
-        nameField.setValue(original.getName());
+        nameField.setValue(safe(original.getName()));
         typeCombo.setValue(original.getType());
         categoryCombo.setValue(original.getCategory());
-        if (original.getPlannedAmount() != null) plannedAmountField.setValue(original.getPlannedAmount().doubleValue());
-        if (original.getActualAmount() != null)  actualAmountField.setValue(original.getActualAmount().doubleValue());
-        currencyField.setValue(original.getCurrency());
+
+        if (original.getPlannedAmount() != null) {
+            plannedAmountField.setValue(original.getPlannedAmount().doubleValue());
+        }
+        if (original.getActualAmount() != null) {
+            actualAmountField.setValue(original.getActualAmount().doubleValue());
+        }
+
+        currencyField.setValue(safe(original.getCurrency()));
         dueDatePicker.setValue(original.getDueDate());
         incurredDatePicker.setValue(original.getIncurredDate());
         paymentDatePicker.setValue(original.getPaymentDate());
-        if (original.getAssignedToId() != null) assignedToIdField.setValue(original.getAssignedToId().doubleValue());
-        if (original.getResourceId() != null)   resourceIdField.setValue(original.getResourceId().doubleValue());
-        if (original.getPosition() != null)     positionField.setValue(original.getPosition().doubleValue());
-        notesField.setValue(original.getNotes());
+
+        if (original.getAssignedToId() != null) {
+            assignedToIdField.setValue(original.getAssignedToId().doubleValue());
+        }
+        if (original.getResourceId() != null) {
+            resourceIdField.setValue(original.getResourceId().doubleValue());
+        }
+        if (original.getPosition() != null) {
+            positionField.setValue(original.getPosition().doubleValue());
+        }
+
+        notesField.setValue(safe(original.getNotes()));
+    }
+
+    /** Vaadin 24 refuses {@code null} on String-based fields — normalise to "". */
+    private static String safe(String value) {
+        return value != null ? value : "";
     }
 
     // ==================================================================

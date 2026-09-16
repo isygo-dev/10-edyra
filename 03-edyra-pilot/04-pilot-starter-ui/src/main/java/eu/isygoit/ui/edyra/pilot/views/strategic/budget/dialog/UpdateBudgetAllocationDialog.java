@@ -35,6 +35,14 @@ import java.util.List;
 
 import static eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.BudgetLinkedFilesSupport.PendingFile;
 
+/**
+ * Édition d'une allocation budgétaire, avec gestion des pièces jointes
+ * (liste existante, téléchargement, suppression, upload en attente).
+ *
+ * <p>Note Vaadin 24 : {@code AbstractSinglePropertyField} refuse les valeurs
+ * {@code null} sur les champs texte. Tous les {@code setValue(...)} sur un
+ * champ String passent par {@link #safe(String)}.</p>
+ */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class UpdateBudgetAllocationDialog extends BaseActionDialog {
@@ -59,7 +67,8 @@ public class UpdateBudgetAllocationDialog extends BaseActionDialog {
     public UpdateBudgetAllocationDialog(BudgetAllocationFacadeService allocationService,
                                         BudgetAllocationDto original,
                                         Runnable onSuccess) {
-        super(I18n.t("budget.allocation.dialog.update.title", original.getTargetName()), onSuccess);
+        super(I18n.t("budget.allocation.dialog.update.title",
+                original.getTargetName() != null ? original.getTargetName() : ("#" + original.getId()), onSuccess));
         this.allocationService = allocationService;
         this.original = original;
         this.onSuccess = onSuccess;
@@ -114,11 +123,24 @@ public class UpdateBudgetAllocationDialog extends BaseActionDialog {
 
     private void prefill() {
         allocationTypeCombo.setValue(original.getAllocationType());
-        if (original.getTargetId() != null) targetIdField.setValue(original.getTargetId().doubleValue());
-        targetNameField.setValue(original.getTargetName());
-        if (original.getAllocatedAmount() != null) allocatedAmountField.setValue(original.getAllocatedAmount().doubleValue());
-        if (original.getPercentage() != null)      percentageField.setValue(original.getPercentage().doubleValue());
+
+        if (original.getTargetId() != null) {
+            targetIdField.setValue(original.getTargetId().doubleValue());
+        }
+        targetNameField.setValue(safe(original.getTargetName()));
+
+        if (original.getAllocatedAmount() != null) {
+            allocatedAmountField.setValue(original.getAllocatedAmount().doubleValue());
+        }
+        if (original.getPercentage() != null) {
+            percentageField.setValue(original.getPercentage().doubleValue());
+        }
         allocatedAtPicker.setValue(original.getAllocatedAt());
+    }
+
+    /** Vaadin 24 refuses {@code null} on String-based fields — normalise to "". */
+    private static String safe(String value) {
+        return value != null ? value : "";
     }
 
     private VerticalLayout buildFileUploadSection() {

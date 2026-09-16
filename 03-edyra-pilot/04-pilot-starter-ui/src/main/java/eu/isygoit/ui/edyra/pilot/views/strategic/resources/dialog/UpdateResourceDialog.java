@@ -16,6 +16,13 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.resources.ResourcesView;
 
 import java.math.BigDecimal;
 
+/**
+ * Édition d'une ressource.
+ *
+ * <p>Note Vaadin 24 : {@code AbstractSinglePropertyField} refuse les valeurs
+ * {@code null} sur les champs texte. Tous les {@code setValue(...)} sur un
+ * champ String passent par {@link #safe(String)}.</p>
+ */
 public class UpdateResourceDialog extends BaseActionDialog {
 
     private final ResourcesView parentView;
@@ -50,7 +57,7 @@ public class UpdateResourceDialog extends BaseActionDialog {
 
     public UpdateResourceDialog(ResourcesView parentView, ResourceServiceApi service,
                                 ResourceDto original, Runnable onSuccess) {
-        super(I18n.t("resource.dialog.update.title", original.getName()), onSuccess);
+        super(I18n.t("resource.dialog.update.title", safe(original.getName())), onSuccess);
         this.parentView = parentView;
         this.service = service;
         this.original = original;
@@ -157,30 +164,35 @@ public class UpdateResourceDialog extends BaseActionDialog {
     }
 
     private void prefill() {
-        codeField.setValue(original.getCode());
-        nameField.setValue(original.getName());
-        descriptionField.setValue(original.getDescription());
+        codeField.setValue(safe(original.getCode()));
+        nameField.setValue(safe(original.getName()));
+        descriptionField.setValue(safe(original.getDescription()));
         categoryCombo.setValue(original.getCategory());
-        subCategoryField.setValue(original.getSubCategory());
+        subCategoryField.setValue(safe(original.getSubCategory()));
         statusCombo.setValue(original.getStatus());
 
-        if (original.getServiceId() != null) serviceIdField.setValue(original.getServiceId().doubleValue());
-        if (original.getClassId() != null) classIdField.setValue(original.getClassId().doubleValue());
-        if (original.getRoomId() != null) roomIdField.setValue(original.getRoomId().doubleValue());
+        if (original.getServiceId() != null)     serviceIdField.setValue(original.getServiceId().doubleValue());
+        if (original.getClassId() != null)       classIdField.setValue(original.getClassId().doubleValue());
+        if (original.getRoomId() != null)        roomIdField.setValue(original.getRoomId().doubleValue());
         if (original.getResponsibleId() != null) responsibleIdField.setValue(original.getResponsibleId().doubleValue());
-        if (original.getAssignedToId() != null) assignedToIdField.setValue(original.getAssignedToId().doubleValue());
+        if (original.getAssignedToId() != null)  assignedToIdField.setValue(original.getAssignedToId().doubleValue());
 
         if (original.getQuantity() != null) quantityField.setValue(original.getQuantity().doubleValue());
-        unitField.setValue(original.getUnit());
+        unitField.setValue(safe(original.getUnit()));
 
         acquisitionDatePicker.setValue(original.getAcquisitionDate());
         if (original.getLifetimeYears() != null) lifetimeYearsField.setValue(original.getLifetimeYears().doubleValue());
-        if (original.getPurchaseCost() != null) purchaseCostField.setValue(original.getPurchaseCost().doubleValue());
-        currencyField.setValue(original.getCurrency());
-        if (original.getSupplierId() != null) supplierIdField.setValue(original.getSupplierId().doubleValue());
-        serialNumberField.setValue(original.getSerialNumber());
+        if (original.getPurchaseCost() != null)  purchaseCostField.setValue(original.getPurchaseCost().doubleValue());
+        currencyField.setValue(safe(original.getCurrency()));
+        if (original.getSupplierId() != null)    supplierIdField.setValue(original.getSupplierId().doubleValue());
+        serialNumberField.setValue(safe(original.getSerialNumber()));
 
-        notesField.setValue(original.getNotes());
+        notesField.setValue(safe(original.getNotes()));
+    }
+
+    /** Vaadin 24 refuses {@code null} on String-based fields — normalise to "". */
+    private static String safe(String value) {
+        return value != null ? value : "";
     }
 
     @Override

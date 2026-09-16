@@ -30,7 +30,6 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.budget.BudgetView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -39,6 +38,14 @@ import java.util.List;
 
 import static eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.BudgetLinkedFilesSupport.PendingFile;
 
+/**
+ * Édition d'un budget, avec gestion des pièces jointes
+ * (liste existante, téléchargement, suppression, upload en attente).
+ *
+ * <p>Note Vaadin 24 : {@code AbstractSinglePropertyField} refuse les valeurs
+ * {@code null} sur les champs texte. Tous les {@code setValue(...)} sur un
+ * champ String passent par {@link #safe(String)}.</p>
+ */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class UpdateBudgetDialog extends BaseActionDialog {
@@ -166,25 +173,36 @@ public class UpdateBudgetDialog extends BaseActionDialog {
     }
 
     private void prefill() {
-        codeField.setValue(original.getCode());
-        nameField.setValue(original.getName());
-        descriptionField.setValue(original.getDescription());
+        codeField.setValue(safe(original.getCode()));
+        nameField.setValue(safe(original.getName()));
+        descriptionField.setValue(safe(original.getDescription()));
         categoryCombo.setValue(original.getCategory());
         statusCombo.setValue(original.getStatus());
-        if (original.getBudgetYear() != null) yearField.setValue(original.getBudgetYear().doubleValue());
-        currencyField.setValue(original.getCurrency());
+
+        if (original.getBudgetYear() != null) {
+            yearField.setValue(original.getBudgetYear().doubleValue());
+        }
+
+        currencyField.setValue(safe(original.getCurrency()));
         startDatePicker.setValue(original.getStartDate());
         endDatePicker.setValue(original.getEndDate());
+
         if (original.getPlannedAmount() != null) plannedAmountField.setValue(original.getPlannedAmount().doubleValue());
         if (original.getActualAmount() != null)  actualAmountField.setValue(original.getActualAmount().doubleValue());
         if (original.getDepartmentId() != null)  departmentIdField.setValue(original.getDepartmentId().doubleValue());
         if (original.getResponsibleId() != null) responsibleIdField.setValue(original.getResponsibleId().doubleValue());
-        accountCodeField.setValue(original.getAccountCode());
-        notesField.setValue(original.getNotes());
+
+        accountCodeField.setValue(safe(original.getAccountCode()));
+        notesField.setValue(safe(original.getNotes()));
+    }
+
+    /** Vaadin 24 refuses {@code null} on String-based fields — normalise to "". */
+    private static String safe(String value) {
+        return value != null ? value : "";
     }
 
     // ==================================================================
-    // File section — upload / download / delete
+    // File section
     // ==================================================================
 
     private VerticalLayout buildFileUploadSection() {
