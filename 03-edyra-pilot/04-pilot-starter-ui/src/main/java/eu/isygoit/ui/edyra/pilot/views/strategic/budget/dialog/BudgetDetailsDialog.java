@@ -12,37 +12,36 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.component.textfield.NumberField;
+import eu.isygoit.api.BudgetFacadeService;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.BudgetService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
-import java.text.DecimalFormat;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 public class BudgetDetailsDialog extends BaseActionDialog {
 
-    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#,##0.00");
-
-    private final BudgetService service;
+    private final BudgetFacadeService service;
     private final BudgetDto budget;
     private final Runnable onRefresh;
 
     private Grid<BudgetLineItemDto> lineGrid;
     private Grid<BudgetAllocationDto> allocGrid;
-    private Div variancePanel;
-    private Div forecastPanel;
     private Div summary;
 
-    public BudgetDetailsDialog(BudgetService service, BudgetDto budget, Runnable onRefresh) {
+    public BudgetDetailsDialog(BudgetFacadeService service, BudgetDto budget, Runnable onRefresh) {
         super(I18n.t("budget.details.title", budget.getCode() + " - " + budget.getName()), null);
         this.service = service;
         this.budget = budget;
         this.onRefresh = onRefresh;
-        setWidth("900px");
+        setWidth("950px");
         setMaxWidth("95%");
         setResizable(true);
         enableOkButton(false);
@@ -55,13 +54,11 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         content.setPadding(true);
         content.setSpacing(true);
 
-        // Summary
         summary = new Div();
         summary.addClassName("budget-details-summary");
         updateSummary();
         content.add(summary);
 
-        // Tabs
         Tabs tabs = new Tabs();
         Tab lineTab = new Tab(I18n.t("budget.details.tab.lines"));
         Tab allocTab = new Tab(I18n.t("budget.details.tab.allocations"));
@@ -72,52 +69,46 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         Div tabContent = new Div();
         tabContent.setWidthFull();
 
-        // Lignes
         VerticalLayout lineLayout = buildLineTab();
-        // Allocations
         allocGrid = buildAllocationsGrid();
-        // Variance
-        variancePanel = buildVariancePanel();
-        // Prévision
-        forecastPanel = buildForecastPanel();
 
         tabs.addSelectedChangeListener(event -> {
             tabContent.removeAll();
             if (event.getSelectedTab().equals(lineTab)) {
                 tabContent.add(lineLayout);
             } else if (event.getSelectedTab().equals(allocTab)) {
-                allocGrid.setItems(service.getAllocationPerClass(budget.getId()));
+                allocGrid.setItems(loadAllocations());
                 tabContent.add(allocGrid);
             } else if (event.getSelectedTab().equals(varianceTab)) {
-                tabContent.add(buildVariancePanel()); // refresh
+                tabContent.add(buildVariancePanel());
             } else if (event.getSelectedTab().equals(forecastTab)) {
-                tabContent.add(forecastPanel);
+                tabContent.add(buildForecastPanel());
             }
         });
 
-        // Initially show lines
         tabContent.add(lineLayout);
-
         content.add(tabs, tabContent);
         add(content);
     }
+
+    // ==================================================================
+    // Lignes
+    // ==================================================================
 
     private VerticalLayout buildLineTab() {
         lineGrid = buildLineItemsGrid();
         Button addLineBtn = new Button(I18n.t("budget.line.add.button"), VaadinIcon.PLUS_CIRCLE.create());
         addLineBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        addLineBtn.addClickListener(e -> {
-            new CreateBudgetLineItemDialog(service, budget.getId(), () -> {
-                refreshBudget();
-                lineGrid.setItems(service.getLineItemsForBudget(budget.getId()));
-                updateSummary();
-            }).open();
-        });
+        addLineBtn.addClickListener(e ->
+                new CreateBudgetLineItemDialog(service, budget.getId(), () -> {
+                    refreshBudget();
+                    lineGrid.setItems(loadLineItems());
+                    updateSummary();
+                }).open());
 
-        HorizontalLayout header = new HorizontalLayout();
+        HorizontalLayout header = new HorizontalLayout(addLineBtn);
         header.setWidthFull();
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
-        header.add(addLineBtn);
 
         VerticalLayout layout = new VerticalLayout(header, lineGrid);
         layout.setPadding(false);
@@ -125,51 +116,88 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         return layout;
     }
 
+    private List<BudgetLineItemDto> loadLineItems() {
+        try {
+            var response = service.findLineItems(budget.getId());
+            return response.getBody() != null ? response.getBody() : new ArrayList<>();
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
+    }
+
+    private List<BudgetAllocationDto> loadAllocations() {
+        try {
+            var response = service.findAllocations(budget.getId());
+            return response.getBody() != null ? response.getBody() : new ArrayList<>();
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
+    }
+
     private Grid<BudgetLineItemDto> buildLineItemsGrid() {
         Grid<BudgetLineItemDto> grid = new Grid<>();
-        grid.setItems(budget.getLineItems() != null ? budget.getLineItems() : List.of());
-        grid.addColumn(BudgetLineItemDto::getCode).setHeader(I18n.t("budget.field.code")).setWidth("100px");
+        grid.setItems(loadLineItems());
         grid.addColumn(BudgetLineItemDto::getName).setHeader(I18n.t("budget.field.name")).setFlexGrow(1);
-        grid.addColumn(item -> I18n.t("budget.line.type." + item.getType().name())).setHeader(I18n.t("budget.field.type")).setWidth("100px");
-        grid.addColumn(item -> DECIMAL_FORMAT.format(item.getPlannedAmount()) + " €").setHeader(I18n.t("budget.field.planned")).setWidth("120px");
-        grid.addColumn(item -> DECIMAL_FORMAT.format(item.getActualAmount()) + " €").setHeader(I18n.t("budget.field.actual")).setWidth("120px");
+        grid.addColumn(item -> item.getCategory() != null
+                        ? I18n.t("budget.lineCategory." + item.getCategory().name())
+                        : "-")
+                .setHeader(I18n.t("budget.field.category")).setWidth("160px");
+        grid.addColumn(item -> item.getType() != null
+                        ? I18n.t("budget.line.type." + item.getType().name())
+                        : "-")
+                .setHeader(I18n.t("budget.field.type")).setWidth("100px");
+        grid.addColumn(item -> formatMoney(item.getPlannedAmount()))
+                .setHeader(I18n.t("budget.field.planned")).setWidth("130px");
+        grid.addColumn(item -> formatMoney(item.getActualAmount()))
+                .setHeader(I18n.t("budget.field.actual")).setWidth("130px");
         grid.addColumn(item -> {
-            double diff = item.getPlannedAmount() - item.getActualAmount();
-            return (diff >= 0 ? "+" : "") + DECIMAL_FORMAT.format(diff) + " €";
-        }).setHeader(I18n.t("budget.field.variance")).setWidth("120px");
+            BigDecimal p = item.getPlannedAmount() != null ? item.getPlannedAmount() : BigDecimal.ZERO;
+            BigDecimal a = item.getActualAmount() != null ? item.getActualAmount() : BigDecimal.ZERO;
+            return formatMoney(p.subtract(a));
+        }).setHeader(I18n.t("budget.field.variance")).setWidth("130px");
 
-        // Bouton suppression avec dialogue sécurisé
         grid.addComponentColumn(item -> {
             Button deleteBtn = new Button(VaadinIcon.TRASH.create());
             deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
-            deleteBtn.addClickListener(e -> {
-                new DeleteBudgetLineItemDialog(service, item, () -> {
-                    refreshBudget();
-                    grid.setItems(service.getLineItemsForBudget(budget.getId()));
-                    updateSummary();
-                }).open();
-            });
+            deleteBtn.addClickListener(e ->
+                    new DeleteBudgetLineItemDialog(service, budget.getId(), item, () -> {
+                        refreshBudget();
+                        grid.setItems(loadLineItems());
+                        updateSummary();
+                    }).open());
             return deleteBtn;
         }).setHeader(I18n.t("common.actions")).setWidth("70px");
 
         return grid;
     }
 
+    // ==================================================================
+    // Allocations
+    // ==================================================================
+
     private Grid<BudgetAllocationDto> buildAllocationsGrid() {
         Grid<BudgetAllocationDto> grid = new Grid<>();
-        List<BudgetAllocationDto> allocations = service.getAllocationPerClass(budget.getId());
-        grid.setItems(allocations);
-        grid.addColumn(BudgetAllocationDto::getTargetName).setHeader(I18n.t("budget.allocation.class")).setFlexGrow(1);
-        grid.addColumn(item -> DECIMAL_FORMAT.format(item.getAllocatedAmount()) + " €").setHeader(I18n.t("budget.field.allocated")).setWidth("150px");
-        grid.addColumn(item -> String.format("%.1f%%", item.getPercentage())).setHeader(I18n.t("budget.field.percentage")).setWidth("120px");
+        grid.setItems(loadAllocations());
+        grid.addColumn(BudgetAllocationDto::getTargetName)
+                .setHeader(I18n.t("budget.allocation.class")).setFlexGrow(1);
+        grid.addColumn(item -> formatMoney(item.getAllocatedAmount()))
+                .setHeader(I18n.t("budget.field.allocated")).setWidth("150px");
+        grid.addColumn(item -> item.getPercentage() != null
+                        ? item.getPercentage().setScale(1, RoundingMode.HALF_UP) + "%"
+                        : "-")
+                .setHeader(I18n.t("budget.field.percentage")).setWidth("120px");
         return grid;
     }
+
+    // ==================================================================
+    // Variance / Forecast
+    // ==================================================================
 
     private Div buildVariancePanel() {
         Div panel = new Div();
         panel.addClassName("budget-variance-panel");
-        Map<String, Object> analysis = service.analyzeVariance(budget.getId());
-        if (analysis.isEmpty()) {
+        Map<String, Object> analysis = service.analyzeVariance(budget.getId()).getBody();
+        if (analysis == null || analysis.isEmpty()) {
             panel.add(new Span(I18n.t("budget.variance.no.data")));
             return panel;
         }
@@ -179,28 +207,14 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         layout.setSpacing(true);
 
         layout.add(new H4(I18n.t("budget.variance.summary")));
-        layout.add(new Span(I18n.t("budget.field.planned") + ": " + DECIMAL_FORMAT.format(analysis.get("plannedTotal")) + " €"));
-        layout.add(new Span(I18n.t("budget.field.actual") + ": " + DECIMAL_FORMAT.format(analysis.get("actualTotal")) + " €"));
-        double variance = (double) analysis.get("variance");
-        String varianceColor = variance >= 0 ? "var(--lumo-success-color)" : "var(--lumo-error-color)";
-        Span varianceSpan = new Span(I18n.t("budget.field.variance") + ": " + DECIMAL_FORMAT.format(variance) + " €");
-        varianceSpan.getStyle().set("color", varianceColor);
-        layout.add(varianceSpan);
+        layout.add(new Span(I18n.t("budget.field.planned") + ": " + formatMoney(asBD(analysis.get("plannedTotal")))));
+        layout.add(new Span(I18n.t("budget.field.actual") + ": " + formatMoney(asBD(analysis.get("actualTotal")))));
 
-        if (analysis.containsKey("categoryVariance")) {
-            layout.add(new H4(I18n.t("budget.variance.by.category")));
-            Map<String, Map<String, Double>> catVariance = (Map<String, Map<String, Double>>) analysis.get("categoryVariance");
-            for (Map.Entry<String, Map<String, Double>> entry : catVariance.entrySet()) {
-                String cat = entry.getKey();
-                Map<String, Double> vals = entry.getValue();
-                Span line = new Span(cat + " : " +
-                        "Planned " + DECIMAL_FORMAT.format(vals.get("planned")) + " €, " +
-                        "Actual " + DECIMAL_FORMAT.format(vals.get("actual")) + " €, " +
-                        "Variance " + DECIMAL_FORMAT.format(vals.get("variance")) + " €");
-                line.getStyle().set("font-size", "var(--lumo-font-size-s)");
-                layout.add(line);
-            }
-        }
+        BigDecimal variance = asBD(analysis.get("variance"));
+        Span varianceSpan = new Span(I18n.t("budget.field.variance") + ": " + formatMoney(variance));
+        varianceSpan.getStyle().set("color",
+                variance.signum() >= 0 ? "var(--lumo-success-color)" : "var(--lumo-error-color)");
+        layout.add(varianceSpan);
 
         panel.add(layout);
         return panel;
@@ -213,15 +227,13 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         VerticalLayout layout = new VerticalLayout();
         layout.setPadding(false);
         layout.setSpacing(true);
-
         layout.add(new H4(I18n.t("budget.forecast.title")));
-        // Input for growth rate
-        com.vaadin.flow.component.textfield.NumberField growthField = new com.vaadin.flow.component.textfield.NumberField(I18n.t("budget.field.growthRate"));
+
+        NumberField growthField = new NumberField(I18n.t("budget.field.growthRate"));
         growthField.setMin(0.0);
         growthField.setMax(1.0);
         growthField.setStep(0.05);
-        growthField.setValue(0.05); // 5% default
-        growthField.setPrefixComponent(new com.vaadin.flow.component.html.Span("%"));
+        growthField.setValue(0.05);
         growthField.setWidth("200px");
 
         Button simulateBtn = new Button(I18n.t("budget.forecast.simulate"), VaadinIcon.CALC.create());
@@ -232,19 +244,18 @@ public class BudgetDetailsDialog extends BaseActionDialog {
 
         simulateBtn.addClickListener(e -> {
             Double rate = growthField.getValue();
-            if (rate == null) rate = 0.05;
-            Map<String, Object> forecast = service.forecastBudget(budget.getId(), rate);
-            if (forecast.isEmpty()) {
+            Map<String, Object> forecast = service.forecastBudget(budget.getId(), rate).getBody();
+            if (forecast == null || forecast.isEmpty()) {
                 resultDiv.setText(I18n.t("budget.forecast.no.data"));
                 return;
             }
             StringBuilder sb = new StringBuilder();
-            sb.append(I18n.t("budget.field.planned") + " actuel: ").append(DECIMAL_FORMAT.format(forecast.get("currentPlanned"))).append(" €<br>");
-            sb.append(I18n.t("budget.field.actual") + " actuel: ").append(DECIMAL_FORMAT.format(forecast.get("currentActual"))).append(" €<br>");
-            sb.append("<strong>").append(I18n.t("budget.forecast.projected")).append("</strong><br>");
-            sb.append(I18n.t("budget.field.planned") + ": ").append(DECIMAL_FORMAT.format(forecast.get("forecastPlanned"))).append(" €<br>");
-            sb.append(I18n.t("budget.field.actual") + ": ").append(DECIMAL_FORMAT.format(forecast.get("forecastActual"))).append(" €<br>");
-            sb.append(I18n.t("budget.field.variance") + ": ").append(DECIMAL_FORMAT.format(forecast.get("variance"))).append(" €<br>");
+            sb.append(I18n.t("budget.field.planned")).append(": ")
+                    .append(formatMoney(asBD(forecast.get("forecastPlanned")))).append("<br>");
+            sb.append(I18n.t("budget.field.actual")).append(": ")
+                    .append(formatMoney(asBD(forecast.get("forecastActual")))).append("<br>");
+            sb.append(I18n.t("budget.field.variance")).append(": ")
+                    .append(formatMoney(asBD(forecast.get("variance")))).append("<br>");
             resultDiv.getElement().setProperty("innerHTML", sb.toString());
         });
 
@@ -257,28 +268,51 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         return panel;
     }
 
+    // ==================================================================
+    // Refresh / Summary
+    // ==================================================================
+
     private void refreshBudget() {
-        // Reload budget from service to get updated totals
-        service.findById(budget.getId()).ifPresent(updated -> {
+        var response = service.findById(budget.getId());
+        if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+            BudgetDto updated = response.getBody();
             budget.setPlannedAmount(updated.getPlannedAmount());
             budget.setActualAmount(updated.getActualAmount());
             budget.setExecutionRate(updated.getExecutionRate());
             budget.setVariance(updated.getVariance());
             budget.setLineItems(updated.getLineItems());
-        });
+        }
         if (onRefresh != null) onRefresh.run();
     }
 
     private void updateSummary() {
         summary.removeAll();
-        summary.add(new Span(I18n.t("budget.field.planned") + ": " + DECIMAL_FORMAT.format(budget.getPlannedAmount()) + " €"));
+        summary.add(new Span(I18n.t("budget.field.planned") + ": " + formatMoney(budget.getPlannedAmount())));
         summary.add(new Span(" | "));
-        summary.add(new Span(I18n.t("budget.field.actual") + ": " + DECIMAL_FORMAT.format(budget.getActualAmount()) + " €"));
+        summary.add(new Span(I18n.t("budget.field.actual") + ": " + formatMoney(budget.getActualAmount())));
         summary.add(new Span(" | "));
-        summary.add(new Span(I18n.t("budget.field.executionRate") + ": " + String.format("%.1f%%", budget.getExecutionRate())));
+        summary.add(new Span(I18n.t("budget.field.executionRate") + ": "
+                + (budget.getExecutionRate() != null
+                ? budget.getExecutionRate().setScale(1, RoundingMode.HALF_UP) + "%"
+                : "0.0%")));
         summary.add(new Span(" | "));
         int nbLines = budget.getLineItems() != null ? budget.getLineItems().size() : 0;
         summary.add(new Span(I18n.t("budget.field.lineItems") + ": " + nbLines));
+    }
+
+    private BigDecimal asBD(Object value) {
+        if (value == null) return BigDecimal.ZERO;
+        if (value instanceof BigDecimal bd) return bd;
+        if (value instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
+        return BigDecimal.ZERO;
+    }
+
+    private String formatMoney(BigDecimal amount) {
+        if (amount == null) return "-";
+        String currency = budget.getCurrency() != null && !budget.getCurrency().isBlank()
+                ? budget.getCurrency()
+                : "EUR";
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString() + " " + currency;
     }
 
     @Override

@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
-import eu.isygoit.api.AcademicPeriodUnifiedService;
+import eu.isygoit.api.AcademicPeriodFacadeService;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
@@ -31,10 +31,10 @@ import java.util.Locale;
 public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
 
     private final AcademicPeriodDto dto;
-    private final AcademicPeriodUnifiedService service;
+    private final AcademicPeriodFacadeService service;
 
     public AcademicPeriodDetailsViewDialog(AcademicPeriodDto dto,
-                                           AcademicPeriodUnifiedService service) {
+                                           AcademicPeriodFacadeService service) {
         super(I18n.t("period.dialog.details.title",
                 dto.getName() != null ? dto.getName() : "#" + dto.getId()));
         this.dto = dto;

@@ -1,6 +1,6 @@
 package eu.isygoit.service.edyra;
 
-import eu.isygoit.api.AcademicPeriodUnifiedService;
+import eu.isygoit.api.AcademicPeriodFacadeService;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Profile("test")
 @Service
-public class AcademicPeriodMockService implements AcademicPeriodUnifiedService {
+public class AcademicPeriodMockService implements AcademicPeriodFacadeService {
 
     private final List<AcademicPeriodDto> periods = new ArrayList<>();
     private final AtomicLong idGenerator = new AtomicLong(1L);

@@ -12,6 +12,7 @@ import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
@@ -20,11 +21,11 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.BudgetFacadeService;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.BudgetService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
@@ -38,9 +39,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * EDYRA PILOT — Budget.
+ *
+ * <p>Structure identique à {@code SettingsView} / {@code ResourcesView} :
+ * <ul>
+ *     <li>{@code administration-header} → titre + sous-titre</li>
+ *     <li>{@code admin-panel} → conteneur toolbar + filtres + grille</li>
+ *     <li>{@code administration-toolbar} → recherche + actions</li>
+ *     <li>{@code FilterBar} partagée — mêmes enums que le DTO</li>
+ * </ul>
+ * Aucun padding / spacing Vaadin — la mise en page vient du CSS partagé.</p>
+ */
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/budget", layout = EdyraPilotMainLayout.class)
@@ -48,7 +60,8 @@ import java.util.stream.Collectors;
 @PermitAll
 public class BudgetView extends ManagementVerticalView {
 
-    private final BudgetService service;
+    /** Facade API — plus de dépendance directe au mock. */
+    private final BudgetFacadeService service;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -57,21 +70,20 @@ public class BudgetView extends ManagementVerticalView {
     private final Button createBtn = new Button(I18n.t("budget.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
 
-    // Kept as a field because the year list is populated from the fetched
-    // data (see AcademicPeriodsPanel.schoolYearFilter for the same pattern).
-    private ComboBox<String> yearFilter;
+    /** Filtre année — type Integer, aligné sur BudgetDto.budgetYear. */
+    private ComboBox<Integer> yearFilter;
 
-    // ─── Filter state — owned by FilterBar via the listeners below ─
+    // ─── Filter state ──────────────────────────────────────────────
     private IEnumBudgetCategory.Types selectedCategory;
     private IEnumBudgetStatus.Types selectedStatus;
-    private String selectedYear;
+    private Integer selectedYear;
 
     // ─── Data ──────────────────────────────────────────────────────
     private List<BudgetDto> allBudgets = new ArrayList<>();
     private List<BudgetDto> currentBudgets = new ArrayList<>();
 
     @Autowired
-    public BudgetView(BudgetService service) {
+    public BudgetView(BudgetFacadeService service) {
         this.service = service;
 
         setSizeFull();
@@ -81,7 +93,7 @@ public class BudgetView extends ManagementVerticalView {
         addClassName("administration-view");
         addClassName("budget-view");
 
-        // ─── Header ─────────────────────────────────────────────────
+        // ─── Header — identique à SettingsView ──────────────────────
         Div headerBlock = new Div();
         headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("budget.view.title"));
@@ -116,7 +128,7 @@ public class BudgetView extends ManagementVerticalView {
     }
 
     // ==================================================================
-    // Toolbar
+    // Toolbar — search + refresh + create
     // ==================================================================
 
     private Component buildToolbar() {
@@ -132,27 +144,28 @@ public class BudgetView extends ManagementVerticalView {
         refreshBtn.addClassName("toolbar-refresh-btn");
         refreshBtn.addClickListener(e -> loadBudgets());
 
+        createBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         createBtn.addClassName("toolbar-add-btn");
         createBtn.addClickListener(e -> new CreateBudgetDialog(this, service, this::loadBudgets).open());
 
         HorizontalLayout actions = new HorizontalLayout(refreshBtn, createBtn);
         actions.setSpacing(false);
         actions.setPadding(false);
-        actions.setAlignItems(Alignment.END);
+        actions.setAlignItems(FlexComponent.Alignment.END);
         actions.addClassName("toolbar-actions");
 
         HorizontalLayout toolbar = new HorizontalLayout(searchField, actions);
         toolbar.setWidthFull();
         toolbar.setSpacing(false);
         toolbar.setPadding(false);
-        toolbar.setAlignItems(Alignment.END);
-        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         toolbar.addClassName("administration-toolbar");
         return toolbar;
     }
 
     // ==================================================================
-    // Filter bar — FilterBar component
+    // Filter bar — FilterBar component (partagée)
     // ==================================================================
 
     private Component buildFilterBar() {
@@ -175,10 +188,10 @@ public class BudgetView extends ManagementVerticalView {
                     filterBudgets();
                 });
 
-        // Dynamic list — populated from the fetched budgets.
+        // Année — liste alimentée depuis les budgets chargés.
         yearFilter = bar.addObjectFilter(
                 "budget.filter.year", "budget.filter.year.all",
-                Function.identity(),
+                Integer::valueOf,
                 v -> {
                     selectedYear = v;
                     filterBudgets();
@@ -194,7 +207,8 @@ public class BudgetView extends ManagementVerticalView {
     private void loadBudgets() {
         showLoading(true);
         try {
-            allBudgets = service.findAll();
+            var response = service.findAllListFull();
+            allBudgets = response.getBody() != null ? response.getBody() : new ArrayList<>();
             updateYearFilter();
             filterBudgets();
         } catch (Exception e) {
@@ -208,16 +222,16 @@ public class BudgetView extends ManagementVerticalView {
     }
 
     private void updateYearFilter() {
-        String previous = selectedYear;
-        List<String> years = allBudgets.stream()
+        Integer previous = selectedYear;
+        List<Integer> years = allBudgets.stream()
                 .map(BudgetDto::getBudgetYear)
-                .filter(y -> y != null && !y.isBlank())
+                .filter(y -> y != null)
                 .distinct()
                 .sorted()
                 .collect(Collectors.toList());
         yearFilter.setItems(years);
         if (previous == null || !years.contains(previous)) {
-            yearFilter.clear(); // fires listener → selectedYear = null
+            yearFilter.clear();
         }
     }
 
@@ -225,21 +239,26 @@ public class BudgetView extends ManagementVerticalView {
         String search = searchField.getValue();
 
         currentBudgets = allBudgets.stream()
-                .filter(b -> {
-                    if (search != null && !search.isEmpty()) {
-                        String lower = search.toLowerCase();
-                        return b.getName().toLowerCase().contains(lower) ||
-                                b.getCode().toLowerCase().contains(lower) ||
-                                (b.getDescription() != null && b.getDescription().toLowerCase().contains(lower));
-                    }
-                    return true;
-                })
+                .filter(b -> matchesSearch(b, search))
                 .filter(b -> selectedCategory == null || b.getCategory() == selectedCategory)
                 .filter(b -> selectedStatus == null || b.getStatus() == selectedStatus)
                 .filter(b -> selectedYear == null || selectedYear.equals(b.getBudgetYear()))
                 .collect(Collectors.toList());
 
         renderCards();
+    }
+
+    private boolean matchesSearch(BudgetDto b, String search) {
+        if (search == null || search.isBlank()) return true;
+        String lower = search.toLowerCase();
+        return contains(b.getName(), lower)
+                || contains(b.getCode(), lower)
+                || contains(b.getDescription(), lower)
+                || contains(b.getAccountCode(), lower);
+    }
+
+    private boolean contains(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
     }
 
     private void renderCards() {

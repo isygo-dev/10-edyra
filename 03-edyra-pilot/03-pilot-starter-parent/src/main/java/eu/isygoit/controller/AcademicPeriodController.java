@@ -15,11 +15,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The type School Level controller.
+ * The type AcademicPeriod controller.
  */
 @Slf4j
 @Validated
-@Tag(name = "School Level", description = "Endpoints for managing School Level")
+@Tag(name = "AcademicPeriod", description = "Endpoints for managing AcademicPeriod")
 @RestController
 @RequestMapping(path = "/api/v1/private/academicperiod")
 @InjectMapperAndService(handler = KmsExceptionHandler.class, mapper = AcademicPeriodMapper.class, minMapper = AcademicPeriodMapper.class, service = AcademicPeriodService.class)

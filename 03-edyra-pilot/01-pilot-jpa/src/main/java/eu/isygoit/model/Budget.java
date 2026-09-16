@@ -42,7 +42,9 @@ import java.util.List;
                 @Index(name = SchemaIndexConstantName.IDX_BUDGET_TENANT_PROJECT,
                         columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_PROJECT_ID)
         })
-public class Budget extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
+        ICodeAssignable,
+        IMultiFileEntity<BudgetLinkedFile> {
 
     @Id
     @SequenceGenerator(name = "budget_seq", sequenceName = "budget_sequence", allocationSize = 1)
@@ -55,7 +57,7 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable, 
             updatable = false, nullable = false)
     private String tenant;
 
-    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 30)
+    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
     private String code;
 
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
@@ -144,4 +146,13 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable, 
 
     @OneToMany(mappedBy = "budget", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<BudgetAllocation> allocations = new ArrayList<>();
+
+    // ------------------------------------------------------------------
+    // Multi-file join (same pattern as SchoolYear / SchoolLevel)
+    // ------------------------------------------------------------------
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = SchemaColumnConstantName.C_ACADEMIC_PERIOD,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_BUDGET))
+    private List<BudgetLinkedFile> additionalFiles;
 }

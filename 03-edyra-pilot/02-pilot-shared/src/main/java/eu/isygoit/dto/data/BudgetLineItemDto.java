@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.enums.IEnumLineType;
 import lombok.AllArgsConstructor;
@@ -9,6 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Ligne budgétaire — projection detail.
@@ -22,7 +24,7 @@ import java.time.LocalDate;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class BudgetLineItemDto {
+public class BudgetLineItemDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
     private Long budgetId;
@@ -54,4 +56,6 @@ public class BudgetLineItemDto {
     private Integer position;
 
     private String notes;
+
+    private List<BudgetLineLinkedFileDto> additionalFiles;
 }

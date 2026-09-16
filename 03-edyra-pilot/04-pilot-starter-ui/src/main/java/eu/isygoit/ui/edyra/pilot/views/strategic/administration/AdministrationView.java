@@ -51,7 +51,7 @@ public class AdministrationView extends ManagementVerticalView {
     // Services (kept as fields so panels can be rebuilt if needed)
     private final SchoolYearFacadeServiceApi schoolYearService;
     private final SchoolLevelFacadeServiceApi schoolLevelService;
-    private final AcademicPeriodUnifiedService academicPeriodService;
+    private final AcademicPeriodFacadeService academicPeriodService;
     private final InstitutionServiceApi institutionService;
 
     // Tab references
@@ -64,7 +64,7 @@ public class AdministrationView extends ManagementVerticalView {
     @Autowired
     public AdministrationView(SchoolYearFacadeServiceApi schoolYearService,
                               SchoolLevelFacadeServiceApi schoolLevelService,
-                              AcademicPeriodUnifiedService academicPeriodService,
+                              AcademicPeriodFacadeService academicPeriodService,
                               InstitutionServiceApi institutionService,
                               RegulationServiceApi regulationService) {
         this.schoolYearService = schoolYearService;

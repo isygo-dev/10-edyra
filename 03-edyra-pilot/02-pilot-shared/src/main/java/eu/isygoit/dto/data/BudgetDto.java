@@ -44,4 +44,6 @@ public class BudgetDto extends BudgetMinDto {
 
     @Builder.Default
     private List<BudgetAllocationDto> allocations = new ArrayList<>();
+
+    private List<BudgetLinkedFileDto> additionalFiles;
 }

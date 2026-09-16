@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import eu.isygoit.enums.IEnumAllocationType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -8,12 +9,13 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class BudgetAllocationDto {
+public class BudgetAllocationDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
     private Long budgetId;
@@ -41,4 +43,6 @@ public class BudgetAllocationDto {
 
     /** Date de la décision d'allocation. */
     private LocalDate allocatedAt;
+
+    private List<BudgetAllocationLinkedFileDto> additionalFiles;
 }

@@ -6,18 +6,22 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.BudgetFacadeService;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.BudgetService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.budget.BudgetView;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
 
 public class CreateBudgetDialog extends BaseActionDialog {
 
     private final BudgetView parentView;
-    private final BudgetService service;
+    private final BudgetFacadeService service;
     private final Runnable onSuccess;
 
     private TextField codeField;
@@ -25,24 +29,25 @@ public class CreateBudgetDialog extends BaseActionDialog {
     private TextArea descriptionField;
     private ComboBox<IEnumBudgetCategory.Types> categoryCombo;
     private ComboBox<IEnumBudgetStatus.Types> statusCombo;
-    private TextField yearField;
+    private NumberField yearField;
+    private TextField currencyField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
     private NumberField plannedAmountField;
     private NumberField actualAmountField;
-    private TextField departmentField;
-    private TextField responsibleField;
+    private NumberField departmentIdField;
+    private NumberField responsibleIdField;
     private TextField accountCodeField;
     private TextArea notesField;
 
-    public CreateBudgetDialog(BudgetView parentView, BudgetService service, Runnable onSuccess) {
+    public CreateBudgetDialog(BudgetView parentView, BudgetFacadeService service, Runnable onSuccess) {
         super(I18n.t("budget.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
         this.onSuccess = onSuccess;
 
         setOkButtonText(I18n.t("budget.dialog.create.button"));
-        setWidth("700px");
+        setWidth("720px");
         setMaxWidth("95%");
         setResizable(true);
         buildForm();
@@ -73,39 +78,50 @@ public class CreateBudgetDialog extends BaseActionDialog {
         statusCombo.setItems(IEnumBudgetStatus.Types.values());
         statusCombo.setRequired(true);
         statusCombo.setValue(IEnumBudgetStatus.Types.DRAFT);
-        statusCombo.setItemLabelGenerator(status -> I18n.t("budget.status." + status.name()));
+        statusCombo.setItemLabelGenerator(s -> I18n.t("budget.status." + s.name()));
 
-        yearField = new TextField(I18n.t("budget.field.year"));
+        yearField = new NumberField(I18n.t("budget.field.year"));
         yearField.setRequired(true);
-        yearField.setPlaceholder("2025");
+        yearField.setValue((double) LocalDate.now().getYear());
+        yearField.setMin(2000);
+        yearField.setMax(2100);
+        yearField.setStep(1);
+
+        currencyField = new TextField(I18n.t("budget.field.currency"));
+        currencyField.setValue("EUR");
+        currencyField.setMaxLength(3);
 
         startDatePicker = new DatePicker(I18n.t("budget.field.startDate"));
-
         endDatePicker = new DatePicker(I18n.t("budget.field.endDate"));
 
         plannedAmountField = new NumberField(I18n.t("budget.field.planned"));
-        plannedAmountField.setPrefixComponent(new com.vaadin.flow.component.html.Span("€"));
         plannedAmountField.setMin(0.0);
         plannedAmountField.setStep(100.0);
 
         actualAmountField = new NumberField(I18n.t("budget.field.actual"));
-        actualAmountField.setPrefixComponent(new com.vaadin.flow.component.html.Span("€"));
         actualAmountField.setMin(0.0);
         actualAmountField.setStep(100.0);
 
-        departmentField = new TextField(I18n.t("budget.field.department"));
-        responsibleField = new TextField(I18n.t("budget.field.responsible"));
+        departmentIdField = new NumberField(I18n.t("budget.field.department"));
+        departmentIdField.setMin(0);
+        departmentIdField.setStep(1);
+
+        responsibleIdField = new NumberField(I18n.t("budget.field.responsible"));
+        responsibleIdField.setMin(0);
+        responsibleIdField.setStep(1);
+
         accountCodeField = new TextField(I18n.t("budget.field.accountCode"));
+
         notesField = new TextArea(I18n.t("budget.field.notes"));
         notesField.setWidthFull();
 
         form.add(codeField, nameField);
         form.add(descriptionField, 2);
         form.add(categoryCombo, statusCombo);
-        form.add(yearField, 2);
+        form.add(yearField, currencyField);
         form.add(startDatePicker, endDatePicker);
         form.add(plannedAmountField, actualAmountField);
-        form.add(departmentField, responsibleField);
+        form.add(departmentIdField, responsibleIdField);
         form.add(accountCodeField, 2);
         form.add(notesField, 2);
 
@@ -126,7 +142,7 @@ public class CreateBudgetDialog extends BaseActionDialog {
             append(I18n.t("budget.error.status.required"));
             return false;
         }
-        if (yearField.getValue().isBlank()) {
+        if (yearField.getValue() == null) {
             append(I18n.t("budget.error.year.required"));
             return false;
         }
@@ -139,17 +155,22 @@ public class CreateBudgetDialog extends BaseActionDialog {
                     .description(descriptionField.getValue())
                     .category(categoryCombo.getValue())
                     .status(statusCombo.getValue())
-                    .budgetYear(yearField.getValue().trim())
+                    .budgetYear(yearField.getValue().intValue())
+                    .currency(currencyField.getValue())
                     .startDate(startDatePicker.getValue())
                     .endDate(endDatePicker.getValue())
-                    .plannedAmount(plannedAmountField.getValue())
-                    .actualAmount(actualAmountField.getValue())
-                    .department(departmentField.getValue())
-                    .responsible(responsibleField.getValue())
+                    .plannedAmount(asBigDecimal(plannedAmountField))
+                    .actualAmount(asBigDecimal(actualAmountField))
+                    .departmentId(asLong(departmentIdField))
+                    .responsibleId(asLong(responsibleIdField))
                     .accountCode(accountCodeField.getValue())
                     .notes(notesField.getValue())
+                    .lineItems(new ArrayList<>())
+                    .allocations(new ArrayList<>())
+                    .additionalFiles(new ArrayList<>())
                     .build();
-            service.save(newBudget);
+
+            service.create(newBudget);
             append(I18n.t("budget.dialog.create.success"));
             return true;
         } catch (Exception e) {
@@ -158,5 +179,15 @@ public class CreateBudgetDialog extends BaseActionDialog {
         } finally {
             parentView.showLoading(false);
         }
+    }
+
+    private Long asLong(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : v.longValue();
+    }
+
+    private BigDecimal asBigDecimal(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : BigDecimal.valueOf(v);
     }
 }

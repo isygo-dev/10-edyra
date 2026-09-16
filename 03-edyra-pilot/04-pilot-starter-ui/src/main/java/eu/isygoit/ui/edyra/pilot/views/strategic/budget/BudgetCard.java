@@ -11,17 +11,15 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.dto.data.BudgetDto;
-import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
-import java.text.DecimalFormat;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class BudgetCard extends BaseCard<BudgetView, Void> {
-
-    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#,##0.00");
 
     private final BudgetDto budget;
     private final Runnable onRefresh;
@@ -32,7 +30,6 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         this.budget = budget;
         this.onRefresh = onRefresh;
 
-        // Use standard card body style (no custom class needed)
         bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
@@ -41,7 +38,7 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "card"; // BaseCard will apply this to the main container
+        return "card";
     }
 
     @Override
@@ -49,25 +46,31 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         HorizontalLayout titleRow = new HorizontalLayout();
         titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
-        titleRow.addClassName("card__title-row"); // standard style
+        titleRow.addClassName("card__title-row");
 
         Span nameSpan = buildTitleSpan(budget.getCode() + " - " + budget.getName(), budget.getName());
-        nameSpan.addClassName("card__title"); // standard title style
+        nameSpan.addClassName("card__title");
+
+        Span yearSpan = new Span(String.valueOf(budget.getBudgetYear()));
+        yearSpan.addClassName("resource-code");
+        yearSpan.getStyle()
+                .set("font-size", "var(--lumo-font-size-xs)")
+                .set("color", "var(--lumo-secondary-text-color)");
 
         String statusLabel = I18n.t("budget.status." + budget.getStatus().name());
         Span statusChip = buildStatusChip(budget.getStatus().name(), budget.getStatus().name(), statusLabel);
 
-        titleRow.add(nameSpan, statusChip);
+        titleRow.add(nameSpan, yearSpan, statusChip);
         return titleRow;
     }
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button detailsBtn = new Button(I18n.t("budget.details.button"), VaadinIcon.EYE.create());
-        detailsBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("budget.details.tooltip"));
         detailsBtn.addClickListener(e -> parentView.openBudgetDetails(budget));
 
-        Button editBtn = createEditButton(I18n.t("budget.edit.tooltip"), () -> parentView.openUpdateDialog(budget));
+        Button editBtn = createEditButton(I18n.t("budget.edit.tooltip"),
+                () -> parentView.openUpdateDialog(budget));
 
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("budget.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
@@ -80,77 +83,103 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        // Année et période
-        String period = budget.getBudgetYear() +
-                (budget.getStartDate() != null ? " (" + budget.getStartDate().format(DateTimeFormatter.ofPattern("dd/MM")) + " → " +
-                        (budget.getEndDate() != null ? budget.getEndDate().format(DateTimeFormatter.ofPattern("dd/MM")) : "...") + ")" : "");
-        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, period));
+        // ── Période ─────────────────────────────────────────────────
+        if (budget.getStartDate() != null) {
+            bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, formatPeriod()));
+        }
 
-        // Montant prévu
-        String planned = budget.getPlannedAmount() != null ? DECIMAL_FORMAT.format(budget.getPlannedAmount()) + " €" : "-";
-        bodyContainer.add(createInfoRow(VaadinIcon.WALLET, I18n.t("budget.plannedAmount.label") + ": " + planned));
+        // ── Devise ──────────────────────────────────────────────────
+        bodyContainer.add(createInfoRow(VaadinIcon.COINS, budget.getCurrency()));
 
-        // Montant réalisé
-        String actual = budget.getActualAmount() != null ? DECIMAL_FORMAT.format(budget.getActualAmount()) + " €" : "-";
-        bodyContainer.add(createInfoRow(VaadinIcon.MONEY, I18n.t("budget.actualAmount.label") + ": " + actual));
+        // ── Montant prévu ───────────────────────────────────────────
+        bodyContainer.add(createInfoRow(VaadinIcon.WALLET,
+                I18n.t("budget.plannedAmount.label") + ": " + formatMoney(budget.getPlannedAmount())));
 
-        // Taux d'exécution + barre
-        double rate = budget.getExecutionRate() != null ? budget.getExecutionRate() : 0.0;
-        String rateLabel = String.format("%.1f%%", rate);
-        HorizontalLayout rateRow = new HorizontalLayout();
-        rateRow.setAlignItems(FlexComponent.Alignment.CENTER);
-        rateRow.setSpacing(true);
-        rateRow.addClassName("rate-row");
+        // ── Montant réalisé ─────────────────────────────────────────
+        bodyContainer.add(createInfoRow(VaadinIcon.MONEY,
+                I18n.t("budget.actualAmount.label") + ": " + formatMoney(budget.getActualAmount())));
+
+        // ── Écart (variance) ────────────────────────────────────────
+        if (budget.getVariance() != null) {
+            Span varianceRow = new Span(I18n.t("budget.field.variance") + ": " + formatMoney(budget.getVariance()));
+            varianceRow.addClassName("card__row-value");
+            varianceRow.getStyle().set("color",
+                    budget.getVariance().signum() >= 0
+                            ? "var(--lumo-success-color)"
+                            : "var(--lumo-error-color)");
+            bodyContainer.add(varianceRow);
+        }
+
+        // ── Taux d'exécution + barre ────────────────────────────────
+        bodyContainer.add(buildExecutionRateRow());
+
+        // ── Rattachement ────────────────────────────────────────────
+        if (budget.getDepartmentId() != null) {
+            bodyContainer.add(createInfoRow(VaadinIcon.BUILDING,
+                    I18n.t("budget.field.department") + ": #" + budget.getDepartmentId()));
+        }
+        if (budget.getResponsibleId() != null) {
+            bodyContainer.add(createInfoRow(VaadinIcon.USER,
+                    I18n.t("budget.field.responsible") + ": #" + budget.getResponsibleId()));
+        }
+    }
+
+    private HorizontalLayout buildExecutionRateRow() {
+        HorizontalLayout row = new HorizontalLayout();
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.setSpacing(true);
+        row.addClassName("rate-row");
+
+        BigDecimal rate = budget.getExecutionRate() != null ? budget.getExecutionRate() : BigDecimal.ZERO;
+        double dRate = rate.doubleValue();
 
         ProgressBar progress = new ProgressBar();
         progress.setMin(0);
         progress.setMax(1);
-        progress.setValue(rate / 100.0);
+        progress.setValue(Math.min(dRate / 100.0, 1.0));
         progress.setWidth("100%");
         progress.addClassName("execution-progress-compact");
-        String progressStyle = rate < 30 ? "error" : (rate < 70 ? "warning" : "success");
-        progress.getElement().setAttribute("theme", progressStyle);
+        String theme = dRate < 30 ? "error" : (dRate < 70 ? "warning" : "success");
+        progress.getElement().setAttribute("theme", theme);
 
-        Span rateSpan = new Span(rateLabel);
+        Span rateSpan = new Span(String.format("%.1f%%", dRate));
         rateSpan.addClassName("rate-span");
-        rateSpan.addClassName(rate < 30 ? "rate-error" : (rate < 70 ? "rate-warning" : "rate-success"));
-        rateRow.add(progress, rateSpan);
-        bodyContainer.add(rateRow);
+        rateSpan.addClassName(dRate < 30 ? "rate-error" : (dRate < 70 ? "rate-warning" : "rate-success"));
 
-        // Département / Responsable (si renseigné)
-        if (budget.getDepartment() != null && !budget.getDepartment().isBlank()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.BUILDING, budget.getDepartment()));
-        }
+        row.add(progress, rateSpan);
+        return row;
     }
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String text) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.addClassName("meta-row"); // standard meta row
+        row.addClassName("meta-row");
 
         Icon iconComponent = icon.create();
-        iconComponent.addClassName("card__row-icon"); // standard icon class
+        iconComponent.addClassName("card__row-icon");
 
         Span textSpan = new Span(text);
-        textSpan.addClassName("card__row-value"); // standard value class
+        textSpan.addClassName("card__row-value");
 
         row.add(iconComponent, textSpan);
         row.expand(textSpan);
         return row;
     }
 
-    /**
-     * Maps BudgetStatus to the CSS modifier used in 20-chips.css.
-     */
-    private String getStatusCssModifier(IEnumBudgetStatus.Types status) {
-        return switch (status) {
-            case DRAFT -> "inactive";      // reuse existing style
-            case PLANNED -> "registered";  // reuse existing style
-            case ACTIVE -> "active";
-            case CLOSED -> "archived";     // closed is considered finished
-            case ARCHIVED -> "archived";
-        };
+    private String formatPeriod() {
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        String start = budget.getStartDate() != null ? budget.getStartDate().format(fmt) : "…";
+        String end = budget.getEndDate() != null ? budget.getEndDate().format(fmt) : "…";
+        return start + " → " + end;
+    }
+
+    private String formatMoney(BigDecimal amount) {
+        if (amount == null) return "-";
+        String currency = budget.getCurrency() != null && !budget.getCurrency().isBlank()
+                ? budget.getCurrency()
+                : "EUR";
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString() + " " + currency;
     }
 
     @Override

@@ -15,6 +15,7 @@ import org.hibernate.annotations.DynamicUpdate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -38,7 +39,9 @@ import java.time.LocalDate;
                 @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_RESOURCE,
                         columnList = SchemaColumnConstantName.C_RESOURCE_ID)
         })
-public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssignable {
+public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssignable,
+        ICodeAssignable,
+        IMultiFileEntity<BudgetLineLinkedFile> {
 
     @Id
     @SequenceGenerator(name = "budget_line_item_seq", sequenceName = "budget_line_item_sequence", allocationSize = 1)
@@ -50,6 +53,9 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT,
             updatable = false, nullable = false)
     private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    private String code;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_BUDGET_ID,
@@ -114,4 +120,13 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
 
     @Column(name = SchemaColumnConstantName.C_NOTES, length = 4000)
     private String notes;
+
+    // ------------------------------------------------------------------
+    // Multi-file join (same pattern as SchoolYear / SchoolLevel)
+    // ------------------------------------------------------------------
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = SchemaColumnConstantName.C_ACADEMIC_PERIOD,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_BUDGET_LINE))
+    private List<BudgetLineLinkedFile> additionalFiles;
 }

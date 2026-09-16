@@ -14,6 +14,7 @@ import org.hibernate.annotations.DynamicUpdate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -41,7 +42,9 @@ import java.time.LocalDate;
                                 SchemaColumnConstantName.C_ALLOCATION_TYPE + "," +
                                 SchemaColumnConstantName.C_TARGET_ID)
         })
-public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAssignable {
+public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAssignable,
+        ICodeAssignable,
+        IMultiFileEntity<BudgetAllocationLinkedFile> {
 
     @Id
     @SequenceGenerator(name = "budget_allocation_seq", sequenceName = "budget_allocation_sequence", allocationSize = 1)
@@ -53,6 +56,9 @@ public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAs
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT,
             updatable = false, nullable = false)
     private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    private String code;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_BUDGET_ID,
@@ -84,4 +90,13 @@ public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAs
     /** Date de la décision d'allocation. */
     @Column(name = SchemaColumnConstantName.C_ALLOCATED_AT)
     private LocalDate allocatedAt;
+
+    // ------------------------------------------------------------------
+    // Multi-file join (same pattern as SchoolYear / SchoolLevel)
+    // ------------------------------------------------------------------
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = SchemaColumnConstantName.C_ACADEMIC_PERIOD,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_BUDGET_ALLOC))
+    private List<BudgetAllocationLinkedFile> additionalFiles;
 }
