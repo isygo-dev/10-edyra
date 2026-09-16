@@ -47,11 +47,6 @@ public interface IEnumAcademicPeriodType {
             this.periodsPerYear = periodsPerYear;
         }
 
-        @Override
-        public String meaning() {
-            return meaning;
-        }
-
         /**
          * All period types whose {@code periodsPerYear} equals the given value.
          * Returns an empty list if {@code periodsPerYear <= 0}.
@@ -61,6 +56,11 @@ public interface IEnumAcademicPeriodType {
             return Arrays.stream(values())
                     .filter(t -> t.periodsPerYear == periodsPerYear)
                     .collect(Collectors.toUnmodifiableList());
+        }
+
+        @Override
+        public String meaning() {
+            return meaning;
         }
 
         public String label() {

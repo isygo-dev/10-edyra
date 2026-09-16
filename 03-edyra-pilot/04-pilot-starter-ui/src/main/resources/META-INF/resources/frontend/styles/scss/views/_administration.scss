@@ -23,12 +23,18 @@
 @use "../abstracts/variables" as *;
 
 // ─── Local variables ──────────────────────────────────────────────
-$chip-active-bg:      #d1fae5;  $chip-active-fg:      #065f46;
-$chip-inactive-bg:    #fee2e2;  $chip-inactive-fg:    #991b1b;
-$chip-value-bg:       #dbeafe;  $chip-value-fg:       #1e40af;
-$chip-script-bg:      #ede9fe;  $chip-script-fg:      #6d28d9;
-$chip-value-type-bg:  #e0f2fe;  $chip-value-type-fg:  #075985;
-$chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
+$chip-active-bg: #d1fae5;
+$chip-active-fg: #065f46;
+$chip-inactive-bg: #fee2e2;
+$chip-inactive-fg: #991b1b;
+$chip-value-bg: #dbeafe;
+$chip-value-fg: #1e40af;
+$chip-script-bg: #ede9fe;
+$chip-script-fg: #6d28d9;
+$chip-value-type-bg: #e0f2fe;
+$chip-value-type-fg: #075985;
+$chip-scope-bg: #fef3c7;
+$chip-scope-fg: #92400e;
 
 // ═══════════════════════════════════════════════════════════════════
 // VIEW CHROME — header · stats · tabs
@@ -417,14 +423,19 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
   border-bottom: 1px solid var(--lumo-contrast-10pct);
 }
 
-.regulation-form__section-icon  { color: var(--lumo-primary-color); }
+.regulation-form__section-icon {
+  color: var(--lumo-primary-color);
+}
+
 .regulation-form__section-title {
   font-size: var(--lumo-font-size-m);
   font-weight: 600;
   letter-spacing: 0.01em;
 }
 
-.regulation-form__grid { width: 100%; }
+.regulation-form__grid {
+  width: 100%;
+}
 
 // Payload: mode selector + dynamic VALUE / SCRIPT group
 .regulation-form__payload-body {
@@ -508,16 +519,44 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
     white-space: nowrap;
   }
 
-  .chip__icon { flex-shrink: 0; }
+  .chip__icon {
+    flex-shrink: 0;
+  }
 
-  .chip--active     { background: $chip-active-bg;     color: $chip-active-fg; }
-  .chip--inactive   { background: $chip-inactive-bg;   color: $chip-inactive-fg; }
-  .chip--neutral    { background: var(--lumo-contrast-5pct);
-    color: var(--lumo-secondary-text-color); }
-  .chip--value      { background: $chip-value-bg;      color: $chip-value-fg; }
-  .chip--script     { background: $chip-script-bg;     color: $chip-script-fg; }
-  .chip--value-type { background: $chip-value-type-bg; color: $chip-value-type-fg; }
-  .chip--scope      { background: $chip-scope-bg;      color: $chip-scope-fg; }
+  .chip--active {
+    background: $chip-active-bg;
+    color: $chip-active-fg;
+  }
+
+  .chip--inactive {
+    background: $chip-inactive-bg;
+    color: $chip-inactive-fg;
+  }
+
+  .chip--neutral {
+    background: var(--lumo-contrast-5pct);
+    color: var(--lumo-secondary-text-color);
+  }
+
+  .chip--value {
+    background: $chip-value-bg;
+    color: $chip-value-fg;
+  }
+
+  .chip--script {
+    background: $chip-script-bg;
+    color: $chip-script-fg;
+  }
+
+  .chip--value-type {
+    background: $chip-value-type-bg;
+    color: $chip-value-type-fg;
+  }
+
+  .chip--scope {
+    background: $chip-scope-bg;
+    color: $chip-scope-fg;
+  }
 }
 
 // ─── Sections ─────────────────────────────────────────────────────
@@ -534,7 +573,10 @@ $chip-scope-bg:       #fef3c7;  $chip-scope-fg:       #92400e;
   border-bottom: 1px solid var(--lumo-contrast-10pct);
 }
 
-.regulation-details__section-icon  { color: var(--lumo-primary-color); }
+.regulation-details__section-icon {
+  color: var(--lumo-primary-color);
+}
+
 .regulation-details__section-title {
   font-size: var(--lumo-font-size-m);
   font-weight: 600;

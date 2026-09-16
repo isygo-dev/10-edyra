@@ -166,18 +166,27 @@ public class StaffView extends ManagementVerticalView {
         bar.addEnumFilter("staff.filter.role",
                 IEnumStaffRole.Types.values(),
                 role -> I18n.t("staff.role." + role.name()),
-                v -> { selectedRole = v; filterStaff(); });
+                v -> {
+                    selectedRole = v;
+                    filterStaff();
+                });
 
         bar.addEnumFilter("staff.filter.status",
                 IEnumStaffStatus.Types.values(),
                 status -> I18n.t("staff.status." + status.name()),
-                v -> { selectedStatus = v; filterStaff(); });
+                v -> {
+                    selectedStatus = v;
+                    filterStaff();
+                });
 
         // Dynamic list — populated from the fetched staff.
         departmentFilter = bar.addObjectFilter(
                 "staff.filter.department", "staff.filter.department.all",
                 Function.identity(),
-                v -> { selectedDepartment = v; filterStaff(); });
+                v -> {
+                    selectedDepartment = v;
+                    filterStaff();
+                });
 
         return bar;
     }
@@ -202,7 +211,9 @@ public class StaffView extends ManagementVerticalView {
         }
     }
 
-    /** Updates the department filter dropdown with distinct department names. */
+    /**
+     * Updates the department filter dropdown with distinct department names.
+     */
     private void updateDepartmentFilter() {
         String previous = selectedDepartment;
         List<String> departments = allStaff.stream()
@@ -217,7 +228,9 @@ public class StaffView extends ManagementVerticalView {
         }
     }
 
-    /** Applies the current search and filter criteria to the staff list. */
+    /**
+     * Applies the current search and filter criteria to the staff list.
+     */
     private void filterStaff() {
         String search = searchField.getValue();
 

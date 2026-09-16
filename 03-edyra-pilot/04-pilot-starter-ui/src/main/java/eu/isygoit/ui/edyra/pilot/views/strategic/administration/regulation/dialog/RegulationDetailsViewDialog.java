@@ -44,6 +44,22 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     // Root layout
     // ==================================================================
 
+    private static String formatDate(LocalDate d) {
+        return d != null ? d.format(DATE_FMT) : "—";
+    }
+
+    // ==================================================================
+    // Hero — key, active chip, category / mode / scope chips
+    // ==================================================================
+
+    private static String enumName(Enum<?> e) {
+        return e == null ? "—" : e.name();
+    }
+
+    private static String safeText(String value) {
+        return value != null && !value.isBlank() ? value : "—";
+    }
+
     private void buildContent() {
         VerticalLayout content = new VerticalLayout();
         content.setPadding(false);
@@ -88,7 +104,7 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     }
 
     // ==================================================================
-    // Hero — key, active chip, category / mode / scope chips
+    // Section builder
     // ==================================================================
 
     private Component buildHero() {
@@ -138,6 +154,10 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         return hero;
     }
 
+    // ==================================================================
+    // Identification
+    // ==================================================================
+
     private Span buildActiveChip() {
         boolean active = Boolean.TRUE.equals(dto.getActive());
         Span chip = new Span(active ? I18n.t("common.active") : I18n.t("common.inactive"));
@@ -145,6 +165,10 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         chip.addClassName(active ? "chip--active" : "chip--inactive");
         return chip;
     }
+
+    // ==================================================================
+    // Scope & versioning
+    // ==================================================================
 
     private Span buildChip(VaadinIcon icon, String label, String variantClass) {
         Icon ic = icon.create();
@@ -159,7 +183,7 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     }
 
     // ==================================================================
-    // Section builder
+    // VALUE payload
     // ==================================================================
 
     private Component buildSection(String title, VaadinIcon icon, Component body) {
@@ -185,7 +209,7 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     }
 
     // ==================================================================
-    // Identification
+    // SCRIPT payload
     // ==================================================================
 
     private Component buildIdentificationGrid() {
@@ -205,10 +229,6 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         return grid;
     }
 
-    // ==================================================================
-    // Scope & versioning
-    // ==================================================================
-
     private Component buildScopeGrid() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.CROSSHAIRS,
@@ -227,7 +247,7 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     }
 
     // ==================================================================
-    // VALUE payload
+    // Description
     // ==================================================================
 
     private Component buildValueGrid() {
@@ -247,7 +267,7 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     }
 
     // ==================================================================
-    // SCRIPT payload
+    // Reusable widgets
     // ==================================================================
 
     private Component buildScriptGrid() {
@@ -279,6 +299,10 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         layout.add(buildCodeBlock(dto.getScript(), "regulation-details__code--script"));
         return layout;
     }
+
+    // ==================================================================
+    // Helpers
+    // ==================================================================
 
     /**
      * Copy row beneath the grid: label + monospace hash + copy button.
@@ -313,10 +337,6 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         return row;
     }
 
-    // ==================================================================
-    // Description
-    // ==================================================================
-
     private Component buildDescriptionGrid() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.FILE_TEXT,
@@ -324,10 +344,6 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
                 dto.getDescription());
         return grid;
     }
-
-    // ==================================================================
-    // Reusable widgets
-    // ==================================================================
 
     private Component buildCodeBlock(String content, String variantClass) {
         Pre pre = new Pre();
@@ -337,27 +353,11 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         return pre;
     }
 
-    // ==================================================================
-    // Helpers
-    // ==================================================================
-
     private boolean isValueMode() {
         return dto.getMode() != null && "VALUE".equals(dto.getMode().name());
     }
 
     private boolean isScriptMode() {
         return dto.getMode() != null && "SCRIPT".equals(dto.getMode().name());
-    }
-
-    private static String formatDate(LocalDate d) {
-        return d != null ? d.format(DATE_FMT) : "—";
-    }
-
-    private static String enumName(Enum<?> e) {
-        return e == null ? "—" : e.name();
-    }
-
-    private static String safeText(String value) {
-        return value != null && !value.isBlank() ? value : "—";
     }
 }

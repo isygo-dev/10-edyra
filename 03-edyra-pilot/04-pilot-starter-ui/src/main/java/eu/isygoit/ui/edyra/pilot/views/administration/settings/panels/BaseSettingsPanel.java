@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.administration.settings.panels;
 
+import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
-import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -80,16 +80,24 @@ public abstract class BaseSettingsPanel extends VerticalLayout {
         binder.readBean(this.settings);
     }
 
-    /** Section header icon (VaadinIcon.TOOLS, VaadinIcon.LOCK, …). */
+    /**
+     * Section header icon (VaadinIcon.TOOLS, VaadinIcon.LOCK, …).
+     */
     protected abstract VaadinIcon getSectionIcon();
 
-    /** i18n key for the section header title. */
+    /**
+     * i18n key for the section header title.
+     */
     protected abstract String getSectionTitleKey();
 
-    /** Populate {@link #form} with this panel's fields. */
+    /**
+     * Populate {@link #form} with this panel's fields.
+     */
     protected abstract void buildForm();
 
-    /** Configure the binder for this panel's fields. */
+    /**
+     * Configure the binder for this panel's fields.
+     */
     protected abstract void bindFields();
 
     /**
@@ -101,22 +109,30 @@ public abstract class BaseSettingsPanel extends VerticalLayout {
         return binder.writeBeanIfValid(settings);
     }
 
-    /** Re-read the shared bean into this panel's fields (e.g. after save or discard). */
+    /**
+     * Re-read the shared bean into this panel's fields (e.g. after save or discard).
+     */
     public void refresh() {
         binder.readBean(settings);
     }
 
-    /** @return true if any bound field differs from the underlying bean. */
+    /**
+     * @return true if any bound field differs from the underlying bean.
+     */
     public boolean isDirty() {
         return binder.hasChanges();
     }
 
-    /** Called when settings are saved successfully (override for UI feedback). */
+    /**
+     * Called when settings are saved successfully (override for UI feedback).
+     */
     public void onSaveSuccess() {
         binder.setBean(settings);
     }
 
-    /** Called when settings save is discarded (override for UI feedback). */
+    /**
+     * Called when settings save is discarded (override for UI feedback).
+     */
     public void onDiscard() {
         refresh();
     }

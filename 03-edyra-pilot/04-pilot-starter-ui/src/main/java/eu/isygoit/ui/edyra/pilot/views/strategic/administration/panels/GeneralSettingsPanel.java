@@ -17,11 +17,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.EmailField;
-import com.vaadin.flow.component.textfield.IntegerField;
-import com.vaadin.flow.component.textfield.NumberField;
-import com.vaadin.flow.component.textfield.TextArea;
-import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.textfield.*;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.validator.IntegerRangeValidator;
@@ -64,7 +60,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private TextField registrationNumberField;
     private TextField taxIdentifierField;
     private TextField accreditationBodyField;
-    private TextArea  descriptionArea;
+    private TextArea descriptionArea;
     private IntegerField foundedYearField;
     private DatePicker establishedDatePicker;
 
@@ -151,7 +147,31 @@ public class GeneralSettingsPanel extends VerticalLayout {
         binder.readBean(institution);
     }
 
-    /** Public API for the parent view to reload from the backend. */
+    private static com.vaadin.flow.data.validator.RegexpValidator urlValidator(boolean required) {
+        return new com.vaadin.flow.data.validator.RegexpValidator(
+                I18n.t("administration.institution.error.invalidUrl"),
+                "^(https?://).+") {
+            @Override
+            public ValidationResult apply(String value, com.vaadin.flow.data.binder.ValueContext context) {
+                if (!required && (value == null || value.isBlank())) {
+                    return ValidationResult.ok();
+                }
+                return super.apply(value, context);
+            }
+        };
+    }
+
+    private static Field field(Component c) {
+        return new Field(c, 1);
+    }
+
+    private static Field wide(Component c, int colspan) {
+        return new Field(c, colspan);
+    }
+
+    /**
+     * Public API for the parent view to reload from the backend.
+     */
     public void refresh() {
         InstitutionDto fresh = loadOrCreateInstitution();
         copyInto(fresh, institution);
@@ -455,6 +475,10 @@ public class GeneralSettingsPanel extends VerticalLayout {
     }
 
     // ==================================================================
+    // Helpers
+    // ==================================================================
+
+    // ==================================================================
     // Binding
     // ==================================================================
     private void bindFields() {
@@ -671,11 +695,9 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 3000, Notification.Position.BOTTOM_END);
     }
 
-    // ==================================================================
-    // Helpers
-    // ==================================================================
-
-    /** Binds a Vaadin field to a nested {@link InstitutionProfileDto} property, null-safely. */
+    /**
+     * Binds a Vaadin field to a nested {@link InstitutionProfileDto} property, null-safely.
+     */
     private <T> void bindProfile(Binder.BindingBuilder<InstitutionDto, T> builder,
                                  Function<InstitutionProfileDto, T> getter,
                                  BiConsumer<InstitutionProfileDto, T> setter) {
@@ -697,7 +719,9 @@ public class GeneralSettingsPanel extends VerticalLayout {
         return p;
     }
 
-    /** Creates a section card with a header (icon + title) and a responsive FormLayout. */
+    /**
+     * Creates a section card with a header (icon + title) and a responsive FormLayout.
+     */
     private Div createSection(String titleKey, VaadinIcon icon, Field[] fields) {
         Div section = new Div();
         section.addClassName("admin-section");
@@ -735,21 +759,9 @@ public class GeneralSettingsPanel extends VerticalLayout {
         return section;
     }
 
-    private static com.vaadin.flow.data.validator.RegexpValidator urlValidator(boolean required) {
-        return new com.vaadin.flow.data.validator.RegexpValidator(
-                I18n.t("administration.institution.error.invalidUrl"),
-                "^(https?://).+") {
-            @Override
-            public ValidationResult apply(String value, com.vaadin.flow.data.binder.ValueContext context) {
-                if (!required && (value == null || value.isBlank())) {
-                    return ValidationResult.ok();
-                }
-                return super.apply(value, context);
-            }
-        };
-    }
-
-    /** In-place copy so the shared reference stays stable across rebuilds. */
+    /**
+     * In-place copy so the shared reference stays stable across rebuilds.
+     */
     private void copyInto(InstitutionDto src, InstitutionDto dst) {
         if (src == null || dst == null) return;
         dst.setId(src.getId());
@@ -846,8 +858,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
     // ==================================================================
     // Field descriptor for section builder
     // ==================================================================
-    private record Field(Component component, int colspan) {}
-
-    private static Field field(Component c)              { return new Field(c, 1); }
-    private static Field wide(Component c, int colspan)  { return new Field(c, colspan); }
+    private record Field(Component component, int colspan) {
+    }
 }

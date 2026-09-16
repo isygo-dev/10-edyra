@@ -4,10 +4,7 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
-import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.model.schema.SchemaConstantSize;
-import eu.isygoit.model.schema.SchemaTableConstantName;
-import eu.isygoit.model.schema.SchemaUcConstantName;
+import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -16,6 +13,7 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Data
@@ -24,9 +22,26 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_RESOURCE,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_RESOURCE_TENANT_CODE,
-                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
+@Table(
+        name = SchemaTableConstantName.T_RESOURCE,
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_RESOURCE_TENANT_CODE,
+                        columnNames = {
+                                SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_CODE
+                        })
+        },
+        indexes = {
+                @Index(name = SchemaIndexConstantName.IDX_RESOURCE_TENANT_CATEGORY,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_CATEGORY),
+                @Index(name = SchemaIndexConstantName.IDX_RESOURCE_TENANT_STATUS,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_STATUS),
+                @Index(name = SchemaIndexConstantName.IDX_RESOURCE_TENANT_CLASS,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_CLASS_ID),
+                @Index(name = SchemaIndexConstantName.IDX_RESOURCE_TENANT_SERVICE,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_SERVICE_ID)
+        })
 public class Resource extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
@@ -36,7 +51,9 @@ public class Resource extends AuditableEntity<Long> implements ITenantAssignable
     private Long id;
 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT,
+            length = SchemaConstantSize.TENANT,
+            updatable = false, nullable = false)
     private String tenant;
 
     @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 30)
@@ -49,42 +66,61 @@ public class Resource extends AuditableEntity<Long> implements ITenantAssignable
     private String description;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_CATEGORY, length = IEnumResourceCategory.STR_ENUM_SIZE, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_CATEGORY,
+            length = IEnumResourceCategory.STR_ENUM_SIZE, nullable = false)
     private IEnumResourceCategory.Types category;
 
     @Column(name = SchemaColumnConstantName.C_SUB_CATEGORY, length = 100)
     private String subCategory;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumResourceStatus.STR_ENUM_SIZE, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_STATUS,
+            length = IEnumResourceStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumResourceStatus.Types status;
 
-    @Temporal(TemporalType.DATE)
+    // ── Ownership / allocation ─────────────────────────────────────────────
+    @Column(name = SchemaColumnConstantName.C_SERVICE_ID)
+    private Long serviceId;
+
+    @Column(name = SchemaColumnConstantName.C_CLASS_ID)
+    private Long classId;
+
+    @Column(name = SchemaColumnConstantName.C_RESPONSIBLE_ID)
+    private Long responsibleId;
+
+    @Column(name = SchemaColumnConstantName.C_ASSIGNED_TO_ID)
+    private Long assignedToId;
+
+    @Column(name = SchemaColumnConstantName.C_ROOM_ID)
+    private Long roomId;
+
+    // ── Stock ──────────────────────────────────────────────────────────────
+    @Column(name = SchemaColumnConstantName.C_QUANTITY)
+    private Integer quantity;
+
+    @Column(name = SchemaColumnConstantName.C_UNIT, length = 20)
+    private String unit;
+
+    // ── Financial / lifecycle ──────────────────────────────────────────────
     @Column(name = SchemaColumnConstantName.C_ACQUISITION_DATE)
     private LocalDate acquisitionDate;
 
     @Column(name = SchemaColumnConstantName.C_LIFETIME_YEARS)
     private Integer lifetimeYears;
 
-    @Column(name = SchemaColumnConstantName.C_PURCHASE_COST)
-    private Double purchaseCost;
+    @Column(name = SchemaColumnConstantName.C_PURCHASE_COST,
+            precision = 15, scale = 2)
+    private BigDecimal purchaseCost;
 
-    @Column(name = SchemaColumnConstantName.C_SUPPLIER, length = 200)
-    private String supplier;
+    @Column(name = SchemaColumnConstantName.C_CURRENCY, length = 3)
+    private String currency;
+
+    @Column(name = SchemaColumnConstantName.C_SUPPLIER_ID)
+    private Long supplierId;
 
     @Column(name = SchemaColumnConstantName.C_SERIAL_NUMBER, length = 100)
     private String serialNumber;
 
-    @Column(name = SchemaColumnConstantName.C_LOCATION, length = 255)
-    private String location;
-
-    @Column(name = SchemaColumnConstantName.C_RESPONSIBLE, length = 100)
-    private String responsible;
-
-    @Column(name = SchemaColumnConstantName.C_ASSIGNED_TO, length = 100)
-    private String assignedTo;
-
-    @Lob
-    @Column(name = SchemaColumnConstantName.C_NOTES)
+    @Column(name = SchemaColumnConstantName.C_NOTES, length = 4000)
     private String notes;
 }

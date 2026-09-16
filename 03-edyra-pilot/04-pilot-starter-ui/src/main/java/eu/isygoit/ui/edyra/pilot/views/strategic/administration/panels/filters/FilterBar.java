@@ -58,7 +58,8 @@ public class FilterBar extends Div {
     private final Button clearAllButton;
     private final List<FilterRegistration<?>> registrations = new ArrayList<>();
 
-    private Runnable onRefresh = () -> {};
+    private Runnable onRefresh = () -> {
+    };
     private boolean suppressRefresh = false;
     private boolean collapsed = false;
 
@@ -136,11 +137,26 @@ public class FilterBar extends Div {
     // Public API
     // ==============================================================
 
-    public void setOnRefresh(Runnable onRefresh) {
-        this.onRefresh = onRefresh != null ? onRefresh : () -> {};
+    private static String translateStatus(String prefix, StatusFilter status) {
+        return switch (status) {
+            case ALL -> I18n.t(prefix + ".all");
+            case ACTIVE -> I18n.t(prefix + ".active");
+            case INACTIVE -> I18n.t(prefix + ".inactive");
+        };
     }
 
-    /** Collapses or expands the controls + chips block. */
+    public void setOnRefresh(Runnable onRefresh) {
+        this.onRefresh = onRefresh != null ? onRefresh : () -> {
+        };
+    }
+
+    public boolean isCollapsed() {
+        return collapsed;
+    }
+
+    /**
+     * Collapses or expands the controls + chips block.
+     */
     public void setCollapsed(boolean collapsed) {
         this.collapsed = collapsed;
 
@@ -157,21 +173,21 @@ public class FilterBar extends Div {
         setClassName("filter-card--collapsed", collapsed);
     }
 
-    public boolean isCollapsed() {
-        return collapsed;
-    }
-
     public void toggleCollapsed() {
         setCollapsed(!collapsed);
     }
 
-    /** Adds an enum-backed filter using {@link Enum#name()} as the item label. */
+    /**
+     * Adds an enum-backed filter using {@link Enum#name()} as the item label.
+     */
     public <E extends Enum<E>> ComboBox<E> addEnumFilter(
             String labelKey, E[] values, Consumer<E> onChange) {
         return addEnumFilter(labelKey, values, Enum::name, onChange);
     }
 
-    /** Adds an enum-backed filter with a custom i18n label generator. */
+    /**
+     * Adds an enum-backed filter with a custom i18n label generator.
+     */
     public <E extends Enum<E>> ComboBox<E> addEnumFilter(
             String labelKey, E[] values,
             ItemLabelGenerator<E> labelGenerator, Consumer<E> onChange) {
@@ -224,7 +240,9 @@ public class FilterBar extends Div {
         return combo;
     }
 
-    /** Adds a {@link StatusFilter} whose labels come from {@code i18nPrefix.*}. */
+    /**
+     * Adds a {@link StatusFilter} whose labels come from {@code i18nPrefix.*}.
+     */
     public ComboBox<StatusFilter> addStatusFilter(
             String i18nPrefix, Consumer<StatusFilter> onChange) {
         ComboBox<StatusFilter> combo = new ComboBox<>(I18n.t("common.filter.status"));
@@ -238,12 +256,20 @@ public class FilterBar extends Div {
         return combo;
     }
 
-    /** Registers an arbitrary custom control (e.g. a date range picker). */
+    /**
+     * Registers an arbitrary custom control (e.g. a date range picker).
+     */
     public void addControl(Component c) {
         controls.add(c);
     }
 
-    /** Clears every filter in one shot and triggers a single refresh. */
+    // ==============================================================
+    // Internals
+    // ==============================================================
+
+    /**
+     * Clears every filter in one shot and triggers a single refresh.
+     */
     public void clearAll() {
         suppressRefresh = true;
         try {
@@ -256,10 +282,6 @@ public class FilterBar extends Div {
         }
         onRefresh.run();
     }
-
-    // ==============================================================
-    // Internals
-    // ==============================================================
 
     private <T> void register(ComboBox<T> combo,
                               String label,
@@ -298,14 +320,6 @@ public class FilterBar extends Div {
 
         // Lets the SCSS hint "there are filters" while collapsed.
         setClassName("filter-card--has-active", any);
-    }
-
-    private static String translateStatus(String prefix, StatusFilter status) {
-        return switch (status) {
-            case ALL      -> I18n.t(prefix + ".all");
-            case ACTIVE   -> I18n.t(prefix + ".active");
-            case INACTIVE -> I18n.t(prefix + ".inactive");
-        };
     }
 
     private static final class FilterRegistration<T> {

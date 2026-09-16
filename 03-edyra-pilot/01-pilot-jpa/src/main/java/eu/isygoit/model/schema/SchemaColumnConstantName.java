@@ -527,15 +527,21 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String INSTITUTION = "INSTITUTION";
     String C_IMAGE_PATH = "IMAGE_PATH";
     // ─── Regulation ────────────────────────────────────────────────────
-    String C_MODE             = "MODE";
-    String C_VALUE_TYPE       = "VALUE_TYPE";
-    String C_SCRIPT_LANGUAGE  = "SCRIPT_LANGUAGE";
-    String C_SCRIPT           = "SCRIPT";
-    String C_INPUT_TYPE       = "INPUT_TYPE";
-    String C_OUTPUT_TYPE      = "OUTPUT_TYPE";
-    String C_SCRIPT_HASH      = "SCRIPT_HASH";
-    String C_SCOPE_TYPE       = "SCOPE_TYPE";
-    String C_SCOPE_REF        = "SCOPE_REF";
-    String C_EFFECTIVE_FROM   = "EFFECTIVE_FROM";
-    String C_EFFECTIVE_TO     = "EFFECTIVE_TO";
+    String C_MODE = "MODE";
+    String C_VALUE_TYPE = "VALUE_TYPE";
+    String C_SCRIPT_LANGUAGE = "SCRIPT_LANGUAGE";
+    String C_SCRIPT = "SCRIPT";
+    String C_INPUT_TYPE = "INPUT_TYPE";
+    String C_OUTPUT_TYPE = "OUTPUT_TYPE";
+    String C_SCRIPT_HASH = "SCRIPT_HASH";
+    String C_SCOPE_TYPE = "SCOPE_TYPE";
+    String C_SCOPE_REF = "SCOPE_REF";
+    String C_EFFECTIVE_FROM = "EFFECTIVE_FROM";
+    String C_EFFECTIVE_TO = "EFFECTIVE_TO";
+    String C_SERVICE_ID       = "SERVICE_ID";
+    String C_RESPONSIBLE_ID   = "RESPONSIBLE_ID";
+    String C_ASSIGNED_TO_ID   = "assigned_to_id";
+    String C_QUANTITY         = "quantity";
+    String C_CURRENCY         = "currency";
+    String C_SUPPLIER_ID      = "supplier_id";
 }

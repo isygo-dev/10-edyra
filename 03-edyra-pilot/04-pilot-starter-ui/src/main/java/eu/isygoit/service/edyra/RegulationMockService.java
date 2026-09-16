@@ -4,11 +4,7 @@ import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.RegulationMinDto;
-import eu.isygoit.enums.IEnumRegulationCategory;
-import eu.isygoit.enums.IEnumRegulationMode;
-import eu.isygoit.enums.IEnumRegulationScopeType;
-import eu.isygoit.enums.IEnumRegulationValueType;
-import eu.isygoit.enums.IEnumScriptLanguage;
+import eu.isygoit.enums.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -699,7 +695,9 @@ public class RegulationMockService implements RegulationServiceApi {
                 .build();
     }
 
-    /** Stand-in hash — production code computes SHA-256 server-side. */
+    /**
+     * Stand-in hash — production code computes SHA-256 server-side.
+     */
     private String mockHash(String payload) {
         return Integer.toHexString(Objects.requireNonNullElse(payload, "").hashCode());
     }
@@ -765,15 +763,15 @@ public class RegulationMockService implements RegulationServiceApi {
     @Override
     public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         Map<String, String> criteria = new LinkedHashMap<>();
-        criteria.put("category",   "Enum — " + Arrays.toString(IEnumRegulationCategory.Types.values()));
-        criteria.put("key",        "String (exact or prefix, e.g. 'grading.*')");
-        criteria.put("mode",       "Enum — " + Arrays.toString(IEnumRegulationMode.Types.values()));
-        criteria.put("valueType",  "Enum — " + Arrays.toString(IEnumRegulationValueType.Types.values()));
-        criteria.put("scopeType",  "Enum — " + Arrays.toString(IEnumRegulationScopeType.Types.values()));
-        criteria.put("scopeRef",   "String (exact match)");
-        criteria.put("active",     "Boolean (true/false)");
+        criteria.put("category", "Enum — " + Arrays.toString(IEnumRegulationCategory.Types.values()));
+        criteria.put("key", "String (exact or prefix, e.g. 'grading.*')");
+        criteria.put("mode", "Enum — " + Arrays.toString(IEnumRegulationMode.Types.values()));
+        criteria.put("valueType", "Enum — " + Arrays.toString(IEnumRegulationValueType.Types.values()));
+        criteria.put("scopeType", "Enum — " + Arrays.toString(IEnumRegulationScopeType.Types.values()));
+        criteria.put("scopeRef", "String (exact match)");
+        criteria.put("active", "Boolean (true/false)");
         criteria.put("effectiveFrom", "Date (>= comparison)");
-        criteria.put("effectiveTo",   "Date (<= comparison)");
+        criteria.put("effectiveTo", "Date (<= comparison)");
         return ResponseEntity.ok(criteria);
     }
 
@@ -944,7 +942,9 @@ public class RegulationMockService implements RegulationServiceApi {
         return true;
     }
 
-    /** Minimal projection for list endpoints. */
+    /**
+     * Minimal projection for list endpoints.
+     */
     private RegulationMinDto toMinDto(RegulationDto full) {
         return RegulationMinDto.builder()
                 .id(full.getId())
@@ -961,7 +961,9 @@ public class RegulationMockService implements RegulationServiceApi {
                 .build();
     }
 
-    /** Deep copy — callers cannot mutate internal state. */
+    /**
+     * Deep copy — callers cannot mutate internal state.
+     */
     private RegulationDto copy(RegulationDto src) {
         if (src == null) return null;
         return RegulationDto.builder()
@@ -987,11 +989,11 @@ public class RegulationMockService implements RegulationServiceApi {
 
     private <T> ResponseEntity<PaginatedResponseDto<T>> buildPaginatedResponse(
             List<T> fullList, Integer page, Integer size) {
-        int pageNum  = page != null ? page : 0;
+        int pageNum = page != null ? page : 0;
         int pageSize = size != null ? size : 20;
-        int total    = fullList.size();
+        int total = fullList.size();
         int fromIndex = Math.min(pageNum * pageSize, total);
-        int toIndex   = Math.min(fromIndex + pageSize, total);
+        int toIndex = Math.min(fromIndex + pageSize, total);
         List<T> content = (fromIndex < toIndex)
                 ? fullList.subList(fromIndex, toIndex)
                 : Collections.emptyList();
@@ -1005,7 +1007,9 @@ public class RegulationMockService implements RegulationServiceApi {
         return ResponseEntity.ok(response);
     }
 
-    /** Raccourci pour les règles booléennes. */
+    /**
+     * Raccourci pour les règles booléennes.
+     */
     private RegulationDto booleanRule(long id,
                                       IEnumRegulationCategory.Types category,
                                       String key,
@@ -1023,7 +1027,9 @@ public class RegulationMockService implements RegulationServiceApi {
                 effectiveFrom, effectiveTo, active);
     }
 
-    /** Raccourci pour les règles JSON. */
+    /**
+     * Raccourci pour les règles JSON.
+     */
     private RegulationDto jsonRule(long id,
                                    IEnumRegulationCategory.Types category,
                                    String key,

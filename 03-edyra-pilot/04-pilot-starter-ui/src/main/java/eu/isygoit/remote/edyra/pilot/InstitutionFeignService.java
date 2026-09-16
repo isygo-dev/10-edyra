@@ -1,7 +1,6 @@
 package eu.isygoit.remote.edyra.pilot;
 
 import eu.isygoit.api.InstitutionFacadeServiceApi;
-import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.config.FeignConfig;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.context.annotation.Profile;

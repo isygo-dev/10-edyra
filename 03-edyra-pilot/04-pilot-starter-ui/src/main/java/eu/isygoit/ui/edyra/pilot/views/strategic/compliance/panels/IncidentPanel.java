@@ -79,6 +79,14 @@ public class IncidentPanel extends VerticalLayout {
     // Toolbar
     // ==================================================================
 
+    private static boolean contains(String value, String lowerNeedle) {
+        return value != null && value.toLowerCase().contains(lowerNeedle);
+    }
+
+    // ==================================================================
+    // Filter bar — severity, status (enums); reportedBy, assignedTo (dynamic)
+    // ==================================================================
+
     private Component buildToolbar() {
         searchField.addClassName("toolbar-search");
         searchField.setLabel(I18n.t("common.filter.search"));
@@ -102,7 +110,7 @@ public class IncidentPanel extends VerticalLayout {
     }
 
     // ==================================================================
-    // Filter bar — severity, status (enums); reportedBy, assignedTo (dynamic)
+    // Load / Filter / Render
     // ==================================================================
 
     private Component buildFilterBar() {
@@ -114,29 +122,37 @@ public class IncidentPanel extends VerticalLayout {
         bar.addEnumFilter("incident.filter.severity",
                 IEnumIncidentSeverity.Types.values(),
                 s -> I18n.t("incident.severity." + s.name()),
-                v -> { selectedSeverity = v; filterItems(); });
+                v -> {
+                    selectedSeverity = v;
+                    filterItems();
+                });
 
         bar.addEnumFilter("incident.filter.status",
                 IEnumIncidentStatus.Types.values(),
                 s -> I18n.t("incident.status." + s.name()),
-                v -> { selectedStatus = v; filterItems(); });
+                v -> {
+                    selectedStatus = v;
+                    filterItems();
+                });
 
         reportedByFilter = bar.addObjectFilter(
                 "incident.filter.reportedBy", "incident.filter.reportedBy.all",
                 s -> s,
-                v -> { selectedReportedBy = v; filterItems(); });
+                v -> {
+                    selectedReportedBy = v;
+                    filterItems();
+                });
 
         assignedToFilter = bar.addObjectFilter(
                 "incident.filter.assignedTo", "incident.filter.assignedTo.all",
                 s -> s,
-                v -> { selectedAssignedTo = v; filterItems(); });
+                v -> {
+                    selectedAssignedTo = v;
+                    filterItems();
+                });
 
         return bar;
     }
-
-    // ==================================================================
-    // Load / Filter / Render
-    // ==================================================================
 
     public void refresh() {
         showLoading(true);
@@ -199,10 +215,6 @@ public class IncidentPanel extends VerticalLayout {
                 .collect(Collectors.toList());
 
         renderCards();
-    }
-
-    private static boolean contains(String value, String lowerNeedle) {
-        return value != null && value.toLowerCase().contains(lowerNeedle);
     }
 
     private void renderCards() {

@@ -5,9 +5,13 @@ public interface IEnumRegulationMode {
     int STR_ENUM_SIZE = 16;
 
     enum Types {
-        /** Typed scalar (INTEGER, BOOLEAN, DECIMAL, JSON…). */
+        /**
+         * Typed scalar (INTEGER, BOOLEAN, DECIMAL, JSON…).
+         */
         VALUE,
-        /** Sandboxed expression (SpEL / Groovy) with a typed I/O contract. */
+        /**
+         * Sandboxed expression (SpEL / Groovy) with a typed I/O contract.
+         */
         SCRIPT
     }
 }

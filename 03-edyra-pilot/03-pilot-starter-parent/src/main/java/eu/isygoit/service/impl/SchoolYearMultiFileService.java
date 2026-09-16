@@ -9,7 +9,6 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.SchoolYear;
 import eu.isygoit.model.SchoolYearLinkedFile;
-import eu.isygoit.model.schema.ComSchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.remote.kms.KmsIncrementalKeyService;
 import eu.isygoit.repository.SchoolYearLinkedFileRepository;

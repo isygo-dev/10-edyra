@@ -14,8 +14,15 @@ public class LocalizationSettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override protected VaadinIcon getSectionIcon()     { return VaadinIcon.GLOBE; }
-    @Override protected String    getSectionTitleKey()  { return "settings.localization.title"; }
+    @Override
+    protected VaadinIcon getSectionIcon() {
+        return VaadinIcon.GLOBE;
+    }
+
+    @Override
+    protected String getSectionTitleKey() {
+        return "settings.localization.title";
+    }
 
     @Override
     protected void buildForm() {

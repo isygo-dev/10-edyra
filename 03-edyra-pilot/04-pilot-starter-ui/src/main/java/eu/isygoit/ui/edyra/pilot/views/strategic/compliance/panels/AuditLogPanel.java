@@ -101,6 +101,14 @@ public class AuditLogPanel extends VerticalLayout {
     // Toolbar
     // ==================================================================
 
+    private static boolean contains(String value, String lowerNeedle) {
+        return value != null && value.toLowerCase().contains(lowerNeedle);
+    }
+
+    // ==================================================================
+    // Filter bar — three object filters populated from the fetched logs
+    // ==================================================================
+
     private Component buildToolbar() {
         searchField.addClassName("toolbar-search");
         searchField.setLabel(I18n.t("common.filter.search"));
@@ -120,7 +128,7 @@ public class AuditLogPanel extends VerticalLayout {
     }
 
     // ==================================================================
-    // Filter bar — three object filters populated from the fetched logs
+    // Load / Filter / Render
     // ==================================================================
 
     private Component buildFilterBar() {
@@ -133,24 +141,29 @@ public class AuditLogPanel extends VerticalLayout {
         userNameFilter = bar.addObjectFilter(
                 "audit.filter.user", "audit.filter.user.all",
                 s -> s,
-                v -> { selectedUserName = v; applyFilters(); });
+                v -> {
+                    selectedUserName = v;
+                    applyFilters();
+                });
 
         actionFilter = bar.addObjectFilter(
                 "audit.filter.action", "audit.filter.action.all",
                 s -> s,
-                v -> { selectedAction = v; applyFilters(); });
+                v -> {
+                    selectedAction = v;
+                    applyFilters();
+                });
 
         targetFilter = bar.addObjectFilter(
                 "audit.filter.target", "audit.filter.target.all",
                 s -> s,
-                v -> { selectedTarget = v; applyFilters(); });
+                v -> {
+                    selectedTarget = v;
+                    applyFilters();
+                });
 
         return bar;
     }
-
-    // ==================================================================
-    // Load / Filter / Render
-    // ==================================================================
 
     public void refresh() {
         showLoading(true);
@@ -214,10 +227,6 @@ public class AuditLogPanel extends VerticalLayout {
                 .collect(Collectors.toList());
 
         grid.setItems(filtered);
-    }
-
-    private static boolean contains(String value, String lowerNeedle) {
-        return value != null && value.toLowerCase().contains(lowerNeedle);
     }
 
     public void showLoading(boolean show) {

@@ -24,8 +24,15 @@ public class IntegrationsSettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override protected VaadinIcon getSectionIcon()    { return VaadinIcon.PUZZLE_PIECE; }
-    @Override protected String    getSectionTitleKey() { return "settings.integrations.title"; }
+    @Override
+    protected VaadinIcon getSectionIcon() {
+        return VaadinIcon.PUZZLE_PIECE;
+    }
+
+    @Override
+    protected String getSectionTitleKey() {
+        return "settings.integrations.title";
+    }
 
     @Override
     protected void buildForm() {

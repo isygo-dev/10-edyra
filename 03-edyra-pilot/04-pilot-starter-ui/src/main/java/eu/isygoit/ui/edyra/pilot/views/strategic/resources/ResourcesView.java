@@ -145,12 +145,18 @@ public class ResourcesView extends ManagementVerticalView {
         bar.addEnumFilter("resource.filter.category",
                 IEnumResourceCategory.Types.values(),
                 cat -> I18n.t("resource.category." + cat.name()),
-                v -> { selectedCategory = v; filterResources(); });
+                v -> {
+                    selectedCategory = v;
+                    filterResources();
+                });
 
         bar.addEnumFilter("resource.filter.status",
                 IEnumResourceStatus.Types.values(),
                 status -> I18n.t("resource.status." + status.name()),
-                v -> { selectedStatus = v; filterResources(); });
+                v -> {
+                    selectedStatus = v;
+                    filterResources();
+                });
 
         return bar;
     }

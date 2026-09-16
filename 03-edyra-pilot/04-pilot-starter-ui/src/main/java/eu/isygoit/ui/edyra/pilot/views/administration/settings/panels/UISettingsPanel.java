@@ -17,8 +17,15 @@ public class UISettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override protected VaadinIcon getSectionIcon()    { return VaadinIcon.DESKTOP; }
-    @Override protected String    getSectionTitleKey() { return "settings.ui.title"; }
+    @Override
+    protected VaadinIcon getSectionIcon() {
+        return VaadinIcon.DESKTOP;
+    }
+
+    @Override
+    protected String getSectionTitleKey() {
+        return "settings.ui.title";
+    }
 
     @Override
     protected void buildForm() {
@@ -26,7 +33,7 @@ public class UISettingsPanel extends BaseSettingsPanel {
         defaultThemeCombo.setItems("LIGHT", "DARK", "SYSTEM");
 
         compactLayoutCheck = new Checkbox(I18n.t("settings.ui.compactLayout"));
-        showTipsCheck      = new Checkbox(I18n.t("settings.ui.showTips"));
+        showTipsCheck = new Checkbox(I18n.t("settings.ui.showTips"));
 
         menuCollapseCombo = new ComboBox<>(I18n.t("settings.ui.menuCollapseMode"));
         menuCollapseCombo.setItems("EXPANDED", "COLLAPSED", "AUTO");

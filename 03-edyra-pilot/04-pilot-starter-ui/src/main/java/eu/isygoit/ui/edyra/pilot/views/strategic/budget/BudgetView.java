@@ -162,18 +162,27 @@ public class BudgetView extends ManagementVerticalView {
         bar.addEnumFilter("budget.filter.category",
                 IEnumBudgetCategory.Types.values(),
                 cat -> I18n.t("budget.category." + cat.name()),
-                v -> { selectedCategory = v; filterBudgets(); });
+                v -> {
+                    selectedCategory = v;
+                    filterBudgets();
+                });
 
         bar.addEnumFilter("budget.filter.status",
                 IEnumBudgetStatus.Types.values(),
                 status -> I18n.t("budget.status." + status.name()),
-                v -> { selectedStatus = v; filterBudgets(); });
+                v -> {
+                    selectedStatus = v;
+                    filterBudgets();
+                });
 
         // Dynamic list — populated from the fetched budgets.
         yearFilter = bar.addObjectFilter(
                 "budget.filter.year", "budget.filter.year.all",
                 Function.identity(),
-                v -> { selectedYear = v; filterBudgets(); });
+                v -> {
+                    selectedYear = v;
+                    filterBudgets();
+                });
 
         return bar;
     }

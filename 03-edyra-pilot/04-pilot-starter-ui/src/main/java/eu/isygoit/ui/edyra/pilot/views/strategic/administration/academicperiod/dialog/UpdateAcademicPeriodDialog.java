@@ -51,10 +51,9 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
     private final SchoolYearFacadeServiceApi schoolYearService;
     private final AcademicPeriodDto original;
     private final Runnable onSuccess;
-
-    private TextField nameField;
     private final List<AcademicPeriodLinkedFileDto> existingFiles = new ArrayList<>();
     private final List<PendingFile> pendingFiles = new ArrayList<>();
+    private TextField nameField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
     private TextField codeField;

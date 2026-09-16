@@ -13,7 +13,10 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationVi
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.StatusFilter;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.RegulationCard;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.*;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.CreateRegulationDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.DeleteRegulationDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.RegulationDetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.UpdateRegulationDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -28,10 +31,10 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
     private final RegulationServiceApi service;
     private final AdministrationView parentView;
 
-    private IEnumRegulationCategory.Types  filterCategory;
-    private IEnumRegulationMode.Types      filterMode;
+    private IEnumRegulationCategory.Types filterCategory;
+    private IEnumRegulationMode.Types filterMode;
     private IEnumRegulationScopeType.Types filterScope;
-    private StatusFilter                   filterStatus = StatusFilter.ALL;
+    private StatusFilter filterStatus = StatusFilter.ALL;
 
     public RegulationsPanel(AdministrationView parentView,
                             RegulationServiceApi service,
@@ -65,11 +68,30 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
     // Base contract
     // ==================================================================
 
-    @Override protected String getSearchPlaceholder() { return I18n.t("regulation.search.placeholder"); }
-    @Override protected String getAddButtonLabel()    { return I18n.t("regulation.create.button"); }
-    @Override protected String getLoadErrorMessage()  { return I18n.t("regulation.load.error"); }
-    @Override protected String getStatusI18nPrefix()  { return "regulation.filter.status"; }
-    @Override protected boolean isActive(RegulationMinDto item) { return Boolean.TRUE.equals(item.getActive()); }
+    @Override
+    protected String getSearchPlaceholder() {
+        return I18n.t("regulation.search.placeholder");
+    }
+
+    @Override
+    protected String getAddButtonLabel() {
+        return I18n.t("regulation.create.button");
+    }
+
+    @Override
+    protected String getLoadErrorMessage() {
+        return I18n.t("regulation.load.error");
+    }
+
+    @Override
+    protected String getStatusI18nPrefix() {
+        return "regulation.filter.status";
+    }
+
+    @Override
+    protected boolean isActive(RegulationMinDto item) {
+        return Boolean.TRUE.equals(item.getActive());
+    }
 
     @Override
     protected List<RegulationMinDto> fetchItems() {
@@ -96,8 +118,13 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
         };
     }
 
-    @Override protected String getSearchKey(RegulationMinDto item) { return item.getKey(); }
-    @Override protected Component createCard(RegulationMinDto item) {
+    @Override
+    protected String getSearchKey(RegulationMinDto item) {
+        return item.getKey();
+    }
+
+    @Override
+    protected Component createCard(RegulationMinDto item) {
         return new RegulationCard(parentView, item, this::refresh);
     }
 
@@ -105,18 +132,25 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
     // CRUD wiring
     // ==================================================================
 
-    @Override protected void openCreateDialog() {
+    @Override
+    protected void openCreateDialog() {
         new CreateRegulationDialog(this, service, this::refresh).open();
     }
-    @Override public void deleteItem(RegulationMinDto minDto) {
+
+    @Override
+    public void deleteItem(RegulationMinDto minDto) {
         new DeleteRegulationDialog(this, service, minDto, this::refresh).open();
     }
-    @Override public void updateItem(RegulationMinDto minDto) {
+
+    @Override
+    public void updateItem(RegulationMinDto minDto) {
         RegulationDto fullDto = fetchFull(minDto);
         if (fullDto == null) return;
         new UpdateRegulationDialog(this, service, fullDto, this::refresh).open();
     }
-    @Override public void viewItem(RegulationMinDto item) {
+
+    @Override
+    public void viewItem(RegulationMinDto item) {
         RegulationDto full = fetchFull(item);
         if (full == null) return;
         new RegulationDetailsViewDialog(full).open();

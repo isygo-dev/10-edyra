@@ -54,7 +54,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 .filter-card {
-  position: relative;                 // anchor for the top-center handle
+  position: relative; // anchor for the top-center handle
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -71,15 +71,13 @@
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
   border-radius: 12px;
-  box-shadow:
-          0 1px 2px rgba(9, 30, 66, 0.06),
-          0 0 1px rgba(9, 30, 66, 0.10);
+  box-shadow: 0 1px 2px rgba(9, 30, 66, 0.06),
+  0 0 1px rgba(9, 30, 66, 0.10);
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
 
   &:hover {
-    box-shadow:
-            0 2px 6px rgba(9, 30, 66, 0.08),
-            0 0 1px rgba(9, 30, 66, 0.12);
+    box-shadow: 0 2px 6px rgba(9, 30, 66, 0.08),
+    0 0 1px rgba(9, 30, 66, 0.12);
   }
 
   /* ── Collapse handle — pill straddling the top edge ─────────── */
@@ -101,9 +99,8 @@
     background: var(--lumo-base-color);
     border: 1px solid var(--lumo-contrast-10pct);
     border-radius: 999px;
-    box-shadow:
-            0 1px 2px rgba(9, 30, 66, 0.08),
-            0 0 1px rgba(9, 30, 66, 0.12);
+    box-shadow: 0 1px 2px rgba(9, 30, 66, 0.08),
+    0 0 1px rgba(9, 30, 66, 0.12);
 
     cursor: pointer;
     transition: color 0.15s ease,
@@ -125,9 +122,8 @@
     &:hover {
       color: var(--lumo-primary-text-color);
       border-color: var(--lumo-primary-color-50pct);
-      box-shadow:
-              0 2px 4px rgba(9, 30, 66, 0.10),
-              0 0 1px rgba(9, 30, 66, 0.14);
+      box-shadow: 0 2px 4px rgba(9, 30, 66, 0.10),
+      0 0 1px rgba(9, 30, 66, 0.14);
     }
 
     &:focus-visible {
@@ -271,7 +267,7 @@
 .filter-select {
   min-width: 180px;
   max-width: 260px;
-  margin: 0;                /* normalise Vaadin's default combo margins */
+  margin: 0; /* normalise Vaadin's default combo margins */
 
   &::part(label) {
     font-size: 0.6875rem;
@@ -327,7 +323,9 @@
     font-weight: 400;
     opacity: 0.75;
 
-    &::after { content: ':'; }
+    &::after {
+      content: ':';
+    }
   }
 
   &__value {

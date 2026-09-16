@@ -20,8 +20,15 @@ public class ReportsSettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override protected VaadinIcon getSectionIcon()    { return VaadinIcon.CHART; }
-    @Override protected String    getSectionTitleKey() { return "settings.reports.title"; }
+    @Override
+    protected VaadinIcon getSectionIcon() {
+        return VaadinIcon.CHART;
+    }
+
+    @Override
+    protected String getSectionTitleKey() {
+        return "settings.reports.title";
+    }
 
     @Override
     protected void buildForm() {
@@ -32,7 +39,7 @@ public class ReportsSettingsPanel extends BaseSettingsPanel {
         defaultTemplateField.setPlaceholder(I18n.t("settings.reports.defaultTemplate.placeholder"));
 
         autoGenerateCheck = new Checkbox(I18n.t("settings.reports.autoGenerate"));
-        includeLogoCheck  = new Checkbox(I18n.t("settings.reports.includeLogo"));
+        includeLogoCheck = new Checkbox(I18n.t("settings.reports.includeLogo"));
 
         reportFooterField = new TextField(I18n.t("settings.reports.footer"));
         reportFooterField.setPlaceholder(I18n.t("settings.reports.footer.placeholder"));

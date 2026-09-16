@@ -1,34 +1,38 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.IEnumResourceCategory;
-import eu.isygoit.enums.IEnumResourceStatus;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ResourceDto {
+public class ResourceDto extends ResourceMinDto {
 
-    private Long id;
-    private String code;                // ex: "ORD-001"
-    private String name;                // ex: "Vidéoprojecteur Epson EB-2250U"
     private String description;
-    private IEnumResourceCategory.Types category;
-    private String subCategory;         // ex: "Tableau interactif", "Ordinateur portable"
-    private IEnumResourceStatus.Types status;
+
+    // ── Financial / lifecycle (detail only) ─────────────────────────────────
     private LocalDate acquisitionDate;
-    private Integer lifetimeYears;      // durée de vie estimée en années
-    private Double purchaseCost;        // coût d'achat en €
-    private String supplier;
+    private Integer lifetimeYears;       // durée de vie estimée en années
+    private BigDecimal purchaseCost;     // coût d'achat
+    private String currency;             // ISO-4217, ex: "EUR", "TND"
+    private Long supplierId;
+
+    // ── Physical identification (detail only) ───────────────────────────────
     private String serialNumber;
-    private String location;            // ex: "Bâtiment A - Salle 101" ou "Stock"
-    private String responsible;         // personne ou service responsable
-    private String assignedTo;          // ex: "Classe 6A", "Service informatique"
+    private Long roomId;                 // FK vers Salles et locaux
+
+    // ── People (detail only) ────────────────────────────────────────────────
+    private Long responsibleId;          // FK vers le personnel responsable
+    private Long assignedToId;           // FK vers la personne / entité utilisatrice
+
+    // ── Free text (detail only) ─────────────────────────────────────────────
     private String notes;
 }

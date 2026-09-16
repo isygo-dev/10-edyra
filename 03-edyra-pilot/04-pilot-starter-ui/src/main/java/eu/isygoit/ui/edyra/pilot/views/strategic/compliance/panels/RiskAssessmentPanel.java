@@ -79,6 +79,14 @@ public class RiskAssessmentPanel extends VerticalLayout {
     // Toolbar
     // ==================================================================
 
+    private static boolean contains(String value, String lowerNeedle) {
+        return value != null && value.toLowerCase().contains(lowerNeedle);
+    }
+
+    // ==================================================================
+    // Filter bar — riskLevel, status (enums); category, responsible (dynamic)
+    // ==================================================================
+
     private Component buildToolbar() {
         searchField.addClassName("toolbar-search");
         searchField.setLabel(I18n.t("common.filter.search"));
@@ -102,7 +110,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
     }
 
     // ==================================================================
-    // Filter bar — riskLevel, status (enums); category, responsible (dynamic)
+    // Load / Filter / Render
     // ==================================================================
 
     private Component buildFilterBar() {
@@ -114,31 +122,39 @@ public class RiskAssessmentPanel extends VerticalLayout {
         bar.addEnumFilter("risk.filter.riskLevel",
                 IEnumRiskLevel.Types.values(),
                 s -> I18n.t("risk.level." + s.name()),
-                v -> { selectedRiskLevel = v; filterItems(); });
+                v -> {
+                    selectedRiskLevel = v;
+                    filterItems();
+                });
 
         bar.addEnumFilter("risk.filter.status",
                 IEnumRiskAssessmentStatus.Types.values(),
                 s -> I18n.t("risk.status." + s.name()),
-                v -> { selectedStatus = v; filterItems(); });
+                v -> {
+                    selectedStatus = v;
+                    filterItems();
+                });
 
         // category is a free-form String on the DTO, so its options come
         // from the fetched items — same pattern as StaffView.departmentFilter.
         categoryFilter = bar.addObjectFilter(
                 "risk.filter.category", "risk.filter.category.all",
                 s -> s,
-                v -> { selectedCategory = v; filterItems(); });
+                v -> {
+                    selectedCategory = v;
+                    filterItems();
+                });
 
         responsibleFilter = bar.addObjectFilter(
                 "risk.filter.responsible", "risk.filter.responsible.all",
                 s -> s,
-                v -> { selectedResponsible = v; filterItems(); });
+                v -> {
+                    selectedResponsible = v;
+                    filterItems();
+                });
 
         return bar;
     }
-
-    // ==================================================================
-    // Load / Filter / Render
-    // ==================================================================
 
     public void refresh() {
         showLoading(true);
@@ -200,10 +216,6 @@ public class RiskAssessmentPanel extends VerticalLayout {
                 .collect(Collectors.toList());
 
         renderCards();
-    }
-
-    private static boolean contains(String value, String lowerNeedle) {
-        return value != null && value.toLowerCase().contains(lowerNeedle);
     }
 
     private void renderCards() {

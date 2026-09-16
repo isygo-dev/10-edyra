@@ -27,12 +27,16 @@
     border-bottom: 1px solid var(--lumo-contrast-10pct);
     margin-bottom: var(--lumo-space-m);
 
-    .tab-icon { margin-inline-end: var(--lumo-space-xs); }
+    .tab-icon {
+      margin-inline-end: var(--lumo-space-xs);
+    }
 
     @media (max-width: $bp-panel-compact) {
       overflow-x: auto;
       flex-wrap: nowrap;
-      .tabs { flex-wrap: nowrap; }
+      .tabs {
+        flex-wrap: nowrap;
+      }
     }
   }
 
@@ -45,8 +49,17 @@
 
     .settings-form {
       max-width: 900px;
-      .form-layout { gap: var(--lumo-space-m); }
-      .checkbox-group { display: flex; flex-wrap: wrap; gap: var(--lumo-space-m); }
+
+      .form-layout {
+        gap: var(--lumo-space-m);
+      }
+
+      .checkbox-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--lumo-space-m);
+      }
+
       .section-divider {
         border-bottom: 1px solid var(--lumo-contrast-10pct);
         padding-bottom: var(--lumo-space-m);
@@ -58,7 +71,10 @@
       padding: var(--lumo-space-m);
       .settings-form {
         max-width: 100%;
-        .form-layout { grid-template-columns: 1fr !important; }
+
+        .form-layout {
+          grid-template-columns: 1fr !important;
+        }
       }
     }
   }
@@ -67,6 +83,10 @@
     border-top: 1px solid var(--lumo-contrast-10pct);
     margin-top: var(--lumo-space-xl);
     padding-top: var(--lumo-space-m);
-    vaadin-button { min-width: 140px; font-weight: 500; }
+
+    vaadin-button {
+      min-width: 140px;
+      font-weight: 500;
+    }
   }
 }

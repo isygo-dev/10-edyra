@@ -11,7 +11,4 @@ import java.util.List;
 @Repository
 public interface ResourceRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Resource, Long> {
 
-    List<Resource> findByTenantAndStatus(String tenant, IEnumResourceStatus.Types status);
-
-    List<Resource> findByTenantAndCategory(String tenant, IEnumResourceCategory.Types category);
 }

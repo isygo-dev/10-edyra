@@ -7,9 +7,9 @@ import eu.isygoit.com.rest.controller.impl.tenancy.MappedMultiFileTenatControlle
 import eu.isygoit.dto.data.InstitutionDto;
 import eu.isygoit.dto.data.InstitutionLinkedFileDto;
 import eu.isygoit.dto.data.InstitutionMinDto;
+import eu.isygoit.mapper.EntityMapper;
 import eu.isygoit.mapper.InstitutionLinkedFileMapper;
 import eu.isygoit.mapper.InstitutionMapper;
-import eu.isygoit.mapper.EntityMapper;
 import eu.isygoit.mapper.InstitutionMinMapper;
 import eu.isygoit.model.Institution;
 import eu.isygoit.service.impl.InstitutionMultiFileService;

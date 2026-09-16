@@ -1,6 +1,5 @@
 package eu.isygoit.mapper;
 
-import eu.isygoit.dto.data.InstitutionDto;
 import eu.isygoit.dto.data.InstitutionMinDto;
 import eu.isygoit.model.Institution;
 import org.mapstruct.Mapper;

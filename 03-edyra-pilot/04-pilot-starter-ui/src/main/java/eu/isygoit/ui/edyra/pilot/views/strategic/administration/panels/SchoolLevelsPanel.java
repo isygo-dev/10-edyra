@@ -10,14 +10,13 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationVi
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.StatusFilter;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.SchoolLevelCard;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.*;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.CreateSchoolLevelDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.DeleteSchoolLevelDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.SchoolLevelDetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.UpdateSchoolLevelDialog;
 import org.springframework.http.ResponseEntity;
 
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
+import java.util.*;
 
 public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
 
@@ -56,7 +55,10 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
         ComboBox<IEnumSchoolCycle.Group> groupFilter = bar.addObjectFilter(
                 "school.level.filter.group", "school.level.filter.group.all",
                 this::translateGroup,
-                v -> { selectedGroup = v; onGroupChanged(); });
+                v -> {
+                    selectedGroup = v;
+                    onGroupChanged();
+                });
         groupFilter.setItems(IEnumSchoolCycle.Group.values());
 
         cycleFilter = bar.addObjectFilter(
@@ -69,7 +71,9 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
         return bar;
     }
 
-    /** Narrows the cycle list to the selected group; drops an invalid selection. */
+    /**
+     * Narrows the cycle list to the selected group; drops an invalid selection.
+     */
     private void onGroupChanged() {
         refreshCycleOptions();
         if (selectedCycle != null
@@ -95,11 +99,30 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
     // Base contract
     // ==================================================================
 
-    @Override protected String getSearchPlaceholder() { return I18n.t("school.level.search.placeholder"); }
-    @Override protected String getAddButtonLabel()    { return I18n.t("school.level.create.button"); }
-    @Override protected String getLoadErrorMessage()  { return I18n.t("school.level.load.error"); }
-    @Override protected String getStatusI18nPrefix()  { return "school.level.filter.status"; }
-    @Override protected boolean isActive(SchoolLevelDto item) { return Boolean.TRUE.equals(item.getActive()); }
+    @Override
+    protected String getSearchPlaceholder() {
+        return I18n.t("school.level.search.placeholder");
+    }
+
+    @Override
+    protected String getAddButtonLabel() {
+        return I18n.t("school.level.create.button");
+    }
+
+    @Override
+    protected String getLoadErrorMessage() {
+        return I18n.t("school.level.load.error");
+    }
+
+    @Override
+    protected String getStatusI18nPrefix() {
+        return "school.level.filter.status";
+    }
+
+    @Override
+    protected boolean isActive(SchoolLevelDto item) {
+        return Boolean.TRUE.equals(item.getActive());
+    }
 
     @Override
     protected List<SchoolLevelDto> fetchItems() {
@@ -125,21 +148,33 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
                 .toList();
     }
 
-    @Override protected String getSearchKey(SchoolLevelDto item) { return item.getName(); }
-    @Override protected Component createCard(SchoolLevelDto item) {
+    @Override
+    protected String getSearchKey(SchoolLevelDto item) {
+        return item.getName();
+    }
+
+    @Override
+    protected Component createCard(SchoolLevelDto item) {
         return new SchoolLevelCard(parentView, item, this::refresh);
     }
 
-    @Override protected void openCreateDialog() {
+    @Override
+    protected void openCreateDialog() {
         new CreateSchoolLevelDialog(this, service, this::refresh).open();
     }
-    @Override public void deleteItem(SchoolLevelDto item) {
+
+    @Override
+    public void deleteItem(SchoolLevelDto item) {
         new DeleteSchoolLevelDialog(this, service, item, this::refresh).open();
     }
-    @Override public void updateItem(SchoolLevelDto item) {
+
+    @Override
+    public void updateItem(SchoolLevelDto item) {
         new UpdateSchoolLevelDialog(this, service, item, this::refresh).open();
     }
-    @Override public void viewItem(SchoolLevelDto item) {
+
+    @Override
+    public void viewItem(SchoolLevelDto item) {
         new SchoolLevelDetailsViewDialog(item, service).open();
     }
 

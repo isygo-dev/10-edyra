@@ -40,6 +40,14 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         initCard();
     }
 
+    private static String enumName(Enum<?> e) {
+        return e == null ? null : e.name();
+    }
+
+    private static String safeText(String value) {
+        return value != null && !value.isBlank() ? value : "-";
+    }
+
     @Override
     protected String cardCssClassName() {
         return "card";
@@ -70,6 +78,10 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         titleRow.add(keySpan, categorySpan, modeChip, activeChip);
         return titleRow;
     }
+
+    // ==================================================================
+    // Helpers
+    // ==================================================================
 
     @Override
     protected List<Button> buildActionButtons() {
@@ -115,10 +127,6 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
                         : "-"));
     }
 
-    // ==================================================================
-    // Helpers
-    // ==================================================================
-
     private Span buildModeChip(RegulationMinDto r) {
         Span chip = new Span(safeText(enumName(r.getMode())));
         chip.addClassName("status-chip");
@@ -137,13 +145,13 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
 
     private String buildScopeLabel() {
         String type = safeText(enumName(regulation.getScopeType()));
-        String ref  = regulation.getScopeRef();
+        String ref = regulation.getScopeRef();
         return (ref != null && !ref.isBlank()) ? type + " · " + ref : type;
     }
 
     private String buildEffectiveLabel() {
         LocalDate from = regulation.getEffectiveFrom();
-        LocalDate to   = regulation.getEffectiveTo();
+        LocalDate to = regulation.getEffectiveTo();
         if (from == null && to == null) return I18n.t("regulation.field.effective.always");
         StringBuilder sb = new StringBuilder();
         sb.append(from != null ? from.format(DATE_FMT) : "…");
@@ -170,14 +178,6 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
         return row;
-    }
-
-    private static String enumName(Enum<?> e) {
-        return e == null ? null : e.name();
-    }
-
-    private static String safeText(String value) {
-        return value != null && !value.isBlank() ? value : "-";
     }
 
     @Override

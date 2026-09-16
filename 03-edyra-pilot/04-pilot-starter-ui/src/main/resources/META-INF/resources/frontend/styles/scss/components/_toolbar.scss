@@ -30,11 +30,11 @@
 @use "../abstracts/variables" as *;
 @use "../abstracts/mixins" as *;
 
-$toolbar-overlay-width: 260px;   // filter combo-box dropdown width
-$toolbar-search-max:    420px;   // a search box wider than this just looks empty
-$toolbar-left-basis:    520px;   // below this the left cluster drops under the action
-$toolbar-filter-min:    170px;   // narrowest a filter control stays usable at
-$toolbar-filter-max:    240px;   // …and widest before it just looks stretched
+$toolbar-overlay-width: 260px; // filter combo-box dropdown width
+$toolbar-search-max: 420px; // a search box wider than this just looks empty
+$toolbar-left-basis: 520px; // below this the left cluster drops under the action
+$toolbar-filter-min: 170px; // narrowest a filter control stays usable at
+$toolbar-filter-max: 240px; // …and widest before it just looks stretched
 
 .toolbar {
   display: flex;
@@ -93,13 +93,13 @@ $toolbar-filter-max:    240px;   // …and widest before it just looks stretched
   display: flex;
   align-items: flex-end;
   flex: 0 0 auto;
-  margin-inline-start: auto;         // pins to the end when wrapping
+  margin-inline-start: auto; // pins to the end when wrapping
 }
 
 // ─── Search field ────────────────────────────────────────────────
 .toolbar-search {
-  flex: 1 1 100%;                    // own row inside the left cluster
-  max-width: $toolbar-search-max;    // …but never wider than it needs to be
+  flex: 1 1 100%; // own row inside the left cluster
+  max-width: $toolbar-search-max; // …but never wider than it needs to be
   min-width: 0;
 
   // Prefix search glyph, when the panel sets one.
@@ -127,7 +127,7 @@ $toolbar-filter-max:    240px;   // …and widest before it just looks stretched
   flex-wrap: wrap;
   align-items: flex-end;
   gap: $space-2;
-  flex: 1 1 100%;                    // own row, under the search
+  flex: 1 1 100%; // own row, under the search
   min-width: 0;
 
   // Bounded growth is what makes this container-relative without a single
@@ -143,7 +143,7 @@ $toolbar-filter-max:    240px;   // …and widest before it just looks stretched
   > vaadin-combo-box {
     flex: 1 1 #{$toolbar-filter-min};
     max-width: $toolbar-filter-max;
-    min-width: 0;                    // else the field's intrinsic 12em overflows
+    min-width: 0; // else the field's intrinsic 12em overflows
     --vaadin-combo-box-overlay-width: #{$toolbar-overlay-width};
   }
 

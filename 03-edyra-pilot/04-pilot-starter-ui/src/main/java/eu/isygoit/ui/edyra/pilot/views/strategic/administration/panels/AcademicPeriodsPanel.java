@@ -10,7 +10,10 @@ import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.AcademicPeriodCard;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.*;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.AcademicPeriodDetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.CreateAcademicPeriodDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.DeleteAcademicPeriodDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog.UpdateAcademicPeriodDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.StatusFilter;
 import org.springframework.http.ResponseEntity;
@@ -69,11 +72,30 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     // Base contract
     // ==================================================================
 
-    @Override protected String getSearchPlaceholder() { return I18n.t("period.search.placeholder"); }
-    @Override protected String getAddButtonLabel()    { return I18n.t("period.create.button"); }
-    @Override protected String getLoadErrorMessage()  { return I18n.t("period.load.error"); }
-    @Override protected String getStatusI18nPrefix()  { return "period.filter.status"; }
-    @Override protected boolean isActive(AcademicPeriodDto item) { return Boolean.TRUE.equals(item.getActive()); }
+    @Override
+    protected String getSearchPlaceholder() {
+        return I18n.t("period.search.placeholder");
+    }
+
+    @Override
+    protected String getAddButtonLabel() {
+        return I18n.t("period.create.button");
+    }
+
+    @Override
+    protected String getLoadErrorMessage() {
+        return I18n.t("period.load.error");
+    }
+
+    @Override
+    protected String getStatusI18nPrefix() {
+        return "period.filter.status";
+    }
+
+    @Override
+    protected boolean isActive(AcademicPeriodDto item) {
+        return Boolean.TRUE.equals(item.getActive());
+    }
 
     @Override
     protected List<AcademicPeriodDto> fetchItems() {
@@ -116,21 +138,33 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
         }
     }
 
-    @Override protected String getSearchKey(AcademicPeriodDto item) { return item.getName(); }
-    @Override protected Component createCard(AcademicPeriodDto item) {
+    @Override
+    protected String getSearchKey(AcademicPeriodDto item) {
+        return item.getName();
+    }
+
+    @Override
+    protected Component createCard(AcademicPeriodDto item) {
         return new AcademicPeriodCard(parentView, item, this::refresh);
     }
 
-    @Override protected void openCreateDialog() {
+    @Override
+    protected void openCreateDialog() {
         new CreateAcademicPeriodDialog(this, service, schoolYearService, this::refresh).open();
     }
-    @Override public void deleteItem(AcademicPeriodDto item) {
+
+    @Override
+    public void deleteItem(AcademicPeriodDto item) {
         new DeleteAcademicPeriodDialog(this, service, item, this::refresh).open();
     }
-    @Override public void updateItem(AcademicPeriodDto item) {
+
+    @Override
+    public void updateItem(AcademicPeriodDto item) {
         new UpdateAcademicPeriodDialog(this, service, schoolYearService, item, this::refresh).open();
     }
-    @Override public void viewItem(AcademicPeriodDto item) {
+
+    @Override
+    public void viewItem(AcademicPeriodDto item) {
         new AcademicPeriodDetailsViewDialog(item, service).open();
     }
 

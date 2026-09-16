@@ -47,9 +47,8 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
     private final AcademicPeriodUnifiedService service;
     private final SchoolYearFacadeServiceApi schoolYearService;
     private final Runnable onSuccess;
-
-    private TextField nameField;
     private final List<PendingFile> pendingFiles = new ArrayList<>();
+    private TextField nameField;
     private TextField codeField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;

@@ -9,7 +9,9 @@ package eu.isygoit.enums;
  */
 public interface IEnumRegulationCategory {
 
-    /** Longest label = "COMMUNICATION" (13 chars). */
+    /**
+     * Longest label = "COMMUNICATION" (13 chars).
+     */
     int STR_ENUM_SIZE = 16;
 
     enum Types implements IEnum {

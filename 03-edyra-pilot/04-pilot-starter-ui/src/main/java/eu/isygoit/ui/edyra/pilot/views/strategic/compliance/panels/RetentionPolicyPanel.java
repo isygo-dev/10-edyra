@@ -75,6 +75,14 @@ public class RetentionPolicyPanel extends VerticalLayout {
     // Toolbar
     // ==================================================================
 
+    private static boolean contains(String value, String lowerNeedle) {
+        return value != null && value.toLowerCase().contains(lowerNeedle);
+    }
+
+    // ==================================================================
+    // Filter bar — dataCategory (dynamic), active (StatusFilter)
+    // ==================================================================
+
     private Component buildToolbar() {
         searchField.addClassName("toolbar-search");
         searchField.setLabel(I18n.t("common.filter.search"));
@@ -98,7 +106,7 @@ public class RetentionPolicyPanel extends VerticalLayout {
     }
 
     // ==================================================================
-    // Filter bar — dataCategory (dynamic), active (StatusFilter)
+    // Load / Filter / Render
     // ==================================================================
 
     private Component buildFilterBar() {
@@ -113,7 +121,10 @@ public class RetentionPolicyPanel extends VerticalLayout {
         dataCategoryFilter = bar.addObjectFilter(
                 "retention.filter.dataCategory", "retention.filter.dataCategory.all",
                 s -> s,
-                v -> { selectedDataCategory = v; filterItems(); });
+                v -> {
+                    selectedDataCategory = v;
+                    filterItems();
+                });
 
         // active is a real Boolean on the DTO, so the two-state StatusFilter
         // is the correct fit — no enum to expose.
@@ -121,10 +132,6 @@ public class RetentionPolicyPanel extends VerticalLayout {
 
         return bar;
     }
-
-    // ==================================================================
-    // Load / Filter / Render
-    // ==================================================================
 
     public void refresh() {
         showLoading(true);
@@ -177,10 +184,6 @@ public class RetentionPolicyPanel extends VerticalLayout {
                 .collect(Collectors.toList());
 
         renderCards();
-    }
-
-    private static boolean contains(String value, String lowerNeedle) {
-        return value != null && value.toLowerCase().contains(lowerNeedle);
     }
 
     private void renderCards() {

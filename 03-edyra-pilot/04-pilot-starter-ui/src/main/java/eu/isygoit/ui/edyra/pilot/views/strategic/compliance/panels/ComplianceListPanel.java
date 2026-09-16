@@ -24,7 +24,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class ComplianceListPanel extends VerticalLayout {
 
@@ -77,6 +76,14 @@ public class ComplianceListPanel extends VerticalLayout {
     // Toolbar
     // ==================================================================
 
+    private static boolean contains(String value, String lowerNeedle) {
+        return value != null && value.toLowerCase().contains(lowerNeedle);
+    }
+
+    // ==================================================================
+    // Filter bar — name (dynamic), status (enum), responsible (dynamic)
+    // ==================================================================
+
     private Component buildToolbar() {
         searchField.addClassName("toolbar-search");
         searchField.setLabel(I18n.t("common.filter.search"));
@@ -100,7 +107,7 @@ public class ComplianceListPanel extends VerticalLayout {
     }
 
     // ==================================================================
-    // Filter bar — name (dynamic), status (enum), responsible (dynamic)
+    // Load / Filter / Render
     // ==================================================================
 
     private Component buildFilterBar() {
@@ -113,26 +120,31 @@ public class ComplianceListPanel extends VerticalLayout {
         ComboBox<String> nameFilter = bar.addObjectFilter(
                 "compliance.filter.name", "compliance.filter.name.all",
                 s -> s,
-                v -> { selectedName = v; filterItems(); });
+                v -> {
+                    selectedName = v;
+                    filterItems();
+                });
 
         // Status — enum-backed, one entry per IEnumComplianceStatus.Types.
         bar.addEnumFilter("compliance.filter.status",
                 IEnumComplianceStatus.Types.values(),
                 s -> I18n.t("compliance.status." + s.name()),
-                v -> { selectedStatus = v; filterItems(); });
+                v -> {
+                    selectedStatus = v;
+                    filterItems();
+                });
 
         // Responsible — dynamic list, same pattern as name.
         responsibleFilter = bar.addObjectFilter(
                 "compliance.filter.responsible", "compliance.filter.responsible.all",
                 s -> s,
-                v -> { selectedResponsible = v; filterItems(); });
+                v -> {
+                    selectedResponsible = v;
+                    filterItems();
+                });
 
         return bar;
     }
-
-    // ==================================================================
-    // Load / Filter / Render
-    // ==================================================================
 
     public void refresh() {
         showLoading(true);
@@ -184,10 +196,6 @@ public class ComplianceListPanel extends VerticalLayout {
                 .collect(Collectors.toList());
 
         renderCards();
-    }
-
-    private static boolean contains(String value, String lowerNeedle) {
-        return value != null && value.toLowerCase().contains(lowerNeedle);
     }
 
     private void renderCards() {

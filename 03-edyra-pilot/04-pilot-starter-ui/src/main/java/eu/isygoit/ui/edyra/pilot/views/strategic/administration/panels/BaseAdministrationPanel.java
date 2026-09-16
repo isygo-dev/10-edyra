@@ -105,7 +105,9 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         return toolbar;
     }
 
-    /** Hook for a {@code FilterBar}. Default: none. */
+    /**
+     * Hook for a {@code FilterBar}. Default: none.
+     */
     protected Component buildAdditionalFilters() {
         return null;
     }
@@ -122,7 +124,9 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
                 .toList();
     }
 
-    /** i18n prefix for status filter labels. Override to customize. */
+    /**
+     * i18n prefix for status filter labels. Override to customize.
+     */
     protected String getStatusI18nPrefix() {
         return "common.status";
     }
@@ -205,15 +209,26 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     // ==================================================================
 
     protected abstract String getSearchPlaceholder();
+
     protected abstract String getAddButtonLabel();
+
     protected abstract String getLoadErrorMessage();
+
     protected abstract List<T> fetchItems();
+
     protected abstract String getSearchKey(T item);
+
     protected abstract Component createCard(T item);
+
     protected abstract void openCreateDialog();
+
     public abstract void deleteItem(T item);
+
     public abstract void updateItem(T item);
+
     public abstract void viewItem(T item);
 
-    protected boolean isActive(T item) { return true; }
+    protected boolean isActive(T item) {
+        return true;
+    }
 }

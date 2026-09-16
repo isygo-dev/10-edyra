@@ -57,10 +57,10 @@ $breakpoint-xl: 1280px;
 // than the generic layout breakpoints. Shared by components/_toolbar.scss,
 // components/_panel.scss and the view partials so a panel and its toolbar
 // always reflow at the same width.
-$bp-panel-mobile:   520px;
-$bp-panel-compact:  720px;
-$bp-panel-tablet:   900px;
-$bp-panel-wide:    1200px;
+$bp-panel-mobile: 520px;
+$bp-panel-compact: 720px;
+$bp-panel-tablet: 900px;
+$bp-panel-wide: 1200px;
 
 // Narrowest a list card may get before the grid rewraps.
 $card-grid-min: 320px;

@@ -25,8 +25,15 @@ public class SecuritySettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override protected VaadinIcon getSectionIcon()    { return VaadinIcon.LOCK; }
-    @Override protected String    getSectionTitleKey() { return "settings.security.title"; }
+    @Override
+    protected VaadinIcon getSectionIcon() {
+        return VaadinIcon.LOCK;
+    }
+
+    @Override
+    protected String getSectionTitleKey() {
+        return "settings.security.title";
+    }
 
     @Override
     protected void buildForm() {
@@ -54,8 +61,8 @@ public class SecuritySettingsPanel extends BaseSettingsPanel {
         lockoutDurationField.setMax(120);
 
         requireSpecialCharCheck = new Checkbox(I18n.t("settings.security.requireSpecialChar"));
-        requireNumberCheck      = new Checkbox(I18n.t("settings.security.requireNumber"));
-        requireUppercaseCheck   = new Checkbox(I18n.t("settings.security.requireUppercase"));
+        requireNumberCheck = new Checkbox(I18n.t("settings.security.requireNumber"));
+        requireUppercaseCheck = new Checkbox(I18n.t("settings.security.requireUppercase"));
 
         form.add(sessionTimeoutField, maxLoginAttemptsField);
         form.add(twoFactorCheck, passwordPolicyCombo);

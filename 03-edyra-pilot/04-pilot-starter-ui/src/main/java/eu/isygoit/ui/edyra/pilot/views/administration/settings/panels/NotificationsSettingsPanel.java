@@ -24,14 +24,21 @@ public class NotificationsSettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override protected VaadinIcon getSectionIcon()    { return VaadinIcon.BELL; }
-    @Override protected String    getSectionTitleKey() { return "settings.notifications.title"; }
+    @Override
+    protected VaadinIcon getSectionIcon() {
+        return VaadinIcon.BELL;
+    }
+
+    @Override
+    protected String getSectionTitleKey() {
+        return "settings.notifications.title";
+    }
 
     @Override
     protected void buildForm() {
         emailNotificationsCheck = new Checkbox(I18n.t("settings.notifications.email"));
-        pushNotificationsCheck  = new Checkbox(I18n.t("settings.notifications.push"));
-        smsNotificationsCheck   = new Checkbox(I18n.t("settings.notifications.sms"));
+        pushNotificationsCheck = new Checkbox(I18n.t("settings.notifications.push"));
+        smsNotificationsCheck = new Checkbox(I18n.t("settings.notifications.sms"));
 
         notificationLevelCombo = new ComboBox<>(I18n.t("settings.notifications.level"));
         notificationLevelCombo.setItems("ALL", "IMPORTANT_ONLY", "NONE");

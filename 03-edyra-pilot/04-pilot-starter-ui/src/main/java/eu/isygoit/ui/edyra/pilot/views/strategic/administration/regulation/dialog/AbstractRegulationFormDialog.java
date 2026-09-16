@@ -15,11 +15,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.RegulationServiceApi;
-import eu.isygoit.enums.IEnumRegulationCategory;
-import eu.isygoit.enums.IEnumRegulationMode;
-import eu.isygoit.enums.IEnumRegulationScopeType;
-import eu.isygoit.enums.IEnumRegulationValueType;
-import eu.isygoit.enums.IEnumScriptLanguage;
+import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.RegulationsPanel;
@@ -89,6 +85,91 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
     // Form construction
     // ==================================================================
 
+    private static FormLayout newGrid() {
+        FormLayout grid = new FormLayout();
+        grid.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("640px", 2)
+        );
+        grid.setWidthFull();
+        grid.addClassName("regulation-form__grid");
+        return grid;
+    }
+
+    // ─── Section: Identification ───────────────────────────────────
+
+    private static Div section(String title, VaadinIcon icon, Component body) {
+        Div section = new Div();
+        section.addClassName("regulation-form__section");
+        section.setWidthFull();
+
+        HorizontalLayout header = new HorizontalLayout();
+        header.setAlignItems(FlexComponent.Alignment.CENTER);
+        header.setSpacing(true);
+        header.addClassName("regulation-form__section-header");
+
+        Icon ic = icon.create();
+        ic.setSize("16px");
+        ic.addClassName("regulation-form__section-icon");
+
+        H4 titleComp = new H4(title);
+        titleComp.addClassName(LumoUtility.Margin.NONE);
+        titleComp.addClassName("regulation-form__section-title");
+
+        header.add(ic, titleComp);
+        section.add(header, body);
+        return section;
+    }
+
+    // ─── Section: Payload (VALUE + SCRIPT, dynamic) ────────────────
+
+    /**
+     * Enables vertical resize on the native {@code <textarea>} inside the
+     * Vaadin web component so the user can drag the bottom-right handle at
+     * runtime. Initial and minimum heights are applied via CSS.
+     */
+    private static void makeResizable(TextArea field, String initialHeight, String minHeight) {
+        field.setHeight(initialHeight);
+        field.setMinHeight(minHeight);
+        field.getElement().executeJs(
+                "const root = this;" +
+                        "const ta = root.shadowRoot && root.shadowRoot.querySelector('textarea')" +
+                        "         ? root.shadowRoot.querySelector('textarea')" +
+                        "         : root.querySelector('textarea');" +
+                        "if (ta) {" +
+                        "  ta.style.resize = 'vertical';" +
+                        "  ta.style.overflow = 'auto';" +
+                        "  ta.style.minHeight = '" + minHeight + "';" +
+                        "}"
+        );
+    }
+
+    // ─── Section: Scope & versioning ───────────────────────────────
+
+    /**
+     * Null → empty string. Required by Vaadin {@code TextField.setValue}.
+     */
+    protected static String nz(String s) {
+        return s == null ? "" : s;
+    }
+
+    // ─── Section: Metadata ─────────────────────────────────────────
+
+    /**
+     * Blank → null. Used before writing into the DTO.
+     */
+    protected static String trim(String s) {
+        return (s == null || s.isBlank()) ? null : s.trim();
+    }
+
+    // ==================================================================
+    // Section & grid builders
+    // ==================================================================
+
+    protected static boolean isBlank(String s) {
+        return s == null || s.isBlank();
+    }
+
     private void buildForm(boolean identityReadOnly) {
         Div root = new Div();
         root.addClassName("regulation-form");
@@ -102,7 +183,9 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
         add(root);
     }
 
-    // ─── Section: Identification ───────────────────────────────────
+    // ==================================================================
+    // Runtime-resizable TextArea
+    // ==================================================================
 
     private Component buildIdentificationSection(boolean readOnly) {
         categoryCombo = new ComboBox<>(I18n.t("regulation.field.category"));
@@ -128,7 +211,9 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
                 grid);
     }
 
-    // ─── Section: Payload (VALUE + SCRIPT, dynamic) ────────────────
+    // ==================================================================
+    // Mode switch
+    // ==================================================================
 
     private Component buildPayloadSection() {
         // ── Mode selector (drives the whole section) ──────────────
@@ -210,7 +295,9 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
                 body);
     }
 
-    // ─── Section: Scope & versioning ───────────────────────────────
+    // ==================================================================
+    // Helpers
+    // ==================================================================
 
     private Component buildScopeSection(boolean scopeTypeReadOnly) {
         scopeTypeCombo = new ComboBox<>(I18n.t("regulation.field.scopeType"));
@@ -252,8 +339,6 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
                 grid);
     }
 
-    // ─── Section: Metadata ─────────────────────────────────────────
-
     private Component buildMetadataSection() {
         descriptionField = new TextField(I18n.t("regulation.field.description"));
         descriptionField.setWidthFull();
@@ -274,96 +359,11 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
                 grid);
     }
 
-    // ==================================================================
-    // Section & grid builders
-    // ==================================================================
-
-    private static FormLayout newGrid() {
-        FormLayout grid = new FormLayout();
-        grid.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("640px", 2)
-        );
-        grid.setWidthFull();
-        grid.addClassName("regulation-form__grid");
-        return grid;
-    }
-
-    private static Div section(String title, VaadinIcon icon, Component body) {
-        Div section = new Div();
-        section.addClassName("regulation-form__section");
-        section.setWidthFull();
-
-        HorizontalLayout header = new HorizontalLayout();
-        header.setAlignItems(FlexComponent.Alignment.CENTER);
-        header.setSpacing(true);
-        header.addClassName("regulation-form__section-header");
-
-        Icon ic = icon.create();
-        ic.setSize("16px");
-        ic.addClassName("regulation-form__section-icon");
-
-        H4 titleComp = new H4(title);
-        titleComp.addClassName(LumoUtility.Margin.NONE);
-        titleComp.addClassName("regulation-form__section-title");
-
-        header.add(ic, titleComp);
-        section.add(header, body);
-        return section;
-    }
-
-    // ==================================================================
-    // Runtime-resizable TextArea
-    // ==================================================================
-
-    /**
-     * Enables vertical resize on the native {@code <textarea>} inside the
-     * Vaadin web component so the user can drag the bottom-right handle at
-     * runtime. Initial and minimum heights are applied via CSS.
-     */
-    private static void makeResizable(TextArea field, String initialHeight, String minHeight) {
-        field.setHeight(initialHeight);
-        field.setMinHeight(minHeight);
-        field.getElement().executeJs(
-                "const root = this;" +
-                        "const ta = root.shadowRoot && root.shadowRoot.querySelector('textarea')" +
-                        "         ? root.shadowRoot.querySelector('textarea')" +
-                        "         : root.querySelector('textarea');" +
-                        "if (ta) {" +
-                        "  ta.style.resize = 'vertical';" +
-                        "  ta.style.overflow = 'auto';" +
-                        "  ta.style.minHeight = '" + minHeight + "';" +
-                        "}"
-        );
-    }
-
-    // ==================================================================
-    // Mode switch
-    // ==================================================================
-
     protected void toggleMode(IEnumRegulationMode.Types mode) {
         boolean script = mode == IEnumRegulationMode.Types.SCRIPT;
         valueGroup.setVisible(!script);
         scriptGroup.setVisible(script);
         valueField.setRequired(!script);
         scriptField.setRequired(script);
-    }
-
-    // ==================================================================
-    // Helpers
-    // ==================================================================
-
-    /** Null → empty string. Required by Vaadin {@code TextField.setValue}. */
-    protected static String nz(String s) {
-        return s == null ? "" : s;
-    }
-
-    /** Blank → null. Used before writing into the DTO. */
-    protected static String trim(String s) {
-        return (s == null || s.isBlank()) ? null : s.trim();
-    }
-
-    protected static boolean isBlank(String s) {
-        return s == null || s.isBlank();
     }
 }

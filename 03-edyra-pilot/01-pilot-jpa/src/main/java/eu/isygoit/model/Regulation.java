@@ -1,11 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
-import eu.isygoit.enums.IEnumRegulationCategory;
-import eu.isygoit.enums.IEnumRegulationMode;
-import eu.isygoit.enums.IEnumRegulationScopeType;
-import eu.isygoit.enums.IEnumRegulationValueType;
-import eu.isygoit.enums.IEnumScriptLanguage;
+import eu.isygoit.enums.*;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -117,17 +113,23 @@ public class Regulation extends AuditableEntity<Long> implements ITenantAssignab
     @Column(name = SchemaColumnConstantName.C_SCRIPT)
     private String script;
 
-    /** FQN of the input record, e.g. {@code com.edyra.rules.absence.AbsenceInput}. */
+    /**
+     * FQN of the input record, e.g. {@code com.edyra.rules.absence.AbsenceInput}.
+     */
     @Column(name = SchemaColumnConstantName.C_INPUT_TYPE,
             length = SchemaConstantSize.FQN)
     private String inputType;
 
-    /** FQN of the output record, e.g. {@code com.edyra.rules.absence.AbsenceOutput}. */
+    /**
+     * FQN of the output record, e.g. {@code com.edyra.rules.absence.AbsenceOutput}.
+     */
     @Column(name = SchemaColumnConstantName.C_OUTPUT_TYPE,
             length = SchemaConstantSize.FQN)
     private String outputType;
 
-    /** SHA-256 of {@link #script} — detects out-of-band DB tampering. */
+    /**
+     * SHA-256 of {@link #script} — detects out-of-band DB tampering.
+     */
     @Column(name = SchemaColumnConstantName.C_SCRIPT_HASH,
             length = SchemaConstantSize.HASH)
     private String scriptHash;
@@ -142,7 +144,9 @@ public class Regulation extends AuditableEntity<Long> implements ITenantAssignab
     @Builder.Default
     private IEnumRegulationScopeType.Types scopeType = IEnumRegulationScopeType.Types.TENANT;
 
-    /** Identifier inside the scope (institutionCode, schoolYearCode, levelCode, classCode). */
+    /**
+     * Identifier inside the scope (institutionCode, schoolYearCode, levelCode, classCode).
+     */
     @Column(name = SchemaColumnConstantName.C_SCOPE_REF,
             length = SchemaConstantSize.CODE)
     private String scopeRef;

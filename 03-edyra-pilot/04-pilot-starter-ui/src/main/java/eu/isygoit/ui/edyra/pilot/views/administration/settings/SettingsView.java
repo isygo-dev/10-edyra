@@ -40,10 +40,14 @@ import java.util.Map;
 @PermitAll
 public class SettingsView extends ManagementVerticalView {
 
-    /** Interface only — no mock-specific methods. */
+    /**
+     * Interface only — no mock-specific methods.
+     */
     private final SettingsServiceApi service;
 
-    /** Shared instance referenced by every panel. */
+    /**
+     * Shared instance referenced by every panel.
+     */
     private final SettingsDto settings;
 
     private final Map<Tab, BaseSettingsPanel> panelMap = new LinkedHashMap<>();
@@ -77,30 +81,30 @@ public class SettingsView extends ManagementVerticalView {
         add(headerBlock);
 
         // ─── Tabs ───────────────────────────────────────────────────
-        Tab localizationTab  = buildTab(VaadinIcon.GLOBE,        I18n.t("settings.tab.localization"));
-        Tab notificationsTab = buildTab(VaadinIcon.BELL,         I18n.t("settings.tab.notifications"));
-        Tab securityTab      = buildTab(VaadinIcon.LOCK,         I18n.t("settings.tab.security"));
-        Tab integrationsTab  = buildTab(VaadinIcon.PUZZLE_PIECE, I18n.t("settings.tab.integrations"));
-        Tab reportsTab       = buildTab(VaadinIcon.CHART,        I18n.t("settings.tab.reports"));
-        Tab uiTab            = buildTab(VaadinIcon.DESKTOP,      I18n.t("settings.tab.ui"));
-        Tab advancedTab      = buildTab(VaadinIcon.TOOLS,        I18n.t("settings.tab.advanced"));
+        Tab localizationTab = buildTab(VaadinIcon.GLOBE, I18n.t("settings.tab.localization"));
+        Tab notificationsTab = buildTab(VaadinIcon.BELL, I18n.t("settings.tab.notifications"));
+        Tab securityTab = buildTab(VaadinIcon.LOCK, I18n.t("settings.tab.security"));
+        Tab integrationsTab = buildTab(VaadinIcon.PUZZLE_PIECE, I18n.t("settings.tab.integrations"));
+        Tab reportsTab = buildTab(VaadinIcon.CHART, I18n.t("settings.tab.reports"));
+        Tab uiTab = buildTab(VaadinIcon.DESKTOP, I18n.t("settings.tab.ui"));
+        Tab advancedTab = buildTab(VaadinIcon.TOOLS, I18n.t("settings.tab.advanced"));
 
         // ─── Panels ─────────────────────────────────────────────────
-        LocalizationSettingsPanel  localizationPanel  = new LocalizationSettingsPanel(settings);
+        LocalizationSettingsPanel localizationPanel = new LocalizationSettingsPanel(settings);
         NotificationsSettingsPanel notificationsPanel = new NotificationsSettingsPanel(settings);
-        SecuritySettingsPanel      securityPanel      = new SecuritySettingsPanel(settings);
-        IntegrationsSettingsPanel  integrationsPanel  = new IntegrationsSettingsPanel(settings);
-        ReportsSettingsPanel       reportsPanel       = new ReportsSettingsPanel(settings);
-        UISettingsPanel            uiPanel            = new UISettingsPanel(settings);
-        AdvancedSettingsPanel      advancedPanel      = new AdvancedSettingsPanel(settings);
+        SecuritySettingsPanel securityPanel = new SecuritySettingsPanel(settings);
+        IntegrationsSettingsPanel integrationsPanel = new IntegrationsSettingsPanel(settings);
+        ReportsSettingsPanel reportsPanel = new ReportsSettingsPanel(settings);
+        UISettingsPanel uiPanel = new UISettingsPanel(settings);
+        AdvancedSettingsPanel advancedPanel = new AdvancedSettingsPanel(settings);
 
-        panelMap.put(localizationTab,  localizationPanel);
+        panelMap.put(localizationTab, localizationPanel);
         panelMap.put(notificationsTab, notificationsPanel);
-        panelMap.put(securityTab,      securityPanel);
-        panelMap.put(integrationsTab,  integrationsPanel);
-        panelMap.put(reportsTab,       reportsPanel);
-        panelMap.put(uiTab,            uiPanel);
-        panelMap.put(advancedTab,      advancedPanel);
+        panelMap.put(securityTab, securityPanel);
+        panelMap.put(integrationsTab, integrationsPanel);
+        panelMap.put(reportsTab, reportsPanel);
+        panelMap.put(uiTab, uiPanel);
+        panelMap.put(advancedTab, advancedPanel);
 
         tabs.add(localizationTab, notificationsTab, securityTab,
                 integrationsTab, reportsTab, uiTab, advancedTab);
@@ -231,7 +235,9 @@ public class SettingsView extends ManagementVerticalView {
         return tab;
     }
 
-    /** In-place copy so the shared reference stays stable across all panels. */
+    /**
+     * In-place copy so the shared reference stays stable across all panels.
+     */
     private void copyInto(SettingsDto src, SettingsDto dst) {
         if (src == null || dst == null) return;
         dst.setId(src.getId());

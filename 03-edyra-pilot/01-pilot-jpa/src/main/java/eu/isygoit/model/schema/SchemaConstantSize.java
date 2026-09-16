@@ -70,7 +70,7 @@ public interface SchemaConstantSize extends ComSchemaConstantSize {
     int THEME = 20;
     int MENU_MODE = 20;
     int LOG_LEVEL = 10;
-    int KEY  = 100;
-    int FQN  = 255;   // fully-qualified class names
+    int KEY = 100;
+    int FQN = 255;   // fully-qualified class names
     int HASH = 64;    // SHA-256 hex length
 }

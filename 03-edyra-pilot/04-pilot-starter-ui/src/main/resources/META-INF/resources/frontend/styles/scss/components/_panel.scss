@@ -21,7 +21,7 @@
 
 // ─── Empty ────────────────────────────────────────────────────────
 .panel__empty {
-  grid-column: 1 / -1;             // span the whole grid, whatever the columns
+  grid-column: 1 / -1; // span the whole grid, whatever the columns
   display: flex;
   flex-direction: column;
   align-items: center;

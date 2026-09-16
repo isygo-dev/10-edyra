@@ -25,8 +25,15 @@ public class AdvancedSettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
-    @Override protected VaadinIcon getSectionIcon()    { return VaadinIcon.TOOLS; }
-    @Override protected String    getSectionTitleKey() { return "settings.advanced.title"; }
+    @Override
+    protected VaadinIcon getSectionIcon() {
+        return VaadinIcon.TOOLS;
+    }
+
+    @Override
+    protected String getSectionTitleKey() {
+        return "settings.advanced.title";
+    }
 
     @Override
     protected void buildForm() {

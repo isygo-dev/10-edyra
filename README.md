@@ -535,5 +535,4 @@ Ce projet est sous licence propriétaire. Tous droits réservés © EDYRA Educat
 
 *« Parce que chaque parcours compte. »*
 
-
 npm install -D sass-embedded

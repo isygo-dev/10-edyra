@@ -37,21 +37,21 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         initCard();
     }
 
-    @Override
-    protected String cardCssClassName() {
-        return "card";
-    }
-
-    // ------------------------------------------------------------------
-    // Title — icon + name + code chip + type chip + active chip
-    // ------------------------------------------------------------------
-
     private static VaadinIcon iconForType(IEnumAcademicPeriodType.Types type) {
         return switch (type) {
             case YEAR -> VaadinIcon.CALENDAR;
             case SEMESTER, TRIMESTER, QUARTER, TERM, BIMESTER -> VaadinIcon.CALENDAR_CLOCK;
             case MODULE -> VaadinIcon.PUZZLE_PIECE;
         };
+    }
+
+    // ------------------------------------------------------------------
+    // Title — icon + name + code chip + type chip + active chip
+    // ------------------------------------------------------------------
+
+    @Override
+    protected String cardCssClassName() {
+        return "card";
     }
 
     @Override

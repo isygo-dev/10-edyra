@@ -8,7 +8,10 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationVi
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.StatusFilter;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.SchoolYearCard;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.*;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.CreateSchoolYearDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.DeleteSchoolYearDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.SchoolYearDetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.UpdateSchoolYearDialog;
 import org.springframework.http.ResponseEntity;
 
 import java.util.Comparator;
@@ -46,11 +49,30 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
     // Base contract
     // ==================================================================
 
-    @Override protected String getSearchPlaceholder() { return I18n.t("school.year.search.placeholder"); }
-    @Override protected String getAddButtonLabel()    { return I18n.t("school.year.create.button"); }
-    @Override protected String getLoadErrorMessage()  { return I18n.t("school.year.load.error"); }
-    @Override protected String getStatusI18nPrefix()  { return "school.year.filter.status"; }
-    @Override protected boolean isActive(SchoolYearDto item) { return Boolean.TRUE.equals(item.getActive()); }
+    @Override
+    protected String getSearchPlaceholder() {
+        return I18n.t("school.year.search.placeholder");
+    }
+
+    @Override
+    protected String getAddButtonLabel() {
+        return I18n.t("school.year.create.button");
+    }
+
+    @Override
+    protected String getLoadErrorMessage() {
+        return I18n.t("school.year.load.error");
+    }
+
+    @Override
+    protected String getStatusI18nPrefix() {
+        return "school.year.filter.status";
+    }
+
+    @Override
+    protected boolean isActive(SchoolYearDto item) {
+        return Boolean.TRUE.equals(item.getActive());
+    }
 
     @Override
     protected List<SchoolYearDto> fetchItems() {
@@ -68,21 +90,33 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
                 .toList();
     }
 
-    @Override protected String getSearchKey(SchoolYearDto item) { return item.getName(); }
-    @Override protected Component createCard(SchoolYearDto item) {
+    @Override
+    protected String getSearchKey(SchoolYearDto item) {
+        return item.getName();
+    }
+
+    @Override
+    protected Component createCard(SchoolYearDto item) {
         return new SchoolYearCard(parentView, item, this::refresh);
     }
 
-    @Override protected void openCreateDialog() {
+    @Override
+    protected void openCreateDialog() {
         new CreateSchoolYearDialog(this, service, this::refresh).open();
     }
-    @Override public void deleteItem(SchoolYearDto item) {
+
+    @Override
+    public void deleteItem(SchoolYearDto item) {
         new DeleteSchoolYearDialog(this, service, item, this::refresh).open();
     }
-    @Override public void updateItem(SchoolYearDto item) {
+
+    @Override
+    public void updateItem(SchoolYearDto item) {
         new UpdateSchoolYearDialog(this, service, item, this::refresh).open();
     }
-    @Override public void viewItem(SchoolYearDto item) {
+
+    @Override
+    public void viewItem(SchoolYearDto item) {
         new SchoolYearDetailsViewDialog(item, service).open();
     }
 
