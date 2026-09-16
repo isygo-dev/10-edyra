@@ -26,6 +26,7 @@ import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import eu.isygoit.ui.edyra.pilot.views.strategic.budget.BudgetView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
@@ -36,7 +37,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-import static eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.BudgetLinkedFilesSupport.PendingFile;
+import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 /**
  * Édition d'un budget, avec gestion des pièces jointes
@@ -283,14 +284,14 @@ public class UpdateBudgetDialog extends BaseActionDialog {
         row.setWidthFull();
         row.addClassName("file-row");
 
-        Icon fileIcon = BudgetLinkedFilesSupport.getFileIcon(fileDto.getMimetype());
+        Icon fileIcon = LinkedFilesSupport.getFileIcon(fileDto.getMimetype());
         fileIcon.addClassName("file-row__icon");
 
         Span fileName = new Span(fileDto.getOriginalFileName());
         fileName.addClassName("file-row__name");
         fileName.setTitle(fileDto.getOriginalFileName());
 
-        Span fileSize = new Span(BudgetLinkedFilesSupport.formatFileSize(fileDto.getSize()));
+        Span fileSize = new Span(LinkedFilesSupport.formatFileSize(fileDto.getSize()));
         fileSize.addClassName("file-row__size");
 
         HorizontalLayout actions = new HorizontalLayout();
@@ -358,14 +359,14 @@ public class UpdateBudgetDialog extends BaseActionDialog {
         row.setWidthFull();
         row.addClassName("file-row");
 
-        Icon fileIcon = BudgetLinkedFilesSupport.getFileIcon(pending.mimeType);
+        Icon fileIcon = LinkedFilesSupport.getFileIcon(pending.mimeType);
         fileIcon.addClassName("file-row__icon");
 
         Span fileName = new Span(pending.name);
         fileName.addClassName("file-row__name");
         fileName.setTitle(pending.name);
 
-        Span fileSize = new Span(BudgetLinkedFilesSupport.formatFileSize((long) pending.content.length));
+        Span fileSize = new Span(LinkedFilesSupport.formatFileSize((long) pending.content.length));
         fileSize.addClassName("file-row__size");
 
         Span pendingChip = new Span(I18n.t("budget.file.pending"));

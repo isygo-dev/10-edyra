@@ -24,6 +24,7 @@ import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.enums.IEnumLineType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -32,7 +33,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-import static eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.BudgetLinkedFilesSupport.PendingFile;
+import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
@@ -204,14 +205,14 @@ public class CreateBudgetLineItemDialog extends BaseActionDialog {
         row.setWidthFull();
         row.addClassName("file-row");
 
-        Icon icon = BudgetLinkedFilesSupport.getFileIcon(pending.mimeType);
+        Icon icon = LinkedFilesSupport.getFileIcon(pending.mimeType);
         icon.addClassName("file-row__icon");
 
         Span name = new Span(pending.name);
         name.addClassName("file-row__name");
         name.setTitle(pending.name);
 
-        Span size = new Span(BudgetLinkedFilesSupport.formatFileSize((long) pending.content.length));
+        Span size = new Span(LinkedFilesSupport.formatFileSize((long) pending.content.length));
         size.addClassName("file-row__size");
 
         Span chip = new Span(I18n.t("budget.file.pending"));

@@ -15,8 +15,8 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.StatusFilter;
+import eu.isygoit.ui.common.filters.FilterBar;
+import eu.isygoit.ui.common.filters.StatusFilter;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.RetentionPolicyCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.dialog.CreateRetentionPolicyDialog;
 

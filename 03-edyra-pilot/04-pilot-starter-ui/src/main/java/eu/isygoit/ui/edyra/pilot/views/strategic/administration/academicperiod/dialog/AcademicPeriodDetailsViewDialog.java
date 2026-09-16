@@ -17,14 +17,12 @@ import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
-import java.text.CharacterIterator;
-import java.text.StringCharacterIterator;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
@@ -45,10 +43,6 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
         buildContent();
     }
 
-    // ------------------------------------------------------------------
-    // Content
-    // ------------------------------------------------------------------
-
     private void buildContent() {
         VerticalLayout content = new VerticalLayout();
         content.setPadding(true);
@@ -65,10 +59,6 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
 
         add(content);
     }
-
-    // ------------------------------------------------------------------
-    // Sections
-    // ------------------------------------------------------------------
 
     private Component buildIdentificationSection() {
         Div grid = createDetailGrid();
@@ -116,10 +106,6 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
         return section;
     }
 
-    // ------------------------------------------------------------------
-    // Reusable bits
-    // ------------------------------------------------------------------
-
     private Span buildActiveChip() {
         boolean active = Boolean.TRUE.equals(dto.getActive());
         String label = active ? I18n.t("common.active") : I18n.t("common.inactive");
@@ -153,14 +139,14 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
         row.setWidthFull();
         row.addClassName("file-row");
 
-        Icon fileIcon = getFileIcon(fileDto.getMimetype());
+        Icon fileIcon = LinkedFilesSupport.getFileIcon(fileDto.getMimetype());
         fileIcon.addClassName("file-row__icon");
 
         Span fileName = new Span(fileDto.getOriginalFileName());
         fileName.addClassName("file-row__name");
         fileName.setTitle(fileDto.getOriginalFileName());
 
-        Span fileSize = new Span(formatFileSize(fileDto.getSize()));
+        Span fileSize = new Span(LinkedFilesSupport.formatFileSize(fileDto.getSize()));
         fileSize.addClassName("file-row__size");
 
         Anchor downloadLink = new Anchor(
@@ -191,37 +177,6 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
         row.expand(fileName);
         return row;
     }
-
-    private Icon getFileIcon(String mimetype) {
-        if (mimetype == null) return VaadinIcon.FILE.create();
-        if (mimetype.startsWith("image/")) return VaadinIcon.PICTURE.create();
-        if (mimetype.equals("application/pdf")) return VaadinIcon.FILE_O.create();
-        if (mimetype.contains("word") || mimetype.contains("document")) return VaadinIcon.FILE_TEXT.create();
-        if (mimetype.contains("excel") || mimetype.contains("spreadsheet")) return VaadinIcon.TABLE.create();
-        return VaadinIcon.FILE.create();
-    }
-
-    private String formatFileSize(Long size) {
-        if (size == null || size <= 0) return "0 B";
-        long bytes = size;
-        double absBytes = Math.abs(bytes);
-        if (absBytes < 1024) return bytes + " B";
-        long value = (long) absBytes;
-        CharacterIterator ci = new StringCharacterIterator("KMGTPE");
-        for (int i = 0; i < 6; i++) {
-            value /= 1024;
-            if (value < 1024) {
-                return String.format(Locale.US, "%.1f %cB",
-                        (i == 0 ? (bytes / 1024.0) : (bytes / Math.pow(1024, i + 1))), ci.current());
-            }
-            ci.next();
-        }
-        return String.format(Locale.US, "%.1f EB", bytes / Math.pow(1024, 7));
-    }
-
-    // ------------------------------------------------------------------
-    // Field helpers
-    // ------------------------------------------------------------------
 
     private String safeText(String value) {
         return value != null && !value.isBlank() ? value : "-";

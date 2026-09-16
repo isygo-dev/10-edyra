@@ -17,7 +17,7 @@ import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.RiskAssessmentCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.dialog.CreateRiskAssessmentDialog;
 

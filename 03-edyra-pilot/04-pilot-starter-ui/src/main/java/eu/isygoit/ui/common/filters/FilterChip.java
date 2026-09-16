@@ -1,4 +1,4 @@
-package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters;
+package eu.isygoit.ui.common.filters;
 
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;

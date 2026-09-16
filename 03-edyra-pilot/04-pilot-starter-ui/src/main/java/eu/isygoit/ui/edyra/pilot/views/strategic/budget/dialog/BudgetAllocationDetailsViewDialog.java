@@ -16,6 +16,7 @@ import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetAllocationLinkedFileDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -112,14 +113,14 @@ public class BudgetAllocationDetailsViewDialog extends DetailsViewDialog {
         row.setWidthFull();
         row.addClassName("file-row");
 
-        Icon icon = BudgetLinkedFilesSupport.getFileIcon(fileDto.getMimetype());
+        Icon icon = LinkedFilesSupport.getFileIcon(fileDto.getMimetype());
         icon.addClassName("file-row__icon");
 
         Span name = new Span(fileDto.getOriginalFileName());
         name.addClassName("file-row__name");
         name.setTitle(fileDto.getOriginalFileName());
 
-        Span size = new Span(BudgetLinkedFilesSupport.formatFileSize(fileDto.getSize()));
+        Span size = new Span(LinkedFilesSupport.formatFileSize(fileDto.getSize()));
         size.addClassName("file-row__size");
 
         Anchor downloadLink = new Anchor(

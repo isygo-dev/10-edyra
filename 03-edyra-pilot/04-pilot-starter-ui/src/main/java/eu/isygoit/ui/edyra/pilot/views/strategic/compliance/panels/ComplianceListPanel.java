@@ -16,7 +16,7 @@ import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.ComplianceService;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.ComplianceCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.dialog.CreateComplianceDialog;
 

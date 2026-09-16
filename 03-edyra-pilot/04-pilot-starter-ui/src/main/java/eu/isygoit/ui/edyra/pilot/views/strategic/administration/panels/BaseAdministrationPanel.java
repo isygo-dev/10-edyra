@@ -13,7 +13,7 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.StatusFilter;
+import eu.isygoit.ui.common.filters.StatusFilter;
 
 import java.util.ArrayList;
 import java.util.List;

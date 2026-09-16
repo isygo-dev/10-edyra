@@ -1,4 +1,4 @@
-package eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog;
+package eu.isygoit.ui.common.files;
 
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -12,15 +12,21 @@ import java.text.StringCharacterIterator;
 import java.util.Locale;
 
 /**
- * Petits utilitaires partagés par les dialogues Budget / Ligne / Allocation
- * pour la gestion des pièces jointes. Même logique que les dialogues
- * AcademicPeriod, factorisée pour éviter la quadruple duplication.
+ * Shared helpers for dialogs that manage linked files.
+ *
+ * <p>Extracted from the Budget and AcademicPeriod modules to avoid duplicating
+ * the file-icon mapping, the byte-size formatter and the two MultipartFile
+ * adapters in every dialog.</p>
  */
-final class BudgetLinkedFilesSupport {
+public final class LinkedFilesSupport {
 
-    private BudgetLinkedFilesSupport() {}
+    private LinkedFilesSupport() {
+    }
 
-    static Icon getFileIcon(String mimetype) {
+    /**
+     * Maps a MIME type to the Vaadin icon that best represents the file.
+     */
+    public static Icon getFileIcon(String mimetype) {
         if (mimetype == null) return VaadinIcon.FILE.create();
         if (mimetype.startsWith("image/")) return VaadinIcon.PICTURE.create();
         if (mimetype.equals("application/pdf")) return VaadinIcon.FILE_O.create();
@@ -29,7 +35,10 @@ final class BudgetLinkedFilesSupport {
         return VaadinIcon.FILE.create();
     }
 
-    static String formatFileSize(Long size) {
+    /**
+     * Human-readable byte size ("1.2 KB", "3.4 MB", …).
+     */
+    public static String formatFileSize(Long size) {
         if (size == null || size <= 0) return "0 B";
         long bytes = size;
         double absBytes = Math.abs(bytes);
@@ -47,29 +56,35 @@ final class BudgetLinkedFilesSupport {
         return String.format(Locale.US, "%.1f EB", bytes / Math.pow(1024, 7));
     }
 
-    static final class PendingFile {
-        final String name;
-        final String mimeType;
-        final byte[] content;
+    /**
+     * File staged locally, uploaded only after the parent has been created / updated.
+     */
+    public static final class PendingFile {
+        public final String name;
+        public final String mimeType;
+        public final byte[] content;
 
-        PendingFile(String name, String mimeType, byte[] content) {
+        public PendingFile(String name, String mimeType, byte[] content) {
             this.name = name;
             this.mimeType = mimeType;
             this.content = content;
         }
 
-        MultipartFile toMultipartFile() {
+        public MultipartFile toMultipartFile() {
             return new ByteArrayMultipartFile(name, name, mimeType, content);
         }
     }
 
-    static final class ByteArrayMultipartFile implements MultipartFile {
+    /**
+     * Minimal in-memory {@link MultipartFile} adapter.
+     */
+    public static final class ByteArrayMultipartFile implements MultipartFile {
         private final String name;
         private final String originalFilename;
         private final String contentType;
         private final byte[] content;
 
-        ByteArrayMultipartFile(String name, String originalFilename, String contentType, byte[] content) {
+        public ByteArrayMultipartFile(String name, String originalFilename, String contentType, byte[] content) {
             this.name = name;
             this.originalFilename = originalFilename;
             this.contentType = contentType;

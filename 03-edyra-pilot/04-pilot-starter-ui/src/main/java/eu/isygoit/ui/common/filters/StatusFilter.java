@@ -1,4 +1,4 @@
-package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters;
+package eu.isygoit.ui.common.filters;
 
 /**
  * Common active/inactive filter shared by all admin panels.

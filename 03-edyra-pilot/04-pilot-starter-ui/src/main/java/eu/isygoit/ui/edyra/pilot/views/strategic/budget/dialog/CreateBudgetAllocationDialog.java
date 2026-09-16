@@ -22,6 +22,7 @@ import eu.isygoit.dto.data.BudgetAllocationLinkedFileDto;
 import eu.isygoit.enums.IEnumAllocationType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -31,8 +32,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import static eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.BudgetLinkedFilesSupport.PendingFile;
-
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class CreateBudgetAllocationDialog extends BaseActionDialog {
@@ -41,7 +40,7 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
     private final Long budgetId;
     private final Runnable onSuccess;
 
-    private final List<PendingFile> pendingFiles = new ArrayList<>();
+    private final List<LinkedFilesSupport.PendingFile> pendingFiles = new ArrayList<>();
 
     private ComboBox<IEnumAllocationType.Types> allocationTypeCombo;
     private NumberField targetIdField;
@@ -136,7 +135,7 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
             MultiFileMemoryBuffer buf = (MultiFileMemoryBuffer) fileUpload.getReceiver();
             try {
                 byte[] content = buf.getInputStream(event.getFileName()).readAllBytes();
-                pendingFiles.add(new PendingFile(event.getFileName(), event.getMIMEType(), content));
+                pendingFiles.add(new LinkedFilesSupport.PendingFile(event.getFileName(), event.getMIMEType(), content));
                 refreshFileList();
                 fileUpload.clearFileList();
             } catch (IOException e) {
@@ -165,24 +164,24 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
             return;
         }
         fileListLayout.setVisible(true);
-        for (PendingFile p : pendingFiles) fileListLayout.add(createPendingFileRow(p));
+        for (LinkedFilesSupport.PendingFile p : pendingFiles) fileListLayout.add(createPendingFileRow(p));
     }
 
-    private HorizontalLayout createPendingFileRow(PendingFile pending) {
+    private HorizontalLayout createPendingFileRow(LinkedFilesSupport.PendingFile pending) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
         row.setWidthFull();
         row.addClassName("file-row");
 
-        Icon icon = BudgetLinkedFilesSupport.getFileIcon(pending.mimeType);
+        Icon icon = LinkedFilesSupport.getFileIcon(pending.mimeType);
         icon.addClassName("file-row__icon");
 
         Span name = new Span(pending.name);
         name.addClassName("file-row__name");
         name.setTitle(pending.name);
 
-        Span size = new Span(BudgetLinkedFilesSupport.formatFileSize((long) pending.content.length));
+        Span size = new Span(LinkedFilesSupport.formatFileSize((long) pending.content.length));
         size.addClassName("file-row__size");
 
         Span chip = new Span(I18n.t("budget.file.pending"));
@@ -241,7 +240,7 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
 
             int uploaded = 0;
             int failed = 0;
-            for (PendingFile p : pendingFiles) {
+            for (LinkedFilesSupport.PendingFile p : pendingFiles) {
                 try {
                     ResponseEntity<List<BudgetAllocationLinkedFileDto>> up =
                             allocationService.uploadAdditionalFile(createdId, p.toMultipartFile());
