@@ -12,16 +12,34 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
 @Data
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_BUDGET_ALLOCATION,
+@Table(
+        name = SchemaTableConstantName.T_BUDGET_ALLOCATION,
+        uniqueConstraints = @UniqueConstraint(
+                name = SchemaUcConstantName.UC_ALLOCATION_BUDGET_TYPE_TARGET,
+                columnNames = {
+                        SchemaColumnConstantName.C_TENANT,
+                        SchemaColumnConstantName.C_BUDGET_ID,
+                        SchemaColumnConstantName.C_ALLOCATION_TYPE,
+                        SchemaColumnConstantName.C_TARGET_ID
+                }),
         indexes = {
-                @Index(name = SchemaIndexConstantName.IDX_ALLOCATION_BUDGET, columnList = SchemaColumnConstantName.C_BUDGET_ID),
-                @Index(name = SchemaIndexConstantName.IDX_ALLOCATION_TARGET, columnList = SchemaColumnConstantName.C_TARGET_ID)
+                @Index(name = SchemaIndexConstantName.IDX_ALLOCATION_BUDGET,
+                        columnList = SchemaColumnConstantName.C_BUDGET_ID),
+                @Index(name = SchemaIndexConstantName.IDX_ALLOCATION_TENANT_BUDGET,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_BUDGET_ID),
+                @Index(name = SchemaIndexConstantName.IDX_ALLOCATION_TENANT_TARGET,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," +
+                                SchemaColumnConstantName.C_ALLOCATION_TYPE + "," +
+                                SchemaColumnConstantName.C_TARGET_ID)
         })
 public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAssignable {
 
@@ -32,7 +50,8 @@ public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAs
     private Long id;
 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT,
+            updatable = false, nullable = false)
     private String tenant;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -40,19 +59,29 @@ public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAs
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ALLOCATION_REF_BUDGET))
     private Budget budget;
 
+    /** Type de cible : CLASS, LEVEL, FILIERE, SERVICE, PROJECT, … */
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_ALLOCATION_TYPE, length = IEnumAllocationType.STR_ENUM_SIZE, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_ALLOCATION_TYPE,
+            length = IEnumAllocationType.STR_ENUM_SIZE, nullable = false)
     private IEnumAllocationType.Types allocationType;
 
-    @Column(name = SchemaColumnConstantName.C_TARGET_ID, nullable = false, length = 50)
-    private String targetId;
+    /**
+     * FK vers la cible — le résolveur côté service détermine la table
+     * en fonction de {@link #allocationType}. Le nom de la cible est
+     * résolu au moment de la lecture (pas de dénormalisation).
+     */
+    @Column(name = SchemaColumnConstantName.C_TARGET_ID, nullable = false)
+    private Long targetId;
 
-    @Column(name = SchemaColumnConstantName.C_TARGET_NAME, length = 200)
-    private String targetName;
+    // ── Montants ────────────────────────────────────────────────────
+    @Column(name = SchemaColumnConstantName.C_ALLOCATED_AMOUNT, precision = 19, scale = 4)
+    private BigDecimal allocatedAmount;
 
-    @Column(name = SchemaColumnConstantName.C_ALLOCATED_AMOUNT)
-    private Double allocatedAmount;
+    /** Pourcentage du budget parent alloué à cette cible (0..100). */
+    @Column(name = SchemaColumnConstantName.C_PERCENTAGE, precision = 5, scale = 2)
+    private BigDecimal percentage;
 
-    @Column(name = SchemaColumnConstantName.C_PERCENTAGE)
-    private Double percentage;
+    /** Date de la décision d'allocation. */
+    @Column(name = SchemaColumnConstantName.C_ALLOCATED_AT)
+    private LocalDate allocatedAt;
 }

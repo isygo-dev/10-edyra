@@ -15,6 +15,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 public class ResourceCard extends BaseCard<ResourcesView, Void> {
@@ -28,7 +29,6 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         this.resource = resource;
         this.onRefresh = onRefresh;
 
-        // Use common card body style
         bodyContainer.addClassName("card__body");
         add(bodyContainer);
 
@@ -37,7 +37,7 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
 
     @Override
     protected String cardCssClassName() {
-        return "card"; // uses common 19-cards.css
+        return "card";
     }
 
     @Override
@@ -55,7 +55,6 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         codeSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
                 .set("color", "var(--lumo-secondary-text-color)");
 
-        // Status chip (uses base status-chip + custom modifier)
         String statusLabel = I18n.t("resource.status." + resource.getStatus().name());
         Span statusChip = buildStatusChip(resource.getStatus().name(), resource.getStatus().name(), statusLabel);
 
@@ -79,39 +78,60 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        // Category
-        String categoryLabel = I18n.t("resource.category." + resource.getCategory().name());
-        bodyContainer.add(createInfoRow(VaadinIcon.TAG, I18n.t("resource.field.category"), categoryLabel));
+        // Catégorie
+        if (resource.getCategory() != null) {
+            String categoryLabel = I18n.t("resource.category." + resource.getCategory().name());
+            bodyContainer.add(createInfoRow(VaadinIcon.TAG, I18n.t("resource.field.category"), categoryLabel));
+        }
 
-        // Sub-category
-        if (resource.getSubCategory() != null && !resource.getSubCategory().isEmpty()) {
+        // Sous-catégorie
+        if (isFilled(resource.getSubCategory())) {
             bodyContainer.add(createInfoRow(VaadinIcon.FOLDER, I18n.t("resource.field.subCategory"), resource.getSubCategory()));
         }
 
-        // Location
-        if (resource.getLocation() != null && !resource.getLocation().isEmpty()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.MAP_MARKER, I18n.t("resource.field.location"), resource.getLocation()));
+        // Stock (quantité + unité)
+        if (resource.getQuantity() != null) {
+            String qty = resource.getQuantity() + (isFilled(resource.getUnit()) ? " " + resource.getUnit() : "");
+            bodyContainer.add(createInfoRow(VaadinIcon.PACKAGE, I18n.t("resource.field.quantity"), qty));
         }
 
-        // Assigned to
-        if (resource.getAssignedTo() != null && !resource.getAssignedTo().isEmpty()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.USER, I18n.t("resource.field.assignedTo"), resource.getAssignedTo()));
+        // Rattachement : service / classe
+        if (resource.getServiceId() != null) {
+            bodyContainer.add(createInfoRow(VaadinIcon.OFFICE, I18n.t("resource.field.service"),
+                    "#" + resource.getServiceId()));
+        }
+        if (resource.getClassId() != null) {
+            bodyContainer.add(createInfoRow(VaadinIcon.USERS, I18n.t("resource.field.class"),
+                    "#" + resource.getClassId()));
         }
 
-        // Acquisition date
+        // Salle
+        if (resource.getRoomId() != null) {
+            bodyContainer.add(createInfoRow(VaadinIcon.MAP_MARKER, I18n.t("resource.field.room"),
+                    "#" + resource.getRoomId()));
+        }
+
+        // Affectation personne
+        if (resource.getAssignedToId() != null) {
+            bodyContainer.add(createInfoRow(VaadinIcon.USER, I18n.t("resource.field.assignedTo"),
+                    "#" + resource.getAssignedToId()));
+        }
+
+        // Date d'acquisition
         if (resource.getAcquisitionDate() != null) {
             String date = resource.getAcquisitionDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
             bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("resource.field.acquisitionDate"), date));
         }
 
-        // Purchase cost
+        // Coût d'achat (BigDecimal + devise)
         if (resource.getPurchaseCost() != null) {
-            String cost = String.format("%.2f €", resource.getPurchaseCost());
+            String currency = isFilled(resource.getCurrency()) ? resource.getCurrency() : "EUR";
+            String cost = resource.getPurchaseCost().toPlainString() + " " + currency;
             bodyContainer.add(createInfoRow(VaadinIcon.MONEY, I18n.t("resource.field.purchaseCost"), cost));
         }
 
-        // Description (full width, no icon)
-        if (resource.getDescription() != null && !resource.getDescription().isEmpty()) {
+        // Description (pleine largeur)
+        if (isFilled(resource.getDescription())) {
             HorizontalLayout row = new HorizontalLayout();
             row.setAlignItems(FlexComponent.Alignment.CENTER);
             row.setSpacing(true);
@@ -149,13 +169,8 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         return row;
     }
 
-    private String getStatusCssModifier(IEnumResourceStatus.Types status) {
-        return switch (status) {
-            case AVAILABLE -> "available";
-            case ASSIGNED -> "assigned";
-            case MAINTENANCE -> "maintenance";
-            case RETIRED -> "retired";
-        };
+    private boolean isFilled(String value) {
+        return value != null && !value.isBlank();
     }
 
     @Override

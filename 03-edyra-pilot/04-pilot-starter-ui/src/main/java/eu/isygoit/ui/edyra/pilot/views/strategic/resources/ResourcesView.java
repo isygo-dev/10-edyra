@@ -10,6 +10,7 @@ import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
@@ -18,11 +19,11 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.ResourceServiceApi;
 import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ResourceService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.filters.FilterBar;
@@ -38,6 +39,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * EDYRA PILOT — Ressources.
+ *
+ * <p>Structure alignée sur {@code SettingsView} :
+ * <ul>
+ *     <li>{@code administration-header} → titre + sous-titre</li>
+ *     <li>{@code admin-panel} → conteneur toolbar + filtres + grille</li>
+ *     <li>{@code administration-toolbar} → recherche + action principale</li>
+ *     <li>Aucun padding / spacing Vaadin — la mise en page vient du CSS partagé</li>
+ * </ul>
+ */
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/resources", layout = EdyraPilotMainLayout.class)
@@ -45,7 +57,11 @@ import java.util.stream.Collectors;
 @PermitAll
 public class ResourcesView extends ManagementVerticalView {
 
-    private final ResourceService service;
+    /**
+     * API only — plus de dépendance directe à ResourceMockService,
+     * conformément au contrat exposé par SettingsView.
+     */
+    private final ResourceServiceApi service;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -53,7 +69,7 @@ public class ResourcesView extends ManagementVerticalView {
     private final TextField searchField = new TextField();
     private final Button createBtn = new Button(I18n.t("resource.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
 
-    // ─── Filter state — owned by FilterBar via the listeners below ─
+    // ─── Filter state ──────────────────────────────────────────────
     private IEnumResourceCategory.Types selectedCategory;
     private IEnumResourceStatus.Types selectedStatus;
 
@@ -62,7 +78,7 @@ public class ResourcesView extends ManagementVerticalView {
     private List<ResourceDto> currentResources = new ArrayList<>();
 
     @Autowired
-    public ResourcesView(ResourceService service) {
+    public ResourcesView(ResourceServiceApi service) {
         this.service = service;
 
         setSizeFull();
@@ -72,7 +88,7 @@ public class ResourcesView extends ManagementVerticalView {
         addClassName("administration-view");
         addClassName("resources-view");
 
-        // ─── Header ─────────────────────────────────────────────────
+        // ─── Header — identique à SettingsView ──────────────────────
         Div headerBlock = new Div();
         headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("resource.view.title"));
@@ -88,8 +104,8 @@ public class ResourcesView extends ManagementVerticalView {
         panel.setWidthFull();
         panel.addClassName("admin-panel");
 
-        panel.add(buildFilterBar());
         panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -107,7 +123,7 @@ public class ResourcesView extends ManagementVerticalView {
     }
 
     // ==================================================================
-    // Toolbar — same construction as BaseAdministrationPanel.buildToolbar
+    // Toolbar — même contrat que SettingsView (search + action principale)
     // ==================================================================
 
     private Component buildToolbar() {
@@ -120,22 +136,21 @@ public class ResourcesView extends ManagementVerticalView {
         searchField.addValueChangeListener(e -> filterResources());
 
         createBtn.addClassName("toolbar-add-btn");
+        createBtn.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_PRIMARY);
         createBtn.addClickListener(e -> new CreateResourceDialog(this, service, this::loadResources).open());
 
         HorizontalLayout toolbar = new HorizontalLayout(searchField, createBtn);
         toolbar.setWidthFull();
         toolbar.setSpacing(false);
         toolbar.setPadding(false);
-        toolbar.setAlignItems(Alignment.END);
-        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         toolbar.addClassName("administration-toolbar");
         return toolbar;
     }
 
     // ==================================================================
-    // Filter bar — FilterBar component, NOT a raw HorizontalLayout.
-    // Its own structure and .panel__filters styling come from the shared
-    // component, exactly like BaseAdministrationPanel uses it.
+    // Filter bar — composant FilterBar partagé, mêmes enums que le DTO
     // ==================================================================
 
     private Component buildFilterBar() {
@@ -168,7 +183,8 @@ public class ResourcesView extends ManagementVerticalView {
     private void loadResources() {
         showLoading(true);
         try {
-            allResources = service.findAll();
+            var response = service.findAllListFull();
+            allResources = response.getBody() != null ? response.getBody() : new ArrayList<>();
             filterResources();
         } catch (Exception e) {
             log.error("Erreur chargement ressources", e);
@@ -184,19 +200,26 @@ public class ResourcesView extends ManagementVerticalView {
         String search = searchField.getValue();
 
         currentResources = allResources.stream()
-                .filter(r -> {
-                    if (search != null && !search.isEmpty()) {
-                        String lower = search.toLowerCase();
-                        return r.getName().toLowerCase().contains(lower) ||
-                                r.getCode().toLowerCase().contains(lower);
-                    }
-                    return true;
-                })
+                .filter(r -> matchesSearch(r, search))
                 .filter(r -> selectedCategory == null || r.getCategory() == selectedCategory)
                 .filter(r -> selectedStatus == null || r.getStatus() == selectedStatus)
                 .collect(Collectors.toList());
 
         renderCards();
+    }
+
+    private boolean matchesSearch(ResourceDto r, String search) {
+        if (search == null || search.isBlank()) return true;
+        String lower = search.toLowerCase();
+        return contains(r.getName(), lower)
+                || contains(r.getCode(), lower)
+                || contains(r.getSubCategory(), lower)
+                || contains(r.getSerialNumber(), lower)
+                || contains(r.getDescription(), lower);
+    }
+
+    private boolean contains(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
     }
 
     private void renderCards() {

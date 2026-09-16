@@ -544,4 +544,17 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_QUANTITY         = "quantity";
     String C_CURRENCY         = "currency";
     String C_SUPPLIER_ID      = "supplier_id";
+    // ── Budget ─────────────────────────────────────────────────────────
+    String C_DEPARTMENT_ID        = "department_id";      // remplace C_DEPARTMENT (String)
+    String C_SUBMITTED_BY_ID      = "submitted_by_id";
+    String C_APPROVED_BY_ID       = "approved_by_id";
+    String C_APPROVED_AT          = "approved_at";
+    String C_REJECTION_REASON     = "rejection_reason";
+
+    // ── BudgetLineItem ─────────────────────────────────────────────────
+    String C_INCURRED_DATE        = "INCURRED_DATE";
+    String C_POSITION             = "POSITION";
+    String C_RESOURCE_ID          = "RESOURCE_ID";        // (peut déjà exister depuis Resource)
+    // ── BudgetAllocation ───────────────────────────────────────────────
+    String C_ALLOCATED_AT         = "allocated_at";
 }

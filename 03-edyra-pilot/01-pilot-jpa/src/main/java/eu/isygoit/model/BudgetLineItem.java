@@ -1,6 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.enums.IEnumLineType;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
@@ -12,6 +13,7 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Data
@@ -20,8 +22,22 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_BUDGET_LINE_ITEM,
-        indexes = @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_BUDGET, columnList = SchemaColumnConstantName.C_BUDGET_ID))
+@Table(
+        name = SchemaTableConstantName.T_BUDGET_LINE_ITEM,
+        indexes = {
+                @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_BUDGET,
+                        columnList = SchemaColumnConstantName.C_BUDGET_ID),
+                @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_TENANT_BUDGET,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_BUDGET_ID),
+                @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_TENANT_TYPE,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_TYPE),
+                @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_TENANT_CATEGORY,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_CATEGORY),
+                @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_TENANT_DUE_DATE,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_DUE_DATE),
+                @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_RESOURCE,
+                        columnList = SchemaColumnConstantName.C_RESOURCE_ID)
+        })
 public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
@@ -31,7 +47,8 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
     private Long id;
 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT,
+            updatable = false, nullable = false)
     private String tenant;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -42,27 +59,59 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
     private String name;
 
-    @Column(name = SchemaColumnConstantName.C_CATEGORY, length = 100)
-    private String category;
+    /** Catégorie typée (plan comptable) — plus de texte libre. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_CATEGORY,
+            length = IEnumBudgetLineCategory.STR_ENUM_SIZE)
+    private IEnumBudgetLineCategory.Types category;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_TYPE, length = IEnumLineType.STR_ENUM_SIZE, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TYPE,
+            length = IEnumLineType.STR_ENUM_SIZE, nullable = false)
     private IEnumLineType.Types type;
 
-    @Column(name = SchemaColumnConstantName.C_PLANNED_AMOUNT)
-    private Double plannedAmount;
+    // ── Montants ────────────────────────────────────────────────────
+    @Column(name = SchemaColumnConstantName.C_PLANNED_AMOUNT, precision = 19, scale = 4)
+    private BigDecimal plannedAmount;
 
-    @Column(name = SchemaColumnConstantName.C_ACTUAL_AMOUNT)
-    private Double actualAmount;
+    @Column(name = SchemaColumnConstantName.C_ACTUAL_AMOUNT, precision = 19, scale = 4)
+    private BigDecimal actualAmount;
 
-    @Temporal(TemporalType.DATE)
+    /**
+     * Devise de la ligne — si null, hérite de {@link Budget#getCurrency()}.
+     * Utile pour les achats en devise étrangère.
+     */
+    @Column(name = SchemaColumnConstantName.C_CURRENCY, length = 3)
+    private String currency;
+
+    // ── Dates (cycle de vie de la dépense) ──────────────────────────
     @Column(name = SchemaColumnConstantName.C_DUE_DATE)
     private LocalDate dueDate;
 
-    @Column(name = SchemaColumnConstantName.C_ASSIGNED_TO, length = 100)
-    private String assignedTo;
+    /** Date à laquelle la dépense a été engagée. */
+    @Column(name = SchemaColumnConstantName.C_INCURRED_DATE)
+    private LocalDate incurredDate;
 
-    @Lob
-    @Column(name = SchemaColumnConstantName.C_NOTES)
+    /** Date à laquelle le paiement est parti. */
+    @Column(name = SchemaColumnConstantName.C_PAYMENT_DATE)
+    private LocalDate paymentDate;
+
+    // ── Rattachement ────────────────────────────────────────────────
+    /** FK souple vers Staff — plus de texte libre. */
+    @Column(name = SchemaColumnConstantName.C_ASSIGNED_TO_ID)
+    private Long assignedToId;
+
+    /**
+     * FK souple vers Resource — permet à PILOT de proposer automatiquement
+     * les lignes de renouvellement de matériel.
+     */
+    @Column(name = SchemaColumnConstantName.C_RESOURCE_ID)
+    private Long resourceId;
+
+    /** Ordre d'affichage dans l'éditeur de budget. */
+    @Column(name = SchemaColumnConstantName.C_POSITION)
+    private Integer position;
+
+    @Column(name = SchemaColumnConstantName.C_NOTES, length = 4000)
     private String notes;
 }

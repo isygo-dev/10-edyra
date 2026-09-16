@@ -1,9 +1,9 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.resources.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.ResourceServiceApi;
 import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ResourceService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.resources.ResourcesView;
 import lombok.extern.slf4j.Slf4j;
@@ -12,11 +12,11 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteResourceDialog extends PinBaseActionDialog {
 
     private final ResourcesView parentView;
-    private final ResourceService service;
+    private final ResourceServiceApi service;
     private final ResourceDto resource;
 
     public DeleteResourceDialog(ResourcesView parentView,
-                                ResourceService service,
+                                ResourceServiceApi service,
                                 ResourceDto resource,
                                 Runnable onSuccess) {
         super(I18n.t("resource.dialog.delete.title"),
@@ -41,7 +41,7 @@ public class DeleteResourceDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteById(resource.getId());
+            service.delete(resource.getId());
             append(I18n.t("resource.dialog.delete.success"));
             return true;
         } catch (Exception e) {

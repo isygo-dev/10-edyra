@@ -6,20 +6,21 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.ResourceServiceApi;
 import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ResourceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.resources.ResourcesView;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class CreateResourceDialog extends BaseActionDialog {
 
     private final ResourcesView parentView;
-    private final ResourceService service;
+    private final ResourceServiceApi service;
     private final Runnable onSuccess;
 
     private TextField codeField;
@@ -28,24 +29,36 @@ public class CreateResourceDialog extends BaseActionDialog {
     private ComboBox<IEnumResourceCategory.Types> categoryCombo;
     private TextField subCategoryField;
     private ComboBox<IEnumResourceStatus.Types> statusCombo;
+
+    // Rattachement
+    private NumberField serviceIdField;
+    private NumberField classIdField;
+    private NumberField roomIdField;
+    private NumberField responsibleIdField;
+    private NumberField assignedToIdField;
+
+    // Stock
+    private NumberField quantityField;
+    private TextField unitField;
+
+    // Financier / cycle de vie
     private DatePicker acquisitionDatePicker;
     private NumberField lifetimeYearsField;
     private NumberField purchaseCostField;
-    private TextField supplierField;
+    private TextField currencyField;
+    private NumberField supplierIdField;
     private TextField serialNumberField;
-    private TextField locationField;
-    private TextField responsibleField;
-    private TextField assignedToField;
+
     private TextArea notesField;
 
-    public CreateResourceDialog(ResourcesView parentView, ResourceService service, Runnable onSuccess) {
+    public CreateResourceDialog(ResourcesView parentView, ResourceServiceApi service, Runnable onSuccess) {
         super(I18n.t("resource.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
         this.onSuccess = onSuccess;
 
         setOkButtonText(I18n.t("resource.dialog.create.button"));
-        setWidth("700px");
+        setWidth("760px");
         buildForm();
     }
 
@@ -79,6 +92,33 @@ public class CreateResourceDialog extends BaseActionDialog {
         statusCombo.setValue(IEnumResourceStatus.Types.AVAILABLE);
         statusCombo.setItemLabelGenerator(status -> I18n.t("resource.status." + status.name()));
 
+        serviceIdField = new NumberField(I18n.t("resource.field.service"));
+        serviceIdField.setMin(0);
+        serviceIdField.setStep(1);
+
+        classIdField = new NumberField(I18n.t("resource.field.class"));
+        classIdField.setMin(0);
+        classIdField.setStep(1);
+
+        roomIdField = new NumberField(I18n.t("resource.field.room"));
+        roomIdField.setMin(0);
+        roomIdField.setStep(1);
+
+        responsibleIdField = new NumberField(I18n.t("resource.field.responsible"));
+        responsibleIdField.setMin(0);
+        responsibleIdField.setStep(1);
+
+        assignedToIdField = new NumberField(I18n.t("resource.field.assignedTo"));
+        assignedToIdField.setMin(0);
+        assignedToIdField.setStep(1);
+
+        quantityField = new NumberField(I18n.t("resource.field.quantity"));
+        quantityField.setMin(0);
+        quantityField.setStep(1);
+
+        unitField = new TextField(I18n.t("resource.field.unit"));
+        unitField.setPlaceholder("ex: unité, ramette, boîte");
+
         acquisitionDatePicker = new DatePicker(I18n.t("resource.field.acquisitionDate"));
         acquisitionDatePicker.setValue(LocalDate.now());
 
@@ -88,15 +128,19 @@ public class CreateResourceDialog extends BaseActionDialog {
         lifetimeYearsField.setStep(1);
 
         purchaseCostField = new NumberField(I18n.t("resource.field.purchaseCost"));
-        purchaseCostField.setPrefixComponent(new com.vaadin.flow.component.html.Span("€"));
         purchaseCostField.setMin(0.0);
         purchaseCostField.setStep(0.01);
 
-        supplierField = new TextField(I18n.t("resource.field.supplier"));
+        currencyField = new TextField(I18n.t("resource.field.currency"));
+        currencyField.setValue("EUR");
+        currencyField.setMaxLength(3);
+
+        supplierIdField = new NumberField(I18n.t("resource.field.supplier"));
+        supplierIdField.setMin(0);
+        supplierIdField.setStep(1);
+
         serialNumberField = new TextField(I18n.t("resource.field.serialNumber"));
-        locationField = new TextField(I18n.t("resource.field.location"));
-        responsibleField = new TextField(I18n.t("resource.field.responsible"));
-        assignedToField = new TextField(I18n.t("resource.field.assignedTo"));
+
         notesField = new TextArea(I18n.t("resource.field.notes"));
         notesField.setWidthFull();
 
@@ -104,10 +148,12 @@ public class CreateResourceDialog extends BaseActionDialog {
         form.add(descriptionField, 2);
         form.add(categoryCombo, subCategoryField);
         form.add(statusCombo, acquisitionDatePicker);
+        form.add(serviceIdField, classIdField);
+        form.add(roomIdField, responsibleIdField);
+        form.add(assignedToIdField, supplierIdField);
+        form.add(quantityField, unitField);
         form.add(lifetimeYearsField, purchaseCostField);
-        form.add(supplierField, serialNumberField);
-        form.add(locationField, responsibleField);
-        form.add(assignedToField, 2);
+        form.add(currencyField, serialNumberField);
         form.add(notesField, 2);
 
         add(form);
@@ -141,17 +187,22 @@ public class CreateResourceDialog extends BaseActionDialog {
                     .category(categoryCombo.getValue())
                     .subCategory(subCategoryField.getValue())
                     .status(statusCombo.getValue())
+                    .serviceId(asLong(serviceIdField))
+                    .classId(asLong(classIdField))
+                    .roomId(asLong(roomIdField))
+                    .responsibleId(asLong(responsibleIdField))
+                    .assignedToId(asLong(assignedToIdField))
+                    .quantity(asInteger(quantityField))
+                    .unit(unitField.getValue())
                     .acquisitionDate(acquisitionDatePicker.getValue())
-                    .lifetimeYears(lifetimeYearsField.getValue() != null ? lifetimeYearsField.getValue().intValue() : null)
-                    .purchaseCost(purchaseCostField.getValue())
-                    .supplier(supplierField.getValue())
+                    .lifetimeYears(asInteger(lifetimeYearsField))
+                    .purchaseCost(asBigDecimal(purchaseCostField))
+                    .currency(currencyField.getValue())
+                    .supplierId(asLong(supplierIdField))
                     .serialNumber(serialNumberField.getValue())
-                    .location(locationField.getValue())
-                    .responsible(responsibleField.getValue())
-                    .assignedTo(assignedToField.getValue())
                     .notes(notesField.getValue())
                     .build();
-            service.save(newResource);
+            service.create(newResource);
             append(I18n.t("resource.dialog.create.success"));
             return true;
         } catch (Exception e) {
@@ -160,5 +211,22 @@ public class CreateResourceDialog extends BaseActionDialog {
         } finally {
             parentView.showLoading(false);
         }
+    }
+
+    // ── Conversions NumberField → type cible ───────────────────────
+
+    private Long asLong(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : v.longValue();
+    }
+
+    private Integer asInteger(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : v.intValue();
+    }
+
+    private BigDecimal asBigDecimal(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : BigDecimal.valueOf(v);
     }
 }

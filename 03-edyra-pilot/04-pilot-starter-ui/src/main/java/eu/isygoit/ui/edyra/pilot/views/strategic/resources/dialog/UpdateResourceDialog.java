@@ -6,18 +6,20 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.ResourceServiceApi;
 import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ResourceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.resources.ResourcesView;
+
+import java.math.BigDecimal;
 
 public class UpdateResourceDialog extends BaseActionDialog {
 
     private final ResourcesView parentView;
-    private final ResourceService service;
+    private final ResourceServiceApi service;
     private final ResourceDto original;
     private final Runnable onSuccess;
 
@@ -27,17 +29,26 @@ public class UpdateResourceDialog extends BaseActionDialog {
     private ComboBox<IEnumResourceCategory.Types> categoryCombo;
     private TextField subCategoryField;
     private ComboBox<IEnumResourceStatus.Types> statusCombo;
+
+    private NumberField serviceIdField;
+    private NumberField classIdField;
+    private NumberField roomIdField;
+    private NumberField responsibleIdField;
+    private NumberField assignedToIdField;
+
+    private NumberField quantityField;
+    private TextField unitField;
+
     private DatePicker acquisitionDatePicker;
     private NumberField lifetimeYearsField;
     private NumberField purchaseCostField;
-    private TextField supplierField;
+    private TextField currencyField;
+    private NumberField supplierIdField;
     private TextField serialNumberField;
-    private TextField locationField;
-    private TextField responsibleField;
-    private TextField assignedToField;
+
     private TextArea notesField;
 
-    public UpdateResourceDialog(ResourcesView parentView, ResourceService service,
+    public UpdateResourceDialog(ResourcesView parentView, ResourceServiceApi service,
                                 ResourceDto original, Runnable onSuccess) {
         super(I18n.t("resource.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
@@ -46,7 +57,7 @@ public class UpdateResourceDialog extends BaseActionDialog {
         this.onSuccess = onSuccess;
 
         setOkButtonText(I18n.t("resource.dialog.update.button"));
-        setWidth("700px");
+        setWidth("760px");
         buildForm();
         prefill();
     }
@@ -60,6 +71,7 @@ public class UpdateResourceDialog extends BaseActionDialog {
 
         codeField = new TextField(I18n.t("resource.field.code"));
         codeField.setRequired(true);
+        codeField.setReadOnly(true); // identity immutable (aligné avec ResourceMockService.update)
 
         nameField = new TextField(I18n.t("resource.field.name"));
         nameField.setRequired(true);
@@ -70,6 +82,7 @@ public class UpdateResourceDialog extends BaseActionDialog {
         categoryCombo = new ComboBox<>(I18n.t("resource.field.category"));
         categoryCombo.setItems(IEnumResourceCategory.Types.values());
         categoryCombo.setRequired(true);
+        categoryCombo.setReadOnly(true); // identity immutable côté mock
         categoryCombo.setItemLabelGenerator(cat -> I18n.t("resource.category." + cat.name()));
 
         subCategoryField = new TextField(I18n.t("resource.field.subCategory"));
@@ -79,6 +92,32 @@ public class UpdateResourceDialog extends BaseActionDialog {
         statusCombo.setRequired(true);
         statusCombo.setItemLabelGenerator(status -> I18n.t("resource.status." + status.name()));
 
+        serviceIdField = new NumberField(I18n.t("resource.field.service"));
+        serviceIdField.setMin(0);
+        serviceIdField.setStep(1);
+
+        classIdField = new NumberField(I18n.t("resource.field.class"));
+        classIdField.setMin(0);
+        classIdField.setStep(1);
+
+        roomIdField = new NumberField(I18n.t("resource.field.room"));
+        roomIdField.setMin(0);
+        roomIdField.setStep(1);
+
+        responsibleIdField = new NumberField(I18n.t("resource.field.responsible"));
+        responsibleIdField.setMin(0);
+        responsibleIdField.setStep(1);
+
+        assignedToIdField = new NumberField(I18n.t("resource.field.assignedTo"));
+        assignedToIdField.setMin(0);
+        assignedToIdField.setStep(1);
+
+        quantityField = new NumberField(I18n.t("resource.field.quantity"));
+        quantityField.setMin(0);
+        quantityField.setStep(1);
+
+        unitField = new TextField(I18n.t("resource.field.unit"));
+
         acquisitionDatePicker = new DatePicker(I18n.t("resource.field.acquisitionDate"));
 
         lifetimeYearsField = new NumberField(I18n.t("resource.field.lifetimeYears"));
@@ -87,15 +126,18 @@ public class UpdateResourceDialog extends BaseActionDialog {
         lifetimeYearsField.setStep(1);
 
         purchaseCostField = new NumberField(I18n.t("resource.field.purchaseCost"));
-        purchaseCostField.setPrefixComponent(new com.vaadin.flow.component.html.Span("€"));
         purchaseCostField.setMin(0.0);
         purchaseCostField.setStep(0.01);
 
-        supplierField = new TextField(I18n.t("resource.field.supplier"));
+        currencyField = new TextField(I18n.t("resource.field.currency"));
+        currencyField.setMaxLength(3);
+
+        supplierIdField = new NumberField(I18n.t("resource.field.supplier"));
+        supplierIdField.setMin(0);
+        supplierIdField.setStep(1);
+
         serialNumberField = new TextField(I18n.t("resource.field.serialNumber"));
-        locationField = new TextField(I18n.t("resource.field.location"));
-        responsibleField = new TextField(I18n.t("resource.field.responsible"));
-        assignedToField = new TextField(I18n.t("resource.field.assignedTo"));
+
         notesField = new TextArea(I18n.t("resource.field.notes"));
         notesField.setWidthFull();
 
@@ -103,10 +145,12 @@ public class UpdateResourceDialog extends BaseActionDialog {
         form.add(descriptionField, 2);
         form.add(categoryCombo, subCategoryField);
         form.add(statusCombo, acquisitionDatePicker);
+        form.add(serviceIdField, classIdField);
+        form.add(roomIdField, responsibleIdField);
+        form.add(assignedToIdField, supplierIdField);
+        form.add(quantityField, unitField);
         form.add(lifetimeYearsField, purchaseCostField);
-        form.add(supplierField, serialNumberField);
-        form.add(locationField, responsibleField);
-        form.add(assignedToField, 2);
+        form.add(currencyField, serialNumberField);
         form.add(notesField, 2);
 
         add(form);
@@ -119,31 +163,30 @@ public class UpdateResourceDialog extends BaseActionDialog {
         categoryCombo.setValue(original.getCategory());
         subCategoryField.setValue(original.getSubCategory());
         statusCombo.setValue(original.getStatus());
+
+        if (original.getServiceId() != null) serviceIdField.setValue(original.getServiceId().doubleValue());
+        if (original.getClassId() != null) classIdField.setValue(original.getClassId().doubleValue());
+        if (original.getRoomId() != null) roomIdField.setValue(original.getRoomId().doubleValue());
+        if (original.getResponsibleId() != null) responsibleIdField.setValue(original.getResponsibleId().doubleValue());
+        if (original.getAssignedToId() != null) assignedToIdField.setValue(original.getAssignedToId().doubleValue());
+
+        if (original.getQuantity() != null) quantityField.setValue(original.getQuantity().doubleValue());
+        unitField.setValue(original.getUnit());
+
         acquisitionDatePicker.setValue(original.getAcquisitionDate());
-        if (original.getLifetimeYears() != null) {
-            lifetimeYearsField.setValue(Double.valueOf(original.getLifetimeYears()));
-        }
-        purchaseCostField.setValue(original.getPurchaseCost());
-        supplierField.setValue(original.getSupplier());
+        if (original.getLifetimeYears() != null) lifetimeYearsField.setValue(original.getLifetimeYears().doubleValue());
+        if (original.getPurchaseCost() != null) purchaseCostField.setValue(original.getPurchaseCost().doubleValue());
+        currencyField.setValue(original.getCurrency());
+        if (original.getSupplierId() != null) supplierIdField.setValue(original.getSupplierId().doubleValue());
         serialNumberField.setValue(original.getSerialNumber());
-        locationField.setValue(original.getLocation());
-        responsibleField.setValue(original.getResponsible());
-        assignedToField.setValue(original.getAssignedTo());
+
         notesField.setValue(original.getNotes());
     }
 
     @Override
     protected boolean onOk() {
-        if (codeField.getValue().isBlank()) {
-            append(I18n.t("resource.error.code.required"));
-            return false;
-        }
         if (nameField.getValue().isBlank()) {
             append(I18n.t("resource.error.name.required"));
-            return false;
-        }
-        if (categoryCombo.getValue() == null) {
-            append(I18n.t("resource.error.category.required"));
             return false;
         }
         if (statusCombo.getValue() == null) {
@@ -153,22 +196,30 @@ public class UpdateResourceDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            original.setCode(codeField.getValue().trim());
             original.setName(nameField.getValue().trim());
             original.setDescription(descriptionField.getValue());
-            original.setCategory(categoryCombo.getValue());
             original.setSubCategory(subCategoryField.getValue());
             original.setStatus(statusCombo.getValue());
+
+            original.setServiceId(asLong(serviceIdField));
+            original.setClassId(asLong(classIdField));
+            original.setRoomId(asLong(roomIdField));
+            original.setResponsibleId(asLong(responsibleIdField));
+            original.setAssignedToId(asLong(assignedToIdField));
+
+            original.setQuantity(asInteger(quantityField));
+            original.setUnit(unitField.getValue());
+
             original.setAcquisitionDate(acquisitionDatePicker.getValue());
-            original.setLifetimeYears(lifetimeYearsField.getValue() != null ? lifetimeYearsField.getValue().intValue() : null);
-            original.setPurchaseCost(purchaseCostField.getValue());
-            original.setSupplier(supplierField.getValue());
+            original.setLifetimeYears(asInteger(lifetimeYearsField));
+            original.setPurchaseCost(asBigDecimal(purchaseCostField));
+            original.setCurrency(currencyField.getValue());
+            original.setSupplierId(asLong(supplierIdField));
             original.setSerialNumber(serialNumberField.getValue());
-            original.setLocation(locationField.getValue());
-            original.setResponsible(responsibleField.getValue());
-            original.setAssignedTo(assignedToField.getValue());
+
             original.setNotes(notesField.getValue());
-            service.save(original);
+
+            service.update(original.getId(), original);
             append(I18n.t("resource.dialog.update.success"));
             return true;
         } catch (Exception e) {
@@ -177,5 +228,20 @@ public class UpdateResourceDialog extends BaseActionDialog {
         } finally {
             parentView.showLoading(false);
         }
+    }
+
+    private Long asLong(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : v.longValue();
+    }
+
+    private Integer asInteger(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : v.intValue();
+    }
+
+    private BigDecimal asBigDecimal(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : BigDecimal.valueOf(v);
     }
 }
