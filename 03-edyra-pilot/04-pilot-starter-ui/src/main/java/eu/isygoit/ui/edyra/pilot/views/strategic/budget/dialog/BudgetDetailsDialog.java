@@ -27,23 +27,58 @@ import lombok.extern.slf4j.Slf4j;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * Détail d'un budget.
+ *
+ * <p>Utilise les trois facades Budget / BudgetLine / BudgetAllocation
+ * — il n'y a pas de méthode « sub-resource » sur {@code BudgetFacadeService}.
+ * Les variances et prévisions sont calculées côté client à partir des
+ * données du DTO, sans appel à un service dédié.</p>
+ *
+ * <p>Onglets :</p>
+ * <ul>
+ *     <li><b>Lignes</b> — grille des lignes, actions Voir / Modifier / Supprimer,
+ *         bouton Ajouter</li>
+ *     <li><b>Allocations</b> — grille des allocations, mêmes actions</li>
+ *     <li><b>Variance</b> — analyse prévu / réalisé par catégorie</li>
+ *     <li><b>Prévision</b> — simulation d'impact d'un taux de croissance</li>
+ * </ul>
+ */
 @Slf4j
 public class BudgetDetailsDialog extends BaseActionDialog {
+
+    // ==================================================================
+    // Collaborators
+    // ==================================================================
 
     private final BudgetFacadeService budgetService;
     private final BudgetLineFacadeService lineService;
     private final BudgetAllocationFacadeService allocationService;
+
     private final BudgetDto budget;
     private final Runnable onRefresh;
 
+    // ==================================================================
+    // UI state
+    // ==================================================================
+
+    private Div summary;
     private Grid<BudgetLineItemDto> lineGrid;
     private Grid<BudgetAllocationDto> allocGrid;
-    private Div summary;
     private VerticalLayout lineLayout;
     private VerticalLayout allocLayout;
+
+    // ==================================================================
+    // Lifecycle
+    // ==================================================================
 
     public BudgetDetailsDialog(BudgetFacadeService budgetService,
                                BudgetLineFacadeService lineService,
@@ -56,18 +91,25 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         this.allocationService = allocationService;
         this.budget = budget;
         this.onRefresh = onRefresh;
-        setWidth("980px");
+
+        setWidth("1000px");
         setMaxWidth("95%");
         setResizable(true);
         enableOkButton(false);
         setCancelButtonText(I18n.t("common.close"));
+
         buildContent();
     }
+
+    // ==================================================================
+    // Content
+    // ==================================================================
 
     private void buildContent() {
         VerticalLayout content = new VerticalLayout();
         content.setPadding(true);
         content.setSpacing(true);
+        content.setWidthFull();
 
         summary = new Div();
         summary.addClassName("budget-details-summary");
@@ -108,11 +150,12 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     }
 
     // ==================================================================
-    // Lignes
+    // Lignes — onglet + grille + actions
     // ==================================================================
 
     private VerticalLayout buildLineTab() {
         lineGrid = buildLineItemsGrid();
+
         Button addLineBtn = new Button(I18n.t("budget.line.add.button"), VaadinIcon.PLUS_CIRCLE.create());
         addLineBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addLineBtn.addClickListener(e ->
@@ -155,42 +198,81 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     private Grid<BudgetLineItemDto> buildLineItemsGrid() {
         Grid<BudgetLineItemDto> grid = new Grid<>();
         grid.setItems(loadLineItems());
-        grid.addColumn(BudgetLineItemDto::getName).setHeader(I18n.t("budget.field.name")).setFlexGrow(1);
+        grid.setWidthFull();
+
+        grid.addColumn(BudgetLineItemDto::getName)
+                .setHeader(I18n.t("budget.field.name"))
+                .setFlexGrow(1);
+
         grid.addColumn(item -> item.getCategory() != null
                         ? I18n.t("budget.lineCategory." + item.getCategory().name())
                         : "-")
-                .setHeader(I18n.t("budget.field.category")).setWidth("160px");
+                .setHeader(I18n.t("budget.field.category"))
+                .setWidth("160px");
+
         grid.addColumn(item -> item.getType() != null
                         ? I18n.t("budget.line.type." + item.getType().name())
                         : "-")
-                .setHeader(I18n.t("budget.field.type")).setWidth("100px");
+                .setHeader(I18n.t("budget.field.type"))
+                .setWidth("100px");
+
         grid.addColumn(item -> formatMoney(item.getPlannedAmount()))
-                .setHeader(I18n.t("budget.field.planned")).setWidth("130px");
+                .setHeader(I18n.t("budget.field.planned"))
+                .setWidth("130px");
+
         grid.addColumn(item -> formatMoney(item.getActualAmount()))
-                .setHeader(I18n.t("budget.field.actual")).setWidth("130px");
+                .setHeader(I18n.t("budget.field.actual"))
+                .setWidth("130px");
+
         grid.addColumn(item -> {
             BigDecimal p = item.getPlannedAmount() != null ? item.getPlannedAmount() : BigDecimal.ZERO;
             BigDecimal a = item.getActualAmount() != null ? item.getActualAmount() : BigDecimal.ZERO;
             return formatMoney(p.subtract(a));
         }).setHeader(I18n.t("budget.field.variance")).setWidth("130px");
 
-        grid.addComponentColumn(item -> {
-            Button deleteBtn = new Button(VaadinIcon.TRASH.create());
-            deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
-            deleteBtn.addClickListener(e ->
-                    new DeleteBudgetLineItemDialog(lineService, item, () -> {
-                        refreshBudget();
-                        lineGrid.setItems(loadLineItems());
-                        updateSummary();
-                    }).open());
-            return deleteBtn;
-        }).setHeader(I18n.t("common.actions")).setWidth("70px");
+        grid.addComponentColumn(this::buildLineActions)
+                .setHeader(I18n.t("common.actions"))
+                .setWidth("130px");
 
         return grid;
     }
 
+    private HorizontalLayout buildLineActions(BudgetLineItemDto item) {
+        Button viewBtn = new Button(VaadinIcon.EYE.create());
+        viewBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        viewBtn.setTooltipText(I18n.t("budget.line.details.tooltip"));
+        viewBtn.addClickListener(e ->
+                new BudgetLineItemDetailsViewDialog(item, lineService).open());
+
+        Button editBtn = new Button(VaadinIcon.EDIT.create());
+        editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        editBtn.setTooltipText(I18n.t("budget.line.edit.tooltip"));
+        editBtn.addClickListener(e ->
+                new UpdateBudgetLineItemDialog(lineService, item, () -> {
+                    refreshBudget();
+                    lineGrid.setItems(loadLineItems());
+                    updateSummary();
+                }).open());
+
+        Button deleteBtn = new Button(VaadinIcon.TRASH.create());
+        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
+        deleteBtn.setTooltipText(I18n.t("budget.line.delete.tooltip"));
+        deleteBtn.addClickListener(e ->
+                new DeleteBudgetLineItemDialog(lineService, item, () -> {
+                    refreshBudget();
+                    lineGrid.setItems(loadLineItems());
+                    updateSummary();
+                }).open());
+
+        HorizontalLayout actions = new HorizontalLayout(viewBtn, editBtn, deleteBtn);
+        actions.setSpacing(false);
+        actions.setPadding(false);
+        actions.setAlignItems(FlexComponent.Alignment.CENTER);
+        return actions;
+    }
+
     // ==================================================================
-    // Allocations
+    // Allocations — onglet + grille + actions
     // ==================================================================
 
     private VerticalLayout buildAllocationTab() {
@@ -235,44 +317,75 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     private Grid<BudgetAllocationDto> buildAllocationsGrid() {
         Grid<BudgetAllocationDto> grid = new Grid<>();
         grid.setItems(loadAllocations());
+        grid.setWidthFull();
 
         grid.addColumn(a -> a.getAllocationType() != null
                         ? I18n.t("budget.allocation.type." + a.getAllocationType().name())
                         : "-")
-                .setHeader(I18n.t("budget.allocation.field.type")).setWidth("110px");
+                .setHeader(I18n.t("budget.allocation.field.type"))
+                .setWidth("110px");
 
         grid.addColumn(BudgetAllocationDto::getTargetName)
-                .setHeader(I18n.t("budget.allocation.field.target")).setFlexGrow(1);
+                .setHeader(I18n.t("budget.allocation.field.target"))
+                .setFlexGrow(1);
 
         grid.addColumn(item -> formatMoney(item.getAllocatedAmount()))
-                .setHeader(I18n.t("budget.field.allocated")).setWidth("150px");
+                .setHeader(I18n.t("budget.field.allocated"))
+                .setWidth("150px");
 
         grid.addColumn(item -> item.getPercentage() != null
                         ? item.getPercentage().setScale(1, RoundingMode.HALF_UP) + "%"
                         : "-")
-                .setHeader(I18n.t("budget.field.percentage")).setWidth("110px");
+                .setHeader(I18n.t("budget.field.percentage"))
+                .setWidth("110px");
 
         grid.addColumn(item -> item.getAllocatedAt() != null
                         ? item.getAllocatedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
                         : "-")
-                .setHeader(I18n.t("budget.allocation.field.allocatedAt")).setWidth("120px");
+                .setHeader(I18n.t("budget.allocation.field.allocatedAt"))
+                .setWidth("120px");
 
-        grid.addComponentColumn(item -> {
-            Button deleteBtn = new Button(VaadinIcon.TRASH.create());
-            deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
-            deleteBtn.addClickListener(e ->
-                    new DeleteBudgetAllocationDialog(allocationService, item, () -> {
-                        allocGrid.setItems(loadAllocations());
-                        updateSummary();
-                    }).open());
-            return deleteBtn;
-        }).setHeader(I18n.t("common.actions")).setWidth("70px");
+        grid.addComponentColumn(this::buildAllocationActions)
+                .setHeader(I18n.t("common.actions"))
+                .setWidth("130px");
 
         return grid;
     }
 
+    private HorizontalLayout buildAllocationActions(BudgetAllocationDto item) {
+        Button viewBtn = new Button(VaadinIcon.EYE.create());
+        viewBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        viewBtn.setTooltipText(I18n.t("budget.allocation.details.tooltip"));
+        viewBtn.addClickListener(e ->
+                new BudgetAllocationDetailsViewDialog(item, allocationService).open());
+
+        Button editBtn = new Button(VaadinIcon.EDIT.create());
+        editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        editBtn.setTooltipText(I18n.t("budget.allocation.edit.tooltip"));
+        editBtn.addClickListener(e ->
+                new UpdateBudgetAllocationDialog(allocationService, item, () -> {
+                    allocGrid.setItems(loadAllocations());
+                    updateSummary();
+                }).open());
+
+        Button deleteBtn = new Button(VaadinIcon.TRASH.create());
+        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
+        deleteBtn.setTooltipText(I18n.t("budget.allocation.delete.tooltip"));
+        deleteBtn.addClickListener(e ->
+                new DeleteBudgetAllocationDialog(allocationService, item, () -> {
+                    allocGrid.setItems(loadAllocations());
+                    updateSummary();
+                }).open());
+
+        HorizontalLayout actions = new HorizontalLayout(viewBtn, editBtn, deleteBtn);
+        actions.setSpacing(false);
+        actions.setPadding(false);
+        actions.setAlignItems(FlexComponent.Alignment.CENTER);
+        return actions;
+    }
+
     // ==================================================================
-    // Variance — client-side
+    // Variance — calculée côté client
     // ==================================================================
 
     private Div buildVariancePanel() {
@@ -296,6 +409,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
                 variance.signum() >= 0 ? "var(--lumo-success-color)" : "var(--lumo-error-color)");
         layout.add(varianceSpan);
 
+        // Breakdown par catégorie de ligne
         Map<IEnumBudgetLineCategory.Types, BigDecimal[]> byCat = new LinkedHashMap<>();
         for (BudgetLineItemDto l : loadLineItems()) {
             if (l.getCategory() == null) continue;
@@ -323,7 +437,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     }
 
     // ==================================================================
-    // Prévision — client-side
+    // Prévision — calculée côté client
     // ==================================================================
 
     private Div buildForecastPanel() {
@@ -410,6 +524,10 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         summary.add(new Span(I18n.t("budget.details.allocations") + ": " + nbAllocs));
     }
 
+    // ==================================================================
+    // Helpers
+    // ==================================================================
+
     private String formatMoney(BigDecimal amount) {
         if (amount == null) return "-";
         String currency = budget.getCurrency() != null && !budget.getCurrency().isBlank()
@@ -420,6 +538,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
+        // Details dialog is read-only; the OK button is disabled in the constructor.
         return true;
     }
 }
