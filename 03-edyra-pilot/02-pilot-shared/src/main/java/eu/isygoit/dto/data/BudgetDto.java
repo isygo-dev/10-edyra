@@ -1,43 +1,47 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.IEnumBudgetCategory;
-import eu.isygoit.enums.IEnumBudgetStatus;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class BudgetDto {
+public class BudgetDto extends BudgetMinDto {
 
-    private Long id;
-    private String code;
-    private String name;
     private String description;
-    private IEnumBudgetCategory.Types category;
-    private IEnumBudgetStatus.Types status;
-    private String budgetYear;
+
+    // ── Période complète (detail only) ──────────────────────────────
     private LocalDate startDate;
     private LocalDate endDate;
-    private Double plannedAmount;
-    private Double actualAmount;
-    private String department;
-    private String responsible;
+
+    // ── Rattachement organisationnel (detail only) ──────────────────
+    private Long departmentId;
+    private Long responsibleId;
     private String accountCode;
     private String notes;
-    private Long projectId;
+
+    // ── Projet : libellé résolu pour l'affichage ────────────────────
+    /** Nom du projet résolu côté service — lecture seule. */
     private String projectName;
 
-    private List<BudgetLineItemDto> lineItems;
+    // ── Workflow d'approbation (detail only) ────────────────────────
+    private Long submittedById;
+    private LocalDateTime submittedAt;
+    private Long approvedById;
+    private LocalDateTime approvedAt;
+    private String rejectionReason;
 
-    // Derived fields (computed)
-    private Double variance;
-    private Double executionRate;
+    // ── Relations ───────────────────────────────────────────────────
+    @Builder.Default
+    private List<BudgetLineItemDto> lineItems = new ArrayList<>();
 
+    @Builder.Default
+    private List<BudgetAllocationDto> allocations = new ArrayList<>();
 }
