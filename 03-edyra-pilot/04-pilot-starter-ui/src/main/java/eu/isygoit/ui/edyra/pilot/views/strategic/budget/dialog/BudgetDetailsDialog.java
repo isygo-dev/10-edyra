@@ -22,20 +22,15 @@ import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Détail d'un budget.
- *
- * <p>Utilise les trois facades Budget / BudgetLine / BudgetAllocation
- * — il n'y a pas de méthode « sub-resource » sur {@code BudgetFacadeService}.
- * Les variances et prévisions sont calculées côté client à partir des
- * données du DTO, sans appel à un service dédié.</p>
- */
+@Slf4j
 public class BudgetDetailsDialog extends BaseActionDialog {
 
     private final BudgetFacadeService budgetService;
@@ -48,6 +43,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     private Grid<BudgetAllocationDto> allocGrid;
     private Div summary;
     private VerticalLayout lineLayout;
+    private VerticalLayout allocLayout;
 
     public BudgetDetailsDialog(BudgetFacadeService budgetService,
                                BudgetLineFacadeService lineService,
@@ -60,7 +56,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         this.allocationService = allocationService;
         this.budget = budget;
         this.onRefresh = onRefresh;
-        setWidth("950px");
+        setWidth("980px");
         setMaxWidth("95%");
         setResizable(true);
         enableOkButton(false);
@@ -89,15 +85,16 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         tabContent.setWidthFull();
 
         lineLayout = buildLineTab();
-        allocGrid = buildAllocationsGrid();
+        allocLayout = buildAllocationTab();
 
         tabs.addSelectedChangeListener(event -> {
             tabContent.removeAll();
             if (event.getSelectedTab().equals(lineTab)) {
+                lineGrid.setItems(loadLineItems());
                 tabContent.add(lineLayout);
             } else if (event.getSelectedTab().equals(allocTab)) {
                 allocGrid.setItems(loadAllocations());
-                tabContent.add(allocGrid);
+                tabContent.add(allocLayout);
             } else if (event.getSelectedTab().equals(varianceTab)) {
                 tabContent.add(buildVariancePanel());
             } else if (event.getSelectedTab().equals(forecastTab)) {
@@ -111,7 +108,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     }
 
     // ==================================================================
-    // Lignes — via BudgetLineFacadeService
+    // Lignes
     // ==================================================================
 
     private VerticalLayout buildLineTab() {
@@ -139,12 +136,18 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         try {
             var response = lineService.findAllListFull();
             List<BudgetLineItemDto> all = response.getBody() != null ? response.getBody() : new ArrayList<>();
-            return all.stream()
+            List<BudgetLineItemDto> filtered = all.stream()
                     .filter(l -> Objects.equals(l.getBudgetId(), budget.getId()))
                     .sorted(Comparator.comparing(BudgetLineItemDto::getPosition,
                             Comparator.nullsLast(Comparator.naturalOrder())))
                     .collect(Collectors.toList());
+            if (filtered.isEmpty() && !all.isEmpty()) {
+                log.warn("Budget {} — {} lines in store, none matching budgetId={}",
+                        budget.getId(), all.size(), budget.getId());
+            }
+            return filtered;
         } catch (Exception e) {
+            log.error("Failed to load line items for budget {}", budget.getId(), e);
             return new ArrayList<>();
         }
     }
@@ -177,7 +180,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
             deleteBtn.addClickListener(e ->
                     new DeleteBudgetLineItemDialog(lineService, item, () -> {
                         refreshBudget();
-                        grid.setItems(loadLineItems());
+                        lineGrid.setItems(loadLineItems());
                         updateSummary();
                     }).open());
             return deleteBtn;
@@ -187,17 +190,44 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     }
 
     // ==================================================================
-    // Allocations — via BudgetAllocationFacadeService
+    // Allocations
     // ==================================================================
+
+    private VerticalLayout buildAllocationTab() {
+        allocGrid = buildAllocationsGrid();
+
+        Button addAllocBtn = new Button(I18n.t("budget.allocation.add.button"), VaadinIcon.PLUS_CIRCLE.create());
+        addAllocBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        addAllocBtn.addClickListener(e ->
+                new CreateBudgetAllocationDialog(allocationService, budget.getId(), () -> {
+                    allocGrid.setItems(loadAllocations());
+                    updateSummary();
+                }).open());
+
+        HorizontalLayout header = new HorizontalLayout(addAllocBtn);
+        header.setWidthFull();
+        header.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+
+        VerticalLayout layout = new VerticalLayout(header, allocGrid);
+        layout.setPadding(false);
+        layout.setSpacing(true);
+        return layout;
+    }
 
     private List<BudgetAllocationDto> loadAllocations() {
         try {
             var response = allocationService.findAllListFull();
             List<BudgetAllocationDto> all = response.getBody() != null ? response.getBody() : new ArrayList<>();
-            return all.stream()
+            List<BudgetAllocationDto> filtered = all.stream()
                     .filter(a -> Objects.equals(a.getBudgetId(), budget.getId()))
                     .collect(Collectors.toList());
+            if (filtered.isEmpty() && !all.isEmpty()) {
+                log.warn("Budget {} — {} allocations in store, none matching budgetId={}",
+                        budget.getId(), all.size(), budget.getId());
+            }
+            return filtered;
         } catch (Exception e) {
+            log.error("Failed to load allocations for budget {}", budget.getId(), e);
             return new ArrayList<>();
         }
     }
@@ -205,19 +235,44 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     private Grid<BudgetAllocationDto> buildAllocationsGrid() {
         Grid<BudgetAllocationDto> grid = new Grid<>();
         grid.setItems(loadAllocations());
+
+        grid.addColumn(a -> a.getAllocationType() != null
+                        ? I18n.t("budget.allocation.type." + a.getAllocationType().name())
+                        : "-")
+                .setHeader(I18n.t("budget.allocation.field.type")).setWidth("110px");
+
         grid.addColumn(BudgetAllocationDto::getTargetName)
-                .setHeader(I18n.t("budget.allocation.class")).setFlexGrow(1);
+                .setHeader(I18n.t("budget.allocation.field.target")).setFlexGrow(1);
+
         grid.addColumn(item -> formatMoney(item.getAllocatedAmount()))
                 .setHeader(I18n.t("budget.field.allocated")).setWidth("150px");
+
         grid.addColumn(item -> item.getPercentage() != null
                         ? item.getPercentage().setScale(1, RoundingMode.HALF_UP) + "%"
                         : "-")
-                .setHeader(I18n.t("budget.field.percentage")).setWidth("120px");
+                .setHeader(I18n.t("budget.field.percentage")).setWidth("110px");
+
+        grid.addColumn(item -> item.getAllocatedAt() != null
+                        ? item.getAllocatedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                        : "-")
+                .setHeader(I18n.t("budget.allocation.field.allocatedAt")).setWidth("120px");
+
+        grid.addComponentColumn(item -> {
+            Button deleteBtn = new Button(VaadinIcon.TRASH.create());
+            deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
+            deleteBtn.addClickListener(e ->
+                    new DeleteBudgetAllocationDialog(allocationService, item, () -> {
+                        allocGrid.setItems(loadAllocations());
+                        updateSummary();
+                    }).open());
+            return deleteBtn;
+        }).setHeader(I18n.t("common.actions")).setWidth("70px");
+
         return grid;
     }
 
     // ==================================================================
-    // Variance — calculée côté client
+    // Variance — client-side
     // ==================================================================
 
     private Div buildVariancePanel() {
@@ -241,7 +296,6 @@ public class BudgetDetailsDialog extends BaseActionDialog {
                 variance.signum() >= 0 ? "var(--lumo-success-color)" : "var(--lumo-error-color)");
         layout.add(varianceSpan);
 
-        // Breakdown par catégorie de ligne
         Map<IEnumBudgetLineCategory.Types, BigDecimal[]> byCat = new LinkedHashMap<>();
         for (BudgetLineItemDto l : loadLineItems()) {
             if (l.getCategory() == null) continue;
@@ -269,7 +323,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     }
 
     // ==================================================================
-    // Prévision — calculée côté client
+    // Prévision — client-side
     // ==================================================================
 
     private Div buildForecastPanel() {
@@ -351,6 +405,9 @@ public class BudgetDetailsDialog extends BaseActionDialog {
         summary.add(new Span(" | "));
         int nbLines = budget.getLineItems() != null ? budget.getLineItems().size() : 0;
         summary.add(new Span(I18n.t("budget.field.lineItems") + ": " + nbLines));
+        summary.add(new Span(" | "));
+        int nbAllocs = budget.getAllocations() != null ? budget.getAllocations().size() : 0;
+        summary.add(new Span(I18n.t("budget.details.allocations") + ": " + nbAllocs));
     }
 
     private String formatMoney(BigDecimal amount) {

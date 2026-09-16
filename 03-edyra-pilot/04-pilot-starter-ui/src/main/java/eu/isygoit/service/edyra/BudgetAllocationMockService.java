@@ -223,7 +223,9 @@ public class BudgetAllocationMockService implements BudgetAllocationFacadeServic
                 .targetId(s.getTargetId()).targetName(s.getTargetName())
                 .allocatedAmount(s.getAllocatedAmount()).percentage(s.getPercentage())
                 .allocatedAt(s.getAllocatedAt())
-                .additionalFiles(new ArrayList<>(s.getAdditionalFiles()))
+                .additionalFiles(s.getAdditionalFiles() == null
+                        ? new ArrayList<>()
+                        : new ArrayList<>(s.getAdditionalFiles()))
                 .build();
     }
 
