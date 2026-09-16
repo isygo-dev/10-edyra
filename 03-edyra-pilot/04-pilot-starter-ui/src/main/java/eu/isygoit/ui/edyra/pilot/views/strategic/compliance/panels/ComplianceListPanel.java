@@ -57,8 +57,8 @@ public class ComplianceListPanel extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
-        add(buildToolbar());
         add(buildFilterBar());
+        add(buildToolbar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);

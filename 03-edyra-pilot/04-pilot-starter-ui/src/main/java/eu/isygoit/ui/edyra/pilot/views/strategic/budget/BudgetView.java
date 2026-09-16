@@ -97,8 +97,8 @@ public class BudgetView extends ManagementVerticalView {
         panel.setWidthFull();
         panel.addClassName("admin-panel");
 
-        panel.add(buildToolbar());
         panel.add(buildFilterBar());
+        panel.add(buildToolbar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);

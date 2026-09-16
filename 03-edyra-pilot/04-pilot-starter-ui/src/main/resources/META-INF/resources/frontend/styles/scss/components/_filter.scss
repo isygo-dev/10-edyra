@@ -62,10 +62,10 @@
   // Top padding leaves room for the handle to sit cleanly above the
   // header. Bottom padding is slightly tighter because the header's own
   // bottom margin already contributes spacing.
-  padding: 1.5rem 1.25rem 1rem;
+  padding: 0.5rem 1.25rem 1rem;
   // Symmetric vertical margin so the half-above handle never clips
   // against whatever sits above the card.
-  margin: 1.25rem 0;
+  margin: -0.75rem 0;
   box-sizing: border-box;
 
   background: var(--lumo-base-color);
