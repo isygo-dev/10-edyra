@@ -24,7 +24,7 @@ import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolClassService;
+import eu.isygoit.service.edyra.SchoolClassMockService;
 import eu.isygoit.service.edyra.TimetableService;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
 import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
@@ -51,7 +51,7 @@ import java.util.Optional;
 public class TimetableView extends ManagementVerticalView {
 
     private final TimetableService timetableService;
-    private final SchoolClassService schoolClassService;
+    private final SchoolClassMockService schoolClassMockService;
 
     private final ComboBox<SchoolClassDto> classCombo = new ComboBox<>();
     private final ComboBox<TimetableDto> versionCombo = new ComboBox<>();
@@ -65,9 +65,9 @@ public class TimetableView extends ManagementVerticalView {
     private List<SchoolClassDto> allClasses;
 
     @Autowired
-    public TimetableView(TimetableService timetableService, SchoolClassService schoolClassService) {
+    public TimetableView(TimetableService timetableService, SchoolClassMockService schoolClassMockService) {
         this.timetableService = timetableService;
-        this.schoolClassService = schoolClassService;
+        this.schoolClassMockService = schoolClassMockService;
 
         setSizeFull();
         setPadding(true);
@@ -237,7 +237,7 @@ public class TimetableView extends ManagementVerticalView {
     private void loadClasses() {
         showLoading(true);
         try {
-            allClasses = schoolClassService.findAll();
+            allClasses = schoolClassMockService.findAll();
             classCombo.setItems(allClasses);
             if (!allClasses.isEmpty()) {
                 classCombo.setValue(allClasses.get(0));
@@ -256,7 +256,7 @@ public class TimetableView extends ManagementVerticalView {
         try {
             List<TimetableDto> versions = timetableService.findByClassId(classId);
             if (versions.isEmpty()) {
-                SchoolClassDto cls = schoolClassService.findById(classId).orElse(null);
+                SchoolClassDto cls = schoolClassMockService.findById(classId).orElse(null);
                 if (cls != null) {
                     TimetableDto newTt = TimetableDto.builder()
                             .classId(classId)

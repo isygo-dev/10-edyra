@@ -6,15 +6,17 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.StudentService;
+import eu.isygoit.service.edyra.StudentMockService;
+import eu.isygoit.service.edyra.StudentMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 
 public class UpdateStudentDialog extends BaseActionDialog {
 
     private final StudentView parentView;
-    private final StudentService service;
+    private final StudentMockService service;
     private final StudentDto original;
     private final Runnable onSuccess;
 
@@ -23,10 +25,10 @@ public class UpdateStudentDialog extends BaseActionDialog {
     private DatePicker birthDatePicker;
     private EmailField emailField;
     private TextField phoneField;
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumStudentStatus.Types> statusCombo;
     private DatePicker enrollmentDatePicker;
 
-    public UpdateStudentDialog(StudentView parentView, StudentService service,
+    public UpdateStudentDialog(StudentView parentView, StudentMockService service,
                                StudentDto original, Runnable onSuccess) {
         super(I18n.t("student.dialog.update.title", original.getFirstName() + " " + original.getLastName()), onSuccess);
         this.parentView = parentView;
@@ -59,7 +61,7 @@ public class UpdateStudentDialog extends BaseActionDialog {
         phoneField = new TextField(I18n.t("student.field.phone"));
 
         statusCombo = new ComboBox<>(I18n.t("student.field.status"));
-        statusCombo.setItems("ACTIVE", "GRADUATED", "TRANSFERRED");
+        statusCombo.setItems(IEnumStudentStatus.Types.ACTIVE, IEnumStudentStatus.Types.GRADUATED, IEnumStudentStatus.Types.TRANSFERRED);
         statusCombo.setRequired(true);
 
         enrollmentDatePicker = new DatePicker(I18n.t("student.field.enrollment.date"));
@@ -110,7 +112,7 @@ public class UpdateStudentDialog extends BaseActionDialog {
             original.setStatus(statusCombo.getValue());
             original.setEnrollmentDate(enrollmentDatePicker.getValue());
 
-            service.save(original);
+            service.create(original);
             append(I18n.t("student.dialog.update.success"));
             return true;
 

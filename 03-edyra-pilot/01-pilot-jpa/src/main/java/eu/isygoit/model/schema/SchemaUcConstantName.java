@@ -5,71 +5,29 @@ package eu.isygoit.model.schema;
  */
 public interface SchemaUcConstantName extends ComSchemaUcConstantName {
 
-    /**
-     * The constant UC_ACCOUNT_CODE.
-     */
+    /* ================================================================
+     * Security / account
+     * ================================================================ */
     String UC_ACCOUNT_CODE = "UC_ACCOUNT_CODE";
-    /**
-     * The constant UC_ACCOUNT_LOGIN.
-     */
     String UC_ACCOUNT_LOGIN = "UC_ACCOUNT_LOGIN";
-    /**
-     * The constant UC_ROLE_INFO_CODE.
-     */
     String UC_ROLE_INFO_CODE = "UC_ROLE_INFO_CODE";
-    /**
-     * The constant UC_PEB_CONFIG_CODE.
-     */
     String UC_PEB_CONFIG_CODE = "UC_PEB_CONFIG_CODE";
-    /**
-     * The constant UC_DIGESTER_CONFIG_CODE.
-     */
     String UC_DIGESTER_CONFIG_CODE = "UC_DIGESTER_CONFIG_CODE";
-
-    /**
-     * The constant UC_USER_CODE.
-     */
     String UC_USER_CODE = "UC_USER_CODE";
-    /**
-     * The constant UC_PASSWORD_CONFIG_CODE.
-     */
     String UC_PASSWORD_CONFIG_CODE = "UC_PASSWORD_CONFIG_CODE";
-    /**
-     * The constant UC_TENANT_USER_NAME.
-     */
     String UC_TENANT_USER_NAME = "UC_TENANT_USER_NAME";
-    /**
-     * The constant UC_TOKEN_CONFIG_CODE.
-     */
     String UC_TOKEN_CONFIG_CODE = "UC_TOKEN_CONFIG_CODE";
-    /**
-     * The constant UC_RANDOM_KEY_TENANT.
-     */
     String UC_RANDOM_KEY_TENANT = "UC_RANDOM_KEY_TENANT";
-    /**
-     * The constant UC_TOKEN_CONFIG_TENANT.
-     */
     String UC_TOKEN_CONFIG_TENANT = "UC_TOKEN_CONFIG_TENANT";
-    /**
-     * The constant UC_PASSWORD_CONFIG_TENANT.
-     */
     String UC_PASSWORD_CONFIG_TENANT_TYPE = "UC_PASSWORD_CONFIG_TENANT_TYPE";
-    /**
-     * The constant UC_PEB_CONFIG_TENANT.
-     */
     String UC_PEB_CONFIG_TENANT = "UC_PEB_CONFIG_TENANT";
-    /**
-     * The constant UC_DIGESTER_CONFIG_TENANT.
-     */
     String UC_DIGESTER_CONFIG_TENANT = "UC_DIGESTER_CONFIG_TENANT";
-    /**
-     * The constant UC_TOKEN_CONFIG_TENANT_TYPE.
-     */
     String UC_TOKEN_CONFIG_TENANT_TYPE = "UC_TOKEN_CONFIG_TENANT_TYPE";
-    /**
-     * The constant UC_RANDOM_KEY_TENANT_NAME.
-     */
     String UC_RANDOM_KEY_TENANT_NAME = "UC_RANDOM_KEY_TENANT_NAME";
+
+    /* ================================================================
+     * KMS
+     * ================================================================ */
     String UC_UK_ALIAS_NAME_TENANT = "UC_UK_ALIAS_NAME_TENANT";
     String UC_UK_CUSTOM_KEY_STORE_NAME_TENANT = "UC_UK_CUSTOM_KEY_STORE_NAME_TENANT";
     String UC_UK_CUSTOM_KEY_STORE_ID = "UC_UK_CUSTOM_KEY_STORE_ID";
@@ -80,6 +38,9 @@ public interface SchemaUcConstantName extends ComSchemaUcConstantName {
     String UC_KMS_KEY_VERSION_NUMBER = "UC_KMS_KEY_VERSION_NUMBER";
     String UC_UK_TAG_KEY_TENANT_KEY = "UC_UK_TAG_KEY_TENANT_KEY";
 
+    /* ================================================================
+     * Pilot domain
+     * ================================================================ */
     String UC_SCHOOL_YEAR_TENANT_NAME = "UC_SCHOOL_YEAR_TENANT_NAME";
     String UC_SCHOOL_LEVEL_TENANT_CODE = "UC_SCHOOL_LEVEL_TENANT_CODE";
     String UC_SCHOOL_CLASS_TENANT_NAME_YEAR = "UC_SCHOOL_CLASS_TENANT_NAME_YEAR";
@@ -92,15 +53,38 @@ public interface SchemaUcConstantName extends ComSchemaUcConstantName {
     String UC_ROOM_TENANT_CODE = "UC_ROOM_TENANT_CODE";
     String UC_RESOURCE_TENANT_CODE = "UC_RESOURCE_TENANT_CODE";
     String UC_ACADEMIC_PERIOD_TENANT_NAME_YEAR = "UC_ACADEMIC_PERIOD_TENANT_NAME_YEAR";
-
     String UC_COMPLIANCE_TENANT_CODE = "UC_COMPLIANCE_TENANT_CODE";
     String UC_INCIDENT_TENANT_CODE = "UC_INCIDENT_TENANT_CODE";
     String UC_RETENTION_POLICY_TENANT_CODE = "UC_RETENTION_POLICY_TENANT_CODE";
     String UC_ACADEMIC_PERIOD_TENANT_CODE_YEAR = "UC_ACADEMIC_PERIOD_TENANT_CODE_YEAR";
     String UK_SCHOOL_YEAR_CODE = "UK_SCHOOL_YEAR_CODE";
+    String UC_REGULATION_RESOLUTION = "UC_REGULATION_RESOLUTION";
+    String UC_ALLOCATION_BUDGET_TYPE_TARGET = "UC_ALLOCATION_BUDGET_TYPE_TARGET";
+
+    /* ================================================================
+     * Institution family
+     * ================================================================ */
     String UC_INSTITUTION_PROFILE_TENANT = "UC_INSTITUTION_PROFILE_TENANT";
     String UC_INSTITUTION_TENANT = "UC_INSTITUTION_TENANT";
     String UC_INSTITUTION_PROFILE_LEGAL_NAME = "UC_INSTITUTION_PROFILE_LEGAL_NAME";
-    String UC_REGULATION_RESOLUTION = "UC_REGULATION_RESOLUTION";
-    String UC_ALLOCATION_BUDGET_TYPE_TARGET = "UC_ALLOCATION_BUDGET_TYPE_TARGET";
+
+    /* ================================================================
+     * Staff family
+     * ================================================================ */
+    String UC_STAFF_TENANT_CODE = "UC_STAFF_TENANT_CODE";
+
+    /* ================================================================
+     * Student family
+     * ================================================================ */
+    String UC_STUDENT_TENANT_CODE = "UC_STUDENT_TENANT_CODE";
+
+    /* ================================================================
+     * Parent family
+     * ================================================================ */
+    String UC_PARENT_TENANT_CODE = "UC_PARENT_TENANT_CODE";
+
+    /* ================================================================
+     * StudentParentLink
+     * ================================================================ */
+    String UC_STUDENT_PARENT_LINK = "UC_STUDENT_PARENT_LINK";
 }

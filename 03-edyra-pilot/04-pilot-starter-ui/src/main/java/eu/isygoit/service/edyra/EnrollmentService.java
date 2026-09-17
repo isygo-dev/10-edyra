@@ -4,6 +4,7 @@ import eu.isygoit.dto.data.AssignmentDto;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.enums.IEnumAssignmentStatus;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import lombok.extern.slf4j.Slf4j;
@@ -11,294 +12,404 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
+/**
+ * In-memory service for {@link EnrollmentDto}.
+ * <p>
+ * Enrollments reference real student ids from {@link StudentMockService} and
+ * real class ids from {@link SchoolClassMockService}. Student names and class
+ * names are resolved at runtime, not hardcoded.
+ * <p>
+ * The unique school-year label (e.g. {@code "2025-2026"}) is stored as a
+ * {@code String} on the enrollment and matches the {@code name} of the
+ * {@link eu.isygoit.dto.data.SchoolYearDto} held by the class.
+ */
 @Slf4j
 @Service
 public class EnrollmentService {
+
+    /* ==================================================================
+     * Mock class-id registry — mirrors the order in SchoolClassMockService
+     * ================================================================== */
+    private static final long CLS_CE2_A         = 1L;
+    private static final long CLS_CM1_A         = 2L;
+    private static final long CLS_CM2_A         = 3L;
+    private static final long CLS_6A            = 4L;
+    private static final long CLS_6B            = 5L;
+    private static final long CLS_5D            = 6L;
+    private static final long CLS_4C            = 7L;
+    private static final long CLS_3A            = 8L;
+    private static final long CLS_3B            = 9L;
+    private static final long CLS_SECONDE_1     = 10L;
+    private static final long CLS_SECONDE_2     = 11L;
+    private static final long CLS_PREMIERE_S1   = 12L;
+    private static final long CLS_TERMINALE_A   = 13L;
+    private static final long CLS_TERMINALE_B   = 14L;
+    private static final long CLS_L1_INFO_A     = 15L;
+    private static final long CLS_L2_INFO_A     = 16L;
+    private static final long CLS_L3_INFO_A     = 17L;
+    private static final long CLS_M1_DS         = 18L;
+    private static final long CLS_M2_DS         = 19L;
+    private static final long CLS_PHD_CS        = 20L;
+    private static final long CLS_6A_2024       = 21L;
+    private static final long CLS_TERMINALE_24  = 22L;
+
+    /* ==================================================================
+     * Storage
+     * ================================================================== */
 
     private final List<EnrollmentDto> enrollments = new ArrayList<>();
     private final AtomicLong idGenerator = new AtomicLong(1L);
     private final AtomicLong assignmentIdGenerator = new AtomicLong(1L);
     private final AtomicLong paymentIdGenerator = new AtomicLong(1L);
 
-    private final StudentService studentService;
-    private final SchoolClassService schoolClassService;
+    private final StudentMockService studentService;
+    private final SchoolClassMockService schoolClassService;
 
     @Autowired
-    public EnrollmentService(StudentService studentService, SchoolClassService schoolClassService) {
+    public EnrollmentService(StudentMockService studentService,
+                             SchoolClassMockService schoolClassService) {
         this.studentService = studentService;
         this.schoolClassService = schoolClassService;
         initMockData();
     }
 
-    private String getStudentName(Long id) {
-        switch (id.intValue()) {
-            case 1:
-                return "Lucas Martin";
-            case 2:
-                return "Emma Dubois";
-            case 3:
-                return "Chloé Bernard";
-            case 4:
-                return "Thomas Petit";
-            case 5:
-                return "Sarah Durand";
-            case 6:
-                return "Maxime Leroy";
-            case 7:
-                return "Léa Girard";
-            case 8:
-                return "Hugo Roux";
-            case 9:
-                return "Inès Vincent";
-            case 10:
-                return "Jules Garcia";
-            case 11:
-                return "Zoé Morel";
-            case 12:
-                return "Ethan Fournier";
-            case 13:
-                return "Camille Lemoine";
-            case 14:
-                return "Mathis Blanc";
-            case 15:
-                return "Manon Renaud";
-            default:
-                return "Unknown";
-        }
+    /* ==================================================================
+     * Lookup helpers — unwrap ResponseEntity and resolve display names
+     * ================================================================== */
+
+    private Optional<StudentDto> lookupStudent(Long id) {
+        if (id == null) return Optional.empty();
+        return Optional.ofNullable(studentService.findById(id).getBody());
     }
 
-    private String getClassName(Long id) {
-        switch (id.intValue()) {
-            case 1:
-                return "6A";
-            case 2:
-                return "6B";
-            case 3:
-                return "4C";
-            case 4:
-                return "Seconde 1";
-            case 5:
-                return "Terminale A";
-            case 6:
-                return "5D";
-            case 7:
-                return "3A";
-            case 8:
-                return "Première S1";
-            case 9:
-                return "Terminale B";
-            case 10:
-                return "3B";
-            case 11:
-                return "Seconde 2";
-            case 12:
-                return "CM2 A";
-            default:
-                return "Unknown";
-        }
+    private Optional<SchoolClassDto> lookupClass(Long id) {
+        if (id == null) return Optional.empty();
+        return schoolClassService.findById(id);
     }
+
+    /** Compose the display name of a student. Example: {@code "Yasmine Trabelsi"}. */
+    private String fullNameOf(StudentDto s) {
+        if (s == null) return "Unknown";
+        String fn = s.getFirstName() == null ? "" : s.getFirstName();
+        String ln = s.getLastName() == null ? "" : s.getLastName();
+        return (fn + " " + ln).trim();
+    }
+
+    /** Resolve the class display name; falls back to the id if unknown. */
+    private String classNameOf(Long classId) {
+        return lookupClass(classId).map(SchoolClassDto::getName).orElse("Unknown");
+    }
+
+    /**
+     * Extract the school-year display name held by a class
+     * (the {@code name} of the nested {@code SchoolYearDto}).
+     */
+    private String schoolYearNameOf(SchoolClassDto c) {
+        if (c == null || c.getSchoolYear() == null) return null;
+        return c.getSchoolYear().getName();
+    }
+
+    /* ==================================================================
+     * Mock data
+     * ================================================================== */
 
     private void initMockData() {
-        // Enrollment 1: Lucas Martin (1) in 6A (1) – 2025-2026, CONFIRMED
-        EnrollmentDto e1 = EnrollmentDto.builder().id(1L)
-                .studentId(1L).studentName(getStudentName(1L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 8, 15))
-                .status(IEnumEnrollmentStatus.Types.CONFIRMED)
-                .contactPhone("0612345678").contactEmail("lucas.martin@email.com")
-                .address("1 rue de l'école").emergencyContact("Mère : 0612345679")
-                .medicalInfo("Aucune allergie").previousSchool("Collège Victor Hugo")
-                .previousClass("6ème").isRepeating(false).notes("Dossier complet")
-                .build();
-        e1.setAssignments(List.of(AssignmentDto.builder().id(1L).enrollmentId(1L).classId(1L).className("6A")
-                .assignmentDate(LocalDate.of(2025, 9, 1)).endDate(null)
-                .status(IEnumAssignmentStatus.Types.DEFINITIVE).build()));
-        e1.setPayments(List.of(PaymentDto.builder().id(1L).enrollmentId(1L).amount(1500.0)
-                .paymentDate(LocalDate.of(2025, 8, 20)).paymentMethod("CARD").reference("PAY-001")
-                .notes("Premier paiement").build()));
+        /* ── 2025-2026 ──────────────────────────────────────────────── */
+
+        // 1 — Yasmine Trabelsi in 6A, CONFIRMED
+        EnrollmentDto e1 = newEnrollment(1L, "2025-2026",
+                LocalDate.of(2025, 8, 15), IEnumEnrollmentStatus.Types.CONFIRMED,
+                "0612345678", "yasmine.trabelsi@email.com",
+                "10 avenue Habib Bourguiba", "Mère : 0612345679",
+                "Aucune allergie", "École primaire de Tunis", "CM2", false,
+                "Dossier complet");
+        e1.setAssignments(new ArrayList<>(List.of(
+                newAssignment(1L, e1.getId(), CLS_6A, LocalDate.of(2025, 9, 1), null,
+                        IEnumAssignmentStatus.Types.DEFINITIVE))));
+        e1.setPayments(new ArrayList<>(List.of(
+                newPayment(1L, e1.getId(), 1500.0,
+                        LocalDate.of(2025, 8, 20), "CARD", "PAY-001", "Premier paiement"))));
         enrollments.add(e1);
 
-        // Enrollment 2: Emma Dubois (2) in 6B (2) – PRE_ENROLLED
-        EnrollmentDto e2 = EnrollmentDto.builder().id(2L)
-                .studentId(2L).studentName(getStudentName(2L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 9, 5))
-                .status(IEnumEnrollmentStatus.Types.PRE_ENROLLED)
-                .contactPhone("0623456789").contactEmail("emma.dubois@email.com")
-                .notes("En attente de documents")
-                .build();
+        // 2 — Omar Khelifi in 6B, PRE_ENROLLED
+        EnrollmentDto e2 = newEnrollment(2L, "2025-2026",
+                LocalDate.of(2025, 9, 5), IEnumEnrollmentStatus.Types.PRE_ENROLLED,
+                "0623456789", "omar.khelifi@email.com",
+                null, null, null, null, null, false,
+                "En attente de documents");
         enrollments.add(e2);
 
-        // Enrollment 3: Chloé Bernard (3) in 4C (3) – PROMISE
-        EnrollmentDto e3 = EnrollmentDto.builder().id(3L)
-                .studentId(3L).studentName(getStudentName(3L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 9, 10))
-                .status(IEnumEnrollmentStatus.Types.PROMISE)
-                .contactPhone("0634567890").contactEmail("chloe.bernard@email.com")
-                .build();
+        // 3 — Sarra Mansouri in 4C, PROMISE
+        EnrollmentDto e3 = newEnrollment(3L, "2025-2026",
+                LocalDate.of(2025, 9, 10), IEnumEnrollmentStatus.Types.PROMISE,
+                "0634567890", "sarra.mansouri@email.com",
+                null, null, null, null, null, false, null);
         enrollments.add(e3);
 
-        // Enrollment 4: Thomas Petit (4) in Terminale A (5) for 2024-2025 – PAID
-        EnrollmentDto e4 = EnrollmentDto.builder().id(4L)
-                .studentId(4L).studentName(getStudentName(4L))
-                .schoolYear("2024-2025").registrationDate(LocalDate.of(2024, 8, 20))
-                .status(IEnumEnrollmentStatus.Types.PAID)
-                .notes("Année terminée")
-                .build();
-        e4.setAssignments(List.of(AssignmentDto.builder().id(2L).enrollmentId(4L).classId(5L).className("Terminale A")
-                .assignmentDate(LocalDate.of(2024, 9, 1)).endDate(LocalDate.of(2025, 6, 30))
-                .status(IEnumAssignmentStatus.Types.ENDED).build()));
+        // 4 — Hedi Gharbi in Terminale A (2024-2025), PAID — completed
+        EnrollmentDto e4 = newEnrollment(4L, "2024-2025",
+                LocalDate.of(2024, 8, 20), IEnumEnrollmentStatus.Types.PAID,
+                null, null, null, null, null, null, null, false,
+                "Année terminée");
+        e4.setAssignments(new ArrayList<>(List.of(
+                newAssignment(2L, e4.getId(), CLS_TERMINALE_24, LocalDate.of(2024, 9, 1),
+                        LocalDate.of(2025, 6, 30), IEnumAssignmentStatus.Types.ENDED))));
         enrollments.add(e4);
 
-        // Enrollment 5: Sarah Durand (5) in 5D (6) for 2024-2025 – CANCELLED
-        EnrollmentDto e5 = EnrollmentDto.builder().id(5L)
-                .studentId(5L).studentName(getStudentName(5L))
-                .schoolYear("2024-2025").registrationDate(LocalDate.of(2024, 8, 25))
-                .status(IEnumEnrollmentStatus.Types.CANCELLED)
-                .notes("Inscription annulée")
-                .build();
+        // 5 — Ines Ferchichi in 5D (2024-2025), CANCELLED
+        EnrollmentDto e5 = newEnrollment(5L, "2024-2025",
+                LocalDate.of(2024, 8, 25), IEnumEnrollmentStatus.Types.CANCELLED,
+                null, null, null, null, null, null, null, false,
+                "Inscription annulée");
         enrollments.add(e5);
 
-        // Enrollment 6: Maxime Leroy (6) in 3A (7) – PARTIALLY_PAID
-        EnrollmentDto e6 = EnrollmentDto.builder().id(6L)
-                .studentId(6L).studentName(getStudentName(6L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 9, 2))
-                .status(IEnumEnrollmentStatus.Types.PARTIALLY_PAID)
-                .contactPhone("0667890123").contactEmail("maxime.leroy@email.com")
-                .build();
-        e6.setPayments(List.of(PaymentDto.builder().id(2L).enrollmentId(6L).amount(800.0)
-                .paymentDate(LocalDate.of(2025, 9, 5)).paymentMethod("CARD").reference("PAY-002")
-                .notes("Acompte").build()));
+        // 6 — Mehdi Ayari in 3A, PARTIALLY_PAID
+        EnrollmentDto e6 = newEnrollment(6L, "2025-2026",
+                LocalDate.of(2025, 9, 2), IEnumEnrollmentStatus.Types.PARTIALLY_PAID,
+                "0667890123", "mehdi.ayari@email.com",
+                null, null, null, null, null, false, null);
+        e6.setPayments(new ArrayList<>(List.of(
+                newPayment(2L, e6.getId(), 800.0,
+                        LocalDate.of(2025, 9, 5), "CARD", "PAY-002", "Acompte"))));
         enrollments.add(e6);
 
-        // Enrollment 7: Léa Girard (7) in Première S1 (8) – WAITING_LIST
-        EnrollmentDto e7 = EnrollmentDto.builder().id(7L)
-                .studentId(7L).studentName(getStudentName(7L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 9, 15))
-                .status(IEnumEnrollmentStatus.Types.WAITING_LIST)
-                .contactPhone("0678901234").contactEmail("lea.girard@email.com")
-                .notes("En liste d'attente")
-                .build();
+        // 7 — Nour Bouazizi in Première S1, WAITING_LIST
+        EnrollmentDto e7 = newEnrollment(7L, "2025-2026",
+                LocalDate.of(2025, 9, 15), IEnumEnrollmentStatus.Types.WAITING_LIST,
+                "0678901234", "nour.bouazizi@email.com",
+                null, null, null, null, null, false,
+                "En liste d'attente");
         enrollments.add(e7);
 
-        // Enrollment 8: Hugo Roux (8) in 6A (1) – CONFIRMED (second student in 6A)
-        EnrollmentDto e8 = EnrollmentDto.builder().id(8L)
-                .studentId(8L).studentName(getStudentName(8L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 8, 30))
-                .status(IEnumEnrollmentStatus.Types.CONFIRMED)
-                .contactPhone("0689012345").contactEmail("hugo.roux@email.com")
-                .build();
-        e8.setAssignments(List.of(AssignmentDto.builder().id(3L).enrollmentId(8L).classId(1L).className("6A")
-                .assignmentDate(LocalDate.of(2025, 9, 1)).endDate(null)
-                .status(IEnumAssignmentStatus.Types.DEFINITIVE).build()));
+        // 8 — Rayan Chaabane in 6A, CONFIRMED (2nd in 6A)
+        EnrollmentDto e8 = newEnrollment(8L, "2025-2026",
+                LocalDate.of(2025, 8, 30), IEnumEnrollmentStatus.Types.CONFIRMED,
+                "0689012345", "rayan.chaabane@email.com",
+                null, null, null, null, null, false, null);
+        e8.setAssignments(new ArrayList<>(List.of(
+                newAssignment(3L, e8.getId(), CLS_6A, LocalDate.of(2025, 9, 1),
+                        null, IEnumAssignmentStatus.Types.DEFINITIVE))));
         enrollments.add(e8);
 
-        // Enrollment 9: Inès Vincent (9) in 3A (7) – CONFIRMED (second in 3A)
-        EnrollmentDto e9 = EnrollmentDto.builder().id(9L)
-                .studentId(9L).studentName(getStudentName(9L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 8, 28))
-                .status(IEnumEnrollmentStatus.Types.CONFIRMED)
-                .contactPhone("0690123456").contactEmail("ines.vincent@email.com")
-                .build();
-        e9.setAssignments(List.of(AssignmentDto.builder().id(4L).enrollmentId(9L).classId(7L).className("3A")
-                .assignmentDate(LocalDate.of(2025, 9, 1)).endDate(null)
-                .status(IEnumAssignmentStatus.Types.DEFINITIVE).build()));
+        // 9 — Lina Ben Amor in 3A, CONFIRMED (2nd in 3A)
+        EnrollmentDto e9 = newEnrollment(9L, "2025-2026",
+                LocalDate.of(2025, 8, 28), IEnumEnrollmentStatus.Types.CONFIRMED,
+                "0690123456", "lina.benamor@email.com",
+                null, null, null, null, null, false, null);
+        e9.setAssignments(new ArrayList<>(List.of(
+                newAssignment(4L, e9.getId(), CLS_3A, LocalDate.of(2025, 9, 1),
+                        null, IEnumAssignmentStatus.Types.DEFINITIVE))));
         enrollments.add(e9);
 
-        // Enrollment 10: Jules Garcia (10) in Seconde 1 (4) – CONFIRMED
-        EnrollmentDto e10 = EnrollmentDto.builder().id(10L)
-                .studentId(10L).studentName(getStudentName(10L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 8, 20))
-                .status(IEnumEnrollmentStatus.Types.CONFIRMED)
-                .contactPhone("0612345679").contactEmail("jules.garcia@email.com")
-                .build();
-        e10.setAssignments(List.of(AssignmentDto.builder().id(5L).enrollmentId(10L).classId(4L).className("Seconde 1")
-                .assignmentDate(LocalDate.of(2025, 9, 1)).endDate(null)
-                .status(IEnumAssignmentStatus.Types.DEFINITIVE).build()));
+        // 10 — Adam Jebali in Seconde 1, CONFIRMED
+        EnrollmentDto e10 = newEnrollment(10L, "2025-2026",
+                LocalDate.of(2025, 8, 20), IEnumEnrollmentStatus.Types.CONFIRMED,
+                "0612345679", "adam.jebali@email.com",
+                null, null, null, null, null, false, null);
+        e10.setAssignments(new ArrayList<>(List.of(
+                newAssignment(5L, e10.getId(), CLS_SECONDE_1, LocalDate.of(2025, 9, 1),
+                        null, IEnumAssignmentStatus.Types.DEFINITIVE))));
         enrollments.add(e10);
 
-        // Enrollment 11: Zoé Morel (11) in 3B (10) – PARTIALLY_PAID
-        EnrollmentDto e11 = EnrollmentDto.builder().id(11L)
-                .studentId(11L).studentName(getStudentName(11L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 9, 8))
-                .status(IEnumEnrollmentStatus.Types.PARTIALLY_PAID)
-                .contactPhone("0623456780").contactEmail("zoe.morel@email.com")
-                .build();
-        e11.setPayments(List.of(PaymentDto.builder().id(3L).enrollmentId(11L).amount(500.0)
-                .paymentDate(LocalDate.of(2025, 9, 10)).paymentMethod("CARD").reference("PAY-003")
-                .notes("Acompte").build()));
+        // 11 — Maryam Hamdi in 3B, PARTIALLY_PAID
+        EnrollmentDto e11 = newEnrollment(11L, "2025-2026",
+                LocalDate.of(2025, 9, 8), IEnumEnrollmentStatus.Types.PARTIALLY_PAID,
+                "0623456780", "maryam.hamdi@email.com",
+                null, null, null, null, null, false, null);
+        e11.setPayments(new ArrayList<>(List.of(
+                newPayment(3L, e11.getId(), 500.0,
+                        LocalDate.of(2025, 9, 10), "CARD", "PAY-003", "Acompte"))));
         enrollments.add(e11);
 
-        // Enrollment 12: Ethan Fournier (12) in CM2 A (12) – CONFIRMED
-        EnrollmentDto e12 = EnrollmentDto.builder().id(12L)
-                .studentId(12L).studentName(getStudentName(12L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 8, 25))
-                .status(IEnumEnrollmentStatus.Types.CONFIRMED)
-                .contactPhone("0634567891").contactEmail("ethan.fournier@email.com")
-                .build();
-        e12.setAssignments(List.of(AssignmentDto.builder().id(6L).enrollmentId(12L).classId(12L).className("CM2 A")
-                .assignmentDate(LocalDate.of(2025, 9, 1)).endDate(null)
-                .status(IEnumAssignmentStatus.Types.DEFINITIVE).build()));
+        // 12 — Ali Zouari in CM2 A, CONFIRMED
+        EnrollmentDto e12 = newEnrollment(12L, "2025-2026",
+                LocalDate.of(2025, 8, 25), IEnumEnrollmentStatus.Types.CONFIRMED,
+                "0634567891", "ali.zouari@email.com",
+                null, null, null, null, null, false, null);
+        e12.setAssignments(new ArrayList<>(List.of(
+                newAssignment(6L, e12.getId(), CLS_CM2_A, LocalDate.of(2025, 9, 1),
+                        null, IEnumAssignmentStatus.Types.DEFINITIVE))));
         enrollments.add(e12);
 
-        // Enrollment 13: Camille Lemoine (13) in 4C (3) – PROMISE
-        EnrollmentDto e13 = EnrollmentDto.builder().id(13L)
-                .studentId(13L).studentName(getStudentName(13L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 9, 12))
-                .status(IEnumEnrollmentStatus.Types.PROMISE)
-                .contactPhone("0645678902").contactEmail("camille.lemoine@email.com")
-                .build();
+        // 13 — Cyrine Mejri in 4C, PROMISE
+        EnrollmentDto e13 = newEnrollment(13L, "2025-2026",
+                LocalDate.of(2025, 9, 12), IEnumEnrollmentStatus.Types.PROMISE,
+                "0645678902", "cyrine.mejri@email.com",
+                null, null, null, null, null, false, null);
         enrollments.add(e13);
 
-        // Enrollment 14: Mathis Blanc (14) in 3A (7) – CONFIRMED (third in 3A)
-        EnrollmentDto e14 = EnrollmentDto.builder().id(14L)
-                .studentId(14L).studentName(getStudentName(14L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 8, 22))
-                .status(IEnumEnrollmentStatus.Types.CONFIRMED)
-                .contactPhone("0656789013").contactEmail("mathis.blanc@email.com")
-                .build();
-        e14.setAssignments(List.of(AssignmentDto.builder().id(7L).enrollmentId(14L).classId(7L).className("3A")
-                .assignmentDate(LocalDate.of(2025, 9, 1)).endDate(null)
-                .status(IEnumAssignmentStatus.Types.DEFINITIVE).build()));
+        // 14 — Youssef Saidi in 3A, CONFIRMED (3rd in 3A)
+        EnrollmentDto e14 = newEnrollment(14L, "2025-2026",
+                LocalDate.of(2025, 8, 22), IEnumEnrollmentStatus.Types.CONFIRMED,
+                "0656789013", "youssef.saidi@email.com",
+                null, null, null, null, null, false, null);
+        e14.setAssignments(new ArrayList<>(List.of(
+                newAssignment(7L, e14.getId(), CLS_3A, LocalDate.of(2025, 9, 1),
+                        null, IEnumAssignmentStatus.Types.DEFINITIVE))));
         enrollments.add(e14);
 
-        // Enrollment 15: Manon Renaud (15) in Seconde 2 (11) – PRE_ENROLLED
-        EnrollmentDto e15 = EnrollmentDto.builder().id(15L)
-                .studentId(15L).studentName(getStudentName(15L))
-                .schoolYear("2025-2026").registrationDate(LocalDate.of(2025, 9, 18))
-                .status(IEnumEnrollmentStatus.Types.PRE_ENROLLED)
-                .contactPhone("0667890124").contactEmail("manon.renaud@email.com")
-                .notes("Dossier incomplet")
-                .build();
+        // 15 — Kenza Kacem in Seconde 2, PRE_ENROLLED
+        EnrollmentDto e15 = newEnrollment(15L, "2025-2026",
+                LocalDate.of(2025, 9, 18), IEnumEnrollmentStatus.Types.PRE_ENROLLED,
+                "0667890124", "kenza.kacem@email.com",
+                null, null, null, null, null, false,
+                "Dossier incomplet");
         enrollments.add(e15);
 
-        idGenerator.set(16L);
-        assignmentIdGenerator.set(8L);
-        paymentIdGenerator.set(4L);
+        /* ── Higher-ed examples ─────────────────────────────────────── */
+
+        // 16 — Ilyes Bouhlel in L1 Info A, CONFIRMED
+        EnrollmentDto e16 = newEnrollment(16L, "2025-2026",
+                LocalDate.of(2025, 9, 1), IEnumEnrollmentStatus.Types.CONFIRMED,
+                "0678901235", "ilyes.bouhlel@email.com",
+                null, null, null, null, null, false, null);
+        e16.setAssignments(new ArrayList<>(List.of(
+                newAssignment(8L, e16.getId(), CLS_L1_INFO_A, LocalDate.of(2025, 9, 1),
+                        null, IEnumAssignmentStatus.Types.DEFINITIVE))));
+        enrollments.add(e16);
+
+        // 17 — Rim Tounsi in M1 Data Science, PARTIALLY_PAID
+        EnrollmentDto e17 = newEnrollment(17L, "2025-2026",
+                LocalDate.of(2025, 9, 3), IEnumEnrollmentStatus.Types.PARTIALLY_PAID,
+                "0689012346", "rim.tounsi@email.com",
+                null, null, null, null, null, false, null);
+        e17.setAssignments(new ArrayList<>(List.of(
+                newAssignment(9L, e17.getId(), CLS_M1_DS, LocalDate.of(2025, 9, 1),
+                        null, IEnumAssignmentStatus.Types.DEFINITIVE))));
+        e17.setPayments(new ArrayList<>(List.of(
+                newPayment(4L, e17.getId(), 1200.0,
+                        LocalDate.of(2025, 9, 6), "TRANSFER", "PAY-004", "1er versement"))));
+        enrollments.add(e17);
+
+        // 18 — Aziz Gharsallah in Doctorat CS, CONFIRMED
+        EnrollmentDto e18 = newEnrollment(18L, "2025-2026",
+                LocalDate.of(2025, 9, 1), IEnumEnrollmentStatus.Types.CONFIRMED,
+                "0690123457", "aziz.gharsallah@email.com",
+                null, null, null, null, null, false, null);
+        e18.setAssignments(new ArrayList<>(List.of(
+                newAssignment(10L, e18.getId(), CLS_PHD_CS, LocalDate.of(2025, 9, 1),
+                        null, IEnumAssignmentStatus.Types.DEFINITIVE))));
+        enrollments.add(e18);
+
+        // 19 — Chahd Dridi in 5D, CONFIRMED
+        EnrollmentDto e19 = newEnrollment(19L, "2025-2026",
+                LocalDate.of(2025, 8, 27), IEnumEnrollmentStatus.Types.CONFIRMED,
+                "0612345680", "chahd.dridi@email.com",
+                null, null, null, null, null, false, null);
+        e19.setAssignments(new ArrayList<>(List.of(
+                newAssignment(11L, e19.getId(), CLS_5D, LocalDate.of(2025, 9, 1),
+                        null, IEnumAssignmentStatus.Types.DEFINITIVE))));
+        enrollments.add(e19);
+
+        // 20 — Bilel Sassi in 4C, PROMISE
+        EnrollmentDto e20 = newEnrollment(20L, "2025-2026",
+                LocalDate.of(2025, 9, 14), IEnumEnrollmentStatus.Types.PROMISE,
+                "0623456781", "bilel.sassi@email.com",
+                null, null, null, null, null, false, null);
+        enrollments.add(e20);
+
+        idGenerator.set(21L);
+        assignmentIdGenerator.set(12L);
+        paymentIdGenerator.set(5L);
     }
+
+    /* ==================================================================
+     * Mock builders
+     * ================================================================== */
+
+    private EnrollmentDto newEnrollment(Long id,
+                                        String schoolYear,
+                                        LocalDate registrationDate,
+                                        IEnumEnrollmentStatus.Types status,
+                                        String contactPhone,
+                                        String contactEmail,
+                                        String address,
+                                        String emergencyContact,
+                                        String medicalInfo,
+                                        String previousSchool,
+                                        String previousClass,
+                                        boolean isRepeating,
+                                        String notes) {
+        EnrollmentDto e = EnrollmentDto.builder()
+                .id(id)
+                .schoolYear(schoolYear)
+                .registrationDate(registrationDate)
+                .status(status)
+                .contactPhone(contactPhone)
+                .contactEmail(contactEmail)
+                .address(address)
+                .emergencyContact(emergencyContact)
+                .medicalInfo(medicalInfo)
+                .previousSchool(previousSchool)
+                .previousClass(previousClass)
+                .isRepeating(isRepeating)
+                .notes(notes)
+                .build();
+
+        // Student id = same as the enrollment id in the mock dataset
+        e.setStudentId(id);
+        lookupStudent(id).ifPresent(s -> e.setStudentName(fullNameOf(s)));
+
+        e.setAssignments(new ArrayList<>());
+        e.setPayments(new ArrayList<>());
+        return e;
+    }
+
+    private AssignmentDto newAssignment(Long id, Long enrollmentId, Long classId,
+                                        LocalDate assignmentDate, LocalDate endDate,
+                                        IEnumAssignmentStatus.Types status) {
+        return AssignmentDto.builder()
+                .id(id)
+                .enrollmentId(enrollmentId)
+                .classId(classId)
+                .className(classNameOf(classId))
+                .assignmentDate(assignmentDate)
+                .endDate(endDate)
+                .status(status)
+                .build();
+    }
+
+    private PaymentDto newPayment(Long id, Long enrollmentId, Double amount,
+                                  LocalDate paymentDate, String method,
+                                  String reference, String notes) {
+        return PaymentDto.builder()
+                .id(id)
+                .enrollmentId(enrollmentId)
+                .amount(amount)
+                .paymentDate(paymentDate)
+                .paymentMethod(method)
+                .reference(reference)
+                .notes(notes)
+                .build();
+    }
+
+    /* ==================================================================
+     * Queries
+     * ================================================================== */
 
     public List<EnrollmentDto> findAll() {
         return new ArrayList<>(enrollments);
     }
 
     public Optional<EnrollmentDto> findById(Long id) {
-        return enrollments.stream().filter(e -> e.getId().equals(id)).findFirst();
+        return enrollments.stream()
+                .filter(e -> Objects.equals(e.getId(), id))
+                .findFirst();
     }
 
     public List<EnrollmentDto> findByStudentId(Long studentId) {
         return enrollments.stream()
-                .filter(e -> e.getStudentId().equals(studentId))
+                .filter(e -> Objects.equals(e.getStudentId(), studentId))
                 .collect(Collectors.toList());
     }
 
     public List<EnrollmentDto> findBySchoolYear(String schoolYear) {
         return enrollments.stream()
-                .filter(e -> e.getSchoolYear().equals(schoolYear))
+                .filter(e -> Objects.equals(e.getSchoolYear(), schoolYear))
                 .collect(Collectors.toList());
     }
 
@@ -308,98 +419,135 @@ public class EnrollmentService {
                 .collect(Collectors.toList());
     }
 
+    /** Returns all enrollments currently assigned to the given class. */
+    public List<EnrollmentDto> findByClassId(Long classId) {
+        return enrollments.stream()
+                .filter(e -> e.getAssignments() != null
+                        && e.getAssignments().stream()
+                        .anyMatch(a -> Objects.equals(a.getClassId(), classId)))
+                .collect(Collectors.toList());
+    }
+
+    /* ==================================================================
+     * Save / update / delete
+     * ================================================================== */
+
     public EnrollmentDto save(EnrollmentDto dto) {
-        // Vérifier que l'étudiant existe
-        if (studentService.findById(dto.getStudentId()).isEmpty()) {
-            throw new RuntimeException("Étudiant non trouvé avec l'id : " + dto.getStudentId());
+        if (dto.getStudentId() == null) {
+            throw new IllegalArgumentException("studentId is required");
         }
+        StudentDto student = lookupStudent(dto.getStudentId())
+                .orElseThrow(() -> new NoSuchElementException(
+                        "Étudiant non trouvé avec l'id : " + dto.getStudentId()));
+
+        // Always denormalise the student name from the source of truth
+        dto.setStudentName(fullNameOf(student));
 
         if (dto.getId() == null) {
             dto.setId(idGenerator.getAndIncrement());
             if (dto.getStatus() == null) dto.setStatus(IEnumEnrollmentStatus.Types.PROMISE);
             if (dto.getRegistrationDate() == null) dto.setRegistrationDate(LocalDate.now());
-            // Renseigner le nom dénormalisé
-            studentService.findById(dto.getStudentId())
-                    .ifPresent(s -> dto.setStudentName(s.getFullName()));
-            // Initialiser les listes si null
-            if (dto.getAssignments() == null) {
-                dto.setAssignments(new ArrayList<>());
-            }
-            if (dto.getPayments() == null) {
-                dto.setPayments(new ArrayList<>());
-            }
+            if (dto.getAssignments() == null) dto.setAssignments(new ArrayList<>());
+            if (dto.getPayments() == null) dto.setPayments(new ArrayList<>());
+
+            // Refresh denormalised class names on assignments
+            dto.getAssignments().forEach(a -> a.setClassName(classNameOf(a.getClassId())));
+
             enrollments.add(dto);
-        } else {
-            Optional<EnrollmentDto> existing = findById(dto.getId());
-            if (existing.isPresent()) {
-                int index = enrollments.indexOf(existing.get());
-                // Mettre à jour le nom dénormalisé
-                studentService.findById(dto.getStudentId())
-                        .ifPresent(s -> dto.setStudentName(s.getFullName()));
-                // Conserver les affectations et paiements existants si non fournis
-                if (dto.getAssignments() == null) dto.setAssignments(existing.get().getAssignments());
-                if (dto.getPayments() == null) dto.setPayments(existing.get().getPayments());
-                enrollments.set(index, dto);
-            } else {
-                throw new RuntimeException("Inscription non trouvée avec l'id : " + dto.getId());
-            }
+            return dto;
         }
+
+        int index = indexOf(dto.getId());
+        if (index == -1) {
+            throw new NoSuchElementException("Inscription non trouvée avec l'id : " + dto.getId());
+        }
+        EnrollmentDto current = enrollments.get(index);
+
+        // Preserve assignments / payments if caller omitted them
+        if (dto.getAssignments() == null) dto.setAssignments(current.getAssignments());
+        else dto.getAssignments().forEach(a -> a.setClassName(classNameOf(a.getClassId())));
+        if (dto.getPayments() == null) dto.setPayments(current.getPayments());
+
+        enrollments.set(index, dto);
         return dto;
     }
 
     public void deleteById(Long id) {
-        enrollments.removeIf(e -> e.getId().equals(id));
+        enrollments.removeIf(e -> Objects.equals(e.getId(), id));
     }
 
-    // ─── Gestion des statuts ──────────────────────────────────────────────
+    /* ==================================================================
+     * Status transitions
+     * ================================================================== */
 
     public EnrollmentDto updateStatus(Long enrollmentId, IEnumEnrollmentStatus.Types newStatus) {
         EnrollmentDto dto = findById(enrollmentId)
-                .orElseThrow(() -> new RuntimeException("Inscription non trouvée"));
+                .orElseThrow(() -> new NoSuchElementException("Inscription non trouvée : " + enrollmentId));
         if (!isValidTransition(dto.getStatus(), newStatus)) {
-            throw new RuntimeException("Transition de statut invalide de " + dto.getStatus() + " vers " + newStatus);
+            throw new IllegalStateException(
+                    "Transition de statut invalide de " + dto.getStatus() + " vers " + newStatus);
         }
         dto.setStatus(newStatus);
         return save(dto);
     }
 
     private boolean isValidTransition(IEnumEnrollmentStatus.Types from, IEnumEnrollmentStatus.Types to) {
-        // Règles de transition (simplifiées)
+        if (from == null) return true;
         return switch (from) {
-            case PROMISE ->
-                    Set.of(IEnumEnrollmentStatus.Types.PRE_ENROLLED, IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
-            case PRE_ENROLLED ->
-                    Set.of(IEnumEnrollmentStatus.Types.CONFIRMED, IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
-            case CONFIRMED ->
-                    Set.of(IEnumEnrollmentStatus.Types.PARTIALLY_PAID, IEnumEnrollmentStatus.Types.PAID, IEnumEnrollmentStatus.Types.CANCELLED, IEnumEnrollmentStatus.Types.WAITING_LIST).contains(to);
-            case PARTIALLY_PAID ->
-                    Set.of(IEnumEnrollmentStatus.Types.PAID, IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
-            case PAID -> Set.of(IEnumEnrollmentStatus.Types.WAITING_LIST).contains(to);
-            case WAITING_LIST ->
-                    Set.of(IEnumEnrollmentStatus.Types.CONFIRMED, IEnumEnrollmentStatus.Types.REJECTED).contains(to);
+            case PROMISE -> Set.of(
+                    IEnumEnrollmentStatus.Types.PRE_ENROLLED,
+                    IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
+            case PRE_ENROLLED -> Set.of(
+                    IEnumEnrollmentStatus.Types.CONFIRMED,
+                    IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
+            case CONFIRMED -> Set.of(
+                    IEnumEnrollmentStatus.Types.PARTIALLY_PAID,
+                    IEnumEnrollmentStatus.Types.PAID,
+                    IEnumEnrollmentStatus.Types.WAITING_LIST,
+                    IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
+            case PARTIALLY_PAID -> Set.of(
+                    IEnumEnrollmentStatus.Types.PAID,
+                    IEnumEnrollmentStatus.Types.CANCELLED).contains(to);
+            case PAID -> Set.of(
+                    IEnumEnrollmentStatus.Types.WAITING_LIST).contains(to);
+            case WAITING_LIST -> Set.of(
+                    IEnumEnrollmentStatus.Types.CONFIRMED,
+                    IEnumEnrollmentStatus.Types.REJECTED).contains(to);
             case CANCELLED, REJECTED -> false;
             default -> false;
         };
     }
 
-    // ─── Gestion des affectations ──────────────────────────────────────────
+    /* ==================================================================
+     * Assignments
+     * ================================================================== */
 
+    /**
+     * Assigns the enrollment to a class. If a previous active assignment exists,
+     * it is closed ({@code endDate = assignmentDate - 1 day}, status
+     * {@code TRANSFERRED}) and the new assignment starts on {@code assignmentDate}.
+     */
     public AssignmentDto addAssignment(Long enrollmentId, Long classId, LocalDate assignmentDate) {
         EnrollmentDto enrollment = findById(enrollmentId)
-                .orElseThrow(() -> new RuntimeException("Inscription non trouvée"));
+                .orElseThrow(() -> new NoSuchElementException("Inscription non trouvée : " + enrollmentId));
 
-        if (enrollment.getStatus() == IEnumEnrollmentStatus.Types.CANCELLED || enrollment.getStatus() == IEnumEnrollmentStatus.Types.REJECTED) {
-            throw new RuntimeException("Impossible d'affecter une inscription annulée ou rejetée.");
+        if (enrollment.getStatus() == IEnumEnrollmentStatus.Types.CANCELLED
+                || enrollment.getStatus() == IEnumEnrollmentStatus.Types.REJECTED) {
+            throw new IllegalStateException(
+                    "Impossible d'affecter une inscription annulée ou rejetée.");
         }
 
-        SchoolClassDto classDto = schoolClassService.findById(classId)
-                .orElseThrow(() -> new RuntimeException("Classe non trouvée"));
+        SchoolClassDto classDto = lookupClass(classId)
+                .orElseThrow(() -> new NoSuchElementException("Classe non trouvée : " + classId));
 
-        // Clôturer l'affectation active en cours
+        if (enrollment.getAssignments() == null) {
+            enrollment.setAssignments(new ArrayList<>());
+        }
+
+        // Close any active assignment
         enrollment.getAssignments().stream()
                 .filter(a -> a.getEndDate() == null)
-                .findFirst()
-                .ifPresent(active -> {
+                .forEach(active -> {
                     active.setEndDate(assignmentDate.minusDays(1));
                     active.setStatus(IEnumAssignmentStatus.Types.TRANSFERRED);
                 });
@@ -420,42 +568,51 @@ public class EnrollmentService {
     }
 
     public AssignmentDto confirmAssignment(Long assignmentId) {
-        // Parcourir toutes les inscriptions pour trouver l'affectation
         for (EnrollmentDto e : enrollments) {
+            if (e.getAssignments() == null) continue;
             for (AssignmentDto a : e.getAssignments()) {
-                if (a.getId().equals(assignmentId)) {
+                if (Objects.equals(a.getId(), assignmentId)) {
                     a.setStatus(IEnumAssignmentStatus.Types.DEFINITIVE);
                     save(e);
                     return a;
                 }
             }
         }
-        throw new RuntimeException("Affectation non trouvée avec l'id : " + assignmentId);
+        throw new NoSuchElementException("Affectation non trouvée avec l'id : " + assignmentId);
     }
 
     public void removeAssignment(Long enrollmentId, Long assignmentId) {
         EnrollmentDto enrollment = findById(enrollmentId)
-                .orElseThrow(() -> new RuntimeException("Inscription non trouvée"));
-        enrollment.getAssignments().removeIf(a -> a.getId().equals(assignmentId));
+                .orElseThrow(() -> new NoSuchElementException("Inscription non trouvée : " + enrollmentId));
+        if (enrollment.getAssignments() != null) {
+            enrollment.getAssignments().removeIf(a -> Objects.equals(a.getId(), assignmentId));
+        }
         save(enrollment);
     }
 
-    // ─── Gestion des paiements ─────────────────────────────────────────────
+    /* ==================================================================
+     * Payments
+     * ================================================================== */
 
     public PaymentDto addPayment(Long enrollmentId, PaymentDto payment) {
         EnrollmentDto enrollment = findById(enrollmentId)
-                .orElseThrow(() -> new RuntimeException("Inscription non trouvée"));
+                .orElseThrow(() -> new NoSuchElementException("Inscription non trouvée : " + enrollmentId));
 
         payment.setId(paymentIdGenerator.getAndIncrement());
         payment.setEnrollmentId(enrollmentId);
         if (enrollment.getPayments() == null) enrollment.setPayments(new ArrayList<>());
         enrollment.getPayments().add(payment);
 
-        // Mettre à jour le statut si nécessaire (exemple : si le total payé dépasse un seuil)
-        double totalPaid = enrollment.getPayments().stream().mapToDouble(PaymentDto::getAmount).sum();
+        // Auto-update status from totals
+        double totalPaid = enrollment.getPayments().stream()
+                .mapToDouble(p -> p.getAmount() == null ? 0.0 : p.getAmount())
+                .sum();
+
         if (totalPaid >= 1500.0 && enrollment.getStatus() != IEnumEnrollmentStatus.Types.PAID) {
             enrollment.setStatus(IEnumEnrollmentStatus.Types.PAID);
-        } else if (totalPaid > 0 && enrollment.getStatus() == IEnumEnrollmentStatus.Types.CONFIRMED) {
+        } else if (totalPaid > 0
+                && enrollment.getStatus() != IEnumEnrollmentStatus.Types.PARTIALLY_PAID
+                && enrollment.getStatus() != IEnumEnrollmentStatus.Types.PAID) {
             enrollment.setStatus(IEnumEnrollmentStatus.Types.PARTIALLY_PAID);
         }
         save(enrollment);
@@ -464,8 +621,21 @@ public class EnrollmentService {
 
     public void deletePayment(Long enrollmentId, Long paymentId) {
         EnrollmentDto enrollment = findById(enrollmentId)
-                .orElseThrow(() -> new RuntimeException("Inscription non trouvée"));
-        enrollment.getPayments().removeIf(p -> p.getId().equals(paymentId));
+                .orElseThrow(() -> new NoSuchElementException("Inscription non trouvée : " + enrollmentId));
+        if (enrollment.getPayments() != null) {
+            enrollment.getPayments().removeIf(p -> Objects.equals(p.getId(), paymentId));
+        }
         save(enrollment);
+    }
+
+    /* ==================================================================
+     * Helpers
+     * ================================================================== */
+
+    private int indexOf(Long id) {
+        for (int i = 0; i < enrollments.size(); i++) {
+            if (Objects.equals(enrollments.get(i).getId(), id)) return i;
+        }
+        return -1;
     }
 }

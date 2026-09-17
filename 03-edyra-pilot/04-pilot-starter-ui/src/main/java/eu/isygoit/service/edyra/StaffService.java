@@ -4,6 +4,7 @@ import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.enums.IEnumContractType;
 import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumStaffStatus;
+import eu.isygoit.enums.IEnumWorkload;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -51,7 +52,7 @@ public class StaffService {
                 .department("Mathematics")
                 .qualifications("CAPES Maths, Master Mathematics")
                 .contractType(IEnumContractType.Types.PERMANENT)
-                .workload(18.0)
+                .workload(IEnumWorkload.Types.FULL_TIME)
                 .remainingLeaveDays(15)
                 .trainings(List.of("Digital Teaching", "Active Pedagogy"))
                 .notes("Head teacher")
@@ -70,7 +71,7 @@ public class StaffService {
                 .department("French Literature")
                 .qualifications("CAPES Letters, Master Literature")
                 .contractType(IEnumContractType.Types.PERMANENT)
-                .workload(18.0)
+                .workload(IEnumWorkload.Types.HOURLY)
                 .remainingLeaveDays(12)
                 .trainings(List.of("Critical Reading", "Creative Writing"))
                 .notes("Head of library")
@@ -89,7 +90,7 @@ public class StaffService {
                 .department("SVT")
                 .qualifications("CAPES SVT, Master Biology")
                 .contractType(IEnumContractType.Types.CIVIL_SERVANT)
-                .workload(18.0)
+                .workload(IEnumWorkload.Types.QUARTER_TIME)
                 .remainingLeaveDays(8)
                 .trainings(List.of("Experimental SVT", "Ecology"))
                 .notes("On leave until 15/09/2025")
@@ -109,7 +110,7 @@ public class StaffService {
                 .department("Administration")
                 .qualifications("BTS Management, HR License")
                 .contractType(IEnumContractType.Types.PERMANENT)
-                .workload(35.0)
+                .workload(IEnumWorkload.Types.FULL_TIME)
                 .remainingLeaveDays(18)
                 .trainings(List.of("HR Management", "GDPR"))
                 .notes("Head of secretariat")
@@ -128,7 +129,7 @@ public class StaffService {
                 .department("Accounting")
                 .qualifications("BTS Accounting")
                 .contractType(IEnumContractType.Types.PERMANENT)
-                .workload(35.0)
+                .workload(IEnumWorkload.Types.QUARTER_TIME)
                 .remainingLeaveDays(14)
                 .trainings(List.of("SAGE Software", "Advanced Excel"))
                 .notes("Accounting manager")
@@ -148,7 +149,7 @@ public class StaffService {
                 .department("Management")
                 .qualifications("Head of School, Master Management")
                 .contractType(IEnumContractType.Types.CIVIL_SERVANT)
-                .workload(40.0)
+                .workload(IEnumWorkload.Types.FULL_TIME)
                 .remainingLeaveDays(22)
                 .trainings(List.of("Management", "Crisis Management"))
                 .notes("Principal")
@@ -168,7 +169,7 @@ public class StaffService {
                 .department("Maintenance")
                 .qualifications("CAP Maintenance, BTS Electrotechnics")
                 .contractType(IEnumContractType.Types.PERMANENT)
-                .workload(35.0)
+                .workload(IEnumWorkload.Types.HALF_TIME)
                 .remainingLeaveDays(10)
                 .trainings(List.of("Electrical Safety", "Building Management"))
                 .notes("Head of technical services")
@@ -188,7 +189,7 @@ public class StaffService {
                 .department("Catering")
                 .qualifications("CAP Cuisine, HACCP")
                 .contractType(IEnumContractType.Types.PERMANENT)
-                .workload(30.0)
+                .workload(IEnumWorkload.Types.HALF_TIME)
                 .remainingLeaveDays(12)
                 .trainings(List.of("HACCP", "Stock Management"))
                 .notes("Head chef")
@@ -208,7 +209,7 @@ public class StaffService {
                 .department("Communication")
                 .qualifications("Master Communication")
                 .contractType(IEnumContractType.Types.FIXED_TERM)
-                .workload(25.0)
+                .workload(IEnumWorkload.Types.HALF_TIME)
                 .remainingLeaveDays(5)
                 .trainings(List.of("Digital Marketing", "Social Media"))
                 .notes("Communication officer")

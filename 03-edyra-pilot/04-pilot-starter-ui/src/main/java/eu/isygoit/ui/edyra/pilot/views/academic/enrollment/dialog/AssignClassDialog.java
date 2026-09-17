@@ -7,7 +7,7 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.EnrollmentService;
-import eu.isygoit.service.edyra.SchoolClassService;
+import eu.isygoit.service.edyra.SchoolClassMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 
@@ -17,7 +17,7 @@ public class AssignClassDialog extends BaseActionDialog {
 
     private final EnrollmentView parentView;
     private final EnrollmentService enrollmentService;
-    private final SchoolClassService schoolClassService;
+    private final SchoolClassMockService schoolClassMockService;
     private final EnrollmentDto enrollment;
 
     private ComboBox<SchoolClassDto> classCombo;
@@ -25,13 +25,13 @@ public class AssignClassDialog extends BaseActionDialog {
 
     public AssignClassDialog(EnrollmentView parentView,
                              EnrollmentService enrollmentService,
-                             SchoolClassService schoolClassService,
+                             SchoolClassMockService schoolClassMockService,
                              EnrollmentDto enrollment,
                              Runnable onSuccess) {
         super(I18n.t("enrollment.dialog.assign.class.title", enrollment.getStudentName()), onSuccess);
         this.parentView = parentView;
         this.enrollmentService = enrollmentService;
-        this.schoolClassService = schoolClassService;
+        this.schoolClassMockService = schoolClassMockService;
         this.enrollment = enrollment;
 
         setOkButtonText(I18n.t("enrollment.dialog.assign.class.button"));
@@ -45,7 +45,7 @@ public class AssignClassDialog extends BaseActionDialog {
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
         classCombo = new ComboBox<>(I18n.t("enrollment.field.class"));
-        classCombo.setItems(schoolClassService.findAll());
+        classCombo.setItems(schoolClassMockService.findAll());
         classCombo.setItemLabelGenerator(SchoolClassDto::getName);
         classCombo.setRequired(true);
 

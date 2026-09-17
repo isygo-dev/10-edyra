@@ -101,7 +101,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         bodyContainer.removeAll();
 
         // Année scolaire
-        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("school.class.card.school.year"), schoolClass.getSchoolYear()));
+        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("school.class.card.school.year"), schoolClass.getSchoolYear().getName()));
 
         // Section
         bodyContainer.add(createIconRow(VaadinIcon.GRID, I18n.t("school.class.card.section"), schoolClass.getSection()));

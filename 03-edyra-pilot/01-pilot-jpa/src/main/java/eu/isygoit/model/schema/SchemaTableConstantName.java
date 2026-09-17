@@ -5,54 +5,20 @@ package eu.isygoit.model.schema;
  */
 public interface SchemaTableConstantName extends ComSchemaTableConstantName {
 
-
-    /**
-     * The constant T_ACCOUNT.
-     */
+    /* ================================================================
+     * Security / account / KMS
+     * ================================================================ */
     String T_ACCOUNT = "T_ACCOUNT";
-    /**
-     * The constant T_PASSWORD_INFO.
-     */
     String T_PASSWORD_INFO = "T_PASSWORD_INFO";
-    /**
-     * The constant T_ACCESS_TOKEN.
-     */
     String T_ACCESS_TOKEN = "T_ACCESS_TOKEN";
-    /**
-     * The constant T_ACCOUNT_DETAILS.
-     */
     String T_ACCOUNT_DETAILS = "T_ACCOUNT_DETAILS";
-    /**
-     * The constant T_ROLE_INFO.
-     */
     String T_ROLE_INFO = "T_ROLE_INFO";
-    /**
-     * The constant T_ROLE_INFO_TOOLS.
-     */
     String T_ROLE_INFO_TOOLS = "T_ROLE_INFO_TOOLS";
-    /**
-     * The constant T_PEB_CONFIG.
-     */
     String T_PEB_CONFIG = "T_PEB_CONFIG";
-    /**
-     * The constant T_DIGESTER_CONFIG.
-     */
     String T_DIGESTER_CONFIG = "T_DIGESTER_CONFIG";
-    /**
-     * The constant T_USER.
-     */
     String T_USER = "T_USER";
-    /**
-     * The constant T_PASSWORD_CONFIG.
-     */
     String T_PASSWORD_CONFIG = "T_PASSWORD_CONFIG";
-    /**
-     * The constant T_TOKEN_CONFIG.
-     */
     String T_TOKEN_CONFIG = "T_TOKEN_CONFIG";
-    /**
-     * The constant T_RANDOM_KEY.
-     */
     String T_RANDOM_KEY = "T_RANDOM_KEY";
     String T_KMS_CUSTOM_KEY_STORE = "T_KMS_CUSTOM_KEY_STORE";
     String T_KMS_ALIAS = "T_KMS_ALIAS";
@@ -64,6 +30,9 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_KMS_TAG = "T_KMS_TAG";
     String T_TOKEN_AUDIENCE = "T_TOKEN_AUDIENCE";
 
+    /* ================================================================
+     * Pilot domain — core entities
+     * ================================================================ */
     String T_SCHOOL_YEAR = "T_SCHOOL_YEAR";
     String T_SCHOOL_LEVEL = "T_SCHOOL_LEVEL";
     String T_SCHOOL_CLASS = "T_SCHOOL_CLASS";
@@ -95,9 +64,10 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_SETTINGS = "T_SETTINGS";
     String T_CALENDAR_EVENT = "T_CALENDAR_EVENT";
 
-    // Collection tables
+    /* ================================================================
+     * Collection / join tables
+     * ================================================================ */
     String T_TEACHER_QUALIFICATIONS = "T_TEACHER_QUALIFICATIONS";
-    String T_STAFF_TRAININGS = "T_STAFF_TRAININGS";
     String T_ROOM_EQUIPMENT = "T_ROOM_EQUIPMENT";
     String T_SURVEY_TARGET_PROFILES = "T_SURVEY_TARGET_PROFILES";
     String T_QUESTION_OPTIONS = "T_QUESTION_OPTIONS";
@@ -110,20 +80,75 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_CALENDAR_EVENT_REMINDERS = "T_CALENDAR_EVENT_REMINDERS";
     String T_CALENDAR_EVENT_DOCUMENTS = "T_CALENDAR_EVENT_DOCUMENTS";
 
+    /* ================================================================
+     * Compliance
+     * ================================================================ */
     String T_AUDIT_LOG = "T_AUDIT_LOG";
     String T_COMPLIANCE = "T_COMPLIANCE";
     String T_INCIDENT = "T_INCIDENT";
     String T_RETENTION_POLICY = "T_RETENTION_POLICY";
     String T_RISK_ASSESSMENT = "T_RISK_ASSESSMENT";
+
+    /* ================================================================
+     * Linked files
+     * ================================================================ */
     String T_SCHOOL_YEAR_LINKED_FILE = "T_SCHOOL_YEAR_LINKED_FILE";
     String T_SCHOOL_LEVEL_LINKED_FILE = "T_SCHOOL_LEVEL_LINKED_FILE";
     String T_ACADEMIC_PERIOD_LINKED_FILE = "T_ACADEMIC_PERIOD_LINKED_FILE";
+    String T_BUDGET_ALLOCATION_LINKED_FILE = "T_BUDGET_ALLOCATION_LINKED_FILE";
+    String T_BUDGET_LINKED_FILE = "T_BUDGET_LINKED_FILE";
+    String T_BUDGET_LINE_LINKED_FILE = "T_BUDGET_LINE_LINKED_FILE";
+
+    /* ================================================================
+     * Institution family
+     * ================================================================ */
     String T_INSTITUTION_PROFILE = "T_INSTITUTION_PROFILE";
     String T_INSTITUTION = "T_INSTITUTION";
     String T_INSTITUTION_FILE = "T_INSTITUTION_FILE";
     String T_INSTITUTION_FILE_TAGS = "T_INSTITUTION_FILE_TAGS";
     String T_INSTITUTION_LINKED_FILE = "T_INSTITUTION_LINKED_FILE";
-    String T_BUDGET_ALLOCATION_LINKED_FILE = "T_BUDGET_ALLOCATION_LINKED_FILE";
-    String T_BUDGET_LINKED_FILE = "T_BUDGET_LINKED_FILE";
-    String T_BUDGET_LINE_LINKED_FILE = "T_BUDGET_LINE_LINKED_FILE";
+
+    /* ================================================================
+     * Staff family
+     * ================================================================ */
+    String T_STAFF_FILE = "T_STAFF_FILE";
+    String T_STAFF_FILE_TAGS = "T_STAFF_FILE_TAGS";
+    String T_STAFF_LINKED_FILE = "T_STAFF_LINKED_FILE";
+
+    /* ================================================================
+     * Staff element / join collections
+     * ================================================================ */
+    String T_STAFF_TRAININGS = "T_STAFF_TRAININGS";
+    String T_STAFF_SECONDARY_SUBJECTS = "T_STAFF_SECONDARY_SUBJECTS";
+    String T_STAFF_TEACHING_LEVELS = "T_STAFF_TEACHING_LEVELS";
+    String T_STAFF_LANGUAGES = "T_STAFF_LANGUAGES";
+    String T_STAFF_CERTIFICATIONS = "T_STAFF_CERTIFICATIONS";
+    String T_STAFF_SKILLS = "T_STAFF_SKILLS";
+
+    /* ================================================================
+     * Student family
+     * ================================================================ */
+    String T_STUDENT_FILE = "T_STUDENT_FILE";
+    String T_STUDENT_FILE_TAGS = "T_STUDENT_FILE_TAGS";
+    String T_STUDENT_LINKED_FILE = "T_STUDENT_LINKED_FILE";
+
+    /* ================================================================
+     * Student element collections & join tables
+     * ================================================================ */
+    String T_STUDENT_LANGUAGES = "T_STUDENT_LANGUAGES";
+    String T_STUDENT_LEVELS = "T_STUDENT_LEVELS";
+    String T_STUDENT_CLASSES = "T_STUDENT_CLASSES";
+
+    /* ================================================================
+     * Parent family
+     * ================================================================ */
+    String T_PARENT = "T_PARENT";
+    String T_PARENT_FILE = "T_PARENT_FILE";
+    String T_PARENT_FILE_TAGS = "T_PARENT_FILE_TAGS";
+    String T_PARENT_LINKED_FILE = "T_PARENT_LINKED_FILE";
+
+    /* ================================================================
+     * Student ↔ Parent association
+     * ================================================================ */
+    String T_STUDENT_PARENT_LINK = "T_STUDENT_PARENT_LINK";
 }

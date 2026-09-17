@@ -8,14 +8,14 @@ import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolClassService;
+import eu.isygoit.service.edyra.SchoolClassMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
 
 public class CreateSchoolClassDialog extends BaseActionDialog {
 
     private final SchoolClassView parentView;
-    private final SchoolClassService service;
+    private final SchoolClassMockService service;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -25,7 +25,7 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
     private IntegerField maxStudentsField;
     private TextArea descriptionField;
 
-    public CreateSchoolClassDialog(SchoolClassView parentView, SchoolClassService service, Runnable onSuccess) {
+    public CreateSchoolClassDialog(SchoolClassView parentView, SchoolClassMockService service, Runnable onSuccess) {
         super(I18n.t("school.class.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

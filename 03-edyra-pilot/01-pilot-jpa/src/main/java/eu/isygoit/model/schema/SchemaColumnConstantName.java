@@ -5,165 +5,48 @@ package eu.isygoit.model.schema;
  */
 public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
 
-    /**
-     * The constant C_ACCOUNT_ID.
-     */
+    /* ================================================================
+     * Security / account / KMS
+     * ================================================================ */
     String C_ACCOUNT_ID = "ACCOUNT_ID";
-    /**
-     * The constant C_ACCOUNT_CODE.
-     */
     String C_ACCOUNT_CODE = "ACCOUNT_CODE";
-    /**
-     * The constant C_TOKEN_TYPE.
-     */
     String C_TOKEN_TYPE = "TOKEN_TYPE";
-    /**
-     * The constant C_ACCOUNT_DETAILS_ID.
-     */
     String C_ACCOUNT_DETAILS_ID = "ACCOUNT_DETAILS_ID";
-    /**
-     * The constant C_ALLOWED_TOOL.
-     */
     String C_ALLOWED_TOOL = "ALLOWED_TOOL";
-    /**
-     * The constant C_ROLE_INFO.
-     */
     String C_ROLE_INFO = "ROLE_INFO";
-    /**
-     * The constant C_ROLE_INFO_ID.
-     */
     String C_ROLE_INFO_ID = "ROLE_INFO_ID";
-    /**
-     * The constant C_ALGORITHM.
-     */
     String C_ALGORITHM = "ALGORITHM";
-    /**
-     * The constant C_KEY_OBTENTION_ITERATIONS.
-     */
     String C_KEY_OBTENTION_ITERATIONS = "KEY_OBTENTION_ITERATIONS";
-    /**
-     * The constant C_SALT_GENERATOR.
-     */
     String C_SALT_GENERATOR = "SALT_GENERATOR";
-    /**
-     * The constant C_IV_GENERATOR.
-     */
     String C_IV_GENERATOR = "IV_GENERATOR";
-    /**
-     * The constant C_PROVIDER_NAME.
-     */
     String C_PROVIDER_NAME = "PROVIDER_NAME";
-    /**
-     * The constant C_POOL_SIZE.
-     */
     String C_POOL_SIZE = "POOL_SIZE";
-    /**
-     * The constant C_ITERATIONS.
-     */
     String C_ITERATIONS = "ITERATIONS";
-    /**
-     * The constant C_SALT_SIZE_BYTES.
-     */
     String C_SALT_SIZE_BYTES = "SALT_SIZE_BYTES";
-    /**
-     * The constant C_INV_POS_SALT_MESS_BEFORE_DIG.
-     */
     String C_INV_POS_SALT_MESS_BEFORE_DIG = "INV_POS_SALT_MESS_BEFORE_DIG";
-    /**
-     * The constant C_INV_POS_PLAIN_SALT_IN_ENC_RES.
-     */
     String C_INV_POS_PLAIN_SALT_IN_ENC_RES = "INV_POS_PLAIN_SALT_IN_ENC_RES";
-    /**
-     * The constant C_USE_LENIENT_SALT_SIZE_CHECK.
-     */
     String C_USE_LENIENT_SALT_SIZE_CHECK = "USE_LENIENT_SALT_SIZE_CHECK";
-    /**
-     * The constant C_PEB_CONFG.
-     */
     String C_PEB_CONFG = "PEB_CONFG";
-    /**
-     * The constant C_DIGESTER_CONFIG.
-     */
     String C_DIGESTER_CONFIG = "DIGESTER_CONFIG";
-    /**
-     * The constant C_INITIAL.
-     */
     String C_INITIAL = "INITIAL_PWD";
-    /**
-     * The constant C_PWD_MIN_LENGTH.
-     */
     String C_PWD_MIN_LENGTH = "PWD_MIN_LENGTH";
-    /**
-     * The constant C_PWD_MAX_LENGTH.
-     */
     String C_PWD_MAX_LENGTH = "PWD_MAX_LENGTH";
-    /**
-     * The constant C_LIFE_DAYS.
-     */
     String C_LIFE_DAYS = "LIFE_DAYS";
-    /**
-     * The constant C_ENCRYPTOR_TYPE.
-     */
     String C_ENCRYPTOR_TYPE = "ENCRYPTOR_TYPE";
-    /**
-     * The constant C_STRING_OUTPUT_TYPE.
-     */
     String C_STRING_OUTPUT_TYPE = "STRING_OUTPUT_TYPE";
-    /**
-     * The constant C_UNICODE_NORMALIZATION_IGNORED.
-     */
     String C_UNICODE_NORMALIZATION_IGNORED = "UNICODE_NORMALIZATION_IGNORED";
-    /**
-     * The constant C_PROVIDER_CLASS_NAME.
-     */
     String C_PROVIDER_CLASS_NAME = "PROVIDER_CLASS_NAME";
-    /**
-     * The constant C_LIFE_TIME_MS.
-     */
     String C_LIFE_TIME_MS = "LIFE_TIME_MS";
-    /**
-     * The constant C_SECRET_KEY.
-     */
     String C_SECRET_KEY = "SECRET_KEY";
-    /**
-     * The constant C_TOKEN_CONFIG.
-     */
     String C_TOKEN_CONFIG = "TOKEN_CONFIG";
-    /**
-     * The constant C_PASSWORD_CONFIG.
-     */
     String C_PASSWORD_CONFIG = "PASSWORD_CONFIG";
-    /**
-     * The constant C_ISSUER.
-     */
     String C_ISSUER = "ISSUER";
-    /**
-     * The constant C_AUDIENCE.
-     */
     String C_AUDIENCE = "AUDIENCE";
-    /**
-     * The constant C_OTP_LIFE_MINUTES.
-     */
     String C_OTP_LIFE_MINUTES = "OTP_LIFE_MINUTES";
-    /**
-     * The constant C_OTP_LENGTH.
-     */
     String C_OTP_LENGTH = "OTP_LENGTH";
-    /**
-     * The constant C_AUTH_TYPE.
-     */
     String C_AUTH_TYPE = "AUTH_TYPE";
-    /**
-     * The constant C_APPLICATION.
-     */
     String C_APPLICATION = "APPLICATION";
-    /**
-     * The constant C_LIFE_TIME.
-     */
     String C_LIFE_TIME = "LIFE_TIME";
-    /**
-     * The constant C_FULL_NAME.
-     */
     String C_FULL_NAME = "FULL_NAME";
     String C_STORE_NAME = "STORE_NAME";
     String C_KEY_ALIAS = "KEY_ALIAS";
@@ -239,6 +122,9 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_PRIVATE_WRAPPING_KEY = "PRIVATE_WRAPPING_KEY";
     String C_KMS_KEY_ID = "KMS_KEY_ID";
 
+    /* ================================================================
+     * Cross-domain reference columns
+     * ================================================================ */
     String C_LEVEL_ID = "LEVEL_ID";
     String C_STUDENT_ID = "STUDENT_ID";
     String C_CLASS_ID = "CLASS_ID";
@@ -255,7 +141,9 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_STAFF_ID = "STAFF_ID";
     String C_EVENT_ID = "EVENT_ID";
 
-    // Core fields (many are already defined, but we ensure they exist)
+    /* ================================================================
+     * Core fields
+     * ================================================================ */
     String C_START_DATE = "START_DATE";
     String C_END_DATE = "END_DATE";
     String C_ACTIVE = "ACTIVE";
@@ -435,7 +323,9 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_BUDGET = "BUDGET";
     String C_REPORT_ID = "REPORT_ID";
 
-    // Compliance domain columns
+    /* ================================================================
+     * Compliance domain
+     * ================================================================ */
     String C_USER_ID = "USER_ID";
     String C_USER_NAME = "USER_NAME";
     String C_TARGET = "TARGET";
@@ -466,37 +356,30 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_SCHOOL_LEVEL = "SCHOOL_LEVEL";
     String C_ACADEMIC_PERIOD = "ACADEMIC_PERIOD";
 
-    // ── Institution profile — identity ──
+    /* ================================================================
+     * Institution profile — identity / address / contact / leadership
+     * ================================================================ */
     String C_FUNDING_TYPE = "FUNDING_TYPE";
     String C_LEGAL_FORM = "LEGAL_FORM";
     String C_REGISTRATION_NUMBER = "REGISTRATION_NUMBER";
     String C_TAX_IDENTIFIER = "TAX_IDENTIFIER";
     String C_ACCREDITATION_BODY = "ACCREDITATION_BODY";
-
-    // ── Institution profile — address ──
     String C_CAMPUS_NAME = "CAMPUS_NAME";
     String C_LATITUDE = "LATITUDE";
     String C_LONGITUDE = "LONGITUDE";
-
-    // ── Institution profile — contact ──
     String C_FAX = "FAX";
     String C_EMAIL_ALT = "EMAIL_ALT";
     String C_FACEBOOK_URL = "FACEBOOK_URL";
     String C_TWITTER_URL = "TWITTER_URL";
     String C_LINKEDIN_URL = "LINKEDIN_URL";
     String C_INSTAGRAM_URL = "INSTAGRAM_URL";
-
-    // ── Institution profile — leadership ──
     String C_VICE_PRINCIPAL_EMAIL = "VICE_PRINCIPAL_EMAIL";
     String C_VICE_PRINCIPAL_PHONE = "VICE_PRINCIPAL_PHONE";
     String C_ACADEMIC_DIRECTOR_NAME = "ACADEMIC_DIRECTOR_NAME";
-
-    // ── Institution profile — academic info ──
     String C_TEACHER_COUNT = "TEACHER_COUNT";
     String C_STAFF_COUNT = "STAFF_COUNT";
     String C_MAX_STUDENT_CAPACITY = "MAX_STUDENT_CAPACITY";
     String C_OPENING_HOURS = "OPENING_HOURS";
-
     String C_LEGAL_NAME = "LEGAL_NAME";
     String C_DISPLAY_NAME = "DISPLAY_NAME";
     String C_SHORT_NAME = "SHORT_NAME";
@@ -524,9 +407,12 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_MAX_GRADE = "MAX_GRADE";
     String C_ESTABLISHED_DATE = "ESTABLISHED_DATE";
     String C_INSTITUTION_PROFILE = "INSTITUTION_PROFILE";
-    String INSTITUTION = "INSTITUTION";
+    String C_INSTITUTION = "INSTITUTION";
     String C_IMAGE_PATH = "IMAGE_PATH";
-    // ─── Regulation ────────────────────────────────────────────────────
+
+    /* ================================================================
+     * Regulation
+     * ================================================================ */
     String C_MODE = "MODE";
     String C_VALUE_TYPE = "VALUE_TYPE";
     String C_SCRIPT_LANGUAGE = "SCRIPT_LANGUAGE";
@@ -538,23 +424,141 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_SCOPE_REF = "SCOPE_REF";
     String C_EFFECTIVE_FROM = "EFFECTIVE_FROM";
     String C_EFFECTIVE_TO = "EFFECTIVE_TO";
-    String C_SERVICE_ID       = "SERVICE_ID";
-    String C_RESPONSIBLE_ID   = "RESPONSIBLE_ID";
-    String C_ASSIGNED_TO_ID   = "assigned_to_id";
-    String C_QUANTITY         = "quantity";
-    String C_CURRENCY         = "currency";
-    String C_SUPPLIER_ID      = "supplier_id";
-    // ── Budget ─────────────────────────────────────────────────────────
-    String C_DEPARTMENT_ID        = "department_id";      // remplace C_DEPARTMENT (String)
-    String C_SUBMITTED_BY_ID      = "submitted_by_id";
-    String C_APPROVED_BY_ID       = "approved_by_id";
-    String C_APPROVED_AT          = "approved_at";
-    String C_REJECTION_REASON     = "rejection_reason";
+    String C_SERVICE_ID = "SERVICE_ID";
+    String C_RESPONSIBLE_ID = "RESPONSIBLE_ID";
+    String C_ASSIGNED_TO_ID = "ASSIGNED_TO_ID";
+    String C_QUANTITY = "QUANTITY";
+    String C_CURRENCY = "CURRENCY";
+    String C_SUPPLIER_ID = "SUPPLIER_ID";
 
-    // ── BudgetLineItem ─────────────────────────────────────────────────
-    String C_INCURRED_DATE        = "INCURRED_DATE";
-    String C_POSITION             = "POSITION";
-    String C_RESOURCE_ID          = "RESOURCE_ID";        // (peut déjà exister depuis Resource)
-    // ── BudgetAllocation ───────────────────────────────────────────────
-    String C_ALLOCATED_AT         = "allocated_at";
+    /* ================================================================
+     * Budget
+     * ================================================================ */
+    String C_DEPARTMENT_ID = "DEPARTMENT_ID";
+    String C_SUBMITTED_BY_ID = "SUBMITTED_BY_ID";
+    String C_APPROVED_BY_ID = "APPROVED_BY_ID";
+    String C_APPROVED_AT = "APPROVED_AT";
+    String C_REJECTION_REASON = "REJECTION_REASON";
+    String C_INCURRED_DATE = "INCURRED_DATE";
+    String C_POSITION = "POSITION";
+    String C_RESOURCE_ID = "RESOURCE_ID";
+    String C_ALLOCATED_AT = "ALLOCATED_AT";
+
+    /* ================================================================
+     * Staff — identity
+     * ================================================================ */
+    String C_GENDER = "GENDER";
+    String C_NATIONAL_ID = "NATIONAL_ID";
+    String C_EMERGENCY_CONTACT_NAME = "EMERGENCY_CONTACT_NAME";
+    String C_EMERGENCY_CONTACT_PHONE = "EMERGENCY_CONTACT_PHONE";
+
+    /* ================================================================
+     * Staff — professional assignment
+     * ================================================================ */
+    String C_STAFF_CATEGORY = "STAFF_CATEGORY";
+    String C_JOB_TITLE = "JOB_TITLE";
+    String C_GRADE = "GRADE";
+    String C_SERVICE = "SERVICE";
+    String C_SITE = "SITE";
+    String C_MANAGER_ID = "MANAGER_ID";
+
+    /* ================================================================
+     * Staff — contract / HR
+     * ================================================================ */
+    String C_CONTRACT_START_DATE = "CONTRACT_START_DATE";
+    String C_CONTRACT_END_DATE = "CONTRACT_END_DATE";
+    String C_PROBATION_END_DATE = "PROBATION_END_DATE";
+    String C_FTE = "FTE";
+    String C_WORK_SCHEDULE = "WORK_SCHEDULE";
+
+    /* ================================================================
+     * Staff — teaching profile
+     * ================================================================ */
+    String C_MAIN_SUBJECT = "MAIN_SUBJECT";
+    String C_MAIN_SUBJECT_ID = "MAIN_SUBJECT_ID";
+    String C_SUBJECT = "SUBJECT";
+    String C_LEVEL = "LEVEL";
+    String C_SCHOOL_LEVEL_ID = "SCHOOL_LEVEL_ID";
+    String C_LANGUAGE = "LANGUAGE";
+    String C_CERTIFICATION = "CERTIFICATION";
+    String C_SKILL = "SKILL";
+    String C_STAFF = "STAFF";
+    String C_STAFF_CODE = "STAFF_CODE";
+
+    /* ================================================================
+     * File entity shared columns
+     * ================================================================ */
+    String C_FILE_NAME = "FILE_NAME";
+    String C_ORIGINAL_FILE_NAME = "ORIGINAL_FILE_NAME";
+    String C_PATH = "PATH";
+    String C_EXTENSION = "EXTENSION";
+    String C_TAG_OWNER = "TAG_OWNER";
+    String STAFF = "STAFF";
+
+    /* ================================================================
+     * Student — identity
+     * ================================================================ */
+    String C_BIRTH_PLACE = "BIRTH_PLACE";
+    String C_NATIONALITY = "NATIONALITY";
+
+    /* ================================================================
+     * Student — academic record
+     * ================================================================ */
+    String C_STUDENT_CATEGORY = "STUDENT_CATEGORY";
+    String C_ADMISSION_NUMBER = "ADMISSION_NUMBER";
+
+    /* ================================================================
+     * Student — learning profile
+     * ================================================================ */
+    String C_HAS_SPECIAL_NEEDS = "HAS_SPECIAL_NEEDS";
+    String C_SPECIAL_NEEDS_DESCRIPTION = "SPECIAL_NEEDS_DESCRIPTION";
+    String C_HAS_SCHOLARSHIP = "HAS_SCHOLARSHIP";
+    String C_SCHOLARSHIP_REFERENCE = "SCHOLARSHIP_REFERENCE";
+
+    /* ================================================================
+     * Student — medical
+     * ================================================================ */
+    String C_BLOOD_TYPE = "BLOOD_TYPE";
+    String C_ALLERGIES = "ALLERGIES";
+    String C_MEDICAL_NOTES = "MEDICAL_NOTES";
+
+    /* ================================================================
+     * Student — file join column
+     * ================================================================ */
+    String C_STUDENT = "STUDENT";
+    String C_STUDENT_CODE = "STUDENT_CODE";
+
+    /* ================================================================
+     * Parent — identity / professional
+     * ================================================================ */
+    String C_OCCUPATION = "OCCUPATION";
+    String C_EMPLOYER = "EMPLOYER";
+
+    /* ================================================================
+     * Parent — platform / messaging preferences
+     * ================================================================ */
+    String C_PREFERRED_LANGUAGE = "PREFERRED_LANGUAGE";
+    String C_RECEIVE_EMAIL_NOTIFICATIONS = "RECEIVE_EMAIL_NOTIFICATIONS";
+    String C_RECEIVE_SMS_NOTIFICATIONS = "RECEIVE_SMS_NOTIFICATIONS";
+    String C_RECEIVE_PUSH_NOTIFICATIONS = "RECEIVE_PUSH_NOTIFICATIONS";
+
+    /* ================================================================
+     * Parent — file join column
+     * ================================================================ */
+    String C_PARENT = "PARENT";
+    String PARENT = "PARENT";
+    String C_PARENT_ID = "PARENT_ID";
+    String C_PARENT_CODE = "PARENT_CODE";
+
+    /* ================================================================
+     * StudentParentLink — references, situation, and responsibility selections
+     * ================================================================ */
+    String C_FATHER_ID = "FATHER_ID";
+    String C_MOTHER_ID = "MOTHER_ID";
+    String C_PARENT_SITUATION = "PARENT_SITUATION";
+
+    String C_PARENT_PRIMARY_CONTACT = "PARENT_PRIMARY_CONTACT";
+    String C_PARENT_FINANCIAL_RESPONSIBLE = "PARENT_FINANCIAL_RESPONSIBLE";
+    String C_PARENT_LEGAL_GUARDIAN = "PARENT_LEGAL_GUARDIAN";
+    String C_PARENT_EMERGENCY_CONTACT = "PARENT_EMERGENCY_CONTACT";
 }

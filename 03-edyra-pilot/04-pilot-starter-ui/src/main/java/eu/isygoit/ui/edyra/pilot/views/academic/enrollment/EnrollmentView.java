@@ -22,8 +22,8 @@ import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.EnrollmentService;
-import eu.isygoit.service.edyra.SchoolClassService;
-import eu.isygoit.service.edyra.StudentService;
+import eu.isygoit.service.edyra.SchoolClassMockService;
+import eu.isygoit.service.edyra.StudentMockService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog.*;
@@ -44,8 +44,8 @@ import java.util.stream.Collectors;
 public class EnrollmentView extends ManagementVerticalView {
 
     private final EnrollmentService enrollmentService;
-    private final StudentService studentService;
-    private final SchoolClassService schoolClassService;
+    private final StudentMockService studentService;
+    private final SchoolClassMockService schoolClassMockService;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("enrollment.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -82,11 +82,11 @@ public class EnrollmentView extends ManagementVerticalView {
 
     @Autowired
     public EnrollmentView(EnrollmentService enrollmentService,
-                          StudentService studentService,
-                          SchoolClassService schoolClassService) {
+                          StudentMockService studentService,
+                          SchoolClassMockService schoolClassMockService) {
         this.enrollmentService = enrollmentService;
         this.studentService = studentService;
-        this.schoolClassService = schoolClassService;
+        this.schoolClassMockService = schoolClassMockService;
 
         setSizeFull();
         setPadding(true);
@@ -137,7 +137,7 @@ public class EnrollmentView extends ManagementVerticalView {
         });
 
         classFilter.setPlaceholder(I18n.t("enrollment.view.filter.class"));
-        classFilter.setItems(schoolClassService.findAll());
+        classFilter.setItems(schoolClassMockService.findAll());
         classFilter.setItemLabelGenerator(SchoolClassDto::getName);
         classFilter.addValueChangeListener(e -> {
             currentClassId = e.getValue() != null ? e.getValue().getId() : null;
@@ -145,7 +145,7 @@ public class EnrollmentView extends ManagementVerticalView {
         });
 
         studentFilter.setPlaceholder(I18n.t("enrollment.view.filter.student"));
-        studentFilter.setItems(studentService.findAll());
+        studentFilter.setItems(studentService.findAllListFull().getBody());
         studentFilter.setItemLabelGenerator(StudentDto::getFullName);
         studentFilter.addValueChangeListener(e -> {
             currentStudentId = e.getValue() != null ? e.getValue().getId() : null;
@@ -336,7 +336,7 @@ public class EnrollmentView extends ManagementVerticalView {
     }
 
     private void openCreateDialog() {
-        new CreateEnrollmentDialog(this, enrollmentService, studentService, schoolClassService, this::resetPaginationAndLoad).open();
+        new CreateEnrollmentDialog(this, enrollmentService, studentService, schoolClassMockService, this::resetPaginationAndLoad).open();
     }
 
     // ─── Actions ─────────────────────────────────────────────────────────────
@@ -350,7 +350,7 @@ public class EnrollmentView extends ManagementVerticalView {
     }
 
     public void openUpdateDialog(EnrollmentDto dto) {
-        new UpdateEnrollmentDialog(this, enrollmentService, studentService, schoolClassService, dto, this::resetPaginationAndLoad).open();
+        new UpdateEnrollmentDialog(this, enrollmentService, studentService, schoolClassMockService, dto, this::resetPaginationAndLoad).open();
     }
 
     public void openChangeStatusDialog(EnrollmentDto dto) {
@@ -358,7 +358,7 @@ public class EnrollmentView extends ManagementVerticalView {
     }
 
     public void openAssignClassDialog(EnrollmentDto dto) {
-        new AssignClassDialog(this, enrollmentService, schoolClassService, dto, this::resetPaginationAndLoad).open();
+        new AssignClassDialog(this, enrollmentService, schoolClassMockService, dto, this::resetPaginationAndLoad).open();
     }
 
     public void openAddPaymentDialog(EnrollmentDto dto) {

@@ -3,7 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.student.dialog;
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.StudentService;
+import eu.isygoit.service.edyra.StudentMockService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 import lombok.extern.slf4j.Slf4j;
@@ -12,11 +12,11 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteStudentDialog extends PinBaseActionDialog {
 
     private final StudentView parentView;
-    private final StudentService service;
+    private final StudentMockService service;
     private final StudentDto student;
 
     public DeleteStudentDialog(StudentView parentView,
-                               StudentService service,
+                               StudentMockService service,
                                StudentDto student,
                                Runnable onSuccess) {
         super(
@@ -48,7 +48,7 @@ public class DeleteStudentDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteById(student.getId());
+            service.delete(student.getId());
             append(I18n.t("student.dialog.delete.success"));
             return true;
         } catch (Exception e) {

@@ -19,7 +19,7 @@ import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.StudentService;
+import eu.isygoit.service.edyra.StudentMockService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.CreateStudentDialog;
@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class StudentView extends ManagementVerticalView {
 
-    private final StudentService service;
+    private final StudentMockService service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("student.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -72,7 +72,7 @@ public class StudentView extends ManagementVerticalView {
     private String currentStatus = null;
 
     @Autowired
-    public StudentView(StudentService service) {
+    public StudentView(StudentMockService service) {
         this.service = service;
         setSizeFull();
         setPadding(true);
@@ -152,7 +152,7 @@ public class StudentView extends ManagementVerticalView {
     private void loadPage(String nextToken) {
         showLoading(true);
         try {
-            allStudents = service.findAll();
+            allStudents = service.findAllListFull().getBody();
 
             List<StudentDto> filtered = allStudents.stream()
                     .filter(s -> {

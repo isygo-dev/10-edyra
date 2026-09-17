@@ -9,8 +9,8 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.service.edyra.EnrollmentService;
-import eu.isygoit.service.edyra.SchoolClassService;
-import eu.isygoit.service.edyra.StudentService;
+import eu.isygoit.service.edyra.SchoolClassMockService;
+import eu.isygoit.service.edyra.StudentMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 
@@ -18,7 +18,7 @@ public class UpdateEnrollmentDialog extends BaseActionDialog {
 
     private final EnrollmentView parentView;
     private final EnrollmentService enrollmentService;
-    private final StudentService studentService;
+    private final StudentMockService studentService;
     private final EnrollmentDto original;
 
     private ComboBox<StudentDto> studentCombo;
@@ -36,8 +36,8 @@ public class UpdateEnrollmentDialog extends BaseActionDialog {
 
     public UpdateEnrollmentDialog(EnrollmentView parentView,
                                   EnrollmentService enrollmentService,
-                                  StudentService studentService,
-                                  SchoolClassService schoolClassService,
+                                  StudentMockService studentService,
+                                  SchoolClassMockService schoolClassMockService,
                                   EnrollmentDto original,
                                   Runnable onSuccess) {
         super(I18n.t("enrollment.dialog.update.title", original.getStudentName()), onSuccess);
@@ -59,7 +59,7 @@ public class UpdateEnrollmentDialog extends BaseActionDialog {
                 new FormLayout.ResponsiveStep("500px", 2));
 
         studentCombo = new ComboBox<>(I18n.t("enrollment.field.student"));
-        studentCombo.setItems(studentService.findAll());
+        studentCombo.setItems(studentService.findAllListFull().getBody());
         studentCombo.setItemLabelGenerator(StudentDto::getFullName);
         studentCombo.setRequired(true);
 
@@ -93,7 +93,7 @@ public class UpdateEnrollmentDialog extends BaseActionDialog {
     }
 
     private void prefillData() {
-        studentCombo.setValue(studentService.findById(original.getStudentId()).orElse(null));
+        studentCombo.setValue(studentService.findById(original.getStudentId()).getBody());
         schoolYearCombo.setValue(original.getSchoolYear());
         registrationDatePicker.setValue(original.getRegistrationDate());
         contactPhone.setValue(original.getContactPhone());

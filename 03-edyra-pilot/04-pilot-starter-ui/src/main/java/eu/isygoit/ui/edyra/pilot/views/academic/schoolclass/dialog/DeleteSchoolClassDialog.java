@@ -3,7 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.dialog;
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolClassService;
+import eu.isygoit.service.edyra.SchoolClassMockService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
 import lombok.extern.slf4j.Slf4j;
@@ -17,11 +17,11 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteSchoolClassDialog extends PinBaseActionDialog {
 
     private final SchoolClassView parentView;
-    private final SchoolClassService service;
+    private final SchoolClassMockService service;
     private final SchoolClassDto schoolClass;
 
     public DeleteSchoolClassDialog(SchoolClassView parentView,
-                                   SchoolClassService service,
+                                   SchoolClassMockService service,
                                    SchoolClassDto schoolClass,
                                    Runnable onSuccess) {
         super(

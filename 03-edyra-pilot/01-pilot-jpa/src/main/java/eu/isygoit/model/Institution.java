@@ -93,7 +93,7 @@ public class Institution extends AuditableEntity<Long>
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_INSTITUTION_FILE_TAGS
-            , joinColumns = @JoinColumn(name = SchemaColumnConstantName.INSTITUTION,
+            , joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_INSTITUTION,
             referencedColumnName = SchemaColumnConstantName.C_ID,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_INSTITUTION_FILE)))
     @Column(name = SchemaColumnConstantName.C_TAG_OWNER)

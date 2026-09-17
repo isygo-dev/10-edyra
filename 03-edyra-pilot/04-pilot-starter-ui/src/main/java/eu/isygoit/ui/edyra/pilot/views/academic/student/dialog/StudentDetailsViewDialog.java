@@ -47,7 +47,7 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
 
         // ─── Section Scolarité ────────────────────────────────────────────
         Div schoolGrid = createDetailGrid();
-        addFieldToGrid(schoolGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("student.field.status"), dto.getStatus());
+        addFieldToGrid(schoolGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("student.field.status"), dto.getStatus().name());
         if (dto.getEnrollmentDate() != null) {
             addFieldToGrid(schoolGrid, VaadinIcon.DATE_INPUT, I18n.t("student.field.enrollment.date"),
                     dto.getEnrollmentDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));

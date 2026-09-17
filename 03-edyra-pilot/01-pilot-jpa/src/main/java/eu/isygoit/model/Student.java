@@ -1,14 +1,14 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumGender;
+import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
-import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.model.schema.SchemaConstantSize;
-import eu.isygoit.model.schema.SchemaIndexConstantName;
-import eu.isygoit.model.schema.SchemaTableConstantName;
+import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -16,16 +16,55 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
+import java.util.List;
 
+/**
+ * Student general information.
+ * <p>
+ * Single source of truth for a student's identity, family units, academic
+ * record, learning profile, medical info, and branding (image + attached
+ * files). Scoped per tenant — one row per student per tenant.
+ * <p>
+ * Covers all education-institution pupil profiles: primary, secondary,
+ * high-school, university, vocational training, lifelong learning.
+ * <p>
+ * Out of scope: platform behaviour configuration — see {@link Settings}.
+ */
 @Data
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_STUDENT,
-        indexes = @Index(name = SchemaIndexConstantName.IDX_STUDENT_TENANT, columnList = SchemaColumnConstantName.C_TENANT))
-public class Student extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+@Table(
+        name = SchemaTableConstantName.T_STUDENT,
+        uniqueConstraints = @UniqueConstraint(
+                name = SchemaUcConstantName.UC_STUDENT_TENANT_CODE,
+                columnNames = {
+                        SchemaColumnConstantName.C_TENANT,
+                        SchemaColumnConstantName.C_CODE
+                }
+        ),
+        indexes = {
+                @Index(name = SchemaIndexConstantName.IDX_STUDENT_TENANT,
+                        columnList = SchemaColumnConstantName.C_TENANT),
+                @Index(name = SchemaIndexConstantName.IDX_STUDENT_CATEGORY,
+                        columnList = SchemaColumnConstantName.C_STUDENT_CATEGORY),
+                @Index(name = SchemaIndexConstantName.IDX_STUDENT_ACTIVE,
+                        columnList = SchemaColumnConstantName.C_ACTIVE)
+        }
+)
+@SecondaryTable(
+        name = SchemaTableConstantName.T_STUDENT_FILE,
+        pkJoinColumns = @PrimaryKeyJoinColumn(
+                name = SchemaColumnConstantName.C_ID,
+                referencedColumnName = SchemaColumnConstantName.C_ID,
+                foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_STUDENT_FILE_REF_FILE)
+        )
+)
+public class Student extends AuditableEntity<Long>
+        implements ITenantAssignable, ICodeAssignable,
+        IImageEntity, IFileEntity, IMultiFileEntity<StudentLinkedFile> {
 
     @Id
     @SequenceGenerator(name = "student_seq", sequenceName = "student_sequence", allocationSize = 1)
@@ -34,11 +73,25 @@ public class Student extends AuditableEntity<Long> implements ITenantAssignable,
     private Long id;
 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT,
+            length = SchemaConstantSize.TENANT,
+            updatable = false, nullable = false)
     private String tenant;
 
-    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    @Column(name = SchemaColumnConstantName.C_CODE,
+            length = SchemaConstantSize.CODE,
+            updatable = false, nullable = false)
     private String code;
+
+    @Builder.Default
+    @ColumnDefault("true")
+    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
+    private Boolean active = true;
+
+    /* ---- Identity ---- */
+
+    @Column(name = SchemaColumnConstantName.C_TITLE, length = 20)
+    private String title;
 
     @Column(name = SchemaColumnConstantName.C_FIRST_NAME, nullable = false, length = 50)
     private String firstName;
@@ -46,9 +99,23 @@ public class Student extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_LAST_NAME, nullable = false, length = 50)
     private String lastName;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_GENDER,
+            length = IEnumGender.STR_ENUM_SIZE, nullable = false)
+    private IEnumGender.Types gender;
+
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_BIRTH_DATE)
     private LocalDate birthDate;
+
+    @Column(name = SchemaColumnConstantName.C_BIRTH_PLACE, length = 100)
+    private String birthPlace;
+
+    @Column(name = SchemaColumnConstantName.C_NATIONAL_ID, length = 50)
+    private String nationalId;
+
+    @Column(name = SchemaColumnConstantName.C_NATIONALITY, length = 100)
+    private String nationality;
 
     @Column(name = SchemaColumnConstantName.C_EMAIL, length = 100)
     private String email;
@@ -56,11 +123,170 @@ public class Student extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_PHONE, length = 20)
     private String phone;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumStudentStatus.STR_ENUM_SIZE, nullable = false)
-    private IEnumStudentStatus.Types status;
+    @Column(name = SchemaColumnConstantName.C_ADDRESS, length = 255)
+    private String address;
+
+    @Column(name = SchemaColumnConstantName.C_CITY, length = 100)
+    private String city;
+
+    @Column(name = SchemaColumnConstantName.C_POSTAL_CODE, length = 20)
+    private String postalCode;
+
+    @Column(name = SchemaColumnConstantName.C_COUNTRY, length = 100)
+    private String country;
+
+    /* ---- Parents — unidirectional ---- */
+
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(
+            name = SchemaColumnConstantName.C_STUDENT_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LINK_REF_STUDENT)
+    )
+    private List<StudentParentLink> parents;
+
+    /* ---- Academic record ---- */
+
+    @Column(name = SchemaColumnConstantName.C_STUDENT_CATEGORY, length = 50)
+    private String studentCategory;
 
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_ENROLLMENT_DATE)
     private LocalDate enrollmentDate;
+
+    @Column(name = SchemaColumnConstantName.C_ADMISSION_NUMBER, length = 50)
+    private String admissionNumber;
+
+    @Column(name = SchemaColumnConstantName.C_REGISTRATION_NUMBER, length = 50)
+    private String registrationNumber;
+
+    @Column(name = SchemaColumnConstantName.C_PREVIOUS_SCHOOL, length = 200)
+    private String previousSchool;
+
+    @Column(name = SchemaColumnConstantName.C_PREVIOUS_CLASS, length = 50)
+    private String previousClass;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = SchemaTableConstantName.T_STUDENT_LEVELS,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_STUDENT_ID,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LEVELS_REF_STUDENT)),
+            inverseJoinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_SCHOOL_LEVEL_ID,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LEVELS_REF_SCHOOL_LEVEL))
+    )
+    private List<SchoolLevel> levels;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = SchemaTableConstantName.T_STUDENT_CLASSES,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_STUDENT_ID,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_CLASSES_REF_STUDENT)),
+            inverseJoinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_CLASS_ID,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_CLASSES_REF_SCHOOL_CLASS))
+    )
+    private List<SchoolClass> classes;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_STATUS,
+            length = IEnumStudentStatus.STR_ENUM_SIZE, nullable = false)
+    private IEnumStudentStatus.Types status;
+
+    /* ---- Learning profile ---- */
+
+    @ElementCollection
+    @CollectionTable(
+            name = SchemaTableConstantName.T_STUDENT_LANGUAGES,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_STUDENT_ID,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LANGUAGES_REF_STUDENT)))
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_LANGUAGE, length = IEnumLanguage.STR_ENUM_SIZE)
+    private List<IEnumLanguage.Types> languages;
+
+    @Builder.Default
+    @ColumnDefault("false")
+    @Column(name = SchemaColumnConstantName.C_HAS_SPECIAL_NEEDS)
+    private Boolean hasSpecialNeeds = false;
+
+    @Lob
+    @Column(name = SchemaColumnConstantName.C_SPECIAL_NEEDS_DESCRIPTION)
+    private String specialNeedsDescription;
+
+    @Builder.Default
+    @ColumnDefault("false")
+    @Column(name = SchemaColumnConstantName.C_HAS_SCHOLARSHIP)
+    private Boolean hasScholarship = false;
+
+    @Column(name = SchemaColumnConstantName.C_SCHOLARSHIP_REFERENCE, length = 200)
+    private String scholarshipReference;
+
+    /* ---- Medical ---- */
+
+    @Column(name = SchemaColumnConstantName.C_BLOOD_TYPE, length = 10)
+    private String bloodType;
+
+    @Column(name = SchemaColumnConstantName.C_ALLERGIES, length = 500)
+    private String allergies;
+
+    @Lob
+    @Column(name = SchemaColumnConstantName.C_MEDICAL_NOTES)
+    private String medicalNotes;
+
+    /* ---- General notes ---- */
+
+    @Lob
+    @Column(name = SchemaColumnConstantName.C_NOTES)
+    private String notes;
+
+    /* ---- IImageEntity ---- */
+
+    @Column(name = SchemaColumnConstantName.C_IMAGE_PATH)
+    private String imagePath;
+
+    /* ---- IFileEntity : SecondaryTable / T_STUDENT_FILE ---- */
+
+    @Column(name = SchemaColumnConstantName.C_FILE_NAME,
+            table = SchemaTableConstantName.T_STUDENT_FILE)
+    private String fileName;
+
+    @Column(name = SchemaColumnConstantName.C_ORIGINAL_FILE_NAME,
+            table = SchemaTableConstantName.T_STUDENT_FILE)
+    private String originalFileName;
+
+    @ColumnDefault("'NA'")
+    @Column(name = SchemaColumnConstantName.C_PATH,
+            table = SchemaTableConstantName.T_STUDENT_FILE)
+    private String path;
+
+    @Column(name = SchemaColumnConstantName.C_EXTENSION,
+            table = SchemaTableConstantName.T_STUDENT_FILE)
+    private String extension;
+
+    @Column(name = SchemaColumnConstantName.C_TYPE,
+            table = SchemaTableConstantName.T_STUDENT_FILE)
+    private String type;
+
+    @ElementCollection
+    @CollectionTable(
+            name = SchemaTableConstantName.T_STUDENT_FILE_TAGS,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_STUDENT,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_STUDENT_FILE)))
+    @Column(name = SchemaColumnConstantName.C_TAG_OWNER)
+    private List<String> tags;
+
+    /* ---- IMultiFileEntity ---- */
+
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(
+            name = SchemaColumnConstantName.C_STUDENT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_STUDENT)
+    )
+    private List<StudentLinkedFile> additionalFiles;
 }
