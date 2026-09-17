@@ -180,7 +180,7 @@ public class SchoolClassView extends ManagementVerticalView {
                         if (currentSearch != null && !currentSearch.isEmpty()) {
                             String searchLower = currentSearch.toLowerCase();
                             return c.getName().toLowerCase().contains(searchLower) ||
-                                    c.getLevel().toLowerCase().contains(searchLower) ||
+                                    c.getLevel().getName().contains(searchLower) ||
                                     c.getSection().toLowerCase().contains(searchLower);
                         }
                         return true;

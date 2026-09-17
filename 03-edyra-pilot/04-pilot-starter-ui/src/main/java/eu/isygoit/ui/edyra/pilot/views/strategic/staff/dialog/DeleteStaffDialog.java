@@ -10,7 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Dialog for deleting a staff member with PIN confirmation.
- * Extends PinBaseActionDialog to require a confirmation code.
  */
 @Slf4j
 public class DeleteStaffDialog extends PinBaseActionDialog {
@@ -24,7 +23,8 @@ public class DeleteStaffDialog extends PinBaseActionDialog {
                              StaffDto staff,
                              Runnable onSuccess) {
         super(I18n.t("staff.dialog.delete.title"),
-                I18n.t("staff.dialog.delete.confirmation", staff.getFirstName() + " " + staff.getLastName()),
+                I18n.t("staff.dialog.delete.confirmation",
+                        staff.getFirstName() + " " + staff.getLastName()),
                 onSuccess, true);
         this.parentView = parentView;
         this.service = service;
