@@ -18,8 +18,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.ReportDto;
+import eu.isygoit.edyra.mock.mock.ReportMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ReportService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.analysis.reports.dialog.CreateReportDialog;
@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class ReportView extends ManagementVerticalView {
 
-    private final ReportService service;
+    private final ReportMockService service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("report.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -72,7 +72,7 @@ public class ReportView extends ManagementVerticalView {
     private String currentType = null;
 
     @Autowired
-    public ReportView(ReportService service) {
+    public ReportView(ReportMockService service) {
         this.service = service;
         setSizeFull();
         setPadding(true);

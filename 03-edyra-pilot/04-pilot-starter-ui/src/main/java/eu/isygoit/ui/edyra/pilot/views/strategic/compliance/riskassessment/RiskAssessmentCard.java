@@ -10,8 +10,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.RiskAssessmentDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.panels.RiskAssessmentPanel;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.dialog.DeleteRiskAssessmentDialog;
@@ -23,11 +23,11 @@ import java.util.List;
 public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
 
     private final RiskAssessmentDto risk;
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public RiskAssessmentCard(RiskAssessmentPanel parentView, ComplianceService service,
+    public RiskAssessmentCard(RiskAssessmentPanel parentView, ComplianceMockService service,
                               RiskAssessmentDto risk, Runnable onRefresh) {
         super(parentView, null);
         this.service = service;

@@ -18,8 +18,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.edyra.mock.mock.CalendarMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.CalendarService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.calendar.component.DailyView;
@@ -41,7 +41,7 @@ import java.time.YearMonth;
 @PermitAll
 public class CalendarView extends ManagementVerticalView {
 
-    private final CalendarService calendarService;
+    private final CalendarMockService calendarService;
 
     // Navigation
     private final DatePicker datePicker = new DatePicker();
@@ -63,7 +63,7 @@ public class CalendarView extends ManagementVerticalView {
     private CalendarViewMode currentMode = CalendarViewMode.MONTH;
 
     @Autowired
-    public CalendarView(CalendarService calendarService) {
+    public CalendarView(CalendarMockService calendarService) {
         this.calendarService = calendarService;
 
         setSizeFull();

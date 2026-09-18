@@ -10,8 +10,8 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.dto.data.AuditLogDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.filters.FilterBar;
 
 import java.util.ArrayList;
@@ -32,7 +32,7 @@ import java.util.stream.Stream;
  */
 public class AuditLogPanel extends VerticalLayout {
 
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final Grid<AuditLogDto> grid = new Grid<>();
     private final TextField searchField = new TextField();
     private final ProgressBar loadingBar = new ProgressBar();
@@ -52,7 +52,7 @@ public class AuditLogPanel extends VerticalLayout {
 
     private List<AuditLogDto> allItems = new ArrayList<>();
 
-    public AuditLogPanel(ComplianceService service) {
+    public AuditLogPanel(ComplianceMockService service) {
         this.service = service;
 
         setPadding(false);

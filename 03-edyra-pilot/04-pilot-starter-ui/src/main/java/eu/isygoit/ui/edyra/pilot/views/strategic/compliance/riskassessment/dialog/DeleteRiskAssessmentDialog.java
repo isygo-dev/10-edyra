@@ -2,18 +2,18 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.dial
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.RiskAssessmentDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class DeleteRiskAssessmentDialog extends PinBaseActionDialog {
 
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final RiskAssessmentDto dto;
 
-    public DeleteRiskAssessmentDialog(ComplianceService service, RiskAssessmentDto dto, Runnable onSuccess) {
+    public DeleteRiskAssessmentDialog(ComplianceMockService service, RiskAssessmentDto dto, Runnable onSuccess) {
         super(I18n.t("risk.dialog.delete.title"),
                 I18n.t("risk.dialog.delete.confirmation", dto.getName()),
                 onSuccess, true);

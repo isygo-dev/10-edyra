@@ -38,7 +38,7 @@ public class RegulationService
                 .tenant(TenantConstants.SUPER_TENANT_NAME)
                 .entity(Regulation.class.getSimpleName())
                 .attribute(SchemaColumnConstantName.C_CODE)
-                .prefix("INST")
+                .prefix("REG")
                 .valueLength(6L)
                 .codeValue(1L)
                 .increment(1)

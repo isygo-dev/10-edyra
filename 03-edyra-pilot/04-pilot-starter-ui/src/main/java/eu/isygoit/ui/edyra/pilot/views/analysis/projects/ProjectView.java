@@ -18,8 +18,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.ProjectDto;
+import eu.isygoit.edyra.mock.mock.ProjectMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ProjectService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog.CreateProjectDialog;
@@ -42,7 +42,7 @@ import java.util.Stack;
 @PermitAll
 public class ProjectView extends ManagementVerticalView {
 
-    private final ProjectService service;
+    private final ProjectMockService service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("project.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -78,7 +78,7 @@ public class ProjectView extends ManagementVerticalView {
     private LocalDate currentTo = null;
 
     @Autowired
-    public ProjectView(ProjectService service) {
+    public ProjectView(ProjectMockService service) {
         this.service = service;
         setSizeFull();
         setPadding(true);

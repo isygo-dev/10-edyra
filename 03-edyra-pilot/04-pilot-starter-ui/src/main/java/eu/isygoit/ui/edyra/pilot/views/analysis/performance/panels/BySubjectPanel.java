@@ -2,14 +2,14 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
+import eu.isygoit.edyra.mock.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.PerformanceService;
 
 public class BySubjectPanel extends BasePerformanceListPanel {
 
     private final ComboBox<String> subjectFilter = new ComboBox<>();
 
-    public BySubjectPanel(PerformanceService service, Runnable onUpdateStats) {
+    public BySubjectPanel(PerformanceMockService service, Runnable onUpdateStats) {
         super(service, onUpdateStats);
         postConstruct();
     }

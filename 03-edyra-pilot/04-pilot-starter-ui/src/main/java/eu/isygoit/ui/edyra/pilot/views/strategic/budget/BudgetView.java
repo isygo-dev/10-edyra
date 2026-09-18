@@ -21,9 +21,9 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import eu.isygoit.api.BudgetAllocationFacadeService;
-import eu.isygoit.api.BudgetFacadeService;
-import eu.isygoit.api.BudgetLineFacadeService;
+import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
+import eu.isygoit.api.BudgetFacadeServiceApi;
+import eu.isygoit.api.BudgetLineFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
@@ -48,9 +48,9 @@ import java.util.stream.Collectors;
  *
  * <p>Dépend des trois facades exposées par la couche service :
  * <ul>
- *     <li>{@link BudgetFacadeService} — CRUD + fichiers sur l'agrégat racine</li>
- *     <li>{@link BudgetLineFacadeService} — CRUD + fichiers sur les lignes</li>
- *     <li>{@link BudgetAllocationFacadeService} — CRUD + fichiers sur les allocations</li>
+ *     <li>{@link BudgetFacadeServiceApi} — CRUD + fichiers sur l'agrégat racine</li>
+ *     <li>{@link BudgetLineFacadeServiceApi} — CRUD + fichiers sur les lignes</li>
+ *     <li>{@link BudgetAllocationFacadeServiceApi} — CRUD + fichiers sur les allocations</li>
  * </ul>
  * Les lignes et allocations sont adressées via leur propre facade et filtrées
  * par {@code budgetId} — il n'existe pas de méthode « sub-resource » sur la
@@ -63,9 +63,9 @@ import java.util.stream.Collectors;
 @PermitAll
 public class BudgetView extends ManagementVerticalView {
 
-    private final BudgetFacadeService budgetService;
-    private final BudgetLineFacadeService lineService;
-    private final BudgetAllocationFacadeService allocationService;
+    private final BudgetFacadeServiceApi budgetService;
+    private final BudgetLineFacadeServiceApi lineService;
+    private final BudgetAllocationFacadeServiceApi allocationService;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -89,9 +89,9 @@ public class BudgetView extends ManagementVerticalView {
     private List<BudgetDto> currentBudgets = new ArrayList<>();
 
     @Autowired
-    public BudgetView(BudgetFacadeService budgetService,
-                      BudgetLineFacadeService lineService,
-                      BudgetAllocationFacadeService allocationService) {
+    public BudgetView(BudgetFacadeServiceApi budgetService,
+                      BudgetLineFacadeServiceApi lineService,
+                      BudgetAllocationFacadeServiceApi allocationService) {
         this.budgetService = budgetService;
         this.lineService = lineService;
         this.allocationService = allocationService;

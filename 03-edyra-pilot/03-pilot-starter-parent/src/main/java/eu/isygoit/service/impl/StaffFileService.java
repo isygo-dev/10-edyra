@@ -42,7 +42,7 @@ public class StaffFileService
                 .tenant(TenantConstants.DEFAULT_TENANT_NAME)
                 .entity(StaffFile.class.getSimpleName())
                 .attribute(SchemaColumnConstantName.C_CODE)
-                .prefix("STF")
+                .prefix("STFF")
                 .valueLength(6L)
                 .codeValue(1L)
                 .increment(1)

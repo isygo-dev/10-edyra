@@ -9,7 +9,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.api.AcademicPeriodFacadeService;
+import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.i18n.I18n;
@@ -24,7 +24,7 @@ import java.util.List;
 public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
 
     private final AcademicPeriodDto period;
-    private final AcademicPeriodFacadeService service;   // nullable — Optional
+    private final AcademicPeriodFacadeServiceApi service;   // nullable — Optional
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
@@ -36,7 +36,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
 
     public AcademicPeriodCard(AdministrationView parentView,
                               AcademicPeriodDto period,
-                              AcademicPeriodFacadeService service,
+                              AcademicPeriodFacadeServiceApi service,
                               Runnable onRefresh) {
         super(parentView, null);
         this.period = period;

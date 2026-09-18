@@ -17,7 +17,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
-import eu.isygoit.api.BudgetFacadeService;
+import eu.isygoit.api.BudgetFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLinkedFileDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
@@ -42,7 +42,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 public class CreateBudgetDialog extends BaseActionDialog {
 
     private final BudgetView parentView;
-    private final BudgetFacadeService service;
+    private final BudgetFacadeServiceApi service;
     private final Runnable onSuccess;
 
     private final List<PendingFile> pendingFiles = new ArrayList<>();
@@ -66,7 +66,7 @@ public class CreateBudgetDialog extends BaseActionDialog {
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
 
-    public CreateBudgetDialog(BudgetView parentView, BudgetFacadeService service, Runnable onSuccess) {
+    public CreateBudgetDialog(BudgetView parentView, BudgetFacadeServiceApi service, Runnable onSuccess) {
         super(I18n.t("budget.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

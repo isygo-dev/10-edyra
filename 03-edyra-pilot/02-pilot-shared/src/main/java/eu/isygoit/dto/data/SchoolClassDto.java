@@ -1,67 +1,36 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.IEnumClassStatus;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 /**
- * Transport representation of {@link eu.isygoit.model.SchoolClass}.
- * <p>
- * Nested references use the full DTOs ({@link SchoolLevelDto},
- * {@link SchoolYearDto}) so the DTO graph mirrors the entity graph exactly —
- * no intermediate {@code …MinDto}.
+ * Transport representation of {@link eu.isygoit.model.SchoolClass} — detail
+ * projection. Adds read-only refs and description on top of
+ * {@link SchoolClassMinDto}.
  */
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class SchoolClassDto {
+public class SchoolClassDto extends SchoolClassMinDto {
 
-    /** Surrogate identifier. Example: {@code 42L}. */
-    private Long id;
-
-    /** Display name of the class. Example: {@code "6A"}, {@code "Seconde 1"}. */
-    private String name;
-
-    /** Section / track. Example: {@code "Générale"}, {@code "Technologique"}. */
-    private String section;
-
-    /** Optional free-form description. */
     private String description;
 
-    /** Maximum capacity of the class. Example: {@code 30}. */
-    private Integer maxStudents;
-
-    /* ==================================================================
-     * Level — full nested DTO (mirrors entity {@code level})
-     * ================================================================== */
+    /**
+     * Read-only navigation to the full {@link SchoolLevelDto}, mapped to the
+     * same column as {@code schoolLevel}. Ignored on the DTO → entity
+     * direction.
+     */
+    private SchoolLevelDto schoolLevelRef;
 
     /**
-     * Reference to the school level.
-     * <p>
-     * Matches the entity field {@link eu.isygoit.model.SchoolClass#getLevel()}
-     * one-for-one; MapStruct reuses {@link eu.isygoit.mapper.SchoolLevelMapper}.
+     * Read-only navigation to the full {@link SchoolYearDto}, mapped to the
+     * same column as {@code schoolYear}. Ignored on the DTO → entity
+     * direction.
      */
-    private SchoolLevelDto level;
-
-    /**
-     * Read-only navigation to the full school year.
-     * <p>
-     * Mirrors the entity's read-only {@code schoolYearRef}. Ignored on the
-     * DTO → entity direction (Hibernate manages that column through the
-     * String write side).
-     */
-    private SchoolYearDto schoolYear;
-
-    /* ==================================================================
-     * Lifecycle status
-     * ================================================================== */
-
-    /** Class status. Example: {@code ACTIVE}, {@code ARCHIVED}. */
-    private IEnumClassStatus.Types status;
-
-    /** Number of enrolled students (denormalised for display only). */
-    private Integer studentCount;
+    private SchoolYearDto schoolYearRef;
 }

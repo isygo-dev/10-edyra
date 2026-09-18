@@ -7,17 +7,17 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.edyra.mock.mock.CalendarMockService;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.CalendarService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 import java.util.Collections;
 
 public class UpdateEventDialog extends BaseActionDialog {
 
-    private final CalendarService service;
+    private final CalendarMockService service;
     private final CalendarEventDto original;
     private final Runnable onSuccess;
 
@@ -34,7 +34,7 @@ public class UpdateEventDialog extends BaseActionDialog {
     private TextField remindersField;
     private TextField documentsField;
 
-    public UpdateEventDialog(CalendarService service, CalendarEventDto original, Runnable onSuccess) {
+    public UpdateEventDialog(CalendarMockService service, CalendarEventDto original, Runnable onSuccess) {
         super(I18n.t("calendar.dialog.update.title", original.getTitle()), onSuccess);
         this.service = service;
         this.original = original;

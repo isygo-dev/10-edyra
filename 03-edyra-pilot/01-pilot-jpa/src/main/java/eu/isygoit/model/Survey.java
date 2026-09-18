@@ -71,7 +71,7 @@ public class Survey extends AuditableEntity<Long> implements ITenantAssignable, 
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = SchemaColumnConstantName.C_SURVEY,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_QUESTION_REF_SURVEY))
     private List<Question> questions = new ArrayList<>();
 }

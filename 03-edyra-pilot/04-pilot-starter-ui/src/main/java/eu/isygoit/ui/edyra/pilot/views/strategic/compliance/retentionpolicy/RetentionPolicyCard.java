@@ -10,8 +10,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.RetentionPolicyDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.panels.RetentionPolicyPanel;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.dialog.DeleteRetentionPolicyDialog;
@@ -23,11 +23,11 @@ import java.util.List;
 public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
 
     private final RetentionPolicyDto policy;
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public RetentionPolicyCard(RetentionPolicyPanel parentView, ComplianceService service,
+    public RetentionPolicyCard(RetentionPolicyPanel parentView, ComplianceMockService service,
                                RetentionPolicyDto policy, Runnable onRefresh) {
         super(parentView, null);
         this.service = service;

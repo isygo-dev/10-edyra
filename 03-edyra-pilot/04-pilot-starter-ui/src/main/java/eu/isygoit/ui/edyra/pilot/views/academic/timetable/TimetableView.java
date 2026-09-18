@@ -22,10 +22,10 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
+import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
+import eu.isygoit.edyra.mock.mock.TimeTableMockService;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolClassMockService;
-import eu.isygoit.service.edyra.TimetableService;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
 import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -50,7 +50,7 @@ import java.util.Optional;
 @PermitAll
 public class TimetableView extends ManagementVerticalView {
 
-    private final TimetableService timetableService;
+    private final TimeTableMockService timetableService;
     private final SchoolClassMockService schoolClassMockService;
 
     private final ComboBox<SchoolClassDto> classCombo = new ComboBox<>();
@@ -65,7 +65,7 @@ public class TimetableView extends ManagementVerticalView {
     private List<SchoolClassDto> allClasses;
 
     @Autowired
-    public TimetableView(TimetableService timetableService, SchoolClassMockService schoolClassMockService) {
+    public TimetableView(TimeTableMockService timetableService, SchoolClassMockService schoolClassMockService) {
         this.timetableService = timetableService;
         this.schoolClassMockService = schoolClassMockService;
 

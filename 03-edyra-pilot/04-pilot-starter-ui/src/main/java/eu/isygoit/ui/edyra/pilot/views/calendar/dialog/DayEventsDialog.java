@@ -8,8 +8,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.edyra.mock.mock.CalendarMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.CalendarService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.EventCard;
 
@@ -19,14 +19,14 @@ import java.util.List;
 
 public class DayEventsDialog extends BaseActionDialog {
 
-    private final CalendarService service;
+    private final CalendarMockService service;
     private final LocalDate date;
     private final List<CalendarEventDto> events;
     private final Runnable onRefresh;
 
     private final VerticalLayout contentLayout = new VerticalLayout();
 
-    public DayEventsDialog(CalendarService service, LocalDate date, List<CalendarEventDto> events, Runnable onRefresh) {
+    public DayEventsDialog(CalendarMockService service, LocalDate date, List<CalendarEventDto> events, Runnable onRefresh) {
         super(I18n.t("calendar.day.events.title", date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))), onRefresh);
         this.service = service;
         this.date = date;

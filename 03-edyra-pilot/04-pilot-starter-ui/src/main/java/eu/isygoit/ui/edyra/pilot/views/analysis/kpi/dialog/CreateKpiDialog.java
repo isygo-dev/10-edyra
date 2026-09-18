@@ -7,10 +7,10 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.edyra.mock.mock.KpiMockService;
 import eu.isygoit.enums.IEnumKpiFrequency;
 import eu.isygoit.enums.IEnumKpiWidgetType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.KpiService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.KpiView;
 
@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 public class CreateKpiDialog extends BaseActionDialog {
 
     private final KpiView parentView;
-    private final KpiService service;
+    private final KpiMockService service;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -33,7 +33,7 @@ public class CreateKpiDialog extends BaseActionDialog {
     private ComboBox<IEnumKpiWidgetType.Types> widgetCombo;
     private Checkbox activeCheckbox;
 
-    public CreateKpiDialog(KpiView parentView, KpiService service, Runnable onSuccess) {
+    public CreateKpiDialog(KpiView parentView, KpiMockService service, Runnable onSuccess) {
         super(I18n.t("kpi.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

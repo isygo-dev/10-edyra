@@ -7,13 +7,13 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.RetentionPolicyDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 public class UpdateRetentionPolicyDialog extends BaseActionDialog {
 
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final RetentionPolicyDto original;
     private final Runnable onSuccess;
 
@@ -26,7 +26,7 @@ public class UpdateRetentionPolicyDialog extends BaseActionDialog {
     private Checkbox activeCheckbox;
     private TextArea notesField;
 
-    public UpdateRetentionPolicyDialog(ComplianceService service, RetentionPolicyDto original, Runnable onSuccess) {
+    public UpdateRetentionPolicyDialog(ComplianceMockService service, RetentionPolicyDto original, Runnable onSuccess) {
         super(I18n.t("retention.dialog.update.title", original.getCode() + " - " + original.getName()), onSuccess);
         this.service = service;
         this.original = original;

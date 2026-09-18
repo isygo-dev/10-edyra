@@ -6,8 +6,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
+import eu.isygoit.edyra.mock.mock.EnrollmentMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.EnrollmentService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 
@@ -16,7 +16,7 @@ import java.time.LocalDate;
 public class AddPaymentDialog extends BaseActionDialog {
 
     private final EnrollmentView parentView;
-    private final EnrollmentService enrollmentService;
+    private final EnrollmentMockService enrollmentService;
     private final EnrollmentDto enrollment;
 
     private TextField amountField;
@@ -26,7 +26,7 @@ public class AddPaymentDialog extends BaseActionDialog {
     private TextField notesField;
 
     public AddPaymentDialog(EnrollmentView parentView,
-                            EnrollmentService enrollmentService,
+                            EnrollmentMockService enrollmentService,
                             EnrollmentDto enrollment,
                             Runnable onSuccess) {
         super(I18n.t("enrollment.dialog.add.payment.title", enrollment.getStudentName()), onSuccess);

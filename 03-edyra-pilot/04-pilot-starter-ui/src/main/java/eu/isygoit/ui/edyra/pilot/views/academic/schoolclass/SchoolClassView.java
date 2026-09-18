@@ -18,8 +18,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolClassMockService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.dialog.CreateSchoolClassDialog;
@@ -174,13 +174,13 @@ public class SchoolClassView extends ManagementVerticalView {
 
             List<SchoolClassDto> filtered = allClasses.stream()
                     .filter(c -> {
-                        if (currentLevel != null && !currentLevel.equals(c.getLevel())) return false;
+                        if (currentLevel != null && !currentLevel.equals(c.getSchoolLevel())) return false;
                         if (currentSchoolYear != null && !currentSchoolYear.equals(c.getSchoolYear())) return false;
                         if (currentStatus != null && !currentStatus.equals(c.getStatus().name())) return false;
                         if (currentSearch != null && !currentSearch.isEmpty()) {
                             String searchLower = currentSearch.toLowerCase();
                             return c.getName().toLowerCase().contains(searchLower) ||
-                                    c.getLevel().getName().contains(searchLower) ||
+                                    c.getSchoolLevelRef().getName().contains(searchLower) ||
                                     c.getSection().toLowerCase().contains(searchLower);
                         }
                         return true;

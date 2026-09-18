@@ -16,7 +16,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
-import eu.isygoit.api.AcademicPeriodFacadeService;
+import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
@@ -41,7 +41,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 public class CreateAcademicPeriodDialog extends BaseActionDialog {
 
     private final AcademicPeriodsPanel parentView;
-    private final AcademicPeriodFacadeService service;
+    private final AcademicPeriodFacadeServiceApi service;
     private final SchoolYearFacadeServiceApi schoolYearService;
     private final Runnable onSuccess;
     private final List<PendingFile> pendingFiles = new ArrayList<>();
@@ -56,7 +56,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
     private VerticalLayout fileListLayout;
 
     public CreateAcademicPeriodDialog(AcademicPeriodsPanel parentView,
-                                      AcademicPeriodFacadeService service,
+                                      AcademicPeriodFacadeServiceApi service,
                                       SchoolYearFacadeServiceApi schoolYearService,
                                       Runnable onSuccess) {
         super(I18n.t("period.dialog.create.title"), onSuccess);

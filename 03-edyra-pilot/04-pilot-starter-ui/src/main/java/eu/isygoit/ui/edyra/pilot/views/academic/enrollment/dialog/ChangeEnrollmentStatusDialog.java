@@ -3,9 +3,9 @@ package eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import eu.isygoit.dto.data.EnrollmentDto;
+import eu.isygoit.edyra.mock.mock.EnrollmentMockService;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.EnrollmentService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 
@@ -16,13 +16,13 @@ import java.util.stream.Collectors;
 public class ChangeEnrollmentStatusDialog extends BaseActionDialog {
 
     private final EnrollmentView parentView;
-    private final EnrollmentService enrollmentService;
+    private final EnrollmentMockService enrollmentService;
     private final EnrollmentDto enrollment;
 
     private ComboBox<String> statusCombo;
 
     public ChangeEnrollmentStatusDialog(EnrollmentView parentView,
-                                        EnrollmentService enrollmentService,
+                                        EnrollmentMockService enrollmentService,
                                         EnrollmentDto enrollment,
                                         Runnable onSuccess) {
         super(I18n.t("enrollment.dialog.change.status.title", enrollment.getStudentName()), onSuccess);

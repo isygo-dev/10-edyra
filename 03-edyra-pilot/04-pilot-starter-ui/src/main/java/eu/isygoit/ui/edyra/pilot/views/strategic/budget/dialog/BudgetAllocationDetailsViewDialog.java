@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
-import eu.isygoit.api.BudgetAllocationFacadeService;
+import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetAllocationLinkedFileDto;
 import eu.isygoit.i18n.I18n;
@@ -30,9 +30,9 @@ import java.time.format.DateTimeFormatter;
 public class BudgetAllocationDetailsViewDialog extends DetailsViewDialog {
 
     private final BudgetAllocationDto dto;
-    private final BudgetAllocationFacadeService service;
+    private final BudgetAllocationFacadeServiceApi service;
 
-    public BudgetAllocationDetailsViewDialog(BudgetAllocationDto dto, BudgetAllocationFacadeService service) {
+    public BudgetAllocationDetailsViewDialog(BudgetAllocationDto dto, BudgetAllocationFacadeServiceApi service) {
         super(I18n.t("budget.allocation.dialog.details.title",
                 dto.getTargetName() != null ? dto.getTargetName() : "#" + dto.getId()));
         this.dto = dto;

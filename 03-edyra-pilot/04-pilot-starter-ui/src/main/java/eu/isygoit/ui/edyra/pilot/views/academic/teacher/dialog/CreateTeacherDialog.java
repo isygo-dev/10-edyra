@@ -6,8 +6,8 @@ import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.TeacherDto;
+import eu.isygoit.edyra.mock.mock.TeacherMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.TeacherService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 
@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 public class CreateTeacherDialog extends BaseActionDialog {
 
     private final TeacherView parentView;
-    private final TeacherService service;
+    private final TeacherMockService service;
     private final Runnable onSuccess;
 
     private TextField firstNameField;
@@ -30,7 +30,7 @@ public class CreateTeacherDialog extends BaseActionDialog {
     private TextArea qualificationsField;
     private ComboBox<String> statusCombo;
 
-    public CreateTeacherDialog(TeacherView parentView, TeacherService service, Runnable onSuccess) {
+    public CreateTeacherDialog(TeacherView parentView, TeacherMockService service, Runnable onSuccess) {
         super(I18n.t("teacher.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

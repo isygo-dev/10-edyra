@@ -1,23 +1,18 @@
 package eu.isygoit.dto.data;
 
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
+import lombok.experimental.SuperBuilder;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class PaymentDto {
+public class PaymentDto extends PaymentMinDto {
 
-    private Long id;
-    private Long enrollmentId;
-    private Double amount;
-    private LocalDate paymentDate;
-    private String paymentMethod;      // "CASH", "CHECK", "TRANSFER", "CARD"
     private String reference;
     private String notes;
 }

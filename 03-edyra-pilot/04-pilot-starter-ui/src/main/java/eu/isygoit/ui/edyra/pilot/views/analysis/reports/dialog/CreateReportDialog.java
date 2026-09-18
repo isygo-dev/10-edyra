@@ -5,9 +5,9 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.ReportDto;
+import eu.isygoit.edyra.mock.mock.ReportMockService;
 import eu.isygoit.enums.IEnumReportType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ReportService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.reports.ReportView;
 
@@ -18,7 +18,7 @@ import java.util.Map;
 public class CreateReportDialog extends BaseActionDialog {
 
     private final ReportView parentView;
-    private final ReportService service;
+    private final ReportMockService service;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -29,7 +29,7 @@ public class CreateReportDialog extends BaseActionDialog {
     private TextField recipientsField;
     private ComboBox<String> formatCombo;
 
-    public CreateReportDialog(ReportView parentView, ReportService service, Runnable onSuccess) {
+    public CreateReportDialog(ReportView parentView, ReportMockService service, Runnable onSuccess) {
         super(I18n.t("report.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

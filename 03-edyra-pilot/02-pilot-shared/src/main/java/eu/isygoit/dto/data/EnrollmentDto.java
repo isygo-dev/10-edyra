@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -14,10 +15,19 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class EnrollmentDto {
+public class EnrollmentDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
-    private Long studentId;
+
+    /**
+     * Write-side of the {@code student} link — business code of the
+     * {@code Student} (codifiable).
+     */
+    private String student;
+
+    /**
+     * Read-only, resolved display name of the student.
+     */
     private String studentName;
 
     /**

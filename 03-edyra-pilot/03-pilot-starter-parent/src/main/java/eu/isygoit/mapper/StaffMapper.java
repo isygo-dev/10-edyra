@@ -10,9 +10,15 @@ import org.mapstruct.NullValueCheckStrategy;
  * <p>
  * Mirrors {@link InstitutionMapper} for consistency across the pilot domain.
  * <p>
- * Nested references ({@code mainSubject}, {@code secondarySubjects},
- * {@code teachingLevels}) are mapped automatically by MapStruct using the
- * registered {@link SubjectMinMapper} and {@link SchoolLevelMinMapper} beans.
+ * Nested references are mapped automatically by MapStruct using:
+ * <ul>
+ *     <li>{@link SubjectMapper} — for {@code mainSubjectRef} and
+ *         {@code secondarySubjects};</li>
+ *     <li>{@link SchoolLevelMapper} — for {@code teachingLevels};</li>
+ *     <li>{@link StaffLinkedFileMapper} — for {@code additionalFiles}.</li>
+ * </ul>
+ * The write-side field {@code mainSubject} (String) is mapped one-to-one
+ * without any custom mapping.
  */
 @Mapper(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS, componentModel = "spring")
 public interface StaffMapper extends EntityMapper<Staff, StaffDto> {

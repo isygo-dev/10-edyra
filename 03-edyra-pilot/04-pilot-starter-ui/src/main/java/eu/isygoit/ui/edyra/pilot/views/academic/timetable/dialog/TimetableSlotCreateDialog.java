@@ -5,12 +5,12 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.dto.data.*;
+import eu.isygoit.edyra.mock.mock.RoomMockService;
+import eu.isygoit.edyra.mock.mock.SubjectMockService;
+import eu.isygoit.edyra.mock.mock.TeacherMockService;
+import eu.isygoit.edyra.mock.mock.TimeTableMockService;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.RoomService;
-import eu.isygoit.service.edyra.SubjectService;
-import eu.isygoit.service.edyra.TeacherService;
-import eu.isygoit.service.edyra.TimetableService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableView;
@@ -22,7 +22,7 @@ import java.time.LocalTime;
 public class TimetableSlotCreateDialog extends BaseActionDialog {
 
     private final TimetableView parentView;
-    private final TimetableService timetableService;
+    private final TimeTableMockService timetableService;
     private final TimetableDto timetable;
 
     private ComboBox<DayOfWeek> dayCombo;
@@ -34,7 +34,7 @@ public class TimetableSlotCreateDialog extends BaseActionDialog {
     private TextArea descriptionField;
 
     public TimetableSlotCreateDialog(TimetableView parentView,
-                                     TimetableService timetableService,
+                                     TimeTableMockService timetableService,
                                      TimetableDto timetable,
                                      Runnable onSuccess) {
         super(I18n.t("timetable.slot.create.title"), onSuccess);
@@ -49,7 +49,7 @@ public class TimetableSlotCreateDialog extends BaseActionDialog {
     }
 
     public TimetableSlotCreateDialog(TimetableView parentView,
-                                     TimetableService timetableService,
+                                     TimeTableMockService timetableService,
                                      TimetableDto timetable,
                                      DayOfWeek defaultDay,
                                      LocalTime defaultStart,
@@ -78,9 +78,9 @@ public class TimetableSlotCreateDialog extends BaseActionDialog {
         endTime.setRequired(true);
         endTime.setStep(Duration.ofMinutes(30));
 
-        SubjectService subjectService = SpringContextUtil.getBean(SubjectService.class);
-        TeacherService teacherService = SpringContextUtil.getBean(TeacherService.class);
-        RoomService roomService = SpringContextUtil.getBean(RoomService.class);
+        SubjectMockService subjectService = SpringContextUtil.getBean(SubjectMockService.class);
+        TeacherMockService teacherService = SpringContextUtil.getBean(TeacherMockService.class);
+        RoomMockService roomService = SpringContextUtil.getBean(RoomMockService.class);
 
         subjectCombo = new ComboBox<>(I18n.t("timetable.slot.field.subject"));
         subjectCombo.setItems(subjectService.findAll());

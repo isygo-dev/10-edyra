@@ -47,7 +47,7 @@ public class TimeTable extends AuditableEntity<Long> implements ITenantAssignabl
      * Write-side of the {@code schoolClass} link: the foreign key id.
      */
     @Column(name = SchemaColumnConstantName.C_SCHOOL_CLASS)
-    private Long schoolClass;
+    private String schoolClass;
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_CLASS,
@@ -71,7 +71,7 @@ public class TimeTable extends AuditableEntity<Long> implements ITenantAssignabl
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = SchemaColumnConstantName.C_TIME_TABLE,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TIME_TABLE_SLOT_REF_TIME_TABLE))
     private List<TimeTableSlot> slots = new ArrayList<>();
 }

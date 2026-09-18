@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,7 +14,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class MessageDto {
+public class MessageDto extends AuditableIdAssignableDto<Long> {
     private Long id;
     private String title;
     private String content;
@@ -45,16 +46,5 @@ public class MessageDto {
     public double getReadRate() {
         if (totalRecipients == 0) return 0;
         return (double) readCount / totalRecipients * 100;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class ReceiptDto {
-        private String recipientName;
-        private String recipientProfile; // FAMILY, TEACHER, STAFF
-        private boolean read;
-        private LocalDateTime readDate;
     }
 }

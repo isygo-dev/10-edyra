@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.TeacherDto;
+import eu.isygoit.edyra.mock.mock.TeacherMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.TeacherService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import lombok.extern.slf4j.Slf4j;
@@ -12,11 +12,11 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteTeacherDialog extends PinBaseActionDialog {
 
     private final TeacherView parentView;
-    private final TeacherService service;
+    private final TeacherMockService service;
     private final TeacherDto teacher;
 
     public DeleteTeacherDialog(TeacherView parentView,
-                               TeacherService service,
+                               TeacherMockService service,
                                TeacherDto teacher,
                                Runnable onSuccess) {
         super(

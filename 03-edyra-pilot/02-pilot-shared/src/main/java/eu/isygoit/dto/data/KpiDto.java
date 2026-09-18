@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import eu.isygoit.enums.IEnumKpiFrequency;
 import eu.isygoit.enums.IEnumKpiWidgetType;
 import lombok.AllArgsConstructor;
@@ -13,7 +14,7 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class KpiDto {
+public class KpiDto extends AuditableIdAssignableDto<Long> {
     private Long id;
     private String name;
     private String description;

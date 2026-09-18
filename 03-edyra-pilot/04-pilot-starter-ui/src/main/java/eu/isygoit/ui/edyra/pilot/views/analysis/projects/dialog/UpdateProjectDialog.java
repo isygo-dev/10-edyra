@@ -7,15 +7,15 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.ProjectDto;
+import eu.isygoit.edyra.mock.mock.ProjectMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ProjectService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
 
 public class UpdateProjectDialog extends BaseActionDialog {
 
     private final ProjectView parentView;
-    private final ProjectService service;
+    private final ProjectMockService service;
     private final ProjectDto original;
     private final Runnable onSuccess;
 
@@ -27,7 +27,7 @@ public class UpdateProjectDialog extends BaseActionDialog {
     private ComboBox<String> statusCombo;
     private TextField responsibleField;
 
-    public UpdateProjectDialog(ProjectView parentView, ProjectService service,
+    public UpdateProjectDialog(ProjectView parentView, ProjectMockService service,
                                ProjectDto original, Runnable onSuccess) {
         super(I18n.t("project.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;

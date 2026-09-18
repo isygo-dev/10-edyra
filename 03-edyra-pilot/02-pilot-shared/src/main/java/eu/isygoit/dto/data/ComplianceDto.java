@@ -1,29 +1,18 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.IEnumComplianceStatus;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDate;
-
-/**
- * DTO for tracking general compliance status (GDPR, etc.).
- */
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ComplianceDto {
+public class ComplianceDto extends ComplianceMinDto {
 
-    private Long id;
-    private String code;                // e.g., "GDPR-2025"
-    private String name;                // e.g., "GDPR Compliance 2025"
     private String description;
-    private IEnumComplianceStatus.Types status;    // COMPLIANT, NON_COMPLIANT, IN_PROGRESS, NOT_APPLICABLE
-    private LocalDate assessmentDate;
-    private LocalDate nextAssessmentDate;
-    private String responsible;
     private String notes;
 }

@@ -39,11 +39,11 @@ public class Question extends AuditableEntity<Long> implements ITenantAssignable
      * Write-side of the {@code survey} link: the foreign key id.
      */
     @Column(name = SchemaColumnConstantName.C_SURVEY)
-    private Long survey;
+    private String survey;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_SURVEY,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_QUESTION_REF_SURVEY))

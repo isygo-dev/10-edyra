@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
-import eu.isygoit.api.AcademicPeriodFacadeService;
+import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.SchoolYearDto;
@@ -24,7 +24,7 @@ import java.util.Objects;
 
 public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriodDto> {
 
-    private final AcademicPeriodFacadeService service;
+    private final AcademicPeriodFacadeServiceApi service;
     private final SchoolYearFacadeServiceApi schoolYearService;
     private final AdministrationView parentView;
 
@@ -38,7 +38,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     private ComboBox<SchoolYearDto> schoolYearFilter;
 
     public AcademicPeriodsPanel(AdministrationView parentView,
-                                AcademicPeriodFacadeService service,
+                                AcademicPeriodFacadeServiceApi service,
                                 SchoolYearFacadeServiceApi schoolYearService,
                                 Runnable onRefreshCallback) {
         super(onRefreshCallback);

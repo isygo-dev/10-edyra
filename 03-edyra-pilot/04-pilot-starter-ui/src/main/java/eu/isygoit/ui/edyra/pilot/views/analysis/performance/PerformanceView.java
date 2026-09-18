@@ -12,8 +12,8 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.edyra.mock.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.PerformanceService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels.ByClassPanel;
@@ -31,7 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 @PermitAll
 public class PerformanceView extends ManagementVerticalView {
 
-    private final PerformanceService service;
+    private final PerformanceMockService service;
 
     private final Tabs tabs;
     private final VerticalLayout tabContent = new VerticalLayout();
@@ -47,7 +47,7 @@ public class PerformanceView extends ManagementVerticalView {
     private Tab trendTab;
 
     @Autowired
-    public PerformanceView(PerformanceService service) {
+    public PerformanceView(PerformanceMockService service) {
         this.service = service;
         setSizeFull();
         setPadding(true);

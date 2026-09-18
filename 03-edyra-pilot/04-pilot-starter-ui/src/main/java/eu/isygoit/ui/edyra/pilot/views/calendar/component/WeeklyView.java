@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.service.edyra.CalendarService;
+import eu.isygoit.edyra.mock.mock.CalendarMockService;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
 import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
@@ -17,11 +17,11 @@ import java.util.stream.Collectors;
 public class WeeklyView extends VerticalLayout {
 
     private final WeeklyTableGrid<CalendarEventDto> grid;
-    private final CalendarService service;
+    private final CalendarMockService service;
     private final Consumer<LocalDate> onDayClick;
     private final Runnable onRefresh;
 
-    public WeeklyView(CalendarService service, Consumer<LocalDate> onDayClick, Runnable onRefresh) {
+    public WeeklyView(CalendarMockService service, Consumer<LocalDate> onDayClick, Runnable onRefresh) {
         this.service = service;
         this.onDayClick = onDayClick;
         this.onRefresh = onRefresh;

@@ -21,22 +21,22 @@ import java.util.stream.Collectors;
 
 public class QuestionEditDialog extends Dialog {
 
-    private final SurveyDto.QuestionDto question;
+    private final QuestionDto question;
     private final SurveyDto survey;
     private final Runnable onSave;
 
-    private final Binder<SurveyDto.QuestionDto> binder = new Binder<>();
+    private final Binder<QuestionDto> binder = new Binder<>();
     private TextField textField;
     private ComboBox<IEnumQuestionType.Types> typeCombo;
     private TextArea optionsArea;
     private Checkbox requiredCheckbox;
 
-    public QuestionEditDialog(SurveyDto.QuestionDto existing, SurveyDto survey, Runnable onSave) {
+    public QuestionEditDialog(QuestionDto existing, SurveyDto survey, Runnable onSave) {
         this.survey = survey;
         this.onSave = onSave;
 
         if (existing == null) {
-            this.question = SurveyDto.QuestionDto.builder()
+            this.question = QuestionDto.builder()
                     .id(System.currentTimeMillis())
                     .text("")
                     .type(IEnumQuestionType.Types.RATING)
@@ -89,11 +89,11 @@ public class QuestionEditDialog extends Dialog {
     private void bindFields() {
         binder.forField(textField)
                 .asRequired(I18n.t("survey.question.error.text.required"))
-                .bind(SurveyDto.QuestionDto::getText, SurveyDto.QuestionDto::setText);
+                .bind(QuestionDto::getText, QuestionDto::setText);
 
         binder.forField(typeCombo)
                 .asRequired(I18n.t("survey.question.error.type.required"))
-                .bind(SurveyDto.QuestionDto::getType, SurveyDto.QuestionDto::setType);
+                .bind(QuestionDto::getType, QuestionDto::setType);
 
         binder.forField(optionsArea)
                 .withValidator((Validator<String>) (value, context) -> {
@@ -125,7 +125,7 @@ public class QuestionEditDialog extends Dialog {
                 });
 
         binder.forField(requiredCheckbox)
-                .bind(SurveyDto.QuestionDto::isRequired, SurveyDto.QuestionDto::setRequired);
+                .bind(QuestionDto::isRequired, QuestionDto::setRequired);
 
         // Initial data
         binder.readBean(question);

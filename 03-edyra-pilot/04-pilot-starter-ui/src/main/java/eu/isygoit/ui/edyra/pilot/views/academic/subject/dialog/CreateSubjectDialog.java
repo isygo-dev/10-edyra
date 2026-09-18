@@ -6,16 +6,16 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.edyra.mock.mock.SubjectMockService;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SubjectService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
 
 public class CreateSubjectDialog extends BaseActionDialog {
 
     private final SubjectView parentView;
-    private final SubjectService service;
+    private final SubjectMockService service;
     private final Runnable onSuccess;
 
     private TextField codeField;
@@ -24,7 +24,7 @@ public class CreateSubjectDialog extends BaseActionDialog {
     private ComboBox<String> categoryCombo;
     private TextArea descriptionField;
 
-    public CreateSubjectDialog(SubjectView parentView, SubjectService service, Runnable onSuccess) {
+    public CreateSubjectDialog(SubjectView parentView, SubjectMockService service, Runnable onSuccess) {
         super(I18n.t("subject.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

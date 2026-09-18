@@ -6,10 +6,10 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.RiskAssessmentDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 import java.time.LocalDate;
@@ -19,7 +19,7 @@ import java.time.LocalDate;
  */
 public class CreateRiskAssessmentDialog extends BaseActionDialog {
 
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -33,7 +33,7 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
     private TextField statusField;
     private TextArea notesField;
 
-    public CreateRiskAssessmentDialog(ComplianceService service, Runnable onSuccess) {
+    public CreateRiskAssessmentDialog(ComplianceMockService service, Runnable onSuccess) {
         super(I18n.t("risk.dialog.create.title"), onSuccess);
         this.service = service;
         this.onSuccess = onSuccess;

@@ -1,76 +1,42 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.enums.IEnumQuestionType;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class SurveyDto {
-    private Long id;
-    private String title;
+public class SurveyDto extends SurveyMinDto {
+
     private String description;
-    private String status; // DRAFT, ACTIVE, CLOSED
-    private List<String> targetProfiles; // FAMILY, TEACHER, STAFF
-    private LocalDateTime startDate;
-    private LocalDateTime endDate;
+    private List<String> targetProfiles;
+
     @Builder.Default
     private List<QuestionDto> questions = new ArrayList<>();
-    private int totalResponses;
 
-    // Aggregated results (computed)
+    @Builder.Default
     private List<QuestionResultDto> results = new ArrayList<>();
 
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class QuestionDto {
-
-        private Long id;
-        private String text;
-        private IEnumQuestionType.Types type; // RATING, TEXT, CHOICE
-        private List<String> options; // for CHOICE type
-        private boolean required;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class AnswerDto {
-        private Long questionId;
-        private String respondentProfile; // FAMILY, TEACHER, STAFF
-        private String respondentId; // maybe anonymized
-        private String value; // for TEXT or CHOICE, or rating as string
-        private LocalDateTime submittedAt;
-    }
 
     @Data
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
     public static class QuestionResultDto {
-
         private Long questionId;
         private String questionText;
         private IEnumQuestionType.Types type;
         private int responseCount;
-        // For RATING
         private Double averageRating;
-        private List<RatingDistribution> distribution; // rating value (1-5) -> count
-        // For CHOICE
-        private List<ChoiceDistribution> choiceDistribution; // option -> count
-        // For TEXT
-        private List<String> sampleTexts; // first 5-10 responses
+        private List<RatingDistribution> distribution;
+        private List<ChoiceDistribution> choiceDistribution;
+        private List<String> sampleTexts;
     }
 
     @Data

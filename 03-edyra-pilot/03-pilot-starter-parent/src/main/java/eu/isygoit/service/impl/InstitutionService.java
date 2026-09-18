@@ -38,7 +38,7 @@ public class InstitutionService
                 .tenant(TenantConstants.SUPER_TENANT_NAME)
                 .entity(Institution.class.getSimpleName())
                 .attribute(SchemaColumnConstantName.C_CODE)
-                .prefix("REG")
+                .prefix("INST")
                 .valueLength(6L)
                 .codeValue(1L)
                 .increment(1)

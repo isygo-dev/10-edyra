@@ -18,8 +18,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.edyra.mock.mock.SubjectMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SubjectService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.dialog.CreateSubjectDialog;
@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class SubjectView extends ManagementVerticalView {
 
-    private final SubjectService service;
+    private final SubjectMockService service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("subject.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -70,7 +70,7 @@ public class SubjectView extends ManagementVerticalView {
     private String currentStatus = null;
 
     @Autowired
-    public SubjectView(SubjectService service) {
+    public SubjectView(SubjectMockService service) {
         this.service = service;
         setSizeFull();
         setPadding(true);

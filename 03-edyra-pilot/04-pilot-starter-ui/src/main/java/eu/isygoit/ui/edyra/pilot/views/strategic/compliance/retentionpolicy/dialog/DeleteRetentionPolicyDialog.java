@@ -2,18 +2,18 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.dia
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.RetentionPolicyDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class DeleteRetentionPolicyDialog extends PinBaseActionDialog {
 
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final RetentionPolicyDto dto;
 
-    public DeleteRetentionPolicyDialog(ComplianceService service, RetentionPolicyDto dto, Runnable onSuccess) {
+    public DeleteRetentionPolicyDialog(ComplianceMockService service, RetentionPolicyDto dto, Runnable onSuccess) {
         super(I18n.t("retention.dialog.delete.title"),
                 I18n.t("retention.dialog.delete.confirmation", dto.getName()),
                 onSuccess, true);

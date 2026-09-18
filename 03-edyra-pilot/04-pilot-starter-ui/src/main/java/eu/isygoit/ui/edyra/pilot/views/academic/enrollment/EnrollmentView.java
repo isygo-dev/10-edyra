@@ -20,10 +20,10 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.edyra.mock.mock.EnrollmentMockService;
+import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
+import eu.isygoit.edyra.mock.mock.StudentMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.EnrollmentService;
-import eu.isygoit.service.edyra.SchoolClassMockService;
-import eu.isygoit.service.edyra.StudentMockService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog.*;
@@ -43,7 +43,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class EnrollmentView extends ManagementVerticalView {
 
-    private final EnrollmentService enrollmentService;
+    private final EnrollmentMockService enrollmentService;
     private final StudentMockService studentService;
     private final SchoolClassMockService schoolClassMockService;
 
@@ -81,7 +81,7 @@ public class EnrollmentView extends ManagementVerticalView {
     private Long currentStudentId = null;
 
     @Autowired
-    public EnrollmentView(EnrollmentService enrollmentService,
+    public EnrollmentView(EnrollmentMockService enrollmentService,
                           StudentMockService studentService,
                           SchoolClassMockService schoolClassMockService) {
         this.enrollmentService = enrollmentService;

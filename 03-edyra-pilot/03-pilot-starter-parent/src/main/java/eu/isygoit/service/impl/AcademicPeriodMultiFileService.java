@@ -41,7 +41,7 @@ public class AcademicPeriodMultiFileService
                 .tenant(TenantConstants.DEFAULT_TENANT_NAME)
                 .entity(AcademicPeriodLinkedFile.class.getSimpleName())
                 .attribute(SchemaColumnConstantName.C_CODE)
-                .prefix("SCLLF")
+                .prefix("ACPLF")
                 .valueLength(6L)
                 .codeValue(1L)
                 .increment(1)

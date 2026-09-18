@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.edyra.mock.mock.SurveyMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SurveyService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
 import lombok.extern.slf4j.Slf4j;
@@ -12,10 +12,10 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteSurveyDialog extends PinBaseActionDialog {
 
     private final SurveyView parentView;
-    private final SurveyService service;
+    private final SurveyMockService service;
     private final SurveyDto survey;
 
-    public DeleteSurveyDialog(SurveyView parentView, SurveyService service, SurveyDto survey, Runnable onSuccess) {
+    public DeleteSurveyDialog(SurveyView parentView, SurveyMockService service, SurveyDto survey, Runnable onSuccess) {
         super(
                 I18n.t("survey.dialog.delete.title"),
                 buildMessage(survey),

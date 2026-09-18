@@ -1,0 +1,29 @@
+package eu.isygoit.controller;
+
+import eu.isygoit.annotation.InjectMapperAndService;
+import eu.isygoit.api.EnrollmentServiceApi;
+import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
+import eu.isygoit.dto.data.EnrollmentDto;
+import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.mapper.EnrollmentMapper;
+import eu.isygoit.model.Enrollment;
+import eu.isygoit.service.impl.EnrollmentService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@Slf4j
+@Validated
+@Tag(name = "Enrollment", description = "Endpoints for managing enrollments")
+@RestController
+@RequestMapping(path = "/api/v1/private/enrollment")
+@InjectMapperAndService(handler = KmsExceptionHandler.class,
+        mapper = EnrollmentMapper.class,
+        minMapper = EnrollmentMapper.class,
+        service = EnrollmentService.class)
+public class EnrollmentController
+        extends MappedCrudTenantController<Long, Enrollment, EnrollmentDto, EnrollmentDto, EnrollmentService>
+        implements EnrollmentServiceApi {
+}

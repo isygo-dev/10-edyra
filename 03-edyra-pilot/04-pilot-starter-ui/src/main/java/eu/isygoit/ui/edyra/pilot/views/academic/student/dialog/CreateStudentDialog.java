@@ -6,9 +6,9 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.edyra.mock.mock.StudentMockService;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.StudentMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 

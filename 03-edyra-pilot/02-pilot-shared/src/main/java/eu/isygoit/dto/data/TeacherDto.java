@@ -1,31 +1,22 @@
 package eu.isygoit.dto.data;
 
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TeacherDto {
+public class TeacherDto extends TeacherMinDto {
 
-    private Long id;
-    private String firstName;
-    private String lastName;
-    private String email;
-    private String phone;
-    private String specialization;     // Discipline principale
+    private String specialization;
     private List<String> qualifications;
-    private String status;              // ACTIVE, ON_LEAVE, RESIGNED
     private LocalDateTime hireDate;
-
-    // Pour l'affichage
-    public String getFullName() {
-        return firstName + " " + lastName;
-    }
 }

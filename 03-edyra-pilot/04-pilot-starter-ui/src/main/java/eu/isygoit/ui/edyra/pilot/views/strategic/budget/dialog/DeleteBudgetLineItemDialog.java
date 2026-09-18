@@ -1,7 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.api.BudgetLineFacadeService;
+import eu.isygoit.api.BudgetLineFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
@@ -10,16 +10,16 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Suppression d'une ligne budgétaire.
  *
- * <p>Passe par {@link BudgetLineFacadeService#delete} — le mock met à jour
+ * <p>Passe par {@link BudgetLineFacadeServiceApi#delete} — le mock met à jour
  * les totaux du budget parent côté service.</p>
  */
 @Slf4j
 public class DeleteBudgetLineItemDialog extends PinBaseActionDialog {
 
-    private final BudgetLineFacadeService lineService;
+    private final BudgetLineFacadeServiceApi lineService;
     private final BudgetLineItemDto lineItem;
 
-    public DeleteBudgetLineItemDialog(BudgetLineFacadeService lineService,
+    public DeleteBudgetLineItemDialog(BudgetLineFacadeServiceApi lineService,
                                       BudgetLineItemDto lineItem,
                                       Runnable onSuccess) {
         super(I18n.t("budget.line.dialog.delete.title"),

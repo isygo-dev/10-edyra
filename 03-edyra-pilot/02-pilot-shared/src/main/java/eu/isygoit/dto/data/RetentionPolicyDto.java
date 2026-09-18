@@ -1,28 +1,21 @@
 package eu.isygoit.dto.data;
 
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 
-/**
- * DTO for data retention and purging policies.
- */
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class RetentionPolicyDto {
+public class RetentionPolicyDto extends RetentionPolicyMinDto {
 
-    private Long id;
-    private String code;                // e.g., "RET-STUDENT"
-    private String name;                // e.g., "Student Data Retention"
-    private String dataCategory;        // e.g., "STUDENT_RECORDS", "FINANCIAL"
-    private Integer retentionYears;     // Number of years to keep data
-    private Boolean autoPurge;          // Whether to auto-purge after retention period
+    private Boolean autoPurge;
     private String notes;
     private LocalDate effectiveDate;
-    private Boolean active;
 }

@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.student.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.edyra.mock.mock.StudentMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.StudentMockService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 import lombok.extern.slf4j.Slf4j;

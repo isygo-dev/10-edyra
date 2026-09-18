@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.EnrollmentDto;
+import eu.isygoit.edyra.mock.mock.EnrollmentMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.EnrollmentService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 import lombok.extern.slf4j.Slf4j;
@@ -12,11 +12,11 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteEnrollmentDialog extends PinBaseActionDialog {
 
     private final EnrollmentView parentView;
-    private final EnrollmentService service;
+    private final EnrollmentMockService service;
     private final EnrollmentDto enrollment;
 
     public DeleteEnrollmentDialog(EnrollmentView parentView,
-                                  EnrollmentService service,
+                                  EnrollmentMockService service,
                                   EnrollmentDto enrollment,
                                   Runnable onSuccess) {
         super(

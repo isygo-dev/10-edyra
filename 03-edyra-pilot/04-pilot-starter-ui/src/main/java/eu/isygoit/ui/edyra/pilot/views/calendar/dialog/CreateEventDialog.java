@@ -7,10 +7,10 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.edyra.mock.mock.CalendarMockService;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.CalendarService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 import java.time.LocalDate;
@@ -19,7 +19,7 @@ import java.util.Collections;
 
 public class CreateEventDialog extends BaseActionDialog {
 
-    private final CalendarService service;
+    private final CalendarMockService service;
     private final LocalDate defaultDate;
     private final Runnable onSuccess;
 
@@ -36,7 +36,7 @@ public class CreateEventDialog extends BaseActionDialog {
     private TextField remindersField;
     private TextField documentsField;
 
-    public CreateEventDialog(CalendarService service, LocalDate defaultDate, Runnable onSuccess) {
+    public CreateEventDialog(CalendarMockService service, LocalDate defaultDate, Runnable onSuccess) {
         super(I18n.t("calendar.dialog.create.title"), onSuccess);
         this.service = service;
         this.defaultDate = defaultDate != null ? defaultDate : LocalDate.now();

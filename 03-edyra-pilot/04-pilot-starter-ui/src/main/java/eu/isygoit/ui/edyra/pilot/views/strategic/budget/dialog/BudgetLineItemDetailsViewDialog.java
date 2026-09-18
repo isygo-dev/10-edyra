@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
-import eu.isygoit.api.BudgetLineFacadeService;
+import eu.isygoit.api.BudgetLineFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.dto.data.BudgetLineLinkedFileDto;
 import eu.isygoit.i18n.I18n;
@@ -30,9 +30,9 @@ import java.time.format.DateTimeFormatter;
 public class BudgetLineItemDetailsViewDialog extends DetailsViewDialog {
 
     private final BudgetLineItemDto dto;
-    private final BudgetLineFacadeService service;
+    private final BudgetLineFacadeServiceApi service;
 
-    public BudgetLineItemDetailsViewDialog(BudgetLineItemDto dto, BudgetLineFacadeService service) {
+    public BudgetLineItemDetailsViewDialog(BudgetLineItemDto dto, BudgetLineFacadeServiceApi service) {
         super(I18n.t("budget.line.dialog.details.title",
                 dto.getName() != null ? dto.getName() : "#" + dto.getId()));
         this.dto = dto;

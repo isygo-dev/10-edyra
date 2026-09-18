@@ -7,17 +7,17 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.edyra.mock.mock.RoomMockService;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.RoomService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
 
 public class UpdateRoomDialog extends BaseActionDialog {
 
     private final RoomView parentView;
-    private final RoomService service;
+    private final RoomMockService service;
     private final RoomDto original;
     private final Runnable onSuccess;
 
@@ -33,7 +33,7 @@ public class UpdateRoomDialog extends BaseActionDialog {
     private Checkbox hasWiFi;
     private ComboBox<String> statusCombo;
 
-    public UpdateRoomDialog(RoomView parentView, RoomService service, RoomDto original, Runnable onSuccess) {
+    public UpdateRoomDialog(RoomView parentView, RoomMockService service, RoomDto original, Runnable onSuccess) {
         super(I18n.t("room.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
         this.service = service;

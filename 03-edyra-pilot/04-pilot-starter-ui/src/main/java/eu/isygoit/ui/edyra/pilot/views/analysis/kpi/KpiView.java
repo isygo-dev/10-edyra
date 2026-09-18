@@ -19,8 +19,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.edyra.mock.mock.KpiMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.KpiService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.dialog.CreateKpiDialog;
@@ -42,7 +42,7 @@ import java.util.Stack;
 @PermitAll
 public class KpiView extends ManagementVerticalView {
 
-    private final KpiService service;
+    private final KpiMockService service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("kpi.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -78,7 +78,7 @@ public class KpiView extends ManagementVerticalView {
     private String currentSearch = "";
 
     @Autowired
-    public KpiView(KpiService service) {
+    public KpiView(KpiMockService service) {
         this.service = service;
         setSizeFull();
         setPadding(true);

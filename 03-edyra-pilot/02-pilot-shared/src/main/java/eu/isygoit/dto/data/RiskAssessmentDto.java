@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
 import lombok.AllArgsConstructor;
@@ -16,7 +17,7 @@ import java.time.LocalDate;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class RiskAssessmentDto {
+public class RiskAssessmentDto extends AuditableIdAssignableDto<Long> {
     private Long id;
     private String name;                // e.g., "Data Breach Risk Assessment 2025"
     private IEnumRiskLevel.Types riskLevel;        // LOW, MEDIUM, HIGH, CRITICAL

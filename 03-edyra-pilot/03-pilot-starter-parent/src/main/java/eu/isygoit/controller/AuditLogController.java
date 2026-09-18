@@ -1,0 +1,29 @@
+package eu.isygoit.controller;
+
+import eu.isygoit.annotation.InjectMapperAndService;
+import eu.isygoit.api.AuditLogServiceApi;
+import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
+import eu.isygoit.dto.data.AuditLogDto;
+import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.mapper.AuditLogMapper;
+import eu.isygoit.model.AuditLog;
+import eu.isygoit.service.impl.AuditLogService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@Slf4j
+@Validated
+@Tag(name = "AuditLog", description = "Endpoints for auditing sensitive access")
+@RestController
+@RequestMapping(path = "/api/v1/private/audit-log")
+@InjectMapperAndService(handler = KmsExceptionHandler.class,
+        mapper = AuditLogMapper.class,
+        minMapper = AuditLogMapper.class,
+        service = AuditLogService.class)
+public class AuditLogController
+        extends MappedCrudTenantController<Long, AuditLog, AuditLogDto, AuditLogDto, AuditLogService>
+        implements AuditLogServiceApi {
+}

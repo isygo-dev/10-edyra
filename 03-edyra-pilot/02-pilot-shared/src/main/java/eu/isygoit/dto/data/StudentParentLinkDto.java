@@ -11,9 +11,11 @@ import lombok.experimental.SuperBuilder;
 /**
  * Family unit attached to a {@link StudentDto} — transport DTO.
  * <p>
- * Mirrors {@link eu.isygoit.model.StudentParentLink}. References father and
- * mother as {@link ParentMinDto} to keep the student graph lightweight; the
- * full {@link ParentDto} is served by the parent module endpoints.
+ * Mirrors {@link eu.isygoit.model.StudentParentLink}: each parent reference
+ * exposes a String write side (the parent's business code) plus a read-only
+ * nested DTO mapped to the same column. The nested reference uses
+ * {@link ParentMinDto} to keep the student graph lightweight; the full
+ * {@link ParentDto} is served by the parent module endpoints.
  */
 @Data
 @SuperBuilder
@@ -26,29 +28,63 @@ public class StudentParentLinkDto extends AuditableIdAssignableDto<Long> {
      */
     private Long id;
 
-    /* ---- References ---- */
+    /* ==================================================================
+     * Father — write-side code + read-only ref
+     * ================================================================== */
 
     /**
-     * Father figure of this family unit. May be {@code null} in single-mother cases.
+     * Write-side of the {@code father} link — business code of the
+     * {@link eu.isygoit.model.Parent} (codifiable).
+     * <p>
+     * {@code null} in single-mother cases.
+     * <p>
+     * Example: {@code "PRT-2024-00012"}.
      */
-    private ParentMinDto father;
+    private String father;
 
     /**
-     * Mother figure of this family unit. May be {@code null} in single-father cases.
+     * Read-only navigation to the full {@link ParentMinDto}, mapped to the
+     * same column as {@link #father}. Ignored on the DTO → entity direction.
      */
-    private ParentMinDto mother;
+    private ParentMinDto fatherRef;
 
-    /* ---- Family situation ---- */
+    /* ==================================================================
+     * Mother — write-side code + read-only ref
+     * ================================================================== */
 
     /**
-     * Parental situation (contextual to the student). Example: {@code MARRIED}, {@code DIVORCED}.
+     * Write-side of the {@code mother} link — business code of the
+     * {@link eu.isygoit.model.Parent} (codifiable).
+     * <p>
+     * {@code null} in single-father cases.
+     * <p>
+     * Example: {@code "PRT-2024-00013"}.
+     */
+    private String mother;
+
+    /**
+     * Read-only navigation to the full {@link ParentMinDto}, mapped to the
+     * same column as {@link #mother}. Ignored on the DTO → entity direction.
+     */
+    private ParentMinDto motherRef;
+
+    /* ==================================================================
+     * Family situation
+     * ================================================================== */
+
+    /**
+     * Parental situation (contextual to the student).
+     * Example: {@code MARRIED}, {@code DIVORCED}.
      */
     private IEnumParentSituation.Types situation;
 
-    /* ---- Responsibility selections — one enum per concern ---- */
+    /* ==================================================================
+     * Responsibility selections — one enum per concern
+     * ================================================================== */
 
     /**
-     * Which parent is the primary day-to-day contact. Example: {@code FATHER}, {@code MOTHER}, {@code BOTH}, {@code NONE}.
+     * Which parent is the primary day-to-day contact.
+     * Example: {@code FATHER}, {@code MOTHER}, {@code BOTH}, {@code NONE}.
      */
     private IEnumParentSelection.Types primaryContact;
 
@@ -67,7 +103,9 @@ public class StudentParentLinkDto extends AuditableIdAssignableDto<Long> {
      */
     private IEnumParentSelection.Types emergencyContact;
 
-    /* ---- Notes ---- */
+    /* ==================================================================
+     * Notes
+     * ================================================================== */
 
     /**
      * Free-form notes contextual to this family unit.

@@ -13,10 +13,10 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.dto.data.IncidentDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.IncidentCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog.CreateIncidentDialog;
@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 
 public class IncidentPanel extends VerticalLayout {
 
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
@@ -50,7 +50,7 @@ public class IncidentPanel extends VerticalLayout {
     private List<IncidentDto> allItems = new ArrayList<>();
     private List<IncidentDto> currentItems = new ArrayList<>();
 
-    public IncidentPanel(ComplianceService service, Runnable onUpdateStats) {
+    public IncidentPanel(ComplianceMockService service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
 

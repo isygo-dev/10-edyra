@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.service.edyra.DashboardStatsService;
+import eu.isygoit.edyra.mock.mock.DashboardStatsMockService;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
@@ -16,14 +16,14 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
 
     private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#,##0.0");
 
-    private final DashboardStatsService dashboardStatsService;
+    private final DashboardStatsMockService dashboardStatsService;
 
     private StatCard budgetCard;
     private StatCard staffCard;
     private StatCard resourcesCard;
     private StatCard complianceCard;
 
-    public EdyraPilotResourceStats(DashboardStatsService dashboardStatsService) {
+    public EdyraPilotResourceStats(DashboardStatsMockService dashboardStatsService) {
         super("edyra.pilot.stats.section.resources");
         this.dashboardStatsService = dashboardStatsService;
 

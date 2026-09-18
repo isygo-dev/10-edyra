@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
-import eu.isygoit.api.AcademicPeriodFacadeService;
+import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
@@ -29,10 +29,10 @@ import java.time.format.DateTimeFormatter;
 public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
 
     private final AcademicPeriodDto dto;
-    private final AcademicPeriodFacadeService service;
+    private final AcademicPeriodFacadeServiceApi service;
 
     public AcademicPeriodDetailsViewDialog(AcademicPeriodDto dto,
-                                           AcademicPeriodFacadeService service) {
+                                           AcademicPeriodFacadeServiceApi service) {
         super(I18n.t("period.dialog.details.title",
                 dto != null && dto.getName() != null ? dto.getName()
                         : (dto != null ? "#" + dto.getId() : "-")));
@@ -50,7 +50,7 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
      * section can be rendered. Falls back to the original DTO on any error.
      */
     private static AcademicPeriodDto reloadFullIfNeeded(AcademicPeriodDto dto,
-                                                        AcademicPeriodFacadeService service) {
+                                                        AcademicPeriodFacadeServiceApi service) {
         if (dto == null || dto.getId() == null || service == null) return dto;
         if (dto.getAdditionalFiles() != null && !dto.getAdditionalFiles().isEmpty()) {
             return dto;

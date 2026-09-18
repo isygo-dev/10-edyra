@@ -50,5 +50,9 @@ public class BudgetMinDto extends AuditableIdAssignableDto<Long> {
     private BigDecimal executionRate;
 
     // ── Rattachement projet (affiché en colonne dans la liste) ──────
-    private Long projectId;
+    /**
+     * Write-side of the {@code project} link — business code of the parent
+     * {@code Project} (codifiable).
+     */
+    private String project;
 }

@@ -48,7 +48,7 @@ public class SurveyDetailsDialog extends DetailsViewDialog {
             questionsDiv.setWidthFull();
             questionsDiv.addClassName("survey-questions");
 
-            for (SurveyDto.QuestionDto q : dto.getQuestions()) {
+            for (QuestionDto q : dto.getQuestions()) {
                 Div qBlock = new Div();
                 qBlock.addClassName("question-block");
 

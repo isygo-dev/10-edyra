@@ -8,9 +8,9 @@ import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolClassMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
 
@@ -102,8 +102,8 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
 
     private void prefillData() {
         nameField.setValue(nz(original.getName()));
-        levelCombo.setValue(original.getLevel());
-        schoolYearCombo.setValue(original.getSchoolYear());
+        levelCombo.setValue(original.getSchoolLevelRef());
+        schoolYearCombo.setValue(original.getSchoolYearRef());
         sectionCombo.setValue(original.getSection());
         if (original.getMaxStudents() != null) maxStudentsField.setValue(original.getMaxStudents());
         descriptionField.setValue(nz(original.getDescription()));
@@ -140,8 +140,8 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
         parentView.showLoading(true);
         try {
             original.setName(nameField.getValue().trim());
-            original.setLevel(levelCombo.getValue());                 // full SchoolLevelDto
-            original.setSchoolYear(schoolYearCombo.getValue());       // full SchoolYearDto
+            original.setSchoolLevelRef(levelCombo.getValue());                 // full SchoolLevelDto
+            original.setSchoolYearRef(schoolYearCombo.getValue());       // full SchoolYearDto
             original.setSection(sectionCombo.getValue());
             original.setMaxStudents(maxStudentsField.getValue());
             original.setDescription(descriptionField.getValue());

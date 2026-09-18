@@ -2,18 +2,18 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.IncidentDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class DeleteIncidentDialog extends PinBaseActionDialog {
 
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final IncidentDto dto;
 
-    public DeleteIncidentDialog(ComplianceService service, IncidentDto dto, Runnable onSuccess) {
+    public DeleteIncidentDialog(ComplianceMockService service, IncidentDto dto, Runnable onSuccess) {
         super(I18n.t("incident.dialog.delete.title"),
                 I18n.t("incident.dialog.delete.confirmation", dto.getTitle()),
                 onSuccess, true);

@@ -6,10 +6,10 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.IncidentDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 import java.time.LocalDateTime;
@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  */
 public class CreateIncidentDialog extends BaseActionDialog {
 
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final Runnable onSuccess;
 
     private TextField codeField;
@@ -33,7 +33,7 @@ public class CreateIncidentDialog extends BaseActionDialog {
     private TextField assignedToField;
     private TextArea resolutionNotesField;
 
-    public CreateIncidentDialog(ComplianceService service, Runnable onSuccess) {
+    public CreateIncidentDialog(ComplianceMockService service, Runnable onSuccess) {
         super(I18n.t("incident.dialog.create.title"), onSuccess);
         this.service = service;
         this.onSuccess = onSuccess;

@@ -7,8 +7,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.edyra.mock.mock.SurveyMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SurveyService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
 
@@ -17,7 +17,7 @@ import java.util.ArrayList;
 public class UpdateSurveyDialog extends BaseActionDialog {
 
     private final SurveyView parentView;
-    private final SurveyService service;
+    private final SurveyMockService service;
     private final SurveyDto original;
     private final Runnable onSuccess;
 
@@ -28,7 +28,7 @@ public class UpdateSurveyDialog extends BaseActionDialog {
     private DateTimePicker endDatePicker;
     private ComboBox<String> statusCombo;
 
-    public UpdateSurveyDialog(SurveyView parentView, SurveyService service, SurveyDto original, Runnable onSuccess) {
+    public UpdateSurveyDialog(SurveyView parentView, SurveyMockService service, SurveyDto original, Runnable onSuccess) {
         super(I18n.t("survey.dialog.update.title", original.getTitle()), onSuccess);
         this.parentView = parentView;
         this.service = service;

@@ -10,9 +10,9 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.IncidentDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog.DeleteIncidentDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog.UpdateIncidentDialog;
@@ -24,11 +24,11 @@ import java.util.List;
 public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
     private final IncidentDto incident;
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public IncidentCard(IncidentPanel parentView, ComplianceService service,
+    public IncidentCard(IncidentPanel parentView, ComplianceMockService service,
                         IncidentDto incident, Runnable onRefresh) {
         super(parentView, null);
         this.service = service;

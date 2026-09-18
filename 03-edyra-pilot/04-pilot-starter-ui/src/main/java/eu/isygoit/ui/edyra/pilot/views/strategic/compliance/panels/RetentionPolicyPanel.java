@@ -13,8 +13,8 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.dto.data.RetentionPolicyDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.filters.StatusFilter;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.RetentionPolicyCard;
@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 
 public class RetentionPolicyPanel extends VerticalLayout {
 
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
@@ -46,7 +46,7 @@ public class RetentionPolicyPanel extends VerticalLayout {
     private List<RetentionPolicyDto> allItems = new ArrayList<>();
     private List<RetentionPolicyDto> currentItems = new ArrayList<>();
 
-    public RetentionPolicyPanel(ComplianceService service, Runnable onUpdateStats) {
+    public RetentionPolicyPanel(ComplianceMockService service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
 

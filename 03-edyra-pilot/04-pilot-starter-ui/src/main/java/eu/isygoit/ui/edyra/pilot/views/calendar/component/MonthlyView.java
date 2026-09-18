@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.service.edyra.CalendarService;
+import eu.isygoit.edyra.mock.mock.CalendarMockService;
 import eu.isygoit.ui.common.time.MonthlyTableGrid;
 import eu.isygoit.ui.common.time.MonthlyTableGridConfig;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
@@ -15,11 +15,11 @@ import java.util.function.Consumer;
 public class MonthlyView extends VerticalLayout {
 
     private final MonthlyTableGrid<CalendarEventDto> grid;
-    private final CalendarService service;
+    private final CalendarMockService service;
     private final Consumer<LocalDate> onDayClick;
     private final Runnable onRefresh;
 
-    public MonthlyView(CalendarService service, Consumer<LocalDate> onDayClick, Runnable onRefresh) {
+    public MonthlyView(CalendarMockService service, Consumer<LocalDate> onDayClick, Runnable onRefresh) {
         this.service = service;
         this.onDayClick = onDayClick;
         this.onRefresh = onRefresh;

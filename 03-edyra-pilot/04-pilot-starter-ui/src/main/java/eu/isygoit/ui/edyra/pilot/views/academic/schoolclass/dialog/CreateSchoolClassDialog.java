@@ -8,9 +8,9 @@ import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SchoolClassMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
 
@@ -124,8 +124,8 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
         try {
             SchoolClassDto newClass = SchoolClassDto.builder()
                     .name(nameField.getValue().trim())
-                    .level(levelCombo.getValue())               // full SchoolLevelDto
-                    .schoolYear(schoolYearCombo.getValue())     // full SchoolYearDto
+                    .schoolLevelRef(levelCombo.getValue())               // full SchoolLevelDto
+                    .schoolYearRef(schoolYearCombo.getValue())     // full SchoolYearDto
                     .section(sectionCombo.getValue())
                     .maxStudents(maxStudentsField.getValue())
                     .description(descriptionField.getValue())

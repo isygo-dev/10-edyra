@@ -56,7 +56,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         left.setSpacing(true);
         left.addClassName("card__title-row");
 
-        String displayName = schoolClass.getName() + " (" + schoolClass.getLevel() + ")";
+        String displayName = schoolClass.getName() + " (" + schoolClass.getSchoolLevelRef().getName() + ")";
         titleSpan = buildTitleSpan(displayName, displayName);
 
         statusChip = buildStatusChip(schoolClass.getStatus().name(), schoolClass.getStatus().name());
@@ -101,7 +101,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         bodyContainer.removeAll();
 
         // Année scolaire
-        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("school.class.card.school.year"), schoolClass.getSchoolYear().getName()));
+        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("school.class.card.school.year"), schoolClass.getSchoolYearRef().getName()));
 
         // Section
         bodyContainer.add(createIconRow(VaadinIcon.GRID, I18n.t("school.class.card.section"), schoolClass.getSection()));

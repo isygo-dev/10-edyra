@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import eu.isygoit.enums.IEnumAssignmentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -12,12 +13,27 @@ import java.time.LocalDate;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AssignmentDto {
+public class AssignmentDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
-    private Long enrollmentId;
-    private Long classId;
-    private String className;
+
+    /**
+     * Write-side of the {@code enrollment} link — id of the parent
+     * {@code Enrollment} (non-codifiable).
+     */
+    private Long enrollment;
+
+    /**
+     * Write-side of the {@code schoolClass} link — business code of the
+     * {@code SchoolClass} (codifiable).
+     */
+    private String schoolClass;
+
+    /**
+     * Read-only, resolved display name of the school class.
+     */
+    private String schoolClassName;
+
     private LocalDate assignmentDate;
     private LocalDate endDate;           // null si encore affectée
     private IEnumAssignmentStatus.Types status;

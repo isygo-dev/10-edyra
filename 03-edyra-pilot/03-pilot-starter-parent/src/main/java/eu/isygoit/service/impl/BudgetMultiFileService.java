@@ -6,9 +6,9 @@ import eu.isygoit.annotation.InjectLinkedFileRepository;
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.MultiFileTenantService;
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Budget;
 import eu.isygoit.model.BudgetLinkedFile;
-import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.remote.kms.KmsIncrementalKeyService;
 import eu.isygoit.repository.BudgetLinkedFileRepository;
@@ -41,7 +41,7 @@ public class BudgetMultiFileService
                 .tenant(TenantConstants.DEFAULT_TENANT_NAME)
                 .entity(BudgetLinkedFile.class.getSimpleName())
                 .attribute(SchemaColumnConstantName.C_CODE)
-                .prefix("SCLLF")
+                .prefix("BDGLF")
                 .valueLength(6L)
                 .codeValue(1L)
                 .increment(1)

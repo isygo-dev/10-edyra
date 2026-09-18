@@ -2,14 +2,14 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
+import eu.isygoit.edyra.mock.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.PerformanceService;
 
 public class ByClassPanel extends BasePerformanceListPanel {
 
     private final ComboBox<String> classFilter = new ComboBox<>();
 
-    public ByClassPanel(PerformanceService service, Runnable onUpdateStats) {
+    public ByClassPanel(PerformanceMockService service, Runnable onUpdateStats) {
         super(service, onUpdateStats);
         // After super, fields are initialized, so we can now call postConstruct()
         postConstruct();

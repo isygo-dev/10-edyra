@@ -77,27 +77,27 @@ public class SchoolClassDetailsViewDialog extends DetailsViewDialog {
         /* ── Level ───────────────────────────────────────────────────── */
         Div levelGrid = createDetailGrid();
         addFieldToGrid(levelGrid, VaadinIcon.LEVEL_UP, I18n.t("school.class.field.level"),
-                levelLabel(dto.getLevel()));
+                levelLabel(dto.getSchoolLevelRef()));
         addFieldToGrid(levelGrid, VaadinIcon.FLAG, I18n.t("school.class.field.level.cycle"),
-                dto.getLevel() != null && dto.getLevel().getCycle() != null
-                        ? I18n.t("school.cycle." + dto.getLevel().getCycle().name())
+                dto.getSchoolLevel() != null && dto.getSchoolLevelRef().getCycle() != null
+                        ? I18n.t("school.cycle." + dto.getSchoolLevelRef().getCycle().name())
                         : "-");
         content.add(createSection(I18n.t("school.class.dialog.details.section.level"), levelGrid));
 
         /* ── School year ────────────────────────────────────────────── */
         Div yearGrid = createDetailGrid();
         addFieldToGrid(yearGrid, VaadinIcon.CALENDAR, I18n.t("school.class.field.school.year"),
-                yearLabel(dto.getSchoolYear()));
+                yearLabel(dto.getSchoolYearRef()));
         addFieldToGrid(yearGrid, VaadinIcon.CALENDAR, I18n.t("school.class.field.school.year.start"),
-                dto.getSchoolYear() != null && dto.getSchoolYear().getStartDate() != null
-                        ? dto.getSchoolYear().getStartDate().format(DATE_FMT)
+                dto.getSchoolYear() != null && dto.getSchoolYearRef().getStartDate() != null
+                        ? dto.getSchoolYearRef().getStartDate().format(DATE_FMT)
                         : "-");
         addFieldToGrid(yearGrid, VaadinIcon.CALENDAR, I18n.t("school.class.field.school.year.end"),
-                dto.getSchoolYear() != null && dto.getSchoolYear().getEndDate() != null
-                        ? dto.getSchoolYear().getEndDate().format(DATE_FMT)
+                dto.getSchoolYear() != null && dto.getSchoolYearRef().getEndDate() != null
+                        ? dto.getSchoolYearRef().getEndDate().format(DATE_FMT)
                         : "-");
         addFieldToGrid(yearGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("school.class.field.school.year.active"),
-                dto.getSchoolYear() != null && Boolean.TRUE.equals(dto.getSchoolYear().getActive())
+                dto.getSchoolYear() != null && Boolean.TRUE.equals(dto.getSchoolYearRef().getActive())
                         ? "✔" : "✘");
         content.add(createSection(I18n.t("school.class.dialog.details.section.school.year"), yearGrid));
 

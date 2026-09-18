@@ -8,8 +8,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.edyra.mock.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.DashboardStatsService;
 import eu.isygoit.ui.common.component.DashboardShortcutsBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -29,7 +29,7 @@ public class EdyraPilotMainView extends ManagementVerticalView {
     private final EdyraPilotStatisticsPanel statsPanel;
 
     @Autowired
-    public EdyraPilotMainView(DashboardStatsService dashboardStatsService) {
+    public EdyraPilotMainView(DashboardStatsMockService dashboardStatsService) {
         this.ui = UI.getCurrent();
 
         ui.getPushConfiguration().setPushMode(com.vaadin.flow.shared.communication.PushMode.AUTOMATIC);

@@ -13,8 +13,8 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationResult;
 import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.edyra.mock.mock.SurveyMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SurveyService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
 
@@ -27,7 +27,7 @@ import java.util.Set;
 public class CreateSurveyDialog extends BaseActionDialog {
 
     private final SurveyView parentView;
-    private final SurveyService service;
+    private final SurveyMockService service;
     private final Runnable onSuccess;
     private final SurveyDto surveyDto;
 
@@ -40,7 +40,7 @@ public class CreateSurveyDialog extends BaseActionDialog {
 
     private Binder<SurveyDto> binder;
 
-    public CreateSurveyDialog(SurveyView parentView, SurveyService service, Runnable onSuccess) {
+    public CreateSurveyDialog(SurveyView parentView, SurveyMockService service, Runnable onSuccess) {
         super(I18n.t("survey.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

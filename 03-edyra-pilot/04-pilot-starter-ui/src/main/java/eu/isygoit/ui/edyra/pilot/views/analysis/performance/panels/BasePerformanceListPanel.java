@@ -19,8 +19,8 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.PerformanceDto;
+import eu.isygoit.edyra.mock.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.PerformanceService;
 import eu.isygoit.ui.edyra.pilot.views.analysis.performance.PerformanceCard;
 import eu.isygoit.ui.edyra.pilot.views.analysis.performance.dialog.PerformanceDetailsDialog;
 
@@ -30,7 +30,7 @@ import java.util.Stack;
 
 public abstract class BasePerformanceListPanel extends VerticalLayout {
 
-    protected final PerformanceService service;
+    protected final PerformanceMockService service;
     protected final Runnable onUpdateStats;
 
     protected final ComboBox<String> yearFilter = new ComboBox<>();
@@ -61,7 +61,7 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
     // Flag to prevent double initialization
     private boolean initialized = false;
 
-    public BasePerformanceListPanel(PerformanceService service, Runnable onUpdateStats) {
+    public BasePerformanceListPanel(PerformanceMockService service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
         setPadding(true);

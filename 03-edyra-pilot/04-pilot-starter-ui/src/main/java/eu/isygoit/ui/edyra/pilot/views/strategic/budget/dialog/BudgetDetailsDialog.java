@@ -13,9 +13,9 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.component.textfield.NumberField;
-import eu.isygoit.api.BudgetAllocationFacadeService;
-import eu.isygoit.api.BudgetFacadeService;
-import eu.isygoit.api.BudgetLineFacadeService;
+import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
+import eu.isygoit.api.BudgetFacadeServiceApi;
+import eu.isygoit.api.BudgetLineFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLineItemDto;
@@ -27,12 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -59,9 +54,9 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     // Collaborators
     // ==================================================================
 
-    private final BudgetFacadeService budgetService;
-    private final BudgetLineFacadeService lineService;
-    private final BudgetAllocationFacadeService allocationService;
+    private final BudgetFacadeServiceApi budgetService;
+    private final BudgetLineFacadeServiceApi lineService;
+    private final BudgetAllocationFacadeServiceApi allocationService;
 
     private final BudgetDto budget;
     private final Runnable onRefresh;
@@ -80,9 +75,9 @@ public class BudgetDetailsDialog extends BaseActionDialog {
     // Lifecycle
     // ==================================================================
 
-    public BudgetDetailsDialog(BudgetFacadeService budgetService,
-                               BudgetLineFacadeService lineService,
-                               BudgetAllocationFacadeService allocationService,
+    public BudgetDetailsDialog(BudgetFacadeServiceApi budgetService,
+                               BudgetLineFacadeServiceApi lineService,
+                               BudgetAllocationFacadeServiceApi allocationService,
                                BudgetDto budget,
                                Runnable onRefresh) {
         super(I18n.t("budget.details.title", budget.getCode() + " - " + budget.getName()), null);

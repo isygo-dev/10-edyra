@@ -18,8 +18,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.edyra.mock.mock.SurveyMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SurveyService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog.*;
@@ -40,7 +40,7 @@ import java.util.Stack;
 @PermitAll
 public class SurveyView extends ManagementVerticalView {
 
-    private final SurveyService service;
+    private final SurveyMockService service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("survey.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -76,7 +76,7 @@ public class SurveyView extends ManagementVerticalView {
     private LocalDateTime currentTo = null;
 
     @Autowired
-    public SurveyView(SurveyService service) {
+    public SurveyView(SurveyMockService service) {
         this.service = service;
         setSizeFull();
         setPadding(true);

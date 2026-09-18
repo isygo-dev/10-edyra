@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.subject.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.edyra.mock.mock.SubjectMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.SubjectService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
 import lombok.extern.slf4j.Slf4j;
@@ -12,10 +12,10 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteSubjectDialog extends PinBaseActionDialog {
 
     private final SubjectView parentView;
-    private final SubjectService service;
+    private final SubjectMockService service;
     private final SubjectDto subject;
 
-    public DeleteSubjectDialog(SubjectView parentView, SubjectService service, SubjectDto subject, Runnable onSuccess) {
+    public DeleteSubjectDialog(SubjectView parentView, SubjectMockService service, SubjectDto subject, Runnable onSuccess) {
         super(
                 I18n.t("subject.dialog.delete.title"),
                 buildMessage(subject),

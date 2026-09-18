@@ -1,7 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.UI;
-import eu.isygoit.service.edyra.DashboardStatsService;
+import eu.isygoit.edyra.mock.mock.DashboardStatsMockService;
 import eu.isygoit.ui.common.component.AbstractStatisticsPanel;
 
 /**
@@ -16,7 +16,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
     private EdyraPilotPerformanceStats performanceStats;
     private EdyraPilotCommunicationStats communicationStats;
 
-    public EdyraPilotStatisticsPanel(UI ui, DashboardStatsService dashboardStatsService) {
+    public EdyraPilotStatisticsPanel(UI ui, DashboardStatsMockService dashboardStatsService) {
         super(ui);
         // Initialize all sections with the dashboard service
         overviewStats = new EdyraPilotOverviewStats(dashboardStatsService);

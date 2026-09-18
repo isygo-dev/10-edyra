@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.ProjectDto;
+import eu.isygoit.edyra.mock.mock.ProjectMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ProjectService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
 import lombok.extern.slf4j.Slf4j;
@@ -12,11 +12,11 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteProjectDialog extends PinBaseActionDialog {
 
     private final ProjectView parentView;
-    private final ProjectService service;
+    private final ProjectMockService service;
     private final ProjectDto project;
 
     public DeleteProjectDialog(ProjectView parentView,
-                               ProjectService service,
+                               ProjectMockService service,
                                ProjectDto project,
                                Runnable onSuccess) {
         super(

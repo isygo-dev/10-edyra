@@ -1,6 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.common.DayTimeSlot;
+import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import lombok.AllArgsConstructor;
@@ -16,7 +17,8 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CalendarEventDto implements DayTimeSlot<LocalDateTime, IEnumTimeSlotStatus.Types> {
+public class CalendarEventDto extends AuditableIdAssignableDto<Long>
+        implements DayTimeSlot<LocalDateTime, IEnumTimeSlotStatus.Types> {
 
     private Long id;
     private String title;

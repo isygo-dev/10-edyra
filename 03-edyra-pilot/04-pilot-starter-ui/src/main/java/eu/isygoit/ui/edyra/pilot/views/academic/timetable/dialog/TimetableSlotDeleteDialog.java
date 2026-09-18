@@ -3,8 +3,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog;
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
+import eu.isygoit.edyra.mock.mock.TimeTableMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.TimetableService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableView;
 import lombok.extern.slf4j.Slf4j;
@@ -13,12 +13,12 @@ import lombok.extern.slf4j.Slf4j;
 public class TimetableSlotDeleteDialog extends PinBaseActionDialog {
 
     private final TimetableView parentView;
-    private final TimetableService service;
+    private final TimeTableMockService service;
     private final TimetableDto timetable;
     private final TimetableSlotDto slot;
 
     public TimetableSlotDeleteDialog(TimetableView parentView,
-                                     TimetableService service,
+                                     TimeTableMockService service,
                                      TimetableDto timetable,
                                      TimetableSlotDto slot,
                                      Runnable onSuccess) {

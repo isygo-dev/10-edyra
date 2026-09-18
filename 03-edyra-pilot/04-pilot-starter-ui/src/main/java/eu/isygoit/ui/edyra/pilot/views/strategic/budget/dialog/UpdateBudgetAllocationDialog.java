@@ -18,7 +18,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import com.vaadin.flow.server.StreamResource;
-import eu.isygoit.api.BudgetAllocationFacadeService;
+import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetAllocationLinkedFileDto;
 import eu.isygoit.enums.IEnumAllocationType;
@@ -48,7 +48,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class UpdateBudgetAllocationDialog extends BaseActionDialog {
 
-    private final BudgetAllocationFacadeService allocationService;
+    private final BudgetAllocationFacadeServiceApi allocationService;
     private final BudgetAllocationDto original;
     private final Runnable onSuccess;
 
@@ -65,7 +65,7 @@ public class UpdateBudgetAllocationDialog extends BaseActionDialog {
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
 
-    public UpdateBudgetAllocationDialog(BudgetAllocationFacadeService allocationService,
+    public UpdateBudgetAllocationDialog(BudgetAllocationFacadeServiceApi allocationService,
                                         BudgetAllocationDto original,
                                         Runnable onSuccess) {
 

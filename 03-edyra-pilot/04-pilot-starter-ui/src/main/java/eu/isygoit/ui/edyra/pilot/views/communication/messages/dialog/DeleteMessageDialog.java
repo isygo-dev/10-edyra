@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.communication.messages.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.MessageDto;
+import eu.isygoit.edyra.mock.mock.MessageMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.MessageService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 import lombok.extern.slf4j.Slf4j;
@@ -12,10 +12,10 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteMessageDialog extends PinBaseActionDialog {
 
     private final MessageView parentView;
-    private final MessageService service;
+    private final MessageMockService service;
     private final MessageDto message;
 
-    public DeleteMessageDialog(MessageView parentView, MessageService service, MessageDto message, Runnable onSuccess) {
+    public DeleteMessageDialog(MessageView parentView, MessageMockService service, MessageDto message, Runnable onSuccess) {
         super(
                 I18n.t("message.dialog.delete.title"),
                 buildMessage(message),

@@ -7,8 +7,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.MessageDto;
+import eu.isygoit.edyra.mock.mock.MessageMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.MessageService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 
@@ -18,7 +18,7 @@ import java.util.ArrayList;
 public class CreateMessageDialog extends BaseActionDialog {
 
     private final MessageView parentView;
-    private final MessageService service;
+    private final MessageMockService service;
     private final Runnable onSuccess;
 
     private TextField titleField;
@@ -33,7 +33,7 @@ public class CreateMessageDialog extends BaseActionDialog {
     private MultiSelectComboBox<String> levelsCombo;
     private MultiSelectComboBox<String> classesCombo;
 
-    public CreateMessageDialog(MessageView parentView, MessageService service, Runnable onSuccess) {
+    public CreateMessageDialog(MessageView parentView, MessageMockService service, Runnable onSuccess) {
         super(I18n.t("message.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

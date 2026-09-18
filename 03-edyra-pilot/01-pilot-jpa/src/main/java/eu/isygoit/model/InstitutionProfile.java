@@ -36,7 +36,7 @@ import java.util.List;
 @Table(name = SchemaTableConstantName.T_INSTITUTION_PROFILE,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_INSTITUTION_PROFILE_LEGAL_NAME,
                 columnNames = {SchemaColumnConstantName.C_LEGAL_NAME}))
-public class InstitutionProfile extends AuditableEntity<Long> {
+public class InstitutionProfile extends AuditableEntity<Long> implements IIdAssignable<Long> {
 
     @Id
     @SequenceGenerator(name = "institution_profile_seq",

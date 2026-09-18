@@ -6,14 +6,14 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.ComplianceDto;
+import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ComplianceService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 public class CreateComplianceDialog extends BaseActionDialog {
 
-    private final ComplianceService service;
+    private final ComplianceMockService service;
     private final Runnable onSuccess;
 
     private TextField codeField;
@@ -25,7 +25,7 @@ public class CreateComplianceDialog extends BaseActionDialog {
     private TextField responsibleField;
     private TextArea notesField;
 
-    public CreateComplianceDialog(ComplianceService service, Runnable onSuccess) {
+    public CreateComplianceDialog(ComplianceMockService service, Runnable onSuccess) {
         super(I18n.t("compliance.dialog.create.title"), onSuccess);
         this.service = service;
         this.onSuccess = onSuccess;

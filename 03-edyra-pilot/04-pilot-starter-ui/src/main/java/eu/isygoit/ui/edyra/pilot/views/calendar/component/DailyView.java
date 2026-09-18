@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.service.edyra.CalendarService;
+import eu.isygoit.edyra.mock.mock.CalendarMockService;
 import eu.isygoit.ui.common.time.DailyTableGrid;
 import eu.isygoit.ui.common.time.DailyTableGridConfig;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
@@ -14,12 +14,12 @@ import java.util.stream.Collectors;
 
 public class DailyView extends VerticalLayout {
 
-    private final CalendarService service;
+    private final CalendarMockService service;
     private final Runnable onRefresh;
     private final DailyTableGrid<CalendarEventDto> dailyGrid;
     private LocalDate currentDate;
 
-    public DailyView(CalendarService service, Runnable onRefresh) {
+    public DailyView(CalendarMockService service, Runnable onRefresh) {
         this.service = service;
         this.onRefresh = onRefresh;
 

@@ -1,28 +1,23 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.IEnumTimetableStatus;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TimetableDto {
+public class TimetableDto extends TimetableMinDto {
 
-    private Long id;
-    private String name;
-    private Long classId;
-    private String className;
-    private LocalDate startDate;
-    private LocalDate endDate; // null si actif
+    /**
+     * Read-only, resolved display name of the school class.
+     */
+    private String schoolClassName;
+
     @Builder.Default
     private List<TimetableSlotDto> slots = new ArrayList<>();
-    private IEnumTimetableStatus.Types status;
 }

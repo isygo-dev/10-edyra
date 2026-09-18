@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.reports.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.ReportDto;
+import eu.isygoit.edyra.mock.mock.ReportMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.ReportService;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.reports.ReportView;
 import lombok.extern.slf4j.Slf4j;
@@ -12,10 +12,10 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteReportDialog extends PinBaseActionDialog {
 
     private final ReportView parentView;
-    private final ReportService service;
+    private final ReportMockService service;
     private final ReportDto report;
 
-    public DeleteReportDialog(ReportView parentView, ReportService service,
+    public DeleteReportDialog(ReportView parentView, ReportMockService service,
                               ReportDto report, Runnable onSuccess) {
         super(
                 I18n.t("report.dialog.delete.title"),

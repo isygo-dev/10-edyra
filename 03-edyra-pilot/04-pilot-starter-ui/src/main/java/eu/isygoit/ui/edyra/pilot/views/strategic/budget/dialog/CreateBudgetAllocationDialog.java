@@ -16,7 +16,7 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
-import eu.isygoit.api.BudgetAllocationFacadeService;
+import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetAllocationLinkedFileDto;
 import eu.isygoit.enums.IEnumAllocationType;
@@ -36,7 +36,7 @@ import java.util.List;
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class CreateBudgetAllocationDialog extends BaseActionDialog {
 
-    private final BudgetAllocationFacadeService allocationService;
+    private final BudgetAllocationFacadeServiceApi allocationService;
     private final Long budgetId;
     private final Runnable onSuccess;
 
@@ -52,7 +52,7 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
 
-    public CreateBudgetAllocationDialog(BudgetAllocationFacadeService allocationService,
+    public CreateBudgetAllocationDialog(BudgetAllocationFacadeServiceApi allocationService,
                                         Long budgetId,
                                         Runnable onSuccess) {
         super(I18n.t("budget.allocation.dialog.create.title"), onSuccess);

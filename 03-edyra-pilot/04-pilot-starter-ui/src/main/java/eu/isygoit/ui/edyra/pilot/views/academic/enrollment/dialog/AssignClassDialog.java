@@ -5,9 +5,9 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.edyra.mock.mock.EnrollmentMockService;
+import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.EnrollmentService;
-import eu.isygoit.service.edyra.SchoolClassMockService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 
@@ -16,7 +16,7 @@ import java.time.LocalDate;
 public class AssignClassDialog extends BaseActionDialog {
 
     private final EnrollmentView parentView;
-    private final EnrollmentService enrollmentService;
+    private final EnrollmentMockService enrollmentService;
     private final SchoolClassMockService schoolClassMockService;
     private final EnrollmentDto enrollment;
 
@@ -24,7 +24,7 @@ public class AssignClassDialog extends BaseActionDialog {
     private DatePicker assignmentDatePicker;
 
     public AssignClassDialog(EnrollmentView parentView,
-                             EnrollmentService enrollmentService,
+                             EnrollmentMockService enrollmentService,
                              SchoolClassMockService schoolClassMockService,
                              EnrollmentDto enrollment,
                              Runnable onSuccess) {

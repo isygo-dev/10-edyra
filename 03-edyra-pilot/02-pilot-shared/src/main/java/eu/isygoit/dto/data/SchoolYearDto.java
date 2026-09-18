@@ -1,26 +1,19 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDate;
 import java.util.List;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class SchoolYearDto extends AuditableIdAssignableDto<Long> {
-
-    private Long id;
-    private String code;
-    private String name;
-    private LocalDate startDate;
-    private LocalDate endDate;
-    private Boolean active;
+public class SchoolYearDto extends SchoolYearMinDto {
 
     private List<SchoolYearLinkedFileDto> additionalFiles;
 }

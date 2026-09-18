@@ -1,30 +1,25 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.IEnumReportType;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ReportDto {
+public class ReportDto extends ReportMinDto {
 
-    private Long id;
-    private String name;
-    private IEnumReportType.Types type;           // ACADEMIC, FINANCE, COMPLIANCE, etc.
     private String description;
-    private Map<String, Object> parameters;  // e.g., { "dateFrom": "2025-01-01", "dateTo": "2025-12-31", "classes": ["3A", "3B"] }
-    private String schedule;           // e.g., "DAILY", "WEEKLY", "MONTHLY", or cron expression
-    private List<String> recipients;   // email addresses
-    private String format;             // PDF, CSV, EXCEL
+    private Map<String, Object> parameters;
+    private List<String> recipients;
     private LocalDateTime lastGeneratedAt;
     private String lastGeneratedBy;
-    private boolean active;
 }

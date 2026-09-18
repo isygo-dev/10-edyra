@@ -18,9 +18,9 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.edyra.mock.mock.RoomMockService;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.RoomService;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.room.dialog.CreateRoomDialog;
@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class RoomView extends ManagementVerticalView {
 
-    private final RoomService service;
+    private final RoomMockService service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("room.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -73,7 +73,7 @@ public class RoomView extends ManagementVerticalView {
     private String currentBuilding = null;
 
     @Autowired
-    public RoomView(RoomService service) {
+    public RoomView(RoomMockService service) {
         this.service = service;
         setSizeFull();
         setPadding(true);

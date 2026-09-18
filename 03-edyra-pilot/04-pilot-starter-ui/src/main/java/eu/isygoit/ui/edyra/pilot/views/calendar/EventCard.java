@@ -9,9 +9,9 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.edyra.mock.mock.CalendarMockService;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.CalendarService;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
@@ -25,11 +25,11 @@ import java.util.List;
 public class EventCard extends BaseCard<CalendarView, Void> {
 
     private final CalendarEventDto event;
-    private final CalendarService service;
+    private final CalendarMockService service;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public EventCard(CalendarEventDto event, CalendarService service, Runnable onRefresh) {
+    public EventCard(CalendarEventDto event, CalendarMockService service, Runnable onRefresh) {
         super(null, null);
         this.event = event;
         this.service = service;

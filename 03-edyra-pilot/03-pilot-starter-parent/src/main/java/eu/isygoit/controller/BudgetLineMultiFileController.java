@@ -2,38 +2,37 @@ package eu.isygoit.controller;
 
 import eu.isygoit.annotation.InjectMapper;
 import eu.isygoit.annotation.InjectService;
-import eu.isygoit.api.BudgetMultiFileServiceApi;
+import eu.isygoit.api.BudgetLineMultiFileServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedMultiFileTenatController;
-import eu.isygoit.dto.data.BudgetDto;
-import eu.isygoit.dto.data.BudgetLinkedFileDto;
-import eu.isygoit.mapper.BudgetLinkedFileMapper;
-import eu.isygoit.mapper.BudgetMapper;
+import eu.isygoit.dto.data.BudgetLineItemDto;
+import eu.isygoit.dto.data.BudgetLineItemMinDto;
+import eu.isygoit.dto.data.BudgetLineLinkedFileDto;
+import eu.isygoit.mapper.BudgetLineItemMinMapper;
+import eu.isygoit.mapper.BudgetLineLinkedFileMapper;
+import eu.isygoit.mapper.BudgetLineMapper;
 import eu.isygoit.mapper.EntityMapper;
-import eu.isygoit.model.Budget;
-import eu.isygoit.service.impl.BudgetMultiFileService;
+import eu.isygoit.model.BudgetLineItem;
+import eu.isygoit.service.impl.BudgetLineMultiFileService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-
-/**
- * The type Budget multi file controller.
- */
 @CrossOrigin(origins = "http://localhost:8081")
-@InjectMapper(mapper = BudgetMapper.class, minMapper = BudgetMapper.class)
-@InjectService(BudgetMultiFileService.class)
+@InjectMapper(mapper = BudgetLineMapper.class, minMapper = BudgetLineItemMinMapper.class)
+@InjectService(BudgetLineMultiFileService.class)
 @RestController
 @RequestMapping("/api/v1/private/budget-line")
-public class BudgetLineMultiFileController extends MappedMultiFileTenatController<Long, Budget, BudgetLinkedFileDto,
-        BudgetDto, BudgetDto, BudgetMultiFileService>
-        implements BudgetMultiFileServiceApi {
+public class BudgetLineMultiFileController
+        extends MappedMultiFileTenatController<Long, BudgetLineItem, BudgetLineLinkedFileDto,
+        BudgetLineItemMinDto, BudgetLineItemDto, BudgetLineMultiFileService>
+        implements BudgetLineMultiFileServiceApi {
 
     @Autowired
-    private BudgetLinkedFileMapper BudgetLinkedFileMapper;
+    private BudgetLineLinkedFileMapper budgetLineLinkedFileMapper;
 
     @Override
     public EntityMapper linkedFileMapper() {
-        return BudgetLinkedFileMapper;
+        return budgetLineLinkedFileMapper;
     }
 }

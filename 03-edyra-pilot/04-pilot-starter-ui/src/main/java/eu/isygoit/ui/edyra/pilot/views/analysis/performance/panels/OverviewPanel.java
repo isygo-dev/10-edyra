@@ -7,16 +7,16 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.edyra.mock.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.PerformanceService;
 
 public class OverviewPanel extends VerticalLayout {
 
-    private final PerformanceService service;
+    private final PerformanceMockService service;
     private final Runnable onUpdateStats;
     private final Div grid = new Div();
 
-    public OverviewPanel(PerformanceService service, Runnable onUpdateStats) {
+    public OverviewPanel(PerformanceMockService service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
         setPadding(true);

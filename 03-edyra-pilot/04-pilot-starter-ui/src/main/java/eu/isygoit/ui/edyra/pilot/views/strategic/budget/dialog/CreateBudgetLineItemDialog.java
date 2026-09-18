@@ -17,7 +17,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
-import eu.isygoit.api.BudgetLineFacadeService;
+import eu.isygoit.api.BudgetLineFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.dto.data.BudgetLineLinkedFileDto;
 import eu.isygoit.enums.IEnumBudgetLineCategory;
@@ -39,7 +39,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class CreateBudgetLineItemDialog extends BaseActionDialog {
 
-    private final BudgetLineFacadeService lineService;
+    private final BudgetLineFacadeServiceApi lineService;
     private final Long budgetId;
     private final Runnable onSuccess;
 
@@ -62,7 +62,7 @@ public class CreateBudgetLineItemDialog extends BaseActionDialog {
     private Upload fileUpload;
     private VerticalLayout fileListLayout;
 
-    public CreateBudgetLineItemDialog(BudgetLineFacadeService lineService, Long budgetId, Runnable onSuccess) {
+    public CreateBudgetLineItemDialog(BudgetLineFacadeServiceApi lineService, Long budgetId, Runnable onSuccess) {
         super(I18n.t("budget.line.dialog.create.title"), onSuccess);
         this.lineService = lineService;
         this.budgetId = budgetId;
