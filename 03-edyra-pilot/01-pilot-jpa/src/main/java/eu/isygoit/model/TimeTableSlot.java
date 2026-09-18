@@ -22,14 +22,14 @@ import java.time.LocalTime;
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_TIMETABLE_SLOT,
+@Table(name = SchemaTableConstantName.T_TIME_TABLE_SLOT,
         indexes = {
-                @Index(name = SchemaIndexConstantName.IDX_SLOT_TIMETABLE, columnList = SchemaColumnConstantName.C_TIMETABLE_ID),
-                @Index(name = SchemaIndexConstantName.IDX_SLOT_SUBJECT, columnList = SchemaColumnConstantName.C_SUBJECT_ID),
-                @Index(name = SchemaIndexConstantName.IDX_SLOT_TEACHER, columnList = SchemaColumnConstantName.C_TEACHER_ID),
-                @Index(name = SchemaIndexConstantName.IDX_SLOT_ROOM, columnList = SchemaColumnConstantName.C_ROOM_ID)
+                @Index(name = SchemaIndexConstantName.IDX_SLOT_TIME_TABLE, columnList = SchemaColumnConstantName.C_TIME_TABLE),
+                @Index(name = SchemaIndexConstantName.IDX_SLOT_SUBJECT, columnList = SchemaColumnConstantName.C_SUBJECT),
+                @Index(name = SchemaIndexConstantName.IDX_SLOT_TEACHER, columnList = SchemaColumnConstantName.C_TEACHER),
+                @Index(name = SchemaIndexConstantName.IDX_SLOT_ROOM, columnList = SchemaColumnConstantName.C_ROOM)
         })
-public class TimetableSlot extends AuditableEntity<Long> implements ITenantAssignable, DayTimeSlot<LocalTime, IEnumTimeSlotStatus.Types> {
+public class TimeTableSlot extends AuditableEntity<Long> implements ITenantAssignable, DayTimeSlot<LocalTime, IEnumTimeSlotStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "timetable_slot_seq", sequenceName = "timetable_slot_sequence", allocationSize = 1)
@@ -68,88 +68,84 @@ public class TimetableSlot extends AuditableEntity<Long> implements ITenantAssig
     private IEnumTimeSlotStatus.Types status;
 
     /* ==================================================================
-     * Timetable — write column + read-only ref
+     * Timetable — not codifiable → write column Long, ref targets C_ID
      * ================================================================== */
 
     /**
      * Write-side of the {@code timetable} link: the foreign key id.
      */
-    @Column(name = SchemaColumnConstantName.C_TIMETABLE_ID)
-    private Long timetableId;
+    @Column(name = SchemaColumnConstantName.C_TIME_TABLE)
+    private String timetable;
 
-    /**
-     * Read-only navigation to the full {@link Timetable} entity, mapped to
-     * the same column as {@link #timetableId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_TIMETABLE_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_TIME_TABLE,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
-            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_TIMETABLE))
-    private Timetable timetableRef;
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_TIME_TABLE))
+    private TimeTable timeTableRef;
 
     /* ==================================================================
-     * Subject — write column + read-only ref
+     * Subject — codifiable → write column String, ref targets C_CODE
      * ================================================================== */
 
     /**
-     * Write-side of the {@code subject} link: the foreign key id.
+     * Write-side of the {@code subject} link: the business code of the
+     * {@link Subject}. {@code Subject} implements {@code ICodeAssignable}, so
+     * the FK targets its {@code C_CODE} column.
+     * <p>
+     * Example: {@code "MATH-G10"}.
      */
-    @Column(name = SchemaColumnConstantName.C_SUBJECT_ID)
-    private Long subjectId;
+    @Column(name = SchemaColumnConstantName.C_SUBJECT, length = SchemaConstantSize.CODE)
+    private String subject;
 
-    /**
-     * Read-only navigation to the full {@link Subject} entity, mapped to
-     * the same column as {@link #subjectId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_SUBJECT_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_SUBJECT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_SUBJECT))
     private Subject subjectRef;
 
     /* ==================================================================
-     * Teacher — write column + read-only ref
+     * Teacher — codifiable → write column String, ref targets C_CODE
      * ================================================================== */
 
     /**
-     * Write-side of the {@code teacher} link: the foreign key id.
+     * Write-side of the {@code teacher} link: the business code of the
+     * {@link Teacher}. {@code Teacher} implements {@code ICodeAssignable}, so
+     * the FK targets its {@code C_CODE} column.
+     * <p>
+     * Example: {@code "TCH-2024-00087"}.
      */
-    @Column(name = SchemaColumnConstantName.C_TEACHER_ID)
-    private Long teacherId;
+    @Column(name = SchemaColumnConstantName.C_TEACHER, length = SchemaConstantSize.CODE)
+    private String teacher;
 
-    /**
-     * Read-only navigation to the full {@link Teacher} entity, mapped to
-     * the same column as {@link #teacherId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_TEACHER_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_TEACHER,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_TEACHER))
     private Teacher teacherRef;
 
     /* ==================================================================
-     * Room — write column + read-only ref
+     * Room — codifiable → write column String, ref targets C_CODE
      * ================================================================== */
 
     /**
-     * Write-side of the {@code room} link: the foreign key id.
+     * Write-side of the {@code room} link: the business code of the room.
+     * {@link Room} implements {@code ICodeAssignable}, so the FK targets its
+     * {@code C_CODE} column.
+     * <p>
+     * Example: {@code "ROOM-A101"}.
      */
-    @Column(name = SchemaColumnConstantName.C_ROOM_ID)
-    private Long roomId;
+    @Column(name = SchemaColumnConstantName.C_ROOM, length = SchemaConstantSize.CODE)
+    private String room;
 
-    /**
-     * Read-only navigation to the full {@link Room} entity, mapped to
-     * the same column as {@link #roomId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_ROOM_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_ROOM,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_ROOM))

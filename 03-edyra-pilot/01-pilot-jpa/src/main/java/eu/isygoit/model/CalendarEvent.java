@@ -71,19 +71,19 @@ public class CalendarEvent extends AuditableEntity<Long> implements ITenantAssig
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_CALENDAR_EVENT_PARTICIPANTS,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_EVENT_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_EVENT))
     @Column(name = SchemaColumnConstantName.C_PARTICIPANT, length = 100)
     private List<String> participants;
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_CALENDAR_EVENT_REMINDERS,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_EVENT_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_EVENT))
     @Column(name = SchemaColumnConstantName.C_REMINDER, length = 255)
     private List<String> reminders;
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_CALENDAR_EVENT_DOCUMENTS,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_EVENT_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_EVENT))
     @Column(name = SchemaColumnConstantName.C_DOCUMENT_URL, length = 500)
     private List<String> documents;
 

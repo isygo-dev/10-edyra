@@ -22,8 +22,8 @@ import java.time.LocalDate;
 @Entity
 @Table(name = SchemaTableConstantName.T_ASSIGNMENT,
         indexes = {
-                @Index(name = SchemaIndexConstantName.IDX_ASSIGNMENT_ENROLLMENT, columnList = SchemaColumnConstantName.C_ENROLLMENT_ID),
-                @Index(name = SchemaIndexConstantName.IDX_ASSIGNMENT_CLASS, columnList = SchemaColumnConstantName.C_CLASS_ID)
+                @Index(name = SchemaIndexConstantName.IDX_ASSIGNMENT_ENROLLMENT, columnList = SchemaColumnConstantName.C_ENROLLMENT),
+                @Index(name = SchemaIndexConstantName.IDX_ASSIGNMENT_CLASS, columnList = SchemaColumnConstantName.C_SCHOOL_CLASS)
         })
 public class Assignment extends AuditableEntity<Long> implements ITenantAssignable {
 
@@ -40,19 +40,12 @@ public class Assignment extends AuditableEntity<Long> implements ITenantAssignab
     /**
      * Write-side of the {@code enrollment} link: the foreign key id.
      */
-    @Column(name = SchemaColumnConstantName.C_ENROLLMENT_ID)
-    private Long enrollmentId;
+    @Column(name = SchemaColumnConstantName.C_ENROLLMENT)
+    private Long enrollment;
 
-    /**
-     * Read-only navigation to the full {@link Enrollment} entity, mapped to the
-     * same column as {@link #enrollmentId}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #enrollmentId}.
-     */
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT,
             referencedColumnName = SchemaColumnConstantName.C_ID,
             insertable = false,
             updatable = false,
@@ -62,24 +55,16 @@ public class Assignment extends AuditableEntity<Long> implements ITenantAssignab
     /**
      * Write-side of the {@code schoolClass} link: the foreign key id.
      */
-    @Column(name = SchemaColumnConstantName.C_CLASS_ID)
-    private Long classId;
-
-    /**
-     * Read-only navigation to the full {@link SchoolClass} entity, mapped to the
-     * same column as {@link #classId}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #classId}.
-     */
+    @Column(name = SchemaColumnConstantName.C_SCHOOL_CLASS)
+    private String schoolClass;
+    
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_CLASS_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_CLASS,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ASSIGNMENT_REF_CLASS))
-    private SchoolClass classRef;
+    private SchoolClass schoolClassRef;
 
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_ASSIGNMENT_DATE)

@@ -2,6 +2,7 @@ package eu.isygoit.repository;
 
 import eu.isygoit.model.Answer;
 import eu.isygoit.model.Question;
+import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;

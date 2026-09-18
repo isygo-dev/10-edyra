@@ -22,9 +22,9 @@ import java.util.List;
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_TIMETABLE,
-        indexes = @Index(name = SchemaIndexConstantName.IDX_TIMETABLE_CLASS, columnList = SchemaColumnConstantName.C_CLASS_ID))
-public class Timetable extends AuditableEntity<Long> implements ITenantAssignable {
+@Table(name = SchemaTableConstantName.T_TIME_TABLE,
+        indexes = @Index(name = SchemaIndexConstantName.IDX_TIME_TABLE_CLASS, columnList = SchemaColumnConstantName.C_SCHOOL_CLASS))
+public class TimeTable extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "timetable_seq", sequenceName = "timetable_sequence", allocationSize = 1)
@@ -36,30 +36,26 @@ public class Timetable extends AuditableEntity<Long> implements ITenantAssignabl
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    private String code;
+
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 100)
     private String name;
 
     /**
      * Write-side of the {@code schoolClass} link: the foreign key id.
      */
-    @Column(name = SchemaColumnConstantName.C_CLASS_ID)
-    private Long classId;
-
-    /**
-     * Read-only navigation to the full {@link SchoolClass} entity, mapped to
-     * the same column as {@link #classId}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #classId}.
-     */
+    @Column(name = SchemaColumnConstantName.C_SCHOOL_CLASS)
+    private Long schoolClass;
+    
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_CLASS_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_CLASS,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
-            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TIMETABLE_REF_CLASS))
-    private SchoolClass classRef;
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TIME_TABLE_REF_CLASS))
+    private SchoolClass schoolClassRef;
 
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_START_DATE)
@@ -74,8 +70,8 @@ public class Timetable extends AuditableEntity<Long> implements ITenantAssignabl
     private IEnumTimetableStatus.Types status;
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = SchemaColumnConstantName.C_TIMETABLE_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_TIME_TABLE,
             referencedColumnName = SchemaColumnConstantName.C_ID,
-            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TIMETABLE_SLOT_REF_TIMETABLE))
-    private List<TimetableSlot> slots = new ArrayList<>();
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TIME_TABLE_SLOT_REF_TIME_TABLE))
+    private List<TimeTableSlot> slots = new ArrayList<>();
 }

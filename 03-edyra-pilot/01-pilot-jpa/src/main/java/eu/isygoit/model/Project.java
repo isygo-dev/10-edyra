@@ -27,7 +27,7 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_PROJECT)
-public class Project extends AuditableEntity<Long> implements ITenantAssignable {
+public class Project extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "project_seq", sequenceName = "project_sequence", allocationSize = 1)
@@ -38,6 +38,10 @@ public class Project extends AuditableEntity<Long> implements ITenantAssignable 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
+
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    private String code;
 
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
     private String name;
@@ -69,8 +73,8 @@ public class Project extends AuditableEntity<Long> implements ITenantAssignable 
     private String responsible;
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = SchemaColumnConstantName.C_PROJECT_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_PROJECT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_MILESTONE_REF_PROJECT))
     private List<Milestone> milestones = new ArrayList<>();
 }

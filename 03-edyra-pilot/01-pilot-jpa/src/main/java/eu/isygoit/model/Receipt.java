@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_RECEIPT,
-        indexes = @Index(name = SchemaIndexConstantName.IDX_RECEIPT_MESSAGE, columnList = SchemaColumnConstantName.C_MESSAGE_ID))
+        indexes = @Index(name = SchemaIndexConstantName.IDX_RECEIPT_MESSAGE, columnList = SchemaColumnConstantName.C_MESSAGE))
 public class Receipt extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
@@ -37,19 +37,11 @@ public class Receipt extends AuditableEntity<Long> implements ITenantAssignable 
     /**
      * Write-side of the {@code message} link: the foreign key id.
      */
-    @Column(name = SchemaColumnConstantName.C_MESSAGE_ID)
-    private Long messageId;
+    @Column(name = SchemaColumnConstantName.C_MESSAGE)
+    private Long message;
 
-    /**
-     * Read-only navigation to the full {@link Message} entity, mapped to the
-     * same column as {@link #messageId}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #messageId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE,
             referencedColumnName = SchemaColumnConstantName.C_ID,
             insertable = false,
             updatable = false,

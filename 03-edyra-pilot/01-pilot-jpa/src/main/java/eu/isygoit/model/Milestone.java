@@ -21,7 +21,7 @@ import java.time.LocalDate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_MILESTONE,
-        indexes = @Index(name = SchemaIndexConstantName.IDX_MILESTONE_PROJECT, columnList = SchemaColumnConstantName.C_PROJECT_ID))
+        indexes = @Index(name = SchemaIndexConstantName.IDX_MILESTONE_PROJECT, columnList = SchemaColumnConstantName.C_PROJECT))
 public class Milestone extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
@@ -37,20 +37,13 @@ public class Milestone extends AuditableEntity<Long> implements ITenantAssignabl
     /**
      * Write-side of the {@code project} link: the foreign key id.
      */
-    @Column(name = SchemaColumnConstantName.C_PROJECT_ID)
-    private Long projectId;
+    @Column(name = SchemaColumnConstantName.C_PROJECT)
+    private String project;
 
-    /**
-     * Read-only navigation to the full {@link Project} entity, mapped to the
-     * same column as {@link #projectId}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #projectId}.
-     */
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_PROJECT_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_PROJECT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_MILESTONE_REF_PROJECT))

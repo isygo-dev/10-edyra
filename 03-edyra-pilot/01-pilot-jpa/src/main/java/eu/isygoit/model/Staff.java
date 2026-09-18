@@ -71,8 +71,8 @@ public class Staff extends AuditableEntity<Long>
             length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
-    @Column(name = SchemaColumnConstantName.C_CODE,
-            length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     @Builder.Default
@@ -102,7 +102,7 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_BIRTH_DATE)
     private LocalDate birthDate;
 
-    @Column(name = SchemaColumnConstantName.C_NATIONAL_ID, length = 50)
+    @Column(name = SchemaColumnConstantName.C_NATIONAL_IDENTIFIER, length = 50)
     private String nationalId;
 
     @Column(name = SchemaColumnConstantName.C_EMAIL, length = 100)
@@ -158,7 +158,7 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_SITE, length = 100)
     private String site;
 
-    @Column(name = SchemaColumnConstantName.C_MANAGER_ID)
+    @Column(name = SchemaColumnConstantName.C_MANAGER)
     private Long managerId;
 
     @Column(name = SchemaColumnConstantName.C_DEPARTMENT, length = 100)
@@ -211,24 +211,20 @@ public class Staff extends AuditableEntity<Long>
      * ================================================================== */
 
     /**
-     * Write-side of the {@code mainSubject} link: the foreign key id.
-     * Example: the {@code Subject} row with id {@code 88L}.
-     */
-    @Column(name = SchemaColumnConstantName.C_MAIN_SUBJECT_ID)
-    private Long mainSubjectId;
-
-    /**
-     * Read-only navigation to the full {@link Subject} entity, mapped to the
-     * same column as {@link #mainSubjectId}.
+     * Write-side of the {@code mainSubject} link: the business code of the
+     * {@link Subject}. {@code Subject} implements {@code ICodeAssignable}, so
+     * the FK targets its {@code C_CODE} column.
      * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #mainSubjectId}.
+     * Example: {@code "MATH-G10"}.
      */
+    @Column(name = SchemaColumnConstantName.C_MAIN_SUBJECT, length = SchemaConstantSize.CODE)
+    private String mainSubject;
+
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
-            name = SchemaColumnConstantName.C_MAIN_SUBJECT_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+            name = SchemaColumnConstantName.C_MAIN_SUBJECT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_STAFF_REF_MAIN_SUBJECT)
@@ -239,10 +235,10 @@ public class Staff extends AuditableEntity<Long>
     @JoinTable(
             name = SchemaTableConstantName.T_STAFF_SECONDARY_SUBJECTS,
             joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STAFF_ID,
+                    name = SchemaColumnConstantName.C_STAFF,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SEC_SUBJECTS_REF_STAFF)),
             inverseJoinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_SUBJECT_ID,
+                    name = SchemaColumnConstantName.C_SUBJECT,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SEC_SUBJECTS_REF_SUBJECT))
     )
     private List<Subject> secondarySubjects;
@@ -251,10 +247,10 @@ public class Staff extends AuditableEntity<Long>
     @JoinTable(
             name = SchemaTableConstantName.T_STAFF_TEACHING_LEVELS,
             joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STAFF_ID,
+                    name = SchemaColumnConstantName.C_STAFF,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LEVELS_REF_STAFF)),
             inverseJoinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_SCHOOL_LEVEL_ID,
+                    name = SchemaColumnConstantName.C_SCHOOL_LEVEL,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LEVELS_REF_SCHOOL_LEVEL))
     )
     private List<SchoolLevel> teachingLevels;
@@ -263,7 +259,7 @@ public class Staff extends AuditableEntity<Long>
     @CollectionTable(
             name = SchemaTableConstantName.T_STAFF_LANGUAGES,
             joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STAFF_ID,
+                    name = SchemaColumnConstantName.C_STAFF,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LANGUAGES_REF_STAFF))
     )
     @Enumerated(EnumType.STRING)
@@ -274,7 +270,7 @@ public class Staff extends AuditableEntity<Long>
     @CollectionTable(
             name = SchemaTableConstantName.T_STAFF_CERTIFICATIONS,
             joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STAFF_ID,
+                    name = SchemaColumnConstantName.C_STAFF,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_CERTIFS_REF_STAFF))
     )
     @Column(name = SchemaColumnConstantName.C_CERTIFICATION, length = 200)
@@ -284,7 +280,7 @@ public class Staff extends AuditableEntity<Long>
     @CollectionTable(
             name = SchemaTableConstantName.T_STAFF_SKILLS,
             joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STAFF_ID,
+                    name = SchemaColumnConstantName.C_STAFF,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SKILLS_REF_STAFF))
     )
     @Column(name = SchemaColumnConstantName.C_SKILL, length = 100)
@@ -298,7 +294,7 @@ public class Staff extends AuditableEntity<Long>
     @CollectionTable(
             name = SchemaTableConstantName.T_STAFF_TRAININGS,
             joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STAFF_ID,
+                    name = SchemaColumnConstantName.C_STAFF,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TRAININGS_REF_STAFF))
     )
     @Column(name = SchemaColumnConstantName.C_TRAINING, length = 200)
@@ -345,7 +341,7 @@ public class Staff extends AuditableEntity<Long>
             name = SchemaTableConstantName.T_STAFF_FILE_TAGS,
             joinColumns = @JoinColumn(
                     name = SchemaColumnConstantName.STAFF,
-                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_CODE,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_STAFF_FILE))
     )
     @Column(name = SchemaColumnConstantName.C_TAG_OWNER)

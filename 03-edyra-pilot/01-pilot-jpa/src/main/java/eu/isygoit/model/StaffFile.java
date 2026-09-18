@@ -62,7 +62,7 @@ public class StaffFile extends FileEntity<Long> implements IFileEntity {
             name = SchemaTableConstantName.T_STAFF_FILE_TAGS,
             joinColumns = @JoinColumn(
                     name = SchemaColumnConstantName.STAFF,
-                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_CODE,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_STAFF_FILE))
     )
     @Column(name = SchemaColumnConstantName.C_TAG_OWNER)

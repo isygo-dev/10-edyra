@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_ANSWER,
-        indexes = @Index(name = SchemaIndexConstantName.IDX_ANSWER_QUESTION, columnList = SchemaColumnConstantName.C_QUESTION_ID))
+        indexes = @Index(name = SchemaIndexConstantName.IDX_ANSWER_QUESTION, columnList = SchemaColumnConstantName.C_QUESTION))
 public class Answer extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
@@ -38,19 +38,11 @@ public class Answer extends AuditableEntity<Long> implements ITenantAssignable {
      * Set directly by the application; Hibernate includes this column in
      * INSERT and UPDATE statements.
      */
-    @Column(name = SchemaColumnConstantName.C_QUESTION_ID)
-    private Long questionId;
+    @Column(name = SchemaColumnConstantName.C_QUESTION)
+    private Long question;
 
-    /**
-     * Read-only navigation to the full {@link Question} entity, mapped to the
-     * same column as {@link #questionId}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #questionId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_QUESTION_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_QUESTION,
             referencedColumnName = SchemaColumnConstantName.C_ID,
             insertable = false,
             updatable = false,
@@ -60,8 +52,8 @@ public class Answer extends AuditableEntity<Long> implements ITenantAssignable {
     @Column(name = SchemaColumnConstantName.C_RESPONDENT_PROFILE, length = 20)
     private String respondentProfile;
 
-    @Column(name = SchemaColumnConstantName.C_RESPONDENT_ID, length = 50)
-    private String respondentId;
+    @Column(name = SchemaColumnConstantName.C_RESPONDENT, length = 50)
+    private String respondent;
 
     @Lob
     @Column(name = SchemaColumnConstantName.C_VALUE)

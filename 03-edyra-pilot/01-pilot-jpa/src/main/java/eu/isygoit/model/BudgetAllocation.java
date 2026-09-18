@@ -28,19 +28,19 @@ import java.util.List;
                 name = SchemaUcConstantName.UC_ALLOCATION_BUDGET_TYPE_TARGET,
                 columnNames = {
                         SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_BUDGET_ID,
+                        SchemaColumnConstantName.C_BUDGET,
                         SchemaColumnConstantName.C_ALLOCATION_TYPE,
-                        SchemaColumnConstantName.C_TARGET_ID
+                        SchemaColumnConstantName.C_TARGET
                 }),
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_ALLOCATION_BUDGET,
-                        columnList = SchemaColumnConstantName.C_BUDGET_ID),
+                        columnList = SchemaColumnConstantName.C_BUDGET),
                 @Index(name = SchemaIndexConstantName.IDX_ALLOCATION_TENANT_BUDGET,
-                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_BUDGET_ID),
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_BUDGET),
                 @Index(name = SchemaIndexConstantName.IDX_ALLOCATION_TENANT_TARGET,
                         columnList = SchemaColumnConstantName.C_TENANT + "," +
                                 SchemaColumnConstantName.C_ALLOCATION_TYPE + "," +
-                                SchemaColumnConstantName.C_TARGET_ID)
+                                SchemaColumnConstantName.C_TARGET)
         })
 public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAssignable,
         ICodeAssignable,
@@ -57,26 +57,25 @@ public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAs
             updatable = false, nullable = false)
     private String tenant;
 
-    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     /**
-     * Write-side of the {@code budget} link: the foreign key id.
-     */
-    @Column(name = SchemaColumnConstantName.C_BUDGET_ID)
-    private Long budgetId;
-
-    /**
-     * Read-only navigation to the full {@link Budget} entity, mapped to the
-     * same column as {@link #budgetId}.
+     * Write-side of the {@code budget} link: the business code of the parent
+     * budget. {@link Budget} implements {@code ICodeAssignable}, so the FK
+     * targets its {@code C_CODE} column.
      * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #budgetId}.
+     * Set directly by the application; Hibernate includes this column in
+     * INSERT and UPDATE statements.
      */
+    @Column(name = SchemaColumnConstantName.C_BUDGET, length = SchemaConstantSize.CODE)
+    private String budget;
+
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_BUDGET_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_BUDGET,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ALLOCATION_REF_BUDGET))
@@ -93,7 +92,7 @@ public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAs
      * en fonction de {@link #allocationType}. Le nom de la cible est
      * résolu au moment de la lecture (pas de dénormalisation).
      */
-    @Column(name = SchemaColumnConstantName.C_TARGET_ID, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TARGET, nullable = false)
     private Long targetId;
 
     // ── Montants ────────────────────────────────────────────────────

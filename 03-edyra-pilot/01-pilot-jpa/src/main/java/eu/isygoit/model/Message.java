@@ -73,19 +73,19 @@ public class Message extends AuditableEntity<Long> implements ITenantAssignable 
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_MESSAGE_TARGET_PROFILES,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE))
     @Column(name = SchemaColumnConstantName.C_TARGET_PROFILE, length = 20)
     private List<String> targetProfiles;
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_MESSAGE_TARGET_LEVELS,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE))
     @Column(name = SchemaColumnConstantName.C_TARGET_LEVEL, length = 20)
     private List<String> targetLevels;
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_MESSAGE_TARGET_CLASSES,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE))
     @Column(name = SchemaColumnConstantName.C_TARGET_CLASS, length = 20)
     private List<String> targetClasses;
 
@@ -100,14 +100,14 @@ public class Message extends AuditableEntity<Long> implements ITenantAssignable 
     private Integer readCount = 0;
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE,
             referencedColumnName = SchemaColumnConstantName.C_ID,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_RECEIPT_REF_MESSAGE))
     private List<Receipt> receipts = new ArrayList<>();
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_MESSAGE_ATTACHMENTS,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE))
     @Column(name = SchemaColumnConstantName.C_ATTACHMENT_URL, length = 500)
     private List<String> attachments;
 }

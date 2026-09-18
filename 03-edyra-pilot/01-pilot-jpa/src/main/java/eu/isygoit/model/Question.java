@@ -22,7 +22,7 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_QUESTION,
-        indexes = @Index(name = SchemaIndexConstantName.IDX_QUESTION_SURVEY, columnList = SchemaColumnConstantName.C_SURVEY_ID))
+        indexes = @Index(name = SchemaIndexConstantName.IDX_QUESTION_SURVEY, columnList = SchemaColumnConstantName.C_SURVEY))
 public class Question extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
@@ -38,19 +38,11 @@ public class Question extends AuditableEntity<Long> implements ITenantAssignable
     /**
      * Write-side of the {@code survey} link: the foreign key id.
      */
-    @Column(name = SchemaColumnConstantName.C_SURVEY_ID)
-    private Long surveyId;
+    @Column(name = SchemaColumnConstantName.C_SURVEY)
+    private Long survey;
 
-    /**
-     * Read-only navigation to the full {@link Survey} entity, mapped to the
-     * same column as {@link #surveyId}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #surveyId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_SURVEY_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_SURVEY,
             referencedColumnName = SchemaColumnConstantName.C_ID,
             insertable = false,
             updatable = false,
@@ -66,7 +58,7 @@ public class Question extends AuditableEntity<Long> implements ITenantAssignable
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_QUESTION_OPTIONS,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_QUESTION_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_QUESTION))
     @Column(name = SchemaColumnConstantName.C_OPTION, length = 200)
     private List<String> options;
 

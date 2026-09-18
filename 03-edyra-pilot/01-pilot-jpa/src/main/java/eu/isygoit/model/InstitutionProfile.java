@@ -184,7 +184,7 @@ public class InstitutionProfile extends AuditableEntity<Long> {
     // =================================================================
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb", name = SchemaColumnConstantName.C_ACADEMIC_LEVELS)
+    @Column(columnDefinition = "jsonb", name = SchemaColumnConstantName.C_ACADEMIC_SCHOOL_LEVELS)
     private List<String> academicLevels;
 
     @Column(name = SchemaColumnConstantName.C_STUDENT_COUNT)

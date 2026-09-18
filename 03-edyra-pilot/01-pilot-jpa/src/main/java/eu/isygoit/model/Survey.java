@@ -26,7 +26,7 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_SURVEY)
-public class Survey extends AuditableEntity<Long> implements ITenantAssignable {
+public class Survey extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "survey_seq", sequenceName = "survey_sequence", allocationSize = 1)
@@ -37,6 +37,10 @@ public class Survey extends AuditableEntity<Long> implements ITenantAssignable {
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
+
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    private String code;
 
     @Column(name = SchemaColumnConstantName.C_TITLE, nullable = false, length = 200)
     private String title;
@@ -50,7 +54,7 @@ public class Survey extends AuditableEntity<Long> implements ITenantAssignable {
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_SURVEY_TARGET_PROFILES,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_SURVEY_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_SURVEY))
     @Column(name = SchemaColumnConstantName.C_TARGET_PROFILE, length = 20)
     private List<String> targetProfiles;
 
@@ -66,7 +70,7 @@ public class Survey extends AuditableEntity<Long> implements ITenantAssignable {
     private Integer totalResponses;
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = SchemaColumnConstantName.C_SURVEY_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_SURVEY,
             referencedColumnName = SchemaColumnConstantName.C_ID,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_QUESTION_REF_SURVEY))
     private List<Question> questions = new ArrayList<>();

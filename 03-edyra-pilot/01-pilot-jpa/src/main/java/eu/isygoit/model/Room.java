@@ -43,7 +43,8 @@ public class Room extends AuditableEntity<Long> implements ITenantAssignable, IC
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 100)
     private String name;
 
-    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     @Enumerated(EnumType.STRING)
@@ -80,7 +81,7 @@ public class Room extends AuditableEntity<Long> implements ITenantAssignable, IC
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_ROOM_EQUIPMENT,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM))
     @Column(name = SchemaColumnConstantName.C_EQUIPMENT, length = 100)
     private List<String> equipment;
 }

@@ -40,7 +40,7 @@ import java.util.List;
                 @Index(name = SchemaIndexConstantName.IDX_BUDGET_TENANT_CATEGORY,
                         columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_CATEGORY),
                 @Index(name = SchemaIndexConstantName.IDX_BUDGET_TENANT_PROJECT,
-                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_PROJECT_ID)
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_PROJECT)
         })
 public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
         ICodeAssignable,
@@ -57,7 +57,8 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
             updatable = false, nullable = false)
     private String tenant;
 
-    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
@@ -107,13 +108,13 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
     private String currency;
 
     // ── Rattachement organisationnel (FK souples) ───────────────────
-    @Column(name = SchemaColumnConstantName.C_DEPARTMENT_ID)
+    @Column(name = SchemaColumnConstantName.C_DEPARTMENT)
     private Long departmentId;
 
-    @Column(name = SchemaColumnConstantName.C_RESPONSIBLE_ID)
+    @Column(name = SchemaColumnConstantName.C_RESPONSIBLE)
     private Long responsibleId;
 
-    @Column(name = SchemaColumnConstantName.C_ACCOUNT_CODE, length = 30)
+    @Column(name = SchemaColumnConstantName.C_ACCOUNT, length = 30)
     private String accountCode;
 
     @Column(name = SchemaColumnConstantName.C_NOTES, length = 4000)
@@ -122,33 +123,25 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
     /**
      * Write-side of the {@code project} link: the foreign key id.
      */
-    @Column(name = SchemaColumnConstantName.C_PROJECT_ID)
-    private Long projectId;
+    @Column(name = SchemaColumnConstantName.C_PROJECT)
+    private Long project;
 
-    /**
-     * Read-only navigation to the full {@link Project} entity, mapped to the
-     * same column as {@link #projectId}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #projectId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_PROJECT_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_PROJECT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_BUDGET_REF_PROJECT))
     private Project projectRef;
 
     // ── Workflow d'approbation ──────────────────────────────────────
-    @Column(name = SchemaColumnConstantName.C_SUBMITTED_BY_ID)
+    @Column(name = SchemaColumnConstantName.C_SUBMITTED_BY)
     private Long submittedById;
 
     @Column(name = SchemaColumnConstantName.C_SUBMITTED_AT)
     private LocalDateTime submittedAt;
 
-    @Column(name = SchemaColumnConstantName.C_APPROVED_BY_ID)
+    @Column(name = SchemaColumnConstantName.C_APPROVED_BY)
     private Long approvedById;
 
     @Column(name = SchemaColumnConstantName.C_APPROVED_AT)
@@ -159,14 +152,14 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
 
     // ── Relations (unidirectionnelles) ──────────────────────────────
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = SchemaColumnConstantName.C_BUDGET_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_BUDGET,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_BUDGET_LINE_ITEM_REF_BUDGET))
     private List<BudgetLineItem> lineItems = new ArrayList<>();
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = SchemaColumnConstantName.C_BUDGET_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_BUDGET,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_BUDGET_ALLOCATION_REF_BUDGET))
     private List<BudgetAllocation> allocations = new ArrayList<>();
 

@@ -27,9 +27,9 @@ import java.util.List;
         name = SchemaTableConstantName.T_BUDGET_LINE_ITEM,
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_BUDGET,
-                        columnList = SchemaColumnConstantName.C_BUDGET_ID),
+                        columnList = SchemaColumnConstantName.C_BUDGET),
                 @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_TENANT_BUDGET,
-                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_BUDGET_ID),
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_BUDGET),
                 @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_TENANT_TYPE,
                         columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_TYPE),
                 @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_TENANT_CATEGORY,
@@ -37,7 +37,7 @@ import java.util.List;
                 @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_TENANT_DUE_DATE,
                         columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_DUE_DATE),
                 @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_RESOURCE,
-                        columnList = SchemaColumnConstantName.C_RESOURCE_ID)
+                        columnList = SchemaColumnConstantName.C_RESOURCE)
         })
 public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssignable,
         ICodeAssignable,
@@ -54,26 +54,21 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
             updatable = false, nullable = false)
     private String tenant;
 
-    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     /**
-     * Write-side of the {@code budget} link: the foreign key id.
+     * Write-side of the {@code budget} link: the business code of the parent
+     * budget. {@link Budget} implements {@code ICodeAssignable}, so the FK
+     * targets its {@code C_CODE} column.
      */
-    @Column(name = SchemaColumnConstantName.C_BUDGET_ID)
-    private Long budgetId;
+    @Column(name = SchemaColumnConstantName.C_BUDGET, length = SchemaConstantSize.CODE)
+    private String budget;
 
-    /**
-     * Read-only navigation to the full {@link Budget} entity, mapped to the
-     * same column as {@link #budgetId}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #budgetId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_BUDGET_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_BUDGET,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LINE_ITEM_REF_BUDGET))
@@ -121,14 +116,14 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
 
     // ── Rattachement ────────────────────────────────────────────────
     /** FK souple vers Staff — plus de texte libre. */
-    @Column(name = SchemaColumnConstantName.C_ASSIGNED_TO_ID)
+    @Column(name = SchemaColumnConstantName.C_ASSIGNED_TO)
     private Long assignedToId;
 
     /**
      * FK souple vers Resource — permet à PILOT de proposer automatiquement
      * les lignes de renouvellement de matériel.
      */
-    @Column(name = SchemaColumnConstantName.C_RESOURCE_ID)
+    @Column(name = SchemaColumnConstantName.C_RESOURCE)
     private Long resourceId;
 
     /** Ordre d'affichage dans l'éditeur de budget. */

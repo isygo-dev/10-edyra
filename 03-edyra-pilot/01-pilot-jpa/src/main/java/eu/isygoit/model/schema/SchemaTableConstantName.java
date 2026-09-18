@@ -43,8 +43,8 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_ENROLLMENT = "T_ENROLLMENT";
     String T_ASSIGNMENT = "T_ASSIGNMENT";
     String T_ACADEMIC_PERIOD = "T_ACADEMIC_PERIOD";
-    String T_TIMETABLE = "T_TIMETABLE";
-    String T_TIMETABLE_SLOT = "T_TIMETABLE_SLOT";
+    String T_TIME_TABLE = "T_TIME_TABLE";
+    String T_TIME_TABLE_SLOT = "T_TIME_TABLE_SLOT";
     String T_ROOM = "T_ROOM";
     String T_RESOURCE = "T_RESOURCE";
     String T_PAYMENT = "T_PAYMENT";

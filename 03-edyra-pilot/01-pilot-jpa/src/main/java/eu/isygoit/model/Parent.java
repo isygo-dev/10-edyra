@@ -87,14 +87,8 @@ public class Parent extends AuditableEntity<Long>
             updatable = false, nullable = false)
     private String tenant;
 
-    /**
-     * Business code uniquely identifying the parent within the tenant.
-     * <p>
-     * Example: {@code "PRT-2024-00012"}
-     */
-    @Column(name = SchemaColumnConstantName.C_CODE,
-            length = SchemaConstantSize.CODE,
-            updatable = false, nullable = false)
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     /**
@@ -145,7 +139,7 @@ public class Parent extends AuditableEntity<Long>
     /**
      * National ID / SSN / NIN. Example: {@code "04512389"}.
      */
-    @Column(name = SchemaColumnConstantName.C_NATIONAL_ID, length = 50)
+    @Column(name = SchemaColumnConstantName.C_NATIONAL_IDENTIFIER, length = 50)
     private String nationalId;
 
     /**
@@ -321,7 +315,7 @@ public class Parent extends AuditableEntity<Long>
             name = SchemaTableConstantName.T_PARENT_FILE_TAGS,
             joinColumns = @JoinColumn(
                     name = SchemaColumnConstantName.PARENT,
-                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_CODE,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_PARENT_FILE)))
     @Column(name = SchemaColumnConstantName.C_TAG_OWNER)
     private List<String> tags;

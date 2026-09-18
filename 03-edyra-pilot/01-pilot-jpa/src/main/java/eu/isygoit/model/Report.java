@@ -28,7 +28,7 @@ import java.util.Map;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_REPORT)
-public class Report extends AuditableEntity<Long> implements ITenantAssignable {
+public class Report extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "report_seq", sequenceName = "report_sequence", allocationSize = 1)
@@ -39,6 +39,9 @@ public class Report extends AuditableEntity<Long> implements ITenantAssignable {
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
+
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    private String code;
 
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
     private String name;
@@ -59,7 +62,7 @@ public class Report extends AuditableEntity<Long> implements ITenantAssignable {
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_REPORT_RECIPIENTS,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_REPORT_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_REPORT))
     @Column(name = SchemaColumnConstantName.C_RECIPIENT, length = 200)
     private List<String> recipients;
 

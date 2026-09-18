@@ -66,7 +66,8 @@ public class Institution extends AuditableEntity<Long>
     private Boolean active = true;
 
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL /* CASCADE only for OneToOne*/)
-    @JoinColumn(name = SchemaColumnConstantName.C_INSTITUTION_PROFILE, referencedColumnName = SchemaColumnConstantName.C_ID
+    @JoinColumn(name = SchemaColumnConstantName.C_INSTITUTION_PROFILE,
+            referencedColumnName = SchemaColumnConstantName.C_ID
             , foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_INSTITUTION_REF_PROFILE))
     private InstitutionProfile institutionProfile;
 
@@ -94,7 +95,7 @@ public class Institution extends AuditableEntity<Long>
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_INSTITUTION_FILE_TAGS
             , joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_INSTITUTION,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_INSTITUTION_FILE)))
     @Column(name = SchemaColumnConstantName.C_TAG_OWNER)
     private List<String> tags;

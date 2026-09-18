@@ -78,9 +78,8 @@ public class Student extends AuditableEntity<Long>
             updatable = false, nullable = false)
     private String tenant;
 
-    @Column(name = SchemaColumnConstantName.C_CODE,
-            length = SchemaConstantSize.CODE,
-            updatable = false, nullable = false)
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     @Builder.Default
@@ -111,7 +110,7 @@ public class Student extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_BIRTH_PLACE, length = 100)
     private String birthPlace;
 
-    @Column(name = SchemaColumnConstantName.C_NATIONAL_ID, length = 50)
+    @Column(name = SchemaColumnConstantName.C_NATIONAL_IDENTIFIER, length = 50)
     private String nationalId;
 
     @Column(name = SchemaColumnConstantName.C_NATIONALITY, length = 100)
@@ -139,8 +138,8 @@ public class Student extends AuditableEntity<Long>
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(
-            name = SchemaColumnConstantName.C_STUDENT_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+            name = SchemaColumnConstantName.C_STUDENT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LINK_REF_STUDENT)
     )
     private List<StudentParentLink> parents;
@@ -170,10 +169,10 @@ public class Student extends AuditableEntity<Long>
     @JoinTable(
             name = SchemaTableConstantName.T_STUDENT_LEVELS,
             joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STUDENT_ID,
+                    name = SchemaColumnConstantName.C_STUDENT,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LEVELS_REF_STUDENT)),
             inverseJoinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_SCHOOL_LEVEL_ID,
+                    name = SchemaColumnConstantName.C_SCHOOL_LEVEL,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LEVELS_REF_SCHOOL_LEVEL))
     )
     private List<SchoolLevel> levels;
@@ -182,10 +181,10 @@ public class Student extends AuditableEntity<Long>
     @JoinTable(
             name = SchemaTableConstantName.T_STUDENT_CLASSES,
             joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STUDENT_ID,
+                    name = SchemaColumnConstantName.C_STUDENT,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_CLASSES_REF_STUDENT)),
             inverseJoinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_CLASS_ID,
+                    name = SchemaColumnConstantName.C_SCHOOL_CLASS,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_CLASSES_REF_SCHOOL_CLASS))
     )
     private List<SchoolClass> classes;
@@ -201,7 +200,7 @@ public class Student extends AuditableEntity<Long>
     @CollectionTable(
             name = SchemaTableConstantName.T_STUDENT_LANGUAGES,
             joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STUDENT_ID,
+                    name = SchemaColumnConstantName.C_STUDENT,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LANGUAGES_REF_STUDENT)))
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_LANGUAGE, length = IEnumLanguage.STR_ENUM_SIZE)
@@ -275,7 +274,7 @@ public class Student extends AuditableEntity<Long>
             name = SchemaTableConstantName.T_STUDENT_FILE_TAGS,
             joinColumns = @JoinColumn(
                     name = SchemaColumnConstantName.C_STUDENT,
-                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_CODE,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_STUDENT_FILE)))
     @Column(name = SchemaColumnConstantName.C_TAG_OWNER)
     private List<String> tags;

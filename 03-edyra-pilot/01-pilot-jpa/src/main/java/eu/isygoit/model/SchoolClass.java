@@ -39,12 +39,12 @@ import org.hibernate.annotations.DynamicUpdate;
                 @Index(name = SchemaIndexConstantName.IDX_SCHOOL_CLASS_TENANT,
                         columnList = SchemaColumnConstantName.C_TENANT),
                 @Index(name = SchemaIndexConstantName.IDX_SCHOOL_CLASS_LEVEL,
-                        columnList = SchemaColumnConstantName.C_LEVEL_ID),
+                        columnList = SchemaColumnConstantName.C_SCHOOL_LEVEL),
                 @Index(name = SchemaIndexConstantName.IDX_SCHOOL_CLASS_YEAR,
                         columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
         }
 )
-public class SchoolClass extends AuditableEntity<Long> implements ITenantAssignable {
+public class SchoolClass extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     /* ==================================================================
      * Primary key / tenancy
@@ -63,6 +63,10 @@ public class SchoolClass extends AuditableEntity<Long> implements ITenantAssigna
     @Column(name = SchemaColumnConstantName.C_TENANT,
             length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
+
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    private String code;
 
     /* ==================================================================
      * Identification
@@ -85,41 +89,51 @@ public class SchoolClass extends AuditableEntity<Long> implements ITenantAssigna
     private Integer maxStudents;
 
     /* ==================================================================
-     * Level — write side is a plain FK, read side is lazy navigation
+     * Level — write side holds the SchoolLevel business code
      * ================================================================== */
 
     /**
-     * Write-side of the {@code level} link: the foreign key id.
-     * Example: the {@code SchoolLevel} row with id {@code 12L}.
-     */
-    @Column(name = SchemaColumnConstantName.C_LEVEL_ID)
-    private Long levelId;
-
-    /**
-     * Read-only navigation to the full {@link SchoolLevel} entity, mapped to
-     * the same column as {@link #levelId}.
+     * Write-side of the {@code level} link: the business code of the level.
+     * {@link SchoolLevel} implements {@code ICodeAssignable}, so the FK
+     * targets its {@code C_CODE} column.
      * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #levelId}.
+     * Example: {@code "G6"} (Grade 6).
      */
+    @Column(name = SchemaColumnConstantName.C_SCHOOL_LEVEL, length = SchemaConstantSize.CODE)
+    private String schoolLevel;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
-            name = SchemaColumnConstantName.C_LEVEL_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+            name = SchemaColumnConstantName.C_SCHOOL_LEVEL,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SCHOOL_CLASS_REF_LEVEL)
     )
-    private SchoolLevel levelRef;
+    private SchoolLevel schoolLevelRef;
+
+    /* ==================================================================
+     * School year — write side holds the SchoolYear business code
+     * ================================================================== */
 
     /**
-     * Read-only projection of the school-year link, mapped to the same FK
-     * column as the write side. Enables JPQL/Criteria navigation (e.g.
-     * {@code c.schoolYearRef.name}).
+     * Write-side of the school-year link: the school year code
+     * (e.g. {@code "SY2026"}). Set directly by the application.
+     * {@link SchoolYear} implements {@code ICodeAssignable}, so the FK
+     * targets its {@code C_CODE} column.
+     */
+    @Column(name = SchemaColumnConstantName.C_SCHOOL_YEAR,
+            length = SchemaConstantSize.CODE, nullable = false)
+    private String schoolYear;
+
+    /**
+     * Read-only navigation to the full {@link SchoolYear} entity, mapped to
+     * the same column as {@link #schoolYear} and targeting its {@code C_CODE}
+     * business key.
      * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate never
-     * writes the column twice.
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #schoolYear}.
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(

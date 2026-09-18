@@ -38,7 +38,8 @@ public class Teacher extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
-    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     @Column(name = SchemaColumnConstantName.C_FIRST_NAME, nullable = false, length = 50)
@@ -58,7 +59,7 @@ public class Teacher extends AuditableEntity<Long> implements ITenantAssignable,
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_TEACHER_QUALIFICATIONS,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_TEACHER_ID))
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_TEACHER))
     @Column(name = SchemaColumnConstantName.C_QUALIFICATION, length = 100)
     private List<String> qualifications;
 

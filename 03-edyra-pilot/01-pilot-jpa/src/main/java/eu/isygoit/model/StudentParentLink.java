@@ -42,18 +42,18 @@ import org.hibernate.annotations.DynamicUpdate;
         uniqueConstraints = @UniqueConstraint(
                 name = SchemaUcConstantName.UC_STUDENT_PARENT_LINK,
                 columnNames = {
-                        SchemaColumnConstantName.C_STUDENT_ID,
-                        SchemaColumnConstantName.C_FATHER_ID,
-                        SchemaColumnConstantName.C_MOTHER_ID
+                        SchemaColumnConstantName.C_STUDENT,
+                        SchemaColumnConstantName.C_FATHER,
+                        SchemaColumnConstantName.C_MOTHER
                 }
         ),
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_SPL_STUDENT,
-                        columnList = SchemaColumnConstantName.C_STUDENT_ID),
+                        columnList = SchemaColumnConstantName.C_STUDENT),
                 @Index(name = SchemaIndexConstantName.IDX_SPL_FATHER,
-                        columnList = SchemaColumnConstantName.C_FATHER_ID),
+                        columnList = SchemaColumnConstantName.C_FATHER),
                 @Index(name = SchemaIndexConstantName.IDX_SPL_MOTHER,
-                        columnList = SchemaColumnConstantName.C_MOTHER_ID)
+                        columnList = SchemaColumnConstantName.C_MOTHER)
         }
 )
 public class StudentParentLink extends AuditableEntity<Long>
@@ -73,24 +73,25 @@ public class StudentParentLink extends AuditableEntity<Long>
     private String tenant;
 
     /* ==================================================================
-     * Father — write column + read-only ref
+     * Father — write side holds the Parent business code
      * ================================================================== */
 
     /**
-     * Write-side of the {@code father} link: the foreign key id.
+     * Write-side of the {@code father} link: the business code of the
+     * {@link Parent}. {@code Parent} implements {@code ICodeAssignable}, so
+     * the FK targets its {@code C_CODE} column.
+     * <p>
      * {@code null} in single-mother cases.
+     * <p>
+     * Example: {@code "PRT-2024-00012"}.
      */
-    @Column(name = SchemaColumnConstantName.C_FATHER_ID)
-    private Long fatherId;
+    @Column(name = SchemaColumnConstantName.C_FATHER, length = SchemaConstantSize.CODE)
+    private String father;
 
-    /**
-     * Read-only navigation to the full {@link Parent} entity, mapped to the
-     * same column as {@link #fatherId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
-            name = SchemaColumnConstantName.C_FATHER_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+            name = SchemaColumnConstantName.C_FATHER,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LINK_REF_FATHER)
@@ -98,24 +99,24 @@ public class StudentParentLink extends AuditableEntity<Long>
     private Parent fatherRef;
 
     /* ==================================================================
-     * Mother — write column + read-only ref
+     * Mother — write side holds the Parent business code
      * ================================================================== */
 
     /**
-     * Write-side of the {@code mother} link: the foreign key id.
+     * Write-side of the {@code mother} link: the business code of the
+     * {@link Parent}.
+     * <p>
      * {@code null} in single-father cases.
+     * <p>
+     * Example: {@code "PRT-2024-00013"}.
      */
-    @Column(name = SchemaColumnConstantName.C_MOTHER_ID)
-    private Long motherId;
+    @Column(name = SchemaColumnConstantName.C_MOTHER, length = SchemaConstantSize.CODE)
+    private String mother;
 
-    /**
-     * Read-only navigation to the full {@link Parent} entity, mapped to the
-     * same column as {@link #motherId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
-            name = SchemaColumnConstantName.C_MOTHER_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+            name = SchemaColumnConstantName.C_MOTHER,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LINK_REF_MOTHER)

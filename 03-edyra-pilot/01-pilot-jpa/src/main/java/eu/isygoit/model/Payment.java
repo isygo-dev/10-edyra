@@ -21,8 +21,8 @@ import java.time.LocalDate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_PAYMENT,
-        indexes = @Index(name = SchemaIndexConstantName.IDX_PAYMENT_ENROLLMENT, columnList = SchemaColumnConstantName.C_ENROLLMENT_ID))
-public class Payment extends AuditableEntity<Long> implements ITenantAssignable {
+        indexes = @Index(name = SchemaIndexConstantName.IDX_PAYMENT_ENROLLMENT, columnList = SchemaColumnConstantName.C_ENROLLMENT))
+public class Payment extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
     @Id
     @SequenceGenerator(name = "payment_seq", sequenceName = "payment_sequence", allocationSize = 1)
@@ -34,22 +34,17 @@ public class Payment extends AuditableEntity<Long> implements ITenantAssignable 
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    private String code;
+
     /**
      * Write-side of the {@code enrollment} link: the foreign key id.
      */
-    @Column(name = SchemaColumnConstantName.C_ENROLLMENT_ID)
-    private Long enrollmentId;
+    @Column(name = SchemaColumnConstantName.C_ENROLLMENT)
+    private Long enrollment;
 
-    /**
-     * Read-only navigation to the full {@link Enrollment} entity, mapped to the
-     * same column as {@link #enrollmentId}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #enrollmentId}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT,
             referencedColumnName = SchemaColumnConstantName.C_ID,
             insertable = false,
             updatable = false,

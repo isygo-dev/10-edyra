@@ -26,11 +26,11 @@ import java.util.List;
 @Table(name = SchemaTableConstantName.T_ENROLLMENT,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_ENROLLMENT_TENANT_STUDENT_YEAR,
                 columnNames = {SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_STUDENT_ID,
+                        SchemaColumnConstantName.C_STUDENT,
                         SchemaColumnConstantName.C_SCHOOL_YEAR}),
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_TENANT, columnList = SchemaColumnConstantName.C_TENANT),
-                @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_STUDENT, columnList = SchemaColumnConstantName.C_STUDENT_ID),
+                @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_STUDENT, columnList = SchemaColumnConstantName.C_STUDENT),
                 @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_YEAR, columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
         })
 public class Enrollment extends AuditableEntity<Long> implements ITenantAssignable {
@@ -47,26 +47,23 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
     private String tenant;
 
     // ------------------------------------------------------------------
-    // Student link — write side is a plain FK column, read side is lazy
+    // Student link — write side holds the Student business code
     // ------------------------------------------------------------------
 
     /**
-     * Write-side of the {@code student} link: the foreign key id.
-     */
-    @Column(name = SchemaColumnConstantName.C_STUDENT_ID)
-    private Long studentId;
-
-    /**
-     * Read-only navigation to the full {@link Student} entity, mapped to the
-     * same column as {@link #studentId}.
+     * Write-side of the {@code student} link: the business code of the
+     * {@link Student}. {@code Student} implements {@code ICodeAssignable}, so
+     * the FK targets its {@code C_CODE} column.
      * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #studentId}.
+     * Example: {@code "STD-2024-02451"}.
      */
+    @Column(name = SchemaColumnConstantName.C_STUDENT, length = SchemaConstantSize.CODE)
+    private String student;
+
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_STUDENT_ID,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_STUDENT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ENROLLMENT_REF_STUDENT))
@@ -148,13 +145,13 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
     // ------------------------------------------------------------------
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT,
             referencedColumnName = SchemaColumnConstantName.C_ID,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_PAYMENT_REF_ENROLLMENT))
     private List<Payment> payments = new ArrayList<>();
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT_ID,
+    @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT,
             referencedColumnName = SchemaColumnConstantName.C_ID,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ASSIGNMENT_REF_ENROLLMENT))
     private List<Assignment> assignments = new ArrayList<>();

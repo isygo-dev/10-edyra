@@ -38,9 +38,9 @@ import java.time.LocalDate;
                 @Index(name = SchemaIndexConstantName.IDX_RESOURCE_TENANT_STATUS,
                         columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_STATUS),
                 @Index(name = SchemaIndexConstantName.IDX_RESOURCE_TENANT_CLASS,
-                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_CLASS_ID),
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_SCHOOL_CLASS),
                 @Index(name = SchemaIndexConstantName.IDX_RESOURCE_TENANT_SERVICE,
-                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_SERVICE_ID)
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_SERVICE)
         })
 public class Resource extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
@@ -56,7 +56,8 @@ public class Resource extends AuditableEntity<Long> implements ITenantAssignable
             updatable = false, nullable = false)
     private String tenant;
 
-    @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 30)
+    //@Convert(converter = LowerCaseConverter.class)
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
@@ -79,19 +80,19 @@ public class Resource extends AuditableEntity<Long> implements ITenantAssignable
     private IEnumResourceStatus.Types status;
 
     // ── Ownership / allocation ─────────────────────────────────────────────
-    @Column(name = SchemaColumnConstantName.C_SERVICE_ID)
+    @Column(name = SchemaColumnConstantName.C_SERVICE)
     private Long serviceId;
 
-    @Column(name = SchemaColumnConstantName.C_CLASS_ID)
+    @Column(name = SchemaColumnConstantName.C_SCHOOL_CLASS)
     private Long classId;
 
-    @Column(name = SchemaColumnConstantName.C_RESPONSIBLE_ID)
+    @Column(name = SchemaColumnConstantName.C_RESPONSIBLE)
     private Long responsibleId;
 
-    @Column(name = SchemaColumnConstantName.C_ASSIGNED_TO_ID)
+    @Column(name = SchemaColumnConstantName.C_ASSIGNED_TO)
     private Long assignedToId;
 
-    @Column(name = SchemaColumnConstantName.C_ROOM_ID)
+    @Column(name = SchemaColumnConstantName.C_ROOM)
     private Long roomId;
 
     // ── Stock ──────────────────────────────────────────────────────────────
@@ -115,7 +116,7 @@ public class Resource extends AuditableEntity<Long> implements ITenantAssignable
     @Column(name = SchemaColumnConstantName.C_CURRENCY, length = 3)
     private String currency;
 
-    @Column(name = SchemaColumnConstantName.C_SUPPLIER_ID)
+    @Column(name = SchemaColumnConstantName.C_SUPPLIER)
     private Long supplierId;
 
     @Column(name = SchemaColumnConstantName.C_SERIAL_NUMBER, length = 100)
