@@ -7,6 +7,7 @@ import eu.isygoit.enums.IEnumMessageType;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
+import eu.isygoit.model.schema.SchemaFkConstantName;
 import eu.isygoit.model.schema.SchemaTableConstantName;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -98,7 +99,10 @@ public class Message extends AuditableEntity<Long> implements ITenantAssignable 
     @Column(name = SchemaColumnConstantName.C_READ_COUNT, nullable = false)
     private Integer readCount = 0;
 
-    @OneToMany(mappedBy = "message", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_RECEIPT_REF_MESSAGE))
     private List<Receipt> receipts = new ArrayList<>();
 
     @ElementCollection

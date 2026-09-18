@@ -47,13 +47,30 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
     private String tenant;
 
     // ------------------------------------------------------------------
-    // Student link — unchanged
+    // Student link — write side is a plain FK column, read side is lazy
     // ------------------------------------------------------------------
 
+    /**
+     * Write-side of the {@code student} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_STUDENT_ID)
+    private Long studentId;
+
+    /**
+     * Read-only navigation to the full {@link Student} entity, mapped to the
+     * same column as {@link #studentId}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #studentId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_STUDENT_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ENROLLMENT_REF_STUDENT))
-    private Student student;
+    private Student studentRef;
 
     // ------------------------------------------------------------------
     // School-year link — code is the write side, @ManyToOne is read-only
@@ -127,12 +144,18 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
     private Boolean isRepeating = false;
 
     // ------------------------------------------------------------------
-    // Collections
+    // Collections (unidirectionnelles)
     // ------------------------------------------------------------------
 
-    @OneToMany(mappedBy = "enrollment", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_PAYMENT_REF_ENROLLMENT))
     private List<Payment> payments = new ArrayList<>();
 
-    @OneToMany(mappedBy = "enrollment", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ASSIGNMENT_REF_ENROLLMENT))
     private List<Assignment> assignments = new ArrayList<>();
 }

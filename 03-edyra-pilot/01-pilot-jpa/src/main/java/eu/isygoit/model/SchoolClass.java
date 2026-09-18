@@ -85,28 +85,41 @@ public class SchoolClass extends AuditableEntity<Long> implements ITenantAssigna
     private Integer maxStudents;
 
     /* ==================================================================
-     * Level — writable navigation
+     * Level — write side is a plain FK, read side is lazy navigation
      * ================================================================== */
 
     /**
-     * Reference to the {@link SchoolLevel} this class belongs to.
+     * Write-side of the {@code level} link: the foreign key id.
+     * Example: the {@code SchoolLevel} row with id {@code 12L}.
+     */
+    @Column(name = SchemaColumnConstantName.C_LEVEL_ID)
+    private Long levelId;
+
+    /**
+     * Read-only navigation to the full {@link SchoolLevel} entity, mapped to
+     * the same column as {@link #levelId}.
      * <p>
-     * Example: the {@code SchoolLevel} row with code {@code "G6"}.
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #levelId}.
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = SchemaColumnConstantName.C_LEVEL_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SCHOOL_CLASS_REF_LEVEL)
     )
-    private SchoolLevel level;
+    private SchoolLevel levelRef;
 
     /**
      * Read-only projection of the school-year link, mapped to the same FK
-     * column as {@link #schoolYear}.
+     * column as the write side. Enables JPQL/Criteria navigation (e.g.
+     * {@code c.schoolYearRef.name}).
      * <p>
      * Marked {@code insertable = false, updatable = false} so Hibernate never
-     * writes the column twice — {@link #schoolYear} owns the write.
-     * Enables JPQL/Criteria navigation (e.g. {@code c.schoolYearRef.name}).
+     * writes the column twice.
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
@@ -116,7 +129,7 @@ public class SchoolClass extends AuditableEntity<Long> implements ITenantAssigna
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SCHOOL_CLASS_REF_YEAR)
     )
-    private SchoolYear schoolYear;
+    private SchoolYear schoolYearRef;
 
     /* ==================================================================
      * Lifecycle status

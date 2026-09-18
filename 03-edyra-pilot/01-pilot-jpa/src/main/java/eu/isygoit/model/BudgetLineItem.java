@@ -57,10 +57,27 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
     @Column(name = SchemaColumnConstantName.C_CODE, nullable = false, length = 20)
     private String code;
 
+    /**
+     * Write-side of the {@code budget} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_BUDGET_ID)
+    private Long budgetId;
+
+    /**
+     * Read-only navigation to the full {@link Budget} entity, mapped to the
+     * same column as {@link #budgetId}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #budgetId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_BUDGET_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LINE_ITEM_REF_BUDGET))
-    private Budget budget;
+    private Budget budgetRef;
 
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
     private String name;

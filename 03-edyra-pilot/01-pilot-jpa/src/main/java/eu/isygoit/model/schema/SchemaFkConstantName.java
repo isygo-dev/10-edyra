@@ -117,4 +117,8 @@ public interface SchemaFkConstantName extends ComSchemaFkConstantName {
     String FK_LINK_REF_STUDENT = "FK_LINK_REF_STUDENT";
     String FK_LINK_REF_FATHER = "FK_LINK_REF_FATHER";
     String FK_LINK_REF_MOTHER = "FK_LINK_REF_MOTHER";
+
+    public static final String FK_BUDGET_LINE_ITEM_REF_BUDGET     = "FK_BUDGET_LINE_ITEM_REF_BUDGET";
+    public static final String FK_BUDGET_ALLOCATION_REF_BUDGET    = "FK_BUDGET_ALLOCATION_REF_BUDGET";
+    public static final String FK_TIMETABLE_SLOT_REF_TIMETABLE    = "FK_TIMETABLE_SLOT_REF_TIMETABLE";
 }

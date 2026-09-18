@@ -5,6 +5,7 @@ import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
+import eu.isygoit.model.schema.SchemaFkConstantName;
 import eu.isygoit.model.schema.SchemaTableConstantName;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -64,6 +65,9 @@ public class Survey extends AuditableEntity<Long> implements ITenantAssignable {
     @Column(name = SchemaColumnConstantName.C_TOTAL_RESPONSES)
     private Integer totalResponses;
 
-    @OneToMany(mappedBy = "survey", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = SchemaColumnConstantName.C_SURVEY_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_QUESTION_REF_SURVEY))
     private List<Question> questions = new ArrayList<>();
 }

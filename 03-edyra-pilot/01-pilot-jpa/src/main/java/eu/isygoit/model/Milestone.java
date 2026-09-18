@@ -34,10 +34,27 @@ public class Milestone extends AuditableEntity<Long> implements ITenantAssignabl
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
+    /**
+     * Write-side of the {@code project} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_PROJECT_ID)
+    private Long projectId;
+
+    /**
+     * Read-only navigation to the full {@link Project} entity, mapped to the
+     * same column as {@link #projectId}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #projectId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_PROJECT_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_MILESTONE_REF_PROJECT))
-    private Project project;
+    private Project projectRef;
 
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
     private String name;

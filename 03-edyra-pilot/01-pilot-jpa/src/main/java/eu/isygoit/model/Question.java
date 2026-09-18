@@ -35,10 +35,27 @@ public class Question extends AuditableEntity<Long> implements ITenantAssignable
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
+    /**
+     * Write-side of the {@code survey} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_SURVEY_ID)
+    private Long surveyId;
+
+    /**
+     * Read-only navigation to the full {@link Survey} entity, mapped to the
+     * same column as {@link #surveyId}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #surveyId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_SURVEY_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_QUESTION_REF_SURVEY))
-    private Survey survey;
+    private Survey surveyRef;
 
     @Column(name = SchemaColumnConstantName.C_TEXT, nullable = false, length = 500)
     private String text;

@@ -34,10 +34,27 @@ public class Payment extends AuditableEntity<Long> implements ITenantAssignable 
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
+    /**
+     * Write-side of the {@code enrollment} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_ENROLLMENT_ID)
+    private Long enrollmentId;
+
+    /**
+     * Read-only navigation to the full {@link Enrollment} entity, mapped to the
+     * same column as {@link #enrollmentId}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #enrollmentId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_PAYMENT_REF_ENROLLMENT))
-    private Enrollment enrollment;
+    private Enrollment enrollmentRef;
 
     @Column(name = SchemaColumnConstantName.C_AMOUNT, nullable = false)
     private Double amount;

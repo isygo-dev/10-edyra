@@ -119,10 +119,27 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_NOTES, length = 4000)
     private String notes;
 
+    /**
+     * Write-side of the {@code project} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_PROJECT_ID)
+    private Long projectId;
+
+    /**
+     * Read-only navigation to the full {@link Project} entity, mapped to the
+     * same column as {@link #projectId}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #projectId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_PROJECT_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_BUDGET_REF_PROJECT))
-    private Project project;
+    private Project projectRef;
 
     // ── Workflow d'approbation ──────────────────────────────────────
     @Column(name = SchemaColumnConstantName.C_SUBMITTED_BY_ID)
@@ -140,11 +157,17 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_REJECTION_REASON, length = 500)
     private String rejectionReason;
 
-    // ── Relations ───────────────────────────────────────────────────
-    @OneToMany(mappedBy = "budget", cascade = CascadeType.ALL, orphanRemoval = true)
+    // ── Relations (unidirectionnelles) ──────────────────────────────
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = SchemaColumnConstantName.C_BUDGET_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_BUDGET_LINE_ITEM_REF_BUDGET))
     private List<BudgetLineItem> lineItems = new ArrayList<>();
 
-    @OneToMany(mappedBy = "budget", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = SchemaColumnConstantName.C_BUDGET_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_BUDGET_ALLOCATION_REF_BUDGET))
     private List<BudgetAllocation> allocations = new ArrayList<>();
 
     // ------------------------------------------------------------------

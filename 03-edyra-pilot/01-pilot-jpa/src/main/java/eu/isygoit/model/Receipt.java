@@ -34,10 +34,27 @@ public class Receipt extends AuditableEntity<Long> implements ITenantAssignable 
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
+    /**
+     * Write-side of the {@code message} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_MESSAGE_ID)
+    private Long messageId;
+
+    /**
+     * Read-only navigation to the full {@link Message} entity, mapped to the
+     * same column as {@link #messageId}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #messageId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_RECEIPT_REF_MESSAGE))
-    private Message message;
+    private Message messageRef;
 
     @Column(name = SchemaColumnConstantName.C_RECIPIENT_NAME, length = 100)
     private String recipientName;

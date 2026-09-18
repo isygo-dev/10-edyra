@@ -37,15 +37,49 @@ public class Assignment extends AuditableEntity<Long> implements ITenantAssignab
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
+    /**
+     * Write-side of the {@code enrollment} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_ENROLLMENT_ID)
+    private Long enrollmentId;
+
+    /**
+     * Read-only navigation to the full {@link Enrollment} entity, mapped to the
+     * same column as {@link #enrollmentId}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #enrollmentId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ASSIGNMENT_REF_ENROLLMENT))
-    private Enrollment enrollment;
+    private Enrollment enrollmentRef;
 
+    /**
+     * Write-side of the {@code schoolClass} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_CLASS_ID)
+    private Long classId;
+
+    /**
+     * Read-only navigation to the full {@link SchoolClass} entity, mapped to the
+     * same column as {@link #classId}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #classId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_CLASS_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ASSIGNMENT_REF_CLASS))
-    private SchoolClass schoolClass;
+    private SchoolClass classRef;
 
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_ASSIGNMENT_DATE)

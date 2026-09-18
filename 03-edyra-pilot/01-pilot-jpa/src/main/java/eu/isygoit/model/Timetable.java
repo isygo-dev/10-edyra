@@ -39,10 +39,27 @@ public class Timetable extends AuditableEntity<Long> implements ITenantAssignabl
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 100)
     private String name;
 
+    /**
+     * Write-side of the {@code schoolClass} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_CLASS_ID)
+    private Long classId;
+
+    /**
+     * Read-only navigation to the full {@link SchoolClass} entity, mapped to
+     * the same column as {@link #classId}.
+     * <p>
+     * Marked {@code insertable = false, updatable = false} so Hibernate does
+     * not write the column twice — the write side is handled by
+     * {@link #classId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_CLASS_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TIMETABLE_REF_CLASS))
-    private SchoolClass schoolClass;
+    private SchoolClass classRef;
 
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_START_DATE)
@@ -56,6 +73,9 @@ public class Timetable extends AuditableEntity<Long> implements ITenantAssignabl
     @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumTimetableStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumTimetableStatus.Types status;
 
-    @OneToMany(mappedBy = "timetable", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = SchemaColumnConstantName.C_TIMETABLE_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TIMETABLE_SLOT_REF_TIMETABLE))
     private List<TimetableSlot> slots = new ArrayList<>();
 }

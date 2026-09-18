@@ -67,23 +67,91 @@ public class TimetableSlot extends AuditableEntity<Long> implements ITenantAssig
     @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumTimeSlotStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumTimeSlotStatus.Types status;
 
+    /* ==================================================================
+     * Timetable — write column + read-only ref
+     * ================================================================== */
+
+    /**
+     * Write-side of the {@code timetable} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_TIMETABLE_ID)
+    private Long timetableId;
+
+    /**
+     * Read-only navigation to the full {@link Timetable} entity, mapped to
+     * the same column as {@link #timetableId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_TIMETABLE_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_TIMETABLE))
-    private Timetable timetable;
+    private Timetable timetableRef;
 
+    /* ==================================================================
+     * Subject — write column + read-only ref
+     * ================================================================== */
+
+    /**
+     * Write-side of the {@code subject} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_SUBJECT_ID)
+    private Long subjectId;
+
+    /**
+     * Read-only navigation to the full {@link Subject} entity, mapped to
+     * the same column as {@link #subjectId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_SUBJECT_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_SUBJECT))
-    private Subject subject;
+    private Subject subjectRef;
 
+    /* ==================================================================
+     * Teacher — write column + read-only ref
+     * ================================================================== */
+
+    /**
+     * Write-side of the {@code teacher} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_TEACHER_ID)
+    private Long teacherId;
+
+    /**
+     * Read-only navigation to the full {@link Teacher} entity, mapped to
+     * the same column as {@link #teacherId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_TEACHER_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_TEACHER))
-    private Teacher teacher;
+    private Teacher teacherRef;
 
+    /* ==================================================================
+     * Room — write column + read-only ref
+     * ================================================================== */
+
+    /**
+     * Write-side of the {@code room} link: the foreign key id.
+     */
+    @Column(name = SchemaColumnConstantName.C_ROOM_ID)
+    private Long roomId;
+
+    /**
+     * Read-only navigation to the full {@link Room} entity, mapped to
+     * the same column as {@link #roomId}.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_ROOM_ID,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_ROOM))
-    private Room room;
+    private Room roomRef;
 }
