@@ -7,13 +7,15 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.MessageDto;
-import eu.isygoit.edyra.mock.mock.MessageMockService;
+import eu.isygoit.edyra.mock.MessageMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
 public class CreateMessageDialog extends BaseActionDialog {
 
@@ -33,7 +35,9 @@ public class CreateMessageDialog extends BaseActionDialog {
     private MultiSelectComboBox<String> levelsCombo;
     private MultiSelectComboBox<String> classesCombo;
 
-    public CreateMessageDialog(MessageView parentView, MessageMockService service, Runnable onSuccess) {
+    public CreateMessageDialog(MessageView parentView,
+                               MessageMockService service,
+                               Runnable onSuccess) {
         super(I18n.t("message.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -103,17 +107,22 @@ public class CreateMessageDialog extends BaseActionDialog {
         add(form);
     }
 
+    /* Null-safe conversion of a MultiSelectComboBox value (Set) to List */
+    private static List<String> toList(Set<String> values) {
+        return values == null ? new ArrayList<>() : new ArrayList<>(values);
+    }
+
     @Override
     protected boolean onOk() {
-        if (titleField.getValue().isBlank()) {
+        if (titleField.getValue() == null || titleField.getValue().isBlank()) {
             append(I18n.t("message.error.title.required"));
             return false;
         }
-        if (contentField.getValue().isBlank()) {
+        if (contentField.getValue() == null || contentField.getValue().isBlank()) {
             append(I18n.t("message.error.content.required"));
             return false;
         }
-        if (senderField.getValue().isBlank()) {
+        if (senderField.getValue() == null || senderField.getValue().isBlank()) {
             append(I18n.t("message.error.sender.required"));
             return false;
         }
@@ -141,18 +150,18 @@ public class CreateMessageDialog extends BaseActionDialog {
                     .priority(priorityCombo.getValue())
                     .type(typeCombo.getValue())
                     .status(statusCombo.getValue())
-                    .targetProfiles(new ArrayList<>(profilesCombo.getValue()))
-                    .targetLevels(new ArrayList<>(levelsCombo.getValue()))
-                    .targetClasses(new ArrayList<>(classesCombo.getValue()))
-                    .totalRecipients(0) // will be computed in real system
+                    .targetProfiles(toList(profilesCombo.getValue()))
+                    .targetLevels(toList(levelsCombo.getValue()))
+                    .targetClasses(toList(classesCombo.getValue()))
+                    .totalRecipients(0)
                     .readCount(0)
+                    .receipts(new ArrayList<>())
                     .attachments(new ArrayList<>())
                     .build();
 
-            service.save(newMessage);
+            service.create(newMessage);
             append(I18n.t("message.dialog.create.success"));
             return true;
-
         } catch (Exception e) {
             append(I18n.t("message.dialog.create.error", e.getMessage()));
             return false;

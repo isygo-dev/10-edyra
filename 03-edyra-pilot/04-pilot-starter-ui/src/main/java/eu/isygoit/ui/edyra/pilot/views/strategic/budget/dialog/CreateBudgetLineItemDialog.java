@@ -250,7 +250,7 @@ public class CreateBudgetLineItemDialog extends BaseActionDialog {
 
         try {
             BudgetLineItemDto newItem = BudgetLineItemDto.builder()
-                    .budgetId(budgetId)
+                    .id(budgetId)
                     .name(nameField.getValue().trim())
                     .category(categoryCombo.getValue())
                     .type(typeCombo.getValue())

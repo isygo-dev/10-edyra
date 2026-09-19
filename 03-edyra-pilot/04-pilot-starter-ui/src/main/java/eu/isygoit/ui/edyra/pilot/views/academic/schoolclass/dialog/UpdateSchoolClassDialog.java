@@ -5,27 +5,27 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolYearDto;
-import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
 
-/**
- * Dialog for updating an existing school class.
- * <p>
- * {@code level} and {@code schoolYear} are selected among the shared
- * {@link SchoolLevelDto} / {@link SchoolYearDto} instances exposed by
- * {@link SchoolClassMockService}. The passed {@link SchoolClassDto} instance
- * is mutated in place so callers keep their reference valid after save.
- */
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Function;
+
 public class UpdateSchoolClassDialog extends BaseActionDialog {
 
     private final SchoolClassView parentView;
-    private final SchoolClassMockService service;
+    private final SchoolClassServiceApi service;
+    private final SchoolLevelServiceApi levelService;
+    private final SchoolYearServiceApi yearService;
     private final SchoolClassDto original;
     private final Runnable onSuccess;
 
@@ -38,12 +38,16 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
     private ComboBox<IEnumClassStatus.Types> statusCombo;
 
     public UpdateSchoolClassDialog(SchoolClassView parentView,
-                                   SchoolClassMockService service,
+                                   SchoolClassServiceApi service,
+                                   SchoolLevelServiceApi levelService,
+                                   SchoolYearServiceApi yearService,
                                    SchoolClassDto original,
                                    Runnable onSuccess) {
         super(I18n.t("school.class.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
         this.service = service;
+        this.levelService = levelService;
+        this.yearService = yearService;
         this.original = original;
         this.onSuccess = onSuccess;
 
@@ -64,13 +68,17 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
         nameField = new TextField(I18n.t("school.class.field.name"));
         nameField.setRequired(true);
 
+        // Level — loaded via SchoolLevelServiceApi.findAllListFull()
         levelCombo = new ComboBox<>(I18n.t("school.class.field.level"));
-        levelCombo.setItems(service.findAllLevels());
+        List<SchoolLevelDto> levels = levelService.findAllListFull().getBody();
+        levelCombo.setItems(levels != null ? levels : Collections.emptyList());
         levelCombo.setItemLabelGenerator(this::levelLabel);
         levelCombo.setRequired(true);
 
+        // School year — loaded via SchoolYearServiceApi.findAllListFull()
         schoolYearCombo = new ComboBox<>(I18n.t("school.class.field.school.year"));
-        schoolYearCombo.setItems(service.findAllYears());
+        List<SchoolYearDto> years = yearService.findAllListFull().getBody();
+        schoolYearCombo.setItems(years != null ? years : Collections.emptyList());
         schoolYearCombo.setItemLabelGenerator(this::yearLabel);
         schoolYearCombo.setRequired(true);
 
@@ -100,19 +108,25 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
         add(form);
     }
 
+    /** Select the combo item whose business code matches the write-side code. */
+    private <T> void selectByCode(ComboBox<T> combo, String code, Function<T, String> codeExtractor) {
+        if (code == null) return;
+        combo.getListDataView().getItems()
+                .filter(item -> code.equals(codeExtractor.apply(item)))
+                .findFirst()
+                .ifPresent(combo::setValue);
+    }
+
     private void prefillData() {
         nameField.setValue(nz(original.getName()));
-        levelCombo.setValue(original.getSchoolLevelRef());
-        schoolYearCombo.setValue(original.getSchoolYearRef());
+        // Write side holds the business code; the combo item matches on that code.
+        selectByCode(levelCombo, original.getSchoolLevel(), SchoolLevelDto::getCode);
+        selectByCode(schoolYearCombo, original.getSchoolYear(), SchoolYearDto::getCode);
         sectionCombo.setValue(original.getSection());
         if (original.getMaxStudents() != null) maxStudentsField.setValue(original.getMaxStudents());
         descriptionField.setValue(nz(original.getDescription()));
         statusCombo.setValue(original.getStatus());
     }
-
-    /* ==================================================================
-     * Labels & helpers
-     * ================================================================== */
 
     @Override
     protected boolean onOk() {
@@ -139,15 +153,28 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
+            SchoolLevelDto level = levelCombo.getValue();
+            SchoolYearDto year = schoolYearCombo.getValue();
+
             original.setName(nameField.getValue().trim());
-            original.setSchoolLevelRef(levelCombo.getValue());                 // full SchoolLevelDto
-            original.setSchoolYearRef(schoolYearCombo.getValue());       // full SchoolYearDto
+            // write-side business codes
+            original.setSchoolLevel(level.getCode());
+            original.setSchoolYear(year.getCode());
+            // refresh read-side refs too, so the returned DTO displays correctly
+            original.setSchoolLevelRef(level);
+            original.setSchoolYearRef(year);
             original.setSection(sectionCombo.getValue());
             original.setMaxStudents(maxStudentsField.getValue());
             original.setDescription(descriptionField.getValue());
             original.setStatus(statusCombo.getValue());
 
-            service.save(original);
+            // IMappedCrudApi.update(Long, SchoolClassDto) → ResponseEntity<SchoolClassDto>
+            var response = service.update(original.getId(), original);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("school.class.dialog.update.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("school.class.dialog.update.success"));
             return true;
         } catch (Exception e) {

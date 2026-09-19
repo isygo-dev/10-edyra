@@ -11,6 +11,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.binder.Validator;
+import eu.isygoit.dto.data.QuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumQuestionType;
 import eu.isygoit.i18n.I18n;

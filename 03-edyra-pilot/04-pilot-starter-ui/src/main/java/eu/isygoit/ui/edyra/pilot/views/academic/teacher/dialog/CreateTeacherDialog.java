@@ -5,8 +5,9 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.TeacherDto;
-import eu.isygoit.edyra.mock.mock.TeacherMockService;
+import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
 public class CreateTeacherDialog extends BaseActionDialog {
 
     private final TeacherView parentView;
-    private final TeacherMockService service;
+    private final TeacherServiceApi service;
     private final Runnable onSuccess;
 
     private TextField firstNameField;
@@ -28,9 +29,9 @@ public class CreateTeacherDialog extends BaseActionDialog {
     private TextField phoneField;
     private TextField specializationField;
     private TextArea qualificationsField;
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumTeacherStatus.Types> statusCombo;   // ✅ enum-typed
 
-    public CreateTeacherDialog(TeacherView parentView, TeacherMockService service, Runnable onSuccess) {
+    public CreateTeacherDialog(TeacherView parentView, TeacherServiceApi service, Runnable onSuccess) {
         super(I18n.t("teacher.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -71,8 +72,9 @@ public class CreateTeacherDialog extends BaseActionDialog {
         qualificationsField.setWidthFull();
 
         statusCombo = new ComboBox<>(I18n.t("teacher.field.status"));
-        statusCombo.setItems("ACTIVE", "ON_LEAVE", "RESIGNED");
-        statusCombo.setValue("ACTIVE");
+        statusCombo.setItems(IEnumTeacherStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("teacher.status." + s.name().toLowerCase()));
+        statusCombo.setValue(IEnumTeacherStatus.Types.ACTIVE);
         statusCombo.setRequired(true);
 
         form.add(firstNameField, lastNameField, emailField, phoneField,
@@ -83,29 +85,34 @@ public class CreateTeacherDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (firstNameField.getValue().isBlank()) {
+        if (firstNameField.getValue() == null || firstNameField.getValue().isBlank()) {
             append(I18n.t("teacher.error.first.name.required"));
             return false;
         }
-        if (lastNameField.getValue().isBlank()) {
+        if (lastNameField.getValue() == null || lastNameField.getValue().isBlank()) {
             append(I18n.t("teacher.error.last.name.required"));
             return false;
         }
-        if (emailField.getValue().isBlank()) {
+        if (emailField.getValue() == null || emailField.getValue().isBlank()) {
             append(I18n.t("teacher.error.email.required"));
             return false;
         }
-        if (specializationField.getValue().isBlank()) {
+        if (specializationField.getValue() == null || specializationField.getValue().isBlank()) {
             append(I18n.t("teacher.error.specialization.required"));
+            return false;
+        }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("teacher.error.status.required"));
             return false;
         }
 
         parentView.showLoading(true);
         try {
             List<String> qualifications = null;
-            if (!qualificationsField.getValue().isBlank()) {
+            if (qualificationsField.getValue() != null && !qualificationsField.getValue().isBlank()) {
                 qualifications = Arrays.stream(qualificationsField.getValue().split(","))
                         .map(String::trim)
+                        .filter(s -> !s.isEmpty())
                         .collect(Collectors.toList());
             }
 
@@ -120,7 +127,7 @@ public class CreateTeacherDialog extends BaseActionDialog {
                     .hireDate(LocalDateTime.now())
                     .build();
 
-            service.save(newTeacher);
+            service.create(newTeacher);                          // ✅ was service.save(...)
             append(I18n.t("teacher.dialog.create.success"));
             return true;
 

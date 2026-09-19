@@ -17,8 +17,10 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.TeacherServiceApi;
+import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.TeacherDto;
-import eu.isygoit.edyra.mock.mock.TeacherMockService;
+import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -29,11 +31,10 @@ import eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog.UpdateTeacherDial
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Stack;
-import java.util.stream.Collectors;
 
 @Slf4j
 @UIScope
@@ -42,37 +43,33 @@ import java.util.stream.Collectors;
 @PermitAll
 public class TeacherView extends ManagementVerticalView {
 
-    private final TeacherMockService service;
+    private final TeacherServiceApi service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("teacher.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
     private final TextField searchField = new TextField();
-    private final ComboBox<String> statusFilter = new ComboBox<>();
+    private final ComboBox<IEnumTeacherStatus.Types> statusFilter = new ComboBox<>();   // ✅ enum
     private final ProgressBar loadingBar = new ProgressBar();
 
-    // Pagination
+    // Page/size pagination
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
-    private final Stack<String> previousTokens = new Stack<>();
-    private List<TeacherDto> allTeachers = new ArrayList<>();
+
     private List<TeacherDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
-    private String currentNextToken = null;
-    private String currentToken = null;
-    private int currentPage = 1;
+    private int currentPage = 1;    // 1-based in the UI
     private int totalPages = 0;
     private long totalElements = 0;
-    private boolean truncated = false;
 
     private String currentSearch = "";
-    private String currentStatus = null;
+    private IEnumTeacherStatus.Types currentStatus = null;
 
     @Autowired
-    public TeacherView(TeacherMockService service) {
+    public TeacherView(TeacherServiceApi service) {
         this.service = service;
         setSizeFull();
         setPadding(true);
@@ -84,8 +81,7 @@ public class TeacherView extends ManagementVerticalView {
         header.addClassName(LumoUtility.Margin.Bottom.NONE);
         add(header);
 
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
@@ -96,7 +92,6 @@ public class TeacherView extends ManagementVerticalView {
         loadingBar.setWidth("200px");
         add(loadingBar);
 
-        // Actions
         createButton.addClickListener(e -> openCreateDialog());
         refreshButton.addClickListener(e -> resetPaginationAndLoad());
 
@@ -104,18 +99,19 @@ public class TeacherView extends ManagementVerticalView {
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue();
+            currentSearch = e.getValue() != null ? e.getValue() : "";
             resetPaginationAndLoad();
         });
 
-        statusFilter.setItems("Tous", "ACTIVE", "ON_LEAVE", "RESIGNED");
-        statusFilter.setValue("Tous");
+        statusFilter.setItems(IEnumTeacherStatus.Types.values());
+        statusFilter.setItemLabelGenerator(s -> I18n.t("teacher.status." + s.name().toLowerCase()));
+        statusFilter.setPlaceholder(I18n.t("teacher.view.filter.status"));
+        statusFilter.setClearButtonVisible(true);
         statusFilter.addValueChangeListener(e -> {
-            currentStatus = "Tous".equals(e.getValue()) ? null : e.getValue();
+            currentStatus = e.getValue();
             resetPaginationAndLoad();
         });
 
-        // Pagination
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
         pageSizeSelect.addValueChangeListener(e -> {
@@ -126,15 +122,15 @@ public class TeacherView extends ManagementVerticalView {
         });
 
         prevButton.addClickListener(e -> {
-            if (!previousTokens.isEmpty()) {
-                String prevToken = previousTokens.pop();
-                loadPage(prevToken);
+            if (currentPage > 1) {
+                currentPage--;
+                loadPage();
             }
         });
         nextButton.addClickListener(e -> {
-            if (truncated && currentNextToken != null) {
-                previousTokens.push(currentToken);
-                loadPage(currentNextToken);
+            if (currentPage < totalPages) {
+                currentPage++;
+                loadPage();
             }
         });
 
@@ -142,59 +138,53 @@ public class TeacherView extends ManagementVerticalView {
     }
 
     void resetPaginationAndLoad() {
-        previousTokens.clear();
-        currentNextToken = null;
-        currentToken = null;
         currentPage = 1;
-        loadPage(null);
+        loadPage();
     }
 
-    private void loadPage(String nextToken) {
+    private void loadPage() {
         showLoading(true);
         try {
-            allTeachers = service.findAll();
+            String criteria = buildCriteria();
+            ResponseEntity<PaginatedResponseDto<TeacherDto>> response =
+                    service.findAllFilteredByCriteria(criteria, currentPage - 1, pageSize);
 
-            List<TeacherDto> filtered = allTeachers.stream()
-                    .filter(t -> {
-                        if (currentStatus != null && !currentStatus.equals(t.getStatus())) return false;
-                        if (currentSearch != null && !currentSearch.isEmpty()) {
-                            String searchLower = currentSearch.toLowerCase();
-                            return t.getFirstName().toLowerCase().contains(searchLower) ||
-                                    t.getLastName().toLowerCase().contains(searchLower) ||
-                                    t.getEmail().toLowerCase().contains(searchLower) ||
-                                    t.getSpecialization().toLowerCase().contains(searchLower);
-                        }
-                        return true;
-                    })
-                    .collect(Collectors.toList());
-
-            totalElements = filtered.size();
-            totalPages = (int) Math.ceil((double) totalElements / pageSize);
-
-            int start = (currentPage - 1) * pageSize;
-            int end = Math.min(start + pageSize, (int) totalElements);
-
-            if (start >= totalElements) {
-                currentPage = 1;
-                start = 0;
-                end = Math.min(pageSize, (int) totalElements);
+            PaginatedResponseDto<TeacherDto> body = response != null ? response.getBody() : null;
+            if (body == null) {
+                currentPageItems = new ArrayList<>();
+                totalElements = 0;
+                totalPages = 1;
+            } else {
+                currentPageItems = body.getContent() != null ? body.getContent() : new ArrayList<>();
+                totalElements = body.getTotalElements();
+                totalPages    = Math.max(body.getTotalPages(), 1);
             }
-
-            currentPageItems = filtered.subList(start, end);
-            truncated = end < totalElements;
-            currentNextToken = truncated ? "next-" + (currentPage + 1) : null;
-            currentToken = nextToken;
 
             updatePaginationDisplay();
             renderCards();
 
         } catch (Exception e) {
             log.error("Erreur de chargement des enseignants", e);
-            Notification.show(I18n.t("teacher.view.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("teacher.view.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
         }
+    }
+
+    private String buildCriteria() {
+        List<String> parts = new ArrayList<>();
+        if (currentStatus != null) {
+            parts.add("status = " + currentStatus.name());
+        }
+        if (currentSearch != null && !currentSearch.isBlank()) {
+            parts.add("(firstName ~ " + currentSearch
+                    + ", OR lastName ~ " + currentSearch
+                    + ", OR email ~ " + currentSearch
+                    + ", OR specialization ~ " + currentSearch + ")");
+        }
+        return String.join(", AND ", parts);
     }
 
     private void renderCards() {
@@ -216,16 +206,15 @@ public class TeacherView extends ManagementVerticalView {
         }
 
         for (TeacherDto dto : currentPageItems) {
-            TeacherCard card = new TeacherCard(this, dto, this::resetPaginationAndLoad);
-            cardsContainer.add(card);
+            cardsContainer.add(new TeacherCard(this, dto, this::resetPaginationAndLoad));
         }
     }
 
     private void updatePaginationDisplay() {
         pageInfoLabel.setText(I18n.t("teacher.view.page.info", currentPage, totalPages, currentPageItems.size()));
         totalCountLabel.setText(I18n.t("teacher.view.total.count", totalElements));
-        prevButton.setEnabled(!previousTokens.isEmpty());
-        nextButton.setEnabled(truncated && currentNextToken != null);
+        prevButton.setEnabled(currentPage > 1);
+        nextButton.setEnabled(currentPage < totalPages);
     }
 
     private HorizontalLayout buildToolbar() {
@@ -240,11 +229,8 @@ public class TeacherView extends ManagementVerticalView {
         HorizontalLayout leftGroup = new HorizontalLayout();
         leftGroup.setSpacing(true);
         leftGroup.setAlignItems(FlexComponent.Alignment.END);
-
         searchField.setWidth("220px");
-        statusFilter.setPlaceholder(I18n.t("teacher.view.filter.status"));
         statusFilter.setWidth("140px");
-
         leftGroup.add(searchField, statusFilter);
 
         HorizontalLayout centerGroup = new HorizontalLayout();
@@ -286,10 +272,25 @@ public class TeacherView extends ManagementVerticalView {
     }
 
     public void openDetailsDialog(TeacherDto dto) {
-        new TeacherDetailsViewDialog(dto).open();
+        try {
+            ResponseEntity<TeacherDto> resp = service.findById(dto.getId());
+            TeacherDto full = resp != null ? resp.getBody() : null;
+            new TeacherDetailsViewDialog(full != null ? full : dto).open();
+        } catch (Exception e) {
+            log.warn("Cannot load teacher {} details", dto.getId(), e);
+            new TeacherDetailsViewDialog(dto).open();
+        }
     }
 
     public void openUpdateDialog(TeacherDto dto) {
-        new UpdateTeacherDialog(this, service, dto, this::resetPaginationAndLoad).open();
+        try {
+            ResponseEntity<TeacherDto> resp = service.findById(dto.getId());
+            TeacherDto full = resp != null ? resp.getBody() : null;
+            new UpdateTeacherDialog(this, service, full != null ? full : dto,
+                    this::resetPaginationAndLoad).open();
+        } catch (Exception e) {
+            log.warn("Cannot load teacher {} for update", dto.getId(), e);
+            new UpdateTeacherDialog(this, service, dto, this::resetPaginationAndLoad).open();
+        }
     }
 }

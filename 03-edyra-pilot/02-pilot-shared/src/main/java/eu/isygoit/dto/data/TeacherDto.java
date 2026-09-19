@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,4 +20,7 @@ public class TeacherDto extends TeacherMinDto {
     private String specialization;
     private List<String> qualifications;
     private LocalDateTime hireDate;
+
+    private String staff;
+    private StaffDto staffRef;
 }

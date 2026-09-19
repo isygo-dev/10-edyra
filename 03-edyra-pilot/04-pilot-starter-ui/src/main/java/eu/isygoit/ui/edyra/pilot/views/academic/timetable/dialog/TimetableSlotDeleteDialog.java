@@ -1,9 +1,9 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
-import eu.isygoit.edyra.mock.mock.TimeTableMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableView;
@@ -13,18 +13,21 @@ import lombok.extern.slf4j.Slf4j;
 public class TimetableSlotDeleteDialog extends PinBaseActionDialog {
 
     private final TimetableView parentView;
-    private final TimeTableMockService service;
+    private final TimeTableServiceApi service;
     private final TimetableDto timetable;
     private final TimetableSlotDto slot;
 
     public TimetableSlotDeleteDialog(TimetableView parentView,
-                                     TimeTableMockService service,
+                                     TimeTableServiceApi service,
                                      TimetableDto timetable,
                                      TimetableSlotDto slot,
                                      Runnable onSuccess) {
         super(
                 I18n.t("timetable.slot.delete.title"),
-                buildMessage(slot),
+                I18n.t("timetable.slot.delete.confirmation",
+                        slot.getTitle() != null ? slot.getTitle() : "",
+                        slot.getDayOfWeek() != null ? slot.getDayOfWeek().name() : "",
+                        slot.getStartTime() != null ? slot.getStartTime().toString() : ""),
                 onSuccess,
                 true
         );
@@ -38,13 +41,6 @@ public class TimetableSlotDeleteDialog extends PinBaseActionDialog {
         setWidth("500px");
     }
 
-    private static String buildMessage(TimetableSlotDto slot) {
-        return I18n.t("timetable.slot.delete.confirmation",
-                slot.getDescription(),
-                slot.getDayOfWeek().name(),
-                slot.getStartTime().toString());
-    }
-
     @Override
     protected boolean onOk() {
         if (!validatePin()) {
@@ -55,7 +51,8 @@ public class TimetableSlotDeleteDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteSlot(timetable.getId(), slot.getId());
+            // removeSlot is a helper on the view → update the parent DTO
+            parentView.removeSlot(timetable.getId(), slot.getId());
             append(I18n.t("timetable.slot.delete.success"));
             return true;
         } catch (Exception e) {

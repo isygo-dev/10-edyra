@@ -2,33 +2,47 @@ package eu.isygoit.edyra.mock;
 
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.service.DashboardService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
-/**
- * Service providing dashboard statistics.
- * In a real implementation, these would be aggregated from various services.
- */
 @Slf4j
 @Service
+@Profile("test")
+@RequiredArgsConstructor
 public class DashboardStatsMockService implements DashboardService<DashboardStatsDto> {
 
-    /**
-     * Returns aggregated dashboard statistics.
-     *
-     * @return DashboardStatsDto containing all KPIs
-     */
+    private final MockStore store;
+
     public DashboardStatsDto getDashboardStats() {
-        // In real implementation: fetch from database/services
+        long totalStudents = store.getStudents().size();
+        long totalTeachers = store.getTeachers().size();
+        long totalClasses = store.getSchoolClasses().size();
+        long activeIncidents = store.getIncidents().stream()
+                .filter(i -> i.getStatus() != null
+                        && !"RESOLVED".equals(i.getStatus().name())
+                        && !"CLOSED".equals(i.getStatus().name()))
+                .count();
+        double avgSuccess = store.getKpis().stream()
+                .filter(k -> "Taux de réussite global".equals(k.getName()))
+                .mapToDouble(k -> k.getCurrentValue()).findFirst().orElse(78.5);
+        double attendance = store.getKpis().stream()
+                .filter(k -> "Taux d'absentéisme".equals(k.getName()))
+                .mapToDouble(k -> 100 - k.getCurrentValue()).findFirst().orElse(94.2);
+        double budgetUsed = store.getBudgets().stream()
+                .filter(b -> b.getExecutionRate() != null)
+                .mapToDouble(b -> b.getExecutionRate().doubleValue()).average().orElse(62.3);
+
         return DashboardStatsDto.builder()
-                .totalStudents(1250)
-                .totalTeachers(85)
-                .totalClasses(42)
-                .averageSuccessRate(78.5)
-                .attendanceRate(94.2)
+                .totalStudents(totalStudents)
+                .totalTeachers(totalTeachers)
+                .totalClasses(totalClasses)
+                .averageSuccessRate(avgSuccess)
+                .attendanceRate(attendance)
                 .pendingTasks(12)
-                .budgetUsedPercentage(62.3)
-                .activeIncidents(3)
+                .budgetUsedPercentage(budgetUsed)
+                .activeIncidents(activeIncidents)
                 .build();
     }
 }

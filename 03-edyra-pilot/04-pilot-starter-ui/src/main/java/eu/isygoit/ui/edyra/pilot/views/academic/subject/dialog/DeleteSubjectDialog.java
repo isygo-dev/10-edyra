@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.subject.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SubjectDto;
-import eu.isygoit.edyra.mock.mock.SubjectMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
@@ -12,13 +12,16 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteSubjectDialog extends PinBaseActionDialog {
 
     private final SubjectView parentView;
-    private final SubjectMockService service;
+    private final SubjectServiceApi service;
     private final SubjectDto subject;
 
-    public DeleteSubjectDialog(SubjectView parentView, SubjectMockService service, SubjectDto subject, Runnable onSuccess) {
+    public DeleteSubjectDialog(SubjectView parentView,
+                               SubjectServiceApi service,
+                               SubjectDto subject,
+                               Runnable onSuccess) {
         super(
                 I18n.t("subject.dialog.delete.title"),
-                buildMessage(subject),
+                I18n.t("subject.dialog.delete.confirmation", subject.getName()),
                 onSuccess,
                 true
         );
@@ -31,10 +34,6 @@ public class DeleteSubjectDialog extends PinBaseActionDialog {
         setWidth("500px");
     }
 
-    private static String buildMessage(SubjectDto dto) {
-        return I18n.t("subject.dialog.delete.confirmation", dto.getName());
-    }
-
     @Override
     protected boolean onOk() {
         if (!validatePin()) {
@@ -45,7 +44,13 @@ public class DeleteSubjectDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteById(subject.getId());
+            // IMappedCrudApi.delete(Long) → ResponseEntity<?>
+            var response = service.delete(subject.getId());
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("subject.dialog.delete.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("subject.dialog.delete.success"));
             return true;
         } catch (Exception e) {

@@ -5,8 +5,8 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.RiskAssessmentServiceApi;
 import eu.isygoit.dto.data.RiskAssessmentDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
@@ -19,7 +19,7 @@ import java.time.LocalDate;
  */
 public class CreateRiskAssessmentDialog extends BaseActionDialog {
 
-    private final ComplianceMockService service;
+    private final RiskAssessmentServiceApi service;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -33,7 +33,7 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
     private TextField statusField;
     private TextArea notesField;
 
-    public CreateRiskAssessmentDialog(ComplianceMockService service, Runnable onSuccess) {
+    public CreateRiskAssessmentDialog(RiskAssessmentServiceApi service, Runnable onSuccess) {
         super(I18n.t("risk.dialog.create.title"), onSuccess);
         this.service = service;
         this.onSuccess = onSuccess;
@@ -98,7 +98,7 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (nameField.getValue().isBlank()) {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("risk.error.name.required"));
             return false;
         }
@@ -106,7 +106,7 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
             append(I18n.t("risk.error.riskLevel.required"));
             return false;
         }
-        if (categoryField.getValue().isBlank()) {
+        if (categoryField.getValue() == null || categoryField.getValue().isBlank()) {
             append(I18n.t("risk.error.category.required"));
             return false;
         }
@@ -125,15 +125,25 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
                     .reviewDate(reviewDatePicker.getValue())
                     .mitigationPlan(mitigationPlanField.getValue())
                     .responsible(responsibleField.getValue())
-                    .status(IEnumRiskAssessmentStatus.Types.valueOf(statusField.getValue()))
+                    .status(parseStatus(statusField.getValue()))
                     .notes(notesField.getValue())
                     .build();
-            service.saveRiskAssessment(dto);
+            service.create(dto);
             append(I18n.t("risk.dialog.create.success"));
             return true;
         } catch (Exception e) {
             append(I18n.t("risk.dialog.create.error", e.getMessage()));
             return false;
+        }
+    }
+
+    /** Safe parse — falls back to OPEN when the free-text field is invalid/empty. */
+    private IEnumRiskAssessmentStatus.Types parseStatus(String raw) {
+        if (raw == null || raw.isBlank()) return IEnumRiskAssessmentStatus.Types.OPEN;
+        try {
+            return IEnumRiskAssessmentStatus.Types.valueOf(raw.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            return IEnumRiskAssessmentStatus.Types.OPEN;
         }
     }
 }

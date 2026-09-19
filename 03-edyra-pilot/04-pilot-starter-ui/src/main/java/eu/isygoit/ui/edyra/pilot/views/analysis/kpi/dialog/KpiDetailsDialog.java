@@ -11,16 +11,26 @@ import java.time.format.DateTimeFormatter;
 
 public class KpiDetailsDialog extends DetailsViewDialog {
 
+    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
     private final KpiDto dto;
-    private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     public KpiDetailsDialog(KpiDto dto) {
-        super(I18n.t("kpi.dialog.details.title", dto.getName()));
+        super(I18n.t("kpi.dialog.details.title",
+                dto.getName() != null ? dto.getName() : ""));
         this.dto = dto;
         setWidth("650px");
         setMaxWidth("90%");
         setResizable(true);
         buildContent();
+    }
+
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
+    private static String lowerSafe(String s) {
+        return s == null ? "" : s.toLowerCase();
     }
 
     private void buildContent() {
@@ -29,30 +39,34 @@ public class KpiDetailsDialog extends DetailsViewDialog {
         content.setSpacing(true);
         content.setWidthFull();
 
-        // ─── General Information ──────────────────────────────────────────
+        String unit = dto.getUnit() != null ? dto.getUnit() : "";
+
         Div infoGrid = createDetailGrid();
-        addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("kpi.field.name"), dto.getName());
+        addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("kpi.field.name"), nz(dto.getName()));
         addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("kpi.field.category"),
-                I18n.t("kpi.category." + dto.getCategory().toLowerCase()));
-        addFieldToGrid(infoGrid, VaadinIcon.CHART_LINE, I18n.t("kpi.field.unit"), dto.getUnit());
+                I18n.t("kpi.category." + lowerSafe(dto.getCategory())));
+        addFieldToGrid(infoGrid, VaadinIcon.CHART_LINE, I18n.t("kpi.field.unit"), nz(dto.getUnit()));
         addFieldToGrid(infoGrid, VaadinIcon.CHART_LINE, I18n.t("kpi.field.currentValue"),
-                dto.getCurrentValue() + " " + dto.getUnit());
+                dto.getCurrentValue() + " " + unit);
         addFieldToGrid(infoGrid, VaadinIcon.BULLSEYE, I18n.t("kpi.field.targetValue"),
-                dto.getTargetValue() + " " + dto.getUnit());
+                dto.getTargetValue() + " " + unit);
         addFieldToGrid(infoGrid, VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("kpi.field.alertThreshold"),
-                dto.getAlertThreshold() + " " + dto.getUnit());
+                dto.getAlertThreshold() + " " + unit);
         addFieldToGrid(infoGrid, VaadinIcon.CLOCK, I18n.t("kpi.field.frequency"),
-                I18n.t("kpi.frequency." + dto.getCalculationFrequency().name()));
+                dto.getCalculationFrequency() != null
+                        ? I18n.t("kpi.frequency." + dto.getCalculationFrequency().name().toLowerCase())
+                        : "-");
         addFieldToGrid(infoGrid, VaadinIcon.REPLY, I18n.t("kpi.field.active"),
                 dto.isActive() ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no"));
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("kpi.field.lastCalculated"),
-                dto.getLastCalculated() != null ? dto.getLastCalculated().format(formatter) : "-");
+                dto.getLastCalculated() != null ? dto.getLastCalculated().format(FORMATTER) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.CHART, I18n.t("kpi.field.widgetType"),
-                I18n.t("kpi.widget." + dto.getWidgetType().name()));
+                dto.getWidgetType() != null
+                        ? I18n.t("kpi.widget." + dto.getWidgetType().name().toLowerCase())
+                        : "-");
         content.add(createSection(I18n.t("kpi.dialog.details.section.general"), infoGrid));
 
-        // ─── Description ──────────────────────────────────────────────────
-        if (dto.getDescription() != null && !dto.getDescription().isEmpty()) {
+        if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
             Div descDiv = new Div();
             descDiv.setText(dto.getDescription());
             descDiv.addClassName("detail-description");

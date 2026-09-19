@@ -101,7 +101,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     protected List<AcademicPeriodDto> fetchItems() {
         loadSchoolYears();
 
-        ResponseEntity<List<AcademicPeriodDto>> response = service.findAllList();
+        ResponseEntity<List<AcademicPeriodDto>> response = service.findAllListFull();
         List<AcademicPeriodDto> items = response.getStatusCode().is2xxSuccessful()
                 ? Objects.requireNonNullElse(response.getBody(), List.of())
                 : List.of();
@@ -125,7 +125,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     private void loadSchoolYears() {
         if (schoolYearsLoaded || schoolYearService == null) return;
         try {
-            ResponseEntity<List<SchoolYearDto>> response = schoolYearService.findAllList();
+            ResponseEntity<List<SchoolYearDto>> response = schoolYearService.findAllListFull();
             if (response.getStatusCode().is2xxSuccessful()
                     && response.getBody() != null
                     && schoolYearFilter != null) {

@@ -63,7 +63,7 @@ public class StudentFile extends FileEntity<Long> implements IFileEntity {
             name = SchemaTableConstantName.T_STUDENT_FILE_TAGS,
             joinColumns = @JoinColumn(
                     name = SchemaColumnConstantName.C_STUDENT,
-                    referencedColumnName = SchemaColumnConstantName.C_CODE,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_STUDENT_FILE))
     )
     @Column(name = SchemaColumnConstantName.C_TAG_OWNER)

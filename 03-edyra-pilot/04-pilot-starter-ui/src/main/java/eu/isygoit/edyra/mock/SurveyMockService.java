@@ -1,8 +1,13 @@
 package eu.isygoit.edyra.mock;
 
+import eu.isygoit.api.SurveyServiceApi;
+import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SurveyDto;
-import eu.isygoit.enums.IEnumQuestionType;
+import eu.isygoit.dto.data.SurveyMinDto;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -11,200 +16,115 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class SurveyMockService {
+@Profile("test")
+@RequiredArgsConstructor
+public class SurveyMockService implements SurveyServiceApi {
 
-    private final List<SurveyDto> mockData = new ArrayList<>();
-    private long nextId = 1L;
+    private final MockStore store;
 
-    public SurveyMockService() {
-        initMockData();
-    }
-
-    private void initMockData() {
-        String[] titles = {
-                "Climat scolaire - 2026",
-                "Satisfaction des familles",
-                "Evaluation des services",
-                "Qualité de vie au travail"
-        };
-        String[] descriptions = {
-                "Enquête annuelle sur le climat scolaire (élèves, enseignants, parents).",
-                "Recueil de l'avis des familles sur la communication et l'accompagnement.",
-                "Evaluation des services administratifs et de la restauration.",
-                "Satisfaction des personnels enseignants et administratifs."
-        };
-        String[][] targetProfiles = {
-                {"FAMILY", "TEACHER", "STAFF"},
-                {"FAMILY"},
-                {"STAFF"},
-                {"TEACHER", "STAFF"}
-        };
-        String[] statuses = {"ACTIVE", "CLOSED", "DRAFT", "CLOSED"};
-
-        // Build questions for each survey
-        List<List<QuestionDto>> questionsList = new ArrayList<>();
-
-        // Survey 1: Climat scolaire
-        questionsList.add(List.of(
-                QuestionDto.builder().id(1L).text("Notez la qualité des relations entre élèves.").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
-                QuestionDto.builder().id(2L).text("Notez la qualité des relations élèves-enseignants.").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
-                QuestionDto.builder().id(3L).text("Que pensez-vous des installations sportives ?").type(IEnumQuestionType.Types.TEXT).options(null).required(false).build()
-        ));
-
-        // Survey 2: Familles
-        questionsList.add(List.of(
-                QuestionDto.builder().id(4L).text("Etes-vous satisfait de la communication avec l'établissement ?").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
-                QuestionDto.builder().id(5L).text("Comment évaluez-vous l'accompagnement de votre enfant ?").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
-                QuestionDto.builder().id(6L).text("Souhaitez-vous des améliorations ? (détail)").type(IEnumQuestionType.Types.TEXT).options(null).required(false).build()
-        ));
-
-        // Survey 3: Services
-        questionsList.add(List.of(
-                QuestionDto.builder().id(7L).text("Qualité de la restauration scolaire.").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
-                QuestionDto.builder().id(8L).text("Qualité de l'accueil administratif.").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
-                QuestionDto.builder().id(9L).text("Quel service devrait être amélioré en priorité ?").type(IEnumQuestionType.Types.CHOICE).options(List.of("Restauration", "Accueil", "Infirmerie", "Autre")).required(true).build()
-        ));
-
-        // Survey 4: Personnel
-        questionsList.add(List.of(
-                QuestionDto.builder().id(10L).text("Etes-vous satisfait de l'ambiance générale ?").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
-                QuestionDto.builder().id(11L).text("Avez-vous les moyens de travailler sereinement ?").type(IEnumQuestionType.Types.RATING).options(null).required(true).build(),
-                QuestionDto.builder().id(12L).text("Propositions d'amélioration").type(IEnumQuestionType.Types.TEXT).options(null).required(false).build()
-        ));
-
-        Random rand = new Random(987L);
-
-        for (int i = 0; i < titles.length; i++) {
-            LocalDateTime start = LocalDateTime.now().minusDays(rand.nextInt(20) + 5);
-            SurveyDto survey = SurveyDto.builder()
-                    .id(nextId++)
-                    .title(titles[i])
-                    .description(descriptions[i])
-                    .status(statuses[i])
-                    .targetProfiles(Arrays.asList(targetProfiles[i]))
-                    .startDate(start)
-                    .endDate(start.plusDays(rand.nextInt(15) + 10))
-                    .questions(questionsList.get(i))
-                    .totalResponses(rand.nextInt(50) + 10)
-                    .build();
-
-            // Generate results (mock)
-            List<SurveyDto.QuestionResultDto> results = new ArrayList<>();
-            for (QuestionDto q : survey.getQuestions()) {
-                SurveyDto.QuestionResultDto result = SurveyDto.QuestionResultDto.builder()
-                        .questionId(q.getId())
-                        .questionText(q.getText())
-                        .type(q.getType())
-                        .responseCount(survey.getTotalResponses())
-                        .build();
-
-                if (IEnumQuestionType.Types.RATING.equals(q.getType())) {
-                    // Generate rating distribution (1-5)
-                    List<SurveyDto.RatingDistribution> dist = new ArrayList<>();
-                    int total = survey.getTotalResponses();
-                    int remaining = total;
-                    for (int rating = 5; rating >= 1; rating--) {
-                        int count;
-                        if (rating == 1) count = remaining;
-                        else {
-                            count = (int) (remaining * (0.1 + rand.nextDouble() * 0.3));
-                            remaining -= count;
-                        }
-                        dist.add(SurveyDto.RatingDistribution.builder().rating(rating).count(count).build());
-                    }
-                    result.setDistribution(dist);
-                    // average
-                    double sum = 0;
-                    for (SurveyDto.RatingDistribution d : dist) {
-                        sum += d.getRating() * d.getCount();
-                    }
-                    result.setAverageRating(sum / total);
-                } else if ("CHOICE".equals(q.getType())) {
-                    List<SurveyDto.ChoiceDistribution> choices = new ArrayList<>();
-                    for (String option : q.getOptions()) {
-                        int count = rand.nextInt(survey.getTotalResponses() / 3) + 1;
-                        choices.add(SurveyDto.ChoiceDistribution.builder().option(option).count(count).build());
-                    }
-                    result.setChoiceDistribution(choices);
-                } else {
-                    // TEXT: sample responses
-                    List<String> texts = new ArrayList<>();
-                    for (int j = 0; j < Math.min(5, survey.getTotalResponses()); j++) {
-                        texts.add("Réponse texte " + (j + 1) + " pour la question " + q.getId());
-                    }
-                    result.setSampleTexts(texts);
-                }
-                results.add(result);
-            }
-            survey.setResults(results);
-            mockData.add(survey);
-        }
-    }
-
-    public List<SurveyDto> findAll() {
-        return new ArrayList<>(mockData);
-    }
-
-    public Optional<SurveyDto> findById(Long id) {
-        return mockData.stream().filter(s -> s.getId().equals(id)).findFirst();
-    }
-
-    public SurveyDto save(SurveyDto survey) {
-        if (survey.getId() == null) {
-            survey.setId(nextId++);
-            mockData.add(survey);
+    private SurveyDto saveInternal(SurveyDto s) {
+        if (s.getId() == null) {
+            s.setId(store.getSurveyIdGen().getAndIncrement());
+            store.getSurveys().add(s);
         } else {
-            findById(survey.getId()).ifPresent(existing -> {
-                existing.setTitle(survey.getTitle());
-                existing.setDescription(survey.getDescription());
-                existing.setStatus(survey.getStatus());
-                existing.setTargetProfiles(survey.getTargetProfiles());
-                existing.setStartDate(survey.getStartDate());
-                existing.setEndDate(survey.getEndDate());
-                existing.setQuestions(survey.getQuestions());
-                existing.setTotalResponses(survey.getTotalResponses());
-                // Keep results?
+            store.findSurvey(s.getId()).ifPresent(e -> {
+                e.setTitle(s.getTitle());
+                e.setDescription(s.getDescription());
+                e.setStatus(s.getStatus());
+                e.setTargetProfiles(s.getTargetProfiles());
+                e.setStartDate(s.getStartDate());
+                e.setEndDate(s.getEndDate());
+                e.setQuestions(s.getQuestions());
+                e.setTotalResponses(s.getTotalResponses());
             });
         }
-        return survey;
+        return s;
     }
 
-    public void deleteById(Long id) {
-        mockData.removeIf(s -> s.getId().equals(id));
+    // ===== IMappedCrudFetchApi =====
+    @Override public ResponseEntity<List<SurveyMinDto>> findAllList() {
+        return MockResponses.listCast(store.getSurveys());
     }
 
-    public List<SurveyDto> filter(String status, String targetProfile, LocalDateTime from, LocalDateTime to) {
-        return mockData.stream()
-                .filter(s -> status == null || s.getStatus().equals(status))
-                .filter(s -> targetProfile == null || s.getTargetProfiles().contains(targetProfile))
+    @Override public ResponseEntity<List<SurveyDto>> findAllListFull() {
+        return MockResponses.list(store.getSurveys());
+    }
+
+    @Override public ResponseEntity<PaginatedResponseDto<SurveyMinDto>> findAll(Integer page, Integer size) {
+        return MockResponses.paginateCast(store.getSurveys(), page, size);
+    }
+
+    @Override public ResponseEntity<PaginatedResponseDto<SurveyDto>> findAllFull(Integer page, Integer size) {
+        return MockResponses.paginate(store.getSurveys(), page, size);
+    }
+
+    @Override public ResponseEntity<SurveyDto> findById(Long id) {
+        return store.findSurvey(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
+    @Override public ResponseEntity<Long> getCount() {
+        return MockResponses.count(store.getSurveys().size());
+    }
+
+    @Override public ResponseEntity<PaginatedResponseDto<SurveyDto>> findAllFilteredByCriteria(
+            String criteria, Integer page, Integer size) {
+        return MockResponses.paginate(store.getSurveys(), page, size);
+    }
+
+    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+        return MockResponses.emptyCriteria();
+    }
+
+    // ===== IMappedCrudPersistApi =====
+    @Override public ResponseEntity<SurveyDto> create(SurveyDto object) {
+        object.setId(null);
+        return MockResponses.created(saveInternal(object));
+    }
+
+    @Override public ResponseEntity<List<SurveyDto>> createBatch(List<SurveyDto> objects) {
+        List<SurveyDto> created = new ArrayList<>();
+        for (SurveyDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        return MockResponses.created(created);
+    }
+
+    @Override public ResponseEntity<SurveyDto> update(Long id, SurveyDto object) {
+        object.setId(id);
+        return ResponseEntity.ok(saveInternal(object));
+    }
+
+    // ===== IMappedCrudDeleteApi =====
+    @Override public ResponseEntity<?> delete(Long id) {
+        store.getSurveys().removeIf(s -> Objects.equals(s.getId(), id));
+        return MockResponses.noContent();
+    }
+
+    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+        store.getSurveys().removeIf(s -> ids.contains(s.getId()));
+        return MockResponses.noContent();
+    }
+
+    // =====================================================================
+    // Domain helpers kept from the original mock
+    // =====================================================================
+
+    public List<SurveyDto> filter(String status, String profile,
+                                  LocalDateTime from, LocalDateTime to) {
+        return store.getSurveys().stream()
+                .filter(s -> status == null || status.equals(s.getStatus()))
+                .filter(s -> profile == null || s.getTargetProfiles().contains(profile))
                 .filter(s -> from == null || !s.getStartDate().isBefore(from))
                 .filter(s -> to == null || !s.getEndDate().isAfter(to))
                 .collect(Collectors.toList());
     }
 
-    // Statistics
-    public long getTotalSurveys() {
-        return mockData.size();
-    }
-
-    public long getActiveSurveys() {
-        return mockData.stream().filter(s -> "ACTIVE".equals(s.getStatus())).count();
-    }
-
-    public long getClosedSurveys() {
-        return mockData.stream().filter(s -> "CLOSED".equals(s.getStatus())).count();
-    }
+    public long getTotalSurveys()  { return store.getSurveys().size(); }
+    public long getActiveSurveys() { return store.getSurveys().stream().filter(s -> "ACTIVE".equals(s.getStatus())).count(); }
+    public long getClosedSurveys() { return store.getSurveys().stream().filter(s -> "CLOSED".equals(s.getStatus())).count(); }
 
     public double getAverageResponseRate() {
-        // Simplified: average totalResponses / (some population)
-        return mockData.stream().mapToInt(SurveyDto::getTotalResponses).average().orElse(0);
+        return store.getSurveys().stream().mapToInt(SurveyDto::getTotalResponses).average().orElse(0);
     }
 
-    public List<String> getAvailableStatuses() {
-        return Arrays.asList("DRAFT", "ACTIVE", "CLOSED");
-    }
-
-    public List<String> getAvailableProfiles() {
-        return Arrays.asList("FAMILY", "TEACHER", "STAFF");
-    }
+    public List<String> getAvailableStatuses() { return List.of("DRAFT", "ACTIVE", "CLOSED"); }
+    public List<String> getAvailableProfiles() { return List.of("FAMILY", "TEACHER", "STAFF"); }
 }

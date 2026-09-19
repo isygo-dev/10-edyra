@@ -6,8 +6,9 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.ProjectServiceApi;
 import eu.isygoit.dto.data.ProjectDto;
-import eu.isygoit.edyra.mock.mock.ProjectMockService;
+import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
@@ -15,7 +16,7 @@ import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
 public class UpdateProjectDialog extends BaseActionDialog {
 
     private final ProjectView parentView;
-    private final ProjectMockService service;
+    private final ProjectServiceApi service;
     private final ProjectDto original;
     private final Runnable onSuccess;
 
@@ -24,11 +25,13 @@ public class UpdateProjectDialog extends BaseActionDialog {
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
     private NumberField budgetField;
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumProjectStatus.Types> statusCombo;
     private TextField responsibleField;
 
-    public UpdateProjectDialog(ProjectView parentView, ProjectMockService service,
-                               ProjectDto original, Runnable onSuccess) {
+    public UpdateProjectDialog(ProjectView parentView,
+                               ProjectServiceApi service,
+                               ProjectDto original,
+                               Runnable onSuccess) {
         super(I18n.t("project.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -60,7 +63,8 @@ public class UpdateProjectDialog extends BaseActionDialog {
         budgetField.setStep(1000);
 
         statusCombo = new ComboBox<>(I18n.t("project.field.status"));
-        statusCombo.setItems(service.getAvailableStatuses());
+        statusCombo.setItems(IEnumProjectStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("project.status." + s.name().toLowerCase()));
         statusCombo.setRequired(true);
 
         responsibleField = new TextField(I18n.t("project.field.responsible"));
@@ -72,18 +76,18 @@ public class UpdateProjectDialog extends BaseActionDialog {
     }
 
     private void prefillData() {
-        nameField.setValue(original.getName());
-        descriptionField.setValue(original.getDescription());
+        nameField.setValue(original.getName() != null ? original.getName() : "");
+        descriptionField.setValue(original.getDescription() != null ? original.getDescription() : "");
         startDatePicker.setValue(original.getStartDate());
         endDatePicker.setValue(original.getEndDate());
         budgetField.setValue(original.getBudget());
-        statusCombo.setValue(original.getStatus());
-        responsibleField.setValue(original.getResponsible());
+        statusCombo.setValue(original.getStatus());         // ← enum, direct
+        responsibleField.setValue(original.getResponsible() != null ? original.getResponsible() : "");
     }
 
     @Override
     protected boolean onOk() {
-        if (nameField.getValue().isBlank()) {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("project.error.name.required"));
             return false;
         }
@@ -99,6 +103,10 @@ public class UpdateProjectDialog extends BaseActionDialog {
             append(I18n.t("project.error.budget.positive"));
             return false;
         }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("project.error.status.required"));
+            return false;
+        }
 
         parentView.showLoading(true);
         try {
@@ -107,13 +115,18 @@ public class UpdateProjectDialog extends BaseActionDialog {
             original.setStartDate(startDatePicker.getValue());
             original.setEndDate(endDatePicker.getValue());
             original.setBudget(budgetField.getValue());
-            original.setStatus(statusCombo.getValue());
-            original.setResponsible(responsibleField.getValue().trim());
+            original.setStatus(statusCombo.getValue());      // ← enum
+            original.setResponsible(responsibleField.getValue() != null
+                    ? responsibleField.getValue().trim() : null);
 
-            service.save(original);
+            var response = service.update(original.getId(), original);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("project.dialog.update.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("project.dialog.update.success"));
             return true;
-
         } catch (Exception e) {
             append(I18n.t("project.dialog.update.error", e.getMessage()));
             return false;

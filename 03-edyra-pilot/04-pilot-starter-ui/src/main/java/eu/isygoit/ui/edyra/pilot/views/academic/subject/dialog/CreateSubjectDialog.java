@@ -5,8 +5,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SubjectDto;
-import eu.isygoit.edyra.mock.mock.SubjectMockService;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -15,7 +15,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
 public class CreateSubjectDialog extends BaseActionDialog {
 
     private final SubjectView parentView;
-    private final SubjectMockService service;
+    private final SubjectServiceApi service;
     private final Runnable onSuccess;
 
     private TextField codeField;
@@ -24,7 +24,9 @@ public class CreateSubjectDialog extends BaseActionDialog {
     private ComboBox<String> categoryCombo;
     private TextArea descriptionField;
 
-    public CreateSubjectDialog(SubjectView parentView, SubjectMockService service, Runnable onSuccess) {
+    public CreateSubjectDialog(SubjectView parentView,
+                               SubjectServiceApi service,
+                               Runnable onSuccess) {
         super(I18n.t("subject.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -56,9 +58,9 @@ public class CreateSubjectDialog extends BaseActionDialog {
         coefficientField.setRequired(true);
 
         categoryCombo = new ComboBox<>(I18n.t("subject.field.category"));
-        categoryCombo.setItems("Scientifique", "Littéraire", "Sportive", "Technologique", "Artistique");
+        categoryCombo.setItems(SubjectView.AVAILABLE_CATEGORIES);
         categoryCombo.setRequired(true);
-        categoryCombo.setValue("Scientifique");
+        categoryCombo.setValue(SubjectView.AVAILABLE_CATEGORIES.get(0));
 
         descriptionField = new TextArea(I18n.t("subject.field.description"));
         descriptionField.setMaxLength(500);
@@ -70,16 +72,20 @@ public class CreateSubjectDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (codeField.getValue().isBlank()) {
+        if (codeField.getValue() == null || codeField.getValue().isBlank()) {
             append(I18n.t("subject.error.code.required"));
             return false;
         }
-        if (nameField.getValue().isBlank()) {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("subject.error.name.required"));
             return false;
         }
         if (coefficientField.getValue() == null || coefficientField.getValue() < 1) {
             append(I18n.t("subject.error.coefficient.required"));
+            return false;
+        }
+        if (categoryCombo.getValue() == null) {
+            append(I18n.t("subject.error.category.required"));
             return false;
         }
 
@@ -94,10 +100,15 @@ public class CreateSubjectDialog extends BaseActionDialog {
                     .status(IEnumSubjectStatus.Types.ACTIVE)
                     .build();
 
-            service.save(newSubject);
+            // IMappedCrudApi.create(SubjectDto) → ResponseEntity<SubjectDto>
+            var response = service.create(newSubject);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("subject.dialog.create.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("subject.dialog.create.success"));
             return true;
-
         } catch (Exception e) {
             append(I18n.t("subject.dialog.create.error", e.getMessage()));
             return false;

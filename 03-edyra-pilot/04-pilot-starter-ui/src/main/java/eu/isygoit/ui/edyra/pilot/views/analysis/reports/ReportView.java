@@ -17,8 +17,9 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.ReportServiceApi;
+import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ReportDto;
-import eu.isygoit.edyra.mock.mock.ReportMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -29,11 +30,10 @@ import eu.isygoit.ui.edyra.pilot.views.analysis.reports.dialog.UpdateReportDialo
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Stack;
-import java.util.stream.Collectors;
 
 @Slf4j
 @UIScope
@@ -42,7 +42,10 @@ import java.util.stream.Collectors;
 @PermitAll
 public class ReportView extends ManagementVerticalView {
 
-    private final ReportMockService service;
+    private static final List<String> TYPE_OPTIONS =
+            List.of("ACADEMIC", "FINANCE", "COMPLIANCE", "ATTENDANCE", "PERFORMANCE", "CUSTOM");
+
+    private final ReportServiceApi service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("report.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -51,28 +54,24 @@ public class ReportView extends ManagementVerticalView {
     private final ComboBox<String> typeFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
 
-    // Pagination
+    // Pagination — page/size based (CRUD API), no tokens
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
-    private final Stack<String> previousTokens = new Stack<>();
 
     private List<ReportDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
-    private String currentNextToken = null;
-    private String currentToken = null;
-    private int currentPage = 1;
+    private int currentPage = 1;       // 1-based in the UI
     private int totalPages = 0;
     private long totalElements = 0;
-    private boolean truncated = false;
 
     private String currentSearch = "";
     private String currentType = null;
 
     @Autowired
-    public ReportView(ReportMockService service) {
+    public ReportView(ReportServiceApi service) {
         this.service = service;
         setSizeFull();
         setPadding(true);
@@ -84,8 +83,7 @@ public class ReportView extends ManagementVerticalView {
         header.addClassName(LumoUtility.Margin.Bottom.NONE);
         add(header);
 
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
@@ -96,7 +94,6 @@ public class ReportView extends ManagementVerticalView {
         loadingBar.setWidth("200px");
         add(loadingBar);
 
-        // Actions
         createButton.addClickListener(e -> openCreateDialog());
         refreshButton.addClickListener(e -> resetPaginationAndLoad());
 
@@ -104,18 +101,18 @@ public class ReportView extends ManagementVerticalView {
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue();
+            currentSearch = e.getValue() != null ? e.getValue() : "";
             resetPaginationAndLoad();
         });
 
-        typeFilter.setItems("Tous", "ACADEMIC", "FINANCE", "COMPLIANCE", "ATTENDANCE", "PERFORMANCE", "CUSTOM");
-        typeFilter.setValue("Tous");
+        typeFilter.setItems(TYPE_OPTIONS);
+        typeFilter.setPlaceholder(I18n.t("report.view.filter.type"));
+        typeFilter.setClearButtonVisible(true);
         typeFilter.addValueChangeListener(e -> {
-            currentType = "Tous".equals(e.getValue()) ? null : e.getValue();
+            currentType = e.getValue();
             resetPaginationAndLoad();
         });
 
-        // Pagination
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
         pageSizeSelect.addValueChangeListener(e -> {
@@ -126,102 +123,22 @@ public class ReportView extends ManagementVerticalView {
         });
 
         prevButton.addClickListener(e -> {
-            if (!previousTokens.isEmpty()) {
-                String prevToken = previousTokens.pop();
-                loadPage(prevToken);
+            if (currentPage > 1) {
+                currentPage--;
+                loadPage();
             }
         });
         nextButton.addClickListener(e -> {
-            if (truncated && currentNextToken != null) {
-                previousTokens.push(currentToken);
-                loadPage(currentNextToken);
+            if (currentPage < totalPages) {
+                currentPage++;
+                loadPage();
             }
         });
 
         resetPaginationAndLoad();
     }
 
-    private void resetPaginationAndLoad() {
-        previousTokens.clear();
-        currentNextToken = null;
-        currentToken = null;
-        currentPage = 1;
-        loadPage(null);
-    }
-
-    private void loadPage(String nextToken) {
-        showLoading(true);
-        try {
-            List<ReportDto> filtered = service.findAll().stream()
-                    .filter(r -> {
-                        if (currentType != null && !currentType.equals(r.getType().name())) return false;
-                        if (currentSearch != null && !currentSearch.isEmpty()) {
-                            String searchLower = currentSearch.toLowerCase();
-                            return r.getName().toLowerCase().contains(searchLower) ||
-                                    (r.getDescription() != null && r.getDescription().toLowerCase().contains(searchLower));
-                        }
-                        return true;
-                    })
-                    .collect(Collectors.toList());
-
-            totalElements = filtered.size();
-            totalPages = (int) Math.ceil((double) totalElements / pageSize);
-
-            int start = (currentPage - 1) * pageSize;
-            int end = Math.min(start + pageSize, (int) totalElements);
-
-            if (start >= totalElements) {
-                currentPage = 1;
-                start = 0;
-                end = Math.min(pageSize, (int) totalElements);
-            }
-
-            currentPageItems = filtered.subList(start, end);
-            truncated = end < totalElements;
-            currentNextToken = truncated ? "next-" + (currentPage + 1) : null;
-            currentToken = nextToken;
-
-            updatePaginationDisplay();
-            renderCards();
-
-        } catch (Exception e) {
-            log.error("Erreur de chargement des rapports", e);
-            Notification.show(I18n.t("report.view.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
-                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
-        } finally {
-            showLoading(false);
-        }
-    }
-
-    private void renderCards() {
-        cardsContainer.removeAll();
-
-        if (currentPageItems.isEmpty()) {
-            Div emptyState = new Div();
-            emptyState.addClassName("empty-state");
-            Icon emptyIcon = VaadinIcon.FILE.create();
-            emptyIcon.setSize("48px");
-            emptyIcon.addClassName("empty-state-icon");
-            H4 emptyTitle = new H4(I18n.t("report.view.empty.title"));
-            Paragraph emptyDesc = new Paragraph(I18n.t("report.view.empty.description"));
-            emptyDesc.addClassName(LumoUtility.TextColor.SECONDARY);
-            emptyState.add(emptyIcon, emptyTitle, emptyDesc);
-            cardsContainer.add(emptyState);
-            return;
-        }
-
-        for (ReportDto dto : currentPageItems) {
-            ReportCard card = new ReportCard(this, dto, this::resetPaginationAndLoad);
-            cardsContainer.add(card);
-        }
-    }
-
-    private void updatePaginationDisplay() {
-        pageInfoLabel.setText(I18n.t("report.view.page.info", currentPage, totalPages, currentPageItems.size()));
-        totalCountLabel.setText(I18n.t("report.view.total.count", totalElements));
-        prevButton.setEnabled(!previousTokens.isEmpty());
-        nextButton.setEnabled(truncated && currentNextToken != null);
-    }
+    // ─── Toolbar ───────────────────────────────────────────────────────
 
     private HorizontalLayout buildToolbar() {
         HorizontalLayout toolbar = new HorizontalLayout();
@@ -235,11 +152,8 @@ public class ReportView extends ManagementVerticalView {
         HorizontalLayout leftGroup = new HorizontalLayout();
         leftGroup.setSpacing(true);
         leftGroup.setAlignItems(FlexComponent.Alignment.END);
-
         searchField.setWidth("220px");
-        typeFilter.setPlaceholder(I18n.t("report.view.filter.type"));
         typeFilter.setWidth("150px");
-
         leftGroup.add(searchField, typeFilter);
 
         HorizontalLayout centerGroup = new HorizontalLayout();
@@ -263,6 +177,90 @@ public class ReportView extends ManagementVerticalView {
         return toolbar;
     }
 
+    // ─── Loading / Pagination ──────────────────────────────────────────
+
+    private void resetPaginationAndLoad() {
+        currentPage = 1;
+        loadPage();
+    }
+
+    private void loadPage() {
+        showLoading(true);
+        try {
+            String criteria = buildCriteria();
+            ResponseEntity<PaginatedResponseDto<ReportDto>> response =
+                    service.findAllFilteredByCriteria(criteria, currentPage - 1, pageSize);
+
+            PaginatedResponseDto<ReportDto> body = response != null ? response.getBody() : null;
+            if (body == null) {
+                currentPageItems = new ArrayList<>();
+                totalElements = 0;
+                totalPages = 1;
+            } else {
+                currentPageItems = body.getContent() != null ? body.getContent() : new ArrayList<>();
+                totalElements = body.getTotalElements();
+                totalPages    = Math.max(body.getTotalPages(), 1);
+            }
+
+            updatePaginationDisplay();
+            renderCards();
+
+        } catch (Exception e) {
+            log.error("Erreur de chargement des rapports", e);
+            Notification.show(I18n.t("report.view.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    /**
+     * Builds the server-side criteria string. Adapt the operator / separator
+     * syntax to whatever the backend parser expects. An empty string means
+     * "no filter".
+     */
+    private String buildCriteria() {
+        List<String> parts = new ArrayList<>();
+        if (currentType != null && !currentType.isBlank()) {
+            parts.add("type = " + currentType);
+        }
+        if (currentSearch != null && !currentSearch.isBlank()) {
+            // Match name OR description
+            parts.add("(name ~ " + currentSearch + ", OR description ~ " + currentSearch + ")");
+        }
+        return String.join(", AND ", parts);
+    }
+
+    private void renderCards() {
+        cardsContainer.removeAll();
+
+        if (currentPageItems.isEmpty()) {
+            Div emptyState = new Div();
+            emptyState.addClassName("empty-state");
+            Icon emptyIcon = VaadinIcon.FILE.create();
+            emptyIcon.setSize("48px");
+            emptyIcon.addClassName("empty-state-icon");
+            H4 emptyTitle = new H4(I18n.t("report.view.empty.title"));
+            Paragraph emptyDesc = new Paragraph(I18n.t("report.view.empty.description"));
+            emptyDesc.addClassName(LumoUtility.TextColor.SECONDARY);
+            emptyState.add(emptyIcon, emptyTitle, emptyDesc);
+            cardsContainer.add(emptyState);
+            return;
+        }
+
+        for (ReportDto dto : currentPageItems) {
+            cardsContainer.add(new ReportCard(this, dto, this::resetPaginationAndLoad));
+        }
+    }
+
+    private void updatePaginationDisplay() {
+        pageInfoLabel.setText(I18n.t("report.view.page.info", currentPage, totalPages, currentPageItems.size()));
+        totalCountLabel.setText(I18n.t("report.view.total.count", totalElements));
+        prevButton.setEnabled(currentPage > 1);
+        nextButton.setEnabled(currentPage < totalPages);
+    }
+
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
         cardsContainer.setVisible(!show);
@@ -277,7 +275,9 @@ public class ReportView extends ManagementVerticalView {
     }
 
     public void openUpdateDialog(ReportDto report) {
-        new UpdateReportDialog(this, service, report, this::resetPaginationAndLoad).open();
+        // Load the full DTO before opening (list may be a lighter projection)
+        ReportDto full = fetchFull(report);
+        new UpdateReportDialog(this, service, full, this::resetPaginationAndLoad).open();
     }
 
     public void openDeleteDialog(ReportDto report) {
@@ -285,17 +285,56 @@ public class ReportView extends ManagementVerticalView {
     }
 
     public void openDetailsDialog(ReportDto report) {
-        new ReportDetailsDialog(report).open();
+        new ReportDetailsDialog(fetchFull(report)).open();
     }
 
+    private ReportDto fetchFull(ReportDto dto) {
+        if (dto == null || dto.getId() == null) return dto;
+        try {
+            ResponseEntity<ReportDto> resp = service.findById(dto.getId());
+            ReportDto full = resp != null ? resp.getBody() : null;
+            return full != null ? full : dto;
+        } catch (Exception e) {
+            log.warn("Cannot load report {} details", dto.getId(), e);
+            return dto;
+        }
+    }
+
+    // ─── NOTE: report generation is not a CRUD operation ─────────────
+    //
+    // The previous `generateReport(...)` method called
+    // `service.generateReport(id)` which does not exist on the base
+    // IMappedCrudApi. Options:
+    //
+    //   1. Remove the "Generate" button from ReportCard (no server support).
+    //   2. Add a dedicated endpoint on ReportServiceApi, e.g.
+    //        @PostMapping("/{id}/generate")
+    //        ResponseEntity<ReportDto> generateReport(@PathVariable I id);
+    //      …then keep this method as a thin caller.
+    //   3. If generation only updates `lastGeneratedAt` / `lastGeneratedBy`,
+    //      fetch the DTO, set those fields, and call `service.update(id, dto)`.
+    //
+    // Below is option 3 for the specific case where generation just stamps
+    // the report as "generated now".
     public void generateReport(ReportDto report) {
         try {
-            service.generateReport(report.getId());
-            Notification.show(I18n.t("report.action.generate.success", report.getName()), 4000, Notification.Position.BOTTOM_END)
-                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-            resetPaginationAndLoad();
+            ReportDto full = fetchFull(report);
+            if (full == null) return;
+
+            full.setLastGeneratedAt(java.time.LocalDateTime.now());
+            full.setLastGeneratedBy("current-user");   // replace with real principal
+
+            ResponseEntity<ReportDto> resp = service.update(full.getId(), full);
+            ReportDto updated = resp != null ? resp.getBody() : null;
+            if (updated != null) {
+                Notification.show(I18n.t("report.action.generate.success", updated.getName()),
+                                4000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                resetPaginationAndLoad();
+            }
         } catch (Exception e) {
-            Notification.show(I18n.t("report.action.generate.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("report.action.generate.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         }
     }

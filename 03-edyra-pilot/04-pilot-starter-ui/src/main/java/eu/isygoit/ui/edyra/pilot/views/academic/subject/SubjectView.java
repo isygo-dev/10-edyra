@@ -17,8 +17,9 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SubjectDto;
-import eu.isygoit.edyra.mock.mock.SubjectMockService;
+import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -32,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -41,7 +43,11 @@ import java.util.stream.Collectors;
 @PermitAll
 public class SubjectView extends ManagementVerticalView {
 
-    private final SubjectMockService service;
+    /** Fixed list used by the filter and dialog combos. */
+    public static final List<String> AVAILABLE_CATEGORIES = List.of(
+            "Scientifique", "Littéraire", "Sportive", "Technologique", "Artistique");
+
+    private final SubjectServiceApi service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("subject.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -51,7 +57,7 @@ public class SubjectView extends ManagementVerticalView {
     private final ComboBox<String> statusFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
 
-    // Pagination (réutilisation du même pattern que SchoolClassView)
+    // Pagination
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
@@ -70,7 +76,7 @@ public class SubjectView extends ManagementVerticalView {
     private String currentStatus = null;
 
     @Autowired
-    public SubjectView(SubjectMockService service) {
+    public SubjectView(SubjectServiceApi service) {
         this.service = service;
         setSizeFull();
         setPadding(true);
@@ -82,8 +88,7 @@ public class SubjectView extends ManagementVerticalView {
         header.addClassName(LumoUtility.Margin.Bottom.NONE);
         add(header);
 
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
@@ -101,11 +106,15 @@ public class SubjectView extends ManagementVerticalView {
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue();
+            currentSearch = e.getValue() != null ? e.getValue() : "";
             resetPaginationAndLoad();
         });
 
-        categoryFilter.setItems("Toutes", "Scientifique", "Littéraire", "Sportive", "Technologique", "Artistique");
+        // Combine "Toutes" + the fixed categories
+        List<String> categoryChoices = new ArrayList<>();
+        categoryChoices.add("Toutes");
+        categoryChoices.addAll(AVAILABLE_CATEGORIES);
+        categoryFilter.setItems(categoryChoices);
         categoryFilter.setValue("Toutes");
         categoryFilter.addValueChangeListener(e -> {
             currentCategory = "Toutes".equals(e.getValue()) ? null : e.getValue();
@@ -144,6 +153,10 @@ public class SubjectView extends ManagementVerticalView {
         resetPaginationAndLoad();
     }
 
+    /* ==================================================================
+     * Load / Filter / Paginate
+     * ================================================================== */
+
     private void resetPaginationAndLoad() {
         currentPage = 1;
         loadPage();
@@ -152,20 +165,12 @@ public class SubjectView extends ManagementVerticalView {
     private void loadPage() {
         showLoading(true);
         try {
-            allSubjects = service.findAll();
+            // IMappedCrudApi.findAllListFull() → ResponseEntity<List<SubjectDto>>
+            List<SubjectDto> body = service.findAllListFull().getBody();
+            allSubjects = body != null ? body : new ArrayList<>();
 
             List<SubjectDto> filtered = allSubjects.stream()
-                    .filter(s -> {
-                        if (currentCategory != null && !currentCategory.equals(s.getCategory())) return false;
-                        if (currentStatus != null && !currentStatus.equals(s.getStatus().name())) return false;
-                        if (currentSearch != null && !currentSearch.isEmpty()) {
-                            String searchLower = currentSearch.toLowerCase();
-                            return s.getName().toLowerCase().contains(searchLower) ||
-                                    s.getCode().toLowerCase().contains(searchLower) ||
-                                    s.getDescription().toLowerCase().contains(searchLower);
-                        }
-                        return true;
-                    })
+                    .filter(this::matchesFilters)
                     .collect(Collectors.toList());
 
             totalElements = filtered.size();
@@ -174,7 +179,7 @@ public class SubjectView extends ManagementVerticalView {
 
             int start = (currentPage - 1) * pageSize;
             int end = Math.min(start + pageSize, (int) totalElements);
-            if (start >= totalElements) {
+            if (start >= totalElements && totalElements > 0) {
                 currentPage = 1;
                 start = 0;
                 end = Math.min(pageSize, (int) totalElements);
@@ -186,11 +191,30 @@ public class SubjectView extends ManagementVerticalView {
 
         } catch (Exception e) {
             log.error("Erreur de chargement des matières", e);
-            Notification.show(I18n.t("subject.view.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("subject.view.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
         }
+    }
+
+    private boolean matchesFilters(SubjectDto s) {
+        if (currentCategory != null && !currentCategory.equals(s.getCategory())) return false;
+        if (currentStatus != null) {
+            if (s.getStatus() == null || !currentStatus.equals(s.getStatus().name())) return false;
+        }
+        if (currentSearch != null && !currentSearch.isEmpty()) {
+            String searchLower = currentSearch.toLowerCase();
+            return containsIgnoreCase(s.getName(), searchLower)
+                    || containsIgnoreCase(s.getCode(), searchLower)
+                    || containsIgnoreCase(s.getDescription(), searchLower);
+        }
+        return true;
+    }
+
+    private boolean containsIgnoreCase(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
     }
 
     private void renderCards() {
@@ -210,8 +234,7 @@ public class SubjectView extends ManagementVerticalView {
             return;
         }
         for (SubjectDto dto : currentPageItems) {
-            SubjectCard card = new SubjectCard(this, dto, this::resetPaginationAndLoad);
-            cardsContainer.add(card);
+            cardsContainer.add(new SubjectCard(this, dto, this::resetPaginationAndLoad));
         }
     }
 
@@ -271,35 +294,107 @@ public class SubjectView extends ManagementVerticalView {
         createButton.setEnabled(!show);
     }
 
+    /* ==================================================================
+     * Actions
+     * ================================================================== */
+
     private void openCreateDialog() {
         new CreateSubjectDialog(this, service, this::resetPaginationAndLoad).open();
     }
-
-    // ─── Actions ─────────────────────────────────────────────────────────────
 
     public void deleteSubject(SubjectDto dto) {
         new DeleteSubjectDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
 
+    /**
+     * Archive = update the subject with {@code status = ARCHIVED}.
+     * No mock-only {@code service.archive(...)} needed — uses
+     * {@link SubjectServiceApi#update(Long, SubjectDto)}.
+     */
     public void archiveSubject(SubjectDto dto) {
-        service.archive(dto.getId());
-        resetPaginationAndLoad();
-        Notification.show(I18n.t("subject.archive.success", dto.getName()), 3000, Notification.Position.BOTTOM_END)
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        showLoading(true);
+        try {
+            dto.setStatus(IEnumSubjectStatus.Types.ARCHIVED);
+            var response = service.update(dto.getId(), dto);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                Notification.show(I18n.t("subject.archive.error",
+                                        "HTTP " + response.getStatusCode().value()),
+                                4000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            resetPaginationAndLoad();
+            Notification.show(I18n.t("subject.archive.success", dto.getName()),
+                            3000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        } catch (Exception e) {
+            Notification.show(I18n.t("subject.archive.error", e.getMessage()),
+                            4000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
+        }
     }
 
+    /**
+     * Duplicate = create a new subject from the current one with a
+     * suffixed code. Uses {@link SubjectServiceApi#create(SubjectDto)}.
+     */
     public void duplicateSubject(SubjectDto dto) {
-        service.duplicate(dto.getId());
-        resetPaginationAndLoad();
-        Notification.show(I18n.t("subject.duplicate.success", dto.getName()), 3000, Notification.Position.BOTTOM_END)
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        showLoading(true);
+        try {
+            SubjectDto copy = SubjectDto.builder()
+                    .code(buildDuplicatedCode(dto.getCode()))
+                    .name(dto.getName() != null ? dto.getName() + " (copie)" : "Copie")
+                    .description(dto.getDescription())
+                    .coefficient(dto.getCoefficient())
+                    .category(dto.getCategory())
+                    .status(IEnumSubjectStatus.Types.ACTIVE)
+                    .build();
+
+            var response = service.create(copy);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                Notification.show(I18n.t("subject.duplicate.error",
+                                        "HTTP " + response.getStatusCode().value()),
+                                4000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            resetPaginationAndLoad();
+            Notification.show(I18n.t("subject.duplicate.success", dto.getName()),
+                            3000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        } catch (Exception e) {
+            Notification.show(I18n.t("subject.duplicate.error", e.getMessage()),
+                            4000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    /** Append a short suffix so the duplicated code stays unique. */
+    private String buildDuplicatedCode(String original) {
+        String base = (original != null && !original.isBlank()) ? original : "SUB";
+        String suffix = UUID.randomUUID().toString().substring(0, 4).toUpperCase();
+        int maxLength = 20; // matches SchemaConstantSize.CODE
+        String candidate = base + "-" + suffix;
+        if (candidate.length() > maxLength) {
+            candidate = candidate.substring(candidate.length() - maxLength);
+        }
+        return candidate;
     }
 
     public void openDetailsDialog(SubjectDto dto) {
         new SubjectDetailsViewDialog(dto).open();
     }
 
-    public void openUpdateDialog(SubjectDto dto) {
+    public void updateSubject(SubjectDto dto) {
         new UpdateSubjectDialog(this, service, dto, this::resetPaginationAndLoad).open();
+    }
+
+    /** Back-compat alias used by {@link SubjectCard}. */
+    public void openUpdateDialog(SubjectDto dto) {
+        updateSubject(dto);
     }
 }

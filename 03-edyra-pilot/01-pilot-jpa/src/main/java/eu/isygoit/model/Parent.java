@@ -315,7 +315,7 @@ public class Parent extends AuditableEntity<Long>
             name = SchemaTableConstantName.T_PARENT_FILE_TAGS,
             joinColumns = @JoinColumn(
                     name = SchemaColumnConstantName.PARENT,
-                    referencedColumnName = SchemaColumnConstantName.C_CODE,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_PARENT_FILE)))
     @Column(name = SchemaColumnConstantName.C_TAG_OWNER)
     private List<String> tags;

@@ -7,7 +7,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.edyra.mock.mock.PerformanceMockService;
+import eu.isygoit.edyra.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
 
 public class OverviewPanel extends VerticalLayout {

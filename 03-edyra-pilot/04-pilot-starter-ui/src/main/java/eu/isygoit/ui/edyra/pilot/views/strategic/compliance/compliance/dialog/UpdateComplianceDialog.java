@@ -6,14 +6,14 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.ComplianceDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
+import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 public class UpdateComplianceDialog extends BaseActionDialog {
 
-    private final ComplianceMockService service;
+    private final ComplianceServiceApi service;
     private final ComplianceDto original;
     private final Runnable onSuccess;
 
@@ -26,7 +26,7 @@ public class UpdateComplianceDialog extends BaseActionDialog {
     private TextField responsibleField;
     private TextArea notesField;
 
-    public UpdateComplianceDialog(ComplianceMockService service, ComplianceDto original, Runnable onSuccess) {
+    public UpdateComplianceDialog(ComplianceServiceApi service, ComplianceDto original, Runnable onSuccess) {
         super(I18n.t("compliance.dialog.update.title", original.getCode() + " - " + original.getName()), onSuccess);
         this.service = service;
         this.original = original;
@@ -106,7 +106,7 @@ public class UpdateComplianceDialog extends BaseActionDialog {
             original.setNextAssessmentDate(nextAssessmentDatePicker.getValue());
             original.setResponsible(responsibleField.getValue());
             original.setNotes(notesField.getValue());
-            service.saveCompliance(original);
+            service.create(original);
             append(I18n.t("compliance.dialog.update.success"));
             return true;
         } catch (Exception e) {

@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
-import eu.isygoit.edyra.mock.mock.PerformanceMockService;
+import eu.isygoit.edyra.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
 
 public class BySubjectPanel extends BasePerformanceListPanel {

@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.schoolclass;
 
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -49,6 +50,10 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         return "card";
     }
 
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     @Override
     protected Component buildTitle() {
         HorizontalLayout left = new HorizontalLayout();
@@ -56,10 +61,14 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         left.setSpacing(true);
         left.addClassName("card__title-row");
 
-        String displayName = schoolClass.getName() + " (" + schoolClass.getSchoolLevelRef().getName() + ")";
+        // Null-safe: levelDisplayName falls back to the write-side code
+        String levelName = SchoolClassView.levelDisplayName(schoolClass);
+        String displayName = nz(schoolClass.getName()) + " (" + levelName + ")";
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        statusChip = buildStatusChip(schoolClass.getStatus().name(), schoolClass.getStatus().name());
+        String statusName = schoolClass.getStatus() != null
+                ? schoolClass.getStatus().name() : "UNKNOWN";
+        statusChip = buildStatusChip(statusName, statusName);
 
         left.add(titleSpan, statusChip);
         return left;
@@ -67,29 +76,24 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        // ─── Détails ──────────────────────────────────────────────────────────
         Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("school.class.card.view.tooltip"));
         detailsBtn.addClickListener(e -> parentView.openDetailsDialog(schoolClass));
 
-        // ─── Modifier ─────────────────────────────────────────────────────────
-        Button editBtn = createEditButton(I18n.t("school.class.card.edit.tooltip"), () -> parentView.openUpdateDialog(schoolClass));
+        Button editBtn = createEditButton(I18n.t("school.class.card.edit.tooltip"),
+                () -> parentView.updateClass(schoolClass));
 
-        // ─── Archiver (visible si ACTIVE) ────────────────────────────────────
         Button archiveBtn = createIconButton(VaadinIcon.ARCHIVE, I18n.t("school.class.card.archive.tooltip"));
         archiveBtn.addThemeVariants(ButtonVariant.LUMO_WARNING);
         archiveBtn.setVisible(schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE);
         archiveBtn.addClickListener(e -> parentView.archiveClass(schoolClass));
 
-        // ─── Dupliquer ──────────────────────────────────────────────────────
         Button duplicateBtn = createIconButton(VaadinIcon.COPY, I18n.t("school.class.card.duplicate.tooltip"));
         duplicateBtn.addClickListener(e -> parentView.duplicateClass(schoolClass));
 
-        // ─── Supprimer ──────────────────────────────────────────────────────
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("school.class.card.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteClass(schoolClass));
 
-        // ─── Menu "Plus" pour actions supplémentaires ──────────────────────
         Button moreBtn = createIconButton(VaadinIcon.ELLIPSIS_DOTS_V, I18n.t("school.class.card.more.tooltip"));
         attachContextMenu(moreBtn);
 
@@ -100,25 +104,22 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        // Année scolaire
-        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("school.class.card.school.year"), schoolClass.getSchoolYearRef().getName()));
+        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("school.class.card.school.year"),
+                SchoolClassView.yearDisplayName(schoolClass)));
 
-        // Section
-        bodyContainer.add(createIconRow(VaadinIcon.GRID, I18n.t("school.class.card.section"), schoolClass.getSection()));
+        bodyContainer.add(createIconRow(VaadinIcon.GRID, I18n.t("school.class.card.section"),
+                nz(schoolClass.getSection())));
 
-        // Effectif (élèves inscrits / capacité)
-        String studentCount = (schoolClass.getStudentCount() != null ? schoolClass.getStudentCount() : 0)
-                + " / " + schoolClass.getMaxStudents();
+        int students = schoolClass.getStudentCount() != null ? schoolClass.getStudentCount() : 0;
+        String studentCount = students + " / "
+                + (schoolClass.getMaxStudents() != null ? schoolClass.getMaxStudents() : "?");
         bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("school.class.card.students"), studentCount));
 
-        // Description (si présente)
         if (schoolClass.getDescription() != null && !schoolClass.getDescription().isBlank()) {
             bodyContainer.add(createIconRow(VaadinIcon.FILE_TEXT, I18n.t("school.class.card.description"),
                     schoolClass.getDescription()));
         }
     }
-
-    // ─── Helper pour les lignes ─────────────────────────────────────────────
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();
@@ -136,7 +137,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value);
+        Span valueSpan = new Span(value != null ? value : "");
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
         valueSpan.addClassName("card__row-value");
         valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
@@ -146,14 +147,15 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         return row;
     }
 
-    // ─── Context Menu ────────────────────────────────────────────────────────
+    /* ==================================================================
+     * Context menu
+     * ================================================================== */
 
     private void attachContextMenu(Button button) {
         if (currentContextMenu != null) {
             currentContextMenu.setTarget(null);
             currentContextMenu.removeAll();
         }
-
         ContextMenu contextMenu = new ContextMenu();
         contextMenu.setTarget(button);
         contextMenu.setOpenOnClick(true);
@@ -164,40 +166,33 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
     private void populateContextMenu(ContextMenu contextMenu) {
         contextMenu.getItems().clear();
 
-        // ─── Gérer les élèves ──────────────────────────────────────────────
-        MenuItem studentsItem = createMenuItem(contextMenu, VaadinIcon.USERS, I18n.t("school.class.card.menu.students"));
-        studentsItem.addClickListener(e -> {
-            // Navigation vers la liste des élèves de cette classe
-            Notification.show(I18n.t("school.class.card.menu.students.notif", schoolClass.getName()));
-        });
+        MenuItem studentsItem = createMenuItem(contextMenu, VaadinIcon.USERS,
+                I18n.t("school.class.card.menu.students"));
+        studentsItem.addClickListener(e ->
+                Notification.show(I18n.t("school.class.card.menu.students.notif", schoolClass.getName())));
 
-        // ─── Gérer l'emploi du temps ──────────────────────────────────────
-        MenuItem timetableItem = createMenuItem(contextMenu, VaadinIcon.CALENDAR, I18n.t("school.class.card.menu.timetable"));
-        timetableItem.addClickListener(e -> {
-            Notification.show(I18n.t("school.class.card.menu.timetable.notif", schoolClass.getName()));
-        });
+        MenuItem timetableItem = createMenuItem(contextMenu, VaadinIcon.CALENDAR,
+                I18n.t("school.class.card.menu.timetable"));
+        timetableItem.addClickListener(e ->
+                Notification.show(I18n.t("school.class.card.menu.timetable.notif", schoolClass.getName())));
 
-        // ─── Exporter ──────────────────────────────────────────────────────
-        MenuItem exportItem = createMenuItem(contextMenu, VaadinIcon.DOWNLOAD, I18n.t("school.class.card.menu.export"));
-        exportItem.addClickListener(e -> {
-            Notification.show(I18n.t("school.class.card.menu.export.notif", schoolClass.getName()));
-        });
+        MenuItem exportItem = createMenuItem(contextMenu, VaadinIcon.DOWNLOAD,
+                I18n.t("school.class.card.menu.export"));
+        exportItem.addClickListener(e ->
+                Notification.show(I18n.t("school.class.card.menu.export.notif", schoolClass.getName())));
 
-        // ─── Archiver (disponible si ACTIVE) ──────────────────────────────
         if (schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE) {
-            MenuItem archiveItem = createMenuItem(contextMenu, VaadinIcon.ARCHIVE, I18n.t("school.class.card.menu.archive"));
+            MenuItem archiveItem = createMenuItem(contextMenu, VaadinIcon.ARCHIVE,
+                    I18n.t("school.class.card.menu.archive"));
             archiveItem.addClickListener(e -> parentView.archiveClass(schoolClass));
         }
 
-        // ─── Restaurer (si ARCHIVED ou GRADUATED) ──────────────────────────
-        if (schoolClass.getStatus() == IEnumClassStatus.Types.ARCHIVED ||
-                schoolClass.getStatus() == IEnumClassStatus.Types.GRADUATED) {
-            MenuItem restoreItem = createMenuItem(contextMenu, VaadinIcon.REFRESH, I18n.t("school.class.card.menu.restore"));
-            restoreItem.addClickListener(e -> {
-                schoolClass.setStatus(IEnumClassStatus.Types.ACTIVE);
-                parentView.resetPaginationAndLoad();
-                Notification.show(I18n.t("school.class.restore.success", schoolClass.getName()));
-            });
+        if (schoolClass.getStatus() == IEnumClassStatus.Types.ARCHIVED
+                || schoolClass.getStatus() == IEnumClassStatus.Types.GRADUATED) {
+            MenuItem restoreItem = createMenuItem(contextMenu, VaadinIcon.REFRESH,
+                    I18n.t("school.class.card.menu.restore"));
+            // goes through the view → service.update(...)
+            restoreItem.addClickListener(e -> parentView.restoreClass(schoolClass));
         }
     }
 
@@ -209,7 +204,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
     }
 
     @Override
-    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
-        // Rien de spécifique
+    protected void onCardAttach(AttachEvent event) {
+        // nothing
     }
 }

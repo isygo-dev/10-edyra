@@ -11,6 +11,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -51,13 +52,14 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
         Span titleSpan = buildTitleSpan(survey.getTitle(), survey.getTitle());
         titleSpan.addClassName("card__title-text");
 
-        // Status badge
-        String statusKey = "survey.status." + survey.getStatus().toLowerCase();
-        Span statusChip = buildStatusChip(I18n.t(statusKey), survey.getStatus());
+        IEnumSurveyStatus.Types status = survey.getStatus();
+        String statusKey = "survey.status." + (status != null ? status.name().toLowerCase() : "unknown");
+        Span statusChip = buildStatusChip(I18n.t(statusKey), status != null ? status.name() : "");
         statusChip.addClassName("status-badge");
-        if ("ACTIVE".equals(survey.getStatus())) {
+
+        if (status == IEnumSurveyStatus.Types.ACTIVE) {
             statusChip.getElement().getThemeList().add("badge success");
-        } else if ("CLOSED".equals(survey.getStatus())) {
+        } else if (status == IEnumSurveyStatus.Types.CLOSED) {
             statusChip.getElement().getThemeList().add("badge contrast");
         } else {
             statusChip.getElement().getThemeList().add("badge warning");
@@ -69,11 +71,11 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-
         Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("survey.card.view.tooltip"));
         detailsBtn.addClickListener(e -> parentView.openDetailsDialog(survey));
 
-        Button editBtn = createEditButton(I18n.t("survey.card.edit.tooltip"), () -> parentView.openUpdateDialog(survey));
+        Button editBtn = createEditButton(I18n.t("survey.card.edit.tooltip"),
+                () -> parentView.openUpdateDialog(survey));
 
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("survey.card.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
@@ -81,6 +83,7 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
 
         Button manageBtn = createIconButton(VaadinIcon.CLIPBOARD_CHECK, I18n.t("survey.card.manage.questions.tooltip"));
         manageBtn.addClickListener(e -> parentView.openManageQuestionsDialog(survey));
+
         return List.of(detailsBtn, editBtn, deleteBtn, manageBtn);
     }
 
@@ -88,24 +91,26 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        // Description
         bodyContainer.add(createIconRow(VaadinIcon.TEXT_LABEL, I18n.t("survey.card.description"),
                 survey.getDescription() != null ? survey.getDescription() : "-"));
 
-        // Target profiles
-        String profiles = String.join(", ", survey.getTargetProfiles());
+        String profiles = survey.getTargetProfiles() != null
+                ? String.join(", ", survey.getTargetProfiles())
+                : "-";
         bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("survey.card.targets"), profiles));
 
-        // Dates
-        String dates = survey.getStartDate().format(dateFormatter) + " → " + survey.getEndDate().format(dateFormatter);
+        String dates = "-";
+        if (survey.getStartDate() != null && survey.getEndDate() != null) {
+            dates = survey.getStartDate().format(dateFormatter)
+                    + " → " + survey.getEndDate().format(dateFormatter);
+        }
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("survey.card.dates"), dates));
 
-        // Questions count
         int qCount = survey.getQuestions() != null ? survey.getQuestions().size() : 0;
         bodyContainer.add(createIconRow(VaadinIcon.CLIPBOARD, I18n.t("survey.card.questions"), String.valueOf(qCount)));
 
-        // Responses
-        bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("survey.card.responses"), String.valueOf(survey.getTotalResponses())));
+        bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("survey.card.responses"),
+                String.valueOf(survey.getTotalResponses())));
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {

@@ -4,32 +4,36 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
-import eu.isygoit.edyra.mock.mock.EnrollmentMockService;
+import eu.isygoit.enums.IEnumPaymentMethod;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 public class AddPaymentDialog extends BaseActionDialog {
 
     private final EnrollmentView parentView;
-    private final EnrollmentMockService enrollmentService;
+    private final EnrollmentServiceApi enrollmentService;
     private final EnrollmentDto enrollment;
 
     private TextField amountField;
     private DatePicker paymentDatePicker;
-    private ComboBox<String> paymentMethodCombo;
+    private ComboBox<IEnumPaymentMethod.Types> paymentMethodCombo;
     private TextField referenceField;
     private TextField notesField;
 
     public AddPaymentDialog(EnrollmentView parentView,
-                            EnrollmentMockService enrollmentService,
+                            EnrollmentServiceApi enrollmentService,
                             EnrollmentDto enrollment,
                             Runnable onSuccess) {
-        super(I18n.t("enrollment.dialog.add.payment.title", enrollment.getStudentName()), onSuccess);
+        super(I18n.t("enrollment.dialog.add.payment.title",
+                enrollment.getStudentName() != null ? enrollment.getStudentName() : ""), onSuccess);
         this.parentView = parentView;
         this.enrollmentService = enrollmentService;
         this.enrollment = enrollment;
@@ -53,11 +57,11 @@ public class AddPaymentDialog extends BaseActionDialog {
         paymentDatePicker.setRequired(true);
 
         paymentMethodCombo = new ComboBox<>(I18n.t("enrollment.field.payment.method"));
-        paymentMethodCombo.setItems("CASH", "CHECK", "TRANSFER", "CARD");
+        paymentMethodCombo.setItems(IEnumPaymentMethod.Types.values());
+        paymentMethodCombo.setItemLabelGenerator(Enum::name);
         paymentMethodCombo.setRequired(true);
 
         referenceField = new TextField(I18n.t("enrollment.field.payment.reference"));
-
         notesField = new TextField(I18n.t("enrollment.field.notes"));
 
         form.add(amountField, paymentDatePicker, paymentMethodCombo, referenceField, notesField);
@@ -66,7 +70,7 @@ public class AddPaymentDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (amountField.getValue().isBlank()) {
+        if (amountField.getValue() == null || amountField.getValue().isBlank()) {
             append(I18n.t("enrollment.error.amount.required"));
             return false;
         }
@@ -79,23 +83,44 @@ public class AddPaymentDialog extends BaseActionDialog {
             return false;
         }
 
+        double amount;
+        try {
+            amount = Double.parseDouble(amountField.getValue().replace(',', '.'));
+        } catch (NumberFormatException e) {
+            append(I18n.t("enrollment.error.amount.invalid"));
+            return false;
+        }
+        if (amount <= 0) {
+            append(I18n.t("enrollment.error.amount.invalid"));
+            return false;
+        }
+
         parentView.showLoading(true);
         try {
-            double amount = Double.parseDouble(amountField.getValue().replace(',', '.'));
+            // Append the new payment to the DTO's list and update the parent
+            List<PaymentDto> payments = enrollment.getPayments() != null
+                    ? new ArrayList<>(enrollment.getPayments())
+                    : new ArrayList<>();
+
             PaymentDto payment = PaymentDto.builder()
+                    .enrollment(enrollment.getId())
                     .amount(amount)
                     .paymentDate(paymentDatePicker.getValue())
                     .paymentMethod(paymentMethodCombo.getValue())
                     .reference(referenceField.getValue())
                     .notes(notesField.getValue())
                     .build();
+            payments.add(payment);
+            enrollment.setPayments(payments);
 
-            enrollmentService.addPayment(enrollment.getId(), payment);
+            var response = enrollmentService.update(enrollment.getId(), enrollment);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("enrollment.dialog.add.payment.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("enrollment.dialog.add.payment.success"));
             return true;
-        } catch (NumberFormatException e) {
-            append(I18n.t("enrollment.error.amount.invalid"));
-            return false;
         } catch (Exception e) {
             append(I18n.t("enrollment.dialog.add.payment.error", e.getMessage()));
             return false;

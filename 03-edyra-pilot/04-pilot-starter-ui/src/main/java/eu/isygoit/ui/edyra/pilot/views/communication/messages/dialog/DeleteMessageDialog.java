@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.communication.messages.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.dto.data.MessageDto;
-import eu.isygoit.edyra.mock.mock.MessageMockService;
+import eu.isygoit.edyra.mock.MessageMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
@@ -15,10 +15,13 @@ public class DeleteMessageDialog extends PinBaseActionDialog {
     private final MessageMockService service;
     private final MessageDto message;
 
-    public DeleteMessageDialog(MessageView parentView, MessageMockService service, MessageDto message, Runnable onSuccess) {
+    public DeleteMessageDialog(MessageView parentView,
+                               MessageMockService service,
+                               MessageDto message,
+                               Runnable onSuccess) {
         super(
                 I18n.t("message.dialog.delete.title"),
-                buildMessage(message),
+                I18n.t("message.dialog.delete.confirmation", message.getTitle()),
                 onSuccess,
                 true
         );
@@ -28,10 +31,6 @@ public class DeleteMessageDialog extends PinBaseActionDialog {
         setOkButtonText(I18n.t("message.dialog.delete.button"));
         addThemeVariantsOkButton(ButtonVariant.LUMO_ERROR);
         setWidth("500px");
-    }
-
-    private static String buildMessage(MessageDto dto) {
-        return I18n.t("message.dialog.delete.confirmation", dto.getTitle());
     }
 
     @Override
@@ -44,7 +43,7 @@ public class DeleteMessageDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteById(message.getId());
+            service.delete(message.getId());
             append(I18n.t("message.dialog.delete.success"));
             return true;
         } catch (Exception e) {

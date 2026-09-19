@@ -1,8 +1,10 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.enrollment;
 
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -54,7 +56,8 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         left.addClassName("card__title-row");
 
         String studentName = enrollment.getStudentName() != null ? enrollment.getStudentName() : "N/A";
-        String displayName = studentName + " (" + enrollment.getSchoolYear() + ")";
+        String schoolYear = enrollment.getSchoolYear() != null ? enrollment.getSchoolYear() : "—";
+        String displayName = studentName + " (" + schoolYear + ")";
         titleSpan = buildTitleSpan(displayName, displayName);
 
         String statusName = enrollment.getStatus() != null ? enrollment.getStatus().name() : "UNKNOWN";
@@ -100,14 +103,18 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR_CLOCK, I18n.t("enrollment.card.school.year"),
                 enrollment.getSchoolYear() != null ? enrollment.getSchoolYear() : "N/A"));
 
-        // Affectation active
+        // Affectation active — uses schoolClassName (refactored from className)
         String currentClass = I18n.t("enrollment.card.not.assigned");
         if (enrollment.getAssignments() != null) {
             Optional<AssignmentDto> activeAssignment = enrollment.getAssignments().stream()
                     .filter(a -> a.getEndDate() == null)
                     .findFirst();
             if (activeAssignment.isPresent()) {
-                currentClass = activeAssignment.get().getClassName();
+                String className = activeAssignment.get().getSchoolClassName();
+                if (className == null || className.isBlank()) {
+                    className = activeAssignment.get().getSchoolClass();
+                }
+                currentClass = className != null ? className : currentClass;
             }
         }
         bodyContainer.add(createIconRow(VaadinIcon.INSTITUTION, I18n.t("enrollment.card.current.class"), currentClass));
@@ -115,7 +122,10 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         // Total payé
         double totalPaid = 0.0;
         if (enrollment.getPayments() != null) {
-            totalPaid = enrollment.getPayments().stream().mapToDouble(PaymentDto::getAmount).sum();
+            totalPaid = enrollment.getPayments().stream()
+                    .filter(p -> p.getAmount() != null)
+                    .mapToDouble(PaymentDto::getAmount)
+                    .sum();
         }
         bodyContainer.add(createIconRow(VaadinIcon.CREDIT_CARD, I18n.t("enrollment.card.total.paid"),
                 String.format("%.2f €", totalPaid)));
@@ -140,7 +150,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         row.setWidthFull();
         row.addClassName("meta-row");
 
-        com.vaadin.flow.component.icon.Icon iconComponent = icon.create();
+        Icon iconComponent = icon.create();
         iconComponent.setSize("16px");
         iconComponent.addClassName("card__row-icon");
 
@@ -160,7 +170,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
     }
 
     @Override
-    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
-        // Rien de spécifique
+    protected void onCardAttach(AttachEvent event) {
+        // No specific behaviour
     }
 }

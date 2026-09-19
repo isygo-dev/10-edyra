@@ -18,7 +18,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.edyra.mock.mock.StudentMockService;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class StudentView extends ManagementVerticalView {
 
-    private final StudentMockService service;
+    private final StudentServiceApi service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("student.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -72,7 +72,7 @@ public class StudentView extends ManagementVerticalView {
     private String currentStatus = null;
 
     @Autowired
-    public StudentView(StudentMockService service) {
+    public StudentView(StudentServiceApi service) {
         this.service = service;
         setSizeFull();
         setPadding(true);

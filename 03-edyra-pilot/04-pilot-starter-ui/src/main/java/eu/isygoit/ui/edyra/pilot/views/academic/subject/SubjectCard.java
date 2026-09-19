@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.subject;
 
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -44,6 +45,10 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         return "card";
     }
 
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     @Override
     protected Component buildTitle() {
         HorizontalLayout left = new HorizontalLayout();
@@ -51,10 +56,18 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         left.setSpacing(true);
         left.addClassName("card__title-row");
 
-        String displayName = subject.getCode() + " - " + subject.getName();
+        // Null-safe display: fall back to whichever of code / name is present
+        String code = subject.getCode();
+        String name = subject.getName();
+        String displayName = (code != null ? code : "") + " - " + (name != null ? name : "");
+        if (displayName.isBlank() || "-".equals(displayName.trim())) {
+            displayName = "-";
+        }
+
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        statusChip = buildStatusChip(subject.getStatus().name(), subject.getStatus().name());
+        String statusName = subject.getStatus() != null ? subject.getStatus().name() : "UNKNOWN";
+        statusChip = buildStatusChip(statusName, statusName);
 
         left.add(titleSpan, statusChip);
         return left;
@@ -65,7 +78,8 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("subject.card.view.tooltip"));
         detailsBtn.addClickListener(e -> parentView.openDetailsDialog(subject));
 
-        Button editBtn = createEditButton(I18n.t("subject.card.edit.tooltip"), () -> parentView.openUpdateDialog(subject));
+        Button editBtn = createEditButton(I18n.t("subject.card.edit.tooltip"),
+                () -> parentView.updateSubject(subject));
 
         Button archiveBtn = createIconButton(VaadinIcon.ARCHIVE, I18n.t("subject.card.archive.tooltip"));
         archiveBtn.addThemeVariants(ButtonVariant.LUMO_WARNING);
@@ -86,12 +100,14 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("subject.card.code"), subject.getCode()));
-        bodyContainer.add(createIconRow(VaadinIcon.CHART, I18n.t("subject.card.coefficient"), String.valueOf(subject.getCoefficient())));
-        bodyContainer.add(createIconRow(VaadinIcon.FOLDER, I18n.t("subject.card.category"), subject.getCategory()));
+        bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("subject.card.code"), nz(subject.getCode())));
+        bodyContainer.add(createIconRow(VaadinIcon.CHART, I18n.t("subject.card.coefficient"),
+                subject.getCoefficient() != null ? String.valueOf(subject.getCoefficient()) : "-"));
+        bodyContainer.add(createIconRow(VaadinIcon.FOLDER, I18n.t("subject.card.category"), nz(subject.getCategory())));
 
         if (subject.getDescription() != null && !subject.getDescription().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.FILE_TEXT, I18n.t("subject.card.description"), subject.getDescription()));
+            bodyContainer.add(createIconRow(VaadinIcon.FILE_TEXT, I18n.t("subject.card.description"),
+                    subject.getDescription()));
         }
     }
 
@@ -111,7 +127,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value);
+        Span valueSpan = new Span(value != null ? value : "");
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
         valueSpan.addClassName("card__row-value");
         valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
@@ -122,7 +138,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
     }
 
     @Override
-    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
-        // Rien de spécifique
+    protected void onCardAttach(AttachEvent event) {
+        // nothing
     }
 }

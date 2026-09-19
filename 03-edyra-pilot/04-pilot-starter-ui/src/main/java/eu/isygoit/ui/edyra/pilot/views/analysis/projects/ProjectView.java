@@ -17,8 +17,9 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.ProjectServiceApi;
 import eu.isygoit.dto.data.ProjectDto;
-import eu.isygoit.edyra.mock.mock.ProjectMockService;
+import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -31,9 +32,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Stack;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @UIScope
@@ -42,12 +42,12 @@ import java.util.Stack;
 @PermitAll
 public class ProjectView extends ManagementVerticalView {
 
-    private final ProjectMockService service;
+    private final ProjectServiceApi service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("project.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-    private final ComboBox<String> statusFilter = new ComboBox<>();
+    private final ComboBox<IEnumProjectStatus.Types> statusFilter = new ComboBox<>();
     private final ComboBox<String> responsibleFilter = new ComboBox<>();
     private final DatePicker fromDateFilter = new DatePicker();
     private final DatePicker toDateFilter = new DatePicker();
@@ -60,9 +60,12 @@ public class ProjectView extends ManagementVerticalView {
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
     private final Stack<String> previousTokens = new Stack<>();
+
     // Stats row
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
+
+    // Data
     private List<ProjectDto> allProjects = new ArrayList<>();
     private List<ProjectDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
@@ -72,50 +75,46 @@ public class ProjectView extends ManagementVerticalView {
     private int totalPages = 0;
     private long totalElements = 0;
     private boolean truncated = false;
-    private String currentStatus = null;
+
+    // Filter state — enum-typed status
+    private IEnumProjectStatus.Types currentStatus = null;
     private String currentResponsible = null;
     private LocalDate currentFrom = null;
     private LocalDate currentTo = null;
 
     @Autowired
-    public ProjectView(ProjectMockService service) {
+    public ProjectView(ProjectServiceApi service) {
         this.service = service;
         setSizeFull();
         setPadding(true);
         setSpacing(true);
         addClassName("management-view");
 
-        // Header
         H2 header = new H2(I18n.t("project.view.title"));
         header.addClassName(LumoUtility.FontSize.XXLARGE);
         header.addClassName(LumoUtility.Margin.Bottom.NONE);
         add(header);
 
-        // Stats row
         buildStatsRow();
         add(statsContainer);
 
-        // Toolbar
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
-        // Cards container
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
-        // Loading bar
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
         loadingBar.setWidth("200px");
         add(loadingBar);
 
-        // Actions
         createButton.addClickListener(e -> openCreateDialog());
         refreshButton.addClickListener(e -> resetPaginationAndLoad());
 
         // Filters
-        statusFilter.setItems(service.getAvailableStatuses());
+        statusFilter.setItems(IEnumProjectStatus.Types.values());
+        statusFilter.setItemLabelGenerator(s -> I18n.t("project.status." + s.name().toLowerCase()));
         statusFilter.setPlaceholder(I18n.t("project.filter.status.placeholder"));
         statusFilter.setClearButtonVisible(true);
         statusFilter.addValueChangeListener(e -> {
@@ -123,7 +122,6 @@ public class ProjectView extends ManagementVerticalView {
             resetPaginationAndLoad();
         });
 
-        responsibleFilter.setItems(service.getAvailableResponsibles());
         responsibleFilter.setPlaceholder(I18n.t("project.filter.responsible.placeholder"));
         responsibleFilter.setClearButtonVisible(true);
         responsibleFilter.addValueChangeListener(e -> {
@@ -143,7 +141,6 @@ public class ProjectView extends ManagementVerticalView {
             resetPaginationAndLoad();
         });
 
-        // Pagination
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
         pageSizeSelect.addValueChangeListener(e -> {
@@ -154,10 +151,7 @@ public class ProjectView extends ManagementVerticalView {
         });
 
         prevButton.addClickListener(e -> {
-            if (!previousTokens.isEmpty()) {
-                String prevToken = previousTokens.pop();
-                loadPage(prevToken);
-            }
+            if (!previousTokens.isEmpty()) loadPage(previousTokens.pop());
         });
         nextButton.addClickListener(e -> {
             if (truncated && currentNextToken != null) {
@@ -168,6 +162,10 @@ public class ProjectView extends ManagementVerticalView {
 
         resetPaginationAndLoad();
     }
+
+    /* ==================================================================
+     * Stats — computed client-side, enum-aware
+     * ================================================================== */
 
     private void buildStatsRow() {
         statsContainer.setWidthFull();
@@ -183,11 +181,23 @@ public class ProjectView extends ManagementVerticalView {
 
     private void updateStats() {
         statsRow.removeAll();
-        long total = service.getTotalProjects();
-        double totalBudget = service.getTotalBudget();
-        double avgProgress = service.getAverageProgress();
-        long completed = service.getCompletedProjects();
-        long inProgress = service.getInProgressProjects();
+        long total = allProjects.size();
+        double totalBudget = allProjects.stream()
+                .map(ProjectDto::getBudget)
+                .filter(Objects::nonNull)
+                .mapToDouble(Double::doubleValue)
+                .sum();
+        double avgProgress = allProjects.stream()
+                .map(ProjectDto::getProgress)
+                .filter(Objects::nonNull)
+                .mapToInt(Integer::intValue)
+                .average().orElse(0);
+        long completed = allProjects.stream()
+                .filter(p -> p.getStatus() == IEnumProjectStatus.Types.COMPLETED)
+                .count();
+        long inProgress = allProjects.stream()
+                .filter(p -> p.getStatus() == IEnumProjectStatus.Types.IN_PROGRESS)
+                .count();
 
         statsRow.add(createStatCard(I18n.t("project.stats.total"), String.valueOf(total), VaadinIcon.FOLDER, "primary"));
         statsRow.add(createStatCard(I18n.t("project.stats.budget"), String.format("%.0f €", totalBudget), VaadinIcon.MONEY, "contrast"));
@@ -219,6 +229,10 @@ public class ProjectView extends ManagementVerticalView {
         return card;
     }
 
+    /* ==================================================================
+     * Toolbar
+     * ================================================================== */
+
     private HorizontalLayout buildToolbar() {
         HorizontalLayout toolbar = new HorizontalLayout();
         toolbar.setWidthFull();
@@ -232,7 +246,7 @@ public class ProjectView extends ManagementVerticalView {
         leftGroup.setSpacing(true);
         leftGroup.setAlignItems(FlexComponent.Alignment.END);
 
-        statusFilter.setWidth("140px");
+        statusFilter.setWidth("160px");
         responsibleFilter.setWidth("160px");
         fromDateFilter.setWidth("140px");
         toDateFilter.setWidth("140px");
@@ -260,6 +274,10 @@ public class ProjectView extends ManagementVerticalView {
         return toolbar;
     }
 
+    /* ==================================================================
+     * Load / Filter / Paginate
+     * ================================================================== */
+
     private void resetPaginationAndLoad() {
         previousTokens.clear();
         currentNextToken = null;
@@ -271,38 +289,84 @@ public class ProjectView extends ManagementVerticalView {
     private void loadPage(String nextToken) {
         showLoading(true);
         try {
-            allProjects = service.filter(currentStatus, currentResponsible, currentFrom, currentTo);
+            List<ProjectDto> body = service.findAllListFull().getBody();
+            allProjects = body != null ? body : new ArrayList<>();
 
-            totalElements = allProjects.size();
+            refreshFilterItems();
+
+            List<ProjectDto> filtered = allProjects.stream()
+                    .filter(this::matchesFilters)
+                    .collect(Collectors.toList());
+
+            totalElements = filtered.size();
             totalPages = (int) Math.ceil((double) totalElements / pageSize);
             if (totalPages == 0) totalPages = 1;
 
+            if (nextToken != null && nextToken.startsWith("next-")) {
+                try {
+                    currentPage = Integer.parseInt(nextToken.substring(5));
+                } catch (NumberFormatException ignored) {
+                    currentPage = 1;
+                }
+            } else {
+                currentPage = 1;
+            }
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
             int start = (currentPage - 1) * pageSize;
             int end = Math.min(start + pageSize, (int) totalElements);
-
-            if (start >= totalElements) {
+            if (start >= totalElements && totalElements > 0) {
                 currentPage = 1;
                 start = 0;
                 end = Math.min(pageSize, (int) totalElements);
             }
 
-            currentPageItems = allProjects.subList(start, end);
+            currentPageItems = filtered.subList(start, end);
             truncated = end < totalElements;
             currentNextToken = truncated ? "next-" + (currentPage + 1) : null;
             currentToken = nextToken;
 
             updatePaginationDisplay();
             renderCards();
-            updateStats(); // refresh stats after filter
+            updateStats();
 
         } catch (Exception e) {
             log.error("Error loading projects", e);
-            Notification.show(I18n.t("project.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("project.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
         }
     }
+
+    /** Enum-aware filter — direct enum comparison. */
+    private boolean matchesFilters(ProjectDto p) {
+        if (currentStatus != null && p.getStatus() != currentStatus) return false;
+        if (currentResponsible != null && !currentResponsible.equals(p.getResponsible())) return false;
+        if (currentFrom != null && p.getStartDate() != null && p.getStartDate().isBefore(currentFrom)) return false;
+        if (currentTo != null && p.getEndDate() != null && p.getEndDate().isAfter(currentTo)) return false;
+        return true;
+    }
+
+    private void refreshFilterItems() {
+        // Responsible dropdown is still a free-text field on the DTO — derived from loaded data.
+        Set<String> responsibles = allProjects.stream()
+                .map(ProjectDto::getResponsible)
+                .filter(Objects::nonNull)
+                .filter(s -> !s.isBlank())
+                .collect(Collectors.toCollection(TreeSet::new));
+        String previous = responsibleFilter.getValue();
+        responsibleFilter.setItems(responsibles);
+        if (previous != null && !responsibles.contains(previous)) {
+            responsibleFilter.clear();
+        }
+    }
+
+    /* ==================================================================
+     * Rendering
+     * ================================================================== */
 
     private void renderCards() {
         cardsContainer.removeAll();
@@ -323,8 +387,7 @@ public class ProjectView extends ManagementVerticalView {
         }
 
         for (ProjectDto dto : currentPageItems) {
-            ProjectCard card = new ProjectCard(this, dto, this::resetPaginationAndLoad);
-            cardsContainer.add(card);
+            cardsContainer.add(new ProjectCard(this, dto, this::resetPaginationAndLoad));
         }
     }
 
@@ -342,11 +405,14 @@ public class ProjectView extends ManagementVerticalView {
         createButton.setEnabled(!show);
     }
 
+    /* ==================================================================
+     * Actions
+     * ================================================================== */
+
     private void openCreateDialog() {
         new CreateProjectDialog(this, service, this::resetPaginationAndLoad).open();
     }
 
-    // Action methods called from cards
     public void deleteProject(ProjectDto dto) {
         new DeleteProjectDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
@@ -355,7 +421,12 @@ public class ProjectView extends ManagementVerticalView {
         new ProjectDetailsDialog(dto).open();
     }
 
-    public void openUpdateDialog(ProjectDto dto) {
+    public void updateProject(ProjectDto dto) {
         new UpdateProjectDialog(this, service, dto, this::resetPaginationAndLoad).open();
+    }
+
+    /** Back-compat alias used by {@link ProjectCard}. */
+    public void openUpdateDialog(ProjectDto dto) {
+        updateProject(dto);
     }
 }

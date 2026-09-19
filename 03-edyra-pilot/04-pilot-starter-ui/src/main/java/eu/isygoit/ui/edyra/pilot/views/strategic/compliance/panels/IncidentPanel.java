@@ -12,8 +12,9 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
+import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
@@ -28,7 +29,7 @@ import java.util.stream.Collectors;
 
 public class IncidentPanel extends VerticalLayout {
 
-    private final ComplianceMockService service;
+    private final IncidentServiceApi service;
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
@@ -50,7 +51,7 @@ public class IncidentPanel extends VerticalLayout {
     private List<IncidentDto> allItems = new ArrayList<>();
     private List<IncidentDto> currentItems = new ArrayList<>();
 
-    public IncidentPanel(ComplianceMockService service, Runnable onUpdateStats) {
+    public IncidentPanel(IncidentServiceApi service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
 
@@ -157,7 +158,7 @@ public class IncidentPanel extends VerticalLayout {
     public void refresh() {
         showLoading(true);
         try {
-            allItems = service.findAllIncidents();
+            allItems = service.findAllListFull().getBody();
             updateDynamicOptions();
             filterItems();
             if (onUpdateStats != null) onUpdateStats.run();

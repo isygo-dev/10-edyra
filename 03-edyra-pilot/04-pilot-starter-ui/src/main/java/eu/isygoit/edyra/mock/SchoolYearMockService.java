@@ -2,379 +2,143 @@ package eu.isygoit.edyra.mock;
 
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.SchoolYearDto;
-import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
+import eu.isygoit.dto.data.*;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.time.LocalDate;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.stream.Collectors;
 
 @Slf4j
-@Profile("test")
 @Service
+@Profile("test")
+@RequiredArgsConstructor
 public class SchoolYearMockService implements SchoolYearFacadeServiceApi {
 
-    private final List<SchoolYearDto> years = new ArrayList<>();
-    private final AtomicLong idGenerator = new AtomicLong(1L);
-    private final AtomicLong fileIdGenerator = new AtomicLong(1L);
+    private final MockStore store;
 
-    // Map: parentId -> (fileId -> file content as byte[])
-    private final Map<Long, Map<Long, byte[]>> fileStorage = new HashMap<>();
-    // Map: parentId -> list of linked file DTOs (metadata)
-    private final Map<Long, List<SchoolYearLinkedFileDto>> fileMetadata = new HashMap<>();
-
-    public SchoolYearMockService() {
-        initMockData();
+    @Override public ResponseEntity<List<SchoolYearMinDto>> findAllList() {
+        return ResponseEntity.ok(store.getSchoolYears().stream().map(this::toMin).toList());
     }
-
-    private void initMockData() {
-        years.add(SchoolYearDto.builder()
-                .id(1L)
-                .name("2025-2026")
-                .startDate(LocalDate.of(2025, 9, 1))
-                .endDate(LocalDate.of(2026, 6, 30))
-                .active(true)
-                .additionalFiles(new ArrayList<>())
-                .build());
-        years.add(SchoolYearDto.builder()
-                .id(2L)
-                .name("2024-2025")
-                .startDate(LocalDate.of(2024, 9, 1))
-                .endDate(LocalDate.of(2025, 6, 30))
-                .active(false)
-                .additionalFiles(new ArrayList<>())
-                .build());
-        years.add(SchoolYearDto.builder()
-                .id(3L)
-                .name("2026-2027")
-                .startDate(LocalDate.of(2026, 9, 1))
-                .endDate(LocalDate.of(2027, 6, 30))
-                .active(false)
-                .additionalFiles(new ArrayList<>())
-                .build());
-        years.add(SchoolYearDto.builder()
-                .id(4L)
-                .name("2023-2024")
-                .startDate(LocalDate.of(2023, 9, 1))
-                .endDate(LocalDate.of(2024, 6, 30))
-                .active(false)
-                .additionalFiles(new ArrayList<>())
-                .build());
-        years.add(SchoolYearDto.builder()
-                .id(5L)
-                .name("2027-2028")
-                .startDate(LocalDate.of(2027, 9, 1))
-                .endDate(LocalDate.of(2028, 6, 30))
-                .active(false)
-                .additionalFiles(new ArrayList<>())
-                .build());
-        idGenerator.set(6L);
-        // Initialize file maps for each year
-        years.forEach(y -> {
-            fileStorage.put(y.getId(), new HashMap<>());
-            fileMetadata.put(y.getId(), new ArrayList<>());
-        });
+    @Override public ResponseEntity<List<SchoolYearDto>> findAllListFull() {
+        return ResponseEntity.ok(new ArrayList<>(store.getSchoolYears()));
     }
-
-    // ========== IMappedCrudFetchApi ==========
-
-    @Override
-    public ResponseEntity<List<SchoolYearDto>> findAllList() {
-        return ResponseEntity.ok(years.stream()
-                .map(this::toMinDto)
-                .collect(Collectors.toList()));
+    @Override public ResponseEntity<PaginatedResponseDto<SchoolYearMinDto>> findAll(Integer p, Integer s) {
+        return paginate(store.getSchoolYears().stream().map(this::toMin).toList(), p, s);
     }
-
-    @Override
-    public ResponseEntity<List<SchoolYearDto>> findAllListFull() {
-        return ResponseEntity.ok(new ArrayList<>(years));
+    @Override public ResponseEntity<PaginatedResponseDto<SchoolYearDto>> findAllFull(Integer p, Integer s) {
+        return paginate(new ArrayList<>(store.getSchoolYears()), p, s);
     }
-
-    @Override
-    public ResponseEntity<PaginatedResponseDto<SchoolYearDto>> findAll(Integer page, Integer size) {
-        List<SchoolYearDto> list = years.stream()
-                .map(this::toMinDto)
-                .collect(Collectors.toList());
-        return buildPaginatedResponse(list, page, size);
+    @Override public ResponseEntity<SchoolYearDto> findById(Long id) {
+        return store.findSchoolYear(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
-
-    @Override
-    public ResponseEntity<PaginatedResponseDto<SchoolYearDto>> findAllFull(Integer page, Integer size) {
-        return buildPaginatedResponse(new ArrayList<>(years), page, size);
+    @Override public ResponseEntity<Long> getCount() { return ResponseEntity.ok((long) store.getSchoolYears().size()); }
+    @Override public ResponseEntity<PaginatedResponseDto<SchoolYearDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
+        return paginate(new ArrayList<>(store.getSchoolYears()), p, s);
     }
-
-    @Override
-    public ResponseEntity<SchoolYearDto> findById(Long id) {
-        return years.stream()
-                .filter(y -> y.getId().equals(id))
-                .findFirst()
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(Map.of("code", "String", "name", "String", "active", "Boolean"));
     }
-
-    @Override
-    public ResponseEntity<Long> getCount() {
-        return ResponseEntity.ok((long) years.size());
-    }
-
-    @Override
-    public ResponseEntity<PaginatedResponseDto<SchoolYearDto>> findAllFilteredByCriteria(
-            String criteria, Integer page, Integer size) {
-        // Simple filtering simulation: ignore criteria for mock, return all
-        // In a real implementation you would parse criteria and filter.
-        List<SchoolYearDto> filtered = new ArrayList<>(years);
-        return buildPaginatedResponse(filtered, page, size);
-    }
-
-    @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        // Return dummy criteria info
-        Map<String, String> criteria = new HashMap<>();
-        criteria.put("name", "String (exact match)");
-        criteria.put("active", "Boolean (true/false)");
-        return ResponseEntity.ok(criteria);
-    }
-
-    // ========== IMappedCrudPersistApi ==========
-
-    @Override
-    public ResponseEntity<SchoolYearDto> create(SchoolYearDto object) {
-        if (object.getId() != null && existsById(object.getId())) {
+    @Override public ResponseEntity<SchoolYearDto> create(SchoolYearDto o) {
+        if (o.getId() != null && store.findSchoolYear(o.getId()).isPresent())
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
-        object.setId(idGenerator.getAndIncrement());
-        object.setAdditionalFiles(new ArrayList<>()); // ensure list exists
-        years.add(object);
-        // Initialize file maps for this new entity
-        fileStorage.put(object.getId(), new HashMap<>());
-        fileMetadata.put(object.getId(), new ArrayList<>());
-        return ResponseEntity.status(HttpStatus.CREATED).body(object);
+        o.setId(store.getSchoolYearIdGen().getAndIncrement());
+        if (o.getAdditionalFiles() == null) o.setAdditionalFiles(new ArrayList<>());
+        store.getSchoolYears().add(o);
+        store.getSchoolYearFiles().put(o.getId(), new HashMap<>());
+        return ResponseEntity.status(HttpStatus.CREATED).body(o);
     }
-
-    @Override
-    public ResponseEntity<List<SchoolYearDto>> createBatch(List<SchoolYearDto> objects) {
+    @Override public ResponseEntity<List<SchoolYearDto>> createBatch(List<SchoolYearDto> objects) {
+        if (objects == null || objects.isEmpty()) return ResponseEntity.badRequest().build();
         List<SchoolYearDto> created = new ArrayList<>();
         for (SchoolYearDto dto : objects) {
-            if (dto.getId() == null || !existsById(dto.getId())) {
-                dto.setId(idGenerator.getAndIncrement());
-                dto.setAdditionalFiles(new ArrayList<>());
-                years.add(dto);
-                fileStorage.put(dto.getId(), new HashMap<>());
-                fileMetadata.put(dto.getId(), new ArrayList<>());
-                created.add(dto);
-            } else {
-                // Conflict – skip or throw; we'll skip for mock simplicity
-                // but we'll return conflict status? For mock we'll just skip.
-            }
+            ResponseEntity<SchoolYearDto> r = create(dto);
+            if (r.getStatusCode().is2xxSuccessful() && r.getBody() != null) created.add(r.getBody());
         }
-        if (created.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return created.isEmpty() ? ResponseEntity.status(HttpStatus.CONFLICT).build()
+                : ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
-
-    @Override
-    public ResponseEntity<SchoolYearDto> update(Long id, SchoolYearDto object) {
-        if (!existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        // Ensure ID matches
-        object.setId(id);
-        int index = -1;
-        for (int i = 0; i < years.size(); i++) {
-            if (years.get(i).getId().equals(id)) {
-                index = i;
-                break;
-            }
-        }
-        if (index == -1) {
-            return ResponseEntity.notFound().build();
-        }
-        // Preserve existing additional files if not provided in update
-        if (object.getAdditionalFiles() == null) {
-            object.setAdditionalFiles(fileMetadata.getOrDefault(id, new ArrayList<>()));
-        } else {
-            // Update file metadata if provided (though normally handled via separate endpoints)
-            fileMetadata.put(id, object.getAdditionalFiles());
-        }
-        years.set(index, object);
-        return ResponseEntity.ok(object);
+    @Override public ResponseEntity<SchoolYearDto> update(Long id, SchoolYearDto o) {
+        Optional<SchoolYearDto> opt = store.findSchoolYear(id);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        o.setId(id);
+        store.getSchoolYears().set(store.getSchoolYears().indexOf(opt.get()), o);
+        return ResponseEntity.ok(o);
     }
-
-    // ========== IMappedCrudDeleteApi ==========
-
-    @Override
-    public ResponseEntity<?> delete(Long id) {
-        if (!existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        years.removeIf(y -> y.getId().equals(id));
-        fileStorage.remove(id);
-        fileMetadata.remove(id);
+    @Override public ResponseEntity<?> delete(Long id) {
+        if (store.findSchoolYear(id).isEmpty()) return ResponseEntity.notFound().build();
+        store.getSchoolYears().removeIf(y -> y.getId().equals(id));
+        store.getSchoolYearFiles().remove(id);
         return ResponseEntity.noContent().build();
     }
-
-    @Override
-    public ResponseEntity<?> deleteBatch(List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
-        boolean anyRemoved = false;
-        for (Long id : ids) {
-            if (existsById(id)) {
-                years.removeIf(y -> y.getId().equals(id));
-                fileStorage.remove(id);
-                fileMetadata.remove(id);
-                anyRemoved = true;
-            }
-        }
-        return anyRemoved ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) return ResponseEntity.badRequest().build();
+        boolean any = false;
+        for (Long id : ids) if (store.findSchoolYear(id).isPresent()) { delete(id); any = true; }
+        return any ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
-
-    // ========== IMappedMultiFileApi ==========
-
-    @Override
-    public ResponseEntity<Boolean> deleteAdditionalFile(Long parentId, Long fileId) {
-        if (!existsById(parentId)) {
-            return ResponseEntity.notFound().build();
-        }
-        Map<Long, byte[]> files = fileStorage.get(parentId);
-        if (files == null || !files.containsKey(fileId)) {
-            return ResponseEntity.notFound().build();
-        }
-        files.remove(fileId);
-        // Remove from metadata
-        List<SchoolYearLinkedFileDto> meta = fileMetadata.get(parentId);
-        if (meta != null) {
-            meta.removeIf(f -> f.getId().equals(fileId));
-        }
-        // Also remove from the DTO's additionalFiles list for consistency
-        findById(parentId).getBody().getAdditionalFiles().removeIf(f -> f.getId().equals(fileId));
+    @Override public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
+        Optional<SchoolYearDto> opt = store.findSchoolYear(p);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        Map<Long, byte[]> files = store.getSchoolYearFiles().get(p);
+        if (files == null || files.remove(f) == null) return ResponseEntity.notFound().build();
+        opt.get().getAdditionalFiles().removeIf(x -> x.getId().equals(f));
         return ResponseEntity.ok(true);
     }
-
-    @Override
-    public ResponseEntity<Resource> download(Long parentId, Long fileId, Long version) {
-        if (!existsById(parentId)) {
-            return ResponseEntity.notFound().build();
-        }
-        Map<Long, byte[]> files = fileStorage.get(parentId);
-        if (files == null || !files.containsKey(fileId)) {
-            return ResponseEntity.notFound().build();
-        }
-        byte[] content = files.get(fileId);
-        // Find metadata to get original filename and mimetype
-        SchoolYearLinkedFileDto meta = fileMetadata.get(parentId).stream()
-                .filter(f -> f.getId().equals(fileId))
-                .findFirst()
-                .orElse(null);
-        if (meta == null) {
-            return ResponseEntity.notFound().build();
-        }
-        ByteArrayResource resource = new ByteArrayResource(content);
-        return ResponseEntity.ok()
+    @Override public ResponseEntity<Resource> download(Long p, Long f, Long v) {
+        Optional<SchoolYearDto> opt = store.findSchoolYear(p);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        Map<Long, byte[]> files = store.getSchoolYearFiles().get(p);
+        if (files == null || !files.containsKey(f)) return ResponseEntity.notFound().build();
+        SchoolYearLinkedFileDto meta = opt.get().getAdditionalFiles().stream()
+                .filter(x -> x.getId().equals(f)).findFirst().orElse(null);
+        return meta == null ? ResponseEntity.notFound().build()
+                : ResponseEntity.ok()
                 .header("Content-Disposition", "attachment; filename=\"" + meta.getOriginalFileName() + "\"")
-                .contentType(org.springframework.http.MediaType.parseMediaType(meta.getMimetype()))
-                .body(resource);
+                .contentType(MediaType.parseMediaType(meta.getMimetype()))
+                .body(new ByteArrayResource(files.get(f)));
     }
-
-    @Override
-    public ResponseEntity<List<SchoolYearLinkedFileDto>> uploadAdditionalFiles(
-            Long parentId, MultipartFile[] files) {
-        if (!existsById(parentId)) {
-            return ResponseEntity.notFound().build();
-        }
-        List<SchoolYearLinkedFileDto> uploaded = new ArrayList<>();
-        for (MultipartFile file : files) {
-            uploaded.add(uploadSingleFile(parentId, file));
-        }
-        return ResponseEntity.ok(uploaded);
+    @Override public ResponseEntity<List<SchoolYearLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
+        if (store.findSchoolYear(p).isEmpty()) return ResponseEntity.notFound().build();
+        List<SchoolYearLinkedFileDto> out = new ArrayList<>();
+        for (MultipartFile f : files) out.add(uploadOne(p, f));
+        return ResponseEntity.ok(out);
     }
-
-    @Override
-    public ResponseEntity<List<SchoolYearLinkedFileDto>> uploadAdditionalFile(
-            Long parentId, MultipartFile file) {
-        if (!existsById(parentId)) {
-            return ResponseEntity.notFound().build();
-        }
-        SchoolYearLinkedFileDto dto = uploadSingleFile(parentId, file);
-        return ResponseEntity.ok(Collections.singletonList(dto));
+    @Override public ResponseEntity<List<SchoolYearLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
+        if (store.findSchoolYear(p).isEmpty()) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(Collections.singletonList(uploadOne(p, file)));
     }
-
-    // Helper for single file upload
-    private SchoolYearLinkedFileDto uploadSingleFile(Long parentId, MultipartFile file) {
+    private SchoolYearLinkedFileDto uploadOne(Long parentId, MultipartFile file) {
         try {
-            Long fileId = fileIdGenerator.getAndIncrement();
-            byte[] content = file.getBytes();
-            // Store content
-            fileStorage.computeIfAbsent(parentId, k -> new HashMap<>()).put(fileId, content);
-            // Create metadata DTO
+            Long fileId = store.getFileIdGen().getAndIncrement();
+            store.getSchoolYearFiles().computeIfAbsent(parentId, k -> new HashMap<>()).put(fileId, file.getBytes());
             SchoolYearLinkedFileDto dto = SchoolYearLinkedFileDto.builder()
-                    .id(fileId)
-                    .originalFileName(file.getOriginalFilename())
-                    .size(file.getSize())
-                    .mimetype(file.getContentType())
-                    .version(1L) // mock version
-                    .build();
-            // Store metadata
-            fileMetadata.computeIfAbsent(parentId, k -> new ArrayList<>()).add(dto);
-            // Also add to the parent DTO's additionalFiles
-            SchoolYearDto parent = findById(parentId).getBody();
-            if (parent != null) {
-                if (parent.getAdditionalFiles() == null) {
-                    parent.setAdditionalFiles(new ArrayList<>());
-                }
-                parent.getAdditionalFiles().add(dto);
-            }
+                    .id(fileId).originalFileName(file.getOriginalFilename())
+                    .size(file.getSize()).mimetype(file.getContentType()).version(1L).build();
+            store.findSchoolYear(parentId).ifPresent(y -> y.getAdditionalFiles().add(dto));
             return dto;
-        } catch (IOException e) {
-            log.error("Failed to upload file", e);
-            throw new RuntimeException("Failed to upload file", e);
-        }
+        } catch (IOException e) { throw new RuntimeException(e); }
     }
-
-    // ========== Helper methods ==========
-
-    private boolean existsById(Long id) {
-        return years.stream().anyMatch(y -> y.getId().equals(id));
-    }
-
-    private SchoolYearDto toMinDto(SchoolYearDto full) {
-        // For minimal DTO we omit additionalFiles (or any other heavy fields)
-        return SchoolYearDto.builder()
-                .id(full.getId())
-                .name(full.getName())
-                .startDate(full.getStartDate())
-                .endDate(full.getEndDate())
-                .active(full.getActive())
+    private SchoolYearMinDto toMin(SchoolYearDto y) {
+        return SchoolYearMinDto.builder()
+                .id(y.getId()).code(y.getCode()).name(y.getName())
+                .startDate(y.getStartDate()).endDate(y.getEndDate())
+                .active(y.getActive())
                 .build();
     }
-
-    private <T> ResponseEntity<PaginatedResponseDto<T>> buildPaginatedResponse(
-            List<T> fullList, Integer page, Integer size) {
-        int pageNum = page != null ? page : 0;
-        int pageSize = size != null ? size : 20;
-        int total = fullList.size();
-        int fromIndex = Math.min(pageNum * pageSize, total);
-        int toIndex = Math.min(fromIndex + pageSize, total);
-        List<T> content = (fromIndex < toIndex) ? fullList.subList(fromIndex, toIndex) : Collections.emptyList();
-        PaginatedResponseDto<T> response = PaginatedResponseDto.<T>builder()
-                .content(content)
-                .pageNumber(pageNum)
-                .pageSize(pageSize)
-                .totalElements((long) total)
-                .totalPages((int) Math.ceil((double) total / pageSize))
-                .build();
-        return ResponseEntity.ok(response);
+    private <T> ResponseEntity<PaginatedResponseDto<T>> paginate(List<T> full, Integer page, Integer size) {
+        int p = page != null ? page : 0, s = size != null ? size : 20;
+        int total = full.size();
+        int from = Math.min(p * s, total), to = Math.min(from + s, total);
+        List<T> content = from < to ? full.subList(from, to) : Collections.emptyList();
+        return ResponseEntity.ok(PaginatedResponseDto.<T>builder()
+                .content(content).pageNumber(p).pageSize(s)
+                .totalElements((long) total).totalPages((int) Math.ceil((double) total / s)).build());
     }
 }

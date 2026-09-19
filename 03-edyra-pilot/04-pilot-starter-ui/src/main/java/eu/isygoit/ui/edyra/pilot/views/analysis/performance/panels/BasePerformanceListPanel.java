@@ -19,7 +19,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.PerformanceDto;
-import eu.isygoit.edyra.mock.mock.PerformanceMockService;
+import eu.isygoit.edyra.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.analysis.performance.PerformanceCard;
 import eu.isygoit.ui.edyra.pilot.views.analysis.performance.dialog.PerformanceDetailsDialog;

@@ -6,8 +6,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.dto.data.RoomDto;
-import eu.isygoit.edyra.mock.mock.RoomMockService;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
@@ -17,7 +17,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
 public class CreateRoomDialog extends BaseActionDialog {
 
     private final RoomView parentView;
-    private final RoomMockService service;
+    private final RoomServiceApi service;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -31,7 +31,9 @@ public class CreateRoomDialog extends BaseActionDialog {
     private Checkbox hasWhiteboard;
     private Checkbox hasWiFi;
 
-    public CreateRoomDialog(RoomView parentView, RoomMockService service, Runnable onSuccess) {
+    public CreateRoomDialog(RoomView parentView,
+                            RoomServiceApi service,
+                            Runnable onSuccess) {
         super(I18n.t("room.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -55,8 +57,10 @@ public class CreateRoomDialog extends BaseActionDialog {
         codeField.setRequired(true);
         codeField.setPlaceholder(I18n.t("room.field.code.placeholder"));
 
+        // Enum-typed combo — items from IEnumRoomType.Types.values()
         typeCombo = new ComboBox<>(I18n.t("room.field.type"));
-        typeCombo.setItems(IEnumRoomType.Types.CLASSROOM, IEnumRoomType.Types.AMPHITHEATER, IEnumRoomType.Types.LABORATORY, IEnumRoomType.Types.COMPUTER_LAB, IEnumRoomType.Types.GYM, IEnumRoomType.Types.OFFICE, IEnumRoomType.Types.MEETING_ROOM);
+        typeCombo.setItems(IEnumRoomType.Types.values());
+        typeCombo.setItemLabelGenerator(t -> I18n.t("room.type." + t.name()));
         typeCombo.setRequired(true);
         typeCombo.setValue(IEnumRoomType.Types.CLASSROOM);
 
@@ -89,16 +93,20 @@ public class CreateRoomDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (nameField.getValue().isBlank()) {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("room.error.name.required"));
             return false;
         }
-        if (codeField.getValue().isBlank()) {
+        if (codeField.getValue() == null || codeField.getValue().isBlank()) {
             append(I18n.t("room.error.code.required"));
             return false;
         }
         if (capacityField.getValue() == null || capacityField.getValue() < 1) {
             append(I18n.t("room.error.capacity.required"));
+            return false;
+        }
+        if (typeCombo.getValue() == null) {
+            append(I18n.t("room.error.type.required"));
             return false;
         }
 
@@ -107,21 +115,26 @@ public class CreateRoomDialog extends BaseActionDialog {
             RoomDto newRoom = RoomDto.builder()
                     .name(nameField.getValue().trim())
                     .code(codeField.getValue().trim().toUpperCase())
-                    .type(typeCombo.getValue())
+                    .type(typeCombo.getValue())                    // enum
                     .capacity(capacityField.getValue())
                     .floor(floorField.getValue())
                     .building(buildingField.getValue())
                     .description(descriptionField.getValue())
-                    .hasProjector(hasProjector.getValue())
-                    .hasWhiteboard(hasWhiteboard.getValue())
-                    .hasWiFi(hasWiFi.getValue())
-                    .status(IEnumRoomStatus.Types.AVAILABLE)
+                    .hasProjector(hasProjector.getValue() != null && hasProjector.getValue())
+                    .hasWhiteboard(hasWhiteboard.getValue() != null && hasWhiteboard.getValue())
+                    .hasWiFi(hasWiFi.getValue() != null && hasWiFi.getValue())
+                    .status(IEnumRoomStatus.Types.AVAILABLE)      // enum
                     .build();
 
-            service.save(newRoom);
+            // IMappedCrudApi.create(RoomDto) → ResponseEntity<RoomDto>
+            var response = service.create(newRoom);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("room.dialog.create.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("room.dialog.create.success"));
             return true;
-
         } catch (Exception e) {
             append(I18n.t("room.dialog.create.error", e.getMessage()));
             return false;

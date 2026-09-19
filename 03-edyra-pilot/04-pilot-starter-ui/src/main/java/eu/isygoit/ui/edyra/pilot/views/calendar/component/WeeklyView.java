@@ -1,15 +1,21 @@
 package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.edyra.mock.mock.CalendarMockService;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
 import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
+import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.CreateEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -17,11 +23,13 @@ import java.util.stream.Collectors;
 public class WeeklyView extends VerticalLayout {
 
     private final WeeklyTableGrid<CalendarEventDto> grid;
-    private final CalendarMockService service;
+    private final CalendarEventServiceApi service;
     private final Consumer<LocalDate> onDayClick;
     private final Runnable onRefresh;
 
-    public WeeklyView(CalendarMockService service, Consumer<LocalDate> onDayClick, Runnable onRefresh) {
+    public WeeklyView(CalendarEventServiceApi service,
+                      Consumer<LocalDate> onDayClick,
+                      Runnable onRefresh) {
         this.service = service;
         this.onDayClick = onDayClick;
         this.onRefresh = onRefresh;
@@ -30,52 +38,54 @@ public class WeeklyView extends VerticalLayout {
         setWidthFull();
 
         WeeklyTableGridConfig<CalendarEventDto> config = WeeklyTableGridConfig.<CalendarEventDto>builder()
-                // ---- extractors (unified names) ----
-                .withDayOfWeekExtractor(e -> e.getStartTime().getDayOfWeek())
-                .withDateExtractor(e -> e.getStartTime().toLocalDate())
-                .withStartTimeExtractor(e -> e.getStartTime().toLocalTime())
-                .withEndTimeExtractor(e -> e.getEndTime().toLocalTime())
-                .withTitleExtractor(CalendarEventDto::getTitle)
+                // ---- extractors ----
+                .withDayOfWeekExtractor(e -> e.getStartTime() != null
+                        ? e.getStartTime().getDayOfWeek() : DayOfWeek.MONDAY)
+                .withDateExtractor(e -> e.getStartTime() != null
+                        ? e.getStartTime().toLocalDate() : LocalDate.now())
+                .withStartTimeExtractor(e -> e.getStartTime() != null
+                        ? e.getStartTime().toLocalTime() : LocalTime.MIDNIGHT)
+                .withEndTimeExtractor(e -> e.getEndTime() != null
+                        ? e.getEndTime().toLocalTime() : LocalTime.MIDNIGHT)
+                .withTitleExtractor(e -> e.getTitle() != null ? e.getTitle() : "")
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
-                .withDescriptionExtractor(CalendarEventDto::getDescription)
+                .withDescriptionExtractor(e -> e.getDescription() != null ? e.getDescription() : "")
 
                 // ---- handlers ----
                 .withIsEditable(e -> true)
                 .withOnEventClick(event -> new UpdateEventDialog(service, event, onRefresh).open())
                 .withOnEventEdit(event -> new UpdateEventDialog(service, event, onRefresh).open())
-                .withOnEventDelete(event -> {
-                    new eu.isygoit.ui.common.dialog.PinBaseActionDialog(
-                            eu.isygoit.i18n.I18n.t("calendar.delete.dialog.title"),
-                            eu.isygoit.i18n.I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
-                            onRefresh, true
-                    ) {
-                        @Override
-                        protected boolean onOk() {
-                            if (!validatePin()) {
-                                append(eu.isygoit.i18n.I18n.t("calendar.delete.dialog.invalid.code"));
-                                return false;
-                            }
-                            try {
-                                service.deleteById(event.getId());
-                                append(eu.isygoit.i18n.I18n.t("calendar.delete.dialog.success"));
-                                return true;
-                            } catch (Exception ex) {
-                                append(eu.isygoit.i18n.I18n.t("calendar.delete.dialog.error", ex.getMessage()));
-                                return false;
-                            }
+                .withOnEventDelete(event -> new PinBaseActionDialog(
+                        I18n.t("calendar.delete.dialog.title"),
+                        I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
+                        onRefresh, true
+                ) {
+                    @Override
+                    protected boolean onOk() {
+                        if (!validatePin()) {
+                            append(I18n.t("calendar.delete.dialog.invalid.code"));
+                            return false;
                         }
-                    }.open();
-                })
+                        try {
+                            service.delete(event.getId());   // inherited
+                            append(I18n.t("calendar.delete.dialog.success"));
+                            return true;
+                        } catch (Exception ex) {
+                            append(I18n.t("calendar.delete.dialog.error", ex.getMessage()));
+                            return false;
+                        }
+                    }
+                }.open())
                 .withOnEmptyCellClick((day, start) -> {
                     LocalDate date = LocalDate.now().with(day);
-                    new eu.isygoit.ui.edyra.pilot.views.calendar.dialog.CreateEventDialog(service, date, onRefresh).open();
+                    new CreateEventDialog(service, date, onRefresh).open();
                 })
 
                 // ---- header & timetable settings ----
                 .withDaysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
                         DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
-                .withDayLabelExtractor(day -> eu.isygoit.i18n.I18n.t("timetable.day." + day.name().toLowerCase()))
+                .withDayLabelExtractor(day -> I18n.t("timetable.day." + day.name().toLowerCase()))
                 .withIsTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
                 .withStartHour(7)
                 .withEndHour(21)
@@ -93,27 +103,27 @@ public class WeeklyView extends VerticalLayout {
                 .withShowNowIndicator(true)
 
                 // ---- slot content renderer ----
-                .withSlotContentPopulator((component, slot) -> {
-                    if (component instanceof com.vaadin.flow.component.orderedlayout.VerticalLayout content) {
-                        com.vaadin.flow.component.html.Span title = new com.vaadin.flow.component.html.Span(slot.getTitle());
-                        title.addClassName("timetable-slot-title");
-                        content.add(title);
+                // `component` is typed Component  → cast to VerticalLayout.
+                // `evt` is already typed CalendarEventDto → no cast.
+                .withSlotContentPopulator((component, evt) -> {
+                    if (!(component instanceof VerticalLayout content)) return;
 
-                        int span = computeSpan(slot);
-                        if (span > 1) {
-                            com.vaadin.flow.component.html.Span meta = new com.vaadin.flow.component.html.Span(
-                                    slot.getLocation() != null ? slot.getLocation() : ""
-                            );
-                            meta.addClassName("timetable-slot-meta");
-                            content.add(meta);
-                        }
-                        if (span > 2) {
-                            com.vaadin.flow.component.html.Span timeRange = new com.vaadin.flow.component.html.Span(
-                                    slot.getStartTime().toLocalTime() + " – " + slot.getEndTime().toLocalTime()
-                            );
-                            timeRange.addClassName("timetable-slot-time-range");
-                            content.add(timeRange);
-                        }
+                    Span title = new Span(evt.getTitle() != null ? evt.getTitle() : "");
+                    title.addClassName("timetable-slot-title");
+                    content.add(title);
+
+                    int span = computeSpan(evt);
+                    if (span > 1) {
+                        Span meta = new Span(evt.getLocation() != null ? evt.getLocation() : "");
+                        meta.addClassName("timetable-slot-meta");
+                        content.add(meta);
+                    }
+                    if (span > 2 && evt.getStartTime() != null && evt.getEndTime() != null) {
+                        Span timeRange = new Span(
+                                evt.getStartTime().toLocalTime() + " – " + evt.getEndTime().toLocalTime()
+                        );
+                        timeRange.addClassName("timetable-slot-time-range");
+                        content.add(timeRange);
                     }
                 })
                 .build();
@@ -124,20 +134,29 @@ public class WeeklyView extends VerticalLayout {
     }
 
     private int computeSpan(CalendarEventDto event) {
+        if (event.getStartTime() == null || event.getEndTime() == null) return 1;
         int step = 30;
         int duration = (int) Duration.between(
                 event.getStartTime().toLocalTime(),
                 event.getEndTime().toLocalTime()
         ).toMinutes();
+        if (duration <= 0) return 1;
         return Math.max(1, (int) Math.round(duration / (double) step));
     }
 
     public void setWeek(LocalDate date) {
-        LocalDate start = date.with(DayOfWeek.MONDAY);
+        LocalDate start = (date != null ? date : LocalDate.now()).with(DayOfWeek.MONDAY);
         LocalDate end = start.plusDays(6);
-        List<CalendarEventDto> events = service.findAll().stream()
-                .filter(e -> !e.getStartTime().toLocalDate().isBefore(start) &&
-                        !e.getStartTime().toLocalDate().isAfter(end))
+
+        List<CalendarEventDto> all = service.findAllListFull().getBody();
+        if (all == null) all = Collections.emptyList();
+
+        List<CalendarEventDto> events = all.stream()
+                .filter(e -> e.getStartTime() != null)
+                .filter(e -> {
+                    LocalDate d = e.getStartTime().toLocalDate();
+                    return !d.isBefore(start) && !d.isAfter(end);
+                })
                 .collect(Collectors.toList());
         grid.setItems(events, true);
     }

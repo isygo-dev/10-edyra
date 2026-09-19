@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import lombok.extern.slf4j.Slf4j;
@@ -10,10 +10,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class DeleteRetentionPolicyDialog extends PinBaseActionDialog {
 
-    private final ComplianceMockService service;
+    private final RetentionPolicyServiceApi service;
     private final RetentionPolicyDto dto;
 
-    public DeleteRetentionPolicyDialog(ComplianceMockService service, RetentionPolicyDto dto, Runnable onSuccess) {
+    public DeleteRetentionPolicyDialog(RetentionPolicyServiceApi service,
+                                       RetentionPolicyDto dto,
+                                       Runnable onSuccess) {
         super(I18n.t("retention.dialog.delete.title"),
                 I18n.t("retention.dialog.delete.confirmation", dto.getName()),
                 onSuccess, true);
@@ -32,7 +34,7 @@ public class DeleteRetentionPolicyDialog extends PinBaseActionDialog {
             return false;
         }
         try {
-            service.deleteRetentionPolicyById(dto.getId());
+            service.delete(dto.getId());
             append(I18n.t("retention.dialog.delete.success"));
             return true;
         } catch (Exception e) {

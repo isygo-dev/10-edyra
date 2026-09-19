@@ -17,8 +17,9 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.edyra.mock.mock.CalendarMockService;
+import eu.isygoit.edyra.mock.CalendarMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -41,7 +42,7 @@ import java.time.YearMonth;
 @PermitAll
 public class CalendarView extends ManagementVerticalView {
 
-    private final CalendarMockService calendarService;
+    private final CalendarEventServiceApi calendarService;
 
     // Navigation
     private final DatePicker datePicker = new DatePicker();
@@ -63,7 +64,7 @@ public class CalendarView extends ManagementVerticalView {
     private CalendarViewMode currentMode = CalendarViewMode.MONTH;
 
     @Autowired
-    public CalendarView(CalendarMockService calendarService) {
+    public CalendarView(CalendarEventServiceApi calendarService) {
         this.calendarService = calendarService;
 
         setSizeFull();
@@ -89,9 +90,10 @@ public class CalendarView extends ManagementVerticalView {
         Tab weekTab = new Tab(I18n.t("calendar.view.week"));
         Tab dayTab = new Tab(I18n.t("calendar.view.day"));
         viewTabs.add(monthTab, weekTab, dayTab);
-        viewTabs.setSelectedTab(monthTab);
+        viewTabs.setSelectedIndex(0);
         viewTabs.addSelectedChangeListener(e -> {
             Tab selected = e.getSelectedTab();
+            if (selected == null) return;
             if (selected.equals(monthTab)) currentMode = CalendarViewMode.MONTH;
             else if (selected.equals(weekTab)) currentMode = CalendarViewMode.WEEK;
             else if (selected.equals(dayTab)) currentMode = CalendarViewMode.DAY;
@@ -199,8 +201,8 @@ public class CalendarView extends ManagementVerticalView {
         try {
             // Update date picker label
             String label = switch (currentMode) {
-                case MONTH ->
-                        I18n.t("calendar.month." + currentDate.getMonth().name().toLowerCase(), currentDate.getYear());
+                case MONTH -> I18n.t("calendar.month." + currentDate.getMonth().name().toLowerCase(),
+                        currentDate.getYear());
                 case WEEK -> I18n.t("calendar.week.label", currentDate);
                 case DAY -> currentDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
             };
@@ -227,7 +229,8 @@ public class CalendarView extends ManagementVerticalView {
             }
         } catch (Exception e) {
             log.error("Error loading calendar view", e);
-            Notification.show(I18n.t("calendar.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("calendar.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
@@ -248,7 +251,6 @@ public class CalendarView extends ManagementVerticalView {
     // ─── Actions ──────────────────────────────────────────────────────────
 
     public void onDayClick(LocalDate date) {
-        // Switch to day view for the selected date
         currentDate = date;
         datePicker.setValue(date);
         viewTabs.setSelectedIndex(2); // Day tab index
@@ -257,7 +259,9 @@ public class CalendarView extends ManagementVerticalView {
     }
 
     public void openCreateEventDialog(LocalDate date) {
-        new CreateEventDialog(calendarService, date != null ? date : currentDate, this::refreshCurrentView).open();
+        new CreateEventDialog(calendarService,
+                date != null ? date : currentDate,
+                this::refreshCurrentView).open();
     }
 
     public void openUpdateDialog(CalendarEventDto event) {

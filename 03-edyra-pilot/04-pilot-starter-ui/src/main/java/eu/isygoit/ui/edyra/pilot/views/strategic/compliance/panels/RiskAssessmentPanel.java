@@ -12,8 +12,9 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import eu.isygoit.api.RiskAssessmentServiceApi;
 import eu.isygoit.dto.data.RiskAssessmentDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
+import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
@@ -28,7 +29,7 @@ import java.util.stream.Collectors;
 
 public class RiskAssessmentPanel extends VerticalLayout {
 
-    private final ComplianceMockService service;
+    private final RiskAssessmentServiceApi service;
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
@@ -50,7 +51,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
     private List<RiskAssessmentDto> allItems = new ArrayList<>();
     private List<RiskAssessmentDto> currentItems = new ArrayList<>();
 
-    public RiskAssessmentPanel(ComplianceMockService service, Runnable onUpdateStats) {
+    public RiskAssessmentPanel(RiskAssessmentServiceApi service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
 
@@ -159,7 +160,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
     public void refresh() {
         showLoading(true);
         try {
-            allItems = service.findAllRiskAssessments();
+            allItems = service.findAllListFull().getBody();
             updateDynamicOptions();
             filterItems();
             if (onUpdateStats != null) onUpdateStats.run();

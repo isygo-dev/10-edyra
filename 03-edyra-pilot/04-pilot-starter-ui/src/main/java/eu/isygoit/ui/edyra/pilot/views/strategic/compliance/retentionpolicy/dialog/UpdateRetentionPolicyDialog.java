@@ -6,14 +6,14 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 public class UpdateRetentionPolicyDialog extends BaseActionDialog {
 
-    private final ComplianceMockService service;
+    private final RetentionPolicyServiceApi service;
     private final RetentionPolicyDto original;
     private final Runnable onSuccess;
 
@@ -26,8 +26,11 @@ public class UpdateRetentionPolicyDialog extends BaseActionDialog {
     private Checkbox activeCheckbox;
     private TextArea notesField;
 
-    public UpdateRetentionPolicyDialog(ComplianceMockService service, RetentionPolicyDto original, Runnable onSuccess) {
-        super(I18n.t("retention.dialog.update.title", original.getCode() + " - " + original.getName()), onSuccess);
+    public UpdateRetentionPolicyDialog(RetentionPolicyServiceApi service,
+                                       RetentionPolicyDto original,
+                                       Runnable onSuccess) {
+        super(I18n.t("retention.dialog.update.title",
+                original.getCode() + " - " + original.getName()), onSuccess);
         this.service = service;
         this.original = original;
         this.onSuccess = onSuccess;
@@ -78,9 +81,9 @@ public class UpdateRetentionPolicyDialog extends BaseActionDialog {
         if (original.getRetentionYears() != null) {
             retentionYearsField.setValue(Double.valueOf(original.getRetentionYears()));
         }
-        autoPurgeCheckbox.setValue(original.getAutoPurge() != null && original.getAutoPurge());
+        autoPurgeCheckbox.setValue(Boolean.TRUE.equals(original.getAutoPurge()));
         effectiveDatePicker.setValue(original.getEffectiveDate());
-        activeCheckbox.setValue(original.getActive() != null && original.getActive());
+        activeCheckbox.setValue(Boolean.TRUE.equals(original.getActive()));
         notesField.setValue(original.getNotes());
     }
 
@@ -104,15 +107,29 @@ public class UpdateRetentionPolicyDialog extends BaseActionDialog {
         }
 
         try {
-            original.setCode(codeField.getValue());
-            original.setName(nameField.getValue().trim());
-            original.setDataCategory(dataCategoryField.getValue().trim());
-            original.setRetentionYears(retentionYearsField.getValue().intValue());
-            original.setAutoPurge(autoPurgeCheckbox.getValue());
-            original.setEffectiveDate(effectiveDatePicker.getValue());
-            original.setActive(activeCheckbox.getValue());
-            original.setNotes(notesField.getValue());
-            service.saveRetentionPolicy(original);
+            RetentionPolicyDto updated = RetentionPolicyDto.builder()
+                    .id(original.getId())
+                    .code(codeField.getValue())
+                    .name(nameField.getValue().trim())
+                    .dataCategory(dataCategoryField.getValue().trim())
+                    .retentionYears(retentionYearsField.getValue().intValue())
+                    .autoPurge(autoPurgeCheckbox.getValue())
+                    .effectiveDate(effectiveDatePicker.getValue())
+                    .active(activeCheckbox.getValue())
+                    .notes(notesField.getValue())
+                    .build();
+            service.create(updated);
+
+            // Propagate only after successful save
+            original.setCode(updated.getCode());
+            original.setName(updated.getName());
+            original.setDataCategory(updated.getDataCategory());
+            original.setRetentionYears(updated.getRetentionYears());
+            original.setAutoPurge(updated.getAutoPurge());
+            original.setEffectiveDate(updated.getEffectiveDate());
+            original.setActive(updated.getActive());
+            original.setNotes(updated.getNotes());
+
             append(I18n.t("retention.dialog.update.success"));
             return true;
         } catch (Exception e) {

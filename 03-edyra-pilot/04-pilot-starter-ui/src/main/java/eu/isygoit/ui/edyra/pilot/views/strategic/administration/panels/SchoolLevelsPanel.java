@@ -126,7 +126,7 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
 
     @Override
     protected List<SchoolLevelDto> fetchItems() {
-        ResponseEntity<List<SchoolLevelDto>> response = service.findAllList();
+        ResponseEntity<List<SchoolLevelDto>> response = service.findAllListFull();
         List<SchoolLevelDto> items = response.getStatusCode().is2xxSuccessful()
                 ? Objects.requireNonNullElse(response.getBody(), List.of())
                 : List.of();

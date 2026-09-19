@@ -7,12 +7,16 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.MessageDto;
-import eu.isygoit.edyra.mock.mock.MessageMockService;
+import eu.isygoit.edyra.mock.MessageMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 public class UpdateMessageDialog extends BaseActionDialog {
 
@@ -33,7 +37,10 @@ public class UpdateMessageDialog extends BaseActionDialog {
     private MultiSelectComboBox<String> levelsCombo;
     private MultiSelectComboBox<String> classesCombo;
 
-    public UpdateMessageDialog(MessageView parentView, MessageMockService service, MessageDto original, Runnable onSuccess) {
+    public UpdateMessageDialog(MessageView parentView,
+                               MessageMockService service,
+                               MessageDto original,
+                               Runnable onSuccess) {
         super(I18n.t("message.dialog.update.title", original.getTitle()), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -97,31 +104,40 @@ public class UpdateMessageDialog extends BaseActionDialog {
         add(form);
     }
 
+    /* Null-safe conversion of a MultiSelectComboBox value (Set) to List */
+    private static List<String> toList(Set<String> values) {
+        return values == null ? new ArrayList<>() : new ArrayList<>(values);
+    }
+
+    private static Set<String> toSet(List<String> values) {
+        return values == null ? new HashSet<>() : new HashSet<>(values);
+    }
+
     private void prefillData() {
-        titleField.setValue(original.getTitle());
-        contentField.setValue(original.getContent());
-        senderField.setValue(original.getSender());
+        titleField.setValue(original.getTitle() != null ? original.getTitle() : "");
+        contentField.setValue(original.getContent() != null ? original.getContent() : "");
+        senderField.setValue(original.getSender() != null ? original.getSender() : "");
         sendDatePicker.setValue(original.getSendDate());
         expiryDatePicker.setValue(original.getExpiryDate());
         priorityCombo.setValue(original.getPriority());
         typeCombo.setValue(original.getType());
         statusCombo.setValue(original.getStatus());
-        profilesCombo.setValue(new ArrayList<>(original.getTargetProfiles()));
-        levelsCombo.setValue(new ArrayList<>(original.getTargetLevels()));
-        classesCombo.setValue(new ArrayList<>(original.getTargetClasses()));
+        profilesCombo.setValue(toSet(original.getTargetProfiles()));
+        levelsCombo.setValue(toSet(original.getTargetLevels()));
+        classesCombo.setValue(toSet(original.getTargetClasses()));
     }
 
     @Override
     protected boolean onOk() {
-        if (titleField.getValue().isBlank()) {
+        if (titleField.getValue() == null || titleField.getValue().isBlank()) {
             append(I18n.t("message.error.title.required"));
             return false;
         }
-        if (contentField.getValue().isBlank()) {
+        if (contentField.getValue() == null || contentField.getValue().isBlank()) {
             append(I18n.t("message.error.content.required"));
             return false;
         }
-        if (senderField.getValue().isBlank()) {
+        if (senderField.getValue() == null || senderField.getValue().isBlank()) {
             append(I18n.t("message.error.sender.required"));
             return false;
         }
@@ -148,14 +164,13 @@ public class UpdateMessageDialog extends BaseActionDialog {
             original.setPriority(priorityCombo.getValue());
             original.setType(typeCombo.getValue());
             original.setStatus(statusCombo.getValue());
-            original.setTargetProfiles(new ArrayList<>(profilesCombo.getValue()));
-            original.setTargetLevels(new ArrayList<>(levelsCombo.getValue()));
-            original.setTargetClasses(new ArrayList<>(classesCombo.getValue()));
+            original.setTargetProfiles(toList(profilesCombo.getValue()));
+            original.setTargetLevels(toList(levelsCombo.getValue()));
+            original.setTargetClasses(toList(classesCombo.getValue()));
 
-            service.save(original);
+            service.create(original);
             append(I18n.t("message.dialog.update.success"));
             return true;
-
         } catch (Exception e) {
             append(I18n.t("message.dialog.update.error", e.getMessage()));
             return false;

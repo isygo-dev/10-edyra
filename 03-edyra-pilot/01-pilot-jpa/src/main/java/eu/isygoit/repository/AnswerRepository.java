@@ -14,9 +14,4 @@ import java.util.List;
 @Repository
 public interface AnswerRepository extends JpaPagingAndSortingTenantAssignableRepository<Answer, Long> {
 
-    List<Answer> findByTenantAndQuestion(String tenant, Question question);
-
-    @Modifying
-    @Transactional
-    void deleteByQuestionId(@Param("questionId") Long questionId);
 }

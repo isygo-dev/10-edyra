@@ -25,7 +25,7 @@ public class SurveyDto extends SurveyMinDto {
 
 
     @Data
-    @Builder
+    @SuperBuilder
     @NoArgsConstructor
     @AllArgsConstructor
     public static class QuestionResultDto {
@@ -40,7 +40,7 @@ public class SurveyDto extends SurveyMinDto {
     }
 
     @Data
-    @Builder
+    @SuperBuilder
     @NoArgsConstructor
     @AllArgsConstructor
     public static class RatingDistribution {
@@ -49,7 +49,7 @@ public class SurveyDto extends SurveyMinDto {
     }
 
     @Data
-    @Builder
+    @SuperBuilder
     @NoArgsConstructor
     @AllArgsConstructor
     public static class ChoiceDistribution {

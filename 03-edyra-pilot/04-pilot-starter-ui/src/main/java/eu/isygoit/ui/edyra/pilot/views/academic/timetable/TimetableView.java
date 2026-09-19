@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
+import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -19,11 +20,11 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
-import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
-import eu.isygoit.edyra.mock.mock.TimeTableMockService;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
@@ -38,10 +39,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 @UIScope
@@ -50,8 +55,8 @@ import java.util.Optional;
 @PermitAll
 public class TimetableView extends ManagementVerticalView {
 
-    private final TimeTableMockService timetableService;
-    private final SchoolClassMockService schoolClassMockService;
+    private final TimeTableServiceApi timetableService;
+    private final SchoolClassServiceApi schoolClassServiceApi;
 
     private final ComboBox<SchoolClassDto> classCombo = new ComboBox<>();
     private final ComboBox<TimetableDto> versionCombo = new ComboBox<>();
@@ -62,12 +67,13 @@ public class TimetableView extends ManagementVerticalView {
 
     private WeeklyTableGrid<TimetableSlotDto> timetableGrid;
     private TimetableDto currentTimetable;
-    private List<SchoolClassDto> allClasses;
+    private List<SchoolClassDto> allClasses = new ArrayList<>();
 
     @Autowired
-    public TimetableView(TimeTableMockService timetableService, SchoolClassMockService schoolClassMockService) {
+    public TimetableView(TimeTableServiceApi timetableService,
+                         SchoolClassServiceApi schoolClassServiceApi) {
         this.timetableService = timetableService;
-        this.schoolClassMockService = schoolClassMockService;
+        this.schoolClassServiceApi = schoolClassServiceApi;
 
         setSizeFull();
         setPadding(true);
@@ -79,12 +85,9 @@ public class TimetableView extends ManagementVerticalView {
         header.addClassName(LumoUtility.Margin.Bottom.NONE);
         add(header);
 
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
-        // Build the grid with a configuration for TimetableSlotDto
-        WeeklyTableGridConfig<TimetableSlotDto> config = buildConfig();
-        timetableGrid = new WeeklyTableGrid<>(config);
+        timetableGrid = new WeeklyTableGrid<>(buildConfig());
         timetableGrid.setWidthFull();
         add(timetableGrid);
 
@@ -96,9 +99,12 @@ public class TimetableView extends ManagementVerticalView {
         loadClasses();
     }
 
+    /* ==================================================================
+     * Grid configuration
+     * ================================================================== */
+
     private WeeklyTableGridConfig<TimetableSlotDto> buildConfig() {
         return WeeklyTableGridConfig.<TimetableSlotDto>builder()
-                // Extractors
                 .withDayOfWeekExtractor(TimetableSlotDto::getDayOfWeek)
                 .withStartTimeExtractor(TimetableSlotDto::getStartTime)
                 .withEndTimeExtractor(TimetableSlotDto::getEndTime)
@@ -106,27 +112,24 @@ public class TimetableView extends ManagementVerticalView {
                 .withTitleExtractor(TimetableSlotDto::getTitle)
                 .withOwnerExtractor(TimetableSlotDto::getOwner)
                 .withLocationExtractor(TimetableSlotDto::getLocation)
-                .withCategoryKeyExtractor(slot -> slot.getSubjectId() != null ? slot.getSubjectId() : slot.getDescription())
+                // Subject is now a business-code String
+                .withCategoryKeyExtractor(slot -> slot.getSubject() != null
+                        ? slot.getSubject() : slot.getDescription())
 
-                // Actions
-                .withOnEventClick(slot -> openUpdateSlotDialog(slot))
-                .withOnEventDelete(slot -> deleteSlot(slot))
-                .withOnEmptyCellClick((day, start) -> openCreateSlotDialog(day, start))
-                // Editable: only if timetable is active (endDate == null)
+                .withOnEventClick(this::openUpdateSlotDialog)
+                .withOnEventDelete(this::deleteSlot)
+                .withOnEmptyCellClick(this::openCreateSlotDialog)
                 .withIsEditable(slot -> currentTimetable != null && currentTimetable.getEndDate() == null)
 
-                // Header
                 .withDaysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
                         DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
                 .withDayLabelExtractor(day -> I18n.t("timetable.day." + day.name().toLowerCase()))
                 .withIsTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
 
-                // Time range
                 .withStartHour(7)
                 .withEndHour(20)
                 .withStepMinutes(30)
 
-                // Palette (same as before)
                 .withPalette(List.of(
                         new String[]{"#E3F2FD", "#1976D2"},
                         new String[]{"#F3E5F5", "#8E24AA"},
@@ -139,36 +142,43 @@ public class TimetableView extends ManagementVerticalView {
                 ))
                 .withShowNowIndicator(true)
 
-                // Custom slot content populator (replicates the old buildSlotChip logic)
-                .withSlotContentPopulator((component, slot) -> {
-                    if (component instanceof VerticalLayout content) {
-                        Span subject = new Span(slot.getDescription());
-                        subject.addClassName("timetable-slot-title");
-                        content.add(subject);
+                .withSlotContentPopulator((content, slot) -> {
+                    // ✅ The populator hands us a Component, but only components
+                    // implementing HasComponents expose add(...). Cast once here.
+                    HasComponents host = (HasComponents) content;
 
-                        int span = computeSpan(slot);
-                        if (span > 1) {
-                            Span meta = new Span(slot.getLocation() + " · " + slot.getOwner());
-                            meta.addClassName("timetable-slot-meta");
-                            content.add(meta);
-                        }
-                        if (span > 2) {
-                            Span timeRange = new Span(slot.getStartTime() + " – " + slot.getEndTime());
-                            timeRange.addClassName("timetable-slot-time-range");
-                            content.add(timeRange);
-                        }
+                    Span subject = new Span(slot.getTitle() != null ? slot.getTitle() : "");
+                    subject.addClassName("timetable-slot-title");
+                    host.add(subject);
+
+                    int span = computeSpan(slot);
+                    if (span > 1) {
+                        String loc = slot.getLocation() != null ? slot.getLocation() : "";
+                        String owner = slot.getOwner() != null ? slot.getOwner() : "";
+                        Span meta = new Span((loc + " · " + owner).trim());
+                        meta.addClassName("timetable-slot-meta");
+                        host.add(meta);
+                    }
+                    if (span > 2 && slot.getStartTime() != null && slot.getEndTime() != null) {
+                        Span timeRange = new Span(slot.getStartTime() + " – " + slot.getEndTime());
+                        timeRange.addClassName("timetable-slot-time-range");
+                        host.add(timeRange);
                     }
                 })
                 .build();
     }
 
     private int computeSpan(TimetableSlotDto slot) {
+        if (slot.getStartTime() == null || slot.getEndTime() == null) return 1;
         int step = 30;
-        int duration = (int) java.time.Duration.between(slot.getStartTime(), slot.getEndTime()).toMinutes();
+        int duration = (int) Duration.between(slot.getStartTime(), slot.getEndTime()).toMinutes();
+        if (duration <= 0) return 1;
         return Math.max(1, (int) Math.round(duration / (double) step));
     }
 
-    // ─── Toolbar ─────────────────────────────────────────────────────────────
+    /* ==================================================================
+     * Toolbar
+     * ================================================================== */
 
     private HorizontalLayout buildToolbar() {
         HorizontalLayout toolbar = new HorizontalLayout();
@@ -183,31 +193,28 @@ public class TimetableView extends ManagementVerticalView {
         classCombo.setWidth("200px");
         classCombo.addValueChangeListener(e -> {
             if (e.getValue() != null) {
-                loadVersionsForClass(e.getValue().getId());
+                loadVersionsForClass(e.getValue());
             }
         });
 
         versionCombo.setLabel(I18n.t("timetable.view.filter.version"));
         versionCombo.setItemLabelGenerator(tt -> {
             String label = tt.getStartDate() + (tt.getEndDate() != null ? " → " + tt.getEndDate() : " (actif)");
-            if (tt.getStatus() == IEnumTimetableStatus.Types.ACTIVE) {
-                label += " ✅";
-            } else if (tt.getStatus() == IEnumTimetableStatus.Types.CLOSED) {
-                label += " 🔒";
-            }
+            if (tt.getStatus() == IEnumTimetableStatus.Types.ACTIVE) label += " ✅";
+            else if (tt.getStatus() == IEnumTimetableStatus.Types.CLOSED) label += " 🔒";
             return label;
         });
         versionCombo.setWidth("300px");
         versionCombo.addValueChangeListener(e -> {
             if (e.getValue() != null) {
-                loadTimetable(e.getValue().getId());
+                loadTimetable(e.getValue());
             }
         });
 
         refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         refreshButton.addClickListener(e -> {
             if (classCombo.getValue() != null) {
-                loadVersionsForClass(classCombo.getValue().getId());
+                loadVersionsForClass(classCombo.getValue());
             }
         });
 
@@ -232,85 +239,103 @@ public class TimetableView extends ManagementVerticalView {
         return toolbar;
     }
 
-    // ─── Data loading ──────────────────────────────────────────────────────
+    /* ==================================================================
+     * Data loading — uses only inherited IMappedCrudApi methods
+     * ================================================================== */
 
     private void loadClasses() {
         showLoading(true);
         try {
-            allClasses = schoolClassMockService.findAll();
+            // IMappedCrudApi.findAllListFull() → ResponseEntity<List<SchoolClassDto>>
+            List<SchoolClassDto> body = schoolClassServiceApi.findAllListFull().getBody();
+            allClasses = body != null ? body : new ArrayList<>();
             classCombo.setItems(allClasses);
             if (!allClasses.isEmpty()) {
                 classCombo.setValue(allClasses.get(0));
             }
         } catch (Exception e) {
             log.error("Erreur lors du chargement des classes", e);
-            Notification.show(I18n.t("timetable.view.load.classes.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("timetable.view.load.classes.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
         }
     }
 
-    private void loadVersionsForClass(Long classId) {
+    private void loadVersionsForClass(SchoolClassDto cls) {
         showLoading(true);
         try {
-            List<TimetableDto> versions = timetableService.findByClassId(classId);
+            String classCode = cls.getCode();
+
+            // Client-side filter: timetable.schoolClass == classCode
+            List<TimetableDto> all = timetableService.findAllListFull().getBody();
+            if (all == null) all = new ArrayList<>();
+            List<TimetableDto> versions = all.stream()
+                    .filter(t -> classCode != null && classCode.equals(t.getSchoolClass()))
+                    .collect(Collectors.toList());
+
             if (versions.isEmpty()) {
-                SchoolClassDto cls = schoolClassMockService.findById(classId).orElse(null);
-                if (cls != null) {
-                    TimetableDto newTt = TimetableDto.builder()
-                            .classId(classId)
-                            .className(cls.getName())
-                            .startDate(LocalDate.now())
-                            .endDate(null)
-                            .status(IEnumTimetableStatus.Types.ACTIVE)
-                            .name(I18n.t("timetable.default.name", cls.getName()))
-                            .build();
-                    currentTimetable = timetableService.save(newTt);
-                    versions = List.of(currentTimetable);
-                } else {
-                    versionCombo.setItems();
-                    versionCombo.setVisible(false);
-                    timetableGrid.setItems(List.of(), false);
-                    createSlotButton.setVisible(false);
-                    closeVersionButton.setVisible(false);
+                // Create a fresh active timetable for this class
+                TimetableDto newTt = TimetableDto.builder()
+                        .schoolClass(classCode)
+                        .schoolClassName(cls.getName())
+                        .startDate(LocalDate.now())
+                        .status(IEnumTimetableStatus.Types.ACTIVE)
+                        .name(I18n.t("timetable.default.name", cls.getName()))
+                        .slots(new ArrayList<>())
+                        .build();
+
+                var response = timetableService.create(newTt);
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    Notification.show(I18n.t("timetable.view.create.error",
+                                            "HTTP " + response.getStatusCode().value()),
+                                    6000, Notification.Position.BOTTOM_END)
+                            .addThemeVariants(NotificationVariant.LUMO_ERROR);
                     return;
                 }
+                currentTimetable = response.getBody();
+                versions = List.of(currentTimetable);
             } else {
                 Optional<TimetableDto> active = versions.stream()
                         .filter(t -> t.getStatus() == IEnumTimetableStatus.Types.ACTIVE)
                         .findFirst();
                 currentTimetable = active.orElse(versions.get(0));
             }
+
             versionCombo.setItems(versions);
             versionCombo.setValue(currentTimetable);
             versionCombo.setVisible(true);
-            loadTimetable(currentTimetable.getId());
+            loadTimetable(currentTimetable);
         } catch (Exception e) {
             log.error("Erreur lors du chargement des versions", e);
-            Notification.show(I18n.t("timetable.view.load.versions.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("timetable.view.load.versions.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
         }
     }
 
-    private void loadTimetable(Long timetableId) {
+    private void loadTimetable(TimetableDto dto) {
         showLoading(true);
         try {
-            Optional<TimetableDto> opt = timetableService.findById(timetableId);
-            if (opt.isPresent()) {
-                currentTimetable = opt.get();
-                List<TimetableSlotDto> slots = currentTimetable.getSlots() != null ? currentTimetable.getSlots() : List.of();
-                boolean editable = currentTimetable.getEndDate() == null;
+            // Refresh from the server
+            var response = timetableService.findById(dto.getId());
+            TimetableDto fresh = response.getBody();
+            if (fresh != null) {
+                currentTimetable = fresh;
+                List<TimetableSlotDto> slots = fresh.getSlots() != null
+                        ? fresh.getSlots() : Collections.emptyList();
+                boolean editable = fresh.getEndDate() == null;
                 timetableGrid.setItems(slots, editable);
                 createSlotButton.setVisible(editable);
                 closeVersionButton.setVisible(editable);
-                if (!versionCombo.getValue().equals(currentTimetable)) {
-                    versionCombo.setValue(currentTimetable);
+                if (!fresh.equals(versionCombo.getValue())) {
+                    versionCombo.setValue(fresh);
                 }
             } else {
-                timetableGrid.setItems(List.of(), false);
+                timetableGrid.setItems(Collections.emptyList(), false);
                 createSlotButton.setVisible(false);
                 closeVersionButton.setVisible(false);
                 Notification.show(I18n.t("timetable.view.no.timetable"), 3000, Notification.Position.MIDDLE)
@@ -318,7 +343,8 @@ public class TimetableView extends ManagementVerticalView {
             }
         } catch (Exception e) {
             log.error("Erreur lors du chargement de l'emploi du temps", e);
-            Notification.show(I18n.t("timetable.view.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("timetable.view.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
@@ -333,37 +359,101 @@ public class TimetableView extends ManagementVerticalView {
         closeVersionButton.setEnabled(!show);
     }
 
-    // ─── Actions ─────────────────────────────────────────────────────────────
+    /* ==================================================================
+     * Write helpers — the DTO carries its slots, so add/update/delete is
+     * an "update the parent" operation via IMappedCrudApi.update(...)
+     * ================================================================== */
+
+    public void addSlot(Long timetableId, TimetableSlotDto slot) {
+        var getResp = timetableService.findById(timetableId);
+        TimetableDto tt = getResp.getBody();
+        if (tt == null) return;
+
+        // Ensure the slot knows its parent code
+        slot.setTimetable(tt.getCode());
+
+        List<TimetableSlotDto> slots = new ArrayList<>(
+                tt.getSlots() != null ? tt.getSlots() : Collections.emptyList());
+        slots.add(slot);
+        tt.setSlots(slots);
+
+        timetableService.update(timetableId, tt);
+    }
+
+    public void updateSlot(Long timetableId, TimetableSlotDto slot) {
+        var getResp = timetableService.findById(timetableId);
+        TimetableDto tt = getResp.getBody();
+        if (tt == null) return;
+
+        slot.setTimetable(tt.getCode());
+
+        List<TimetableSlotDto> slots = new ArrayList<>(
+                tt.getSlots() != null ? tt.getSlots() : Collections.emptyList());
+        for (int i = 0; i < slots.size(); i++) {
+            if (slots.get(i).getId() != null && slots.get(i).getId().equals(slot.getId())) {
+                slots.set(i, slot);
+                break;
+            }
+        }
+        tt.setSlots(slots);
+
+        timetableService.update(timetableId, tt);
+    }
+
+    public void removeSlot(Long timetableId, Long slotId) {
+        var getResp = timetableService.findById(timetableId);
+        TimetableDto tt = getResp.getBody();
+        if (tt == null) return;
+
+        List<TimetableSlotDto> slots = new ArrayList<>(
+                tt.getSlots() != null ? tt.getSlots() : Collections.emptyList());
+        slots.removeIf(s -> s.getId() != null && s.getId().equals(slotId));
+        tt.setSlots(slots);
+
+        timetableService.update(timetableId, tt);
+    }
+
+    /* ==================================================================
+     * Actions
+     * ================================================================== */
 
     public void openCreateSlotDialog() {
         if (currentTimetable == null || currentTimetable.getEndDate() != null) return;
-        new TimetableSlotCreateDialog(this, timetableService, currentTimetable, this::refreshCurrentTimetable).open();
+        new TimetableSlotCreateDialog(this, timetableService, currentTimetable,
+                this::refreshCurrentTimetable).open();
     }
 
     public void openCreateSlotDialog(DayOfWeek day, LocalTime start) {
         if (currentTimetable == null || currentTimetable.getEndDate() != null) return;
-        new TimetableSlotCreateDialog(this, timetableService, currentTimetable, day, start, this::refreshCurrentTimetable).open();
+        new TimetableSlotCreateDialog(this, timetableService, currentTimetable, day, start,
+                this::refreshCurrentTimetable).open();
     }
 
     public void openUpdateSlotDialog(TimetableSlotDto slot) {
         if (currentTimetable == null || currentTimetable.getEndDate() != null) return;
-        new TimetableSlotUpdateDialog(this, timetableService, currentTimetable, slot, this::refreshCurrentTimetable).open();
+        new TimetableSlotUpdateDialog(this, timetableService, currentTimetable, slot,
+                this::refreshCurrentTimetable).open();
     }
 
     public void deleteSlot(TimetableSlotDto slot) {
         if (currentTimetable == null || currentTimetable.getEndDate() != null) return;
-        new TimetableSlotDeleteDialog(this, timetableService, currentTimetable, slot, this::refreshCurrentTimetable).open();
+        new TimetableSlotDeleteDialog(this, timetableService, currentTimetable, slot,
+                this::refreshCurrentTimetable).open();
     }
 
     public void refreshCurrentTimetable() {
         if (currentTimetable != null) {
-            loadTimetable(currentTimetable.getId());
-            loadVersionsForClass(currentTimetable.getClassId());
+            loadVersionsForClass(classCombo.getValue());
         }
     }
 
+    /* ==================================================================
+     * Close version — reimplemented locally
+     * ================================================================== */
+
     private void openCloseVersionDialog() {
         if (currentTimetable == null || currentTimetable.getEndDate() != null) return;
+
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle(I18n.t("timetable.close.version.title"));
 
@@ -379,20 +469,43 @@ public class TimetableView extends ManagementVerticalView {
         Button confirmButton = new Button(I18n.t("timetable.close.version.confirm"), e -> {
             LocalDate closingDate = datePicker.getValue();
             if (closingDate == null) {
-                Notification.show(I18n.t("timetable.close.version.error.date"), 3000, Notification.Position.MIDDLE)
+                Notification.show(I18n.t("timetable.close.version.error.date"),
+                                3000, Notification.Position.MIDDLE)
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
                 return;
             }
             try {
-                TimetableDto newTt = timetableService.closeAndCreateNew(currentTimetable.getId(), closingDate);
-                Notification.show(I18n.t("timetable.close.version.success"), 3000, Notification.Position.MIDDLE)
+                // 1. Close current
+                currentTimetable.setEndDate(closingDate);
+                currentTimetable.setStatus(IEnumTimetableStatus.Types.CLOSED);
+                timetableService.update(currentTimetable.getId(), currentTimetable);
+
+                // 2. Create a fresh active version
+                TimetableDto newTt = TimetableDto.builder()
+                        .code(currentTimetable.getCode() + "-v" + System.currentTimeMillis())
+                        .name(currentTimetable.getName() + " (suite)")
+                        .schoolClass(currentTimetable.getSchoolClass())
+                        .schoolClassName(currentTimetable.getSchoolClassName())
+                        .startDate(closingDate.plusDays(1))
+                        .status(IEnumTimetableStatus.Types.ACTIVE)
+                        .slots(new ArrayList<>())
+                        .build();
+                var resp = timetableService.create(newTt);
+                TimetableDto created = resp.getBody();
+
+                Notification.show(I18n.t("timetable.close.version.success"),
+                                3000, Notification.Position.MIDDLE)
                         .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+
                 dialog.close();
-                loadVersionsForClass(currentTimetable.getClassId());
-                versionCombo.setValue(newTt);
-                loadTimetable(newTt.getId());
+                loadVersionsForClass(classCombo.getValue());
+                if (created != null) {
+                    versionCombo.setValue(created);
+                    loadTimetable(created);
+                }
             } catch (Exception ex) {
-                Notification.show(I18n.t("timetable.close.version.error", ex.getMessage()), 5000, Notification.Position.MIDDLE)
+                Notification.show(I18n.t("timetable.close.version.error", ex.getMessage()),
+                                5000, Notification.Position.MIDDLE)
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         });

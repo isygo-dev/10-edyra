@@ -76,7 +76,7 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
 
     @Override
     protected List<SchoolYearDto> fetchItems() {
-        ResponseEntity<List<SchoolYearDto>> response = service.findAllList();
+        ResponseEntity<List<SchoolYearDto>> response = service.findAllListFull();
         List<SchoolYearDto> items = response.getStatusCode().is2xxSuccessful()
                 ? Objects.requireNonNullElse(response.getBody(), List.of())
                 : List.of();

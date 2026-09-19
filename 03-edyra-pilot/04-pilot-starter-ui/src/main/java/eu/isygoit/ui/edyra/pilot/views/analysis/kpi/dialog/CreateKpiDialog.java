@@ -6,8 +6,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiDto;
-import eu.isygoit.edyra.mock.mock.KpiMockService;
 import eu.isygoit.enums.IEnumKpiFrequency;
 import eu.isygoit.enums.IEnumKpiWidgetType;
 import eu.isygoit.i18n.I18n;
@@ -18,8 +18,11 @@ import java.time.LocalDateTime;
 
 public class CreateKpiDialog extends BaseActionDialog {
 
+    /** Local copy so the dialog doesn't need to reach into the view. */
+    private static final String[] COMMON_UNITS = {"%", "jours", "€", "élèves", "heures"};
+
     private final KpiView parentView;
-    private final KpiMockService service;
+    private final KpiServiceApi service;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -33,7 +36,7 @@ public class CreateKpiDialog extends BaseActionDialog {
     private ComboBox<IEnumKpiWidgetType.Types> widgetCombo;
     private Checkbox activeCheckbox;
 
-    public CreateKpiDialog(KpiView parentView, KpiMockService service, Runnable onSuccess) {
+    public CreateKpiDialog(KpiView parentView, KpiServiceApi service, Runnable onSuccess) {
         super(I18n.t("kpi.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -55,11 +58,11 @@ public class CreateKpiDialog extends BaseActionDialog {
         descriptionField.setPlaceholder(I18n.t("kpi.field.description.placeholder"));
 
         categoryCombo = new ComboBox<>(I18n.t("kpi.field.category"));
-        categoryCombo.setItems(service.getAvailableCategories());
+        categoryCombo.setItems(KpiView.AVAILABLE_CATEGORIES);
         categoryCombo.setRequired(true);
 
         unitCombo = new ComboBox<>(I18n.t("kpi.field.unit"));
-        unitCombo.setItems("%", "jours", "€", "élèves", "heures");
+        unitCombo.setItems(COMMON_UNITS);
         unitCombo.setRequired(true);
 
         currentValueField = new NumberField(I18n.t("kpi.field.currentValue"));
@@ -78,12 +81,14 @@ public class CreateKpiDialog extends BaseActionDialog {
         alertThresholdField.setStep(0.1);
 
         frequencyCombo = new ComboBox<>(I18n.t("kpi.field.frequency"));
-        frequencyCombo.setItems(service.getAvailableFrequencies());
+        frequencyCombo.setItems(IEnumKpiFrequency.Types.values());
+        frequencyCombo.setItemLabelGenerator(f -> I18n.t("kpi.frequency." + f.name().toLowerCase()));
         frequencyCombo.setRequired(true);
         frequencyCombo.setValue(IEnumKpiFrequency.Types.MONTHLY);
 
         widgetCombo = new ComboBox<>(I18n.t("kpi.field.widgetType"));
-        widgetCombo.setItems(service.getAvailableWidgetTypes());
+        widgetCombo.setItems(IEnumKpiWidgetType.Types.values());
+        widgetCombo.setItemLabelGenerator(w -> I18n.t("kpi.widget." + w.name().toLowerCase()));
         widgetCombo.setRequired(true);
         widgetCombo.setValue(IEnumKpiWidgetType.Types.GAUGE);
 
@@ -99,7 +104,7 @@ public class CreateKpiDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (nameField.getValue().isBlank()) {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("kpi.error.name.required"));
             return false;
         }
@@ -140,7 +145,14 @@ public class CreateKpiDialog extends BaseActionDialog {
                     .lastCalculated(LocalDateTime.now())
                     .build();
             newKpi.updateStatus();
-            service.save(newKpi);
+
+            // IMappedCrudApi.create(KpiDto) → ResponseEntity<KpiDto>
+            var response = service.create(newKpi);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("kpi.dialog.create.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("kpi.dialog.create.success"));
             return true;
         } catch (Exception e) {

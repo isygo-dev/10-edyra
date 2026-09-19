@@ -5,8 +5,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SubjectDto;
-import eu.isygoit.edyra.mock.mock.SubjectMockService;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -15,7 +15,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
 public class UpdateSubjectDialog extends BaseActionDialog {
 
     private final SubjectView parentView;
-    private final SubjectMockService service;
+    private final SubjectServiceApi service;
     private final SubjectDto original;
     private final Runnable onSuccess;
 
@@ -26,7 +26,10 @@ public class UpdateSubjectDialog extends BaseActionDialog {
     private TextArea descriptionField;
     private ComboBox<String> statusCombo;
 
-    public UpdateSubjectDialog(SubjectView parentView, SubjectMockService service, SubjectDto original, Runnable onSuccess) {
+    public UpdateSubjectDialog(SubjectView parentView,
+                               SubjectServiceApi service,
+                               SubjectDto original,
+                               Runnable onSuccess) {
         super(I18n.t("subject.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -57,7 +60,7 @@ public class UpdateSubjectDialog extends BaseActionDialog {
         coefficientField.setRequired(true);
 
         categoryCombo = new ComboBox<>(I18n.t("subject.field.category"));
-        categoryCombo.setItems("Scientifique", "Littéraire", "Sportive", "Technologique", "Artistique");
+        categoryCombo.setItems(SubjectView.AVAILABLE_CATEGORIES);
         categoryCombo.setRequired(true);
 
         descriptionField = new TextArea(I18n.t("subject.field.description"));
@@ -65,7 +68,9 @@ public class UpdateSubjectDialog extends BaseActionDialog {
         descriptionField.setWidthFull();
 
         statusCombo = new ComboBox<>(I18n.t("subject.field.status"));
-        statusCombo.setItems("ACTIVE", "ARCHIVED");
+        statusCombo.setItems(
+                IEnumSubjectStatus.Types.ACTIVE.name(),
+                IEnumSubjectStatus.Types.ARCHIVED.name());
         statusCombo.setRequired(true);
 
         form.add(codeField, nameField, coefficientField, categoryCombo, descriptionField, statusCombo);
@@ -73,26 +78,38 @@ public class UpdateSubjectDialog extends BaseActionDialog {
     }
 
     private void prefillData() {
-        codeField.setValue(original.getCode());
-        nameField.setValue(original.getName());
-        coefficientField.setValue(original.getCoefficient());
+        codeField.setValue(original.getCode() != null ? original.getCode() : "");
+        nameField.setValue(original.getName() != null ? original.getName() : "");
+        if (original.getCoefficient() != null) {
+            coefficientField.setValue(original.getCoefficient());
+        }
         categoryCombo.setValue(original.getCategory());
-        descriptionField.setValue(original.getDescription());
-        statusCombo.setValue(original.getStatus().name());
+        descriptionField.setValue(original.getDescription() != null ? original.getDescription() : "");
+        if (original.getStatus() != null) {
+            statusCombo.setValue(original.getStatus().name());
+        }
     }
 
     @Override
     protected boolean onOk() {
-        if (codeField.getValue().isBlank()) {
+        if (codeField.getValue() == null || codeField.getValue().isBlank()) {
             append(I18n.t("subject.error.code.required"));
             return false;
         }
-        if (nameField.getValue().isBlank()) {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("subject.error.name.required"));
             return false;
         }
         if (coefficientField.getValue() == null || coefficientField.getValue() < 1) {
             append(I18n.t("subject.error.coefficient.required"));
+            return false;
+        }
+        if (categoryCombo.getValue() == null) {
+            append(I18n.t("subject.error.category.required"));
+            return false;
+        }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("subject.error.status.required"));
             return false;
         }
 
@@ -105,10 +122,15 @@ public class UpdateSubjectDialog extends BaseActionDialog {
             original.setDescription(descriptionField.getValue());
             original.setStatus(IEnumSubjectStatus.Types.valueOf(statusCombo.getValue()));
 
-            service.save(original);
+            // IMappedCrudApi.update(Long, SubjectDto) → ResponseEntity<SubjectDto>
+            var response = service.update(original.getId(), original);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("subject.dialog.update.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("subject.dialog.update.success"));
             return true;
-
         } catch (Exception e) {
             append(I18n.t("subject.dialog.update.error", e.getMessage()));
             return false;

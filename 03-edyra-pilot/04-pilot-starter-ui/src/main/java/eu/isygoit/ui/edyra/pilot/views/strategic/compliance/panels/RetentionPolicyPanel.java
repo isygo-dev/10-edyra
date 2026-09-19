@@ -12,8 +12,9 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
+import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.filters.StatusFilter;
@@ -27,7 +28,7 @@ import java.util.stream.Collectors;
 
 public class RetentionPolicyPanel extends VerticalLayout {
 
-    private final ComplianceMockService service;
+    private final RetentionPolicyServiceApi service;
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
@@ -46,7 +47,7 @@ public class RetentionPolicyPanel extends VerticalLayout {
     private List<RetentionPolicyDto> allItems = new ArrayList<>();
     private List<RetentionPolicyDto> currentItems = new ArrayList<>();
 
-    public RetentionPolicyPanel(ComplianceMockService service, Runnable onUpdateStats) {
+    public RetentionPolicyPanel(RetentionPolicyServiceApi service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
 
@@ -136,7 +137,7 @@ public class RetentionPolicyPanel extends VerticalLayout {
     public void refresh() {
         showLoading(true);
         try {
-            allItems = service.findAllRetentionPolicies();
+            allItems = service.findAllListFull().getBody();
             updateDataCategoryOptions();
             filterItems();
             if (onUpdateStats != null) onUpdateStats.run();

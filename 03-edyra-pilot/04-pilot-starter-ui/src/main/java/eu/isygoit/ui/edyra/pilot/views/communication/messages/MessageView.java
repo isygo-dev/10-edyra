@@ -18,7 +18,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.MessageDto;
-import eu.isygoit.edyra.mock.mock.MessageMockService;
+import eu.isygoit.edyra.mock.MessageMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -43,6 +43,7 @@ import java.util.Stack;
 @PermitAll
 public class MessageView extends ManagementVerticalView {
 
+    // Mock-only API: filter(...), getAvailable*(), getTotalMessages(), etc.
     private final MessageMockService service;
 
     private final Div cardsContainer = new Div();
@@ -62,6 +63,7 @@ public class MessageView extends ManagementVerticalView {
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
     private final Stack<String> previousTokens = new Stack<>();
+
     // Stats row
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
@@ -99,8 +101,7 @@ public class MessageView extends ManagementVerticalView {
         add(statsContainer);
 
         // Toolbar
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
         // Cards container
         cardsContainer.setWidthFull();
@@ -165,10 +166,7 @@ public class MessageView extends ManagementVerticalView {
         });
 
         prevButton.addClickListener(e -> {
-            if (!previousTokens.isEmpty()) {
-                String prevToken = previousTokens.pop();
-                loadPage(prevToken);
-            }
+            if (!previousTokens.isEmpty()) loadPage(previousTokens.pop());
         });
         nextButton.addClickListener(e -> {
             if (truncated && currentNextToken != null) {
@@ -289,10 +287,22 @@ public class MessageView extends ManagementVerticalView {
             totalPages = (int) Math.ceil((double) totalElements / pageSize);
             if (totalPages == 0) totalPages = 1;
 
+            // Restore current page from token when present
+            if (nextToken != null && nextToken.startsWith("next-")) {
+                try {
+                    currentPage = Integer.parseInt(nextToken.substring(5));
+                } catch (NumberFormatException ignored) {
+                    currentPage = 1;
+                }
+            } else {
+                currentPage = 1;
+            }
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
             int start = (currentPage - 1) * pageSize;
             int end = Math.min(start + pageSize, (int) totalElements);
-
-            if (start >= totalElements) {
+            if (start >= totalElements && totalElements > 0) {
                 currentPage = 1;
                 start = 0;
                 end = Math.min(pageSize, (int) totalElements);
@@ -306,10 +316,10 @@ public class MessageView extends ManagementVerticalView {
             updatePaginationDisplay();
             renderCards();
             updateStats();
-
         } catch (Exception e) {
             log.error("Error loading messages", e);
-            Notification.show(I18n.t("message.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("message.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
@@ -335,8 +345,7 @@ public class MessageView extends ManagementVerticalView {
         }
 
         for (MessageDto dto : currentPageItems) {
-            MessageCard card = new MessageCard(this, dto, this::resetPaginationAndLoad);
-            cardsContainer.add(card);
+            cardsContainer.add(new MessageCard(this, dto, this::resetPaginationAndLoad));
         }
     }
 

@@ -6,8 +6,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.dto.data.RoomDto;
-import eu.isygoit.edyra.mock.mock.RoomMockService;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
@@ -17,7 +17,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
 public class UpdateRoomDialog extends BaseActionDialog {
 
     private final RoomView parentView;
-    private final RoomMockService service;
+    private final RoomServiceApi service;
     private final RoomDto original;
     private final Runnable onSuccess;
 
@@ -31,9 +31,12 @@ public class UpdateRoomDialog extends BaseActionDialog {
     private Checkbox hasProjector;
     private Checkbox hasWhiteboard;
     private Checkbox hasWiFi;
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumRoomStatus.Types> statusCombo;
 
-    public UpdateRoomDialog(RoomView parentView, RoomMockService service, RoomDto original, Runnable onSuccess) {
+    public UpdateRoomDialog(RoomView parentView,
+                            RoomServiceApi service,
+                            RoomDto original,
+                            Runnable onSuccess) {
         super(I18n.t("room.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -57,8 +60,10 @@ public class UpdateRoomDialog extends BaseActionDialog {
         codeField = new TextField(I18n.t("room.field.code"));
         codeField.setRequired(true);
 
+        // Enum-typed combos
         typeCombo = new ComboBox<>(I18n.t("room.field.type"));
-        typeCombo.setItems(IEnumRoomType.Types.CLASSROOM, IEnumRoomType.Types.AMPHITHEATER, IEnumRoomType.Types.LABORATORY, IEnumRoomType.Types.COMPUTER_LAB, IEnumRoomType.Types.GYM, IEnumRoomType.Types.OFFICE, IEnumRoomType.Types.MEETING_ROOM);
+        typeCombo.setItems(IEnumRoomType.Types.values());
+        typeCombo.setItemLabelGenerator(t -> I18n.t("room.type." + t.name()));
         typeCombo.setRequired(true);
 
         capacityField = new IntegerField(I18n.t("room.field.capacity"));
@@ -78,7 +83,8 @@ public class UpdateRoomDialog extends BaseActionDialog {
         hasWiFi = new Checkbox(I18n.t("room.field.has.wifi"));
 
         statusCombo = new ComboBox<>(I18n.t("room.field.status"));
-        statusCombo.setItems("AVAILABLE", "OCCUPIED", "UNDER_MAINTENANCE", "CLOSED");
+        statusCombo.setItems(IEnumRoomStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("room.status." + s.name()));
         statusCombo.setRequired(true);
 
         form.add(nameField, codeField, typeCombo, capacityField, floorField, buildingField,
@@ -87,31 +93,39 @@ public class UpdateRoomDialog extends BaseActionDialog {
     }
 
     private void prefillData() {
-        nameField.setValue(original.getName());
-        codeField.setValue(original.getCode());
+        nameField.setValue(original.getName() != null ? original.getName() : "");
+        codeField.setValue(original.getCode() != null ? original.getCode() : "");
         typeCombo.setValue(original.getType());
-        capacityField.setValue(original.getCapacity());
-        floorField.setValue(original.getFloor());
-        buildingField.setValue(original.getBuilding());
-        descriptionField.setValue(original.getDescription());
-        hasProjector.setValue(original.getHasProjector());
-        hasWhiteboard.setValue(original.getHasWhiteboard());
-        hasWiFi.setValue(original.getHasWiFi());
-        statusCombo.setValue(original.getStatus().name());
+        if (original.getCapacity() != null) capacityField.setValue(original.getCapacity());
+        floorField.setValue(original.getFloor() != null ? original.getFloor() : "");
+        buildingField.setValue(original.getBuilding() != null ? original.getBuilding() : "");
+        descriptionField.setValue(original.getDescription() != null ? original.getDescription() : "");
+        hasProjector.setValue(Boolean.TRUE.equals(original.getHasProjector()));
+        hasWhiteboard.setValue(Boolean.TRUE.equals(original.getHasWhiteboard()));
+        hasWiFi.setValue(Boolean.TRUE.equals(original.getHasWiFi()));
+        statusCombo.setValue(original.getStatus());
     }
 
     @Override
     protected boolean onOk() {
-        if (nameField.getValue().isBlank()) {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("room.error.name.required"));
             return false;
         }
-        if (codeField.getValue().isBlank()) {
+        if (codeField.getValue() == null || codeField.getValue().isBlank()) {
             append(I18n.t("room.error.code.required"));
             return false;
         }
         if (capacityField.getValue() == null || capacityField.getValue() < 1) {
             append(I18n.t("room.error.capacity.required"));
+            return false;
+        }
+        if (typeCombo.getValue() == null) {
+            append(I18n.t("room.error.type.required"));
+            return false;
+        }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("room.error.status.required"));
             return false;
         }
 
@@ -124,15 +138,20 @@ public class UpdateRoomDialog extends BaseActionDialog {
             original.setFloor(floorField.getValue());
             original.setBuilding(buildingField.getValue());
             original.setDescription(descriptionField.getValue());
-            original.setHasProjector(hasProjector.getValue());
-            original.setHasWhiteboard(hasWhiteboard.getValue());
-            original.setHasWiFi(hasWiFi.getValue());
-            original.setStatus(IEnumRoomStatus.Types.valueOf(statusCombo.getValue()));
+            original.setHasProjector(hasProjector.getValue() != null && hasProjector.getValue());
+            original.setHasWhiteboard(hasWhiteboard.getValue() != null && hasWhiteboard.getValue());
+            original.setHasWiFi(hasWiFi.getValue() != null && hasWiFi.getValue());
+            original.setStatus(statusCombo.getValue());
 
-            service.save(original);
+            // IMappedCrudApi.update(Long, RoomDto) → ResponseEntity<RoomDto>
+            var response = service.update(original.getId(), original);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("room.dialog.update.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("room.dialog.update.success"));
             return true;
-
         } catch (Exception e) {
             append(I18n.t("room.dialog.update.error", e.getMessage()));
             return false;

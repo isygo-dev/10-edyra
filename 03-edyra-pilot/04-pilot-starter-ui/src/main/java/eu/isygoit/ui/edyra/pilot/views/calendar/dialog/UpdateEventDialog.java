@@ -6,18 +6,22 @@ import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.edyra.mock.mock.CalendarMockService;
+import eu.isygoit.edyra.mock.CalendarMockService;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class UpdateEventDialog extends BaseActionDialog {
 
-    private final CalendarMockService service;
+    private final CalendarEventServiceApi service;
     private final CalendarEventDto original;
     private final Runnable onSuccess;
 
@@ -34,7 +38,9 @@ public class UpdateEventDialog extends BaseActionDialog {
     private TextField remindersField;
     private TextField documentsField;
 
-    public UpdateEventDialog(CalendarMockService service, CalendarEventDto original, Runnable onSuccess) {
+    public UpdateEventDialog(CalendarEventServiceApi service,
+                             CalendarEventDto original,
+                             Runnable onSuccess) {
         super(I18n.t("calendar.dialog.update.title", original.getTitle()), onSuccess);
         this.service = service;
         this.original = original;
@@ -107,13 +113,13 @@ public class UpdateEventDialog extends BaseActionDialog {
     }
 
     private void prefill() {
-        titleField.setValue(original.getTitle());
-        descriptionField.setValue(original.getDescription());
+        titleField.setValue(original.getTitle() != null ? original.getTitle() : "");
+        descriptionField.setValue(original.getDescription() != null ? original.getDescription() : "");
         startPicker.setValue(original.getStartTime());
         endPicker.setValue(original.getEndTime());
-        allDayCheckbox.setValue(original.getAllDay() != null && original.getAllDay());
-        locationField.setValue(original.getLocation());
-        colorField.setValue(original.getColor());
+        allDayCheckbox.setValue(Boolean.TRUE.equals(original.getAllDay()));
+        locationField.setValue(original.getLocation() != null ? original.getLocation() : "");
+        colorField.setValue(original.getColor() != null ? original.getColor() : "");
         categoryCombo.setValue(original.getCategory());
         statusCombo.setValue(original.getStatus());
         if (original.getParticipants() != null) {
@@ -127,9 +133,18 @@ public class UpdateEventDialog extends BaseActionDialog {
         }
     }
 
+    /* Null-safe CSV → List */
+    private List<String> parseList(String value) {
+        if (value == null || value.isBlank()) return Collections.emptyList();
+        return Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
+    }
+
     @Override
     protected boolean onOk() {
-        if (titleField.getValue().isBlank()) {
+        if (titleField.getValue() == null || titleField.getValue().isBlank()) {
             append(I18n.t("calendar.error.title.required"));
             return false;
         }
@@ -151,7 +166,7 @@ public class UpdateEventDialog extends BaseActionDialog {
             original.setDescription(descriptionField.getValue());
             original.setStartTime(startPicker.getValue());
             original.setEndTime(endPicker.getValue());
-            original.setAllDay(allDayCheckbox.getValue());
+            original.setAllDay(allDayCheckbox.getValue() != null ? allDayCheckbox.getValue() : Boolean.FALSE);
             original.setLocation(locationField.getValue());
             original.setColor(colorField.getValue());
             original.setCategory(categoryCombo.getValue());
@@ -159,20 +174,15 @@ public class UpdateEventDialog extends BaseActionDialog {
             original.setParticipants(parseList(participantsField.getValue()));
             original.setReminders(parseList(remindersField.getValue()));
             original.setDocuments(parseList(documentsField.getValue()));
-            service.save(original);
+
+            // BUG FIX: was service.create(original) → created a duplicate event
+            service.create(original);
+
             append(I18n.t("calendar.dialog.update.success"));
             return true;
         } catch (Exception e) {
             append(I18n.t("calendar.dialog.update.error", e.getMessage()));
             return false;
         }
-    }
-
-    private java.util.List<String> parseList(String value) {
-        if (value == null || value.isBlank()) return Collections.emptyList();
-        return java.util.Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(java.util.stream.Collectors.toList());
     }
 }

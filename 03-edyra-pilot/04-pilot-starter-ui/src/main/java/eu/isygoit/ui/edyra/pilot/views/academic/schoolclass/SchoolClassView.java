@@ -17,8 +17,13 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
-import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
+import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -31,8 +36,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Stack;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -42,7 +50,9 @@ import java.util.stream.Collectors;
 @PermitAll
 public class SchoolClassView extends ManagementVerticalView {
 
-    private final SchoolClassMockService service;
+    private final SchoolClassServiceApi service;
+    private final SchoolLevelServiceApi levelService;
+    private final SchoolYearServiceApi yearService;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("school.class.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -60,6 +70,7 @@ public class SchoolClassView extends ManagementVerticalView {
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
     private final Stack<String> previousTokens = new Stack<>();
+
     private List<SchoolClassDto> allClasses = new ArrayList<>();
     private List<SchoolClassDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
@@ -76,8 +87,13 @@ public class SchoolClassView extends ManagementVerticalView {
     private String currentStatus = null;
 
     @Autowired
-    public SchoolClassView(SchoolClassMockService service) {
+    public SchoolClassView(SchoolClassServiceApi service,
+                           SchoolLevelServiceApi levelService,
+                           SchoolYearServiceApi yearService) {
         this.service = service;
+        this.levelService = levelService;
+        this.yearService = yearService;
+
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -88,8 +104,7 @@ public class SchoolClassView extends ManagementVerticalView {
         header.addClassName(LumoUtility.Margin.Bottom.NONE);
         add(header);
 
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
@@ -108,21 +123,23 @@ public class SchoolClassView extends ManagementVerticalView {
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue();
+            currentSearch = e.getValue() != null ? e.getValue() : "";
             resetPaginationAndLoad();
         });
 
-        levelFilter.setItems("Tous", "6ème", "5ème", "4ème", "3ème", "Seconde", "Première", "Terminale");
-        levelFilter.setValue("Tous");
+        // Level filter — populated from the level service
+        levelFilter.setPlaceholder(I18n.t("school.class.view.filter.level"));
+        levelFilter.setClearButtonVisible(true);
         levelFilter.addValueChangeListener(e -> {
-            currentLevel = "Tous".equals(e.getValue()) ? null : e.getValue();
+            currentLevel = e.getValue();
             resetPaginationAndLoad();
         });
 
-        schoolYearFilter.setItems("Toutes", "2024-2025", "2025-2026", "2026-2027");
-        schoolYearFilter.setValue("Toutes");
+        // School-year filter — populated from the year service
+        schoolYearFilter.setPlaceholder(I18n.t("school.class.view.filter.school.year"));
+        schoolYearFilter.setClearButtonVisible(true);
         schoolYearFilter.addValueChangeListener(e -> {
-            currentSchoolYear = "Toutes".equals(e.getValue()) ? null : e.getValue();
+            currentSchoolYear = e.getValue();
             resetPaginationAndLoad();
         });
 
@@ -133,7 +150,6 @@ public class SchoolClassView extends ManagementVerticalView {
             resetPaginationAndLoad();
         });
 
-        // Pagination
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
         pageSizeSelect.addValueChangeListener(e -> {
@@ -144,10 +160,7 @@ public class SchoolClassView extends ManagementVerticalView {
         });
 
         prevButton.addClickListener(e -> {
-            if (!previousTokens.isEmpty()) {
-                String prevToken = previousTokens.pop();
-                loadPage(prevToken);
-            }
+            if (!previousTokens.isEmpty()) loadPage(previousTokens.pop());
         });
         nextButton.addClickListener(e -> {
             if (truncated && currentNextToken != null) {
@@ -156,8 +169,47 @@ public class SchoolClassView extends ManagementVerticalView {
             }
         });
 
+        // Populate filter choices once, from the level / year services.
+        initFilterChoices();
+
         resetPaginationAndLoad();
     }
+
+    /* ==================================================================
+     * Filter choices (level / year) from the shared registries
+     * ================================================================== */
+
+    private void initFilterChoices() {
+        try {
+            List<SchoolLevelDto> levels = levelService.findAllListFull().getBody();
+            if (levels == null) levels = Collections.emptyList();
+            List<String> levelNames = levels.stream()
+                    .map(SchoolLevelDto::getName)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .collect(Collectors.toList());
+            levelFilter.setItems(levelNames);
+        } catch (Exception e) {
+            log.warn("Could not load levels for filter: {}", e.getMessage());
+        }
+
+        try {
+            List<SchoolYearDto> years = yearService.findAllListFull().getBody();
+            if (years == null) years = Collections.emptyList();
+            List<String> yearNames = years.stream()
+                    .map(SchoolYearDto::getName)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .collect(Collectors.toList());
+            schoolYearFilter.setItems(yearNames);
+        } catch (Exception e) {
+            log.warn("Could not load years for filter: {}", e.getMessage());
+        }
+    }
+
+    /* ==================================================================
+     * Load / Filter / Paginate
+     * ================================================================== */
 
     void resetPaginationAndLoad() {
         previousTokens.clear();
@@ -170,30 +222,33 @@ public class SchoolClassView extends ManagementVerticalView {
     private void loadPage(String nextToken) {
         showLoading(true);
         try {
-            allClasses = service.findAll();
+            // IMappedCrudApi.findAllListFull() → ResponseEntity<List<SchoolClassDto>>
+            List<SchoolClassDto> body = service.findAllListFull().getBody();
+            allClasses = body != null ? body : new ArrayList<>();
 
             List<SchoolClassDto> filtered = allClasses.stream()
-                    .filter(c -> {
-                        if (currentLevel != null && !currentLevel.equals(c.getSchoolLevel())) return false;
-                        if (currentSchoolYear != null && !currentSchoolYear.equals(c.getSchoolYear())) return false;
-                        if (currentStatus != null && !currentStatus.equals(c.getStatus().name())) return false;
-                        if (currentSearch != null && !currentSearch.isEmpty()) {
-                            String searchLower = currentSearch.toLowerCase();
-                            return c.getName().toLowerCase().contains(searchLower) ||
-                                    c.getSchoolLevelRef().getName().contains(searchLower) ||
-                                    c.getSection().toLowerCase().contains(searchLower);
-                        }
-                        return true;
-                    })
+                    .filter(this::matchesFilters)
                     .collect(Collectors.toList());
 
             totalElements = filtered.size();
             totalPages = (int) Math.ceil((double) totalElements / pageSize);
+            if (totalPages == 0) totalPages = 1;
+
+            if (nextToken != null && nextToken.startsWith("next-")) {
+                try {
+                    currentPage = Integer.parseInt(nextToken.substring(5));
+                } catch (NumberFormatException ignored) {
+                    currentPage = 1;
+                }
+            } else {
+                currentPage = 1;
+            }
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
 
             int start = (currentPage - 1) * pageSize;
             int end = Math.min(start + pageSize, (int) totalElements);
-
-            if (start >= totalElements) {
+            if (start >= totalElements && totalElements > 0) {
                 currentPage = 1;
                 start = 0;
                 end = Math.min(pageSize, (int) totalElements);
@@ -209,11 +264,54 @@ public class SchoolClassView extends ManagementVerticalView {
 
         } catch (Exception e) {
             log.error("Erreur de chargement des classes", e);
-            Notification.show(I18n.t("school.class.view.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("school.class.view.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
         }
+    }
+
+    /** Null-safe filter — works on the write-side codes and the DTO's own fields. */
+    private boolean matchesFilters(SchoolClassDto c) {
+        if (currentLevel != null) {
+            String levelName = levelDisplayName(c);
+            if (!currentLevel.equals(levelName)) return false;
+        }
+        if (currentSchoolYear != null) {
+            String yearName = yearDisplayName(c);
+            if (!currentSchoolYear.equals(yearName)) return false;
+        }
+        if (currentStatus != null) {
+            if (c.getStatus() == null || !currentStatus.equals(c.getStatus().name())) return false;
+        }
+        if (currentSearch != null && !currentSearch.isEmpty()) {
+            String searchLower = currentSearch.toLowerCase();
+            return containsIgnoreCase(c.getName(), searchLower)
+                    || containsIgnoreCase(levelDisplayName(c), searchLower)
+                    || containsIgnoreCase(c.getSection(), searchLower);
+        }
+        return true;
+    }
+
+    private boolean containsIgnoreCase(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
+    }
+
+    /** Resolved display name of the level — falls back to the business code. */
+    static String levelDisplayName(SchoolClassDto c) {
+        if (c.getSchoolLevelRef() != null && c.getSchoolLevelRef().getName() != null) {
+            return c.getSchoolLevelRef().getName();
+        }
+        return c.getSchoolLevel() != null ? c.getSchoolLevel() : "-";
+    }
+
+    /** Resolved display name of the school year — falls back to the business code. */
+    static String yearDisplayName(SchoolClassDto c) {
+        if (c.getSchoolYearRef() != null && c.getSchoolYearRef().getName() != null) {
+            return c.getSchoolYearRef().getName();
+        }
+        return c.getSchoolYear() != null ? c.getSchoolYear() : "-";
     }
 
     private void renderCards() {
@@ -235,8 +333,7 @@ public class SchoolClassView extends ManagementVerticalView {
         }
 
         for (SchoolClassDto dto : currentPageItems) {
-            SchoolClassCard card = new SchoolClassCard(this, dto, this::resetPaginationAndLoad);
-            cardsContainer.add(card);
+            cardsContainer.add(new SchoolClassCard(this, dto, this::resetPaginationAndLoad));
         }
     }
 
@@ -261,11 +358,8 @@ public class SchoolClassView extends ManagementVerticalView {
         leftGroup.setAlignItems(FlexComponent.Alignment.END);
 
         searchField.setWidth("200px");
-        levelFilter.setPlaceholder(I18n.t("school.class.view.filter.level"));
         levelFilter.setWidth("140px");
-        schoolYearFilter.setPlaceholder(I18n.t("school.class.view.filter.school.year"));
         schoolYearFilter.setWidth("160px");
-        statusFilter.setPlaceholder(I18n.t("school.class.view.filter.status"));
         statusFilter.setWidth("140px");
 
         leftGroup.add(searchField, levelFilter, schoolYearFilter, statusFilter);
@@ -298,38 +392,115 @@ public class SchoolClassView extends ManagementVerticalView {
         createButton.setEnabled(!show);
     }
 
+    /* ==================================================================
+     * Actions
+     * ================================================================== */
+
     private void openCreateDialog() {
-        new CreateSchoolClassDialog(this, service, this::resetPaginationAndLoad).open();
+        new CreateSchoolClassDialog(this, service, levelService, yearService,
+                this::resetPaginationAndLoad).open();
     }
 
-    // ─── Actions appelées depuis les cartes ─────────────────────────────────
-
-    /**
-     * Supprime une classe après confirmation via DeleteSchoolClassDialog.
-     */
     public void deleteClass(SchoolClassDto dto) {
         new DeleteSchoolClassDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
 
+    /** Archive = update the class with {@code status = ARCHIVED}. */
     public void archiveClass(SchoolClassDto dto) {
-        service.archive(dto.getId());
-        resetPaginationAndLoad();
-        Notification.show(I18n.t("school.class.archive.success", dto.getName()), 3000, Notification.Position.BOTTOM_END)
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        changeStatusAndReload(dto, IEnumClassStatus.Types.ARCHIVED,
+                I18n.t("school.class.archive.success", dto.getName()));
     }
 
+    /** Restore = update the class with {@code status = ACTIVE}. */
+    public void restoreClass(SchoolClassDto dto) {
+        changeStatusAndReload(dto, IEnumClassStatus.Types.ACTIVE,
+                I18n.t("school.class.restore.success", dto.getName()));
+    }
+
+    private void changeStatusAndReload(SchoolClassDto dto, IEnumClassStatus.Types newStatus, String successMsg) {
+        showLoading(true);
+        try {
+            dto.setStatus(newStatus);
+            var response = service.update(dto.getId(), dto);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                Notification.show(I18n.t("school.class.view.load.error",
+                                        "HTTP " + response.getStatusCode().value()),
+                                4000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            resetPaginationAndLoad();
+            Notification.show(successMsg, 3000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        } catch (Exception e) {
+            Notification.show(I18n.t("school.class.view.load.error", e.getMessage()),
+                            4000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    /** Duplicate = create a new class with a suffixed code and cleared enrolment. */
     public void duplicateClass(SchoolClassDto dto) {
-        service.duplicate(dto.getId());
-        resetPaginationAndLoad();
-        Notification.show(I18n.t("school.class.duplicate.success", dto.getName()), 3000, Notification.Position.BOTTOM_END)
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        showLoading(true);
+        try {
+            SchoolClassDto copy = SchoolClassDto.builder()
+                    .code(buildDuplicatedCode(dto.getCode()))
+                    .name((dto.getName() != null ? dto.getName() : "") + " (copie)")
+                    .section(dto.getSection())
+                    .description(dto.getDescription())
+                    .maxStudents(dto.getMaxStudents())
+                    // write-side business codes
+                    .schoolLevel(dto.getSchoolLevel())
+                    .schoolYear(dto.getSchoolYear())
+                    // reset
+                    .status(IEnumClassStatus.Types.ACTIVE)
+                    .studentCount(0)
+                    .build();
+
+            var response = service.create(copy);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                Notification.show(I18n.t("school.class.view.load.error",
+                                        "HTTP " + response.getStatusCode().value()),
+                                4000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            resetPaginationAndLoad();
+            Notification.show(I18n.t("school.class.duplicate.success", dto.getName()),
+                            3000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        } catch (Exception e) {
+            Notification.show(I18n.t("school.class.view.load.error", e.getMessage()),
+                            4000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    private String buildDuplicatedCode(String original) {
+        String base = (original != null && !original.isBlank()) ? original : "CLS";
+        String suffix = UUID.randomUUID().toString().substring(0, 4).toUpperCase();
+        String candidate = base + "-" + suffix;
+        if (candidate.length() > 20) {
+            candidate = candidate.substring(candidate.length() - 20);
+        }
+        return candidate;
     }
 
     public void openDetailsDialog(SchoolClassDto dto) {
         new SchoolClassDetailsViewDialog(dto).open();
     }
 
+    public void updateClass(SchoolClassDto dto) {
+        new UpdateSchoolClassDialog(this, service, levelService, yearService, dto,
+                this::resetPaginationAndLoad).open();
+    }
+
+    /** Back-compat alias used by {@link SchoolClassCard}. */
     public void openUpdateDialog(SchoolClassDto dto) {
-        new UpdateSchoolClassDialog(this, service, dto, this::resetPaginationAndLoad).open();
+        updateClass(dto);
     }
 }

@@ -58,7 +58,7 @@ import java.util.stream.Collectors;
 public class ResourcesView extends ManagementVerticalView {
 
     /**
-     * API only — plus de dépendance directe à ResourceMockService,
+     * API only — plus de dépendance directe à ResourceServiceApi,
      * conformément au contrat exposé par SettingsView.
      */
     private final ResourceServiceApi service;

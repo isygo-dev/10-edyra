@@ -9,8 +9,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.panels.RetentionPolicyPanel;
@@ -22,13 +22,17 @@ import java.util.List;
 
 public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
 
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private final RetentionPolicyDto policy;
-    private final ComplianceMockService service;
+    private final RetentionPolicyServiceApi service;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public RetentionPolicyCard(RetentionPolicyPanel parentView, ComplianceMockService service,
-                               RetentionPolicyDto policy, Runnable onRefresh) {
+    public RetentionPolicyCard(RetentionPolicyPanel parentView,
+                               RetentionPolicyServiceApi service,
+                               RetentionPolicyDto policy,
+                               Runnable onRefresh) {
         super(parentView, null);
         this.service = service;
         this.policy = policy;
@@ -36,7 +40,6 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
 
         bodyContainer.addClassName("card__body");
         add(bodyContainer);
-
         initCard();
     }
 
@@ -53,14 +56,16 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         titleRow.addClassName("card__title-row");
 
         Span codeSpan = new Span(policy.getCode());
-        codeSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
+        codeSpan.getStyle()
+                .set("font-size", "var(--lumo-font-size-xs)")
                 .set("color", "var(--lumo-secondary-text-color)");
 
         Span nameSpan = buildTitleSpan(policy.getName(), policy.getName());
         nameSpan.addClassName("card__title");
 
-        String activeLabel = policy.getActive() ? I18n.t("common.active") : I18n.t("common.inactive");
-        Span activeChip = buildActiveChip(activeLabel, policy.getActive());
+        boolean active = Boolean.TRUE.equals(policy.getActive());
+        String activeLabel = active ? I18n.t("common.active") : I18n.t("common.inactive");
+        Span activeChip = buildActiveChip(activeLabel, active);
 
         titleRow.add(codeSpan, nameSpan, activeChip);
         return titleRow;
@@ -70,25 +75,43 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
     protected List<Button> buildActionButtons() {
         Button editBtn = createEditButton(I18n.t("retention.edit.tooltip"),
                 () -> new UpdateRetentionPolicyDialog(service, policy, onRefresh).open());
+
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("retention.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> new DeleteRetentionPolicyDialog(service, policy, onRefresh).open());
+        deleteBtn.addClickListener(e ->
+                new DeleteRetentionPolicyDialog(service, policy, onRefresh).open());
+
         return List.of(editBtn, deleteBtn);
     }
 
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-        bodyContainer.add(createInfoRow(VaadinIcon.FOLDER, I18n.t("retention.field.dataCategory"), policy.getDataCategory()));
-        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("retention.field.retentionYears"), policy.getRetentionYears() + " years"));
-        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK, I18n.t("retention.field.effectiveDate"),
-                policy.getEffectiveDate() != null ? policy.getEffectiveDate().format(formatter) : "-"));
-        bodyContainer.add(createInfoRow(VaadinIcon.CHECK, I18n.t("retention.field.autoPurge"),
-                policy.getAutoPurge() ? I18n.t("common.yes") : I18n.t("common.no")));
+        bodyContainer.add(createInfoRow(VaadinIcon.FOLDER,
+                I18n.t("retention.field.dataCategory"),
+                nvl(policy.getDataCategory())));
+
+        String years = policy.getRetentionYears() != null
+                ? policy.getRetentionYears() + " " + I18n.t("retention.unit.years")
+                : "-";
+        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR,
+                I18n.t("retention.field.retentionYears"), years));
+
+        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK,
+                I18n.t("retention.field.effectiveDate"),
+                policy.getEffectiveDate() != null
+                        ? policy.getEffectiveDate().format(DATE_FMT)
+                        : "-"));
+
+        boolean autoPurge = Boolean.TRUE.equals(policy.getAutoPurge());
+        bodyContainer.add(createInfoRow(VaadinIcon.CHECK,
+                I18n.t("retention.field.autoPurge"),
+                autoPurge ? I18n.t("common.yes") : I18n.t("common.no")));
+
         if (policy.getNotes() != null && !policy.getNotes().isBlank()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.COMMENT, I18n.t("retention.field.notes"), policy.getNotes()));
+            bodyContainer.add(createInfoRow(VaadinIcon.COMMENT,
+                    I18n.t("retention.field.notes"), policy.getNotes()));
         }
     }
 
@@ -118,6 +141,10 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         chip.addClassName("status-chip");
         chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
         return chip;
+    }
+
+    private static String nvl(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     @Override

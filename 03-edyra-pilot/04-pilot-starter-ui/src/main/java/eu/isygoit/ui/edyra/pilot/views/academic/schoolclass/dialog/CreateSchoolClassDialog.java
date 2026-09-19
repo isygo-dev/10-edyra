@@ -5,27 +5,26 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolYearDto;
-import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
 
-/**
- * Dialog for creating a new school class.
- * <p>
- * {@code level} and {@code schoolYear} are selected among the shared
- * {@link SchoolLevelDto} / {@link SchoolYearDto} instances exposed by
- * {@link SchoolClassMockService}, so the new class references the same
- * instances as the rest of the mock dataset.
- */
+import java.util.Collections;
+import java.util.List;
+
 public class CreateSchoolClassDialog extends BaseActionDialog {
 
     private final SchoolClassView parentView;
-    private final SchoolClassMockService service;
+    private final SchoolClassServiceApi service;
+    private final SchoolLevelServiceApi levelService;
+    private final SchoolYearServiceApi yearService;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -36,11 +35,15 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
     private TextArea descriptionField;
 
     public CreateSchoolClassDialog(SchoolClassView parentView,
-                                   SchoolClassMockService service,
+                                   SchoolClassServiceApi service,
+                                   SchoolLevelServiceApi levelService,
+                                   SchoolYearServiceApi yearService,
                                    Runnable onSuccess) {
         super(I18n.t("school.class.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
+        this.levelService = levelService;
+        this.yearService = yearService;
         this.onSuccess = onSuccess;
 
         setOkButtonText(I18n.t("school.class.dialog.create.button"));
@@ -52,30 +55,32 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
-        /* ── Name ────────────────────────────────────────────────────── */
         nameField = new TextField(I18n.t("school.class.field.name"));
         nameField.setRequired(true);
         nameField.setPlaceholder(I18n.t("school.class.field.name.placeholder"));
 
-        /* ── Level — full DTO from the shared registry ───────────────── */
+        // Level — loaded via SchoolLevelServiceApi.findAllListFull()
         levelCombo = new ComboBox<>(I18n.t("school.class.field.level"));
-        levelCombo.setItems(service.findAllLevels());
+        List<SchoolLevelDto> levels = levelService.findAllListFull().getBody();
+        levelCombo.setItems(levels != null ? levels : Collections.emptyList());
         levelCombo.setItemLabelGenerator(this::levelLabel);
         levelCombo.setRequired(true);
 
-        /* ── School year — full DTO from the shared registry ─────────── */
+        // School year — loaded via SchoolYearServiceApi.findAllListFull()
         schoolYearCombo = new ComboBox<>(I18n.t("school.class.field.school.year"));
-        schoolYearCombo.setItems(service.findAllYears());
+        List<SchoolYearDto> years = yearService.findAllListFull().getBody();
+        schoolYearCombo.setItems(years != null ? years : Collections.emptyList());
         schoolYearCombo.setItemLabelGenerator(this::yearLabel);
         schoolYearCombo.setRequired(true);
 
         // Default to the active school year, if any
-        service.findAllYears().stream()
-                .filter(y -> Boolean.TRUE.equals(y.getActive()))
-                .findFirst()
-                .ifPresent(schoolYearCombo::setValue);
+        if (years != null) {
+            years.stream()
+                    .filter(y -> Boolean.TRUE.equals(y.getActive()))
+                    .findFirst()
+                    .ifPresent(schoolYearCombo::setValue);
+        }
 
-        /* ── Section — free-text, still a plain String ──────────────── */
         sectionCombo = new ComboBox<>(I18n.t("school.class.field.section"));
         sectionCombo.setItems("Générale", "Technologique", "Professionnelle",
                 "Sportive", "Bilingue", "Internationale");
@@ -83,7 +88,6 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
         sectionCombo.addCustomValueSetListener(e -> sectionCombo.setValue(e.getDetail()));
         sectionCombo.setPlaceholder(I18n.t("school.class.field.section.placeholder"));
 
-        /* ── Capacity ────────────────────────────────────────────────── */
         maxStudentsField = new IntegerField(I18n.t("school.class.field.max.students"));
         maxStudentsField.setMin(1);
         maxStudentsField.setMax(45);
@@ -91,7 +95,6 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
         maxStudentsField.setStepButtonsVisible(true);
         maxStudentsField.setRequired(true);
 
-        /* ── Description ────────────────────────────────────────────── */
         descriptionField = new TextArea(I18n.t("school.class.field.description"));
         descriptionField.setMaxLength(500);
         descriptionField.setWidthFull();
@@ -122,10 +125,17 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
+            SchoolLevelDto level = levelCombo.getValue();
+            SchoolYearDto year = schoolYearCombo.getValue();
+
             SchoolClassDto newClass = SchoolClassDto.builder()
                     .name(nameField.getValue().trim())
-                    .schoolLevelRef(levelCombo.getValue())               // full SchoolLevelDto
-                    .schoolYearRef(schoolYearCombo.getValue())     // full SchoolYearDto
+                    // write-side business codes — required for persistence
+                    .schoolLevel(level.getCode())
+                    .schoolYear(year.getCode())
+                    // read-side refs for the returned DTO (may be ignored on write)
+                    .schoolLevelRef(level)
+                    .schoolYearRef(year)
                     .section(sectionCombo.getValue())
                     .maxStudents(maxStudentsField.getValue())
                     .description(descriptionField.getValue())
@@ -133,7 +143,13 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
                     .status(IEnumClassStatus.Types.ACTIVE)
                     .build();
 
-            service.save(newClass);
+            // IMappedCrudApi.create(SchoolClassDto) → ResponseEntity<SchoolClassDto>
+            var response = service.create(newClass);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("school.class.dialog.create.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("school.class.dialog.create.success"));
             return true;
         } catch (Exception e) {
@@ -143,10 +159,6 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
             parentView.showLoading(false);
         }
     }
-
-    /* ==================================================================
-     * Labels
-     * ================================================================== */
 
     private String levelLabel(SchoolLevelDto level) {
         if (level == null) return "";

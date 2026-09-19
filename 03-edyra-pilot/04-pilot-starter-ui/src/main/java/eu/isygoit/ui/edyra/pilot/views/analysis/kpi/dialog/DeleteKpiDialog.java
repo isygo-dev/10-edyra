@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.kpi.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiDto;
-import eu.isygoit.edyra.mock.mock.KpiMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.KpiView;
@@ -12,13 +12,14 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteKpiDialog extends PinBaseActionDialog {
 
     private final KpiView parentView;
-    private final KpiMockService service;
+    private final KpiServiceApi service;
     private final KpiDto kpi;
 
-    public DeleteKpiDialog(KpiView parentView, KpiMockService service, KpiDto kpi, Runnable onSuccess) {
+    public DeleteKpiDialog(KpiView parentView, KpiServiceApi service,
+                           KpiDto kpi, Runnable onSuccess) {
         super(
                 I18n.t("kpi.dialog.delete.title"),
-                buildMessage(kpi),
+                I18n.t("kpi.dialog.delete.confirmation", kpi.getName()),
                 onSuccess,
                 true
         );
@@ -28,10 +29,6 @@ public class DeleteKpiDialog extends PinBaseActionDialog {
         setOkButtonText(I18n.t("kpi.dialog.delete.button"));
         addThemeVariantsOkButton(ButtonVariant.LUMO_ERROR);
         setWidth("500px");
-    }
-
-    private static String buildMessage(KpiDto dto) {
-        return I18n.t("kpi.dialog.delete.confirmation", dto.getName());
     }
 
     @Override
@@ -44,7 +41,13 @@ public class DeleteKpiDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteById(kpi.getId());
+            // IMappedCrudApi.delete(Long) → ResponseEntity<?>
+            var response = service.delete(kpi.getId());
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("kpi.dialog.delete.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("kpi.dialog.delete.success"));
             return true;
         } catch (Exception e) {

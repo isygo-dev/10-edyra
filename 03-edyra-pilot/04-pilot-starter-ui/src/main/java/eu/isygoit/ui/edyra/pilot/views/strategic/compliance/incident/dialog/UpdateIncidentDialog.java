@@ -5,8 +5,9 @@ import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
+import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
@@ -14,7 +15,7 @@ import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 public class UpdateIncidentDialog extends BaseActionDialog {
 
-    private final ComplianceMockService service;
+    private final IncidentServiceApi service;
     private final IncidentDto original;
     private final Runnable onSuccess;
 
@@ -29,7 +30,8 @@ public class UpdateIncidentDialog extends BaseActionDialog {
     private TextField assignedToField;
     private TextArea resolutionNotesField;
 
-    public UpdateIncidentDialog(ComplianceMockService service, IncidentDto original, Runnable onSuccess) {
+    public UpdateIncidentDialog(
+            IncidentServiceApi service, IncidentDto original, Runnable onSuccess) {
         super(I18n.t("incident.dialog.update.title", original.getCode() + " - " + original.getTitle()), onSuccess);
         this.service = service;
         this.original = original;
@@ -128,7 +130,7 @@ public class UpdateIncidentDialog extends BaseActionDialog {
             original.setReportedBy(reportedByField.getValue().trim());
             original.setAssignedTo(assignedToField.getValue());
             original.setResolutionNotes(resolutionNotesField.getValue());
-            service.saveIncident(original);
+            service.create(original);
             append(I18n.t("incident.dialog.update.success"));
             return true;
         } catch (Exception e) {

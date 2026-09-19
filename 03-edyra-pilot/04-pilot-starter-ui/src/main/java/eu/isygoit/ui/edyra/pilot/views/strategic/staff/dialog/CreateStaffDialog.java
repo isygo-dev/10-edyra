@@ -10,12 +10,12 @@ import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.StaffService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.StaffView;
 
@@ -29,11 +29,15 @@ import java.util.stream.Collectors;
  * <p>
  * Fields are grouped in five tabs mirroring the entity sections:
  * identity, contact, professional assignment, contract, teaching profile.
+ * <p>
+ * {@code mainSubject} is a business-code String after the DTO refactor; the
+ * read-only nested {@code mainSubjectRef} is populated server-side and left
+ * untouched here.
  */
 public class CreateStaffDialog extends BaseActionDialog {
 
     private final StaffView parentView;
-    private final StaffService service;
+    private final StaffServiceApi service;
     private final Runnable onSuccess;
 
     /* ── Identity ─────────────────────────────────────────────── */
@@ -89,7 +93,7 @@ public class CreateStaffDialog extends BaseActionDialog {
     private TextField trainingsField;
     private TextArea notesField;
 
-    public CreateStaffDialog(StaffView parentView, StaffService service, Runnable onSuccess) {
+    public CreateStaffDialog(StaffView parentView, StaffServiceApi service, Runnable onSuccess) {
         super(I18n.t("staff.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -102,21 +106,16 @@ public class CreateStaffDialog extends BaseActionDialog {
         buildForm();
     }
 
+    /* ==================================================================
+     * Helpers
+     * ================================================================== */
+
     private static List<String> csv(String value) {
         if (value == null || value.isBlank()) return List.of();
         return Arrays.stream(value.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .collect(Collectors.toList());
-    }
-
-    /* ==================================================================
-     * Tabs
-     * ================================================================== */
-
-    private static SubjectDto buildSubject(String code) {
-        if (code == null || code.isBlank()) return null;
-        return SubjectDto.builder().code(code.trim()).build();
     }
 
     private static List<SubjectDto> buildSubjects(String csvCodes) {
@@ -130,6 +129,10 @@ public class CreateStaffDialog extends BaseActionDialog {
                 .map(c -> SchoolLevelDto.builder().code(c).build())
                 .collect(Collectors.toList());
     }
+
+    /* ==================================================================
+     * Form
+     * ================================================================== */
 
     private void buildForm() {
         TabSheet tabs = new TabSheet();
@@ -200,10 +203,6 @@ public class CreateStaffDialog extends BaseActionDialog {
         return form;
     }
 
-    /* ==================================================================
-     * OK handler
-     * ================================================================== */
-
     private FormLayout buildProfessionalTab() {
         FormLayout form = twoCol();
 
@@ -239,10 +238,6 @@ public class CreateStaffDialog extends BaseActionDialog {
 
         return form;
     }
-
-    /* ==================================================================
-     * Helpers
-     * ================================================================== */
 
     private FormLayout buildContractTab() {
         FormLayout form = twoCol();
@@ -342,6 +337,10 @@ public class CreateStaffDialog extends BaseActionDialog {
         return form;
     }
 
+    /* ==================================================================
+     * OK handler
+     * ================================================================== */
+
     @Override
     protected boolean onOk() {
         if (firstNameField.getValue().isBlank()
@@ -396,8 +395,8 @@ public class CreateStaffDialog extends BaseActionDialog {
                     .workSchedule(workScheduleField.getValue())
                     .remainingLeaveDays(remainingLeaveField.getValue() != null
                             ? remainingLeaveField.getValue().intValue() : 15)
-                    /* teaching profile */
-                    .mainSubject(buildSubject(mainSubjectField.getValue()))
+                    /* teaching profile — mainSubject is a business-code String */
+                    .mainSubject(mainSubjectField.getValue())
                     .secondarySubjects(buildSubjects(secondarySubjectsField.getValue()))
                     .teachingLevels(buildLevels(teachingLevelsField.getValue()))
                     .languages(languagesCombo.getValue() == null
@@ -410,7 +409,7 @@ public class CreateStaffDialog extends BaseActionDialog {
                     .notes(notesField.getValue())
                     .build();
 
-            service.save(newStaff);
+            service.create(newStaff);
             append(I18n.t("staff.dialog.create.success"));
             return true;
         } catch (Exception e) {

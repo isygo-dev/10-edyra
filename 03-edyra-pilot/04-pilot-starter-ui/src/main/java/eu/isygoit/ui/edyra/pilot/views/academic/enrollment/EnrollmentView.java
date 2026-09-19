@@ -17,12 +17,12 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.EnrollmentServiceApi;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.edyra.mock.mock.EnrollmentMockService;
-import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
-import eu.isygoit.edyra.mock.mock.StudentMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -32,6 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Stack;
 import java.util.stream.Collectors;
@@ -43,9 +44,9 @@ import java.util.stream.Collectors;
 @PermitAll
 public class EnrollmentView extends ManagementVerticalView {
 
-    private final EnrollmentMockService enrollmentService;
-    private final StudentMockService studentService;
-    private final SchoolClassMockService schoolClassMockService;
+    private final EnrollmentServiceApi enrollmentService;
+    private final StudentServiceApi studentService;
+    private final SchoolClassServiceApi schoolClassServiceApi;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("enrollment.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -57,13 +58,14 @@ public class EnrollmentView extends ManagementVerticalView {
     private final ComboBox<StudentDto> studentFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
 
-    // Pagination (token-based, comme StudentView)
+    // Pagination
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
     private final Stack<String> previousTokens = new Stack<>();
+
     private List<EnrollmentDto> allEnrollments = new ArrayList<>();
     private List<EnrollmentDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
@@ -77,16 +79,16 @@ public class EnrollmentView extends ManagementVerticalView {
     private String currentSearch = "";
     private String currentStatus = null;
     private String currentSchoolYear = null;
-    private Long currentClassId = null;
-    private Long currentStudentId = null;
+    private String currentClassCode = null;
+    private String currentStudentCode = null;
 
     @Autowired
-    public EnrollmentView(EnrollmentMockService enrollmentService,
-                          StudentMockService studentService,
-                          SchoolClassMockService schoolClassMockService) {
+    public EnrollmentView(EnrollmentServiceApi enrollmentService,
+                          StudentServiceApi studentService,
+                          SchoolClassServiceApi schoolClassServiceApi) {
         this.enrollmentService = enrollmentService;
         this.studentService = studentService;
-        this.schoolClassMockService = schoolClassMockService;
+        this.schoolClassServiceApi = schoolClassServiceApi;
 
         setSizeFull();
         setPadding(true);
@@ -98,8 +100,7 @@ public class EnrollmentView extends ManagementVerticalView {
         header.addClassName(LumoUtility.Margin.Bottom.NONE);
         add(header);
 
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
@@ -110,7 +111,6 @@ public class EnrollmentView extends ManagementVerticalView {
         loadingBar.setWidth("200px");
         add(loadingBar);
 
-        // Actions
         createButton.addClickListener(e -> openCreateDialog());
         refreshButton.addClickListener(e -> resetPaginationAndLoad());
 
@@ -118,11 +118,12 @@ public class EnrollmentView extends ManagementVerticalView {
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue();
+            currentSearch = e.getValue() != null ? e.getValue() : "";
             resetPaginationAndLoad();
         });
 
-        statusFilter.setItems("Tous", "PROMISE", "PRE_ENROLLED", "CONFIRMED", "PARTIALLY_PAID", "PAID", "CANCELLED", "WAITING_LIST", "REJECTED");
+        statusFilter.setItems("Tous", "PROMISE", "PRE_ENROLLED", "CONFIRMED",
+                "PARTIALLY_PAID", "PAID", "CANCELLED", "WAITING_LIST", "REJECTED");
         statusFilter.setValue("Tous");
         statusFilter.addValueChangeListener(e -> {
             currentStatus = "Tous".equals(e.getValue()) ? null : e.getValue();
@@ -137,18 +138,23 @@ public class EnrollmentView extends ManagementVerticalView {
         });
 
         classFilter.setPlaceholder(I18n.t("enrollment.view.filter.class"));
-        classFilter.setItems(schoolClassMockService.findAll());
+        // IMappedCrudApi.findAllListFull() → ResponseEntity<List<SchoolClassDto>>
+        List<SchoolClassDto> classChoices = schoolClassServiceApi.findAllListFull().getBody();
+        classFilter.setItems(classChoices != null ? classChoices : Collections.emptyList());
         classFilter.setItemLabelGenerator(SchoolClassDto::getName);
         classFilter.addValueChangeListener(e -> {
-            currentClassId = e.getValue() != null ? e.getValue().getId() : null;
+            currentClassCode = e.getValue() != null ? e.getValue().getCode() : null;
             resetPaginationAndLoad();
         });
 
+        List<StudentDto> studentChoices = studentService.findAllListFull().getBody();
+        if (studentChoices == null) studentChoices = Collections.emptyList();
+
         studentFilter.setPlaceholder(I18n.t("enrollment.view.filter.student"));
-        studentFilter.setItems(studentService.findAllListFull().getBody());
+        studentFilter.setItems(studentChoices);
         studentFilter.setItemLabelGenerator(StudentDto::getFullName);
         studentFilter.addValueChangeListener(e -> {
-            currentStudentId = e.getValue() != null ? e.getValue().getId() : null;
+            currentStudentCode = e.getValue() != null ? e.getValue().getCode() : null;
             resetPaginationAndLoad();
         });
 
@@ -162,10 +168,7 @@ public class EnrollmentView extends ManagementVerticalView {
         });
 
         prevButton.addClickListener(e -> {
-            if (!previousTokens.isEmpty()) {
-                String prevToken = previousTokens.pop();
-                loadPage(prevToken);
-            }
+            if (!previousTokens.isEmpty()) loadPage(previousTokens.pop());
         });
         nextButton.addClickListener(e -> {
             if (truncated && currentNextToken != null) {
@@ -188,33 +191,18 @@ public class EnrollmentView extends ManagementVerticalView {
     private void loadPage(String nextToken) {
         showLoading(true);
         try {
-            allEnrollments = enrollmentService.findAll();
+            // IMappedCrudApi.findAllListFull() → ResponseEntity<List<EnrollmentDto>>
+            List<EnrollmentDto> body = enrollmentService.findAllListFull().getBody();
+            allEnrollments = body != null ? body : new ArrayList<>();
 
             List<EnrollmentDto> filtered = allEnrollments.stream()
-                    .filter(e -> {
-                        if (currentStatus != null && !currentStatus.equals(e.getStatus().name())) return false;
-                        if (currentSchoolYear != null && !currentSchoolYear.equals(e.getSchoolYear())) return false;
-                        if (currentClassId != null) {
-                            boolean hasClass = e.getAssignments().stream()
-                                    .anyMatch(a -> a.getClassId().equals(currentClassId) && a.getEndDate() == null);
-                            if (!hasClass) return false;
-                        }
-                        if (currentStudentId != null && !currentStudentId.equals(e.getStudentId())) return false;
-                        if (currentSearch != null && !currentSearch.isEmpty()) {
-                            String searchLower = currentSearch.toLowerCase();
-                            return e.getStudentName().toLowerCase().contains(searchLower) ||
-                                    e.getSchoolYear().toLowerCase().contains(searchLower) ||
-                                    e.getNotes().toLowerCase().contains(searchLower);
-                        }
-                        return true;
-                    })
+                    .filter(this::matchesFilters)
                     .collect(Collectors.toList());
 
             totalElements = filtered.size();
             totalPages = (int) Math.ceil((double) totalElements / pageSize);
             if (totalPages == 0) totalPages = 1;
 
-            // Déterminer la page à partir du token
             if (nextToken != null && nextToken.startsWith("page-")) {
                 try {
                     currentPage = Integer.parseInt(nextToken.substring(5));
@@ -245,11 +233,37 @@ public class EnrollmentView extends ManagementVerticalView {
 
         } catch (Exception e) {
             log.error("Erreur de chargement des inscriptions", e);
-            Notification.show(I18n.t("enrollment.view.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("enrollment.view.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
         }
+    }
+
+    private boolean matchesFilters(EnrollmentDto e) {
+        if (currentStatus != null
+                && (e.getStatus() == null || !currentStatus.equals(e.getStatus().name()))) return false;
+        if (currentSchoolYear != null
+                && !currentSchoolYear.equals(e.getSchoolYear())) return false;
+        if (currentClassCode != null) {
+            boolean hasClass = e.getAssignments() != null && e.getAssignments().stream()
+                    .anyMatch(a -> currentClassCode.equals(a.getSchoolClass()) && a.getEndDate() == null);
+            if (!hasClass) return false;
+        }
+        if (currentStudentCode != null
+                && !currentStudentCode.equals(e.getStudent())) return false;
+        if (currentSearch != null && !currentSearch.isEmpty()) {
+            String s = currentSearch.toLowerCase();
+            return containsIgnoreCase(e.getStudentName(), s)
+                    || containsIgnoreCase(e.getSchoolYear(), s)
+                    || containsIgnoreCase(e.getNotes(), s);
+        }
+        return true;
+    }
+
+    private boolean containsIgnoreCase(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
     }
 
     private void renderCards() {
@@ -269,8 +283,7 @@ public class EnrollmentView extends ManagementVerticalView {
             return;
         }
         for (EnrollmentDto dto : currentPageItems) {
-            EnrollmentCard card = new EnrollmentCard(this, dto, this::resetPaginationAndLoad);
-            cardsContainer.add(card);
+            cardsContainer.add(new EnrollmentCard(this, dto, this::resetPaginationAndLoad));
         }
     }
 
@@ -290,7 +303,6 @@ public class EnrollmentView extends ManagementVerticalView {
         toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         toolbar.addClassName("enrollment-toolbar");
 
-        // Groupe gauche : filtres
         HorizontalLayout leftGroup = new HorizontalLayout();
         leftGroup.setSpacing(true);
         leftGroup.setAlignItems(FlexComponent.Alignment.END);
@@ -305,7 +317,6 @@ public class EnrollmentView extends ManagementVerticalView {
 
         leftGroup.add(searchField, statusFilter, schoolYearFilter, classFilter, studentFilter);
 
-        // Groupe central : pagination
         HorizontalLayout centerGroup = new HorizontalLayout();
         centerGroup.setSpacing(true);
         centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -316,7 +327,6 @@ public class EnrollmentView extends ManagementVerticalView {
         totalCountLabel.addClassName("total-count-label");
         centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
 
-        // Groupe droit : actions
         HorizontalLayout rightGroup = new HorizontalLayout();
         rightGroup.setSpacing(true);
         rightGroup.setAlignItems(FlexComponent.Alignment.END);
@@ -336,10 +346,13 @@ public class EnrollmentView extends ManagementVerticalView {
     }
 
     private void openCreateDialog() {
-        new CreateEnrollmentDialog(this, enrollmentService, studentService, schoolClassMockService, this::resetPaginationAndLoad).open();
+        new CreateEnrollmentDialog(this, enrollmentService, studentService,
+                this::resetPaginationAndLoad).open();
     }
 
-    // ─── Actions ─────────────────────────────────────────────────────────────
+    /* ==================================================================
+     * Actions
+     * ================================================================== */
 
     public void deleteEnrollment(EnrollmentDto dto) {
         new DeleteEnrollmentDialog(this, enrollmentService, dto, this::resetPaginationAndLoad).open();
@@ -350,7 +363,8 @@ public class EnrollmentView extends ManagementVerticalView {
     }
 
     public void openUpdateDialog(EnrollmentDto dto) {
-        new UpdateEnrollmentDialog(this, enrollmentService, studentService, schoolClassMockService, dto, this::resetPaginationAndLoad).open();
+        new UpdateEnrollmentDialog(this, enrollmentService, studentService,
+                dto, this::resetPaginationAndLoad).open();
     }
 
     public void openChangeStatusDialog(EnrollmentDto dto) {
@@ -358,7 +372,7 @@ public class EnrollmentView extends ManagementVerticalView {
     }
 
     public void openAssignClassDialog(EnrollmentDto dto) {
-        new AssignClassDialog(this, enrollmentService, schoolClassMockService, dto, this::resetPaginationAndLoad).open();
+        new AssignClassDialog(this, enrollmentService, schoolClassServiceApi, dto, this::resetPaginationAndLoad).open();
     }
 
     public void openAddPaymentDialog(EnrollmentDto dto) {

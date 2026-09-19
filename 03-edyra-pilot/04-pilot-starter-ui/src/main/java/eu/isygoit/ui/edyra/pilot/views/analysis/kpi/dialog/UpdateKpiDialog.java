@@ -6,8 +6,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiDto;
-import eu.isygoit.edyra.mock.mock.KpiMockService;
 import eu.isygoit.enums.IEnumKpiFrequency;
 import eu.isygoit.enums.IEnumKpiWidgetType;
 import eu.isygoit.i18n.I18n;
@@ -18,8 +18,10 @@ import java.time.LocalDateTime;
 
 public class UpdateKpiDialog extends BaseActionDialog {
 
+    private static final String[] COMMON_UNITS = {"%", "jours", "€", "élèves", "heures"};
+
     private final KpiView parentView;
-    private final KpiMockService service;
+    private final KpiServiceApi service;
     private final KpiDto original;
     private final Runnable onSuccess;
 
@@ -34,7 +36,8 @@ public class UpdateKpiDialog extends BaseActionDialog {
     private ComboBox<IEnumKpiWidgetType.Types> widgetCombo;
     private Checkbox activeCheckbox;
 
-    public UpdateKpiDialog(KpiView parentView, KpiMockService service, KpiDto original, Runnable onSuccess) {
+    public UpdateKpiDialog(KpiView parentView, KpiServiceApi service,
+                           KpiDto original, Runnable onSuccess) {
         super(I18n.t("kpi.dialog.update.title", original.getName()), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -56,11 +59,11 @@ public class UpdateKpiDialog extends BaseActionDialog {
         descriptionField = new TextArea(I18n.t("kpi.field.description"));
 
         categoryCombo = new ComboBox<>(I18n.t("kpi.field.category"));
-        categoryCombo.setItems(service.getAvailableCategories());
+        categoryCombo.setItems(KpiView.AVAILABLE_CATEGORIES);
         categoryCombo.setRequired(true);
 
         unitCombo = new ComboBox<>(I18n.t("kpi.field.unit"));
-        unitCombo.setItems("%", "jours", "€", "élèves", "heures");
+        unitCombo.setItems(COMMON_UNITS);
         unitCombo.setRequired(true);
 
         currentValueField = new NumberField(I18n.t("kpi.field.currentValue"));
@@ -76,11 +79,13 @@ public class UpdateKpiDialog extends BaseActionDialog {
         alertThresholdField.setStep(0.1);
 
         frequencyCombo = new ComboBox<>(I18n.t("kpi.field.frequency"));
-        frequencyCombo.setItems(service.getAvailableFrequencies());
+        frequencyCombo.setItems(IEnumKpiFrequency.Types.values());
+        frequencyCombo.setItemLabelGenerator(f -> I18n.t("kpi.frequency." + f.name().toLowerCase()));
         frequencyCombo.setRequired(true);
 
         widgetCombo = new ComboBox<>(I18n.t("kpi.field.widgetType"));
-        widgetCombo.setItems(service.getAvailableWidgetTypes());
+        widgetCombo.setItems(IEnumKpiWidgetType.Types.values());
+        widgetCombo.setItemLabelGenerator(w -> I18n.t("kpi.widget." + w.name().toLowerCase()));
         widgetCombo.setRequired(true);
 
         activeCheckbox = new Checkbox(I18n.t("kpi.field.active"));
@@ -93,8 +98,8 @@ public class UpdateKpiDialog extends BaseActionDialog {
     }
 
     private void prefillData() {
-        nameField.setValue(original.getName());
-        descriptionField.setValue(original.getDescription());
+        nameField.setValue(original.getName() != null ? original.getName() : "");
+        descriptionField.setValue(original.getDescription() != null ? original.getDescription() : "");
         categoryCombo.setValue(original.getCategory());
         unitCombo.setValue(original.getUnit());
         currentValueField.setValue(original.getCurrentValue());
@@ -107,7 +112,7 @@ public class UpdateKpiDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (nameField.getValue().isBlank()) {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("kpi.error.name.required"));
             return false;
         }
@@ -146,7 +151,14 @@ public class UpdateKpiDialog extends BaseActionDialog {
             original.setActive(activeCheckbox.getValue());
             original.updateStatus();
             original.setLastCalculated(LocalDateTime.now());
-            service.save(original);
+
+            // IMappedCrudApi.update(Long, KpiDto) → ResponseEntity<KpiDto>
+            var response = service.update(original.getId(), original);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("kpi.dialog.update.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("kpi.dialog.update.success"));
             return true;
         } catch (Exception e) {

@@ -6,8 +6,9 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.ProjectServiceApi;
 import eu.isygoit.dto.data.ProjectDto;
-import eu.isygoit.edyra.mock.mock.ProjectMockService;
+import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
@@ -18,7 +19,7 @@ import java.util.ArrayList;
 public class CreateProjectDialog extends BaseActionDialog {
 
     private final ProjectView parentView;
-    private final ProjectMockService service;
+    private final ProjectServiceApi service;
     private final Runnable onSuccess;
 
     private TextField nameField;
@@ -26,10 +27,12 @@ public class CreateProjectDialog extends BaseActionDialog {
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
     private NumberField budgetField;
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumProjectStatus.Types> statusCombo;
     private TextField responsibleField;
 
-    public CreateProjectDialog(ProjectView parentView, ProjectMockService service, Runnable onSuccess) {
+    public CreateProjectDialog(ProjectView parentView,
+                               ProjectServiceApi service,
+                               Runnable onSuccess) {
         super(I18n.t("project.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -64,8 +67,10 @@ public class CreateProjectDialog extends BaseActionDialog {
         budgetField.setStep(1000);
 
         statusCombo = new ComboBox<>(I18n.t("project.field.status"));
-        statusCombo.setItems(service.getAvailableStatuses());
-        statusCombo.setValue("PLANNED");
+        // Enum-typed combo — no String conversion needed
+        statusCombo.setItems(IEnumProjectStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("project.status." + s.name().toLowerCase()));
+        statusCombo.setValue(IEnumProjectStatus.Types.PLANNED);
         statusCombo.setRequired(true);
 
         responsibleField = new TextField(I18n.t("project.field.responsible"));
@@ -79,7 +84,7 @@ public class CreateProjectDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (nameField.getValue().isBlank()) {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("project.error.name.required"));
             return false;
         }
@@ -95,6 +100,10 @@ public class CreateProjectDialog extends BaseActionDialog {
             append(I18n.t("project.error.budget.positive"));
             return false;
         }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("project.error.status.required"));
+            return false;
+        }
 
         parentView.showLoading(true);
         try {
@@ -104,16 +113,21 @@ public class CreateProjectDialog extends BaseActionDialog {
                     .startDate(startDatePicker.getValue())
                     .endDate(endDatePicker.getValue())
                     .budget(budgetField.getValue())
-                    .status(statusCombo.getValue())
-                    .responsible(responsibleField.getValue().trim())
+                    .status(statusCombo.getValue())        // ← enum
+                    .responsible(responsibleField.getValue() != null
+                            ? responsibleField.getValue().trim() : null)
                     .progress(0)
                     .milestones(new ArrayList<>())
                     .build();
 
-            service.save(newProject);
+            var response = service.create(newProject);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("project.dialog.create.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("project.dialog.create.success"));
             return true;
-
         } catch (Exception e) {
             append(I18n.t("project.dialog.create.error", e.getMessage()));
             return false;

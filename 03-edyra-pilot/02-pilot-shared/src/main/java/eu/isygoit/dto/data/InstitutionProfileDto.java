@@ -3,6 +3,7 @@ package eu.isygoit.dto.data;
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.experimental.SuperBuilder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -14,7 +15,7 @@ import java.util.List;
  * Institution general information — mirrors {@code InstitutionProfile}.
  */
 @Data
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 public class InstitutionProfileDto extends AuditableIdAssignableDto<Long> {

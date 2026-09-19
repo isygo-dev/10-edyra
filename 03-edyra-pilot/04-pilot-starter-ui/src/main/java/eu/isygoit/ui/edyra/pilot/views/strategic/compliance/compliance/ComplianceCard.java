@@ -10,7 +10,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.ComplianceDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
+import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -24,11 +24,11 @@ import java.util.List;
 public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
 
     private final ComplianceDto compliance;
-    private final ComplianceMockService service;
+    private final ComplianceServiceApi service;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public ComplianceCard(ComplianceListPanel parentView, ComplianceMockService service,
+    public ComplianceCard(ComplianceListPanel parentView, ComplianceServiceApi service,
                           ComplianceDto compliance, Runnable onRefresh) {
         super(parentView, null);
         this.service = service;

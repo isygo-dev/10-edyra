@@ -12,12 +12,17 @@ public class SubjectDetailsViewDialog extends DetailsViewDialog {
     private final SubjectDto dto;
 
     public SubjectDetailsViewDialog(SubjectDto dto) {
-        super(I18n.t("subject.dialog.details.title", dto.getName()));
+        super(I18n.t("subject.dialog.details.title",
+                dto.getName() != null ? dto.getName() : ""));
         this.dto = dto;
         setWidth("600px");
         setMaxWidth("90%");
         setResizable(true);
         buildContent();
+    }
+
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     private void buildContent() {
@@ -27,12 +32,15 @@ public class SubjectDetailsViewDialog extends DetailsViewDialog {
         content.setWidthFull();
 
         Div idGrid = createDetailGrid();
-        addFieldToGrid(idGrid, VaadinIcon.TAG, I18n.t("subject.field.id"), String.valueOf(dto.getId()));
-        addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("subject.field.code"), dto.getCode());
-        addFieldToGrid(idGrid, VaadinIcon.BOOK, I18n.t("subject.field.name"), dto.getName());
-        addFieldToGrid(idGrid, VaadinIcon.CHART, I18n.t("subject.field.coefficient"), String.valueOf(dto.getCoefficient()));
-        addFieldToGrid(idGrid, VaadinIcon.FOLDER, I18n.t("subject.field.category"), dto.getCategory());
-        addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("subject.field.status"), dto.getStatus().name());
+        addFieldToGrid(idGrid, VaadinIcon.TAG, I18n.t("subject.field.id"),
+                dto.getId() != null ? String.valueOf(dto.getId()) : "-");
+        addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("subject.field.code"), nz(dto.getCode()));
+        addFieldToGrid(idGrid, VaadinIcon.BOOK, I18n.t("subject.field.name"), nz(dto.getName()));
+        addFieldToGrid(idGrid, VaadinIcon.CHART, I18n.t("subject.field.coefficient"),
+                dto.getCoefficient() != null ? String.valueOf(dto.getCoefficient()) : "-");
+        addFieldToGrid(idGrid, VaadinIcon.FOLDER, I18n.t("subject.field.category"), nz(dto.getCategory()));
+        addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("subject.field.status"),
+                dto.getStatus() != null ? dto.getStatus().name() : "-");
         content.add(createSection(I18n.t("subject.dialog.details.section.identification"), idGrid));
 
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {

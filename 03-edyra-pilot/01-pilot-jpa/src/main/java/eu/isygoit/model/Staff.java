@@ -341,7 +341,7 @@ public class Staff extends AuditableEntity<Long>
             name = SchemaTableConstantName.T_STAFF_FILE_TAGS,
             joinColumns = @JoinColumn(
                     name = SchemaColumnConstantName.STAFF,
-                    referencedColumnName = SchemaColumnConstantName.C_CODE,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
                     foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_STAFF_FILE))
     )
     @Column(name = SchemaColumnConstantName.C_TAG_OWNER)

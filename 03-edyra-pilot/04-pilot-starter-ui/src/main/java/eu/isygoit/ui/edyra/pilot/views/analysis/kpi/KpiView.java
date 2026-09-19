@@ -13,13 +13,14 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiDto;
-import eu.isygoit.edyra.mock.mock.KpiMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -32,8 +33,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Stack;
+import java.util.stream.Collectors;
 
 @Slf4j
 @UIScope
@@ -42,7 +45,14 @@ import java.util.Stack;
 @PermitAll
 public class KpiView extends ManagementVerticalView {
 
-    private final KpiMockService service;
+    /** Fixed list — mirrors what the mock used to expose. */
+    public static final List<String> AVAILABLE_CATEGORIES = List.of(
+            "ACADEMIC", "ATTENDANCE", "SATISFACTION", "FINANCIAL", "OPERATIONAL");
+
+    /** Status labels stored as plain strings on {@link KpiDto}. */
+    public static final List<String> AVAILABLE_STATUSES = List.of("OK", "WARNING", "CRITICAL");
+
+    private final KpiServiceApi service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("kpi.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -50,7 +60,7 @@ public class KpiView extends ManagementVerticalView {
     private final ComboBox<String> categoryFilter = new ComboBox<>();
     private final ComboBox<String> statusFilter = new ComboBox<>();
     private final Checkbox activeFilter = new Checkbox(I18n.t("kpi.filter.active"));
-    private final com.vaadin.flow.component.textfield.TextField searchField = new com.vaadin.flow.component.textfield.TextField();
+    private final TextField searchField = new TextField();
     private final ProgressBar loadingBar = new ProgressBar();
 
     // Pagination
@@ -60,9 +70,12 @@ public class KpiView extends ManagementVerticalView {
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
     private final Stack<String> previousTokens = new Stack<>();
+
     // Stats row
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
+
+    // Data
     private List<KpiDto> allKpis = new ArrayList<>();
     private List<KpiDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
@@ -72,50 +85,45 @@ public class KpiView extends ManagementVerticalView {
     private int totalPages = 0;
     private long totalElements = 0;
     private boolean truncated = false;
+
+    // Filter state
     private String currentCategory = null;
     private String currentStatus = null;
-    private Boolean currentActive = null;
+    private Boolean currentActive = Boolean.TRUE;   // checkbox default = true
     private String currentSearch = "";
 
     @Autowired
-    public KpiView(KpiMockService service) {
+    public KpiView(KpiServiceApi service) {
         this.service = service;
         setSizeFull();
         setPadding(true);
         setSpacing(true);
         addClassName("management-view");
 
-        // Header
         H2 header = new H2(I18n.t("kpi.view.title"));
         header.addClassName(LumoUtility.FontSize.XXLARGE);
         header.addClassName(LumoUtility.Margin.Bottom.NONE);
         add(header);
 
-        // Stats row
         buildStatsRow();
         add(statsContainer);
 
-        // Toolbar
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
-        // Cards container
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
-        // Loading bar
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
         loadingBar.setWidth("200px");
         add(loadingBar);
 
-        // Actions
         createButton.addClickListener(e -> openCreateDialog());
         refreshButton.addClickListener(e -> resetPaginationAndLoad());
 
-        // Filters
-        categoryFilter.setItems(service.getAvailableCategories());
+        // Filters — items come from the fixed constants, no service call
+        categoryFilter.setItems(AVAILABLE_CATEGORIES);
         categoryFilter.setPlaceholder(I18n.t("kpi.filter.category.placeholder"));
         categoryFilter.setClearButtonVisible(true);
         categoryFilter.addValueChangeListener(e -> {
@@ -123,7 +131,7 @@ public class KpiView extends ManagementVerticalView {
             resetPaginationAndLoad();
         });
 
-        statusFilter.setItems(service.getAvailableStatuses());
+        statusFilter.setItems(AVAILABLE_STATUSES);
         statusFilter.setPlaceholder(I18n.t("kpi.filter.status.placeholder"));
         statusFilter.setClearButtonVisible(true);
         statusFilter.addValueChangeListener(e -> {
@@ -131,7 +139,7 @@ public class KpiView extends ManagementVerticalView {
             resetPaginationAndLoad();
         });
 
-        activeFilter.setValue(true);
+        activeFilter.setValue(Boolean.TRUE);
         activeFilter.addValueChangeListener(e -> {
             currentActive = e.getValue();
             resetPaginationAndLoad();
@@ -141,11 +149,10 @@ public class KpiView extends ManagementVerticalView {
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue();
+            currentSearch = e.getValue() != null ? e.getValue() : "";
             resetPaginationAndLoad();
         });
 
-        // Pagination
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
         pageSizeSelect.addValueChangeListener(e -> {
@@ -156,10 +163,7 @@ public class KpiView extends ManagementVerticalView {
         });
 
         prevButton.addClickListener(e -> {
-            if (!previousTokens.isEmpty()) {
-                String prevToken = previousTokens.pop();
-                loadPage(prevToken);
-            }
+            if (!previousTokens.isEmpty()) loadPage(previousTokens.pop());
         });
         nextButton.addClickListener(e -> {
             if (truncated && currentNextToken != null) {
@@ -170,6 +174,10 @@ public class KpiView extends ManagementVerticalView {
 
         resetPaginationAndLoad();
     }
+
+    /* ==================================================================
+     * Stats — computed client-side from the full list
+     * ================================================================== */
 
     private void buildStatsRow() {
         statsContainer.setWidthFull();
@@ -185,11 +193,20 @@ public class KpiView extends ManagementVerticalView {
 
     private void updateStats() {
         statsRow.removeAll();
-        long total = service.getTotalKpis();
-        long ok = service.getOkKpis();
-        long warning = service.getWarningKpis();
-        long critical = service.getCriticalKpis();
-        double avg = service.getAverageValue();
+
+        long total = allKpis.size();
+        long ok = allKpis.stream()
+                .filter(k -> "OK".equalsIgnoreCase(k.getStatus()))
+                .count();
+        long warning = allKpis.stream()
+                .filter(k -> "WARNING".equalsIgnoreCase(k.getStatus()))
+                .count();
+        long critical = allKpis.stream()
+                .filter(k -> "CRITICAL".equalsIgnoreCase(k.getStatus()))
+                .count();
+        double avg = allKpis.stream()
+                .mapToDouble(KpiDto::getCurrentValue)
+                .average().orElse(0);
 
         statsRow.add(createStatCard(I18n.t("kpi.stats.total"), String.valueOf(total), VaadinIcon.CHART, "primary"));
         statsRow.add(createStatCard(I18n.t("kpi.stats.ok"), String.valueOf(ok), VaadinIcon.CHECK, "success"));
@@ -220,6 +237,10 @@ public class KpiView extends ManagementVerticalView {
         card.add(layout);
         return card;
     }
+
+    /* ==================================================================
+     * Toolbar
+     * ================================================================== */
 
     private HorizontalLayout buildToolbar() {
         HorizontalLayout toolbar = new HorizontalLayout();
@@ -262,6 +283,10 @@ public class KpiView extends ManagementVerticalView {
         return toolbar;
     }
 
+    /* ==================================================================
+     * Load / Filter / Paginate
+     * ================================================================== */
+
     private void resetPaginationAndLoad() {
         previousTokens.clear();
         currentNextToken = null;
@@ -273,22 +298,40 @@ public class KpiView extends ManagementVerticalView {
     private void loadPage(String nextToken) {
         showLoading(true);
         try {
-            allKpis = service.filter(currentCategory, currentStatus, currentActive, currentSearch);
+            // IMappedCrudApi.findAllListFull() → ResponseEntity<List<KpiDto>>
+            List<KpiDto> body = service.findAllListFull().getBody();
+            allKpis = body != null ? body : new ArrayList<>();
 
-            totalElements = allKpis.size();
+            List<KpiDto> filtered = allKpis.stream()
+                    .filter(this::matchesFilters)
+                    .collect(Collectors.toList());
+
+            totalElements = filtered.size();
             totalPages = (int) Math.ceil((double) totalElements / pageSize);
             if (totalPages == 0) totalPages = 1;
 
+            // Resolve page from token
+            if (nextToken != null && nextToken.startsWith("next-")) {
+                try {
+                    currentPage = Integer.parseInt(nextToken.substring(5));
+                } catch (NumberFormatException ignored) {
+                    currentPage = 1;
+                }
+            } else {
+                currentPage = 1;
+            }
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
             int start = (currentPage - 1) * pageSize;
             int end = Math.min(start + pageSize, (int) totalElements);
-
-            if (start >= totalElements) {
+            if (start >= totalElements && totalElements > 0) {
                 currentPage = 1;
                 start = 0;
                 end = Math.min(pageSize, (int) totalElements);
             }
 
-            currentPageItems = allKpis.subList(start, end);
+            currentPageItems = filtered.subList(start, end);
             truncated = end < totalElements;
             currentNextToken = truncated ? "next-" + (currentPage + 1) : null;
             currentToken = nextToken;
@@ -299,12 +342,33 @@ public class KpiView extends ManagementVerticalView {
 
         } catch (Exception e) {
             log.error("Error loading KPIs", e);
-            Notification.show(I18n.t("kpi.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("kpi.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
         }
     }
+
+    private boolean matchesFilters(KpiDto k) {
+        if (currentCategory != null && !currentCategory.equalsIgnoreCase(k.getCategory())) return false;
+        if (currentStatus != null && !currentStatus.equalsIgnoreCase(k.getStatus())) return false;
+        if (currentActive != null && k.isActive() != currentActive) return false;
+        if (currentSearch != null && !currentSearch.isBlank()) {
+            String s = currentSearch.toLowerCase();
+            return containsIgnoreCase(k.getName(), s)
+                    || containsIgnoreCase(k.getDescription(), s);
+        }
+        return true;
+    }
+
+    private boolean containsIgnoreCase(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
+    }
+
+    /* ==================================================================
+     * Rendering
+     * ================================================================== */
 
     private void renderCards() {
         cardsContainer.removeAll();
@@ -325,8 +389,7 @@ public class KpiView extends ManagementVerticalView {
         }
 
         for (KpiDto dto : currentPageItems) {
-            KpiCard card = new KpiCard(this, dto, this::resetPaginationAndLoad);
-            cardsContainer.add(card);
+            cardsContainer.add(new KpiCard(this, dto, this::resetPaginationAndLoad));
         }
     }
 
@@ -344,11 +407,14 @@ public class KpiView extends ManagementVerticalView {
         createButton.setEnabled(!show);
     }
 
+    /* ==================================================================
+     * Actions
+     * ================================================================== */
+
     private void openCreateDialog() {
         new CreateKpiDialog(this, service, this::resetPaginationAndLoad).open();
     }
 
-    // Action methods called from cards
     public void deleteKpi(KpiDto dto) {
         new DeleteKpiDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
@@ -357,7 +423,12 @@ public class KpiView extends ManagementVerticalView {
         new KpiDetailsDialog(dto).open();
     }
 
-    public void openUpdateDialog(KpiDto dto) {
+    public void updateKpi(KpiDto dto) {
         new UpdateKpiDialog(this, service, dto, this::resetPaginationAndLoad).open();
+    }
+
+    /** Back-compat alias used by {@link KpiCard}. */
+    public void openUpdateDialog(KpiDto dto) {
+        updateKpi(dto);
     }
 }

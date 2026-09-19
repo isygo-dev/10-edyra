@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.room;
 
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -49,6 +50,10 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         return "card";
     }
 
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     @Override
     protected Component buildTitle() {
         HorizontalLayout left = new HorizontalLayout();
@@ -56,10 +61,11 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         left.setSpacing(true);
         left.addClassName("card__title-row");
 
-        String displayName = room.getCode() + " - " + room.getName();
+        String displayName = nz(room.getCode()) + " - " + nz(room.getName());
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        statusChip = buildStatusChip(room.getStatus().name(), room.getStatus().name());
+        String statusName = room.getStatus() != null ? room.getStatus().name() : "UNKNOWN";
+        statusChip = buildStatusChip(statusName, statusName);
 
         left.add(titleSpan, statusChip);
         return left;
@@ -70,7 +76,8 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("room.card.view.tooltip"));
         detailsBtn.addClickListener(e -> parentView.openDetailsDialog(room));
 
-        Button editBtn = createEditButton(I18n.t("room.card.edit.tooltip"), () -> parentView.openUpdateDialog(room));
+        Button editBtn = createEditButton(I18n.t("room.card.edit.tooltip"),
+                () -> parentView.updateRoom(room));
 
         Button duplicateBtn = createIconButton(VaadinIcon.COPY, I18n.t("room.card.duplicate.tooltip"));
         duplicateBtn.addClickListener(e -> parentView.duplicateRoom(room));
@@ -89,22 +96,26 @@ public class RoomCard extends BaseCard<RoomView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        bodyContainer.add(createIconRow(VaadinIcon.BUILDING, I18n.t("room.card.building"), room.getBuilding()));
-        bodyContainer.add(createIconRow(VaadinIcon.FLAG_O, I18n.t("room.card.floor"), room.getFloor()));
-        bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("room.card.capacity"), String.valueOf(room.getCapacity())));
-        bodyContainer.add(createIconRow(VaadinIcon.COGS, I18n.t("room.card.type"), room.getType().name()));
+        bodyContainer.add(createIconRow(VaadinIcon.BUILDING, I18n.t("room.card.building"), nz(room.getBuilding())));
+        bodyContainer.add(createIconRow(VaadinIcon.FLAG_O, I18n.t("room.card.floor"), nz(room.getFloor())));
+        bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("room.card.capacity"),
+                room.getCapacity() != null ? String.valueOf(room.getCapacity()) : "-"));
+        bodyContainer.add(createIconRow(VaadinIcon.COGS, I18n.t("room.card.type"),
+                room.getType() != null ? I18n.t("room.type." + room.getType().name()) : "-"));
 
-        // Équipements
+        // Equipment summary
         StringBuilder equipment = new StringBuilder();
-        if (room.getHasProjector()) equipment.append("Projecteur ");
-        if (room.getHasWhiteboard()) equipment.append("Tableau blanc ");
-        if (room.getHasWiFi()) equipment.append("WiFi ");
+        if (Boolean.TRUE.equals(room.getHasProjector())) equipment.append("Projecteur ");
+        if (Boolean.TRUE.equals(room.getHasWhiteboard())) equipment.append("Tableau blanc ");
+        if (Boolean.TRUE.equals(room.getHasWiFi())) equipment.append("WiFi ");
         if (equipment.length() > 0) {
-            bodyContainer.add(createIconRow(VaadinIcon.TOOLS, I18n.t("room.card.equipment"), equipment.toString().trim()));
+            bodyContainer.add(createIconRow(VaadinIcon.TOOLS, I18n.t("room.card.equipment"),
+                    equipment.toString().trim()));
         }
 
         if (room.getDescription() != null && !room.getDescription().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.FILE_TEXT, I18n.t("room.card.description"), room.getDescription()));
+            bodyContainer.add(createIconRow(VaadinIcon.FILE_TEXT, I18n.t("room.card.description"),
+                    room.getDescription()));
         }
     }
 
@@ -124,7 +135,7 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value);
+        Span valueSpan = new Span(value != null ? value : "");
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
         valueSpan.addClassName("card__row-value");
         valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
@@ -134,12 +145,15 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         return row;
     }
 
+    /* ==================================================================
+     * Context menu
+     * ================================================================== */
+
     private void attachContextMenu(Button button) {
         if (currentContextMenu != null) {
             currentContextMenu.setTarget(null);
             currentContextMenu.removeAll();
         }
-
         ContextMenu contextMenu = new ContextMenu();
         contextMenu.setTarget(button);
         contextMenu.setOpenOnClick(true);
@@ -150,20 +164,21 @@ public class RoomCard extends BaseCard<RoomView, Void> {
     private void populateContextMenu(ContextMenu contextMenu) {
         contextMenu.getItems().clear();
 
-        // Changer le statut
+        // Change status submenu — enum-typed click handlers
         MenuItem statusItem = contextMenu.addItem(I18n.t("room.card.menu.change.status"));
-        statusItem.getSubMenu().addItem(I18n.t("room.status.available"), e -> parentView.changeStatus(room, IEnumRoomStatus.Types.AVAILABLE));
-        statusItem.getSubMenu().addItem(I18n.t("room.status.occupied"), e -> parentView.changeStatus(room, IEnumRoomStatus.Types.OCCUPIED));
-        statusItem.getSubMenu().addItem(I18n.t("room.status.under_maintenance"), e -> parentView.changeStatus(room, IEnumRoomStatus.Types.UNDER_MAINTENANCE));
-        statusItem.getSubMenu().addItem(I18n.t("room.status.closed"), e -> parentView.changeStatus(room, IEnumRoomStatus.Types.CLOSED));
+        statusItem.getSubMenu().addItem(I18n.t("room.status.AVAILABLE"),
+                e -> parentView.changeStatus(room, IEnumRoomStatus.Types.AVAILABLE));
+        statusItem.getSubMenu().addItem(I18n.t("room.status.OCCUPIED"),
+                e -> parentView.changeStatus(room, IEnumRoomStatus.Types.OCCUPIED));
+        statusItem.getSubMenu().addItem(I18n.t("room.status.UNDER_MAINTENANCE"),
+                e -> parentView.changeStatus(room, IEnumRoomStatus.Types.UNDER_MAINTENANCE));
+        statusItem.getSubMenu().addItem(I18n.t("room.status.CLOSED"),
+                e -> parentView.changeStatus(room, IEnumRoomStatus.Types.CLOSED));
 
-        // Réserver (simulé)
+        // Book (simulated)
         MenuItem bookItem = createMenuItem(contextMenu, VaadinIcon.CALENDAR, I18n.t("room.card.menu.book"));
-        bookItem.addClickListener(e -> {
-            Notification.show(I18n.t("room.card.menu.book.notif", room.getName()))
-                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-            ;
-        });
+        bookItem.addClickListener(e -> Notification.show(I18n.t("room.card.menu.book.notif", room.getName()))
+                .addThemeVariants(NotificationVariant.LUMO_SUCCESS));
     }
 
     private MenuItem createMenuItem(ContextMenu menu, VaadinIcon icon, String label) {
@@ -174,7 +189,7 @@ public class RoomCard extends BaseCard<RoomView, Void> {
     }
 
     @Override
-    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
-        // Rien de spécifique
+    protected void onCardAttach(AttachEvent event) {
+        // nothing
     }
 }

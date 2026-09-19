@@ -3,10 +3,7 @@ package eu.isygoit.model;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
-import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.model.schema.SchemaConstantSize;
-import eu.isygoit.model.schema.SchemaIndexConstantName;
-import eu.isygoit.model.schema.SchemaTableConstantName;
+import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -69,4 +66,17 @@ public class Teacher extends AuditableEntity<Long> implements ITenantAssignable,
 
     @Column(name = SchemaColumnConstantName.C_HIRE_DATE)
     private LocalDateTime hireDate;
+
+    @Column(name = SchemaColumnConstantName.C_STAFF)
+    private String staff;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = SchemaColumnConstantName.C_STAFF,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHER_REF_STAFF)
+    )
+    private Staff staffRef;
 }

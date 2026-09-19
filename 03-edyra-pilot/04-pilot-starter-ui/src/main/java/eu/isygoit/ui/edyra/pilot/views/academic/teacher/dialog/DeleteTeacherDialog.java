@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.TeacherDto;
-import eu.isygoit.edyra.mock.mock.TeacherMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
@@ -12,19 +12,17 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteTeacherDialog extends PinBaseActionDialog {
 
     private final TeacherView parentView;
-    private final TeacherMockService service;
+    private final TeacherServiceApi service;
     private final TeacherDto teacher;
 
     public DeleteTeacherDialog(TeacherView parentView,
-                               TeacherMockService service,
+                               TeacherServiceApi service,
                                TeacherDto teacher,
                                Runnable onSuccess) {
-        super(
-                I18n.t("teacher.dialog.delete.title"),
+        super(I18n.t("teacher.dialog.delete.title"),
                 buildMessage(teacher),
                 onSuccess,
-                true
-        );
+                true);
         this.parentView = parentView;
         this.service = service;
         this.teacher = teacher;
@@ -38,7 +36,6 @@ public class DeleteTeacherDialog extends PinBaseActionDialog {
         return I18n.t("teacher.dialog.delete.confirmation", dto.getFullName());
     }
 
-
     @Override
     protected boolean onOk() {
         if (!validatePin()) {
@@ -49,7 +46,7 @@ public class DeleteTeacherDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteById(teacher.getId());
+            service.delete(teacher.getId());                     // ✅ was service.deleteById(...)
             append(I18n.t("teacher.dialog.delete.success"));
             return true;
         } catch (Exception e) {

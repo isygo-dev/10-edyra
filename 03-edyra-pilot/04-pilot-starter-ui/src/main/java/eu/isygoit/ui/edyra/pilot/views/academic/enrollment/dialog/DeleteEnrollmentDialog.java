@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.dto.data.EnrollmentDto;
-import eu.isygoit.edyra.mock.mock.EnrollmentMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
@@ -12,16 +12,17 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteEnrollmentDialog extends PinBaseActionDialog {
 
     private final EnrollmentView parentView;
-    private final EnrollmentMockService service;
+    private final EnrollmentServiceApi service;
     private final EnrollmentDto enrollment;
 
     public DeleteEnrollmentDialog(EnrollmentView parentView,
-                                  EnrollmentMockService service,
+                                  EnrollmentServiceApi service,
                                   EnrollmentDto enrollment,
                                   Runnable onSuccess) {
         super(
                 I18n.t("enrollment.dialog.delete.title"),
-                buildMessage(enrollment),
+                I18n.t("enrollment.dialog.delete.confirmation",
+                        enrollment.getStudentName(), enrollment.getSchoolYear()),
                 onSuccess,
                 true
         );
@@ -34,10 +35,6 @@ public class DeleteEnrollmentDialog extends PinBaseActionDialog {
         setWidth("500px");
     }
 
-    private static String buildMessage(EnrollmentDto dto) {
-        return I18n.t("enrollment.dialog.delete.confirmation", dto.getStudentName(), dto.getSchoolYear());
-    }
-
     @Override
     protected boolean onOk() {
         if (!validatePin()) {
@@ -48,7 +45,13 @@ public class DeleteEnrollmentDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteById(enrollment.getId());
+            // IMappedCrudApi.delete(Long) → ResponseEntity<?>
+            var response = service.delete(enrollment.getId());
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("enrollment.dialog.delete.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("enrollment.dialog.delete.success"));
             return true;
         } catch (Exception e) {

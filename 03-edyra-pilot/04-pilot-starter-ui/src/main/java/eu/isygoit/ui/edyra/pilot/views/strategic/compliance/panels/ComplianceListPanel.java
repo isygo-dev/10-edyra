@@ -13,7 +13,7 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.dto.data.ComplianceDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
+import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 
 public class ComplianceListPanel extends VerticalLayout {
 
-    private final ComplianceMockService service;
+    private final ComplianceServiceApi service;
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
@@ -47,7 +47,7 @@ public class ComplianceListPanel extends VerticalLayout {
     private List<ComplianceDto> allItems = new ArrayList<>();
     private List<ComplianceDto> currentItems = new ArrayList<>();
 
-    public ComplianceListPanel(ComplianceMockService service, Runnable onUpdateStats) {
+    public ComplianceListPanel(ComplianceServiceApi service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
 
@@ -149,7 +149,7 @@ public class ComplianceListPanel extends VerticalLayout {
     public void refresh() {
         showLoading(true);
         try {
-            allItems = service.findAllCompliance();
+            allItems = service.findAllListFull().getBody();
             updateResponsibleOptions();
             filterItems();
             if (onUpdateStats != null) onUpdateStats.run();

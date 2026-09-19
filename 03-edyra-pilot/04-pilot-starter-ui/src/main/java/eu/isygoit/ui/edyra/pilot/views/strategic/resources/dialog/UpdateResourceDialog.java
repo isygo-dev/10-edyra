@@ -78,7 +78,7 @@ public class UpdateResourceDialog extends BaseActionDialog {
 
         codeField = new TextField(I18n.t("resource.field.code"));
         codeField.setRequired(true);
-        codeField.setReadOnly(true); // identity immutable (aligné avec ResourceMockService.update)
+        codeField.setReadOnly(true); // identity immutable (aligné avec ResourceServiceApi.update)
 
         nameField = new TextField(I18n.t("resource.field.name"));
         nameField.setRequired(true);

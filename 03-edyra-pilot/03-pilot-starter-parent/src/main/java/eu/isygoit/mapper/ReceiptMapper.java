@@ -1,6 +1,7 @@
 package eu.isygoit.mapper;
 
 import eu.isygoit.dto.data.MessageDto;
+import eu.isygoit.dto.data.ReceiptDto;
 import eu.isygoit.model.Receipt;
 import org.mapstruct.Mapper;
 import org.mapstruct.NullValueCheckStrategy;
@@ -12,5 +13,5 @@ import org.mapstruct.NullValueCheckStrategy;
  * (parent {@code Message} is not codifiable) — mapped one-to-one.
  */
 @Mapper(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS, componentModel = "spring")
-public interface ReceiptMapper extends EntityMapper<Receipt, MessageDto.ReceiptDto> {
+public interface ReceiptMapper extends EntityMapper<Receipt, ReceiptDto> {
 }

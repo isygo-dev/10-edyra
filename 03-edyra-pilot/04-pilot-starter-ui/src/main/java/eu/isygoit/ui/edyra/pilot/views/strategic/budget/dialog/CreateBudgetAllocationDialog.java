@@ -215,7 +215,7 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
 
         try {
             BudgetAllocationDto dto = BudgetAllocationDto.builder()
-                    .budgetId(budgetId)
+                    .id(budgetId)
                     .allocationType(allocationTypeCombo.getValue())
                     .targetId(targetIdField.getValue().longValue())
                     .targetName(targetNameField.getValue())

@@ -6,18 +6,22 @@ import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SurveyServiceApi;
 import eu.isygoit.dto.data.SurveyDto;
-import eu.isygoit.edyra.mock.mock.SurveyMockService;
+import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class UpdateSurveyDialog extends BaseActionDialog {
 
+    private static final List<String> PROFILE_OPTIONS = List.of("FAMILY", "TEACHER", "STAFF");
+
     private final SurveyView parentView;
-    private final SurveyMockService service;
+    private final SurveyServiceApi service;
     private final SurveyDto original;
     private final Runnable onSuccess;
 
@@ -26,14 +30,18 @@ public class UpdateSurveyDialog extends BaseActionDialog {
     private MultiSelectComboBox<String> profilesCombo;
     private DateTimePicker startDatePicker;
     private DateTimePicker endDatePicker;
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumSurveyStatus.Types> statusCombo;
 
-    public UpdateSurveyDialog(SurveyView parentView, SurveyMockService service, SurveyDto original, Runnable onSuccess) {
+    public UpdateSurveyDialog(SurveyView parentView,
+                              SurveyServiceApi service,
+                              SurveyDto original,
+                              Runnable onSuccess) {
         super(I18n.t("survey.dialog.update.title", original.getTitle()), onSuccess);
         this.parentView = parentView;
         this.service = service;
         this.original = original;
         this.onSuccess = onSuccess;
+
         setOkButtonText(I18n.t("survey.dialog.update.button"));
         setWidth("650px");
         buildForm();
@@ -50,7 +58,7 @@ public class UpdateSurveyDialog extends BaseActionDialog {
         descriptionField = new TextArea(I18n.t("survey.field.description"));
 
         profilesCombo = new MultiSelectComboBox<>(I18n.t("survey.field.targetProfiles"));
-        profilesCombo.setItems(service.getAvailableProfiles());
+        profilesCombo.setItems(PROFILE_OPTIONS);
         profilesCombo.setPlaceholder(I18n.t("survey.field.targetProfiles.placeholder"));
         profilesCombo.setWidthFull();
 
@@ -61,18 +69,20 @@ public class UpdateSurveyDialog extends BaseActionDialog {
         endDatePicker.setRequiredIndicatorVisible(true);
 
         statusCombo = new ComboBox<>(I18n.t("survey.field.status"));
-        statusCombo.setItems(service.getAvailableStatuses());
+        statusCombo.setItems(IEnumSurveyStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("survey.status." + s.name().toLowerCase()));
         statusCombo.setRequired(true);
 
         form.add(titleField, descriptionField, profilesCombo, startDatePicker, endDatePicker, statusCombo);
-
         add(form);
     }
 
     private void prefillData() {
         titleField.setValue(original.getTitle());
         descriptionField.setValue(original.getDescription());
-        profilesCombo.setValue(new ArrayList<>(original.getTargetProfiles()));
+        if (original.getTargetProfiles() != null) {
+            profilesCombo.setValue(new ArrayList<>(original.getTargetProfiles()));
+        }
         startDatePicker.setValue(original.getStartDate());
         endDatePicker.setValue(original.getEndDate());
         statusCombo.setValue(original.getStatus());
@@ -80,7 +90,7 @@ public class UpdateSurveyDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (titleField.getValue().isBlank()) {
+        if (titleField.getValue() == null || titleField.getValue().isBlank()) {
             append(I18n.t("survey.error.title.required"));
             return false;
         }
@@ -96,6 +106,10 @@ public class UpdateSurveyDialog extends BaseActionDialog {
             append(I18n.t("survey.error.targetProfiles.required"));
             return false;
         }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("survey.error.status.required"));
+            return false;
+        }
 
         parentView.showLoading(true);
         try {
@@ -106,7 +120,7 @@ public class UpdateSurveyDialog extends BaseActionDialog {
             original.setEndDate(endDatePicker.getValue());
             original.setStatus(statusCombo.getValue());
 
-            service.save(original);
+            service.update(original.getId(), original);
             append(I18n.t("survey.dialog.update.success"));
             return true;
         } catch (Exception e) {

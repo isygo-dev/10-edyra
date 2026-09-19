@@ -10,12 +10,12 @@ import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.StaffService;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.StaffView;
 
@@ -31,11 +31,15 @@ import java.util.stream.Collectors;
  * Fields are grouped in five tabs mirroring the entity sections. The passed
  * {@link StaffDto} instance is mutated in place so callers keep their
  * reference valid after a successful save.
+ * <p>
+ * {@code mainSubject} is a business-code String after the DTO refactor; the
+ * read-only nested {@code mainSubjectRef} is managed server-side and left
+ * untouched here.
  */
 public class UpdateStaffDialog extends BaseActionDialog {
 
     private final StaffView parentView;
-    private final StaffService service;
+    private final StaffServiceApi service;
     private final StaffDto original;
     private final Runnable onSuccess;
 
@@ -92,7 +96,7 @@ public class UpdateStaffDialog extends BaseActionDialog {
     private TextField trainingsField;
     private TextArea notesField;
 
-    public UpdateStaffDialog(StaffView parentView, StaffService service,
+    public UpdateStaffDialog(StaffView parentView, StaffServiceApi service,
                              StaffDto original, Runnable onSuccess) {
         super(I18n.t("staff.dialog.update.title",
                 original.getFirstName() + " " + original.getLastName()), onSuccess);
@@ -110,7 +114,7 @@ public class UpdateStaffDialog extends BaseActionDialog {
     }
 
     /* ==================================================================
-     * Form
+     * Helpers
      * ================================================================== */
 
     private static String nvl(String s) {
@@ -145,20 +149,11 @@ public class UpdateStaffDialog extends BaseActionDialog {
                 .collect(Collectors.joining(", "));
     }
 
-    private static SubjectDto buildSubject(String code) {
-        if (code == null || code.isBlank()) return null;
-        return SubjectDto.builder().code(code.trim()).build();
-    }
-
     private static List<SubjectDto> buildSubjects(String csvCodes) {
         return csv(csvCodes).stream()
                 .map(c -> SubjectDto.builder().code(c).build())
                 .collect(Collectors.toList());
     }
-
-    /* ==================================================================
-     * Prefill
-     * ================================================================== */
 
     private static List<SchoolLevelDto> buildLevels(String csvCodes) {
         return csv(csvCodes).stream()
@@ -167,7 +162,7 @@ public class UpdateStaffDialog extends BaseActionDialog {
     }
 
     /* ==================================================================
-     * OK handler
+     * Form
      * ================================================================== */
 
     private void buildForm() {
@@ -180,10 +175,6 @@ public class UpdateStaffDialog extends BaseActionDialog {
         tabs.add(new Tab(I18n.t("staff.tab.teaching")), buildTeachingTab());
         add(tabs);
     }
-
-    /* ==================================================================
-     * Helpers
-     * ================================================================== */
 
     private FormLayout buildIdentityTab() {
         FormLayout form = twoCol();
@@ -348,6 +339,10 @@ public class UpdateStaffDialog extends BaseActionDialog {
         return form;
     }
 
+    /* ==================================================================
+     * Prefill
+     * ================================================================== */
+
     private void prefill() {
         /* identity */
         codeField.setValue(nvl(original.getCode()));
@@ -395,10 +390,8 @@ public class UpdateStaffDialog extends BaseActionDialog {
             remainingLeaveField.setValue(original.getRemainingLeaveDays().doubleValue());
         }
 
-        /* teaching profile */
-        if (original.getMainSubject() != null) {
-            mainSubjectField.setValue(nvl(original.getMainSubject().getCode()));
-        }
+        /* teaching profile — mainSubject is a business-code String */
+        mainSubjectField.setValue(nvl(original.getMainSubject()));
         secondarySubjectsField.setValue(joinSubjectCodes(original.getSecondarySubjects()));
         teachingLevelsField.setValue(joinLevelCodes(original.getTeachingLevels()));
         if (original.getLanguages() != null) {
@@ -410,6 +403,10 @@ public class UpdateStaffDialog extends BaseActionDialog {
         trainingsField.setValue(joinStringList(original.getTrainings()));
         notesField.setValue(nvl(original.getNotes()));
     }
+
+    /* ==================================================================
+     * OK handler
+     * ================================================================== */
 
     @Override
     protected boolean onOk() {
@@ -469,8 +466,8 @@ public class UpdateStaffDialog extends BaseActionDialog {
             original.setRemainingLeaveDays(remainingLeaveField.getValue() != null
                     ? remainingLeaveField.getValue().intValue() : 0);
 
-            /* teaching profile */
-            original.setMainSubject(buildSubject(mainSubjectField.getValue()));
+            /* teaching profile — mainSubject is a business-code String */
+            original.setMainSubject(mainSubjectField.getValue());
             original.setSecondarySubjects(buildSubjects(secondarySubjectsField.getValue()));
             original.setTeachingLevels(buildLevels(teachingLevelsField.getValue()));
             original.setLanguages(languagesCombo.getValue() == null
@@ -482,7 +479,7 @@ public class UpdateStaffDialog extends BaseActionDialog {
             original.setTrainings(csv(trainingsField.getValue()));
             original.setNotes(notesField.getValue());
 
-            service.save(original);
+            service.create(original);
             append(I18n.t("staff.dialog.update.success"));
             return true;
         } catch (Exception e) {

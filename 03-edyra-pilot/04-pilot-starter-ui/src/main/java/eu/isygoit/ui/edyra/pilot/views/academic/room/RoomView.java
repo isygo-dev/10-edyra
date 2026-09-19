@@ -17,9 +17,10 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.dto.data.RoomDto;
-import eu.isygoit.edyra.mock.mock.RoomMockService;
 import eu.isygoit.enums.IEnumRoomStatus;
+import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -33,6 +34,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -42,14 +45,14 @@ import java.util.stream.Collectors;
 @PermitAll
 public class RoomView extends ManagementVerticalView {
 
-    private final RoomMockService service;
+    private final RoomServiceApi service;
 
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("room.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
     private final TextField searchField = new TextField();
-    private final ComboBox<String> typeFilter = new ComboBox<>();
-    private final ComboBox<String> statusFilter = new ComboBox<>();
+    private final ComboBox<IEnumRoomType.Types> typeFilter = new ComboBox<>();
+    private final ComboBox<IEnumRoomStatus.Types> statusFilter = new ComboBox<>();
     private final ComboBox<String> buildingFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
 
@@ -67,13 +70,14 @@ public class RoomView extends ManagementVerticalView {
     private int totalPages = 0;
     private long totalElements = 0;
 
+    // Filter state — enum-typed
     private String currentSearch = "";
-    private String currentType = null;
-    private String currentStatus = null;
+    private IEnumRoomType.Types currentType = null;
+    private IEnumRoomStatus.Types currentStatus = null;
     private String currentBuilding = null;
 
     @Autowired
-    public RoomView(RoomMockService service) {
+    public RoomView(RoomServiceApi service) {
         this.service = service;
         setSizeFull();
         setPadding(true);
@@ -85,8 +89,7 @@ public class RoomView extends ManagementVerticalView {
         header.addClassName(LumoUtility.Margin.Bottom.NONE);
         add(header);
 
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
 
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
@@ -104,28 +107,35 @@ public class RoomView extends ManagementVerticalView {
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue();
+            currentSearch = e.getValue() != null ? e.getValue() : "";
             resetPaginationAndLoad();
         });
 
-        typeFilter.setItems("Tous", "Classe", "Amphithéâtre", "Laboratoire", "Salle informatique", "Salle de sport", "Bureau", "Salle de réunion");
-        typeFilter.setValue("Tous");
+        // Enum-typed type filter
+        typeFilter.setItems(IEnumRoomType.Types.values());
+        typeFilter.setItemLabelGenerator(t -> I18n.t("room.type." + t.name()));
+        typeFilter.setPlaceholder(I18n.t("room.view.filter.type"));
+        typeFilter.setClearButtonVisible(true);
         typeFilter.addValueChangeListener(e -> {
-            currentType = "Tous".equals(e.getValue()) ? null : e.getValue();
+            currentType = e.getValue();
             resetPaginationAndLoad();
         });
 
-        statusFilter.setItems("Tous", "AVAILABLE", "OCCUPIED", "UNDER_MAINTENANCE", "CLOSED");
-        statusFilter.setValue("Tous");
+        // Enum-typed status filter
+        statusFilter.setItems(IEnumRoomStatus.Types.values());
+        statusFilter.setItemLabelGenerator(s -> I18n.t("room.status." + s.name()));
+        statusFilter.setPlaceholder(I18n.t("room.view.filter.status"));
+        statusFilter.setClearButtonVisible(true);
         statusFilter.addValueChangeListener(e -> {
-            currentStatus = "Tous".equals(e.getValue()) ? null : e.getValue();
+            currentStatus = e.getValue();
             resetPaginationAndLoad();
         });
 
-        buildingFilter.setItems("Tous", "Bâtiment A", "Bâtiment B", "Bâtiment C", "Bâtiment D");
-        buildingFilter.setValue("Tous");
+        // Building filter — populated dynamically from data
+        buildingFilter.setPlaceholder(I18n.t("room.view.filter.building"));
+        buildingFilter.setClearButtonVisible(true);
         buildingFilter.addValueChangeListener(e -> {
-            currentBuilding = "Tous".equals(e.getValue()) ? null : e.getValue();
+            currentBuilding = e.getValue();
             resetPaginationAndLoad();
         });
 
@@ -154,6 +164,10 @@ public class RoomView extends ManagementVerticalView {
         resetPaginationAndLoad();
     }
 
+    /* ==================================================================
+     * Load / Filter / Paginate
+     * ================================================================== */
+
     private void resetPaginationAndLoad() {
         currentPage = 1;
         loadPage();
@@ -162,21 +176,14 @@ public class RoomView extends ManagementVerticalView {
     private void loadPage() {
         showLoading(true);
         try {
-            allRooms = service.findAll();
+            // IMappedCrudApi.findAllListFull() → ResponseEntity<List<RoomDto>>
+            List<RoomDto> body = service.findAllListFull().getBody();
+            allRooms = body != null ? body : new ArrayList<>();
+
+            refreshBuildingChoices();
 
             List<RoomDto> filtered = allRooms.stream()
-                    .filter(r -> {
-                        if (currentType != null && !currentType.equals(r.getType())) return false;
-                        if (currentStatus != null && !currentStatus.equals(r.getStatus().name())) return false;
-                        if (currentBuilding != null && !currentBuilding.equals(r.getBuilding())) return false;
-                        if (currentSearch != null && !currentSearch.isEmpty()) {
-                            String searchLower = currentSearch.toLowerCase();
-                            return r.getName().toLowerCase().contains(searchLower) ||
-                                    r.getCode().toLowerCase().contains(searchLower) ||
-                                    r.getDescription().toLowerCase().contains(searchLower);
-                        }
-                        return true;
-                    })
+                    .filter(this::matchesFilters)
                     .collect(Collectors.toList());
 
             totalElements = filtered.size();
@@ -185,7 +192,7 @@ public class RoomView extends ManagementVerticalView {
 
             int start = (currentPage - 1) * pageSize;
             int end = Math.min(start + pageSize, (int) totalElements);
-            if (start >= totalElements) {
+            if (start >= totalElements && totalElements > 0) {
                 currentPage = 1;
                 start = 0;
                 end = Math.min(pageSize, (int) totalElements);
@@ -197,10 +204,44 @@ public class RoomView extends ManagementVerticalView {
 
         } catch (Exception e) {
             log.error("Erreur de chargement des salles", e);
-            Notification.show(I18n.t("room.view.load.error", e.getMessage()), 6000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("room.view.load.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
+        }
+    }
+
+    private boolean matchesFilters(RoomDto r) {
+        if (currentType != null && r.getType() != currentType) return false;
+        if (currentStatus != null && r.getStatus() != currentStatus) return false;
+        if (currentBuilding != null && !currentBuilding.equals(r.getBuilding())) return false;
+        if (currentSearch != null && !currentSearch.isEmpty()) {
+            String searchLower = currentSearch.toLowerCase();
+            return containsIgnoreCase(r.getName(), searchLower)
+                    || containsIgnoreCase(r.getCode(), searchLower)
+                    || containsIgnoreCase(r.getDescription(), searchLower);
+        }
+        return true;
+    }
+
+    private boolean containsIgnoreCase(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
+    }
+
+    /** Refresh the building filter from the loaded dataset. */
+    private void refreshBuildingChoices() {
+        List<String> buildings = allRooms.stream()
+                .map(RoomDto::getBuilding)
+                .filter(Objects::nonNull)
+                .filter(s -> !s.isBlank())
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+        String previous = buildingFilter.getValue();
+        buildingFilter.setItems(buildings);
+        if (previous != null && !buildings.contains(previous)) {
+            buildingFilter.clear();
         }
     }
 
@@ -221,8 +262,7 @@ public class RoomView extends ManagementVerticalView {
             return;
         }
         for (RoomDto dto : currentPageItems) {
-            RoomCard card = new RoomCard(this, dto, this::resetPaginationAndLoad);
-            cardsContainer.add(card);
+            cardsContainer.add(new RoomCard(this, dto, this::resetPaginationAndLoad));
         }
     }
 
@@ -247,11 +287,8 @@ public class RoomView extends ManagementVerticalView {
         leftGroup.setAlignItems(FlexComponent.Alignment.END);
 
         searchField.setWidth("200px");
-        typeFilter.setPlaceholder(I18n.t("room.view.filter.type"));
-        typeFilter.setWidth("160px");
-        statusFilter.setPlaceholder(I18n.t("room.view.filter.status"));
-        statusFilter.setWidth("140px");
-        buildingFilter.setPlaceholder(I18n.t("room.view.filter.building"));
+        typeFilter.setWidth("180px");
+        statusFilter.setWidth("160px");
         buildingFilter.setWidth("160px");
 
         leftGroup.add(searchField, typeFilter, statusFilter, buildingFilter);
@@ -284,35 +321,109 @@ public class RoomView extends ManagementVerticalView {
         createButton.setEnabled(!show);
     }
 
+    /* ==================================================================
+     * Actions
+     * ================================================================== */
+
     private void openCreateDialog() {
         new CreateRoomDialog(this, service, this::resetPaginationAndLoad).open();
     }
-
-    // ─── Actions ─────────────────────────────────────────────────────────────
 
     public void deleteRoom(RoomDto dto) {
         new DeleteRoomDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
 
+    /**
+     * Change a room's status — inline update via the inherited
+     * {@link RoomServiceApi#update(Long, RoomDto)}.
+     */
     public void changeStatus(RoomDto dto, IEnumRoomStatus.Types newStatus) {
-        service.changeStatus(dto.getId(), newStatus);
-        resetPaginationAndLoad();
-        Notification.show(I18n.t("room.status.change.success", dto.getName(), newStatus.name()), 3000, Notification.Position.BOTTOM_END)
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        showLoading(true);
+        try {
+            dto.setStatus(newStatus);
+            var response = service.update(dto.getId(), dto);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                Notification.show(I18n.t("room.view.load.error",
+                                        "HTTP " + response.getStatusCode().value()),
+                                4000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            resetPaginationAndLoad();
+            Notification.show(I18n.t("room.status.change.success", dto.getName(), newStatus.name()),
+                            3000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        } catch (Exception e) {
+            Notification.show(I18n.t("room.view.load.error", e.getMessage()),
+                            4000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
+        }
     }
 
+    /**
+     * Duplicate a room — inline create with a suffixed code via the
+     * inherited {@link RoomServiceApi#create(RoomDto)}.
+     */
     public void duplicateRoom(RoomDto dto) {
-        service.duplicate(dto.getId());
-        resetPaginationAndLoad();
-        Notification.show(I18n.t("room.duplicate.success", dto.getName()), 3000, Notification.Position.BOTTOM_END)
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        showLoading(true);
+        try {
+            RoomDto copy = RoomDto.builder()
+                    .name((dto.getName() != null ? dto.getName() : "") + " (copie)")
+                    .code(buildDuplicatedCode(dto.getCode()))
+                    .type(dto.getType())
+                    .capacity(dto.getCapacity())
+                    .floor(dto.getFloor())
+                    .building(dto.getBuilding())
+                    .description(dto.getDescription())
+                    .hasProjector(dto.getHasProjector())
+                    .hasWhiteboard(dto.getHasWhiteboard())
+                    .hasWiFi(dto.getHasWiFi())
+                    .status(IEnumRoomStatus.Types.AVAILABLE)
+                    .build();
+
+            var response = service.create(copy);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                Notification.show(I18n.t("room.view.load.error",
+                                        "HTTP " + response.getStatusCode().value()),
+                                4000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            resetPaginationAndLoad();
+            Notification.show(I18n.t("room.duplicate.success", dto.getName()),
+                            3000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        } catch (Exception e) {
+            Notification.show(I18n.t("room.view.load.error", e.getMessage()),
+                            4000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    private String buildDuplicatedCode(String original) {
+        String base = (original != null && !original.isBlank()) ? original : "ROOM";
+        String suffix = UUID.randomUUID().toString().substring(0, 4).toUpperCase();
+        String candidate = base + "-" + suffix;
+        if (candidate.length() > 20) {
+            candidate = candidate.substring(candidate.length() - 20);
+        }
+        return candidate;
     }
 
     public void openDetailsDialog(RoomDto dto) {
         new RoomDetailsViewDialog(dto).open();
     }
 
-    public void openUpdateDialog(RoomDto dto) {
+    public void updateRoom(RoomDto dto) {
         new UpdateRoomDialog(this, service, dto, this::resetPaginationAndLoad).open();
+    }
+
+    /** Back-compat alias used by {@link RoomCard}. */
+    public void openUpdateDialog(RoomDto dto) {
+        updateRoom(dto);
     }
 }

@@ -4,11 +4,15 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.timepicker.TimePicker;
-import eu.isygoit.dto.data.*;
-import eu.isygoit.edyra.mock.mock.RoomMockService;
-import eu.isygoit.edyra.mock.mock.SubjectMockService;
-import eu.isygoit.edyra.mock.mock.TeacherMockService;
-import eu.isygoit.edyra.mock.mock.TimeTableMockService;
+import eu.isygoit.api.RoomServiceApi;
+import eu.isygoit.api.SubjectServiceApi;
+import eu.isygoit.api.TeacherServiceApi;
+import eu.isygoit.api.TimeTableServiceApi;
+import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.dto.data.TeacherDto;
+import eu.isygoit.dto.data.TimetableDto;
+import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
@@ -16,11 +20,13 @@ import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableView;
 
 import java.time.DayOfWeek;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.List;
 
 public class TimetableSlotUpdateDialog extends BaseActionDialog {
 
     private final TimetableView parentView;
-    private final TimeTableMockService timetableService;
+    private final TimeTableServiceApi timetableService;
     private final TimetableDto timetable;
     private final TimetableSlotDto originalSlot;
 
@@ -33,11 +39,13 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
     private TextArea descriptionField;
 
     public TimetableSlotUpdateDialog(TimetableView parentView,
-                                     TimeTableMockService timetableService,
+                                     TimeTableServiceApi timetableService,
                                      TimetableDto timetable,
                                      TimetableSlotDto originalSlot,
                                      Runnable onSuccess) {
-        super(I18n.t("timetable.slot.update.title", originalSlot.getDescription()), onSuccess);
+        super(I18n.t("timetable.slot.update.title",
+                        originalSlot.getTitle() != null ? originalSlot.getTitle() : ""),
+                onSuccess);
         this.parentView = parentView;
         this.timetableService = timetableService;
         this.timetable = timetable;
@@ -45,7 +53,6 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
 
         setOkButtonText(I18n.t("timetable.slot.update.button"));
         setWidth("600px");
-
         buildForm();
         prefillData();
     }
@@ -66,23 +73,27 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
         endTime.setRequired(true);
         endTime.setStep(Duration.ofMinutes(30));
 
-        SubjectMockService subjectService = SpringContextUtil.getBean(SubjectMockService.class);
-        TeacherMockService teacherService = SpringContextUtil.getBean(TeacherMockService.class);
-        RoomMockService roomService = SpringContextUtil.getBean(RoomMockService.class);
+        SubjectServiceApi subjectService = SpringContextUtil.getBean(SubjectServiceApi.class);
+        TeacherServiceApi teacherService = SpringContextUtil.getBean(TeacherServiceApi.class);
+        RoomServiceApi roomService = SpringContextUtil.getBean(RoomServiceApi.class);
 
         subjectCombo = new ComboBox<>(I18n.t("timetable.slot.field.subject"));
-        subjectCombo.setItems(subjectService.findAll());
-        subjectCombo.setItemLabelGenerator(SubjectDto::getName);
+        subjectCombo.setItems(safeList(subjectService.findAllListFull().getBody()));
+        subjectCombo.setItemLabelGenerator(s -> s.getName() != null ? s.getName() : s.getCode());
         subjectCombo.setRequired(true);
 
         teacherCombo = new ComboBox<>(I18n.t("timetable.slot.field.teacher"));
-        teacherCombo.setItems(teacherService.findAll());
-        teacherCombo.setItemLabelGenerator(TeacherDto::getFullName);
+        teacherCombo.setItems(safeList(teacherService.findAllListFull().getBody()));
+        teacherCombo.setItemLabelGenerator(t -> {
+            String fn = t.getFirstName() != null ? t.getFirstName() : "";
+            String ln = t.getLastName() != null ? t.getLastName() : "";
+            return (fn + " " + ln).trim();
+        });
         teacherCombo.setRequired(true);
 
         roomCombo = new ComboBox<>(I18n.t("timetable.slot.field.room"));
-        roomCombo.setItems(roomService.findAll());
-        roomCombo.setItemLabelGenerator(RoomDto::getName);
+        roomCombo.setItems(safeList(roomService.findAllListFull().getBody()));
+        roomCombo.setItemLabelGenerator(r -> r.getName() != null ? r.getName() : r.getCode());
         roomCombo.setRequired(true);
 
         descriptionField = new TextArea(I18n.t("timetable.slot.field.description"));
@@ -93,18 +104,28 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
         add(form);
     }
 
+    private static <T> List<T> safeList(List<T> list) {
+        return list != null ? list : Collections.emptyList();
+    }
+
+    /** Look up an item in the combo's already-loaded list by business code. */
+    private <T> void selectByCode(ComboBox<T> combo, String code, java.util.function.Function<T, String> codeExtractor) {
+        if (code == null) return;
+        combo.getListDataView().getItems()
+                .filter(item -> code.equals(codeExtractor.apply(item)))
+                .findFirst()
+                .ifPresent(combo::setValue);
+    }
+
     private void prefillData() {
         dayCombo.setValue(originalSlot.getDayOfWeek());
         startTime.setValue(originalSlot.getStartTime());
         endTime.setValue(originalSlot.getEndTime());
 
-        SubjectMockService subjectService = SpringContextUtil.getBean(SubjectMockService.class);
-        TeacherMockService teacherService = SpringContextUtil.getBean(TeacherMockService.class);
-        RoomMockService roomService = SpringContextUtil.getBean(RoomMockService.class);
-
-        subjectService.findById(originalSlot.getSubjectId()).ifPresent(subjectCombo::setValue);
-        teacherService.findById(originalSlot.getTeacherId()).ifPresent(teacherCombo::setValue);
-        roomService.findById(originalSlot.getRoomId()).ifPresent(roomCombo::setValue);
+        // Slot now holds business codes for subject/teacher/room.
+        selectByCode(subjectCombo, originalSlot.getSubject(), SubjectDto::getCode);
+        selectByCode(teacherCombo, originalSlot.getTeacher(), TeacherDto::getCode);
+        selectByCode(roomCombo, originalSlot.getRoom(), RoomDto::getCode);
 
         descriptionField.setValue(originalSlot.getDescription() != null ? originalSlot.getDescription() : "");
     }
@@ -119,7 +140,7 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
             append(I18n.t("timetable.slot.error.time.required"));
             return false;
         }
-        if (startTime.getValue().isAfter(endTime.getValue()) || startTime.getValue().equals(endTime.getValue())) {
+        if (!startTime.getValue().isBefore(endTime.getValue())) {
             append(I18n.t("timetable.slot.error.time.invalid"));
             return false;
         }
@@ -138,21 +159,29 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
+            SubjectDto subject = subjectCombo.getValue();
+            TeacherDto teacher = teacherCombo.getValue();
+            RoomDto room = roomCombo.getValue();
+
+            String teacherFullName = ((teacher.getFirstName() != null ? teacher.getFirstName() : "")
+                    + " " + (teacher.getLastName() != null ? teacher.getLastName() : "")).trim();
+
             originalSlot.setDayOfWeek(dayCombo.getValue());
             originalSlot.setStartTime(startTime.getValue());
             originalSlot.setEndTime(endTime.getValue());
-            originalSlot.setSubjectId(subjectCombo.getValue().getId());
-            originalSlot.setDescription(subjectCombo.getValue().getName());
-            originalSlot.setTeacherId(teacherCombo.getValue().getId());
-            originalSlot.setOwner(teacherCombo.getValue().getFullName());
-            originalSlot.setRoomId(roomCombo.getValue().getId());
-            originalSlot.setLocation(roomCombo.getValue().getName());
+            // write-side business codes
+            originalSlot.setSubject(subject.getCode());
+            originalSlot.setTeacher(teacher.getCode());
+            originalSlot.setRoom(room.getCode());
+            // display-only
+            originalSlot.setTitle(subject.getName());
+            originalSlot.setOwner(teacherFullName);
+            originalSlot.setLocation(room.getName());
             originalSlot.setDescription(descriptionField.getValue());
 
-            timetableService.updateSlot(timetable.getId(), originalSlot);
+            parentView.updateSlot(timetable.getId(), originalSlot);
             append(I18n.t("timetable.slot.update.success"));
             return true;
-
         } catch (Exception e) {
             append(I18n.t("timetable.slot.update.error", e.getMessage()));
             return false;

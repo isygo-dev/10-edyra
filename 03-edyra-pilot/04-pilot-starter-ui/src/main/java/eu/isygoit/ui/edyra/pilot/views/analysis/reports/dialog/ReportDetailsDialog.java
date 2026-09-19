@@ -56,7 +56,7 @@ public class ReportDetailsDialog extends DetailsViewDialog {
                 : I18n.t("report.field.not.generated");
         addFieldToGrid(genGrid, VaadinIcon.CALENDAR, I18n.t("report.field.last.generated"), lastGen);
         addFieldToGrid(genGrid, VaadinIcon.USER, I18n.t("report.field.last.generated.by"), dto.getLastGeneratedBy() != null ? dto.getLastGeneratedBy() : "-");
-        String active = dto.isActive() ? I18n.t("common.yes") : I18n.t("common.no");
+        String active = dto.getActive() ? I18n.t("common.yes") : I18n.t("common.no");
         addFieldToGrid(genGrid, VaadinIcon.CHECK, I18n.t("report.field.active"), active);
         content.add(createSection(I18n.t("report.dialog.details.section.generation"), genGrid));
 

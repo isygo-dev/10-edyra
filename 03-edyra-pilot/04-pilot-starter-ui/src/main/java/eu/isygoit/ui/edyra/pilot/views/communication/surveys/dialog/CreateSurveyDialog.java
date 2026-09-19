@@ -12,8 +12,9 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationResult;
+import eu.isygoit.api.SurveyServiceApi;
 import eu.isygoit.dto.data.SurveyDto;
-import eu.isygoit.edyra.mock.mock.SurveyMockService;
+import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
@@ -26,8 +27,10 @@ import java.util.Set;
 
 public class CreateSurveyDialog extends BaseActionDialog {
 
+    private static final List<String> PROFILE_OPTIONS = List.of("FAMILY", "TEACHER", "STAFF");
+
     private final SurveyView parentView;
-    private final SurveyMockService service;
+    private final SurveyServiceApi service;
     private final Runnable onSuccess;
     private final SurveyDto surveyDto;
 
@@ -36,11 +39,11 @@ public class CreateSurveyDialog extends BaseActionDialog {
     private MultiSelectComboBox<String> profilesCombo;
     private DateTimePicker startDatePicker;
     private DateTimePicker endDatePicker;
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumSurveyStatus.Types> statusCombo;
 
     private Binder<SurveyDto> binder;
 
-    public CreateSurveyDialog(SurveyView parentView, SurveyMockService service, Runnable onSuccess) {
+    public CreateSurveyDialog(SurveyView parentView, SurveyServiceApi service, Runnable onSuccess) {
         super(I18n.t("survey.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
@@ -51,7 +54,7 @@ public class CreateSurveyDialog extends BaseActionDialog {
                 .targetProfiles(new ArrayList<>())
                 .startDate(LocalDateTime.now())
                 .endDate(LocalDateTime.now().plusDays(14))
-                .status("DRAFT")
+                .status(IEnumSurveyStatus.Types.DRAFT)
                 .questions(new ArrayList<>())
                 .totalResponses(0)
                 .build();
@@ -75,7 +78,7 @@ public class CreateSurveyDialog extends BaseActionDialog {
         descriptionField.setHeight("80px");
 
         profilesCombo = new MultiSelectComboBox<>(I18n.t("survey.field.targetProfiles"));
-        profilesCombo.setItems(service.getAvailableProfiles());
+        profilesCombo.setItems(PROFILE_OPTIONS);
         profilesCombo.setPlaceholder(I18n.t("survey.field.targetProfiles.placeholder"));
         profilesCombo.setWidthFull();
 
@@ -83,9 +86,11 @@ public class CreateSurveyDialog extends BaseActionDialog {
         endDatePicker = new DateTimePicker(I18n.t("survey.field.endDate"));
 
         statusCombo = new ComboBox<>(I18n.t("survey.field.status"));
-        statusCombo.setItems(service.getAvailableStatuses());
+        statusCombo.setItems(IEnumSurveyStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("survey.status." + s.name().toLowerCase()));
 
-        Button manageQuestionsBtn = new Button(I18n.t("survey.dialog.create.manageQuestions"), e -> openManageQuestions());
+        Button manageQuestionsBtn = new Button(I18n.t("survey.dialog.create.manageQuestions"),
+                e -> openManageQuestions());
         manageQuestionsBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
 
         HorizontalLayout bottomRow = new HorizontalLayout(manageQuestionsBtn);
@@ -106,7 +111,6 @@ public class CreateSurveyDialog extends BaseActionDialog {
         binder.forField(descriptionField)
                 .bind(SurveyDto::getDescription, SurveyDto::setDescription);
 
-        // 🔥 Conversion explicite Set ↔ List
         binder.forField(profilesCombo)
                 .asRequired(I18n.t("survey.error.targetProfiles.required"))
                 .withConverter(
@@ -122,7 +126,8 @@ public class CreateSurveyDialog extends BaseActionDialog {
         binder.forField(endDatePicker)
                 .asRequired(I18n.t("survey.error.dates.required"))
                 .withValidator((date, ctx) -> {
-                    if (date != null && startDatePicker.getValue() != null && date.isBefore(startDatePicker.getValue())) {
+                    if (date != null && startDatePicker.getValue() != null
+                            && date.isBefore(startDatePicker.getValue())) {
                         return ValidationResult.error(I18n.t("survey.error.endDate.after.start"));
                     }
                     return ValidationResult.ok();
@@ -137,14 +142,11 @@ public class CreateSurveyDialog extends BaseActionDialog {
     }
 
     private void openManageQuestions() {
-        // Écrit les valeurs du formulaire dans le DTO avant d'ouvrir le gestionnaire de questions
         if (binder != null) {
             binder.writeBeanIfValid(surveyDto);
         }
-        ManageQuestionsDialog dialog = new ManageQuestionsDialog(surveyDto, service, () -> {
-            // Rien à faire après la fermeture du gestionnaire
-        });
-        dialog.open();
+        // In-memory only — the survey is persisted by onOk() at the end
+        new ManageQuestionsDialog(surveyDto, () -> { /* no-op */ }).open();
     }
 
     @Override
@@ -153,7 +155,6 @@ public class CreateSurveyDialog extends BaseActionDialog {
             append(I18n.t("survey.error.invalid"));
             return false;
         }
-
         if (!binder.writeBeanIfValid(surveyDto)) {
             append(I18n.t("survey.error.invalid"));
             return false;
@@ -161,7 +162,7 @@ public class CreateSurveyDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.save(surveyDto);
+            service.create(surveyDto);
             append(I18n.t("survey.dialog.create.success"));
             return true;
         } catch (Exception e) {

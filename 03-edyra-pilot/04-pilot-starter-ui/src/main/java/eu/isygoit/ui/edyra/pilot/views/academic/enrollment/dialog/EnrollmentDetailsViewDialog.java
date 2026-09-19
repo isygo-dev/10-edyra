@@ -63,7 +63,7 @@ public class EnrollmentDetailsViewDialog extends DetailsViewDialog {
         if (dto.getMedicalInfo() != null && !dto.getMedicalInfo().isBlank()) {
             addFieldToGrid(contactGrid, VaadinIcon.HEART, I18n.t("enrollment.field.medical.info"), dto.getMedicalInfo());
         }
-        if (!contactGrid.getChildren().findAny().isPresent()) {
+        if (contactGrid.getChildren().findAny().isEmpty()) {
             Div empty = new Div();
             empty.setText(I18n.t("enrollment.dialog.details.no.contact"));
             empty.addClassName("empty-state-description");
@@ -83,7 +83,7 @@ public class EnrollmentDetailsViewDialog extends DetailsViewDialog {
             addFieldToGrid(previousGrid, VaadinIcon.REFRESH, I18n.t("enrollment.field.is.repeating"),
                     dto.getIsRepeating() ? I18n.t("enrollment.card.yes") : I18n.t("enrollment.card.no"));
         }
-        if (!previousGrid.getChildren().findAny().isPresent()) {
+        if (previousGrid.getChildren().findAny().isEmpty()) {
             Div empty = new Div();
             empty.setText(I18n.t("enrollment.dialog.details.no.previous"));
             empty.addClassName("empty-state-description");
@@ -96,10 +96,19 @@ public class EnrollmentDetailsViewDialog extends DetailsViewDialog {
             Div assignGrid = createDetailGrid();
             for (AssignmentDto a : dto.getAssignments()) {
                 String status = a.getStatus() != null ? a.getStatus().name() : "";
-                String dates = a.getAssignmentDate().format(DATE_FORMATTER) +
-                        (a.getEndDate() != null ? " → " + a.getEndDate().format(DATE_FORMATTER) : " (actif)");
-                addFieldToGrid(assignGrid, VaadinIcon.INSTITUTION, a.getClassName(),
-                        dates + " (" + status + ")");
+
+                // Prefer resolved name, fall back to the business code
+                String className = a.getSchoolClassName() != null && !a.getSchoolClassName().isBlank()
+                        ? a.getSchoolClassName()
+                        : (a.getSchoolClass() != null ? a.getSchoolClass() : "N/A");
+
+                String dates = a.getAssignmentDate() != null
+                        ? a.getAssignmentDate().format(DATE_FORMATTER)
+                        + (a.getEndDate() != null ? " → " + a.getEndDate().format(DATE_FORMATTER) : " (actif)")
+                        : "N/A";
+
+                addFieldToGrid(assignGrid, VaadinIcon.INSTITUTION, className,
+                        dates + (status.isEmpty() ? "" : " (" + status + ")"));
             }
             content.add(createSection(I18n.t("enrollment.dialog.details.section.assignments"), assignGrid));
         }
@@ -109,10 +118,11 @@ public class EnrollmentDetailsViewDialog extends DetailsViewDialog {
             Div paymentGrid = createDetailGrid();
             double total = 0;
             for (PaymentDto p : dto.getPayments()) {
-                total += p.getAmount();
-                String info = String.format("%.2f € le %s (%s)", p.getAmount(),
-                        p.getPaymentDate().format(DATE_FORMATTER),
-                        p.getPaymentMethod() != null ? p.getPaymentMethod() : "");
+                if (p.getAmount() != null) total += p.getAmount();
+                String info = String.format("%.2f €%s (%s)",
+                        p.getAmount() != null ? p.getAmount() : 0.0,
+                        p.getPaymentDate() != null ? " le " + p.getPaymentDate().format(DATE_FORMATTER) : "",
+                        p.getPaymentMethod() != null ? p.getPaymentMethod().name() : "");
                 addFieldToGrid(paymentGrid, VaadinIcon.CREDIT_CARD, info,
                         p.getReference() != null ? p.getReference() : "");
             }

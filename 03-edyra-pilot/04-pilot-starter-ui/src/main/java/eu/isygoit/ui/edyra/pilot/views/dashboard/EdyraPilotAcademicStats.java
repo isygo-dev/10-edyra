@@ -1,7 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
-import eu.isygoit.edyra.mock.mock.DashboardStatsMockService;
+import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 

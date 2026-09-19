@@ -28,27 +28,28 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
         content.setSpacing(true);
         content.setWidthFull();
 
-        // ─── Section Identité ──────────────────────────────────────────────
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.USER_CARD, I18n.t("teacher.field.id"), String.valueOf(dto.getId()));
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("teacher.field.first.name"), dto.getFirstName());
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("teacher.field.last.name"), dto.getLastName());
         content.add(createSection(I18n.t("teacher.dialog.details.section.identity"), idGrid));
 
-        // ─── Section Contact ──────────────────────────────────────────────
         Div contactGrid = createDetailGrid();
         addFieldToGrid(contactGrid, VaadinIcon.ENVELOPE, I18n.t("teacher.field.email"), dto.getEmail());
         addFieldToGrid(contactGrid, VaadinIcon.PHONE, I18n.t("teacher.field.phone"), dto.getPhone());
         content.add(createSection(I18n.t("teacher.dialog.details.section.contact"), contactGrid));
 
-        // ─── Section Professionnelle ──────────────────────────────────────
         Div profGrid = createDetailGrid();
         addFieldToGrid(profGrid, VaadinIcon.SPECIALIST, I18n.t("teacher.field.specialization"), dto.getSpecialization());
         if (dto.getQualifications() != null && !dto.getQualifications().isEmpty()) {
             addFieldToGrid(profGrid, VaadinIcon.TASKS, I18n.t("teacher.field.qualifications"),
                     String.join(", ", dto.getQualifications()));
         }
-        addFieldToGrid(profGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("teacher.field.status"), dto.getStatus());
+        // ✅ enum → i18n label
+        addFieldToGrid(profGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("teacher.field.status"),
+                dto.getStatus() != null
+                        ? I18n.t("teacher.status." + dto.getStatus().name().toLowerCase())
+                        : "-");
         if (dto.getHireDate() != null) {
             addFieldToGrid(profGrid, VaadinIcon.CALENDAR, I18n.t("teacher.field.hire.date"),
                     dto.getHireDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));

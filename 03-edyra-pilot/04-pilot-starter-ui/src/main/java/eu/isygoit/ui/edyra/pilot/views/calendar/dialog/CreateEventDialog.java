@@ -6,8 +6,9 @@ import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.edyra.mock.mock.CalendarMockService;
+import eu.isygoit.edyra.mock.CalendarMockService;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
@@ -15,11 +16,14 @@ import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class CreateEventDialog extends BaseActionDialog {
 
-    private final CalendarMockService service;
+    private final CalendarEventServiceApi service;
     private final LocalDate defaultDate;
     private final Runnable onSuccess;
 
@@ -36,7 +40,9 @@ public class CreateEventDialog extends BaseActionDialog {
     private TextField remindersField;
     private TextField documentsField;
 
-    public CreateEventDialog(CalendarMockService service, LocalDate defaultDate, Runnable onSuccess) {
+    public CreateEventDialog(CalendarEventServiceApi service,
+                             LocalDate defaultDate,
+                             Runnable onSuccess) {
         super(I18n.t("calendar.dialog.create.title"), onSuccess);
         this.service = service;
         this.defaultDate = defaultDate != null ? defaultDate : LocalDate.now();
@@ -68,7 +74,8 @@ public class CreateEventDialog extends BaseActionDialog {
 
         endPicker = new DateTimePicker(I18n.t("calendar.field.end"));
         endPicker.setRequiredIndicatorVisible(true);
-        endPicker.setValue(LocalDateTime.of(defaultDate, LocalDateTime.now().toLocalTime().plusHours(1)));
+        endPicker.setValue(LocalDateTime.of(defaultDate,
+                LocalDateTime.now().toLocalTime().plusHours(1)));
 
         allDayCheckbox = new Checkbox(I18n.t("calendar.field.allDay"));
 
@@ -112,9 +119,18 @@ public class CreateEventDialog extends BaseActionDialog {
         add(form);
     }
 
+    /* Null-safe CSV → List */
+    private List<String> parseList(String value) {
+        if (value == null || value.isBlank()) return Collections.emptyList();
+        return Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
+    }
+
     @Override
     protected boolean onOk() {
-        if (titleField.getValue().isBlank()) {
+        if (titleField.getValue() == null || titleField.getValue().isBlank()) {
             append(I18n.t("calendar.error.title.required"));
             return false;
         }
@@ -137,7 +153,7 @@ public class CreateEventDialog extends BaseActionDialog {
                     .description(descriptionField.getValue())
                     .startTime(startPicker.getValue())
                     .endTime(endPicker.getValue())
-                    .allDay(allDayCheckbox.getValue())
+                    .allDay(allDayCheckbox.getValue() != null ? allDayCheckbox.getValue() : Boolean.FALSE)
                     .location(locationField.getValue())
                     .color(colorField.getValue())
                     .category(categoryCombo.getValue())
@@ -147,20 +163,12 @@ public class CreateEventDialog extends BaseActionDialog {
                     .documents(parseList(documentsField.getValue()))
                     .createdBy("Current User")
                     .build();
-            service.save(newEvent);
+            service.create(newEvent);
             append(I18n.t("calendar.dialog.create.success"));
             return true;
         } catch (Exception e) {
             append(I18n.t("calendar.dialog.create.error", e.getMessage()));
             return false;
         }
-    }
-
-    private java.util.List<String> parseList(String value) {
-        if (value == null || value.isBlank()) return Collections.emptyList();
-        return java.util.Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(java.util.stream.Collectors.toList());
     }
 }

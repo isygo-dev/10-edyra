@@ -12,7 +12,6 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.StaffDto;
-import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.enums.IEnumWorkload;
@@ -27,8 +26,12 @@ import java.util.stream.Collectors;
 /**
  * Card view for a single {@link StaffDto}.
  * <p>
- * Renders the identity header (name + role + status chips), a compact
+ * Renders the identity header (name + role chip + status chip), a compact
  * summary body, and the standard action buttons (details / edit / delete).
+ * <p>
+ * The {@code mainSubject} field is a business-code String after the DTO
+ * refactor; the read-only nested {@code mainSubjectRef} (SubjectDto) is
+ * ignored here — the code is preferred for compact display.
  */
 public class StaffCard extends BaseCard<StaffView, Void> {
 
@@ -55,35 +58,16 @@ public class StaffCard extends BaseCard<StaffView, Void> {
     }
 
     /* ==================================================================
-     * Header — name + role chip + status chip
+     * Small formatters
      * ================================================================== */
 
     private static String nz(String s) {
         return s == null || s.isBlank() ? "-" : s;
     }
 
-    /* ==================================================================
-     * Action buttons
-     * ================================================================== */
-
     private static String workloadLabel(IEnumWorkload.Types workload) {
         return workload == null ? "-" : I18n.t("staff.workload." + workload.name());
     }
-
-    /* ==================================================================
-     * Body rows
-     * ================================================================== */
-
-    private static String subjectLabel(SubjectDto s) {
-        if (s == null) return "-";
-        if (s.getCode() != null && !s.getCode().isBlank()) return s.getCode();
-        if (s.getName() != null && !s.getName().isBlank()) return s.getName();
-        return "-";
-    }
-
-    /* ==================================================================
-     * Chips — one safe fallback branch each
-     * ================================================================== */
 
     private static String levelsLabel(List<SchoolLevelDto> list) {
         if (list == null || list.isEmpty()) return "-";
@@ -92,6 +76,10 @@ public class StaffCard extends BaseCard<StaffView, Void> {
                 .filter(Objects::nonNull)
                 .collect(Collectors.joining(", "));
     }
+
+    /* ==================================================================
+     * Header — name + role chip + status chip
+     * ================================================================== */
 
     @Override
     protected Component buildTitle() {
@@ -112,7 +100,7 @@ public class StaffCard extends BaseCard<StaffView, Void> {
     }
 
     /* ==================================================================
-     * CSS modifiers — now exhaustive for every enum value
+     * Action buttons
      * ================================================================== */
 
     @Override
@@ -129,6 +117,10 @@ public class StaffCard extends BaseCard<StaffView, Void> {
 
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
+
+    /* ==================================================================
+     * Body rows
+     * ================================================================== */
 
     @Override
     protected void buildBodyRows() {
@@ -161,10 +153,12 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("staff.field.hireDate"),
                 staff.getHireDate() != null ? staff.getHireDate().format(DATE_FMT) : "-"));
 
-        // Teaching profile — only shown when relevant
-        if (staff.getMainSubject() != null || (staff.getTeachingLevels() != null && !staff.getTeachingLevels().isEmpty())) {
+        // Teaching profile — mainSubject is now a business-code String
+        if (staff.getMainSubject() != null && !staff.getMainSubject().isBlank()) {
             bodyContainer.add(createInfoRow(VaadinIcon.BOOK, I18n.t("staff.field.mainSubject"),
-                    subjectLabel(staff.getMainSubject())));
+                    staff.getMainSubject()));
+        }
+        if (staff.getTeachingLevels() != null && !staff.getTeachingLevels().isEmpty()) {
             bodyContainer.add(createInfoRow(VaadinIcon.BOOK, I18n.t("staff.field.teachingLevels"),
                     levelsLabel(staff.getTeachingLevels())));
         }
@@ -195,7 +189,7 @@ public class StaffCard extends BaseCard<StaffView, Void> {
     }
 
     /* ==================================================================
-     * Small formatters
+     * Chips
      * ================================================================== */
 
     private Span buildRoleChip(IEnumStaffRole.Types role) {

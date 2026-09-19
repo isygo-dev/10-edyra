@@ -16,6 +16,9 @@ import java.util.stream.Collectors;
 
 /**
  * Read-only details view of a staff member, organised in six sections.
+ * <p>
+ * {@code mainSubject} is rendered as a plain business-code String after the
+ * DTO refactor.
  */
 public class StaffDetailsViewDialog extends DetailsViewDialog {
 
@@ -33,13 +36,13 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         buildContent();
     }
 
+    /* ==================================================================
+     * Formatting helpers
+     * ================================================================== */
+
     private static String nz(String s) {
         return s == null || s.isBlank() ? "-" : s;
     }
-
-    /* ==================================================================
-     * Sections
-     * ================================================================== */
 
     private static String value(Object o) {
         return o == null ? "-" : String.valueOf(o);
@@ -73,13 +76,13 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         return list.stream().map(Enum::name).collect(Collectors.joining(", "));
     }
 
-    /* ==================================================================
-     * Formatting helpers
-     * ================================================================== */
-
     private static String joinStrings(List<String> list) {
         return list == null || list.isEmpty() ? "-" : String.join(", ", list);
     }
+
+    /* ==================================================================
+     * Content
+     * ================================================================== */
 
     private void buildContent() {
         VerticalLayout content = new VerticalLayout();
@@ -169,8 +172,9 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
 
     private Div teachingGrid() {
         Div grid = createDetailGrid();
+        // mainSubject is a business-code String after the DTO refactor
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.mainSubject"),
-                subject(dto.getMainSubject()));
+                nz(dto.getMainSubject()));
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.secondarySubjects"),
                 subjects(dto.getSecondarySubjects()));
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.teachingLevels"),

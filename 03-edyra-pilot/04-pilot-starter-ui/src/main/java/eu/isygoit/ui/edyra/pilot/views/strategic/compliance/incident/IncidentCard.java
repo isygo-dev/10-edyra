@@ -9,8 +9,9 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
+import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -24,11 +25,12 @@ import java.util.List;
 public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
     private final IncidentDto incident;
-    private final ComplianceMockService service;
+    private final IncidentServiceApi service;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public IncidentCard(IncidentPanel parentView, ComplianceMockService service,
+    public IncidentCard(IncidentPanel parentView,
+                        IncidentServiceApi service,
                         IncidentDto incident, Runnable onRefresh) {
         super(parentView, null);
         this.service = service;

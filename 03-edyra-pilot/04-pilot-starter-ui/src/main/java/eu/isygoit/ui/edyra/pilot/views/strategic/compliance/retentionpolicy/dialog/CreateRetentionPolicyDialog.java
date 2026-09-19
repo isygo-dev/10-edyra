@@ -6,8 +6,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
@@ -18,7 +18,7 @@ import java.time.LocalDate;
  */
 public class CreateRetentionPolicyDialog extends BaseActionDialog {
 
-    private final ComplianceMockService service;
+    private final RetentionPolicyServiceApi service;
     private final Runnable onSuccess;
 
     private TextField codeField;
@@ -30,7 +30,7 @@ public class CreateRetentionPolicyDialog extends BaseActionDialog {
     private Checkbox activeCheckbox;
     private TextArea notesField;
 
-    public CreateRetentionPolicyDialog(ComplianceMockService service, Runnable onSuccess) {
+    public CreateRetentionPolicyDialog(RetentionPolicyServiceApi service, Runnable onSuccess) {
         super(I18n.t("retention.dialog.create.title"), onSuccess);
         this.service = service;
         this.onSuccess = onSuccess;
@@ -117,7 +117,7 @@ public class CreateRetentionPolicyDialog extends BaseActionDialog {
                     .active(activeCheckbox.getValue())
                     .notes(notesField.getValue())
                     .build();
-            service.saveRetentionPolicy(dto);
+            service.create(dto);
             append(I18n.t("retention.dialog.create.success"));
             return true;
         } catch (Exception e) {

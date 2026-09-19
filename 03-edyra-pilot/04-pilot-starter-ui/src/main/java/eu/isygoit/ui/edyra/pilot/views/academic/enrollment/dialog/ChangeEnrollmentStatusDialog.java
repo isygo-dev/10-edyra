@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog;
 
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.dto.data.EnrollmentDto;
-import eu.isygoit.edyra.mock.mock.EnrollmentMockService;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -16,16 +16,17 @@ import java.util.stream.Collectors;
 public class ChangeEnrollmentStatusDialog extends BaseActionDialog {
 
     private final EnrollmentView parentView;
-    private final EnrollmentMockService enrollmentService;
+    private final EnrollmentServiceApi enrollmentService;
     private final EnrollmentDto enrollment;
 
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumEnrollmentStatus.Types> statusCombo;
 
     public ChangeEnrollmentStatusDialog(EnrollmentView parentView,
-                                        EnrollmentMockService enrollmentService,
+                                        EnrollmentServiceApi enrollmentService,
                                         EnrollmentDto enrollment,
                                         Runnable onSuccess) {
-        super(I18n.t("enrollment.dialog.change.status.title", enrollment.getStudentName()), onSuccess);
+        super(I18n.t("enrollment.dialog.change.status.title",
+                enrollment.getStudentName() != null ? enrollment.getStudentName() : ""), onSuccess);
         this.parentView = parentView;
         this.enrollmentService = enrollmentService;
         this.enrollment = enrollment;
@@ -34,51 +35,53 @@ public class ChangeEnrollmentStatusDialog extends BaseActionDialog {
         setWidth("450px");
 
         buildForm();
-        prefillData();
     }
 
     private void buildForm() {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
-        // Récupérer les statuts possibles en fonction du statut actuel
-        List<String> possibleStatuses = getPossibleStatuses(enrollment.getStatus());
+        List<IEnumEnrollmentStatus.Types> possible = getPossibleStatuses(enrollment.getStatus());
+
+        // Enum-typed combo
         statusCombo = new ComboBox<>(I18n.t("enrollment.field.status"));
-        statusCombo.setItems(possibleStatuses);
+        statusCombo.setItems(possible);
+        statusCombo.setItemLabelGenerator(s -> I18n.t("enrollment.status." + s.name().toLowerCase()));
         statusCombo.setRequired(true);
 
         form.add(statusCombo);
         add(form);
     }
 
-    private List<String> getPossibleStatuses(IEnumEnrollmentStatus.Types current) {
-        // Retourner les statuts autorisés (simplifié)
+    /** Allowed transitions from the current status — mirrors the previous client-side rules. */
+    private List<IEnumEnrollmentStatus.Types> getPossibleStatuses(IEnumEnrollmentStatus.Types current) {
+        if (current == null) return Arrays.asList(IEnumEnrollmentStatus.Types.values());
+
         return Arrays.stream(IEnumEnrollmentStatus.Types.values())
                 .filter(s -> {
-                    // On exclut les statuts non transitionnables (règles métier)
                     if (current == IEnumEnrollmentStatus.Types.PROMISE) {
-                        return s == IEnumEnrollmentStatus.Types.PRE_ENROLLED || s == IEnumEnrollmentStatus.Types.CANCELLED;
+                        return s == IEnumEnrollmentStatus.Types.PRE_ENROLLED
+                                || s == IEnumEnrollmentStatus.Types.CANCELLED;
                     } else if (current == IEnumEnrollmentStatus.Types.PRE_ENROLLED) {
-                        return s == IEnumEnrollmentStatus.Types.CONFIRMED || s == IEnumEnrollmentStatus.Types.CANCELLED;
+                        return s == IEnumEnrollmentStatus.Types.CONFIRMED
+                                || s == IEnumEnrollmentStatus.Types.CANCELLED;
                     } else if (current == IEnumEnrollmentStatus.Types.CONFIRMED) {
-                        return s == IEnumEnrollmentStatus.Types.PARTIALLY_PAID || s == IEnumEnrollmentStatus.Types.PAID
-                                || s == IEnumEnrollmentStatus.Types.CANCELLED || s == IEnumEnrollmentStatus.Types.WAITING_LIST;
+                        return s == IEnumEnrollmentStatus.Types.PARTIALLY_PAID
+                                || s == IEnumEnrollmentStatus.Types.PAID
+                                || s == IEnumEnrollmentStatus.Types.CANCELLED
+                                || s == IEnumEnrollmentStatus.Types.WAITING_LIST;
                     } else if (current == IEnumEnrollmentStatus.Types.PARTIALLY_PAID) {
-                        return s == IEnumEnrollmentStatus.Types.PAID || s == IEnumEnrollmentStatus.Types.CANCELLED;
+                        return s == IEnumEnrollmentStatus.Types.PAID
+                                || s == IEnumEnrollmentStatus.Types.CANCELLED;
                     } else if (current == IEnumEnrollmentStatus.Types.PAID) {
                         return s == IEnumEnrollmentStatus.Types.WAITING_LIST;
                     } else if (current == IEnumEnrollmentStatus.Types.WAITING_LIST) {
-                        return s == IEnumEnrollmentStatus.Types.CONFIRMED || s == IEnumEnrollmentStatus.Types.REJECTED;
-                    } else {
-                        return false;
+                        return s == IEnumEnrollmentStatus.Types.CONFIRMED
+                                || s == IEnumEnrollmentStatus.Types.REJECTED;
                     }
+                    return false;
                 })
-                .map(Enum::name)
                 .collect(Collectors.toList());
-    }
-
-    private void prefillData() {
-        // Aucune valeur par défaut, l'utilisateur doit choisir
     }
 
     @Override
@@ -90,8 +93,14 @@ public class ChangeEnrollmentStatusDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            IEnumEnrollmentStatus.Types newStatus = IEnumEnrollmentStatus.Types.valueOf(statusCombo.getValue());
-            enrollmentService.updateStatus(enrollment.getId(), newStatus);
+            // Inline update — the DTO carries the status, so we just set it and update
+            enrollment.setStatus(statusCombo.getValue());
+            var response = enrollmentService.update(enrollment.getId(), enrollment);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("enrollment.dialog.change.status.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("enrollment.dialog.change.status.success"));
             return true;
         } catch (Exception e) {

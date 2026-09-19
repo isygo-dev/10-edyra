@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.ProjectServiceApi;
 import eu.isygoit.dto.data.ProjectDto;
-import eu.isygoit.edyra.mock.mock.ProjectMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
@@ -12,16 +12,16 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteProjectDialog extends PinBaseActionDialog {
 
     private final ProjectView parentView;
-    private final ProjectMockService service;
+    private final ProjectServiceApi service;
     private final ProjectDto project;
 
     public DeleteProjectDialog(ProjectView parentView,
-                               ProjectMockService service,
+                               ProjectServiceApi service,
                                ProjectDto project,
                                Runnable onSuccess) {
         super(
                 I18n.t("project.dialog.delete.title"),
-                buildMessage(project),
+                I18n.t("project.dialog.delete.confirmation", project.getName()),
                 onSuccess,
                 true
         );
@@ -31,10 +31,6 @@ public class DeleteProjectDialog extends PinBaseActionDialog {
         setOkButtonText(I18n.t("project.dialog.delete.button"));
         addThemeVariantsOkButton(ButtonVariant.LUMO_ERROR);
         setWidth("500px");
-    }
-
-    private static String buildMessage(ProjectDto dto) {
-        return I18n.t("project.dialog.delete.confirmation", dto.getName());
     }
 
     @Override
@@ -47,7 +43,12 @@ public class DeleteProjectDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteById(project.getId());
+            var response = service.delete(project.getId());
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("project.dialog.delete.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("project.dialog.delete.success"));
             return true;
         } catch (Exception e) {

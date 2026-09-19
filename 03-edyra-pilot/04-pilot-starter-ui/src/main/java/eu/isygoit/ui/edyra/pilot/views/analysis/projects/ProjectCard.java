@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.projects;
 
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -11,14 +12,20 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.dto.data.MilestoneDto;
 import eu.isygoit.dto.data.ProjectDto;
+import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.List;
 
 public class ProjectCard extends BaseCard<ProjectView, Void> {
+
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final ProjectDto project;
     private final Runnable onRefresh;
@@ -38,6 +45,19 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         return "card";
     }
 
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
+    private static String date(LocalDate d) {
+        return d == null ? "-" : d.format(DATE_FMT);
+    }
+
+    /** Enum-aware status label — null-safe. */
+    private static String statusLabel(IEnumProjectStatus.Types s) {
+        return s == null ? "-" : I18n.t("project.status." + s.name().toLowerCase());
+    }
+
     @Override
     protected Component buildTitle() {
         HorizontalLayout header = new HorizontalLayout();
@@ -48,12 +68,12 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         Icon projectIcon = VaadinIcon.FOLDER.create();
         projectIcon.addClassName("project-icon");
 
-        Span titleSpan = buildTitleSpan(project.getName(), project.getName());
+        Span titleSpan = buildTitleSpan(nz(project.getName()), nz(project.getName()));
         titleSpan.addClassName("card__title-text");
 
-        // Status chip
-        String statusKey = "project.status." + project.getStatus().toLowerCase();
-        Span statusChip = buildStatusChip(I18n.t(statusKey), project.getStatus());
+        // Enum-typed status — no more .toLowerCase() on a nullable string
+        String statusLabel = statusLabel(project.getStatus());
+        Span statusChip = buildStatusChip(statusLabel, statusLabel);
         statusChip.addClassName("status-badge");
 
         header.add(projectIcon, titleSpan, statusChip);
@@ -65,7 +85,8 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("project.card.view.tooltip"));
         detailsBtn.addClickListener(e -> parentView.openDetailsDialog(project));
 
-        Button editBtn = createEditButton(I18n.t("project.card.edit.tooltip"), () -> parentView.openUpdateDialog(project));
+        Button editBtn = createEditButton(I18n.t("project.card.edit.tooltip"),
+                () -> parentView.updateProject(project));
 
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("project.card.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
@@ -78,18 +99,27 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        // Responsible
-        bodyContainer.add(createIconRow(VaadinIcon.USER, I18n.t("project.card.responsible"), project.getResponsible()));
+        bodyContainer.add(createIconRow(VaadinIcon.USER, I18n.t("project.card.responsible"),
+                nz(project.getResponsible())));
 
-        // Dates
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        String dates = project.getStartDate().format(formatter) + " → " + project.getEndDate().format(formatter);
+        String dates = date(project.getStartDate()) + " → " + date(project.getEndDate());
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("project.card.dates"), dates));
 
-        // Budget
-        bodyContainer.add(createIconRow(VaadinIcon.MONEY, I18n.t("project.card.budget"), String.format("%.0f €", project.getBudget())));
+        bodyContainer.add(createIconRow(VaadinIcon.MONEY, I18n.t("project.card.budget"),
+                project.getBudget() != null ? String.format("%.0f €", project.getBudget()) : "-"));
 
-        // Progress bar
+        int progress = project.getProgress() != null ? project.getProgress() : 0;
+        bodyContainer.add(createProgressRow(progress));
+
+        List<MilestoneDto> milestones = project.getMilestones() != null
+                ? project.getMilestones() : Collections.emptyList();
+        int total = milestones.size();
+        long completed = milestones.stream().filter(MilestoneDto::isCompleted).count();
+        bodyContainer.add(createIconRow(VaadinIcon.CLIPBOARD, I18n.t("project.card.milestones"),
+                completed + "/" + total + " " + I18n.t("project.card.milestones.done")));
+    }
+
+    private HorizontalLayout createProgressRow(int progress) {
         HorizontalLayout progressRow = new HorizontalLayout();
         progressRow.setAlignItems(FlexComponent.Alignment.CENTER);
         progressRow.setSpacing(true);
@@ -105,22 +135,16 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         progressLabel.addClassName("card__row-label");
 
         ProgressBar progressBar = new ProgressBar();
-        progressBar.setValue(project.getProgress() / 100.0);
+        progressBar.setValue(progress / 100.0);
         progressBar.setWidth("100px");
         progressBar.addClassName("progress-bar-small");
 
-        Span progressValue = new Span(project.getProgress() + "%");
+        Span progressValue = new Span(progress + "%");
         progressValue.addClassName(LumoUtility.FontSize.XSMALL);
         progressValue.addClassName(LumoUtility.FontWeight.SEMIBOLD);
 
         progressRow.add(progressIcon, progressLabel, progressBar, progressValue);
-        bodyContainer.add(progressRow);
-
-        // Milestones count
-        int total = project.getMilestones().size();
-        long completed = project.getMilestones().stream().filter(ProjectDto.MilestoneDto::isCompleted).count();
-        bodyContainer.add(createIconRow(VaadinIcon.CLIPBOARD, I18n.t("project.card.milestones"),
-                completed + "/" + total + " " + I18n.t("project.card.milestones.done")));
+        return progressRow;
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
@@ -138,7 +162,7 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value);
+        Span valueSpan = new Span(value != null ? value : "");
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
         valueSpan.addClassName("card__row-value");
 
@@ -148,7 +172,7 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
     }
 
     @Override
-    protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
-        // Nothing specific
+    protected void onCardAttach(AttachEvent event) {
+        // nothing
     }
 }

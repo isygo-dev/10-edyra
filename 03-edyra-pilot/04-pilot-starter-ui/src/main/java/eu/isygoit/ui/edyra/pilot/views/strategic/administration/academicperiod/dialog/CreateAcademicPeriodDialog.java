@@ -119,7 +119,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
     private List<SchoolYearDto> loadSchoolYears() {
         if (schoolYearService == null) return List.of();
         try {
-            ResponseEntity<List<SchoolYearDto>> response = schoolYearService.findAllList();
+            ResponseEntity<List<SchoolYearDto>> response = schoolYearService.findAllListFull();
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 return response.getBody();
             }

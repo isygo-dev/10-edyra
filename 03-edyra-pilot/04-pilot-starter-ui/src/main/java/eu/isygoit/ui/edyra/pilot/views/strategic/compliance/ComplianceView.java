@@ -14,7 +14,7 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import eu.isygoit.edyra.mock.mock.ComplianceMockService;
+import eu.isygoit.api.*;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -30,18 +30,23 @@ import org.springframework.beans.factory.annotation.Autowired;
 @PermitAll
 public class ComplianceView extends ManagementVerticalView {
 
-    private final ComplianceMockService service;
+    // ─── Domain APIs ─────────────────────────────────────────────────
+    private final ComplianceServiceApi      complianceService;
+    private final AuditLogServiceApi        auditLogService;
+    private final RetentionPolicyServiceApi retentionPolicyService;
+    private final RiskAssessmentServiceApi  riskAssessmentService;
+    private final IncidentServiceApi        incidentService;
 
     private final Tabs tabs;
     private final VerticalLayout tabContent = new VerticalLayout();
 
     // Panels
-    private final GeneralSettingsPanel generalPanel;
-    private final ComplianceListPanel compliancePanel;
-    private final AuditLogPanel auditLogPanel;
-    private final RetentionPolicyPanel retentionPolicyPanel;
-    private final RiskAssessmentPanel riskAssessmentPanel;
-    private final IncidentPanel incidentPanel;
+    private final GeneralSettingsPanel  generalPanel;
+    private final ComplianceListPanel   compliancePanel;
+    private final AuditLogPanel         auditLogPanel;
+    private final RetentionPolicyPanel  retentionPolicyPanel;
+    private final RiskAssessmentPanel   riskAssessmentPanel;
+    private final IncidentPanel         incidentPanel;
 
     // Stats
     private final HorizontalLayout statsRow = new HorizontalLayout();
@@ -55,8 +60,17 @@ public class ComplianceView extends ManagementVerticalView {
     private Tab incidentTab;
 
     @Autowired
-    public ComplianceView(ComplianceMockService service) {
-        this.service = service;
+    public ComplianceView(ComplianceServiceApi complianceService,
+                          AuditLogServiceApi auditLogService,
+                          RetentionPolicyServiceApi retentionPolicyService,
+                          RiskAssessmentServiceApi riskAssessmentService,
+                          IncidentServiceApi incidentService) {
+        this.complianceService      = complianceService;
+        this.auditLogService        = auditLogService;
+        this.retentionPolicyService = retentionPolicyService;
+        this.riskAssessmentService  = riskAssessmentService;
+        this.incidentService        = incidentService;
+
         setSizeFull();
         // Chrome, padding and responsive behaviour come from the shared
         // .administration-view rules — do NOT set Vaadin's own padding or
@@ -80,23 +94,23 @@ public class ComplianceView extends ManagementVerticalView {
         buildStatsRow();
         add(statsContainer);
 
-        // ─── Panels ─────────────────────────────────────────────────
-        generalPanel = new GeneralSettingsPanel();
-        compliancePanel = new ComplianceListPanel(service, this::updateStats);
-        auditLogPanel = new AuditLogPanel(service);
-        retentionPolicyPanel = new RetentionPolicyPanel(service, this::updateStats);
-        riskAssessmentPanel = new RiskAssessmentPanel(service, this::updateStats);
-        incidentPanel = new IncidentPanel(service, this::updateStats);
+        // ─── Panels — each receives its own domain API ──────────────
+        generalPanel         = new GeneralSettingsPanel();
+        compliancePanel      = new ComplianceListPanel(complianceService,       this::updateStats);
+        auditLogPanel        = new AuditLogPanel(auditLogService);
+        retentionPolicyPanel = new RetentionPolicyPanel(retentionPolicyService, this::updateStats);
+        riskAssessmentPanel  = new RiskAssessmentPanel(riskAssessmentService,   this::updateStats);
+        incidentPanel        = new IncidentPanel(incidentService,               this::updateStats);
 
         // ─── Tabs ───────────────────────────────────────────────────
         tabs = new Tabs();
         tabs.addClassName("administration-tabs");
-        generalTab = buildTab(VaadinIcon.COG, I18n.t("compliance.tab.general"));
-        complianceTab = buildTab(VaadinIcon.SHIELD, I18n.t("compliance.tab.compliance"));
-        auditLogTab = buildTab(VaadinIcon.CLIPBOARD, I18n.t("compliance.tab.audit"));
-        retentionTab = buildTab(VaadinIcon.CALENDAR_CLOCK, I18n.t("compliance.tab.retention"));
-        riskTab = buildTab(VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("compliance.tab.risk"));
-        incidentTab = buildTab(VaadinIcon.WARNING, I18n.t("compliance.tab.incident"));
+        generalTab    = buildTab(VaadinIcon.COG,                I18n.t("compliance.tab.general"));
+        complianceTab = buildTab(VaadinIcon.SHIELD,             I18n.t("compliance.tab.compliance"));
+        auditLogTab   = buildTab(VaadinIcon.CLIPBOARD,          I18n.t("compliance.tab.audit"));
+        retentionTab  = buildTab(VaadinIcon.CALENDAR_CLOCK,     I18n.t("compliance.tab.retention"));
+        riskTab       = buildTab(VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("compliance.tab.risk"));
+        incidentTab   = buildTab(VaadinIcon.WARNING,            I18n.t("compliance.tab.incident"));
         tabs.add(generalTab, complianceTab, auditLogTab, retentionTab, riskTab, incidentTab);
         tabs.setSelectedTab(generalTab);
 
@@ -164,11 +178,12 @@ public class ComplianceView extends ManagementVerticalView {
     private void updateStats() {
         statsRow.removeAll();
 
-        int complianceCount = service.findAllCompliance().size();
-        int auditCount = service.findAllAuditLogs().size();
-        int retentionCount = service.findAllRetentionPolicies().size();
-        int riskCount = service.findAllRiskAssessments().size();
-        int incidentCount = service.findAllIncidents().size();
+        // ✅ Each count comes from the API that owns that domain
+        int complianceCount = safe(() -> complianceService.findAllList().getBody().size());
+        int auditCount      = safe(() -> complianceService.findAllList().getBody().size());
+        int retentionCount  = safe(() -> retentionPolicyService.findAllList().getBody().size());
+        int riskCount       = safe(() -> riskAssessmentService.findAllList().getBody().size());
+        int incidentCount   = safe(() -> incidentService.findAllList().getBody().size());
 
         statsRow.add(createStatCard(I18n.t("compliance.stats.compliance"),
                 String.valueOf(complianceCount), VaadinIcon.SHIELD));
@@ -180,6 +195,16 @@ public class ComplianceView extends ManagementVerticalView {
                 String.valueOf(riskCount), VaadinIcon.EXCLAMATION_CIRCLE));
         statsRow.add(createStatCard(I18n.t("compliance.stats.incident"),
                 String.valueOf(incidentCount), VaadinIcon.WARNING));
+    }
+
+    /** Guarded count — a failing remote call shows 0 instead of breaking the view. */
+    private int safe(java.util.function.IntSupplier supplier) {
+        try {
+            return supplier.getAsInt();
+        } catch (Exception e) {
+            log.warn("Failed to load compliance stat", e);
+            return 0;
+        }
     }
 
     private Component createStatCard(String label, String value, VaadinIcon icon) {

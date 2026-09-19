@@ -175,7 +175,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
             var response = lineService.findAllListFull();
             List<BudgetLineItemDto> all = response.getBody() != null ? response.getBody() : new ArrayList<>();
             List<BudgetLineItemDto> filtered = all.stream()
-                    .filter(l -> Objects.equals(l.getBudgetId(), budget.getId()))
+                    .filter(l -> Objects.equals(l.getId(), budget.getId()))
                     .sorted(Comparator.comparing(BudgetLineItemDto::getPosition,
                             Comparator.nullsLast(Comparator.naturalOrder())))
                     .collect(Collectors.toList());
@@ -296,7 +296,7 @@ public class BudgetDetailsDialog extends BaseActionDialog {
             var response = allocationService.findAllListFull();
             List<BudgetAllocationDto> all = response.getBody() != null ? response.getBody() : new ArrayList<>();
             List<BudgetAllocationDto> filtered = all.stream()
-                    .filter(a -> Objects.equals(a.getBudgetId(), budget.getId()))
+                    .filter(a -> Objects.equals(a.getId(), budget.getId()))
                     .collect(Collectors.toList());
             if (filtered.isEmpty() && !all.isEmpty()) {
                 log.warn("Budget {} — {} allocations in store, none matching budgetId={}",

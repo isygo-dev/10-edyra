@@ -5,24 +5,24 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.EnrollmentServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.edyra.mock.mock.EnrollmentMockService;
-import eu.isygoit.edyra.mock.mock.SchoolClassMockService;
-import eu.isygoit.edyra.mock.mock.StudentMockService;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 
 import java.time.LocalDate;
+import java.util.Collections;
+import java.util.List;
 
 public class CreateEnrollmentDialog extends BaseActionDialog {
 
     private final EnrollmentView parentView;
-    private final EnrollmentMockService enrollmentService;
-    private final StudentMockService studentService;
-    private final SchoolClassMockService schoolClassMockService;
+    private final EnrollmentServiceApi enrollmentService;
+    private final StudentServiceApi studentService;
 
     private ComboBox<StudentDto> studentCombo;
     private ComboBox<String> schoolYearCombo;
@@ -38,15 +38,13 @@ public class CreateEnrollmentDialog extends BaseActionDialog {
     private TextArea notesField;
 
     public CreateEnrollmentDialog(EnrollmentView parentView,
-                                  EnrollmentMockService enrollmentService,
-                                  StudentMockService studentService,
-                                  SchoolClassMockService schoolClassMockService,
+                                  EnrollmentServiceApi enrollmentService,
+                                  StudentServiceApi studentService,
                                   Runnable onSuccess) {
         super(I18n.t("enrollment.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.enrollmentService = enrollmentService;
         this.studentService = studentService;
-        this.schoolClassMockService = schoolClassMockService;
 
         setOkButtonText(I18n.t("enrollment.dialog.create.button"));
         setWidth("700px");
@@ -59,8 +57,11 @@ public class CreateEnrollmentDialog extends BaseActionDialog {
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1),
                 new FormLayout.ResponsiveStep("500px", 2));
 
+        List<StudentDto> students = studentService.findAllListFull().getBody();
+        if (students == null) students = Collections.emptyList();
+
         studentCombo = new ComboBox<>(I18n.t("enrollment.field.student"));
-        studentCombo.setItems(studentService.findAllListFull().getBody());
+        studentCombo.setItems(students);
         studentCombo.setItemLabelGenerator(StudentDto::getFullName);
         studentCombo.setRequired(true);
 
@@ -80,13 +81,9 @@ public class CreateEnrollmentDialog extends BaseActionDialog {
         contactEmail.setPlaceholder(I18n.t("enrollment.field.contact.email.placeholder"));
 
         address = new TextField(I18n.t("enrollment.field.address"));
-
         emergencyContact = new TextField(I18n.t("enrollment.field.emergency.contact"));
-
         medicalInfo = new TextField(I18n.t("enrollment.field.medical.info"));
-
         previousSchool = new TextField(I18n.t("enrollment.field.previous.school"));
-
         previousClass = new TextField(I18n.t("enrollment.field.previous.class"));
 
         isRepeatingCombo = new ComboBox<>(I18n.t("enrollment.field.is.repeating"));
@@ -102,8 +99,6 @@ public class CreateEnrollmentDialog extends BaseActionDialog {
                 emergencyContact, medicalInfo,
                 previousSchool, previousClass, isRepeatingCombo,
                 notesField);
-
-        // Ajustements des colonnes
         form.setColspan(notesField, 2);
         add(form);
     }
@@ -125,9 +120,10 @@ public class CreateEnrollmentDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
+            StudentDto selected = studentCombo.getValue();
             EnrollmentDto newEnrollment = EnrollmentDto.builder()
-                    .studentId(studentCombo.getValue().getId())
-                    .studentName(studentCombo.getValue().getFullName())
+                    .student(selected.getCode())
+                    .studentName(selected.getFullName())
                     .schoolYear(schoolYearCombo.getValue())
                     .registrationDate(registrationDatePicker.getValue())
                     .status(IEnumEnrollmentStatus.Types.PROMISE)
@@ -142,10 +138,15 @@ public class CreateEnrollmentDialog extends BaseActionDialog {
                     .notes(notesField.getValue())
                     .build();
 
-            enrollmentService.save(newEnrollment);
+            // IMappedCrudApi.create(EnrollmentDto) → ResponseEntity<EnrollmentDto>
+            var response = enrollmentService.create(newEnrollment);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("enrollment.dialog.create.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("enrollment.dialog.create.success"));
             return true;
-
         } catch (Exception e) {
             append(I18n.t("enrollment.dialog.create.error", e.getMessage()));
             return false;

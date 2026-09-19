@@ -5,8 +5,9 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.TeacherDto;
-import eu.isygoit.edyra.mock.mock.TeacherMockService;
+import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
@@ -18,7 +19,7 @@ import java.util.stream.Collectors;
 public class UpdateTeacherDialog extends BaseActionDialog {
 
     private final TeacherView parentView;
-    private final TeacherMockService service;
+    private final TeacherServiceApi service;
     private final TeacherDto original;
     private final Runnable onSuccess;
 
@@ -28,9 +29,9 @@ public class UpdateTeacherDialog extends BaseActionDialog {
     private TextField phoneField;
     private TextField specializationField;
     private TextArea qualificationsField;
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumTeacherStatus.Types> statusCombo;   // ✅ enum-typed
 
-    public UpdateTeacherDialog(TeacherView parentView, TeacherMockService service,
+    public UpdateTeacherDialog(TeacherView parentView, TeacherServiceApi service,
                                TeacherDto original, Runnable onSuccess) {
         super(I18n.t("teacher.dialog.update.title", original.getFullName()), onSuccess);
         this.parentView = parentView;
@@ -67,7 +68,8 @@ public class UpdateTeacherDialog extends BaseActionDialog {
         qualificationsField.setWidthFull();
 
         statusCombo = new ComboBox<>(I18n.t("teacher.field.status"));
-        statusCombo.setItems("ACTIVE", "ON_LEAVE", "RESIGNED");
+        statusCombo.setItems(IEnumTeacherStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("teacher.status." + s.name().toLowerCase()));
         statusCombo.setRequired(true);
 
         form.add(firstNameField, lastNameField, emailField, phoneField,
@@ -90,29 +92,34 @@ public class UpdateTeacherDialog extends BaseActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (firstNameField.getValue().isBlank()) {
+        if (firstNameField.getValue() == null || firstNameField.getValue().isBlank()) {
             append(I18n.t("teacher.error.first.name.required"));
             return false;
         }
-        if (lastNameField.getValue().isBlank()) {
+        if (lastNameField.getValue() == null || lastNameField.getValue().isBlank()) {
             append(I18n.t("teacher.error.last.name.required"));
             return false;
         }
-        if (emailField.getValue().isBlank()) {
+        if (emailField.getValue() == null || emailField.getValue().isBlank()) {
             append(I18n.t("teacher.error.email.required"));
             return false;
         }
-        if (specializationField.getValue().isBlank()) {
+        if (specializationField.getValue() == null || specializationField.getValue().isBlank()) {
             append(I18n.t("teacher.error.specialization.required"));
+            return false;
+        }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("teacher.error.status.required"));
             return false;
         }
 
         parentView.showLoading(true);
         try {
             List<String> qualifications = null;
-            if (!qualificationsField.getValue().isBlank()) {
+            if (qualificationsField.getValue() != null && !qualificationsField.getValue().isBlank()) {
                 qualifications = Arrays.stream(qualificationsField.getValue().split(","))
                         .map(String::trim)
+                        .filter(s -> !s.isEmpty())
                         .collect(Collectors.toList());
             }
 
@@ -124,7 +131,7 @@ public class UpdateTeacherDialog extends BaseActionDialog {
             original.setQualifications(qualifications);
             original.setStatus(statusCombo.getValue());
 
-            service.save(original);
+            service.update(original.getId(), original);          // ✅ was service.create(...)
             append(I18n.t("teacher.dialog.update.success"));
             return true;
 

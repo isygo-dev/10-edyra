@@ -20,11 +20,11 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.service.edyra.StaffService;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -37,14 +37,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Main view for managing staff members.
- * Provides search, filtering, and CRUD operations.
- */
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/staff", layout = EdyraPilotMainLayout.class)
@@ -52,7 +49,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class StaffView extends ManagementVerticalView {
 
-    private final StaffService service;
+    private final StaffServiceApi service;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -61,11 +58,9 @@ public class StaffView extends ManagementVerticalView {
     private final Button createBtn = new Button(I18n.t("staff.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
 
-    // Kept as a field because the department list is populated from the
-    // fetched data (same pattern as AcademicPeriodsPanel.schoolYearFilter).
     private ComboBox<String> departmentFilter;
 
-    // ─── Filter state — owned by FilterBar via the listeners below ─
+    // ─── Filter state ──────────────────────────────────────────────
     private IEnumStaffRole.Types selectedRole;
     private IEnumStaffStatus.Types selectedStatus;
     private String selectedDepartment;
@@ -75,7 +70,7 @@ public class StaffView extends ManagementVerticalView {
     private List<StaffDto> currentStaff = new ArrayList<>();
 
     @Autowired
-    public StaffView(StaffService service) {
+    public StaffView(StaffServiceApi service) {
         this.service = service;
 
         setSizeFull();
@@ -119,10 +114,6 @@ public class StaffView extends ManagementVerticalView {
         loadStaff();
     }
 
-    // ==================================================================
-    // Toolbar
-    // ==================================================================
-
     private Component buildToolbar() {
         searchField.addClassName("toolbar-search");
         searchField.setLabel(I18n.t("common.filter.search"));
@@ -155,10 +146,6 @@ public class StaffView extends ManagementVerticalView {
         return toolbar;
     }
 
-    // ==================================================================
-    // Filter bar — FilterBar component
-    // ==================================================================
-
     private Component buildFilterBar() {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::loadStaff);
@@ -179,7 +166,6 @@ public class StaffView extends ManagementVerticalView {
                     filterStaff();
                 });
 
-        // Dynamic list — populated from the fetched staff.
         departmentFilter = bar.addObjectFilter(
                 "staff.filter.department", "staff.filter.department.all",
                 Function.identity(),
@@ -191,14 +177,13 @@ public class StaffView extends ManagementVerticalView {
         return bar;
     }
 
-    // ==================================================================
-    // Load / Filter / Render
-    // ==================================================================
-
     private void loadStaff() {
         showLoading(true);
         try {
-            allStaff = service.findAll();
+            // Use the full-list endpoint (returns List<StaffDto>)
+            var response = service.findAllListFull();
+            List<StaffDto> body = response != null ? response.getBody() : null;
+            allStaff = body != null ? body : new ArrayList<>();
             updateDepartmentFilter();
             filterStaff();
         } catch (Exception e) {
@@ -211,9 +196,6 @@ public class StaffView extends ManagementVerticalView {
         }
     }
 
-    /**
-     * Updates the department filter dropdown with distinct department names.
-     */
     private void updateDepartmentFilter() {
         String previous = selectedDepartment;
         List<String> departments = allStaff.stream()
@@ -224,13 +206,10 @@ public class StaffView extends ManagementVerticalView {
                 .collect(Collectors.toList());
         departmentFilter.setItems(departments);
         if (previous == null || !departments.contains(previous)) {
-            departmentFilter.clear(); // fires listener → selectedDepartment = null
+            departmentFilter.clear();
         }
     }
 
-    /**
-     * Applies the current search and filter criteria to the staff list.
-     */
     private void filterStaff() {
         String search = searchField.getValue();
 
@@ -238,10 +217,10 @@ public class StaffView extends ManagementVerticalView {
                 .filter(s -> {
                     if (search != null && !search.isEmpty()) {
                         String lower = search.toLowerCase();
-                        return s.getFirstName().toLowerCase().contains(lower) ||
-                                s.getLastName().toLowerCase().contains(lower) ||
-                                s.getEmail().toLowerCase().contains(lower) ||
-                                s.getCode().toLowerCase().contains(lower);
+                        return containsIgnoreCase(s.getFirstName(), lower)
+                                || containsIgnoreCase(s.getLastName(), lower)
+                                || containsIgnoreCase(s.getEmail(), lower)
+                                || containsIgnoreCase(s.getCode(), lower);
                     }
                     return true;
                 })
@@ -251,6 +230,10 @@ public class StaffView extends ManagementVerticalView {
                 .collect(Collectors.toList());
 
         renderCards();
+    }
+
+    private boolean containsIgnoreCase(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
     }
 
     private void renderCards() {

@@ -6,7 +6,7 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.edyra.mock.mock.StudentMockService;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -17,7 +17,7 @@ import java.time.LocalDate;
 public class CreateStudentDialog extends BaseActionDialog {
 
     private final StudentView parentView;
-    private final StudentMockService service;
+    private final StudentServiceApi service;
     private final Runnable onSuccess;
 
     private TextField firstNameField;
@@ -28,7 +28,7 @@ public class CreateStudentDialog extends BaseActionDialog {
     private ComboBox<IEnumStudentStatus.Types> statusCombo;
     private DatePicker enrollmentDatePicker;
 
-    public CreateStudentDialog(StudentView parentView, StudentMockService service, Runnable onSuccess) {
+    public CreateStudentDialog(StudentView parentView, StudentServiceApi service, Runnable onSuccess) {
         super(I18n.t("student.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;

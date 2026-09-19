@@ -15,7 +15,6 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.QuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
-import eu.isygoit.edyra.mock.mock.SurveyMockService;
 import eu.isygoit.i18n.I18n;
 
 import java.util.ArrayList;
@@ -24,14 +23,12 @@ import java.util.List;
 public class ManageQuestionsDialog extends Dialog {
 
     private final SurveyDto survey;
-    private final SurveyMockService service;
     private final Runnable onUpdate;
     private final Grid<QuestionDto> grid;
     private QuestionDto draggedItem;
 
-    public ManageQuestionsDialog(SurveyDto survey, SurveyMockService service, Runnable onUpdate) {
+    public ManageQuestionsDialog(SurveyDto survey, Runnable onUpdate) {
         this.survey = survey;
-        this.service = service;
         this.onUpdate = onUpdate;
 
         setHeaderTitle(I18n.t("survey.manageQuestions.title", survey.getTitle()));
@@ -39,16 +36,18 @@ public class ManageQuestionsDialog extends Dialog {
         setMaxWidth("95%");
         setResizable(true);
 
+        if (survey.getQuestions() == null) {
+            survey.setQuestions(new ArrayList<>());
+        }
+
         grid = new Grid<>(QuestionDto.class, false);
         grid.setItems(new ArrayList<>(survey.getQuestions()));
 
-        // Enable row dragging
         grid.setRowsDraggable(true);
         grid.addDragStartListener(this::onDragStart);
         grid.addDragEndListener(this::onDragEnd);
         grid.addDropListener(this::onDrop);
 
-        // Columns
         grid.addColumn(q -> {
             Span dragHandle = new Span(VaadinIcon.LINES.create());
             dragHandle.addClassName("drag-handle");
@@ -58,26 +57,26 @@ public class ManageQuestionsDialog extends Dialog {
         grid.addColumn(QuestionDto::getText).setHeader(I18n.t("survey.question.text")).setAutoWidth(true);
         grid.addColumn(q -> I18n.t("survey.question.type." + q.getType().name().toLowerCase()))
                 .setHeader(I18n.t("survey.question.type")).setAutoWidth(true);
-        grid.addColumn(q -> q.isRequired() ? I18n.t("survey.question.required.yes") : I18n.t("survey.question.required.no"))
+        grid.addColumn(q -> q.isRequired()
+                        ? I18n.t("survey.question.required.yes")
+                        : I18n.t("survey.question.required.no"))
                 .setHeader(I18n.t("survey.question.required")).setAutoWidth(true);
 
-        // Actions: Edit & Delete
         grid.addComponentColumn(q -> {
             Button editBtn = new Button(VaadinIcon.EDIT.create());
             editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
             editBtn.addClickListener(e -> openEditDialog(q));
+
             Button deleteBtn = new Button(VaadinIcon.TRASH.create());
             deleteBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
             deleteBtn.addClickListener(e -> {
                 survey.getQuestions().remove(q);
                 refreshGrid();
-                service.save(survey);
-                if (onUpdate != null) onUpdate.run();
+                notifyUpdate();
             });
             return new HorizontalLayout(editBtn, deleteBtn);
         }).setHeader(I18n.t("survey.question.actions")).setWidth("120px").setFlexGrow(0);
 
-        // Bottom toolbar
         Button addBtn = new Button(I18n.t("survey.question.add"), VaadinIcon.PLUS.create());
         addBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addBtn.addClickListener(e -> openEditDialog(null));
@@ -112,7 +111,6 @@ public class ManageQuestionsDialog extends Dialog {
         List<QuestionDto> items = new ArrayList<>(survey.getQuestions());
         int fromIndex = items.indexOf(draggedItem);
         int toIndex = items.indexOf(target);
-
         if (fromIndex == -1 || toIndex == -1 || fromIndex == toIndex) return;
 
         if (event.getDropLocation() == GridDropLocation.BELOW && fromIndex < toIndex) {
@@ -121,7 +119,6 @@ public class ManageQuestionsDialog extends Dialog {
             toIndex = toIndex - 1;
         }
 
-        // Reorder
         items.remove(fromIndex);
         if (toIndex >= items.size()) {
             items.add(draggedItem);
@@ -129,18 +126,15 @@ public class ManageQuestionsDialog extends Dialog {
             items.add(toIndex, draggedItem);
         }
 
-        // Update survey questions
         survey.setQuestions(items);
         refreshGrid();
-        service.save(survey);
-        if (onUpdate != null) onUpdate.run();
+        notifyUpdate();
     }
 
     private void openEditDialog(QuestionDto existing) {
         QuestionEditDialog dialog = new QuestionEditDialog(existing, survey, () -> {
             refreshGrid();
-            service.save(survey);
-            if (onUpdate != null) onUpdate.run();
+            notifyUpdate();
         });
         dialog.open();
     }
@@ -148,5 +142,9 @@ public class ManageQuestionsDialog extends Dialog {
     private void refreshGrid() {
         grid.setItems(new ArrayList<>(survey.getQuestions()));
         grid.getDataProvider().refreshAll();
+    }
+
+    private void notifyUpdate() {
+        if (onUpdate != null) onUpdate.run();
     }
 }

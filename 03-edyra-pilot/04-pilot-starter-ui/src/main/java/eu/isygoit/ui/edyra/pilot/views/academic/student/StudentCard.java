@@ -117,8 +117,8 @@ public class StudentCard extends BaseCard<StudentView, Void> {
     private static String familyLabel(StudentParentLinkDto link) {
         if (link == null) return null;
         StringBuilder sb = new StringBuilder();
-        String father = personLabel(link.getFather(), I18n.t("student.parent.role.father"));
-        String mother = personLabel(link.getMother(), I18n.t("student.parent.role.mother"));
+        String father = personLabel(link.getFatherRef(), I18n.t("student.parent.role.father"));
+        String mother = personLabel(link.getMotherRef(), I18n.t("student.parent.role.mother"));
         if (father != null) sb.append(father);
         if (mother != null) {
             if (sb.length() > 0) sb.append(" – ");

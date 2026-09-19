@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.room.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.dto.data.RoomDto;
-import eu.isygoit.edyra.mock.mock.RoomMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
@@ -12,13 +12,16 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteRoomDialog extends PinBaseActionDialog {
 
     private final RoomView parentView;
-    private final RoomMockService service;
+    private final RoomServiceApi service;
     private final RoomDto room;
 
-    public DeleteRoomDialog(RoomView parentView, RoomMockService service, RoomDto room, Runnable onSuccess) {
+    public DeleteRoomDialog(RoomView parentView,
+                            RoomServiceApi service,
+                            RoomDto room,
+                            Runnable onSuccess) {
         super(
                 I18n.t("room.dialog.delete.title"),
-                buildMessage(room),
+                I18n.t("room.dialog.delete.confirmation", room.getName()),
                 onSuccess,
                 true
         );
@@ -31,10 +34,6 @@ public class DeleteRoomDialog extends PinBaseActionDialog {
         setWidth("500px");
     }
 
-    private static String buildMessage(RoomDto dto) {
-        return I18n.t("room.dialog.delete.confirmation", dto.getName());
-    }
-
     @Override
     protected boolean onOk() {
         if (!validatePin()) {
@@ -45,7 +44,13 @@ public class DeleteRoomDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.deleteById(room.getId());
+            // IMappedCrudApi.delete(Long) → ResponseEntity<?>
+            var response = service.delete(room.getId());
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                append(I18n.t("room.dialog.delete.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return false;
+            }
             append(I18n.t("room.dialog.delete.success"));
             return true;
         } catch (Exception e) {
