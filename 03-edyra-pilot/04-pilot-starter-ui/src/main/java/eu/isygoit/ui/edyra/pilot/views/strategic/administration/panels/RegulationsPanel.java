@@ -53,11 +53,11 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::refresh);
 
-        bar.addEnumFilter("regulation.filter.category",
+        bar.<IEnumRegulationCategory.Types>addEnumFilter("regulation.filter.category",
                 IEnumRegulationCategory.Types.values(), v -> filterCategory = v);
-        bar.addEnumFilter("regulation.filter.mode",
+        bar.<IEnumRegulationMode.Types>addEnumFilter("regulation.filter.mode",
                 IEnumRegulationMode.Types.values(), v -> filterMode = v);
-        bar.addEnumFilter("regulation.filter.scope",
+        bar.<IEnumRegulationScopeType.Types>addEnumFilter("regulation.filter.scope",
                 IEnumRegulationScopeType.Types.values(), v -> filterScope = v);
         bar.addStatusFilter(getStatusI18nPrefix(), v -> filterStatus = v);
 

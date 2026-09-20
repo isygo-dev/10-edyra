@@ -21,6 +21,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.PerformanceDto;
 import eu.isygoit.edyra.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.analysis.performance.PerformanceCard;
 import eu.isygoit.ui.edyra.pilot.views.analysis.performance.dialog.PerformanceDetailsDialog;
 
@@ -64,10 +65,11 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
     public BasePerformanceListPanel(PerformanceMockService service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
-        setPadding(true);
-        setSpacing(true);
-        setWidthFull();
-        addClassName("compliance-list-panel");
+        setSizeFull();
+        setPadding(false);
+        setSpacing(false);
+        addClassName("admin-panel");
+        addClassName("performance-panel");
 
         // Only set up the container; actual UI built in postConstruct()
     }
@@ -81,19 +83,20 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         initialized = true;
 
         // Build toolbar
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        add(buildToolbar());
+        add(buildFilterBar());
+
+        // Loading bar
+        loadingBar.setIndeterminate(true);
+        loadingBar.setVisible(false);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        add(loadingBar);
 
         // Cards container
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
-
-        // Loading bar
-        loadingBar.setIndeterminate(true);
-        loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
 
         // Init filters and load
         initFilters();
@@ -109,35 +112,14 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         toolbar.setWidthFull();
         toolbar.setPadding(false);
         toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
         toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        toolbar.addClassName("student-toolbar");
-
-        // Left: filters
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(FlexComponent.Alignment.END);
-
-        yearFilter.setLabel(I18n.t("performance.filter.year"));
-        yearFilter.setItems(service.getAvailableYears());
-        yearFilter.setPlaceholder(I18n.t("performance.filter.year.placeholder"));
-        yearFilter.setClearButtonVisible(true);
-        yearFilter.addValueChangeListener(e -> {
-            currentYearStr = e.getValue();
-            resetPaginationAndLoad();
-        });
-
-        // Add specific filter (class or subject) from subclass
-        Component specificFilter = buildSpecificFilter();
-        if (specificFilter != null) {
-            leftGroup.add(specificFilter);
-        }
-        leftGroup.add(yearFilter);
+        toolbar.addClassName("administration-toolbar");
 
         // Center: pagination
-        HorizontalLayout centerGroup = new HorizontalLayout();
-        centerGroup.setSpacing(true);
-        centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
+        HorizontalLayout paginationGroup = new HorizontalLayout();
+        paginationGroup.setSpacing(true);
+        paginationGroup.setAlignItems(FlexComponent.Alignment.CENTER);
         prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         pageSizeSelect.setItems(10, 20, 30, 50);
@@ -148,10 +130,10 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
                 resetPaginationAndLoad();
             }
         });
-        pageSizeSelect.setWidth("120px");
+        pageSizeSelect.setWidth("100px");
         pageInfoLabel.addClassName("page-info-label");
         totalCountLabel.addClassName("total-count-label");
-        centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
+        paginationGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
 
         // Right: actions
         HorizontalLayout rightGroup = new HorizontalLayout();
@@ -163,12 +145,27 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         exportButton.addClickListener(e -> exportData());
         rightGroup.add(refreshButton, exportButton);
 
-        toolbar.add(leftGroup, centerGroup, rightGroup);
+        toolbar.add(paginationGroup, rightGroup);
         return toolbar;
     }
 
-    // ---- Abstract methods to be implemented by subclasses ----
-    protected abstract Component buildSpecificFilter();
+    protected Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::resetPaginationAndLoad);
+
+        bar.<String>addObjectFilter("performance.filter.year", "common.filter.all",
+                s -> s,
+                v -> {
+                    currentYearStr = v;
+                    resetPaginationAndLoad();
+                }).setItems(service.getAvailableYears());
+
+        addSpecificFilters(bar);
+
+        return bar;
+    }
+
+    protected abstract void addSpecificFilters(FilterBar bar);
 
     protected abstract String getFilterValue();
 
@@ -269,7 +266,7 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
 
     protected void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        cardsContainer.setVisible(!show);
+        cardsContainer.setClassName("is-loading", show);
         refreshButton.setEnabled(!show);
         exportButton.setEnabled(!show);
     }

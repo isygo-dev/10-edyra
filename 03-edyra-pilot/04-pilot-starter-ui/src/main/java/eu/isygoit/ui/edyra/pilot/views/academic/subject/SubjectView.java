@@ -1,26 +1,29 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.subject;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.html.*;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.dialog.CreateSubjectDialog;
@@ -36,6 +39,9 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * EDYRA PILOT — Gestion des matières.
+ */
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/subjects", layout = EdyraPilotMainLayout.class)
@@ -43,154 +49,123 @@ import java.util.stream.Collectors;
 @PermitAll
 public class SubjectView extends ManagementVerticalView {
 
-    /** Fixed list used by the filter and dialog combos. */
     public static final List<String> AVAILABLE_CATEGORIES = List.of(
             "Scientifique", "Littéraire", "Sportive", "Technologique", "Artistique");
 
     private final SubjectServiceApi service;
 
+    // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
-    private final Button createButton = new Button(I18n.t("subject.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
-    private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-    private final TextField searchField = new TextField();
-    private final ComboBox<String> categoryFilter = new ComboBox<>();
-    private final ComboBox<String> statusFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
+    private final TextField searchField = new TextField();
+    private final Button createButton = new Button(I18n.t("subject.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
 
-    // Pagination
-    private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
-    private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
-    private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
-    private final Span pageInfoLabel = new Span();
-    private final Span totalCountLabel = new Span();
+    // ─── Filter state ──────────────────────────────────────────────
+    private String selectedCategory;
+    private IEnumSubjectStatus.Types selectedStatus;
 
+    // ─── Data ──────────────────────────────────────────────────────
     private List<SubjectDto> allSubjects = new ArrayList<>();
-    private List<SubjectDto> currentPageItems = new ArrayList<>();
-    private int pageSize = 10;
-    private int currentPage = 1;
-    private int totalPages = 0;
-    private long totalElements = 0;
-
-    private String currentSearch = "";
-    private String currentCategory = null;
-    private String currentStatus = null;
+    private List<SubjectDto> currentSubjects = new ArrayList<>();
 
     @Autowired
     public SubjectView(SubjectServiceApi service) {
         this.service = service;
+
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("subject-view");
 
+        // ─── Header ─────────────────────────────────────────────────
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("subject.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("subject.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
 
-        add(buildToolbar());
+        // ─── Panel shell ────────────────────────────────────────────
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
 
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        add(cardsContainer);
+        panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
 
-        createButton.addClickListener(e -> openCreateDialog());
-        refreshButton.addClickListener(e -> resetPaginationAndLoad());
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        panel.add(cardsContainer);
 
+        add(panel);
+
+        loadSubjects();
+    }
+
+    private HorizontalLayout buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(I18n.t("subject.view.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
-        searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue() != null ? e.getValue() : "";
-            resetPaginationAndLoad();
-        });
+        searchField.addValueChangeListener(e -> filterSubjects());
 
-        // Combine "Toutes" + the fixed categories
-        List<String> categoryChoices = new ArrayList<>();
-        categoryChoices.add("Toutes");
-        categoryChoices.addAll(AVAILABLE_CATEGORIES);
-        categoryFilter.setItems(categoryChoices);
-        categoryFilter.setValue("Toutes");
-        categoryFilter.addValueChangeListener(e -> {
-            currentCategory = "Toutes".equals(e.getValue()) ? null : e.getValue();
-            resetPaginationAndLoad();
-        });
+        createButton.addClassName("toolbar-add-btn");
+        createButton.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_PRIMARY);
+        createButton.addClickListener(e -> openCreateDialog());
 
-        statusFilter.setItems("Tous", "ACTIVE", "ARCHIVED");
-        statusFilter.setValue("Tous");
-        statusFilter.addValueChangeListener(e -> {
-            currentStatus = "Tous".equals(e.getValue()) ? null : e.getValue();
-            resetPaginationAndLoad();
-        });
-
-        pageSizeSelect.setItems(10, 20, 30, 50);
-        pageSizeSelect.setValue(10);
-        pageSizeSelect.addValueChangeListener(e -> {
-            if (e.getValue() != null) {
-                pageSize = e.getValue();
-                resetPaginationAndLoad();
-            }
-        });
-
-        prevButton.addClickListener(e -> {
-            if (currentPage > 1) {
-                currentPage--;
-                loadPage();
-            }
-        });
-        nextButton.addClickListener(e -> {
-            if (currentPage < totalPages) {
-                currentPage++;
-                loadPage();
-            }
-        });
-
-        resetPaginationAndLoad();
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, createButton);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
+        return toolbar;
     }
 
-    /* ==================================================================
-     * Load / Filter / Paginate
-     * ================================================================== */
+    private Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::loadSubjects);
 
-    private void resetPaginationAndLoad() {
-        currentPage = 1;
-        loadPage();
+        bar.addObjectFilter("subject.view.filter.category",
+                "common.filter.all",
+                (String s) -> s,
+                v -> {
+                    selectedCategory = v;
+                    filterSubjects();
+                }).setItems(AVAILABLE_CATEGORIES);
+
+        bar.addEnumFilter("common.filter.status",
+                IEnumSubjectStatus.Types.values(),
+                s -> I18n.t("subject.status." + s.name()),
+                v -> {
+                    selectedStatus = v;
+                    filterSubjects();
+                });
+
+        return bar;
     }
 
-    private void loadPage() {
+    public void loadSubjects() {
         showLoading(true);
         try {
-            // IMappedCrudApi.findAllListFull() → ResponseEntity<List<SubjectDto>>
-            List<SubjectDto> body = service.findAllListFull().getBody();
-            allSubjects = body != null ? body : new ArrayList<>();
-
-            List<SubjectDto> filtered = allSubjects.stream()
-                    .filter(this::matchesFilters)
-                    .collect(Collectors.toList());
-
-            totalElements = filtered.size();
-            totalPages = (int) Math.ceil((double) totalElements / pageSize);
-            if (totalPages == 0) totalPages = 1;
-
-            int start = (currentPage - 1) * pageSize;
-            int end = Math.min(start + pageSize, (int) totalElements);
-            if (start >= totalElements && totalElements > 0) {
-                currentPage = 1;
-                start = 0;
-                end = Math.min(pageSize, (int) totalElements);
-            }
-            currentPageItems = filtered.subList(start, end);
-
-            updatePaginationDisplay();
-            renderCards();
-
+            var response = service.findAllListFull();
+            allSubjects = response.getBody() != null ? response.getBody() : new ArrayList<>();
+            filterSubjects();
         } catch (Exception e) {
-            log.error("Erreur de chargement des matières", e);
+            log.error("Erreur chargement matières", e);
             Notification.show(I18n.t("subject.view.load.error", e.getMessage()),
                             6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -199,131 +174,78 @@ public class SubjectView extends ManagementVerticalView {
         }
     }
 
-    private boolean matchesFilters(SubjectDto s) {
-        if (currentCategory != null && !currentCategory.equals(s.getCategory())) return false;
-        if (currentStatus != null) {
-            if (s.getStatus() == null || !currentStatus.equals(s.getStatus().name())) return false;
-        }
-        if (currentSearch != null && !currentSearch.isEmpty()) {
-            String searchLower = currentSearch.toLowerCase();
-            return containsIgnoreCase(s.getName(), searchLower)
-                    || containsIgnoreCase(s.getCode(), searchLower)
-                    || containsIgnoreCase(s.getDescription(), searchLower);
-        }
-        return true;
+    private void filterSubjects() {
+        String search = searchField.getValue();
+
+        currentSubjects = allSubjects.stream()
+                .filter(s -> matchesSearch(s, search))
+                .filter(s -> selectedCategory == null || selectedCategory.equals(s.getCategory()))
+                .filter(s -> selectedStatus == null || s.getStatus() == selectedStatus)
+                .collect(Collectors.toList());
+
+        renderCards();
     }
 
-    private boolean containsIgnoreCase(String value, String lower) {
+    private boolean matchesSearch(SubjectDto s, String search) {
+        if (search == null || search.isBlank()) return true;
+        String lower = search.toLowerCase();
+        return contains(s.getName(), lower)
+                || contains(s.getCode(), lower)
+                || contains(s.getDescription(), lower);
+    }
+
+    private boolean contains(String value, String lower) {
         return value != null && value.toLowerCase().contains(lower);
     }
 
     private void renderCards() {
         cardsContainer.removeAll();
-        if (currentPageItems.isEmpty()) {
-            Div emptyState = new Div();
-            emptyState.addClassName(LumoUtility.TextAlignment.CENTER);
-            emptyState.addClassName(LumoUtility.Padding.XLARGE);
-            Icon emptyIcon = VaadinIcon.BOOK.create();
-            emptyIcon.setSize("48px");
-            emptyIcon.addClassName("empty-state-icon");
-            H4 emptyTitle = new H4(I18n.t("subject.view.empty.title"));
-            Paragraph emptyDesc = new Paragraph(I18n.t("subject.view.empty.description"));
-            emptyDesc.addClassName(LumoUtility.TextColor.SECONDARY);
-            emptyState.add(emptyIcon, emptyTitle, emptyDesc);
-            cardsContainer.add(emptyState);
+        if (currentSubjects.isEmpty()) {
+            cardsContainer.add(buildEmptyState());
             return;
         }
-        for (SubjectDto dto : currentPageItems) {
-            cardsContainer.add(new SubjectCard(this, dto, this::resetPaginationAndLoad));
+        for (SubjectDto dto : currentSubjects) {
+            cardsContainer.add(new SubjectCard(this, dto, this::loadSubjects));
         }
     }
 
-    private void updatePaginationDisplay() {
-        pageInfoLabel.setText(I18n.t("subject.view.page.info", currentPage, totalPages, currentPageItems.size()));
-        totalCountLabel.setText(I18n.t("subject.view.total.count", totalElements));
-        prevButton.setEnabled(currentPage > 1);
-        nextButton.setEnabled(currentPage < totalPages);
-    }
+    private Component buildEmptyState() {
+        Div empty = new Div();
+        empty.addClassName("panel__empty");
 
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
-        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        toolbar.addClassName("subject-toolbar");
+        Div iconWrap = new Div(VaadinIcon.BOOK.create());
+        iconWrap.addClassName("panel__empty__icon");
 
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(FlexComponent.Alignment.END);
+        H4 title = new H4(I18n.t("subject.view.empty.title"));
+        title.addClassName("panel__empty__title");
 
-        searchField.setWidth("200px");
-        categoryFilter.setPlaceholder(I18n.t("subject.view.filter.category"));
-        categoryFilter.setWidth("160px");
-        statusFilter.setPlaceholder(I18n.t("subject.view.filter.status"));
-        statusFilter.setWidth("140px");
+        Paragraph description = new Paragraph(I18n.t("subject.view.empty.description"));
+        description.addClassName("panel__empty__description");
 
-        leftGroup.add(searchField, categoryFilter, statusFilter);
-
-        HorizontalLayout centerGroup = new HorizontalLayout();
-        centerGroup.setSpacing(true);
-        centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
-        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        pageSizeSelect.setWidth("120px");
-        pageInfoLabel.addClassName("page-info-label");
-        totalCountLabel.addClassName("total-count-label");
-        centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
-
-        HorizontalLayout rightGroup = new HorizontalLayout();
-        rightGroup.setSpacing(true);
-        rightGroup.setAlignItems(FlexComponent.Alignment.END);
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(refreshButton, createButton);
-
-        toolbar.add(leftGroup, centerGroup, rightGroup);
-        return toolbar;
+        empty.add(iconWrap, title, description);
+        return empty;
     }
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
         cardsContainer.setVisible(!show);
-        refreshButton.setEnabled(!show);
         createButton.setEnabled(!show);
     }
 
-    /* ==================================================================
-     * Actions
-     * ================================================================== */
-
     private void openCreateDialog() {
-        new CreateSubjectDialog(this, service, this::resetPaginationAndLoad).open();
+        new CreateSubjectDialog(this, service, this::loadSubjects).open();
     }
 
     public void deleteSubject(SubjectDto dto) {
-        new DeleteSubjectDialog(this, service, dto, this::resetPaginationAndLoad).open();
+        new DeleteSubjectDialog(this, service, dto, this::loadSubjects).open();
     }
 
-    /**
-     * Archive = update the subject with {@code status = ARCHIVED}.
-     * No mock-only {@code service.archive(...)} needed — uses
-     * {@link SubjectServiceApi#update(Long, SubjectDto)}.
-     */
     public void archiveSubject(SubjectDto dto) {
         showLoading(true);
         try {
             dto.setStatus(IEnumSubjectStatus.Types.ARCHIVED);
-            var response = service.update(dto.getId(), dto);
-            if (!response.getStatusCode().is2xxSuccessful()) {
-                Notification.show(I18n.t("subject.archive.error",
-                                        "HTTP " + response.getStatusCode().value()),
-                                4000, Notification.Position.BOTTOM_END)
-                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
-                return;
-            }
-            resetPaginationAndLoad();
+            service.update(dto.getId(), dto);
+            loadSubjects();
             Notification.show(I18n.t("subject.archive.success", dto.getName()),
                             3000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
@@ -336,10 +258,6 @@ public class SubjectView extends ManagementVerticalView {
         }
     }
 
-    /**
-     * Duplicate = create a new subject from the current one with a
-     * suffixed code. Uses {@link SubjectServiceApi#create(SubjectDto)}.
-     */
     public void duplicateSubject(SubjectDto dto) {
         showLoading(true);
         try {
@@ -352,15 +270,8 @@ public class SubjectView extends ManagementVerticalView {
                     .status(IEnumSubjectStatus.Types.ACTIVE)
                     .build();
 
-            var response = service.create(copy);
-            if (!response.getStatusCode().is2xxSuccessful()) {
-                Notification.show(I18n.t("subject.duplicate.error",
-                                        "HTTP " + response.getStatusCode().value()),
-                                4000, Notification.Position.BOTTOM_END)
-                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
-                return;
-            }
-            resetPaginationAndLoad();
+            service.create(copy);
+            loadSubjects();
             Notification.show(I18n.t("subject.duplicate.success", dto.getName()),
                             3000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
@@ -373,16 +284,10 @@ public class SubjectView extends ManagementVerticalView {
         }
     }
 
-    /** Append a short suffix so the duplicated code stays unique. */
     private String buildDuplicatedCode(String original) {
         String base = (original != null && !original.isBlank()) ? original : "SUB";
         String suffix = UUID.randomUUID().toString().substring(0, 4).toUpperCase();
-        int maxLength = 20; // matches SchemaConstantSize.CODE
-        String candidate = base + "-" + suffix;
-        if (candidate.length() > maxLength) {
-            candidate = candidate.substring(candidate.length() - maxLength);
-        }
-        return candidate;
+        return base + "-" + suffix;
     }
 
     public void openDetailsDialog(SubjectDto dto) {
@@ -390,10 +295,9 @@ public class SubjectView extends ManagementVerticalView {
     }
 
     public void updateSubject(SubjectDto dto) {
-        new UpdateSubjectDialog(this, service, dto, this::resetPaginationAndLoad).open();
+        new UpdateSubjectDialog(this, service, dto, this::loadSubjects).open();
     }
 
-    /** Back-compat alias used by {@link SubjectCard}. */
     public void openUpdateDialog(SubjectDto dto) {
         updateSubject(dto);
     }

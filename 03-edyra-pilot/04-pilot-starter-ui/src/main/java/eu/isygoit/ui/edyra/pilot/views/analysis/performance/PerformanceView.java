@@ -53,13 +53,15 @@ public class PerformanceView extends ManagementVerticalView {
         setPadding(true);
         setSpacing(true);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("performance-view");
 
         // Header
         Div headerBlock = new Div();
-        headerBlock.addClassName("performance-header");
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("performance.view.title"));
         Paragraph subtitle = new Paragraph(I18n.t("performance.view.subtitle"));
-        subtitle.addClassName("performance-subtitle");
+        subtitle.addClassName("administration-subtitle");
         headerBlock.add(header, subtitle);
         add(headerBlock);
 

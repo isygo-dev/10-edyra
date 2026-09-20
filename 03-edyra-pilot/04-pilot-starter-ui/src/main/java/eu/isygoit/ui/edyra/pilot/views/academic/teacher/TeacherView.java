@@ -1,27 +1,29 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.teacher;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.html.*;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.TeacherServiceApi;
-import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog.CreateTeacherDialog;
@@ -35,7 +37,11 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
+/**
+ * EDYRA PILOT — Gestion des enseignants.
+ */
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/teachers", layout = EdyraPilotMainLayout.class)
@@ -45,126 +51,110 @@ public class TeacherView extends ManagementVerticalView {
 
     private final TeacherServiceApi service;
 
+    // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
-    private final Button createButton = new Button(I18n.t("teacher.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
-    private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-    private final TextField searchField = new TextField();
-    private final ComboBox<IEnumTeacherStatus.Types> statusFilter = new ComboBox<>();   // ✅ enum
     private final ProgressBar loadingBar = new ProgressBar();
+    private final TextField searchField = new TextField();
+    private final Button createButton = new Button(I18n.t("teacher.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
 
-    // Page/size pagination
-    private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
-    private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
-    private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
-    private final Span pageInfoLabel = new Span();
-    private final Span totalCountLabel = new Span();
+    // ─── Filter state ──────────────────────────────────────────────
+    private IEnumTeacherStatus.Types selectedStatus;
 
-    private List<TeacherDto> currentPageItems = new ArrayList<>();
-    private int pageSize = 10;
-    private int currentPage = 1;    // 1-based in the UI
-    private int totalPages = 0;
-    private long totalElements = 0;
-
-    private String currentSearch = "";
-    private IEnumTeacherStatus.Types currentStatus = null;
+    // ─── Data ──────────────────────────────────────────────────────
+    private List<TeacherDto> allTeachers = new ArrayList<>();
+    private List<TeacherDto> currentTeachers = new ArrayList<>();
 
     @Autowired
     public TeacherView(TeacherServiceApi service) {
         this.service = service;
+
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("teacher-view");
 
+        // ─── Header ─────────────────────────────────────────────────
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("teacher.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("teacher.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
 
-        add(buildToolbar());
+        // ─── Panel shell ────────────────────────────────────────────
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
 
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        add(cardsContainer);
+        panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
 
-        createButton.addClickListener(e -> openCreateDialog());
-        refreshButton.addClickListener(e -> resetPaginationAndLoad());
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        panel.add(cardsContainer);
 
+        add(panel);
+
+        loadTeachers();
+    }
+
+    private HorizontalLayout buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(I18n.t("teacher.view.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
-        searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue() != null ? e.getValue() : "";
-            resetPaginationAndLoad();
-        });
+        searchField.addValueChangeListener(e -> filterTeachers());
 
-        statusFilter.setItems(IEnumTeacherStatus.Types.values());
-        statusFilter.setItemLabelGenerator(s -> I18n.t("teacher.status." + s.name().toLowerCase()));
-        statusFilter.setPlaceholder(I18n.t("teacher.view.filter.status"));
-        statusFilter.setClearButtonVisible(true);
-        statusFilter.addValueChangeListener(e -> {
-            currentStatus = e.getValue();
-            resetPaginationAndLoad();
-        });
+        createButton.addClassName("toolbar-add-btn");
+        createButton.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_PRIMARY);
+        createButton.addClickListener(e -> openCreateDialog());
 
-        pageSizeSelect.setItems(10, 20, 30, 50);
-        pageSizeSelect.setValue(10);
-        pageSizeSelect.addValueChangeListener(e -> {
-            if (e.getValue() != null) {
-                pageSize = e.getValue();
-                resetPaginationAndLoad();
-            }
-        });
-
-        prevButton.addClickListener(e -> {
-            if (currentPage > 1) {
-                currentPage--;
-                loadPage();
-            }
-        });
-        nextButton.addClickListener(e -> {
-            if (currentPage < totalPages) {
-                currentPage++;
-                loadPage();
-            }
-        });
-
-        resetPaginationAndLoad();
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, createButton);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
+        return toolbar;
     }
 
-    void resetPaginationAndLoad() {
-        currentPage = 1;
-        loadPage();
+    private Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::loadTeachers);
+
+        bar.addEnumFilter("teacher.view.filter.status",
+                IEnumTeacherStatus.Types.values(),
+                s -> I18n.t("teacher.status." + s.name().toLowerCase()),
+                v -> {
+                    selectedStatus = v;
+                    filterTeachers();
+                });
+
+        return bar;
     }
 
-    private void loadPage() {
+    public void loadTeachers() {
         showLoading(true);
         try {
-            String criteria = buildCriteria();
-            ResponseEntity<PaginatedResponseDto<TeacherDto>> response =
-                    service.findAllFilteredByCriteria(criteria, currentPage - 1, pageSize);
-
-            PaginatedResponseDto<TeacherDto> body = response != null ? response.getBody() : null;
-            if (body == null) {
-                currentPageItems = new ArrayList<>();
-                totalElements = 0;
-                totalPages = 1;
-            } else {
-                currentPageItems = body.getContent() != null ? body.getContent() : new ArrayList<>();
-                totalElements = body.getTotalElements();
-                totalPages    = Math.max(body.getTotalPages(), 1);
-            }
-
-            updatePaginationDisplay();
-            renderCards();
-
+            // Using list-full to support client-side filtering and stay consistent with other cards-grid views
+            var response = service.findAllListFull();
+            allTeachers = response.getBody() != null ? response.getBody() : new ArrayList<>();
+            filterTeachers();
         } catch (Exception e) {
-            log.error("Erreur de chargement des enseignants", e);
+            log.error("Erreur chargement enseignants", e);
             Notification.show(I18n.t("teacher.view.load.error", e.getMessage()),
                             6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -173,102 +163,71 @@ public class TeacherView extends ManagementVerticalView {
         }
     }
 
-    private String buildCriteria() {
-        List<String> parts = new ArrayList<>();
-        if (currentStatus != null) {
-            parts.add("status = " + currentStatus.name());
-        }
-        if (currentSearch != null && !currentSearch.isBlank()) {
-            parts.add("(firstName ~ " + currentSearch
-                    + ", OR lastName ~ " + currentSearch
-                    + ", OR email ~ " + currentSearch
-                    + ", OR specialization ~ " + currentSearch + ")");
-        }
-        return String.join(", AND ", parts);
+    private void filterTeachers() {
+        String search = searchField.getValue();
+
+        currentTeachers = allTeachers.stream()
+                .filter(t -> matchesSearch(t, search))
+                .filter(t -> selectedStatus == null || t.getStatus() == selectedStatus)
+                .collect(Collectors.toList());
+
+        renderCards();
+    }
+
+    private boolean matchesSearch(TeacherDto t, String search) {
+        if (search == null || search.isBlank()) return true;
+        String lower = search.toLowerCase();
+        return contains(t.getFirstName(), lower)
+                || contains(t.getLastName(), lower)
+                || contains(t.getEmail(), lower)
+                || contains(t.getSpecialization(), lower)
+                || contains(t.getCode(), lower);
+    }
+
+    private boolean contains(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
     }
 
     private void renderCards() {
         cardsContainer.removeAll();
-
-        if (currentPageItems.isEmpty()) {
-            Div emptyState = new Div();
-            emptyState.addClassName(LumoUtility.TextAlignment.CENTER);
-            emptyState.addClassName(LumoUtility.Padding.XLARGE);
-            Icon emptyIcon = VaadinIcon.USER_STAR.create();
-            emptyIcon.setSize("48px");
-            emptyIcon.addClassName("empty-state-icon");
-            H4 emptyTitle = new H4(I18n.t("teacher.view.empty.title"));
-            Paragraph emptyDesc = new Paragraph(I18n.t("teacher.view.empty.description"));
-            emptyDesc.addClassName(LumoUtility.TextColor.SECONDARY);
-            emptyState.add(emptyIcon, emptyTitle, emptyDesc);
-            cardsContainer.add(emptyState);
+        if (currentTeachers.isEmpty()) {
+            cardsContainer.add(buildEmptyState());
             return;
         }
-
-        for (TeacherDto dto : currentPageItems) {
-            cardsContainer.add(new TeacherCard(this, dto, this::resetPaginationAndLoad));
+        for (TeacherDto dto : currentTeachers) {
+            cardsContainer.add(new TeacherCard(this, dto, this::loadTeachers));
         }
     }
 
-    private void updatePaginationDisplay() {
-        pageInfoLabel.setText(I18n.t("teacher.view.page.info", currentPage, totalPages, currentPageItems.size()));
-        totalCountLabel.setText(I18n.t("teacher.view.total.count", totalElements));
-        prevButton.setEnabled(currentPage > 1);
-        nextButton.setEnabled(currentPage < totalPages);
-    }
+    private Component buildEmptyState() {
+        Div empty = new Div();
+        empty.addClassName("panel__empty");
 
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
-        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        toolbar.addClassName("teacher-toolbar");
+        Div iconWrap = new Div(VaadinIcon.USER_STAR.create());
+        iconWrap.addClassName("panel__empty__icon");
 
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(FlexComponent.Alignment.END);
-        searchField.setWidth("220px");
-        statusFilter.setWidth("140px");
-        leftGroup.add(searchField, statusFilter);
+        H4 title = new H4(I18n.t("teacher.view.empty.title"));
+        title.addClassName("panel__empty__title");
 
-        HorizontalLayout centerGroup = new HorizontalLayout();
-        centerGroup.setSpacing(true);
-        centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
-        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        pageSizeSelect.setWidth("120px");
-        pageInfoLabel.addClassName("page-info-label");
-        totalCountLabel.addClassName("total-count-label");
-        centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
+        Paragraph description = new Paragraph(I18n.t("teacher.view.empty.description"));
+        description.addClassName("panel__empty__description");
 
-        HorizontalLayout rightGroup = new HorizontalLayout();
-        rightGroup.setSpacing(true);
-        rightGroup.setAlignItems(FlexComponent.Alignment.END);
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(refreshButton, createButton);
-
-        toolbar.add(leftGroup, centerGroup, rightGroup);
-        return toolbar;
+        empty.add(iconWrap, title, description);
+        return empty;
     }
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
         cardsContainer.setVisible(!show);
-        refreshButton.setEnabled(!show);
         createButton.setEnabled(!show);
     }
 
     private void openCreateDialog() {
-        new CreateTeacherDialog(this, service, this::resetPaginationAndLoad).open();
+        new CreateTeacherDialog(this, service, this::loadTeachers).open();
     }
 
-    // ─── Actions appelées depuis les cartes ─────────────────────────────────
-
     public void deleteTeacher(TeacherDto dto) {
-        new DeleteTeacherDialog(this, service, dto, this::resetPaginationAndLoad).open();
+        new DeleteTeacherDialog(this, service, dto, this::loadTeachers).open();
     }
 
     public void openDetailsDialog(TeacherDto dto) {
@@ -286,11 +245,10 @@ public class TeacherView extends ManagementVerticalView {
         try {
             ResponseEntity<TeacherDto> resp = service.findById(dto.getId());
             TeacherDto full = resp != null ? resp.getBody() : null;
-            new UpdateTeacherDialog(this, service, full != null ? full : dto,
-                    this::resetPaginationAndLoad).open();
+            new UpdateTeacherDialog(this, service, full != null ? full : dto, this::loadTeachers).open();
         } catch (Exception e) {
             log.warn("Cannot load teacher {} for update", dto.getId(), e);
-            new UpdateTeacherDialog(this, service, dto, this::resetPaginationAndLoad).open();
+            new UpdateTeacherDialog(this, service, dto, this::loadTeachers).open();
         }
     }
 }

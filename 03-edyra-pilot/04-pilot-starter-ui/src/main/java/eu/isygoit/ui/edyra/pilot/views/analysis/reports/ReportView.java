@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.reports;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -10,6 +11,7 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -20,7 +22,9 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.ReportServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ReportDto;
+import eu.isygoit.enums.IEnumReportType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.analysis.reports.dialog.CreateReportDialog;
@@ -42,17 +46,11 @@ import java.util.List;
 @PermitAll
 public class ReportView extends ManagementVerticalView {
 
-    private static final List<String> TYPE_OPTIONS =
-            List.of("ACADEMIC", "FINANCE", "COMPLIANCE", "ATTENDANCE", "PERFORMANCE", "CUSTOM");
-
     private final ReportServiceApi service;
-
     private final Div cardsContainer = new Div();
-    private final Button createButton = new Button(I18n.t("report.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
-    private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-    private final TextField searchField = new TextField();
-    private final ComboBox<String> typeFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
+    private final TextField searchField = new TextField();
+    private final Button createBtn = new Button(I18n.t("report.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
 
     // Pagination — page/size based (CRUD API), no tokens
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
@@ -68,36 +66,62 @@ public class ReportView extends ManagementVerticalView {
     private long totalElements = 0;
 
     private String currentSearch = "";
-    private String currentType = null;
+    private IEnumReportType.Types currentType = null;
 
     @Autowired
     public ReportView(ReportServiceApi service) {
         this.service = service;
+
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("report-view");
 
+        // ─── Header ───────────────────────────────────────────────────
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("report.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("report.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
 
-        add(buildToolbar());
+        // ─── Panel shell ────────────────────────────────────────────
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
 
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        add(cardsContainer);
+        panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
 
-        createButton.addClickListener(e -> openCreateDialog());
-        refreshButton.addClickListener(e -> resetPaginationAndLoad());
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        panel.add(cardsContainer);
 
+        add(panel);
+
+        resetPaginationAndLoad();
+    }
+
+    // ==================================================================
+    // Toolbar
+    // ==================================================================
+
+    private Component buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(I18n.t("report.view.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.addValueChangeListener(e -> {
@@ -105,23 +129,12 @@ public class ReportView extends ManagementVerticalView {
             resetPaginationAndLoad();
         });
 
-        typeFilter.setItems(TYPE_OPTIONS);
-        typeFilter.setPlaceholder(I18n.t("report.view.filter.type"));
-        typeFilter.setClearButtonVisible(true);
-        typeFilter.addValueChangeListener(e -> {
-            currentType = e.getValue();
-            resetPaginationAndLoad();
-        });
-
-        pageSizeSelect.setItems(10, 20, 30, 50);
-        pageSizeSelect.setValue(10);
-        pageSizeSelect.addValueChangeListener(e -> {
-            if (e.getValue() != null) {
-                pageSize = e.getValue();
-                resetPaginationAndLoad();
-            }
-        });
-
+        // Pagination controls in toolbar as per original design
+        HorizontalLayout paginationGroup = new HorizontalLayout();
+        paginationGroup.setSpacing(true);
+        paginationGroup.setAlignItems(FlexComponent.Alignment.CENTER);
+        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         prevButton.addClickListener(e -> {
             if (currentPage > 1) {
                 currentPage--;
@@ -135,46 +148,47 @@ public class ReportView extends ManagementVerticalView {
             }
         });
 
-        resetPaginationAndLoad();
-    }
+        pageSizeSelect.setWidth("100px");
+        pageSizeSelect.setItems(10, 20, 30, 50);
+        pageSizeSelect.setValue(10);
+        pageSizeSelect.addValueChangeListener(e -> {
+            if (e.getValue() != null) {
+                pageSize = e.getValue();
+                resetPaginationAndLoad();
+            }
+        });
 
-    // ─── Toolbar ───────────────────────────────────────────────────────
-
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
-        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        toolbar.addClassName("report-toolbar");
-
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(FlexComponent.Alignment.END);
-        searchField.setWidth("220px");
-        typeFilter.setWidth("150px");
-        leftGroup.add(searchField, typeFilter);
-
-        HorizontalLayout centerGroup = new HorizontalLayout();
-        centerGroup.setSpacing(true);
-        centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
-        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        pageSizeSelect.setWidth("120px");
         pageInfoLabel.addClassName("page-info-label");
         totalCountLabel.addClassName("total-count-label");
-        centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
+        paginationGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
 
-        HorizontalLayout rightGroup = new HorizontalLayout();
-        rightGroup.setSpacing(true);
-        rightGroup.setAlignItems(FlexComponent.Alignment.END);
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(refreshButton, createButton);
+        createBtn.addClassName("toolbar-add-btn");
+        createBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        createBtn.addClickListener(e -> openCreateDialog());
 
-        toolbar.add(leftGroup, centerGroup, rightGroup);
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, paginationGroup, createBtn);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(true);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
         return toolbar;
+    }
+
+    private Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::resetPaginationAndLoad);
+
+        bar.<IEnumReportType.Types>addEnumFilter("report.filter.type",
+                IEnumReportType.Types.values(),
+                t -> I18n.t("report.type." + t.name().toLowerCase()),
+                v -> {
+                    currentType = v;
+                    resetPaginationAndLoad();
+                });
+
+        return bar;
     }
 
     // ─── Loading / Pagination ──────────────────────────────────────────
@@ -222,8 +236,8 @@ public class ReportView extends ManagementVerticalView {
      */
     private String buildCriteria() {
         List<String> parts = new ArrayList<>();
-        if (currentType != null && !currentType.isBlank()) {
-            parts.add("type = " + currentType);
+        if (currentType != null) {
+            parts.add("type = " + currentType.name());
         }
         if (currentSearch != null && !currentSearch.isBlank()) {
             // Match name OR description
@@ -263,9 +277,8 @@ public class ReportView extends ManagementVerticalView {
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        cardsContainer.setVisible(!show);
-        refreshButton.setEnabled(!show);
-        createButton.setEnabled(!show);
+        cardsContainer.setClassName("is-loading", show);
+        createBtn.setEnabled(!show);
     }
 
     // ─── Actions ──────────────────────────────────────────────────────────

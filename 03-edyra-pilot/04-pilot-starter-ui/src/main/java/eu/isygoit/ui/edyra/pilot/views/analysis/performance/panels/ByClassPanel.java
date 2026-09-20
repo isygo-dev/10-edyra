@@ -1,13 +1,11 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
-import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.combobox.ComboBox;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.edyra.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
 
 public class ByClassPanel extends BasePerformanceListPanel {
 
-    private final ComboBox<String> classFilter = new ComboBox<>();
 
     public ByClassPanel(PerformanceMockService service, Runnable onUpdateStats) {
         super(service, onUpdateStats);
@@ -16,18 +14,20 @@ public class ByClassPanel extends BasePerformanceListPanel {
     }
 
     @Override
-    protected Component buildSpecificFilter() {
-        classFilter.setLabel(I18n.t("performance.filter.class"));
-        classFilter.setItems(service.getAvailableClasses());
-        classFilter.setPlaceholder(I18n.t("performance.filter.class.placeholder"));
-        classFilter.setClearButtonVisible(true);
-        classFilter.addValueChangeListener(e -> resetPaginationAndLoad());
-        return classFilter;
+    protected void addSpecificFilters(FilterBar bar) {
+        bar.<String>addObjectFilter("performance.filter.class", "common.filter.all",
+                s -> s,
+                v -> {
+                    selectedClass = v;
+                    resetPaginationAndLoad();
+                }).setItems(service.getAvailableClasses());
     }
+
+    private String selectedClass;
 
     @Override
     protected String getFilterValue() {
-        return classFilter.getValue();
+        return selectedClass;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.kpi;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -22,6 +23,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.dialog.CreateKpiDialog;
@@ -33,7 +35,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Stack;
 import java.util.stream.Collectors;
@@ -55,13 +56,9 @@ public class KpiView extends ManagementVerticalView {
     private final KpiServiceApi service;
 
     private final Div cardsContainer = new Div();
-    private final Button createButton = new Button(I18n.t("kpi.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
-    private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-    private final ComboBox<String> categoryFilter = new ComboBox<>();
-    private final ComboBox<String> statusFilter = new ComboBox<>();
-    private final Checkbox activeFilter = new Checkbox(I18n.t("kpi.filter.active"));
-    private final TextField searchField = new TextField();
     private final ProgressBar loadingBar = new ProgressBar();
+    private final TextField searchField = new TextField();
+    private final Button createBtn = new Button(I18n.t("kpi.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
 
     // Pagination
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
@@ -90,78 +87,75 @@ public class KpiView extends ManagementVerticalView {
     private String currentCategory = null;
     private String currentStatus = null;
     private Boolean currentActive = Boolean.TRUE;   // checkbox default = true
-    private String currentSearch = "";
 
     @Autowired
     public KpiView(KpiServiceApi service) {
         this.service = service;
+
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("kpi-view");
 
+        // ─── Header ───────────────────────────────────────────────────
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("kpi.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("kpi.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
 
+        // Stats Row (before the main panel)
         buildStatsRow();
         add(statsContainer);
 
-        add(buildToolbar());
+        // ─── Panel shell ────────────────────────────────────────────
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
 
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        add(cardsContainer);
+        panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
 
-        createButton.addClickListener(e -> openCreateDialog());
-        refreshButton.addClickListener(e -> resetPaginationAndLoad());
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        panel.add(cardsContainer);
 
-        // Filters — items come from the fixed constants, no service call
-        categoryFilter.setItems(AVAILABLE_CATEGORIES);
-        categoryFilter.setPlaceholder(I18n.t("kpi.filter.category.placeholder"));
-        categoryFilter.setClearButtonVisible(true);
-        categoryFilter.addValueChangeListener(e -> {
-            currentCategory = e.getValue();
-            resetPaginationAndLoad();
-        });
+        add(panel);
 
-        statusFilter.setItems(AVAILABLE_STATUSES);
-        statusFilter.setPlaceholder(I18n.t("kpi.filter.status.placeholder"));
-        statusFilter.setClearButtonVisible(true);
-        statusFilter.addValueChangeListener(e -> {
-            currentStatus = e.getValue();
-            resetPaginationAndLoad();
-        });
+        resetPaginationAndLoad();
+    }
 
-        activeFilter.setValue(Boolean.TRUE);
-        activeFilter.addValueChangeListener(e -> {
-            currentActive = e.getValue();
-            resetPaginationAndLoad();
-        });
+    // ==================================================================
+    // Toolbar
+    // ==================================================================
 
+    private Component buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(I18n.t("kpi.filter.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
-        searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue() != null ? e.getValue() : "";
-            resetPaginationAndLoad();
-        });
+        searchField.addValueChangeListener(e -> resetPaginationAndLoad());
 
-        pageSizeSelect.setItems(10, 20, 30, 50);
-        pageSizeSelect.setValue(10);
-        pageSizeSelect.addValueChangeListener(e -> {
-            if (e.getValue() != null) {
-                pageSize = e.getValue();
-                resetPaginationAndLoad();
-            }
-        });
-
+        // Pagination controls in toolbar
+        HorizontalLayout paginationGroup = new HorizontalLayout();
+        paginationGroup.setSpacing(true);
+        paginationGroup.setAlignItems(FlexComponent.Alignment.CENTER);
+        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         prevButton.addClickListener(e -> {
             if (!previousTokens.isEmpty()) loadPage(previousTokens.pop());
         });
@@ -172,7 +166,61 @@ public class KpiView extends ManagementVerticalView {
             }
         });
 
-        resetPaginationAndLoad();
+        pageSizeSelect.setWidth("100px");
+        pageSizeSelect.setItems(10, 20, 30, 50);
+        pageSizeSelect.setValue(10);
+        pageSizeSelect.addValueChangeListener(e -> {
+            if (e.getValue() != null) {
+                pageSize = e.getValue();
+                resetPaginationAndLoad();
+            }
+        });
+
+        pageInfoLabel.addClassName("page-info-label");
+        totalCountLabel.addClassName("total-count-label");
+        paginationGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
+
+        createBtn.addClassName("toolbar-add-btn");
+        createBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        createBtn.addClickListener(e -> openCreateDialog());
+
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, paginationGroup, createBtn);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(true);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
+        return toolbar;
+    }
+
+    private Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::resetPaginationAndLoad);
+
+        bar.<String>addObjectFilter("kpi.filter.category", "common.filter.all",
+                s -> s,
+                v -> {
+                    currentCategory = v;
+                    resetPaginationAndLoad();
+                }).setItems(AVAILABLE_CATEGORIES);
+
+        bar.<String>addObjectFilter("kpi.filter.status", "common.filter.all",
+                s -> s,
+                v -> {
+                    currentStatus = v;
+                    resetPaginationAndLoad();
+                }).setItems(AVAILABLE_STATUSES);
+
+        Checkbox activeCheck = new Checkbox(I18n.t("kpi.filter.active"));
+        activeCheck.setValue(Boolean.TRUE);
+        activeCheck.addValueChangeListener(e -> {
+            currentActive = e.getValue();
+            resetPaginationAndLoad();
+        });
+        bar.addControl(activeCheck);
+
+        return bar;
     }
 
     /* ==================================================================
@@ -242,46 +290,6 @@ public class KpiView extends ManagementVerticalView {
      * Toolbar
      * ================================================================== */
 
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
-        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        toolbar.addClassName("student-toolbar");
-
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(FlexComponent.Alignment.END);
-
-        searchField.setWidth("200px");
-        categoryFilter.setWidth("140px");
-        statusFilter.setWidth("120px");
-        activeFilter.getStyle().set("padding-top", "8px");
-
-        leftGroup.add(searchField, categoryFilter, statusFilter, activeFilter);
-
-        HorizontalLayout centerGroup = new HorizontalLayout();
-        centerGroup.setSpacing(true);
-        centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
-        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        pageSizeSelect.setWidth("120px");
-        pageInfoLabel.addClassName("page-info-label");
-        totalCountLabel.addClassName("total-count-label");
-        centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
-
-        HorizontalLayout rightGroup = new HorizontalLayout();
-        rightGroup.setSpacing(true);
-        rightGroup.setAlignItems(FlexComponent.Alignment.END);
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(refreshButton, createButton);
-
-        toolbar.add(leftGroup, centerGroup, rightGroup);
-        return toolbar;
-    }
 
     /* ==================================================================
      * Load / Filter / Paginate
@@ -354,8 +362,10 @@ public class KpiView extends ManagementVerticalView {
         if (currentCategory != null && !currentCategory.equalsIgnoreCase(k.getCategory())) return false;
         if (currentStatus != null && !currentStatus.equalsIgnoreCase(k.getStatus())) return false;
         if (currentActive != null && k.isActive() != currentActive) return false;
-        if (currentSearch != null && !currentSearch.isBlank()) {
-            String s = currentSearch.toLowerCase();
+
+        String search = searchField.getValue();
+        if (search != null && !search.isBlank()) {
+            String s = search.toLowerCase();
             return containsIgnoreCase(k.getName(), s)
                     || containsIgnoreCase(k.getDescription(), s);
         }
@@ -402,9 +412,8 @@ public class KpiView extends ManagementVerticalView {
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        cardsContainer.setVisible(!show);
-        refreshButton.setEnabled(!show);
-        createButton.setEnabled(!show);
+        cardsContainer.setClassName("is-loading", show);
+        createBtn.setEnabled(!show);
     }
 
     /* ==================================================================

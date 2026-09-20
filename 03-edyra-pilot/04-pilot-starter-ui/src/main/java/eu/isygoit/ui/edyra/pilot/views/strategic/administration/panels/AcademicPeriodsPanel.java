@@ -56,11 +56,11 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::refresh);
 
-        schoolYearFilter = bar.addObjectFilter(
+        schoolYearFilter = bar.<SchoolYearDto>addObjectFilter(
                 "period.filter.schoolYear", "period.filter.schoolYear.all",
                 SchoolYearDto::getName, v -> selectedSchoolYear = v);
 
-        bar.addEnumFilter("period.filter.type",
+        bar.<IEnumAcademicPeriodType.Types>addEnumFilter("period.filter.type",
                 IEnumAcademicPeriodType.Types.values(),
                 this::translateType, v -> selectedType = v);
 
