@@ -23,8 +23,10 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.enums.IEnumTimetableStatus;
@@ -46,6 +48,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -57,11 +60,34 @@ import java.util.stream.Collectors;
  * <ul>
  *     <li>{@code administration-header} → titre + sous-titre</li>
  *     <li>{@code admin-panel} → conteneur toolbar + contenu</li>
- *     <li>{@code administration-toolbar} → sélecteurs (classe + version) à
- *         gauche, actions à droite — même disposition que le champ de
- *         recherche de {@code ResourcesView}</li>
+ *     <li>{@code administration-toolbar} → sélecteurs (année scolaire +
+ *         classe + version) à gauche, actions à droite — même disposition
+ *         que le champ de recherche de {@code ResourcesView}</li>
  *     <li>{@code panel__loading} → barre de chargement partagée</li>
  *     <li>Aucun padding / spacing Vaadin — mise en page via le CSS partagé</li>
+ * </ul>
+ *
+ * <p><b>Cascade des filtres.</b>
+ * <ol>
+ *     <li>Sélection d'une <b>année scolaire</b> → la liste des classes est
+ *         restreinte à celles rattachées à cette année.</li>
+ *     <li>Sélection d'une <b>classe</b> → la liste des versions d'emploi du
+ *         temps est restreinte à celles de cette classe.</li>
+ *     <li>Sélection d'une <b>version</b> → l'emploi du temps est chargé.</li>
+ * </ol>
+ *
+ * <p><b>Cycle de vie d'une version.</b>
+ * <pre>
+ *   DRAFT  --(Publier)-->  ACTIVE  --(Clôturer)-->  CLOSED
+ *                                                        │
+ *                                                        └──>  ARCHIVED (hors UI)
+ * </pre>
+ * <ul>
+ *     <li><b>Publier</b> : visible <em>uniquement</em> sur une version
+ *         {@code DRAFT}. Bascule le statut en {@code ACTIVE} et sauvegarde.</li>
+ *     <li><b>Clôturer</b> : visible <em>uniquement</em> sur une version
+ *         {@code ACTIVE} dont la période n'est pas terminée. Un brouillon
+ *         doit d'abord être publié avant de pouvoir être clôturé.</li>
  * </ul>
  *
  * <p><b>Règle d'édition.</b> Une version d'emploi du temps est modifiable si
@@ -76,10 +102,6 @@ import java.util.stream.Collectors;
  * <p>Corollaire : un emploi du temps dont la date de fin est dans le passé
  * reste en lecture seule même si son statut n'a pas encore été basculé en
  * {@code CLOSED}. On ne modifie jamais un emploi du temps déjà terminé.
- *
- * <p>La clôture ({@code close version}) est elle aussi bloquée sur une version
- * expirée : la transition d'état n'a de sens que tant que la période est
- * encore en cours.
  */
 @Slf4j
 @UIScope
@@ -90,28 +112,35 @@ public class TimetableView extends ManagementVerticalView {
 
     private final TimeTableServiceApi timetableService;
     private final SchoolClassServiceApi schoolClassServiceApi;
+    private final SchoolYearServiceApi schoolYearServiceApi;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div gridContainer = new Div();
     private final ProgressBar loadingBar = new ProgressBar();
+    private final ComboBox<SchoolYearDto> schoolYearCombo = new ComboBox<>();
     private final ComboBox<SchoolClassDto> classCombo = new ComboBox<>();
     private final ComboBox<TimetableDto> versionCombo = new ComboBox<>();
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
     private final Button createSlotButton = new Button(
             I18n.t("timetable.view.create.slot"), new Icon(VaadinIcon.PLUS));
+    private final Button publishButton = new Button(
+            I18n.t("timetable.view.publish"), new Icon(VaadinIcon.CHECK_CIRCLE));
     private final Button closeVersionButton = new Button(
             I18n.t("timetable.view.close.version"), new Icon(VaadinIcon.ARCHIVE));
 
     // ─── State ─────────────────────────────────────────────────────
     private WeeklyTableGrid<TimetableSlotDto> timetableGrid;
     private TimetableDto currentTimetable;
+    private List<SchoolYearDto> allSchoolYears = new ArrayList<>();
     private List<SchoolClassDto> allClasses = new ArrayList<>();
 
     @Autowired
     public TimetableView(TimeTableServiceApi timetableService,
-                         SchoolClassServiceApi schoolClassServiceApi) {
+                         SchoolClassServiceApi schoolClassServiceApi,
+                         SchoolYearServiceApi schoolYearServiceApi) {
         this.timetableService = timetableService;
         this.schoolClassServiceApi = schoolClassServiceApi;
+        this.schoolYearServiceApi = schoolYearServiceApi;
 
         setSizeFull();
         setPadding(false);
@@ -156,7 +185,7 @@ public class TimetableView extends ManagementVerticalView {
 
         add(panel);
 
-        loadClasses();
+        loadSchoolYears();
     }
 
     /* ==================================================================
@@ -168,7 +197,7 @@ public class TimetableView extends ManagementVerticalView {
      *
      * Rationale: even an ACTIVE/DRAFT version becomes frozen once its
      * period has elapsed. We never modify a timetable whose window has
-     * already passed — closing it via the dialog is blocked too.
+     * already passed.
      * ================================================================== */
 
     private static boolean isEditable(TimetableDto tt) {
@@ -189,6 +218,27 @@ public class TimetableView extends ManagementVerticalView {
     /** True when the currently loaded version may be modified. */
     private boolean isCurrentEditable() {
         return isEditable(currentTimetable);
+    }
+
+    /**
+     * True when the currently loaded version may be <b>published</b> —
+     * i.e. it is still a {@code DRAFT} and its period hasn't elapsed.
+     */
+    private boolean isCurrentPublishable() {
+        return currentTimetable != null
+                && currentTimetable.getStatus() == IEnumTimetableStatus.Types.DRAFT
+                && isEditable(currentTimetable);
+    }
+
+    /**
+     * True when the currently loaded version may be <b>closed</b>.
+     * <p>Only an {@code ACTIVE} version whose period hasn't elapsed may be
+     * closed. A {@code DRAFT} must first be published.
+     */
+    private boolean isCurrentClosable() {
+        return currentTimetable != null
+                && currentTimetable.getStatus() == IEnumTimetableStatus.Types.ACTIVE
+                && isEditable(currentTimetable);
     }
 
     /** True when the version's period has already elapsed (past endDate). */
@@ -298,14 +348,33 @@ public class TimetableView extends ManagementVerticalView {
     }
 
     /* ==================================================================
-     * Toolbar — selectors (class + version) on the left,
+     * Toolbar — selectors (school year + class + version) on the left,
      *           actions on the right.
      *           Same layout contract as ResourcesView's toolbar:
      *           filters play the role of the search area.
+     *
+     * Cascade: school year → class → version.
+     * Actions: refresh | add slot | publish (DRAFT only) | close (ACTIVE only).
      * ================================================================== */
 
     private Component buildToolbar() {
-        // ─── Selectors — the "search area" ──────────────────────────
+        // ─── School year selector ───────────────────────────────────
+        schoolYearCombo.setLabel(I18n.t("timetable.view.filter.schoolYear"));
+        schoolYearCombo.setItemLabelGenerator(sy -> {
+            String label = sy.getName() != null ? sy.getName() : sy.getCode();
+            if (Boolean.TRUE.equals(sy.getActive())) label += "  ✅";
+            return label;
+        });
+        schoolYearCombo.setWidth("200px");
+        schoolYearCombo.addClassName("toolbar-select");
+        schoolYearCombo.setClearButtonVisible(false);
+        schoolYearCombo.addValueChangeListener(e -> {
+            if (e.getValue() != null) {
+                onSchoolYearChanged(e.getValue());
+            }
+        });
+
+        // ─── Class selector — filtered by school year ───────────────
         classCombo.setLabel(I18n.t("timetable.view.filter.class"));
         classCombo.setItemLabelGenerator(SchoolClassDto::getName);
         classCombo.setWidth("220px");
@@ -317,6 +386,7 @@ public class TimetableView extends ManagementVerticalView {
             }
         });
 
+        // ─── Version selector — filtered by class ───────────────────
         versionCombo.setLabel(I18n.t("timetable.view.filter.version"));
         versionCombo.setItemLabelGenerator(TimetableView::versionLabel);
         versionCombo.setWidth("320px");
@@ -328,7 +398,8 @@ public class TimetableView extends ManagementVerticalView {
             }
         });
 
-        HorizontalLayout selectors = new HorizontalLayout(classCombo, versionCombo);
+        HorizontalLayout selectors = new HorizontalLayout(
+                schoolYearCombo, classCombo, versionCombo);
         selectors.setSpacing(true);
         selectors.setPadding(false);
         selectors.setAlignItems(FlexComponent.Alignment.END);
@@ -340,6 +411,8 @@ public class TimetableView extends ManagementVerticalView {
         refreshButton.addClickListener(e -> {
             if (classCombo.getValue() != null) {
                 loadVersionsForClass(classCombo.getValue());
+            } else if (schoolYearCombo.getValue() != null) {
+                onSchoolYearChanged(schoolYearCombo.getValue());
             }
         });
 
@@ -348,13 +421,19 @@ public class TimetableView extends ManagementVerticalView {
         createSlotButton.setVisible(false);
         createSlotButton.addClickListener(e -> openCreateSlotDialog());
 
+        // Publish button — visible only while the version is DRAFT.
+        publishButton.addClassName("toolbar-publish-btn");
+        publishButton.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
+        publishButton.setVisible(false);
+        publishButton.addClickListener(e -> publishCurrentVersion());
+
         closeVersionButton.addClassName("toolbar-close-version-btn");
         closeVersionButton.addThemeVariants(ButtonVariant.LUMO_WARNING);
         closeVersionButton.setVisible(false);
         closeVersionButton.addClickListener(e -> openCloseVersionDialog());
 
         HorizontalLayout actions = new HorizontalLayout(
-                refreshButton, createSlotButton, closeVersionButton);
+                refreshButton, createSlotButton, publishButton, closeVersionButton);
         actions.setSpacing(true);
         actions.setPadding(false);
         actions.setAlignItems(FlexComponent.Alignment.END);
@@ -371,20 +450,83 @@ public class TimetableView extends ManagementVerticalView {
     }
 
     /* ==================================================================
-     * Data loading
+     * Data loading — cascade
      * ================================================================== */
 
-    private void loadClasses() {
+    private void loadSchoolYears() {
         showLoading(true);
         try {
-            List<SchoolClassDto> body = schoolClassServiceApi.findAllListFull().getBody();
-            allClasses = body != null ? body : new ArrayList<>();
-            classCombo.setItems(allClasses);
-            if (!allClasses.isEmpty()) {
-                classCombo.setValue(allClasses.get(0));
+            List<SchoolYearDto> years = schoolYearServiceApi.findAllListFull().getBody();
+            allSchoolYears = years != null ? years : new ArrayList<>();
+
+            // Newest first — the most recent school year is the usual target.
+            allSchoolYears.sort(Comparator
+                    .comparing(SchoolYearDto::getStartDate,
+                            Comparator.nullsLast(Comparator.naturalOrder()))
+                    .reversed());
+
+            schoolYearCombo.setItems(allSchoolYears);
+
+            if (!allSchoolYears.isEmpty()) {
+                // Prefer the active year if there is one.
+                SchoolYearDto defaultYear = allSchoolYears.stream()
+                        .filter(sy -> Boolean.TRUE.equals(sy.getActive()))
+                        .findFirst()
+                        .orElse(allSchoolYears.get(0));
+                schoolYearCombo.setValue(defaultYear);
             }
         } catch (Exception e) {
-            log.error("Erreur lors du chargement des classes", e);
+            log.error("Erreur lors du chargement des années scolaires", e);
+            Notification.show(I18n.t("timetable.view.load.schoolYears.error", e.getMessage()),
+                            6000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    /**
+     * Rebuilds the class list for the selected school year and — if classes
+     * exist — auto-selects the first one so the version list loads immediately.
+     */
+    private void onSchoolYearChanged(SchoolYearDto schoolYear) {
+        showLoading(true);
+        try {
+            // Reset downstream state.
+            currentTimetable = null;
+            classCombo.clear();
+            versionCombo.clear();
+            versionCombo.setVisible(false);
+            timetableGrid.setItems(Collections.emptyList(), false);
+            createSlotButton.setVisible(false);
+            publishButton.setVisible(false);
+            closeVersionButton.setVisible(false);
+
+            // Reload the full class list once and filter by the selected year code.
+            List<SchoolClassDto> body = schoolClassServiceApi.findAllListFull().getBody();
+            allClasses = body != null ? body : new ArrayList<>();
+
+            String yearCode = schoolYear.getCode();
+            List<SchoolClassDto> classesForYear = allClasses.stream()
+                    .filter(c -> yearCode != null && yearCode.equals(c.getSchoolYear()))
+                    .sorted(Comparator.comparing(SchoolClassDto::getName,
+                            Comparator.nullsLast(Comparator.naturalOrder())))
+                    .collect(Collectors.toList());
+
+            classCombo.setItems(classesForYear);
+
+            if (classesForYear.isEmpty()) {
+                Notification.show(I18n.t("timetable.view.no.classes.forYear",
+                                        schoolYear.getName() != null
+                                                ? schoolYear.getName() : schoolYear.getCode()),
+                                3000, Notification.Position.MIDDLE)
+                        .addThemeVariants(NotificationVariant.LUMO_WARNING);
+                return;
+            }
+
+            classCombo.setValue(classesForYear.get(0)); // triggers loadVersionsForClass
+        } catch (Exception e) {
+            log.error("Erreur lors du filtrage des classes par année scolaire", e);
             Notification.show(I18n.t("timetable.view.load.classes.error", e.getMessage()),
                             6000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -405,11 +547,23 @@ public class TimetableView extends ManagementVerticalView {
                     .collect(Collectors.toList());
 
             if (versions.isEmpty()) {
+                // Create an initial DRAFT version seeded on the class's school year.
+                // The author prepares the timetable and then explicitly publishes it.
+                LocalDate start = LocalDate.now();
+                SchoolYearDto year = allSchoolYears.stream()
+                        .filter(sy -> sy.getCode() != null
+                                && sy.getCode().equals(cls.getSchoolYear()))
+                        .findFirst().orElse(null);
+                if (year != null && year.getStartDate() != null
+                        && year.getStartDate().isAfter(start)) {
+                    start = year.getStartDate();
+                }
+
                 TimetableDto newTt = TimetableDto.builder()
                         .schoolClass(classCode)
                         .schoolClassName(cls.getName())
-                        .startDate(LocalDate.now())
-                        .status(IEnumTimetableStatus.Types.ACTIVE)
+                        .startDate(start)
+                        .status(IEnumTimetableStatus.Types.DRAFT)
                         .name(I18n.t("timetable.default.name", cls.getName()))
                         .slots(new ArrayList<>())
                         .build();
@@ -475,8 +629,11 @@ public class TimetableView extends ManagementVerticalView {
 
                 boolean editable = isEditable(fresh);
                 timetableGrid.setItems(slots, editable);
+
+                // Button visibility — derived from the status/period rules.
                 createSlotButton.setVisible(editable);
-                closeVersionButton.setVisible(editable);
+                publishButton.setVisible(isCurrentPublishable());
+                closeVersionButton.setVisible(isCurrentClosable());
 
                 if (!fresh.equals(versionCombo.getValue())) {
                     versionCombo.setValue(fresh);
@@ -484,6 +641,7 @@ public class TimetableView extends ManagementVerticalView {
             } else {
                 timetableGrid.setItems(Collections.emptyList(), false);
                 createSlotButton.setVisible(false);
+                publishButton.setVisible(false);
                 closeVersionButton.setVisible(false);
                 Notification.show(I18n.t("timetable.view.no.timetable"),
                                 3000, Notification.Position.MIDDLE)
@@ -504,7 +662,9 @@ public class TimetableView extends ManagementVerticalView {
         gridContainer.setClassName("is-loading", show);
         refreshButton.setEnabled(!show);
         createSlotButton.setEnabled(!show);
+        publishButton.setEnabled(!show);
         closeVersionButton.setEnabled(!show);
+        schoolYearCombo.setEnabled(!show);
         classCombo.setEnabled(!show);
         versionCombo.setEnabled(!show);
     }
@@ -562,7 +722,7 @@ public class TimetableView extends ManagementVerticalView {
     }
 
     /* ==================================================================
-     * Actions — all gated by {@link #isCurrentEditable()}
+     * Actions — all gated by the status/period rules
      * ================================================================== */
 
     public void openCreateSlotDialog() {
@@ -629,12 +789,85 @@ public class TimetableView extends ManagementVerticalView {
     }
 
     /* ==================================================================
-     * Close version
+     * Publish — DRAFT → ACTIVE
+     * ================================================================== */
+
+    /**
+     * Publishes the current draft version: flips its status to {@code ACTIVE}
+     * and persists. Only valid while the version is still a
+     * {@link IEnumTimetableStatus.Types#DRAFT} and its period hasn't elapsed.
+     * <p>
+     * After a successful publish the toolbar swaps {@code Publier} for
+     * {@code Clôturer} because the state transition is
+     * {@code DRAFT → ACTIVE → CLOSED}.
+     */
+    private void publishCurrentVersion() {
+        if (!isCurrentPublishable()) {
+            notifyNotPublishable();
+            return;
+        }
+
+        showLoading(true);
+        try {
+            currentTimetable.setStatus(IEnumTimetableStatus.Types.ACTIVE);
+            var response = timetableService.update(currentTimetable.getId(), currentTimetable);
+
+            if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                String code = response != null
+                        ? "HTTP " + response.getStatusCode().value() : "no response";
+                Notification.show(I18n.t("timetable.publish.error", code),
+                                5000, Notification.Position.MIDDLE)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+
+            Notification.show(I18n.t("timetable.publish.success"),
+                            3000, Notification.Position.MIDDLE)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+
+            // Reload the versions list and re-focus the (now ACTIVE) version
+            // so the toolbar reflects the new lifecycle state immediately.
+            if (classCombo.getValue() != null) {
+                loadVersionsForClass(classCombo.getValue());
+            } else {
+                loadTimetable(currentTimetable);
+            }
+        } catch (Exception ex) {
+            log.error("Erreur lors de la publication de l'emploi du temps", ex);
+            Notification.show(I18n.t("timetable.publish.error", ex.getMessage()),
+                            5000, Notification.Position.MIDDLE)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    /**
+     * Feedback shown when {@code Publier} was clicked on a version that is
+     * not currently publishable (already ACTIVE, CLOSED, ARCHIVED, or expired).
+     */
+    private void notifyNotPublishable() {
+        if (currentTimetable == null) return;
+
+        String message;
+        if (isExpired(currentTimetable)) {
+            message = I18n.t("timetable.publish.notDraft.expired");
+        } else if (currentTimetable.getStatus() != IEnumTimetableStatus.Types.DRAFT) {
+            message = I18n.t("timetable.publish.notDraft");
+        } else {
+            message = I18n.t("timetable.view.locked.generic");
+        }
+        Notification.show(message, 3000, Notification.Position.MIDDLE)
+                .addThemeVariants(NotificationVariant.LUMO_WARNING);
+    }
+
+    /* ==================================================================
+     * Close version — ACTIVE only
      * ================================================================== */
 
     private void openCloseVersionDialog() {
-        if (!isCurrentEditable()) {
-            notifyNotEditable();
+        if (!isCurrentClosable()) {
+            notifyNotClosable();
             return;
         }
 
@@ -674,7 +907,8 @@ public class TimetableView extends ManagementVerticalView {
                 currentTimetable.setStatus(IEnumTimetableStatus.Types.CLOSED);
                 timetableService.update(currentTimetable.getId(), currentTimetable);
 
-                // 2) Spawn a successor ACTIVE version starting the next day.
+                // 2) Spawn a successor DRAFT version starting the next day.
+                //    The author prepares it and publishes it when ready.
                 TimetableDto newTt = TimetableDto.builder()
                         .code(currentTimetable.getCode() + "-v" + System.currentTimeMillis())
                         .name(currentTimetable.getName() + " (suite)")
@@ -682,7 +916,7 @@ public class TimetableView extends ManagementVerticalView {
                         .schoolClassName(currentTimetable.getSchoolClassName())
                         .startDate(closingDate.plusDays(1))
                         .endDate(null)                                  // open version
-                        .status(IEnumTimetableStatus.Types.ACTIVE)      // editable
+                        .status(IEnumTimetableStatus.Types.DRAFT)       // editable, publishable
                         .slots(new ArrayList<>())
                         .build();
                 var resp = timetableService.create(newTt);
@@ -695,7 +929,7 @@ public class TimetableView extends ManagementVerticalView {
                 dialog.close();
 
                 // 3) Reload the versions list, then focus the successor so
-                //    editing continues seamlessly.
+                //    the author can immediately start editing / publishing it.
                 loadVersionsForClass(classCombo.getValue());
                 if (created != null) {
                     versionCombo.setValue(created);
@@ -717,5 +951,24 @@ public class TimetableView extends ManagementVerticalView {
         dialog.add(layout);
         dialog.getFooter().add(cancelButton, confirmButton);
         dialog.open();
+    }
+
+    /**
+     * Feedback shown when {@code Clôturer} was clicked on a version that
+     * cannot be closed (DRAFT not yet published, CLOSED, ARCHIVED, or expired).
+     */
+    private void notifyNotClosable() {
+        if (currentTimetable == null) return;
+
+        String message;
+        if (isExpired(currentTimetable)) {
+            message = I18n.t("timetable.close.version.notActive.expired");
+        } else if (currentTimetable.getStatus() == IEnumTimetableStatus.Types.DRAFT) {
+            message = I18n.t("timetable.close.version.notActive.draft");
+        } else {
+            message = I18n.t("timetable.close.version.notActive.generic");
+        }
+        Notification.show(message, 3000, Notification.Position.MIDDLE)
+                .addThemeVariants(NotificationVariant.LUMO_WARNING);
     }
 }
