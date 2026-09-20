@@ -5,14 +5,17 @@ import com.vaadin.flow.component.ItemLabelGenerator;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.i18n.I18n;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -26,23 +29,13 @@ import java.util.function.Predicate;
  *   │                          ( ⌃ )                              │  ← collapse handle, top-center
  *   │  ⚙ Filters                                                  │  ← header
  *   │  ─────────────────────────────────────────────────────────  │
- *   │  [ Group ▾ ]   [ Cycle ▾ ]   [ Status ▾ ]                   │  ← controls
+ *   │  [ Group ▾ ]   [ Cycle ▾ ]   [ Status ▾ ]   [du / au]       │  ← controls
  *   │  ─────────────────────────────────────────────────────────  │
  *   │  ACTIVE   [Group: Primary ✕] [Status: Active ✕]   Clear all │  ← chips + link-style clear
  *   └─────────────────────────────────────────────────────────────┘
  * </pre>
  * The chips row hides itself entirely when no filter is set, so a card with
  * no active filters stays compact.
- * <p>
- * The controls + chips block lives in a {@code .filter-card__body} wrapper
- * that can be collapsed. The toggle is absolutely positioned at the top
- * center of the card, straddling the top edge like a pill-shaped handle,
- * so the header keeps its left-aligned icon + title and nothing competes
- * for horizontal space. Collapsing hides the body only — the header, and
- * therefore the way back, stays put.
- * <p>
- * Layout, shadows, radii, and hover states all live in the {@code _filter}
- * SCSS partial. This class only emits structure.
  * <p>
  * A panel only declares its filters; the bar takes care of chips, the
  * "clear all" link, collapsing, and batching the resulting refresh into
@@ -56,7 +49,7 @@ public class FilterBar extends Div {
     private final Div body = new Div();
     private final Button collapseToggle;
     private final Button clearAllButton;
-    private final List<FilterRegistration<?>> registrations = new ArrayList<>();
+    private final List<FilterRegistration> registrations = new ArrayList<>();
 
     private Runnable onRefresh = () -> {
     };
@@ -109,9 +102,6 @@ public class FilterBar extends Div {
 
         chipsList.addClassName("filter-card__chips-list");
 
-        // Jira-style "Clear all" — rendered as a text link.
-        // Theme variants provide the semantic "low-emphasis" role;
-        // the SCSS partial strips the chrome so it reads as a link.
         clearAllButton = new Button(I18n.t("common.filter.clear"));
         clearAllButton.addThemeVariants(
                 ButtonVariant.LUMO_TERTIARY_INLINE,
@@ -124,8 +114,6 @@ public class FilterBar extends Div {
         body.addClassName("filter-card__body");
         body.add(controls, chipsRow);
 
-        // Order matters visually only for the in-flow items; the handle
-        // is positioned absolutely so it can be added first.
         add(collapseToggle, header, body);
 
         if (startCollapsed) {
@@ -143,6 +131,17 @@ public class FilterBar extends Div {
             case ACTIVE -> I18n.t(prefix + ".active");
             case INACTIVE -> I18n.t(prefix + ".inactive");
         };
+    }
+
+    /**
+     * Formats a {@code [from, to]} pair for a chip value. Handles open-ended
+     * ranges so a single selected bound still produces a readable label.
+     */
+    private static String formatDateRange(LocalDate from, LocalDate to) {
+        if (from != null && to != null) return from + " → " + to;
+        if (from != null) return "≥ " + from;
+        if (to != null)   return "≤ " + to;
+        return "";
     }
 
     public void setOnRefresh(Runnable onRefresh) {
@@ -193,7 +192,7 @@ public class FilterBar extends Div {
             ItemLabelGenerator<E> labelGenerator, Consumer<E> onChange) {
         ComboBox<E> combo = new ComboBox<>(I18n.t(labelKey));
         combo.setItems(values);
-        register(combo, I18n.t(labelKey), labelGenerator, onChange,
+        registerCombo(combo, I18n.t(labelKey), labelGenerator, onChange,
                 v -> v != null,
                 null);
         return combo;
@@ -201,40 +200,15 @@ public class FilterBar extends Div {
 
     /**
      * Adds a nullable object filter (school year, level, free-text key, …).
-     * <p>
-     * The label generator is declared {@code Function<? super E, String>}
-     * rather than {@code ItemLabelGenerator<E>} on purpose. With the latter,
-     * a polymorphic label generator like {@link Function#identity()} or a
-     * bare {@code s -> s} gives the compiler no way to pin {@code E} from
-     * the arguments alone, and it falls back to {@code Object}; the consumer
-     * lambda then sees its parameter as the raw type variable {@code E} and
-     * the assignment to a concrete field fails with
-     * {@code Required: String, Provided: E}.
-     * <p>
-     * The wildcard gives inference the lower bound it needs: any function
-     * that accepts {@code E} or one of its supertypes and returns
-     * {@code String} satisfies the parameter, so callers can pass
-     * {@code Function.identity()}, {@code String::valueOf},
-     * {@code s -> s}, or a concrete method reference such as
-     * {@code this::translateCycle} without a type witness or annotations.
-     *
-     * @param labelKey          i18n key for the filter's placeholder
-     * @param allPlaceholderKey i18n key for the "no filter" placeholder
-     * @param labelGenerator    maps an item to its display label
-     * @param onChange          invoked on every value change; receives the
-     *                          new selection (possibly {@code null} on clear)
-     * @return the ComboBox, so callers can populate a dynamic item list later
+     * See the class Javadoc for the {@code Function<? super E, String>} choice.
      */
     public <E> ComboBox<E> addObjectFilter(
             String labelKey, String allPlaceholderKey,
             Function<? super E, String> labelGenerator, Consumer<E> onChange) {
         ComboBox<E> combo = new ComboBox<>(I18n.t(labelKey));
         combo.setPlaceholder(I18n.t(allPlaceholderKey));
-        // Adapt the contravariant generator to the exact ItemLabelGenerator<E>
-        // the ComboBox requires. labelGenerator::apply accepts any ? super E,
-        // hence any E, and returns String — a valid ItemLabelGenerator<E>.
         ItemLabelGenerator<E> adapted = labelGenerator::apply;
-        register(combo, I18n.t(labelKey), adapted, onChange,
+        registerCombo(combo, I18n.t(labelKey), adapted, onChange,
                 v -> v != null,
                 null);
         return combo;
@@ -248,7 +222,7 @@ public class FilterBar extends Div {
         ComboBox<StatusFilter> combo = new ComboBox<>(I18n.t("common.filter.status"));
         combo.setItems(StatusFilter.values());
         combo.setValue(StatusFilter.ALL);
-        register(combo, I18n.t("common.filter.status"),
+        registerCombo(combo, I18n.t("common.filter.status"),
                 s -> translateStatus(i18nPrefix, s),
                 v -> onChange.accept(v != null ? v : StatusFilter.ALL),
                 v -> v != null && v != StatusFilter.ALL,
@@ -257,7 +231,73 @@ public class FilterBar extends Div {
     }
 
     /**
-     * Registers an arbitrary custom control (e.g. a date range picker).
+     * Adds a date-range filter (two {@link DatePicker}s side by side).
+     * <p>
+     * The filter participates in the chip row and in "clear all", exactly
+     * like a combo-backed filter: whenever either picker is set, a chip is
+     * emitted with the label {@code labelKey} and a value of the form
+     * {@code "2025-01-01 → 2025-12-31"} (or {@code "≥ X"} / {@code "≤ Y"}
+     * for open-ended ranges).
+     *
+     * @param labelKey          i18n key shown on the chip (e.g. "Période")
+     * @param fromPlaceholderKey i18n key for the "from" picker placeholder
+     * @param toPlaceholderKey   i18n key for the "to" picker placeholder
+     * @param onChange          receives the pair whenever either bound
+     *                          changes; either argument may be {@code null}
+     * @return a handle to the two pickers, for programmatic enable / read /
+     *         clear from the owning view
+     */
+    public DateRangeFilter addDateRangeFilter(
+            String labelKey,
+            String fromPlaceholderKey,
+            String toPlaceholderKey,
+            BiConsumer<LocalDate, LocalDate> onChange) {
+
+        DatePicker from = new DatePicker();
+        from.setPlaceholder(I18n.t(fromPlaceholderKey));
+        from.setWidth("160px");
+        from.addClassName("filter-date");
+
+        DatePicker to = new DatePicker();
+        to.setPlaceholder(I18n.t(toPlaceholderKey));
+        to.setWidth("160px");
+        to.addClassName("filter-date");
+
+        Div wrapper = new Div();
+        wrapper.addClassName("filter-date-range");
+        wrapper.add(from, to);
+
+        Runnable fire = () -> {
+            onChange.accept(from.getValue(), to.getValue());
+            rebuildChips();
+            if (!suppressRefresh) onRefresh.run();
+        };
+        from.addValueChangeListener(e -> fire.run());
+        to.addValueChangeListener(e -> fire.run());
+
+        registrations.add(new FilterRegistration() {
+            @Override public boolean isActive() {
+                return from.getValue() != null || to.getValue() != null;
+            }
+            @Override public void clear() {
+                from.clear();
+                to.clear();
+            }
+            @Override public FilterChip toChip(Runnable onClearAll) {
+                String value = formatDateRange(from.getValue(), to.getValue());
+                return new FilterChip(I18n.t(labelKey), value, onClearAll);
+            }
+        });
+
+        controls.add(wrapper);
+
+        return new DateRangeFilter(from, to);
+    }
+
+    /**
+     * Registers an arbitrary custom control (e.g. a bespoke widget).
+     * Not part of the chip system — use {@link #addDateRangeFilter} for
+     * date ranges that should show up as chips.
      */
     public void addControl(Component c) {
         controls.add(c);
@@ -273,7 +313,7 @@ public class FilterBar extends Div {
     public void clearAll() {
         suppressRefresh = true;
         try {
-            for (FilterRegistration<?> reg : registrations) {
+            for (FilterRegistration reg : registrations) {
                 reg.clear();
             }
             rebuildChips();
@@ -283,19 +323,18 @@ public class FilterBar extends Div {
         onRefresh.run();
     }
 
-    private <T> void register(ComboBox<T> combo,
-                              String label,
-                              ItemLabelGenerator<T> generator,
-                              Consumer<T> onChange,
-                              Predicate<T> isActiveValue,
-                              T clearedValue) {
+    private <T> void registerCombo(ComboBox<T> combo,
+                                   String label,
+                                   ItemLabelGenerator<T> generator,
+                                   Consumer<T> onChange,
+                                   Predicate<T> isActiveValue,
+                                   T clearedValue) {
         combo.setItemLabelGenerator(generator);
         combo.setClearButtonVisible(clearedValue == null);
         combo.addClassName("filter-select");
 
-        FilterRegistration<T> reg = new FilterRegistration<>(
-                combo, label, generator, isActiveValue, clearedValue);
-        registrations.add(reg);
+        registrations.add(new ComboFilterRegistration<>(
+                combo, label, generator, isActiveValue, clearedValue));
 
         combo.addValueChangeListener(e -> {
             onChange.accept(e.getValue());
@@ -310,7 +349,7 @@ public class FilterBar extends Div {
         chipsList.removeAll();
 
         boolean any = false;
-        for (FilterRegistration<?> reg : registrations) {
+        for (FilterRegistration reg : registrations) {
             if (reg.isActive()) {
                 chipsList.add(reg.toChip(this::clearAll));
                 any = true;
@@ -322,18 +361,30 @@ public class FilterBar extends Div {
         setClassName("filter-card--has-active", any);
     }
 
-    private static final class FilterRegistration<T> {
+    // ==============================================================
+    // Nested types
+    // ==============================================================
+
+    /** Uniform contract for anything that can produce a chip and be cleared. */
+    private interface FilterRegistration {
+        boolean isActive();
+        void clear();
+        FilterChip toChip(Runnable onClearAll);
+    }
+
+    /** A {@link ComboBox}-backed filter. */
+    private static final class ComboFilterRegistration<T> implements FilterRegistration {
         final ComboBox<T> combo;
         final String label;
         final ItemLabelGenerator<T> labelGenerator;
         final Predicate<T> isActiveValue;
         final T clearedValue;
 
-        FilterRegistration(ComboBox<T> combo,
-                           String label,
-                           ItemLabelGenerator<T> generator,
-                           Predicate<T> isActiveValue,
-                           T clearedValue) {
+        ComboFilterRegistration(ComboBox<T> combo,
+                                String label,
+                                ItemLabelGenerator<T> generator,
+                                Predicate<T> isActiveValue,
+                                T clearedValue) {
             this.combo = combo;
             this.label = label;
             this.labelGenerator = generator;
@@ -341,18 +392,51 @@ public class FilterBar extends Div {
             this.clearedValue = clearedValue;
         }
 
-        boolean isActive() {
+        @Override
+        public boolean isActive() {
             return isActiveValue.test(combo.getValue());
         }
 
-        void clear() {
+        @Override
+        public void clear() {
             combo.setValue(clearedValue);
         }
 
-        FilterChip toChip(Runnable onClearAll) {
+        @Override
+        public FilterChip toChip(Runnable onClearAll) {
             T v = combo.getValue();
-            String text = labelGenerator != null ? labelGenerator.apply(v) : String.valueOf(v);
+            String text = labelGenerator != null
+                    ? labelGenerator.apply(v)
+                    : String.valueOf(v);
             return new FilterChip(label, text, onClearAll);
+        }
+    }
+
+    /**
+     * Handle returned by {@link #addDateRangeFilter} — lets the owning view
+     * read, clear, or enable / disable the two pickers without exposing the
+     * internal {@link DatePicker} instances directly.
+     */
+    public static final class DateRangeFilter {
+        private final DatePicker from;
+        private final DatePicker to;
+
+        DateRangeFilter(DatePicker from, DatePicker to) {
+            this.from = from;
+            this.to = to;
+        }
+
+        public LocalDate getFromValue() { return from.getValue(); }
+        public LocalDate getToValue()   { return to.getValue(); }
+
+        public void clear() {
+            from.clear();
+            to.clear();
+        }
+
+        public void setEnabled(boolean enabled) {
+            from.setEnabled(enabled);
+            to.setEnabled(enabled);
         }
     }
 }

@@ -4,7 +4,6 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -47,8 +46,8 @@ import java.util.List;
  *     <li>{@code administration-header} → titre + sous-titre</li>
  *     <li>{@code admin-panel} → stats + toolbar + FilterBar + pagination + contenu</li>
  *     <li>{@code administration-toolbar} → searchField à gauche, createButton à droite</li>
- *     <li>{@code FilterBar} → composant partagé (voir {@link FilterBar})</li>
- *     <li>Pagination et dates dans une petite ligne secondaire</li>
+ *     <li>{@code FilterBar} → composant partagé ; période d'enquête dans la FilterBar</li>
+ *     <li>Pagination seule dans une fine ligne secondaire</li>
  * </ul>
  */
 @Slf4j
@@ -69,9 +68,8 @@ public class SurveyView extends ManagementVerticalView {
             I18n.t("survey.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final ProgressBar loadingBar = new ProgressBar();
 
-    // ─── Date filters — outside FilterBar ──────────────────────────
-    private final DatePicker fromDateFilter = new DatePicker();
-    private final DatePicker toDateFilter = new DatePicker();
+    // ─── Period filter handle (owned by FilterBar) ─────────────────
+    private FilterBar.DateRangeFilter periodFilter;
 
     // ─── Pagination ────────────────────────────────────────────────
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
@@ -108,7 +106,7 @@ public class SurveyView extends ManagementVerticalView {
         addClassName("administration-view");
         addClassName("survey-view");
 
-        // ─── Header — identique à ResourcesView ─────────────────────
+        // ─── Header ─────────────────────────────────────────────────
         Div headerBlock = new Div();
         headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("survey.view.title"));
@@ -129,7 +127,7 @@ public class SurveyView extends ManagementVerticalView {
 
         panel.add(buildToolbar());
         panel.add(buildFilterBar());
-        panel.add(buildSecondaryBar());
+        panel.add(buildPaginationBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -148,7 +146,6 @@ public class SurveyView extends ManagementVerticalView {
 
     // ════════════════════════════════════════════════════════════════
     // Toolbar — searchField (left) + createButton (right)
-    //             exactly the shape of ResourcesView.buildToolbar()
     // ════════════════════════════════════════════════════════════════
 
     private Component buildToolbar() {
@@ -178,7 +175,7 @@ public class SurveyView extends ManagementVerticalView {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // FilterBar — shared component, exactly as ResourcesView
+    // FilterBar — status + profile + période d'enquête
     // ════════════════════════════════════════════════════════════════
 
     private Component buildFilterBar() {
@@ -194,7 +191,7 @@ public class SurveyView extends ManagementVerticalView {
                     resetPaginationAndLoad();
                 });
 
-        // Profile — string filter, needs its item list
+        // Profile — string filter
         bar.<String>addObjectFilter("survey.filter.profile", "common.filter.all",
                         p -> I18n.t("survey.profile." + p.toLowerCase()),
                         v -> {
@@ -203,37 +200,27 @@ public class SurveyView extends ManagementVerticalView {
                         })
                 .setItems(PROFILE_OPTIONS);
 
+        // Survey period — date-range filter, now inside the bar
+        periodFilter = bar.addDateRangeFilter(
+                "survey.filter.period",
+                "survey.filter.period.from",
+                "survey.filter.period.to",
+                (from, to) -> {
+                    currentFrom = from != null
+                            ? LocalDateTime.of(from, LocalTime.MIN) : null;
+                    currentTo = to != null
+                            ? LocalDateTime.of(to, LocalTime.MAX) : null;
+                    resetPaginationAndLoad();
+                });
+
         return bar;
     }
 
     // ════════════════════════════════════════════════════════════════
-    // Secondary bar — dates + pagination (ResourcesView has neither)
+    // Pagination bar — the only thing left outside FilterBar
     // ════════════════════════════════════════════════════════════════
 
-    private Component buildSecondaryBar() {
-        // Dates
-        fromDateFilter.setPlaceholder(I18n.t("survey.filter.from"));
-        fromDateFilter.setWidth("160px");
-        fromDateFilter.addValueChangeListener(e -> {
-            currentFrom = e.getValue() != null
-                    ? LocalDateTime.of(e.getValue(), LocalTime.MIN) : null;
-            resetPaginationAndLoad();
-        });
-
-        toDateFilter.setPlaceholder(I18n.t("survey.filter.to"));
-        toDateFilter.setWidth("160px");
-        toDateFilter.addValueChangeListener(e -> {
-            currentTo = e.getValue() != null
-                    ? LocalDateTime.of(e.getValue(), LocalTime.MAX) : null;
-            resetPaginationAndLoad();
-        });
-
-        HorizontalLayout dates = new HorizontalLayout(fromDateFilter, toDateFilter);
-        dates.setSpacing(true);
-        dates.setPadding(false);
-        dates.setAlignItems(FlexComponent.Alignment.END);
-
-        // Pagination
+    private Component buildPaginationBar() {
         prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 
@@ -257,19 +244,14 @@ public class SurveyView extends ManagementVerticalView {
             if (currentPage < totalPages) { currentPage++; loadPage(); }
         });
 
-        HorizontalLayout pagination = new HorizontalLayout(
+        HorizontalLayout row = new HorizontalLayout(
                 prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
-        pagination.setSpacing(true);
-        pagination.setPadding(false);
-        pagination.setAlignItems(FlexComponent.Alignment.CENTER);
-
-        HorizontalLayout row = new HorizontalLayout(dates, pagination);
         row.setWidthFull();
         row.setSpacing(true);
         row.setPadding(false);
-        row.setAlignItems(FlexComponent.Alignment.END);
-        row.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        row.addClassName("filter-bar-secondary");
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+        row.addClassName("pagination-bar");
         return row;
     }
 
@@ -429,7 +411,8 @@ public class SurveyView extends ManagementVerticalView {
     }
 
     private void updatePaginationDisplay() {
-        pageInfoLabel.setText(I18n.t("survey.page.info", currentPage, totalPages, currentPageItems.size()));
+        pageInfoLabel.setText(I18n.t("survey.page.info",
+                currentPage, totalPages, currentPageItems.size()));
         totalCountLabel.setText(I18n.t("survey.total.count", totalElements));
         prevButton.setEnabled(currentPage > 1);
         nextButton.setEnabled(currentPage < totalPages);
@@ -440,8 +423,7 @@ public class SurveyView extends ManagementVerticalView {
         cardsContainer.setClassName("is-loading", show);
         createButton.setEnabled(!show);
         searchField.setEnabled(!show);
-        fromDateFilter.setEnabled(!show);
-        toDateFilter.setEnabled(!show);
+        if (periodFilter != null) periodFilter.setEnabled(!show);
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -483,12 +465,14 @@ public class SurveyView extends ManagementVerticalView {
                 try {
                     service.update(full.getId(), full);
                 } catch (Exception e) {
-                    log.error("Failed to persist survey {} after question changes", full.getId(), e);
+                    log.error("Failed to persist survey {} after question changes",
+                            full.getId(), e);
                 }
                 resetPaginationAndLoad();
             }).open();
         } catch (Exception e) {
-            log.warn("Cannot load survey {} for questions management", survey.getId(), e);
+            log.warn("Cannot load survey {} for questions management",
+                    survey.getId(), e);
         }
     }
 }

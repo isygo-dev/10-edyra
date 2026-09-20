@@ -4,7 +4,6 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -49,8 +48,8 @@ import java.util.stream.Collectors;
  *     <li>{@code administration-header} → titre + sous-titre</li>
  *     <li>{@code admin-panel} → stats + toolbar + FilterBar + pagination + contenu</li>
  *     <li>{@code administration-toolbar} → searchField à gauche, createButton à droite</li>
- *     <li>{@code FilterBar} → composant partagé</li>
- *     <li>Dates + pagination dans une petite ligne secondaire</li>
+ *     <li>{@code FilterBar} → composant partagé ; période d'envoi dans la FilterBar</li>
+ *     <li>Pagination seule dans une fine ligne secondaire</li>
  * </ul>
  */
 @Slf4j
@@ -69,9 +68,8 @@ public class MessageView extends ManagementVerticalView {
             I18n.t("message.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final ProgressBar loadingBar = new ProgressBar();
 
-    // ─── Date filters — outside FilterBar ──────────────────────────
-    private final DatePicker fromDateFilter = new DatePicker();
-    private final DatePicker toDateFilter = new DatePicker();
+    // ─── Send-date filter handle (owned by FilterBar) ──────────────
+    private FilterBar.DateRangeFilter sendDateFilter;
 
     // ─── Pagination ────────────────────────────────────────────────
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
@@ -114,7 +112,7 @@ public class MessageView extends ManagementVerticalView {
         addClassName("administration-view");
         addClassName("message-view");
 
-        // ─── Header — identique à ResourcesView ─────────────────────
+        // ─── Header ─────────────────────────────────────────────────
         Div headerBlock = new Div();
         headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("message.view.title"));
@@ -135,7 +133,7 @@ public class MessageView extends ManagementVerticalView {
 
         panel.add(buildToolbar());
         panel.add(buildFilterBar());
-        panel.add(buildSecondaryBar());
+        panel.add(buildPaginationBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -153,7 +151,7 @@ public class MessageView extends ManagementVerticalView {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // Toolbar — searchField (left) + createButton (right)
+    // Toolbar
     // ════════════════════════════════════════════════════════════════
 
     private Component buildToolbar() {
@@ -183,14 +181,13 @@ public class MessageView extends ManagementVerticalView {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // FilterBar — shared component, exactly as ResourcesView
+    // FilterBar — status + priority + type + période d'envoi
     // ════════════════════════════════════════════════════════════════
 
     private Component buildFilterBar() {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::resetPaginationAndLoad);
 
-        // Status — string list from the mock service
         bar.<String>addObjectFilter("message.filter.status", "common.filter.all",
                         s -> I18n.t("message.status." + s.toLowerCase()),
                         v -> {
@@ -199,7 +196,6 @@ public class MessageView extends ManagementVerticalView {
                         })
                 .setItems(service.getAvailableStatuses());
 
-        // Priority — string list
         bar.<String>addObjectFilter("message.filter.priority", "common.filter.all",
                         p -> I18n.t("message.priority." + p.toLowerCase()),
                         v -> {
@@ -208,7 +204,6 @@ public class MessageView extends ManagementVerticalView {
                         })
                 .setItems(service.getAvailablePriorities());
 
-        // Type — string list
         bar.<String>addObjectFilter("message.filter.type", "common.filter.all",
                         t -> I18n.t("message.type." + t.toLowerCase()),
                         v -> {
@@ -217,37 +212,27 @@ public class MessageView extends ManagementVerticalView {
                         })
                 .setItems(service.getAvailableTypes());
 
+        // Send-date range — now inside the bar
+        sendDateFilter = bar.addDateRangeFilter(
+                "message.filter.period",
+                "message.filter.period.from",
+                "message.filter.period.to",
+                (from, to) -> {
+                    currentFrom = from != null
+                            ? LocalDateTime.of(from, LocalTime.MIN) : null;
+                    currentTo = to != null
+                            ? LocalDateTime.of(to, LocalTime.MAX) : null;
+                    resetPaginationAndLoad();
+                });
+
         return bar;
     }
 
     // ════════════════════════════════════════════════════════════════
-    // Secondary bar — dates + pagination
+    // Pagination bar
     // ════════════════════════════════════════════════════════════════
 
-    private Component buildSecondaryBar() {
-        // Dates
-        fromDateFilter.setPlaceholder(I18n.t("message.filter.from"));
-        fromDateFilter.setWidth("160px");
-        fromDateFilter.addValueChangeListener(e -> {
-            currentFrom = e.getValue() != null
-                    ? LocalDateTime.of(e.getValue(), LocalTime.MIN) : null;
-            resetPaginationAndLoad();
-        });
-
-        toDateFilter.setPlaceholder(I18n.t("message.filter.to"));
-        toDateFilter.setWidth("160px");
-        toDateFilter.addValueChangeListener(e -> {
-            currentTo = e.getValue() != null
-                    ? LocalDateTime.of(e.getValue(), LocalTime.MAX) : null;
-            resetPaginationAndLoad();
-        });
-
-        HorizontalLayout dates = new HorizontalLayout(fromDateFilter, toDateFilter);
-        dates.setSpacing(true);
-        dates.setPadding(false);
-        dates.setAlignItems(FlexComponent.Alignment.END);
-
-        // Pagination
+    private Component buildPaginationBar() {
         prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 
@@ -274,19 +259,14 @@ public class MessageView extends ManagementVerticalView {
             }
         });
 
-        HorizontalLayout pagination = new HorizontalLayout(
+        HorizontalLayout row = new HorizontalLayout(
                 prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
-        pagination.setSpacing(true);
-        pagination.setPadding(false);
-        pagination.setAlignItems(FlexComponent.Alignment.CENTER);
-
-        HorizontalLayout row = new HorizontalLayout(dates, pagination);
         row.setWidthFull();
         row.setSpacing(true);
         row.setPadding(false);
-        row.setAlignItems(FlexComponent.Alignment.END);
-        row.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        row.addClassName("filter-bar-secondary");
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+        row.addClassName("pagination-bar");
         return row;
     }
 
@@ -308,10 +288,10 @@ public class MessageView extends ManagementVerticalView {
 
     private void updateStats() {
         statsRow.removeAll();
-        long total    = service.getTotalMessages();
-        long sent     = service.getSentMessages();
-        long draft    = service.getDraftMessages();
-        long archived = service.getArchivedMessages();
+        long total     = service.getTotalMessages();
+        long sent      = service.getSentMessages();
+        long draft     = service.getDraftMessages();
+        long archived  = service.getArchivedMessages();
         double avgRead = service.getAverageReadRate();
 
         statsRow.add(createStatCard(I18n.t("message.stats.total"),
@@ -365,7 +345,8 @@ public class MessageView extends ManagementVerticalView {
         showLoading(true);
         try {
             List<MessageDto> filtered =
-                    service.filter(currentStatus, currentPriority, currentType, currentFrom, currentTo);
+                    service.filter(currentStatus, currentPriority, currentType,
+                            currentFrom, currentTo);
 
             if (currentSearch != null && !currentSearch.isBlank()) {
                 String lower = currentSearch.toLowerCase();
@@ -454,7 +435,8 @@ public class MessageView extends ManagementVerticalView {
     }
 
     private void updatePaginationDisplay() {
-        pageInfoLabel.setText(I18n.t("message.page.info", currentPage, totalPages, currentPageItems.size()));
+        pageInfoLabel.setText(I18n.t("message.page.info",
+                currentPage, totalPages, currentPageItems.size()));
         totalCountLabel.setText(I18n.t("message.total.count", totalElements));
         prevButton.setEnabled(!previousTokens.isEmpty());
         nextButton.setEnabled(truncated && currentNextToken != null);
@@ -465,8 +447,7 @@ public class MessageView extends ManagementVerticalView {
         cardsContainer.setClassName("is-loading", show);
         createButton.setEnabled(!show);
         searchField.setEnabled(!show);
-        fromDateFilter.setEnabled(!show);
-        toDateFilter.setEnabled(!show);
+        if (sendDateFilter != null) sendDateFilter.setEnabled(!show);
     }
 
     // ════════════════════════════════════════════════════════════════

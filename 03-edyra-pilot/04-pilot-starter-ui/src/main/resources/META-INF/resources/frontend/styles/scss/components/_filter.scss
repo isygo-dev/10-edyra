@@ -3,9 +3,11 @@
 //   .administration-toolbar  — search + add-button surface
 //   .filter-card*            — Jira-style filter bar (card)
 //   .filter-select           — pill dropdowns inside the card
+//   .filter-date-range       — pair of pill date pickers (from → to)
+//   .filter-date             — single pill date picker
 //   .filter-chip*            — removable active-filter chips
 //
-// All four selectors live here so the entire "filter strip" is owned by
+// All selectors live here so the entire "filter strip" is owned by
 // one partial. Nothing filter-related remains in views/_administration.scss.
 // ═══════════════════════════════════════════════════════════════════
 
@@ -301,6 +303,54 @@
   }
 }
 
+/* ── Date-range pair ────────────────────────────────────────── */
+.filter-date-range {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+/* ── Date input — pill style matching .filter-select ────────── */
+.filter-date {
+  min-width: 150px;
+  max-width: 180px;
+  margin: 0;
+
+  &::part(input-field) {
+    height: 2.25rem;
+    padding: 0 0.75rem 0 0.875rem;
+    border-radius: 999px;
+    background: var(--lumo-contrast-5pct);
+    border: 1px solid transparent;
+    transition: background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+  }
+
+  &:hover::part(input-field) {
+    background: var(--lumo-contrast-10pct);
+    border-color: var(--lumo-contrast-15pct);
+  }
+
+  &[focus]::part(input-field) {
+    background: var(--lumo-base-color);
+    border-color: var(--lumo-primary-color);
+    box-shadow: 0 0 0 3px var(--lumo-primary-color-10pct);
+  }
+
+  // Placeholder / value text — match the combo box text size
+  &::part(value) {
+    font-size: 0.875rem;
+  }
+
+  // The calendar toggle sits at the end of the pill — inset it a
+  // touch so it does not crowd the rounded edge.
+  &::part(toggle-button) {
+    margin-inline-end: -0.25rem;
+  }
+}
+
 /* ── Removable chip — Jira lozenge ──────────────────────────── */
 .filter-chip {
   display: inline-flex;
@@ -366,5 +416,21 @@
     &__controls {
       gap: 0.625rem 0.75rem;
     }
+  }
+
+  /* Stack the two date pickers when the panel is tight, so each one
+     keeps a readable width instead of squeezing into a two-column
+     row that no longer fits. */
+  .filter-date-range {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 0.5rem;
+  }
+
+  .filter-date {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
   }
 }
