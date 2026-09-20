@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.surveys;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -13,6 +14,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
@@ -22,6 +25,7 @@ import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog.*;
@@ -35,6 +39,18 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * EDYRA PILOT — Enquêtes.
+ *
+ * <p>Structure alignée sur {@code ResourcesView} :
+ * <ul>
+ *     <li>{@code administration-header} → titre + sous-titre</li>
+ *     <li>{@code admin-panel} → stats + toolbar + FilterBar + pagination + contenu</li>
+ *     <li>{@code administration-toolbar} → searchField à gauche, createButton à droite</li>
+ *     <li>{@code FilterBar} → composant partagé (voir {@link FilterBar})</li>
+ *     <li>Pagination et dates dans une petite ligne secondaire</li>
+ * </ul>
+ */
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/surveys", layout = EdyraPilotMainLayout.class)
@@ -46,31 +62,36 @@ public class SurveyView extends ManagementVerticalView {
 
     private final SurveyServiceApi service;
 
+    // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
-    private final Button createButton = new Button(I18n.t("survey.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
-    private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-
-    private final ComboBox<IEnumSurveyStatus.Types> statusFilter = new ComboBox<>();
-    private final ComboBox<String> profileFilter = new ComboBox<>();
-    private final DatePicker fromDateFilter = new DatePicker();
-    private final DatePicker toDateFilter = new DatePicker();
+    private final TextField searchField = new TextField();
+    private final Button createButton = new Button(
+            I18n.t("survey.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final ProgressBar loadingBar = new ProgressBar();
 
+    // ─── Date filters — outside FilterBar ──────────────────────────
+    private final DatePicker fromDateFilter = new DatePicker();
+    private final DatePicker toDateFilter = new DatePicker();
+
+    // ─── Pagination ────────────────────────────────────────────────
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
 
+    // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
 
+    // ─── State ─────────────────────────────────────────────────────
     private List<SurveyDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
-    private int currentPage = 1;   // 1-based in the UI
+    private int currentPage = 1;
     private int totalPages = 0;
     private long totalElements = 0;
 
+    private String currentSearch = null;
     private IEnumSurveyStatus.Types currentStatus = null;
     private String currentProfile = null;
     private LocalDateTime currentFrom = null;
@@ -79,64 +100,146 @@ public class SurveyView extends ManagementVerticalView {
     @Autowired
     public SurveyView(SurveyServiceApi service) {
         this.service = service;
-        setSizeFull();
-        setPadding(true);
-        setSpacing(true);
-        addClassName("management-view");
 
+        setSizeFull();
+        setPadding(false);
+        setSpacing(false);
+        addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("survey-view");
+
+        // ─── Header — identique à ResourcesView ─────────────────────
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("survey.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("survey.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
+
+        // ─── Panel shell ────────────────────────────────────────────
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
 
         buildStatsRow();
-        add(statsContainer);
+        panel.add(statsContainer);
 
-        add(buildToolbar());
-
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        add(cardsContainer);
+        panel.add(buildToolbar());
+        panel.add(buildFilterBar());
+        panel.add(buildSecondaryBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
 
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        panel.add(cardsContainer);
+
+        add(panel);
+
+        resetPaginationAndLoad();
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Toolbar — searchField (left) + createButton (right)
+    //             exactly the shape of ResourcesView.buildToolbar()
+    // ════════════════════════════════════════════════════════════════
+
+    private Component buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
+        searchField.setPlaceholder(I18n.t("survey.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
+        searchField.setClearButtonVisible(true);
+        searchField.setValueChangeMode(ValueChangeMode.LAZY);
+        searchField.addValueChangeListener(e -> {
+            currentSearch = e.getValue();
+            resetPaginationAndLoad();
+        });
+
+        createButton.addClassName("toolbar-add-btn");
+        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         createButton.addClickListener(e -> openCreateDialog());
-        refreshButton.addClickListener(e -> resetPaginationAndLoad());
 
-        statusFilter.setItems(IEnumSurveyStatus.Types.values());
-        statusFilter.setItemLabelGenerator(s -> I18n.t("survey.status." + s.name().toLowerCase()));
-        statusFilter.setPlaceholder(I18n.t("survey.filter.status.placeholder"));
-        statusFilter.setClearButtonVisible(true);
-        statusFilter.addValueChangeListener(e -> {
-            currentStatus = e.getValue();
-            resetPaginationAndLoad();
-        });
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, createButton);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
+        return toolbar;
+    }
 
-        profileFilter.setItems(PROFILE_OPTIONS);
-        profileFilter.setPlaceholder(I18n.t("survey.filter.profile.placeholder"));
-        profileFilter.setClearButtonVisible(true);
-        profileFilter.addValueChangeListener(e -> {
-            currentProfile = e.getValue();
-            resetPaginationAndLoad();
-        });
+    // ════════════════════════════════════════════════════════════════
+    // FilterBar — shared component, exactly as ResourcesView
+    // ════════════════════════════════════════════════════════════════
 
+    private Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::resetPaginationAndLoad);
+
+        // Status — enum filter
+        bar.addEnumFilter("survey.filter.status",
+                IEnumSurveyStatus.Types.values(),
+                s -> I18n.t("survey.status." + s.name().toLowerCase()),
+                v -> {
+                    currentStatus = v;
+                    resetPaginationAndLoad();
+                });
+
+        // Profile — string filter, needs its item list
+        bar.<String>addObjectFilter("survey.filter.profile", "common.filter.all",
+                        p -> I18n.t("survey.profile." + p.toLowerCase()),
+                        v -> {
+                            currentProfile = v;
+                            resetPaginationAndLoad();
+                        })
+                .setItems(PROFILE_OPTIONS);
+
+        return bar;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Secondary bar — dates + pagination (ResourcesView has neither)
+    // ════════════════════════════════════════════════════════════════
+
+    private Component buildSecondaryBar() {
+        // Dates
         fromDateFilter.setPlaceholder(I18n.t("survey.filter.from"));
+        fromDateFilter.setWidth("160px");
         fromDateFilter.addValueChangeListener(e -> {
-            currentFrom = e.getValue() != null ? LocalDateTime.of(e.getValue(), LocalTime.MIN) : null;
+            currentFrom = e.getValue() != null
+                    ? LocalDateTime.of(e.getValue(), LocalTime.MIN) : null;
             resetPaginationAndLoad();
         });
 
         toDateFilter.setPlaceholder(I18n.t("survey.filter.to"));
+        toDateFilter.setWidth("160px");
         toDateFilter.addValueChangeListener(e -> {
-            currentTo = e.getValue() != null ? LocalDateTime.of(e.getValue(), LocalTime.MAX) : null;
+            currentTo = e.getValue() != null
+                    ? LocalDateTime.of(e.getValue(), LocalTime.MAX) : null;
             resetPaginationAndLoad();
         });
 
+        HorizontalLayout dates = new HorizontalLayout(fromDateFilter, toDateFilter);
+        dates.setSpacing(true);
+        dates.setPadding(false);
+        dates.setAlignItems(FlexComponent.Alignment.END);
+
+        // Pagination
+        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
+        pageSizeSelect.setWidth("120px");
         pageSizeSelect.addValueChangeListener(e -> {
             if (e.getValue() != null) {
                 pageSize = e.getValue();
@@ -144,23 +247,35 @@ public class SurveyView extends ManagementVerticalView {
             }
         });
 
+        pageInfoLabel.addClassName("page-info-label");
+        totalCountLabel.addClassName("total-count-label");
+
         prevButton.addClickListener(e -> {
-            if (currentPage > 1) {
-                currentPage--;
-                loadPage();
-            }
+            if (currentPage > 1) { currentPage--; loadPage(); }
         });
         nextButton.addClickListener(e -> {
-            if (currentPage < totalPages) {
-                currentPage++;
-                loadPage();
-            }
+            if (currentPage < totalPages) { currentPage++; loadPage(); }
         });
 
-        resetPaginationAndLoad();
+        HorizontalLayout pagination = new HorizontalLayout(
+                prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
+        pagination.setSpacing(true);
+        pagination.setPadding(false);
+        pagination.setAlignItems(FlexComponent.Alignment.CENTER);
+
+        HorizontalLayout row = new HorizontalLayout(dates, pagination);
+        row.setWidthFull();
+        row.setSpacing(true);
+        row.setPadding(false);
+        row.setAlignItems(FlexComponent.Alignment.END);
+        row.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        row.addClassName("filter-bar-secondary");
+        return row;
     }
 
-    // ─── Stats ─────────────────────────────────────────────────────────
+    // ════════════════════════════════════════════════════════════════
+    // Stats
+    // ════════════════════════════════════════════════════════════════
 
     private void buildStatsRow() {
         statsContainer.setWidthFull();
@@ -168,7 +283,7 @@ public class SurveyView extends ManagementVerticalView {
         statsRow.setWidthFull();
         statsRow.setSpacing(true);
         statsRow.setPadding(false);
-        statsRow.setJustifyContentMode(JustifyContentMode.CENTER);
+        statsRow.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
         statsRow.addClassName("stats-row");
         statsContainer.add(statsRow);
         updateStats();
@@ -192,7 +307,6 @@ public class SurveyView extends ManagementVerticalView {
                 String.valueOf(draft), VaadinIcon.EDIT, "warning"));
     }
 
-    /** Unwraps a ResponseEntity<Long>, returning 0 when the body is missing. */
     private static long bodyOf(ResponseEntity<Long> r) {
         return (r != null && r.getBody() != null) ? r.getBody() : 0L;
     }
@@ -227,53 +341,14 @@ public class SurveyView extends ManagementVerticalView {
         layout.addClassName("stat-card__content");
         layout.setPadding(false);
         layout.setSpacing(false);
-        layout.setAlignItems(Alignment.START);
+        layout.setAlignItems(FlexComponent.Alignment.START);
         card.add(layout);
         return card;
     }
 
-    // ─── Toolbar ───────────────────────────────────────────────────────
-
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
-        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        toolbar.addClassName("student-toolbar");
-
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(FlexComponent.Alignment.END);
-        statusFilter.setWidth("140px");
-        profileFilter.setWidth("150px");
-        fromDateFilter.setWidth("140px");
-        toDateFilter.setWidth("140px");
-        leftGroup.add(statusFilter, profileFilter, fromDateFilter, toDateFilter);
-
-        HorizontalLayout centerGroup = new HorizontalLayout();
-        centerGroup.setSpacing(true);
-        centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
-        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        pageSizeSelect.setWidth("120px");
-        pageInfoLabel.addClassName("page-info-label");
-        totalCountLabel.addClassName("total-count-label");
-        centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
-
-        HorizontalLayout rightGroup = new HorizontalLayout();
-        rightGroup.setSpacing(true);
-        rightGroup.setAlignItems(FlexComponent.Alignment.END);
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(refreshButton, createButton);
-
-        toolbar.add(leftGroup, centerGroup, rightGroup);
-        return toolbar;
-    }
-
-    // ─── Loading / Pagination ──────────────────────────────────────────
+    // ════════════════════════════════════════════════════════════════
+    // Loading / Pagination
+    // ════════════════════════════════════════════════════════════════
 
     private void resetPaginationAndLoad() {
         currentPage = 1;
@@ -287,9 +362,10 @@ public class SurveyView extends ManagementVerticalView {
             PaginatedResponseDto<SurveyDto> result =
                     service.findAllFilteredByCriteria(criteria, currentPage - 1, pageSize).getBody();
 
-            currentPageItems = result.getContent() != null ? result.getContent() : new ArrayList<>();
-            totalElements = result.getTotalElements();
-            totalPages    = result.getTotalPages();
+            currentPageItems = (result != null && result.getContent() != null)
+                    ? result.getContent() : new ArrayList<>();
+            totalElements = result != null ? result.getTotalElements() : 0L;
+            totalPages    = result != null ? result.getTotalPages() : 0;
             if (totalPages == 0) totalPages = 1;
 
             updatePaginationDisplay();
@@ -308,6 +384,9 @@ public class SurveyView extends ManagementVerticalView {
 
     private String buildCriteria() {
         List<String> parts = new ArrayList<>();
+        if (currentSearch != null && !currentSearch.isBlank()) {
+            parts.add("title ~ " + currentSearch);
+        }
         if (currentStatus != null) {
             parts.add("status = " + currentStatus.name());
         }
@@ -320,7 +399,6 @@ public class SurveyView extends ManagementVerticalView {
         if (currentTo != null) {
             parts.add("endDate <= " + currentTo.toLocalDate());
         }
-        // Adapt the separator / operator syntax to whatever the backend parser expects.
         return String.join(", AND ", parts);
     }
 
@@ -331,12 +409,15 @@ public class SurveyView extends ManagementVerticalView {
             Div emptyState = new Div();
             emptyState.addClassName(LumoUtility.TextAlignment.CENTER);
             emptyState.addClassName(LumoUtility.Padding.XLARGE);
+
             Icon emptyIcon = VaadinIcon.CLIPBOARD.create();
             emptyIcon.setSize("48px");
             emptyIcon.addClassName("empty-state-icon");
+
             H4 emptyTitle = new H4(I18n.t("survey.empty.title"));
             Paragraph emptyDesc = new Paragraph(I18n.t("survey.empty.description"));
             emptyDesc.addClassName(LumoUtility.TextColor.SECONDARY);
+
             emptyState.add(emptyIcon, emptyTitle, emptyDesc);
             cardsContainer.add(emptyState);
             return;
@@ -356,12 +437,16 @@ public class SurveyView extends ManagementVerticalView {
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        cardsContainer.setVisible(!show);
-        refreshButton.setEnabled(!show);
+        cardsContainer.setClassName("is-loading", show);
         createButton.setEnabled(!show);
+        searchField.setEnabled(!show);
+        fromDateFilter.setEnabled(!show);
+        toDateFilter.setEnabled(!show);
     }
 
-    // ─── Dialog helpers ────────────────────────────────────────────────
+    // ════════════════════════════════════════════════════════════════
+    // Dialog helpers
+    // ════════════════════════════════════════════════════════════════
 
     private void openCreateDialog() {
         new CreateSurveyDialog(this, service, this::resetPaginationAndLoad).open();
@@ -372,7 +457,6 @@ public class SurveyView extends ManagementVerticalView {
     }
 
     public void openDetailsDialog(SurveyDto dto) {
-        // Refresh DTO with the full payload before opening the details dialog
         try {
             SurveyDto full = service.findById(dto.getId()).getBody();
             new SurveyDetailsDialog(full).open();
@@ -396,7 +480,6 @@ public class SurveyView extends ManagementVerticalView {
         try {
             SurveyDto full = service.findById(survey.getId()).getBody();
             new ManageQuestionsDialog(full, () -> {
-                // Persist the mutated survey back through the base CRUD API
                 try {
                     service.update(full.getId(), full);
                 } catch (Exception e) {

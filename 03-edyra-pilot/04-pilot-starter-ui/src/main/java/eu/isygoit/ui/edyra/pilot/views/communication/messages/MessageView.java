@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.messages;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -13,6 +14,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
@@ -20,6 +23,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.edyra.mock.MessageMockService;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.dialog.CreateMessageDialog;
@@ -35,7 +39,20 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
+import java.util.stream.Collectors;
 
+/**
+ * EDYRA PILOT — Messages.
+ *
+ * <p>Structure alignée sur {@code ResourcesView} :
+ * <ul>
+ *     <li>{@code administration-header} → titre + sous-titre</li>
+ *     <li>{@code admin-panel} → stats + toolbar + FilterBar + pagination + contenu</li>
+ *     <li>{@code administration-toolbar} → searchField à gauche, createButton à droite</li>
+ *     <li>{@code FilterBar} → composant partagé</li>
+ *     <li>Dates + pagination dans une petite ligne secondaire</li>
+ * </ul>
+ */
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/messages", layout = EdyraPilotMainLayout.class)
@@ -43,20 +60,20 @@ import java.util.Stack;
 @PermitAll
 public class MessageView extends ManagementVerticalView {
 
-    // Mock-only API: filter(...), getAvailable*(), getTotalMessages(), etc.
     private final MessageMockService service;
 
+    // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
-    private final Button createButton = new Button(I18n.t("message.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
-    private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-    private final ComboBox<String> statusFilter = new ComboBox<>();
-    private final ComboBox<String> priorityFilter = new ComboBox<>();
-    private final ComboBox<String> typeFilter = new ComboBox<>();
-    private final DatePicker fromDateFilter = new DatePicker();
-    private final DatePicker toDateFilter = new DatePicker();
+    private final TextField searchField = new TextField();
+    private final Button createButton = new Button(
+            I18n.t("message.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final ProgressBar loadingBar = new ProgressBar();
 
-    // Pagination
+    // ─── Date filters — outside FilterBar ──────────────────────────
+    private final DatePicker fromDateFilter = new DatePicker();
+    private final DatePicker toDateFilter = new DatePicker();
+
+    // ─── Pagination ────────────────────────────────────────────────
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
@@ -64,9 +81,11 @@ public class MessageView extends ManagementVerticalView {
     private final Span totalCountLabel = new Span();
     private final Stack<String> previousTokens = new Stack<>();
 
-    // Stats row
+    // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
+
+    // ─── State ─────────────────────────────────────────────────────
     private List<MessageDto> allMessages = new ArrayList<>();
     private List<MessageDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
@@ -76,6 +95,8 @@ public class MessageView extends ManagementVerticalView {
     private int totalPages = 0;
     private long totalElements = 0;
     private boolean truncated = false;
+
+    private String currentSearch = null;
     private String currentStatus = null;
     private String currentPriority = null;
     private String currentType = null;
@@ -85,85 +106,163 @@ public class MessageView extends ManagementVerticalView {
     @Autowired
     public MessageView(MessageMockService service) {
         this.service = service;
+
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("message-view");
 
-        // Header
+        // ─── Header — identique à ResourcesView ─────────────────────
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("message.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("message.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
 
-        // Stats row
+        // ─── Panel shell ────────────────────────────────────────────
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
+
         buildStatsRow();
-        add(statsContainer);
+        panel.add(statsContainer);
 
-        // Toolbar
-        add(buildToolbar());
+        panel.add(buildToolbar());
+        panel.add(buildFilterBar());
+        panel.add(buildSecondaryBar());
 
-        // Cards container
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        add(cardsContainer);
-
-        // Loading bar
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
 
-        // Actions
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        panel.add(cardsContainer);
+
+        add(panel);
+
+        resetPaginationAndLoad();
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Toolbar — searchField (left) + createButton (right)
+    // ════════════════════════════════════════════════════════════════
+
+    private Component buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
+        searchField.setPlaceholder(I18n.t("message.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
+        searchField.setClearButtonVisible(true);
+        searchField.setValueChangeMode(ValueChangeMode.LAZY);
+        searchField.addValueChangeListener(e -> {
+            currentSearch = e.getValue();
+            resetPaginationAndLoad();
+        });
+
+        createButton.addClassName("toolbar-add-btn");
+        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         createButton.addClickListener(e -> openCreateDialog());
-        refreshButton.addClickListener(e -> resetPaginationAndLoad());
 
-        // Filters
-        statusFilter.setItems(service.getAvailableStatuses());
-        statusFilter.setPlaceholder(I18n.t("message.filter.status.placeholder"));
-        statusFilter.setClearButtonVisible(true);
-        statusFilter.addValueChangeListener(e -> {
-            currentStatus = e.getValue();
-            resetPaginationAndLoad();
-        });
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, createButton);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
+        return toolbar;
+    }
 
-        priorityFilter.setItems(service.getAvailablePriorities());
-        priorityFilter.setPlaceholder(I18n.t("message.filter.priority.placeholder"));
-        priorityFilter.setClearButtonVisible(true);
-        priorityFilter.addValueChangeListener(e -> {
-            currentPriority = e.getValue();
-            resetPaginationAndLoad();
-        });
+    // ════════════════════════════════════════════════════════════════
+    // FilterBar — shared component, exactly as ResourcesView
+    // ════════════════════════════════════════════════════════════════
 
-        typeFilter.setItems(service.getAvailableTypes());
-        typeFilter.setPlaceholder(I18n.t("message.filter.type.placeholder"));
-        typeFilter.setClearButtonVisible(true);
-        typeFilter.addValueChangeListener(e -> {
-            currentType = e.getValue();
-            resetPaginationAndLoad();
-        });
+    private Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::resetPaginationAndLoad);
 
+        // Status — string list from the mock service
+        bar.<String>addObjectFilter("message.filter.status", "common.filter.all",
+                        s -> I18n.t("message.status." + s.toLowerCase()),
+                        v -> {
+                            currentStatus = v;
+                            resetPaginationAndLoad();
+                        })
+                .setItems(service.getAvailableStatuses());
+
+        // Priority — string list
+        bar.<String>addObjectFilter("message.filter.priority", "common.filter.all",
+                        p -> I18n.t("message.priority." + p.toLowerCase()),
+                        v -> {
+                            currentPriority = v;
+                            resetPaginationAndLoad();
+                        })
+                .setItems(service.getAvailablePriorities());
+
+        // Type — string list
+        bar.<String>addObjectFilter("message.filter.type", "common.filter.all",
+                        t -> I18n.t("message.type." + t.toLowerCase()),
+                        v -> {
+                            currentType = v;
+                            resetPaginationAndLoad();
+                        })
+                .setItems(service.getAvailableTypes());
+
+        return bar;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Secondary bar — dates + pagination
+    // ════════════════════════════════════════════════════════════════
+
+    private Component buildSecondaryBar() {
+        // Dates
         fromDateFilter.setPlaceholder(I18n.t("message.filter.from"));
+        fromDateFilter.setWidth("160px");
         fromDateFilter.addValueChangeListener(e -> {
-            currentFrom = e.getValue() != null ? LocalDateTime.of(e.getValue(), LocalTime.MIN) : null;
+            currentFrom = e.getValue() != null
+                    ? LocalDateTime.of(e.getValue(), LocalTime.MIN) : null;
             resetPaginationAndLoad();
         });
 
         toDateFilter.setPlaceholder(I18n.t("message.filter.to"));
+        toDateFilter.setWidth("160px");
         toDateFilter.addValueChangeListener(e -> {
-            currentTo = e.getValue() != null ? LocalDateTime.of(e.getValue(), LocalTime.MAX) : null;
+            currentTo = e.getValue() != null
+                    ? LocalDateTime.of(e.getValue(), LocalTime.MAX) : null;
             resetPaginationAndLoad();
         });
 
+        HorizontalLayout dates = new HorizontalLayout(fromDateFilter, toDateFilter);
+        dates.setSpacing(true);
+        dates.setPadding(false);
+        dates.setAlignItems(FlexComponent.Alignment.END);
+
         // Pagination
+        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
+        pageSizeSelect.setWidth("120px");
         pageSizeSelect.addValueChangeListener(e -> {
             if (e.getValue() != null) {
                 pageSize = e.getValue();
                 resetPaginationAndLoad();
             }
         });
+
+        pageInfoLabel.addClassName("page-info-label");
+        totalCountLabel.addClassName("total-count-label");
 
         prevButton.addClickListener(e -> {
             if (!previousTokens.isEmpty()) loadPage(previousTokens.pop());
@@ -175,8 +274,25 @@ public class MessageView extends ManagementVerticalView {
             }
         });
 
-        resetPaginationAndLoad();
+        HorizontalLayout pagination = new HorizontalLayout(
+                prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
+        pagination.setSpacing(true);
+        pagination.setPadding(false);
+        pagination.setAlignItems(FlexComponent.Alignment.CENTER);
+
+        HorizontalLayout row = new HorizontalLayout(dates, pagination);
+        row.setWidthFull();
+        row.setSpacing(true);
+        row.setPadding(false);
+        row.setAlignItems(FlexComponent.Alignment.END);
+        row.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        row.addClassName("filter-bar-secondary");
+        return row;
     }
+
+    // ════════════════════════════════════════════════════════════════
+    // Stats
+    // ════════════════════════════════════════════════════════════════
 
     private void buildStatsRow() {
         statsContainer.setWidthFull();
@@ -184,7 +300,7 @@ public class MessageView extends ManagementVerticalView {
         statsRow.setWidthFull();
         statsRow.setSpacing(true);
         statsRow.setPadding(false);
-        statsRow.setJustifyContentMode(JustifyContentMode.CENTER);
+        statsRow.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
         statsRow.addClassName("stats-row");
         statsContainer.add(statsRow);
         updateStats();
@@ -192,17 +308,22 @@ public class MessageView extends ManagementVerticalView {
 
     private void updateStats() {
         statsRow.removeAll();
-        long total = service.getTotalMessages();
-        long sent = service.getSentMessages();
-        long draft = service.getDraftMessages();
+        long total    = service.getTotalMessages();
+        long sent     = service.getSentMessages();
+        long draft    = service.getDraftMessages();
         long archived = service.getArchivedMessages();
         double avgRead = service.getAverageReadRate();
 
-        statsRow.add(createStatCard(I18n.t("message.stats.total"), String.valueOf(total), VaadinIcon.ENVELOPE, "primary"));
-        statsRow.add(createStatCard(I18n.t("message.stats.sent"), String.valueOf(sent), VaadinIcon.CHECK_CIRCLE, "success"));
-        statsRow.add(createStatCard(I18n.t("message.stats.draft"), String.valueOf(draft), VaadinIcon.PENCIL, "warning"));
-        statsRow.add(createStatCard(I18n.t("message.stats.archived"), String.valueOf(archived), VaadinIcon.FOLDER, "contrast"));
-        statsRow.add(createStatCard(I18n.t("message.stats.avgReadRate"), String.format("%.1f%%", avgRead), VaadinIcon.CHART_LINE, "contrast"));
+        statsRow.add(createStatCard(I18n.t("message.stats.total"),
+                String.valueOf(total), VaadinIcon.ENVELOPE, "primary"));
+        statsRow.add(createStatCard(I18n.t("message.stats.sent"),
+                String.valueOf(sent), VaadinIcon.CHECK_CIRCLE, "success"));
+        statsRow.add(createStatCard(I18n.t("message.stats.draft"),
+                String.valueOf(draft), VaadinIcon.PENCIL, "warning"));
+        statsRow.add(createStatCard(I18n.t("message.stats.archived"),
+                String.valueOf(archived), VaadinIcon.FOLDER, "contrast"));
+        statsRow.add(createStatCard(I18n.t("message.stats.avgReadRate"),
+                String.format("%.1f%%", avgRead), VaadinIcon.CHART_LINE, "contrast"));
     }
 
     private Div createStatCard(String label, String value, VaadinIcon icon, String theme) {
@@ -223,52 +344,14 @@ public class MessageView extends ManagementVerticalView {
         layout.addClassName("stat-card__content");
         layout.setPadding(false);
         layout.setSpacing(false);
-        layout.setAlignItems(Alignment.START);
+        layout.setAlignItems(FlexComponent.Alignment.START);
         card.add(layout);
         return card;
     }
 
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
-        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        toolbar.addClassName("student-toolbar");
-
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(FlexComponent.Alignment.END);
-
-        statusFilter.setWidth("130px");
-        priorityFilter.setWidth("130px");
-        typeFilter.setWidth("130px");
-        fromDateFilter.setWidth("140px");
-        toDateFilter.setWidth("140px");
-
-        leftGroup.add(statusFilter, priorityFilter, typeFilter, fromDateFilter, toDateFilter);
-
-        HorizontalLayout centerGroup = new HorizontalLayout();
-        centerGroup.setSpacing(true);
-        centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
-        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        pageSizeSelect.setWidth("120px");
-        pageInfoLabel.addClassName("page-info-label");
-        totalCountLabel.addClassName("total-count-label");
-        centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
-
-        HorizontalLayout rightGroup = new HorizontalLayout();
-        rightGroup.setSpacing(true);
-        rightGroup.setAlignItems(FlexComponent.Alignment.END);
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(refreshButton, createButton);
-
-        toolbar.add(leftGroup, centerGroup, rightGroup);
-        return toolbar;
-    }
+    // ════════════════════════════════════════════════════════════════
+    // Loading / Pagination
+    // ════════════════════════════════════════════════════════════════
 
     private void resetPaginationAndLoad() {
         previousTokens.clear();
@@ -281,13 +364,21 @@ public class MessageView extends ManagementVerticalView {
     private void loadPage(String nextToken) {
         showLoading(true);
         try {
-            allMessages = service.filter(currentStatus, currentPriority, currentType, currentFrom, currentTo);
+            List<MessageDto> filtered =
+                    service.filter(currentStatus, currentPriority, currentType, currentFrom, currentTo);
+
+            if (currentSearch != null && !currentSearch.isBlank()) {
+                String lower = currentSearch.toLowerCase();
+                filtered = filtered.stream()
+                        .filter(m -> matchesSearch(m, lower))
+                        .collect(Collectors.toList());
+            }
+            allMessages = filtered;
 
             totalElements = allMessages.size();
             totalPages = (int) Math.ceil((double) totalElements / pageSize);
             if (totalPages == 0) totalPages = 1;
 
-            // Restore current page from token when present
             if (nextToken != null && nextToken.startsWith("next-")) {
                 try {
                     currentPage = Integer.parseInt(nextToken.substring(5));
@@ -326,6 +417,16 @@ public class MessageView extends ManagementVerticalView {
         }
     }
 
+    private boolean matchesSearch(MessageDto m, String lower) {
+        return contains(m.getTitle(), lower)
+                || contains(m.getContent(), lower)
+                || contains(m.getSender(), lower);
+    }
+
+    private boolean contains(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
+    }
+
     private void renderCards() {
         cardsContainer.removeAll();
 
@@ -333,12 +434,15 @@ public class MessageView extends ManagementVerticalView {
             Div emptyState = new Div();
             emptyState.addClassName(LumoUtility.TextAlignment.CENTER);
             emptyState.addClassName(LumoUtility.Padding.XLARGE);
+
             Icon emptyIcon = VaadinIcon.ENVELOPE.create();
             emptyIcon.setSize("48px");
             emptyIcon.addClassName("empty-state-icon");
+
             H4 emptyTitle = new H4(I18n.t("message.empty.title"));
             Paragraph emptyDesc = new Paragraph(I18n.t("message.empty.description"));
             emptyDesc.addClassName(LumoUtility.TextColor.SECONDARY);
+
             emptyState.add(emptyIcon, emptyTitle, emptyDesc);
             cardsContainer.add(emptyState);
             return;
@@ -358,16 +462,21 @@ public class MessageView extends ManagementVerticalView {
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        cardsContainer.setVisible(!show);
-        refreshButton.setEnabled(!show);
+        cardsContainer.setClassName("is-loading", show);
         createButton.setEnabled(!show);
+        searchField.setEnabled(!show);
+        fromDateFilter.setEnabled(!show);
+        toDateFilter.setEnabled(!show);
     }
+
+    // ════════════════════════════════════════════════════════════════
+    // Dialog helpers
+    // ════════════════════════════════════════════════════════════════
 
     private void openCreateDialog() {
         new CreateMessageDialog(this, service, this::resetPaginationAndLoad).open();
     }
 
-    // Action methods called from cards
     public void deleteMessage(MessageDto dto) {
         new DeleteMessageDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }

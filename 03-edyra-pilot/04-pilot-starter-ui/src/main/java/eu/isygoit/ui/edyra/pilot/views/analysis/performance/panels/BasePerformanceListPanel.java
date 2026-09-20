@@ -29,16 +29,35 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
 
+/**
+ * Shared shell for the four performance tabs (ByClass, BySubject, …).
+ *
+ * <p><b>Initialisation contract.</b> Subclasses call {@link #postConstruct()}
+ * at the end of their constructor once their own fields are ready. This base
+ * builds the toolbar, the {@link FilterBar}, the loading bar and the cards
+ * container, then triggers the first page load.
+ *
+ * <p><b>Vaadin ComboBox rule.</b> A {@code ComboBox} cannot receive a value
+ * before it has items. All combo initialisation in this class respects that
+ * order — see {@link #initFilters()}.
+ */
 public abstract class BasePerformanceListPanel extends VerticalLayout {
 
     protected final PerformanceMockService service;
     protected final Runnable onUpdateStats;
 
+    /**
+     * Year filter embedded in the {@link FilterBar}. Kept as a field so
+     * subclasses that want to programmatically drive the year selection can
+     * reference it — but the actual FilterBar is the source of truth.
+     */
     protected final ComboBox<String> yearFilter = new ComboBox<>();
+
     protected final Div cardsContainer = new Div();
     protected final ProgressBar loadingBar = new ProgressBar();
     protected final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-    protected final Button exportButton = new Button(I18n.t("performance.export.button"), new Icon(VaadinIcon.DOWNLOAD));
+    protected final Button exportButton = new Button(
+            I18n.t("performance.export.button"), new Icon(VaadinIcon.DOWNLOAD));
 
     // Pagination
     protected final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
@@ -59,7 +78,6 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
 
     protected String currentYearStr;
 
-    // Flag to prevent double initialization
     private boolean initialized = false;
 
     public BasePerformanceListPanel(PerformanceMockService service, Runnable onUpdateStats) {
@@ -70,35 +88,29 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         setSpacing(false);
         addClassName("admin-panel");
         addClassName("performance-panel");
-
-        // Only set up the container; actual UI built in postConstruct()
     }
 
     /**
-     * Call this method after the subclass constructor has fully initialized its fields.
-     * It builds the toolbar, cards container, and loads the initial data.
+     * Call this method at the end of the subclass constructor, once all
+     * subclass fields are ready. Idempotent — safe to call multiple times.
      */
     protected void postConstruct() {
         if (initialized) return;
         initialized = true;
 
-        // Build toolbar
         add(buildToolbar());
         add(buildFilterBar());
 
-        // Loading bar
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
         loadingBar.setWidthFull();
         loadingBar.addClassName("panel__loading");
         add(loadingBar);
 
-        // Cards container
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
-        // Init filters and load
         initFilters();
         refresh();
     }
@@ -106,6 +118,10 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
     public void refresh() {
         resetPaginationAndLoad();
     }
+
+    /* ==================================================================
+     * Toolbar — pagination in the middle, actions on the right
+     * ================================================================== */
 
     protected HorizontalLayout buildToolbar() {
         HorizontalLayout toolbar = new HorizontalLayout();
@@ -116,52 +132,63 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         toolbar.addClassName("administration-toolbar");
 
-        // Center: pagination
+        // Pagination group
         HorizontalLayout paginationGroup = new HorizontalLayout();
         paginationGroup.setSpacing(true);
         paginationGroup.setAlignItems(FlexComponent.Alignment.CENTER);
+
         prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
+        pageSizeSelect.setWidth("100px");
         pageSizeSelect.addValueChangeListener(e -> {
             if (e.getValue() != null) {
                 pageSize = e.getValue();
                 resetPaginationAndLoad();
             }
         });
-        pageSizeSelect.setWidth("100px");
+
         pageInfoLabel.addClassName("page-info-label");
         totalCountLabel.addClassName("total-count-label");
+
         paginationGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
 
-        // Right: actions
+        // Actions group
         HorizontalLayout rightGroup = new HorizontalLayout();
         rightGroup.setSpacing(true);
         rightGroup.setAlignItems(FlexComponent.Alignment.END);
+
         refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         refreshButton.addClickListener(e -> resetPaginationAndLoad());
+
         exportButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         exportButton.addClickListener(e -> exportData());
+
         rightGroup.add(refreshButton, exportButton);
 
         toolbar.add(paginationGroup, rightGroup);
         return toolbar;
     }
 
+    /* ==================================================================
+     * Filter bar — year filter + subclass-specific filters
+     * ================================================================== */
+
     protected Component buildFilterBar() {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::resetPaginationAndLoad);
 
         bar.<String>addObjectFilter("performance.filter.year", "common.filter.all",
-                s -> s,
-                v -> {
-                    currentYearStr = v;
-                    resetPaginationAndLoad();
-                }).setItems(service.getAvailableYears());
+                        s -> s,
+                        v -> {
+                            currentYearStr = v;
+                            resetPaginationAndLoad();
+                        })
+                .setItems(service.getAvailableYears());
 
         addSpecificFilters(bar);
-
         return bar;
     }
 
@@ -171,14 +198,35 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
 
     protected abstract FilterType getFilterType();
 
-    // ---- Initialization ----
+    /* ==================================================================
+     * Filter initialisation — Vaadin-safe
+     *
+     * `yearFilter` is an optional helper kept for subclasses. Its items
+     * must be set before any value is assigned. The actual filtering is
+     * driven by `currentYearStr`, which is initialised here independently
+     * of the combo.
+     * ================================================================== */
+
     protected void initFilters() {
         String defaultYear = service.getDefaultYear();
-        yearFilter.setValue(defaultYear);
+        List<String> years = service.getAvailableYears();
+
+        // FilterBar is the UI source of truth — this combo is optional and
+        // must follow Vaadin's "items before value" contract.
+        yearFilter.setItems(years);
+        if (defaultYear != null && years != null && years.contains(defaultYear)) {
+            yearFilter.setValue(defaultYear);
+        } else {
+            yearFilter.clear();
+        }
+
         currentYearStr = defaultYear;
     }
 
-    // ---- Data loading ----
+    /* ==================================================================
+     * Data loading
+     * ================================================================== */
+
     public void resetPaginationAndLoad() {
         previousTokens.clear();
         currentNextToken = null;
@@ -220,7 +268,8 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
             renderCards();
 
         } catch (Exception e) {
-            Notification.show(I18n.t("performance.load.error", e.getMessage()), 5000, Notification.Position.BOTTOM_END)
+            Notification.show(I18n.t("performance.load.error", e.getMessage()),
+                            5000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
@@ -229,16 +278,20 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
 
     protected void renderCards() {
         cardsContainer.removeAll();
+
         if (currentPageItems.isEmpty()) {
             Div emptyState = new Div();
             emptyState.addClassName(LumoUtility.TextAlignment.CENTER);
             emptyState.addClassName(LumoUtility.Padding.XLARGE);
+
             Icon emptyIcon = VaadinIcon.CHART.create();
             emptyIcon.setSize("48px");
             emptyIcon.addClassName("empty-state-icon");
+
             H4 emptyTitle = new H4(I18n.t("performance.empty.title"));
             Paragraph emptyDesc = new Paragraph(I18n.t("performance.empty.description"));
             emptyDesc.addClassName(LumoUtility.TextColor.SECONDARY);
+
             emptyState.add(emptyIcon, emptyTitle, emptyDesc);
             cardsContainer.add(emptyState);
             return;
@@ -258,7 +311,8 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
     }
 
     protected void updatePaginationDisplay() {
-        pageInfoLabel.setText(I18n.t("performance.page.info", currentPage, totalPages, currentPageItems.size()));
+        pageInfoLabel.setText(I18n.t("performance.page.info",
+                currentPage, totalPages, currentPageItems.size()));
         totalCountLabel.setText(I18n.t("performance.total.count", totalElements));
         prevButton.setEnabled(!previousTokens.isEmpty());
         nextButton.setEnabled(truncated && currentNextToken != null);
@@ -272,15 +326,14 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
     }
 
     protected void exportData() {
-        // Simple CSV export simulation
-        Notification.show(I18n.t("performance.export.success", allItems.size()), 3000, Notification.Position.BOTTOM_END)
+        Notification.show(I18n.t("performance.export.success", allItems.size()),
+                        3000, Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
     }
 
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        // Ensure UI is built if not already (e.g., when added later)
         if (!initialized) {
             postConstruct();
         } else {
@@ -288,5 +341,5 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         }
     }
 
-    protected enum FilterType {CLASS, SUBJECT}
+    protected enum FilterType { CLASS, SUBJECT }
 }
