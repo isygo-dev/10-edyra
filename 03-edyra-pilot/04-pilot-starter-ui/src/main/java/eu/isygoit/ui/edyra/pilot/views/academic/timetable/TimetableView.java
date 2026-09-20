@@ -64,17 +64,22 @@ import java.util.stream.Collectors;
  *     <li>Aucun padding / spacing Vaadin — mise en page via le CSS partagé</li>
  * </ul>
  *
- * <p><b>Règle d'édition.</b> L'éditabilité est pilotée exclusivement par le
- * {@link IEnumTimetableStatus statut} de la version d'emploi du temps :
- * <ul>
- *     <li>{@code ACTIVE} → éditable (création / modification / suppression de
- *         créneaux, clôture de la version)</li>
- *     <li>{@code DRAFT}  → éditable (brouillon de travail)</li>
- *     <li>{@code CLOSED} → lecture seule (une version successeur existe)</li>
- *     <li>{@code ARCHIVED} → lecture seule (historique)</li>
- * </ul>
- * Le champ {@code endDate} reste purement informatif : il alimente le libellé
- * de la liste déroulante mais ne conditionne plus jamais l'édition.
+ * <p><b>Règle d'édition.</b> Une version d'emploi du temps est modifiable si
+ * <em>et seulement si</em> les deux conditions suivantes sont vraies :
+ * <ol>
+ *     <li>son {@link IEnumTimetableStatus statut} n'est ni {@code CLOSED}
+ *         ni {@code ARCHIVED} (donc {@code ACTIVE} ou {@code DRAFT}) ;</li>
+ *     <li>sa période n'est pas terminée — c'est-à-dire que
+ *         {@code endDate == null} <em>ou</em> {@code endDate >= aujourd'hui}.</li>
+ * </ol>
+ *
+ * <p>Corollaire : un emploi du temps dont la date de fin est dans le passé
+ * reste en lecture seule même si son statut n'a pas encore été basculé en
+ * {@code CLOSED}. On ne modifie jamais un emploi du temps déjà terminé.
+ *
+ * <p>La clôture ({@code close version}) est elle aussi bloquée sur une version
+ * expirée : la transition d'état n'a de sens que tant que la période est
+ * encore en cours.
  */
 @Slf4j
 @UIScope
@@ -131,7 +136,6 @@ public class TimetableView extends ManagementVerticalView {
         panel.setWidthFull();
         panel.addClassName("admin-panel");
 
-        // Toolbar now carries class/version selectors + actions
         panel.add(buildToolbar());
 
         loadingBar.setIndeterminate(true);
@@ -156,41 +160,71 @@ public class TimetableView extends ManagementVerticalView {
     }
 
     /* ==================================================================
-     * Editability — driven purely by timetable status.
+     * Editability — status AND period.
      *
-     *   ACTIVE   → editable (add / update / delete slots, close version)
-     *   DRAFT    → editable
-     *   CLOSED   → read-only (a successor version is expected to exist)
-     *   ARCHIVED → read-only (historical)
+     * A version is editable iff:
+     *   1) status ∈ { ACTIVE, DRAFT }               (not CLOSED / ARCHIVED)
+     *   2) endDate == null  OR  endDate >= today    (period not ended)
      *
-     * The {@code endDate} field is purely informational (it tells users
-     * when a version stopped being active) and no longer gates editing.
+     * Rationale: even an ACTIVE/DRAFT version becomes frozen once its
+     * period has elapsed. We never modify a timetable whose window has
+     * already passed — closing it via the dialog is blocked too.
      * ================================================================== */
 
-    private static boolean isEditableStatus(IEnumTimetableStatus.Types status) {
-        return status != null
-                && status != IEnumTimetableStatus.Types.CLOSED
-                && status != IEnumTimetableStatus.Types.ARCHIVED;
+    private static boolean isEditable(TimetableDto tt) {
+        if (tt == null) return false;
+
+        IEnumTimetableStatus.Types status = tt.getStatus();
+        if (status == IEnumTimetableStatus.Types.CLOSED
+                || status == IEnumTimetableStatus.Types.ARCHIVED) {
+            return false;
+        }
+
+        LocalDate end = tt.getEndDate();
+        // An open version (endDate == null) is always editable.
+        // Otherwise, allow editing through the end date itself (inclusive).
+        return end == null || !end.isBefore(LocalDate.now());
     }
 
     /** True when the currently loaded version may be modified. */
     private boolean isCurrentEditable() {
-        return currentTimetable != null
-                && isEditableStatus(currentTimetable.getStatus());
+        return isEditable(currentTimetable);
     }
 
-    /** Human-readable label for the version combo. */
+    /** True when the version's period has already elapsed (past endDate). */
+    private static boolean isExpired(TimetableDto tt) {
+        return tt != null
+                && tt.getEndDate() != null
+                && tt.getEndDate().isBefore(LocalDate.now());
+    }
+
+    /**
+     * Human-readable label for the version combo.
+     * Includes an "expiré" marker for ACTIVE / DRAFT versions whose period
+     * has ended but whose status has not yet been flipped to CLOSED.
+     */
     private static String versionLabel(TimetableDto tt) {
         String range = tt.getStartDate()
                 + (tt.getEndDate() != null ? " → " + tt.getEndDate() : " (en cours)");
         IEnumTimetableStatus.Types status = tt.getStatus();
         if (status == null) return range;
-        return switch (status) {
-            case ACTIVE   -> range + "  ✅ actif";
-            case DRAFT    -> range + "  ✎ brouillon";
-            case CLOSED   -> range + "  🔒 clôturé";
-            case ARCHIVED -> range + "  📦 archivé";
+
+        String suffix = switch (status) {
+            case ACTIVE   -> "  ✅ actif";
+            case DRAFT    -> "  ✎ brouillon";
+            case CLOSED   -> "  🔒 clôturé";
+            case ARCHIVED -> "  📦 archivé";
         };
+
+        // ACTIVE / DRAFT whose window has elapsed → flag it visually.
+        if ((status == IEnumTimetableStatus.Types.ACTIVE
+                || status == IEnumTimetableStatus.Types.DRAFT)
+                && tt.getEndDate() != null
+                && tt.getEndDate().isBefore(LocalDate.now())) {
+            suffix = "  ⚠ expiré";
+        }
+
+        return range + suffix;
     }
 
     /* ==================================================================
@@ -391,15 +425,28 @@ public class TimetableView extends ManagementVerticalView {
                 currentTimetable = response.getBody();
                 versions = List.of(currentTimetable);
             } else {
-                // Prefer an editable version (ACTIVE, then DRAFT); fall back to any.
-                Optional<TimetableDto> active = versions.stream()
+                // Prefer an *editable* version: first ACTIVE, then DRAFT whose
+                // period hasn't elapsed. Fall back to the first entry (which
+                // may be CLOSED / ARCHIVED) if nothing else is available.
+                Optional<TimetableDto> editableActive = versions.stream()
                         .filter(t -> t.getStatus() == IEnumTimetableStatus.Types.ACTIVE)
+                        .filter(TimetableView::isEditable)
                         .findFirst();
-                Optional<TimetableDto> draft = versions.stream()
+                Optional<TimetableDto> editableDraft = versions.stream()
                         .filter(t -> t.getStatus() == IEnumTimetableStatus.Types.DRAFT)
+                        .filter(TimetableView::isEditable)
                         .findFirst();
+
                 List<TimetableDto> finalVersions = versions;
-                currentTimetable = active.orElseGet(() -> draft.orElse(finalVersions.get(0)));
+                currentTimetable = editableActive
+                        .orElseGet(() -> editableDraft.orElseGet(() -> {
+                            // No editable version — prefer the most recent one
+                            // still flagged ACTIVE/DRAFT, otherwise the first.
+                            Optional<TimetableDto> anyActive = finalVersions.stream()
+                                    .filter(t -> t.getStatus() == IEnumTimetableStatus.Types.ACTIVE)
+                                    .findFirst();
+                            return anyActive.orElseGet(() -> finalVersions.get(0));
+                        }));
             }
 
             versionCombo.setItems(versions);
@@ -426,7 +473,7 @@ public class TimetableView extends ManagementVerticalView {
                 List<TimetableSlotDto> slots = fresh.getSlots() != null
                         ? fresh.getSlots() : Collections.emptyList();
 
-                boolean editable = isEditableStatus(fresh.getStatus());
+                boolean editable = isEditable(fresh);
                 timetableGrid.setItems(slots, editable);
                 createSlotButton.setVisible(editable);
                 closeVersionButton.setVisible(editable);
@@ -519,25 +566,37 @@ public class TimetableView extends ManagementVerticalView {
      * ================================================================== */
 
     public void openCreateSlotDialog() {
-        if (!isCurrentEditable()) return;
+        if (!isCurrentEditable()) {
+            notifyNotEditable();
+            return;
+        }
         new TimetableSlotCreateDialog(this, timetableService, currentTimetable,
                 this::refreshCurrentTimetable).open();
     }
 
     public void openCreateSlotDialog(DayOfWeek day, LocalTime start) {
-        if (!isCurrentEditable()) return;
+        if (!isCurrentEditable()) {
+            notifyNotEditable();
+            return;
+        }
         new TimetableSlotCreateDialog(this, timetableService, currentTimetable, day, start,
                 this::refreshCurrentTimetable).open();
     }
 
     public void openUpdateSlotDialog(TimetableSlotDto slot) {
-        if (!isCurrentEditable()) return;
+        if (!isCurrentEditable()) {
+            notifyNotEditable();
+            return;
+        }
         new TimetableSlotUpdateDialog(this, timetableService, currentTimetable, slot,
                 this::refreshCurrentTimetable).open();
     }
 
     public void deleteSlot(TimetableSlotDto slot) {
-        if (!isCurrentEditable()) return;
+        if (!isCurrentEditable()) {
+            notifyNotEditable();
+            return;
+        }
         new TimetableSlotDeleteDialog(this, timetableService, currentTimetable, slot,
                 this::refreshCurrentTimetable).open();
     }
@@ -548,12 +607,36 @@ public class TimetableView extends ManagementVerticalView {
         }
     }
 
+    /**
+     * Small helper shown when an action was attempted on a non-editable
+     * version (closed, archived, or expired).
+     */
+    private void notifyNotEditable() {
+        if (currentTimetable == null) return;
+
+        String message;
+        if (isExpired(currentTimetable)) {
+            message = I18n.t("timetable.view.locked.expired");
+        } else if (currentTimetable.getStatus() == IEnumTimetableStatus.Types.CLOSED) {
+            message = I18n.t("timetable.view.locked.closed");
+        } else if (currentTimetable.getStatus() == IEnumTimetableStatus.Types.ARCHIVED) {
+            message = I18n.t("timetable.view.locked.archived");
+        } else {
+            message = I18n.t("timetable.view.locked.generic");
+        }
+        Notification.show(message, 3000, Notification.Position.MIDDLE)
+                .addThemeVariants(NotificationVariant.LUMO_WARNING);
+    }
+
     /* ==================================================================
      * Close version
      * ================================================================== */
 
     private void openCloseVersionDialog() {
-        if (!isCurrentEditable()) return;
+        if (!isCurrentEditable()) {
+            notifyNotEditable();
+            return;
+        }
 
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle(I18n.t("timetable.close.version.title"));
@@ -572,6 +655,14 @@ public class TimetableView extends ManagementVerticalView {
             if (closingDate == null) {
                 Notification.show(I18n.t("timetable.close.version.error.date"),
                                 3000, Notification.Position.MIDDLE)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            // The closing date itself must not be in the past — we're
+            // closing a version that is still running.
+            if (closingDate.isBefore(currentTimetable.getStartDate())) {
+                Notification.show(I18n.t("timetable.close.version.error.beforeStart"),
+                                4000, Notification.Position.MIDDLE)
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
                 return;
             }
@@ -603,8 +694,7 @@ public class TimetableView extends ManagementVerticalView {
 
                 dialog.close();
 
-                // 3) Reload the versions list (now includes the closed version
-                //    and the new ACTIVE successor), then focus the successor so
+                // 3) Reload the versions list, then focus the successor so
                 //    editing continues seamlessly.
                 loadVersionsForClass(classCombo.getValue());
                 if (created != null) {
