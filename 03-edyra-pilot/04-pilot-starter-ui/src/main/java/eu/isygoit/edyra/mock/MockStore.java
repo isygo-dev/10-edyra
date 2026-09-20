@@ -31,6 +31,10 @@ import java.util.stream.Collectors;
  * <p>
  * <b>Relations.</b> Every {@code *Ref} field is populated — see
  * {@link #resolveReferences()} at the end of {@link #init()}.
+ * <p>
+ * <b>File metadata.</b> The byte storages hold raw content; the DTOs hold the
+ * descriptive metadata. {@link #wireLinkedFileMetadata()} copies one into the
+ * other so cards and lists render without extra lookups.
  */
 @Slf4j
 @Getter
@@ -209,6 +213,20 @@ public class MockStore {
     final Map<Long, Map<Long, byte[]>> budgetLineFiles             = new HashMap<>();
     final Map<Long, Map<Long, byte[]>> budgetAllocationFiles       = new HashMap<>();
 
+    /* ── NEW: single-file + image storages for the multi-file-only entities ── */
+    final Map<Long, byte[]>            academicPeriodSingleFile    = new HashMap<>();
+    final Map<Long, byte[]>            academicPeriodImage         = new HashMap<>();
+    final Map<Long, byte[]>            schoolLevelSingleFile       = new HashMap<>();
+    final Map<Long, byte[]>            schoolLevelImage            = new HashMap<>();
+    final Map<Long, byte[]>            schoolYearSingleFile        = new HashMap<>();
+    final Map<Long, byte[]>            schoolYearImage             = new HashMap<>();
+    final Map<Long, byte[]>            budgetSingleFile            = new HashMap<>();
+    final Map<Long, byte[]>            budgetImage                 = new HashMap<>();
+    final Map<Long, byte[]>            budgetLineSingleFile        = new HashMap<>();
+    final Map<Long, byte[]>            budgetLineImage             = new HashMap<>();
+    final Map<Long, byte[]>            budgetAllocationSingleFile  = new HashMap<>();
+    final Map<Long, byte[]>            budgetAllocationImage       = new HashMap<>();
+
     /* ════════════════════════════════════════════════════════════════
      * Bootstrap
      * ════════════════════════════════════════════════════════════════ */
@@ -238,8 +256,9 @@ public class MockStore {
         initSettings();
         initAuditLogs();
         initPerformances();
-        resolveReferences();
-        seedAllFiles();
+        resolveReferences();       // wire the *Ref fields
+        seedAllFiles();            // populate the byte storages
+        wireLinkedFileMetadata();  // ── NEW: copy file metadata into DTOs
 
         long teaching = staff.stream()
                 .filter(s -> s.getRole() == IEnumStaffRole.Types.TEACHER).count();
@@ -463,7 +482,6 @@ public class MockStore {
         subject("MUS",   "Éducation musicale",           1, "Arts",          1);
         subject("INFO",  "Informatique",                 1, "Scientifique",  1);
 
-        // Polyvalent (titulaire) — one per class
         String[] classes = {"CP-A","CP-B","CE1-A","CE1-B","CE2-A",
                 "CE2-B","CM1-A","CM1-B","CM2-A","CM2-B"};
         for (int i = 0; i < classes.length; i++) {
@@ -485,7 +503,6 @@ public class MockStore {
                     LocalDate.of(2010 + (i % 12), 9, 1));
         }
 
-        // Specialists
         specialistTeacher("TCH-00201", "Alice", "Ricard",
                 IEnumGender.Types.FEMALE, "anglais@jules-ferry.edu",
                 "Anglais", "ANG", List.of("CP","CE1","CE2","CM1","CM2"), 2015,
@@ -634,7 +651,6 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initStaff() {
-        // Management
         staff("STF-00001", "Amina",  "Ben Salah", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.MANAGEMENT, IEnumStaffStatus.Types.ACTIVE,
                 "MANAGEMENT", "Directrice", "A1", "Direction", null,
@@ -645,7 +661,6 @@ public class MockStore {
                 "MANAGEMENT", "Directeur adjoint", "A2", "Direction", "MATHS",
                 LocalDate.of(2012, 9, 1), 1L);
 
-        // Administrative
         staff("STF-00003", "Slim",   "Hamdi",     IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.ADMINISTRATIVE, IEnumStaffStatus.Types.ACTIVE,
                 "ADMINISTRATIVE", "Secrétaire", "B1", "Scolarité", null,
@@ -656,13 +671,11 @@ public class MockStore {
                 "ADMINISTRATIVE", "Comptable", "B2", "Comptabilité", null,
                 LocalDate.of(2016, 9, 1), 2L);
 
-        // Technical
         staff("STF-00005", "Anis",   "Ferchichi", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.TECHNICAL, IEnumStaffStatus.Types.ACTIVE,
                 "TECHNICAL", "Technicien informatique", "C1", "DSI", "INFO",
                 LocalDate.of(2018, 9, 1), 2L);
 
-        // Health / counselling / library
         staff("STF-00006", "Fatma",  "Bouhlel",   IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.HEALTH, IEnumStaffStatus.Types.ACTIVE,
                 "HEALTH", "Infirmière scolaire", "C2", "Infirmerie", null,
@@ -678,7 +691,6 @@ public class MockStore {
                 "LIBRARY", "Bibliothécaire", "C2", "Bibliothèque", null,
                 LocalDate.of(2013, 9, 1), 1L);
 
-        // Support
         staff("STF-00009", "Rachid", "Gharbi",    IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.SUPPORT, IEnumStaffStatus.Types.ACTIVE,
                 "SUPPORT", "AESH (accompagnant)", "C1", "Vie scolaire", null,
@@ -689,7 +701,6 @@ public class MockStore {
                 "SUPPORT", "ATSEM", "C1", "Maternelle", null,
                 LocalDate.of(2017, 9, 1), 3L);
 
-        // Service
         staff("STF-00011", "Mounir", "Zouari",    IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.SERVICE, IEnumStaffStatus.Types.ACTIVE,
                 "SERVICE", "Gardien", "D1", "Sécurité", null,
@@ -781,7 +792,6 @@ public class MockStore {
                 false, false, true,
                 List.of("Lit de repos", "Armoire pharmacie", "Trousse de secours"));
 
-        // Resources — link to real seeded IDs
         resources.add(ResourceDto.builder()
                 .id(resourceIdGen.getAndIncrement()).code("ORD-001")
                 .name("Ordinateur Dell Latitude 7430").description("Core i7, 16 Go RAM")
@@ -1243,10 +1253,6 @@ public class MockStore {
                 payments.stream().mapToDouble(PaymentDto::getAmount).sum());
     }
 
-    /**
-     * Adds a previous-year (SY2024) enrollment for students who were already
-     * at the school, so year-over-year views have data.
-     */
     private void initHistoricalEnrollments() {
         int created = 0;
         for (int i = 0; i < students.size(); i += 4) {
@@ -1974,14 +1980,12 @@ public class MockStore {
     private void initPerformances() {
         String[] subjectCodes = {"FRAN","MATHS","SCIV","HIST","ANG"};
 
-        // SY2025 — current
         for (SchoolClassDto cls : schoolClasses) {
             if (cls.getStatus() != IEnumClassStatus.Types.ACTIVE) continue;
             for (String subj : subjectCodes) {
                 addPerformance(cls.getName(), subj, 2025);
             }
         }
-        // SY2024 — historical (also for archived classes)
         for (SchoolClassDto cls : schoolClasses) {
             for (String subj : subjectCodes) {
                 addPerformance(cls.getName(), subj, 2024);
@@ -2024,7 +2028,6 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void resolveReferences() {
-        // Staff.mainSubjectRef ← subjects
         for (StaffDto s : staff) {
             if (s.getMainSubject() == null) continue;
             subjects.stream()
@@ -2032,7 +2035,6 @@ public class MockStore {
                     .findFirst()
                     .ifPresent(s::setMainSubjectRef);
         }
-        // Teacher.staffRef ← staff (idempotent safety net)
         for (TeacherDto t : teachers) {
             if (t.getStaffRef() != null) continue;
             staff.stream()
@@ -2102,10 +2104,11 @@ public class MockStore {
     }
 
     /* ════════════════════════════════════════════════════════════════
-     * SEED FILES — multi + single + image channels
+     * SEED FILES
      * ════════════════════════════════════════════════════════════════ */
 
     private void seedAllFiles() {
+        // ── Multi-file channels ────────────────────────────────────────
         seedMulti(institutionFiles, institutions, new String[][]{
                 {"Résolution budgétaire.pdf","application/pdf","Résolution du conseil d'école"},
                 {"Présentation CA.pptx","application/vnd.openxmlformats-officedocument.presentationml.presentation","Slide 1 — Contexte\nSlide 2 — Hypothèses"},
@@ -2146,25 +2149,43 @@ public class MockStore {
                 {"Decision_allocation.pdf","application/pdf","Décision formelle d'allocation"},
         });
 
-        // Single-file channel (IFileUploadDto)
+        // ── Single-file channels ───────────────────────────────────────
         seedSingle(institutionSingleFile, institutions,
-                "Rapport_annuel_2024.pdf",
-                "Rapport annuel de l'établissement");
+                "Rapport_annuel_2024.pdf", "Rapport annuel de l'établissement");
         seedSingle(parentSingleFile, parents,
-                "Attestation_scolarite.pdf",
-                "Attestation de scolarité en cours de validité");
+                "Attestation_scolarite.pdf", "Attestation de scolarité en cours de validité");
         seedSingle(staffSingleFile, staff,
-                "Attestation_employeur.pdf",
-                "Attestation employeur");
+                "Attestation_employeur.pdf", "Attestation employeur");
         seedSingle(studentSingleFile, students,
-                "Certificat_scolarite.pdf",
-                "Certificat de scolarité");
+                "Certificat_scolarite.pdf", "Certificat de scolarité");
 
-        // Image channel (IImageUploadDto)
+        // ── NEW: single-file channels for entities that had none ───────
+        seedSingle(academicPeriodSingleFile, academicPeriods,
+                "Calendrier_bimestre.pdf", "Calendrier officiel du bimestre");
+        seedSingle(schoolLevelSingleFile, schoolLevels,
+                "Programme_niveau.pdf", "Programme officiel du niveau");
+        seedSingle(schoolYearSingleFile, schoolYears,
+                "Note_service_annee.pdf", "Note de service de l'année scolaire");
+        seedSingle(budgetSingleFile, budgets,
+                "Synthese_budget.pdf", "Synthèse budgétaire de l'exercice");
+        seedSingle(budgetLineSingleFile, budgetLineItems,
+                "Justificatif_ligne.pdf", "Justificatif de la ligne budgétaire");
+        seedSingle(budgetAllocationSingleFile, budgetAllocations,
+                "Justification_allocation.pdf", "Justification de l'allocation");
+
+        // ── Image channels ────────────────────────────────────────────
         seedImage(institutionImage, institutions, "logo.png", "LOGO");
         seedImage(parentImage, parents, "avatar.png", "AVATAR");
         seedImage(staffImage, staff, "portrait.png", "PORTRAIT");
         seedImage(studentImage, students, "photo.png", "PHOTO");
+
+        // ── NEW: image channels for entities that had none ────────────
+        seedImage(academicPeriodImage, academicPeriods, "period-icon.png", "PERIOD");
+        seedImage(schoolLevelImage, schoolLevels, "level-icon.png", "LEVEL");
+        seedImage(schoolYearImage, schoolYears, "year-icon.png", "YEAR");
+        seedImage(budgetImage, budgets, "budget-icon.png", "BUDGET");
+        seedImage(budgetLineImage, budgetLineItems, "line-icon.png", "LINE");
+        seedImage(budgetAllocationImage, budgetAllocations, "allocation-icon.png", "ALLOC");
 
         log.info("MockStore file seeding complete");
     }
@@ -2197,8 +2218,6 @@ public class MockStore {
         for (T parent : parents) {
             Long id = extractId(parent);
             if (id == null) continue;
-            // Tiny PNG header + placeholder text — enough to exercise the
-            // download endpoint without shipping real image data.
             byte[] pngMagic = new byte[]{
                     (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A
             };
@@ -2208,6 +2227,276 @@ public class MockStore {
             System.arraycopy(body, 0, combined, pngMagic.length, body.length);
             storage.put(id, combined);
         }
+    }
+
+    /* ════════════════════════════════════════════════════════════════
+     * WIRE FILE METADATA INTO DTOS  ── NEW
+     *
+     * The byte storages hold raw content; the DTOs hold the descriptive
+     * metadata (LinkedFileDto entries, single-file name, image path).
+     * This pass copies one into the other so cards and lists render.
+     * ════════════════════════════════════════════════════════════════ */
+
+    private void wireLinkedFileMetadata() {
+        // ── Multi-file (additionalFiles) ──────────────────────────────
+        for (InstitutionDto d : institutions) {
+            d.setAdditionalFiles(toInstitutionLinkedFiles(institutionFiles.get(d.getId())));
+        }
+        for (ParentDto p : parents) {
+            p.setAdditionalFiles(toParentLinkedFiles(parentFiles.get(p.getId())));
+        }
+        for (StaffDto s : staff) {
+            s.setAdditionalFiles(toStaffLinkedFiles(staffFiles.get(s.getId())));
+        }
+        for (StudentDto s : students) {
+            s.setAdditionalFiles(toStudentLinkedFiles(studentFiles.get(s.getId())));
+        }
+        for (AcademicPeriodDto a : academicPeriods) {
+            a.setAdditionalFiles(toAcademicPeriodLinkedFiles(academicPeriodFiles.get(a.getId())));
+        }
+        for (SchoolLevelDto l : schoolLevels) {
+            l.setAdditionalFiles(toSchoolLevelLinkedFiles(schoolLevelFiles.get(l.getId())));
+        }
+        for (SchoolYearDto y : schoolYears) {
+            y.setAdditionalFiles(toSchoolYearLinkedFiles(schoolYearFiles.get(y.getId())));
+        }
+        for (BudgetDto b : budgets) {
+            b.setAdditionalFiles(toBudgetLinkedFiles(budgetFiles.get(b.getId())));
+        }
+        for (BudgetLineItemDto l : budgetLineItems) {
+            l.setAdditionalFiles(toBudgetLineLinkedFiles(budgetLineFiles.get(l.getId())));
+        }
+        for (BudgetAllocationDto a : budgetAllocations) {
+            a.setAdditionalFiles(toBudgetAllocationLinkedFiles(budgetAllocationFiles.get(a.getId())));
+        }
+
+        // ── Image paths (IImageUploadDto) ─────────────────────────────
+        for (InstitutionDto d : institutions) {
+            if (institutionImage.containsKey(d.getId())
+                    && d.getInstitutionProfile() != null) {
+                d.setImagePath(imagePathFor(d.getId(), "logo.png"));
+            }
+        }
+        for (ParentDto p : parents) {
+            if (parentImage.containsKey(p.getId())) {
+                p.setImagePath(imagePathFor(p.getId(), "avatar.png"));
+            }
+        }
+        for (StaffDto s : staff) {
+            if (staffImage.containsKey(s.getId())) {
+                s.setImagePath(imagePathFor(s.getId(), "portrait.png"));
+            }
+        }
+        for (StudentDto s : students) {
+            if (studentImage.containsKey(s.getId())) {
+                s.setImagePath(imagePathFor(s.getId(), "photo.png"));
+            }
+        }
+
+        // ── Single-file original file names (IFileUploadDto) ──────────
+        for (InstitutionDto d : institutions) {
+            if (institutionSingleFile.containsKey(d.getId())) {
+                d.setOriginalFileName("Rapport_annuel_2024.pdf");
+            }
+        }
+        for (ParentDto p : parents) {
+            if (parentSingleFile.containsKey(p.getId())) {
+                p.setOriginalFileName("Attestation_scolarite.pdf");
+            }
+        }
+        for (StaffDto s : staff) {
+            if (staffSingleFile.containsKey(s.getId())) {
+                s.setOriginalFileName("Attestation_employeur.pdf");
+            }
+        }
+        for (StudentDto s : students) {
+            if (studentSingleFile.containsKey(s.getId())) {
+                s.setOriginalFileName("Certificat_scolarite.pdf");
+            }
+        }
+
+        log.info("File metadata wired — additionalFiles populated on "
+                        + "{} institutions, {} parents, {} staff, {} students, "
+                        + "{} budgets (+ lines + allocations), "
+                        + "{} academic periods, {} levels, {} years",
+                institutions.size(), parents.size(), staff.size(), students.size(),
+                budgets.size(), academicPeriods.size(), schoolLevels.size(), schoolYears.size());
+    }
+
+    private String imagePathFor(Long id, String fileName) {
+        return "/mock/images/" + id + "/" + fileName;
+    }
+
+    /* ── Per-type LinkedFileDto builders ───────────────────────────── */
+
+    private List<InstitutionLinkedFileDto> toInstitutionLinkedFiles(Map<Long, byte[]> files) {
+        List<InstitutionLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(InstitutionLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("ILF-" + fileId)
+                    .fileName("Document " + fileId)
+                    .originalFileName("document_" + fileId + ".pdf")
+                    .path("/mock/institution/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<ParentLinkedFileDto> toParentLinkedFiles(Map<Long, byte[]> files) {
+        List<ParentLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(ParentLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("PLF-" + fileId)
+                    .fileName("Justificatif " + fileId)
+                    .originalFileName("justificatif_" + fileId + ".pdf")
+                    .path("/mock/parent/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<StaffLinkedFileDto> toStaffLinkedFiles(Map<Long, byte[]> files) {
+        List<StaffLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(StaffLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("SLF-" + fileId)
+                    .fileName("Document RH " + fileId)
+                    .originalFileName("document_rh_" + fileId + ".pdf")
+                    .path("/mock/staff/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<StudentLinkedFileDto> toStudentLinkedFiles(Map<Long, byte[]> files) {
+        List<StudentLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(StudentLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("STLF-" + fileId)
+                    .fileName("Document élève " + fileId)
+                    .originalFileName("document_eleve_" + fileId + ".pdf")
+                    .path("/mock/student/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<AcademicPeriodLinkedFileDto> toAcademicPeriodLinkedFiles(Map<Long, byte[]> files) {
+        List<AcademicPeriodLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(AcademicPeriodLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("APLF-" + fileId)
+                    .fileName("Document période " + fileId)
+                    .originalFileName("periode_" + fileId + ".pdf")
+                    .path("/mock/academic-period/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<SchoolLevelLinkedFileDto> toSchoolLevelLinkedFiles(Map<Long, byte[]> files) {
+        List<SchoolLevelLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(SchoolLevelLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("SLLF-" + fileId)
+                    .fileName("Programme " + fileId)
+                    .originalFileName("programme_" + fileId + ".pdf")
+                    .path("/mock/school-level/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<SchoolYearLinkedFileDto> toSchoolYearLinkedFiles(Map<Long, byte[]> files) {
+        List<SchoolYearLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(SchoolYearLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("SYLF-" + fileId)
+                    .fileName("Note de service " + fileId)
+                    .originalFileName("note_service_" + fileId + ".pdf")
+                    .path("/mock/school-year/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<BudgetLinkedFileDto> toBudgetLinkedFiles(Map<Long, byte[]> files) {
+        List<BudgetLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(BudgetLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("BLF-" + fileId)
+                    .fileName("Pièce budgétaire " + fileId)
+                    .originalFileName("budget_" + fileId + ".pdf")
+                    .path("/mock/budget/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<BudgetLineLinkedFileDto> toBudgetLineLinkedFiles(Map<Long, byte[]> files) {
+        List<BudgetLineLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(BudgetLineLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("BLLF-" + fileId)
+                    .fileName("Justificatif ligne " + fileId)
+                    .originalFileName("justificatif_ligne_" + fileId + ".pdf")
+                    .path("/mock/budget-line/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<BudgetAllocationLinkedFileDto> toBudgetAllocationLinkedFiles(Map<Long, byte[]> files) {
+        List<BudgetAllocationLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(BudgetAllocationLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("BALF-" + fileId)
+                    .fileName("Justification allocation " + fileId)
+                    .originalFileName("allocation_" + fileId + ".pdf")
+                    .path("/mock/budget-allocation/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
     }
 
     private Long extractId(Object obj) {
@@ -2266,7 +2555,6 @@ public class MockStore {
     public Optional<AuditLogDto> findAuditLog(Long id)               { return auditLogs.stream().filter(a -> a.getId().equals(id)).findFirst(); }
     public Optional<PerformanceDto> findPerformance(Long id)         { return performances.stream().filter(p -> p.getId().equals(id)).findFirst(); }
 
-    /* ── Extra lookups enabled by the richer seeding ─────────────────── */
     public List<StaffDto> findStaffByManagerId(Long managerId) {
         return staff.stream()
                 .filter(s -> Objects.equals(s.getManagerId(), managerId))
