@@ -65,7 +65,10 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         titleSpan = buildTitleSpan(displayName, displayName);
 
         String statusName = room.getStatus() != null ? room.getStatus().name() : "UNKNOWN";
-        statusChip = buildStatusChip(statusName, statusName);
+        String statusLabel = room.getStatus() != null
+                ? I18n.t("room.status." + room.getStatus().name().toLowerCase())
+                : "-";
+        statusChip = buildStatusChip(statusLabel, statusName);
 
         left.add(titleSpan, statusChip);
         return left;

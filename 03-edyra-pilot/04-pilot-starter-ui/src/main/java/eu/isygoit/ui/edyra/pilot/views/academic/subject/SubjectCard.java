@@ -67,7 +67,10 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         titleSpan = buildTitleSpan(displayName, displayName);
 
         String statusName = subject.getStatus() != null ? subject.getStatus().name() : "UNKNOWN";
-        statusChip = buildStatusChip(statusName, statusName);
+        String statusLabel = subject.getStatus() != null
+                ? I18n.t("subject.status." + subject.getStatus().name().toLowerCase())
+                : "-";
+        statusChip = buildStatusChip(statusLabel, statusName);
 
         left.add(titleSpan, statusChip);
         return left;

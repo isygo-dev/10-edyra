@@ -58,7 +58,7 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
                 .set("color", "var(--lumo-secondary-text-color)");
 
         String statusLabel = I18n.t("budget.status." + budget.getStatus().name());
-        Span statusChip = buildStatusChip(budget.getStatus().name(), budget.getStatus().name(), statusLabel);
+        Span statusChip = buildStatusChip(statusLabel, budget.getStatus().name());
 
         titleRow.add(nameSpan, yearSpan, statusChip);
         return titleRow;

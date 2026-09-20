@@ -9,7 +9,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.api.RiskAssessmentServiceApi;                 // ✅ only this
+import eu.isygoit.api.RiskAssessmentServiceApi;
 import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -62,11 +62,11 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         // ✅ null-safe chips — only add them when the enum is present
         if (risk.getRiskLevel() != null) {
             String key = risk.getRiskLevel().name();
-            titleRow.add(buildStatusChip(key, key, I18n.t("risk.level." + key)));
+            titleRow.add(buildStatusChip(I18n.t("risk.level." + key), key));
         }
         if (risk.getStatus() != null) {
             String key = risk.getStatus().name();
-            titleRow.add(buildStatusChip(key, key, I18n.t("risk.status." + key)));
+            titleRow.add(buildStatusChip(I18n.t("risk.status." + key), key));
         }
 
         return titleRow;

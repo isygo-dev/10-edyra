@@ -53,8 +53,9 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
         titleSpan.addClassName("card__title-text");
 
         IEnumSurveyStatus.Types status = survey.getStatus();
-        String statusKey = "survey.status." + (status != null ? status.name().toLowerCase() : "unknown");
-        Span statusChip = buildStatusChip(I18n.t(statusKey), status != null ? status.name() : "");
+        String statusKey = status != null ? status.name() : "UNKNOWN";
+        String statusLabel = I18n.t("survey.status." + statusKey.toLowerCase());
+        Span statusChip = buildStatusChip(statusLabel, statusKey);
         statusChip.addClassName("status-badge");
 
         if (status == IEnumSurveyStatus.Types.ACTIVE) {

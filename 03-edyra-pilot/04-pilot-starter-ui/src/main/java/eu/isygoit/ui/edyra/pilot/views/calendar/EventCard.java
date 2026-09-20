@@ -7,6 +7,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
@@ -78,7 +79,7 @@ public class EventCard extends BaseCard<CalendarView, Void> {
     @Override
     protected Component buildTitle() {
         HorizontalLayout titleRow = new HorizontalLayout();
-        titleRow.setAlignItems(Alignment.CENTER);
+        titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
         titleRow.setSpacing(true);
         titleRow.addClassName("card__title-row");
 
@@ -89,16 +90,19 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         Span titleSpan = new Span(nz(event.getTitle()));
         titleSpan.addClassName("card__title");
 
-        // Status chip — 2-arg buildStatusChip(label, tooltip), matches BaseCard contract
-        String statusLabel = event.getStatus() != null
-                ? I18n.t("calendar.status." + event.getStatus().name())
+        // Enum name → CSS token (space-free, stable); translated label → visible text
+        IEnumTimeSlotStatus.Types status = event.getStatus();
+        String statusKey = status != null ? status.name() : "";
+        String statusLabel = status != null
+                ? I18n.t("calendar.status." + status.name())
                 : "-";
-        Span statusChip = buildStatusChip(statusLabel, statusLabel);
+        Span statusChip = buildStatusChip(statusLabel, statusKey);
 
         // Time range
         String timeStr = "-";
         if (event.getStartTime() != null && event.getEndTime() != null) {
-            timeStr = event.getStartTime().format(TIME_FMT) + " – " + event.getEndTime().format(TIME_FMT);
+            timeStr = event.getStartTime().format(TIME_FMT)
+                    + " – " + event.getEndTime().format(TIME_FMT);
         } else if (event.getStartTime() != null) {
             timeStr = event.getStartTime().format(TIME_FMT);
         }
@@ -106,7 +110,7 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         timeSpan.addClassName("card__value");
 
         HorizontalLayout left = new HorizontalLayout(colorIndicator, titleSpan, statusChip);
-        left.setAlignItems(Alignment.CENTER);
+        left.setAlignItems(FlexComponent.Alignment.CENTER);
         left.setSpacing(true);
 
         titleRow.add(left, timeSpan);

@@ -202,11 +202,9 @@ public class StaffCard extends BaseCard<StaffView, Void> {
     }
 
     private Span buildStatusChip(IEnumStaffStatus.Types status) {
-        String label = status == null ? "-" : I18n.t("staff.status." + status.name());
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        chip.addClassName("status-chip--" + statusCss(status));
+        String statusKey = status != null ? status.name() : "UNKNOWN";
+        String statusLabel = status == null ? "-" : I18n.t("staff.status." + status.name());
+        Span chip = buildStatusChip(statusLabel, statusKey);
         return chip;
     }
 

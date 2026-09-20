@@ -11,7 +11,6 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
-import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -66,7 +65,7 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         Span severityChip = buildSeverityChip(severityLabel, incident.getSeverity());
 
         String statusLabel = I18n.t("incident.status." + incident.getStatus().name());
-        Span statusChip = buildStatusChip(incident.getStatus().name(), incident.getStatus().name(), statusLabel);
+        Span statusChip = buildStatusChip(statusLabel, incident.getStatus().name());
 
         titleRow.add(codeSpan, titleSpan, severityChip, statusChip);
         return titleRow;

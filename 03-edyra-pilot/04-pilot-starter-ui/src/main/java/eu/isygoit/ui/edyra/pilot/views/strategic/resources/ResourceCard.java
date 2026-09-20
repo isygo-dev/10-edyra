@@ -10,12 +10,10 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.ResourceDto;
-import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 
 public class ResourceCard extends BaseCard<ResourcesView, Void> {
@@ -56,7 +54,7 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
                 .set("color", "var(--lumo-secondary-text-color)");
 
         String statusLabel = I18n.t("resource.status." + resource.getStatus().name());
-        Span statusChip = buildStatusChip(resource.getStatus().name(), resource.getStatus().name(), statusLabel);
+        Span statusChip = buildStatusChip(statusLabel, resource.getStatus().name());
 
         titleRow.add(nameSpan, codeSpan, statusChip);
         return titleRow;

@@ -200,11 +200,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
     }
 
     private Span buildActiveChip(String label, boolean active) {
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
-        return chip;
+        return buildStatusChip(label, active ? "ACTIVE" : "INACTIVE");
     }
 
     private String translateType(IEnumAcademicPeriodType.Types type) {

@@ -9,8 +9,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.api.ComplianceServiceApi;
+import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -61,7 +61,7 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
         nameSpan.addClassName("card__title");
 
         String statusLabel = I18n.t("compliance.status." + compliance.getStatus().name());
-        Span statusChip = buildStatusChip(compliance.getStatus().name(), compliance.getStatus().name(), statusLabel);
+        Span statusChip = buildStatusChip(statusLabel, compliance.getStatus().name());
 
         titleRow.add(codeSpan, nameSpan, statusChip);
         return titleRow;

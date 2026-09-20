@@ -50,11 +50,9 @@ public class ReportCard extends BaseCard<ReportView, Void> {
         Span titleSpan = buildTitleSpan(report.getName(), report.getName());
 
         // Badge de statut (actif/inactif) – même style que Student
-        Span statusChip = buildStatusChip(
-                report.getActive() ? "ACTIF" : "INACTIF",
-                report.getActive() ? "ACTIF" : "INACTIF",
-                report.getActive() ? I18n.t("report.status.active") : I18n.t("report.status.inactive")
-        );
+        String statusKey = report.getActive() ? "ACTIF" : "INACTIF";
+        String statusLabel = report.getActive() ? I18n.t("report.status.active") : I18n.t("report.status.inactive");
+        Span statusChip = buildStatusChip(statusLabel, statusKey);
 
         left.add(titleSpan, statusChip);
         return left;

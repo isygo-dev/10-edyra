@@ -71,9 +71,13 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         Span titleSpan = buildTitleSpan(nz(project.getName()), nz(project.getName()));
         titleSpan.addClassName("card__title-text");
 
-        // Enum-typed status — no more .toLowerCase() on a nullable string
-        String statusLabel = statusLabel(project.getStatus());
-        Span statusChip = buildStatusChip(statusLabel, statusLabel);
+        // Enum name → CSS token (stable, space-free); translated label → display text
+        IEnumProjectStatus.Types status = project.getStatus();
+        String statusKey = status != null ? status.name() : "";
+        String statusLabel = status != null
+                ? I18n.t("project.status." + status.name().toLowerCase())
+                : "-";
+        Span statusChip = buildStatusChip(statusLabel, statusKey);
         statusChip.addClassName("status-badge");
 
         header.add(projectIcon, titleSpan, statusChip);

@@ -266,11 +266,9 @@ public class StudentCard extends BaseCard<StudentView, Void> {
     }
 
     private Span buildStatusChip(IEnumStudentStatus.Types status) {
-        String label = status == null ? "-" : I18n.t("student.status." + status.name());
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        chip.addClassName("status-chip--" + statusCss(status));
+        String statusName = status != null ? status.name() : "UNKNOWN";
+        String statusLabel = status == null ? "-" : I18n.t("student.status." + status.name());
+        Span chip = buildStatusChip(statusLabel, statusName);
         return chip;
     }
 

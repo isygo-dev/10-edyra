@@ -61,7 +61,10 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         titleSpan = buildTitleSpan(displayName, displayName);
 
         String statusName = enrollment.getStatus() != null ? enrollment.getStatus().name() : "UNKNOWN";
-        statusChip = buildStatusChip(statusName, statusName);
+        String statusLabel = enrollment.getStatus() != null
+                ? I18n.t("enrollment.status." + enrollment.getStatus().name().toLowerCase())
+                : "-";
+        statusChip = buildStatusChip(statusLabel, statusName);
 
         left.add(titleSpan, statusChip);
         return left;

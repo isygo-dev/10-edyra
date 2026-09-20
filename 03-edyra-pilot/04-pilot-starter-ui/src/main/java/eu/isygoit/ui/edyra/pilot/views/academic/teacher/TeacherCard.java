@@ -64,7 +64,7 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
         String statusLabel = status != null
                 ? I18n.t("teacher.status." + status.name().toLowerCase())
                 : "-";
-        statusChip = buildStatusChip(statusKey, statusLabel);
+        statusChip = buildStatusChip(statusLabel, statusKey);
 
         left.add(titleSpan, statusChip);
         return left;

@@ -53,7 +53,8 @@ public class PerformanceCard extends BaseCard<PerformanceView, Void> {
         titleSpan.addClassName("card__title-text");
 
         // Year chip
-        Span yearChip = buildStatusChip(String.valueOf(dto.getYear()), String.valueOf(dto.getYear()));
+        String yearStr = String.valueOf(dto.getYear());
+        Span yearChip = buildStatusChip(yearStr, yearStr);
         yearChip.addClassName("badge");
         yearChip.addClassName("year-badge");
 

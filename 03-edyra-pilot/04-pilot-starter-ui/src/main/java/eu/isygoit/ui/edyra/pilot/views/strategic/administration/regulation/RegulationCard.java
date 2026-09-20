@@ -128,19 +128,12 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
     }
 
     private Span buildModeChip(RegulationMinDto r) {
-        Span chip = new Span(safeText(enumName(r.getMode())));
-        chip.addClassName("status-chip");
-        boolean script = r.getMode() != null && "SCRIPT".equals(r.getMode().name());
-        chip.addClassName(script ? "status-chip--script" : "status-chip--value");
-        return chip;
+        String modeName = r.getMode() != null ? r.getMode().name() : "UNKNOWN";
+        return buildStatusChip(safeText(modeName), modeName);
     }
 
     private Span buildActiveChip(String label, boolean active) {
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
-        return chip;
+        return buildStatusChip(label, active ? "ACTIVE" : "INACTIVE");
     }
 
     private String buildScopeLabel() {

@@ -66,7 +66,7 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         String statusRaw = kpi.getStatus();
         String statusKey = "kpi.status." + lowerSafe(statusRaw);
         String statusLabel = I18n.t(statusKey);
-        Span statusChip = buildStatusChip(statusLabel, statusLabel);
+        Span statusChip = buildStatusChip(statusLabel, statusRaw != null ? statusRaw : "UNKNOWN");
         statusChip.addClassName("status-badge");
         if ("OK".equalsIgnoreCase(statusRaw)) {
             statusChip.getElement().getThemeList().add("badge success");
