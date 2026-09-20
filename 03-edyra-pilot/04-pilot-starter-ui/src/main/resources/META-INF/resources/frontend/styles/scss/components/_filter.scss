@@ -8,25 +8,28 @@
 //   .filter-date             — single pill date picker
 //   .filter-chip*            — removable active-filter chips
 //
-// All selectors live here so the entire "filter strip" is owned by
-// one partial. Nothing filter-related remains in views/_administration.scss.
+// Label casing & spacing
+//   Labels render uppercase across all four controls.
 //
-// Label casing
-//   Every control label in the filter strip renders uppercase.
+//   Casing
+//     • Combos and the search field expose their <label> as a top-level
+//       `part="label"`, so ::part(label) reaches them and applies
+//       `text-transform: uppercase` directly.
+//     • Date pickers nest their label inside a <vaadin-input-container>
+//       shadow root that ::part() cannot pierce. We rely on the fact
+//       that `text-transform` is inherited — setting it on the
+//       .filter-date host crosses both shadow boundaries into the label.
+//       The input-field / value parts are reset to `none` so the picked
+//       date keeps its natural case.
 //
-//   • Combos and the toolbar search field expose their <label> as a
-//     top-level `part="label"`, so ::part(label) reaches them directly
-//     and applies `text-transform: uppercase`.
-//
-//   • The date pickers cannot be reached that way — their label sits
-//     inside a nested <vaadin-input-container> shadow root, one level
-//     deeper than ::part() can see. Instead we use the fact that
-//     `text-transform` is an inherited property and therefore crosses
-//     shadow boundaries from the host down. Setting it on .filter-date
-//     uppercases the label for free; the input-field and value parts
-//     are reset to `none` so the picked date keeps its natural case.
-//
-//   Net effect: four controls, one visual contract, no Java-side casing.
+//   Spacing
+//     • The label-to-pill gap is created ONCE, uniformly, via
+//       `margin-top` on the input-field part of every control. The
+//       label itself carries no custom margin, so it keeps Vaadin's
+//       built-in default on all three — which is the same default for
+//       all three, since they share the same input-container internals.
+//     • This is what guarantees the labels sit at the same vertical
+//       position across combos, search field, and date pickers.
 // ═══════════════════════════════════════════════════════════════════
 
 @use "../abstracts/variables" as *;
@@ -286,26 +289,56 @@
 }
 
 // ══════════════════════════════════════════════════════════════════
-// Control labels — small, muted typography + uppercase casing
+// LABEL TYPOGRAPHY — identical across combos, search field, and
+// date pickers. Casing is achieved via two different mechanisms
+// (see file header), but the visual result is the same.
 //
-// Combos and the toolbar search field expose their <label> as a
-// top-level `part="label"`, so ::part(label) reaches them directly.
-// The date pickers are handled separately, below.
+// IMPORTANT: no custom `margin-bottom` here. Vaadin's input-container
+// gives every field type the same built-in label margin, and that is
+// exactly what keeps the labels aligned. Overriding it on combos only
+// (as the previous version did) made the combos tighter than the
+// date pickers and broke the alignment.
 // ══════════════════════════════════════════════════════════════════
 
-.toolbar-search,
-.filter-select {
-  &::part(label) {
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--lumo-secondary-text-color);
-    margin-bottom: 0.375rem;
-  }
+/* Combos + search field — label reachable via ::part(label) */
+.toolbar-search::part(label),
+.filter-select::part(label) {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lumo-secondary-text-color);
 }
 
-/* ── Pill-shaped select controls ────────────────────────────── */
+/* Date pickers — casing + typography inherited through the shadow
+   boundary because ::part(label) cannot reach the nested label. */
+.filter-date {
+  text-transform: uppercase;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--lumo-secondary-text-color);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// LABEL → PILL SPACING — applied uniformly on the input-field part
+// of every control. Because this is a direct part selector, it works
+// identically for combos, the search field, and the date pickers.
+// The label above keeps Vaadin's default margin on all three, so the
+// total gap is the same everywhere and the labels line up.
+// ══════════════════════════════════════════════════════════════════
+
+.toolbar-search::part(input-field),
+.filter-select::part(input-field),
+.filter-date::part(input-field) {
+  margin-top: 0.375rem;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// PILL STYLING
+// ══════════════════════════════════════════════════════════════════
+
+/* ── Combo pills ────────────────────────────────────────────── */
 .filter-select {
   min-width: 180px;
   max-width: 260px;
@@ -342,38 +375,15 @@
   margin: 0;
 }
 
-/* ── Date input — pill style matching .filter-select ──────────
- *
- * Label casing strategy
- *   `text-transform` is an inherited property, and inherited properties
- *   cross shadow DOM boundaries from the host down. Setting it on the
- *   .filter-date host therefore uppercases the label even though the
- *   label lives inside a nested <vaadin-input-container> shadow root
- *   unreachable via ::part(label).
- *
- *   The input-field and value parts are reset to `text-transform: none`
- *   so the picked date keeps its natural case ("2025-01-01", not
- *   "2025-01-01" with letter-spacing quirks).
- *
- *   The label typography (size, weight, colour) also comes through
- *   inheritance for the same reason — the label part is not selectable
- *   from outside, so we set the metrics on the host and inherit them.
- *   The parts we *can* address directly (input-field, value) are reset
- *   so they do not inherit the label metrics.
- * ──────────────────────────────────────────────────────────── */
+/* ── Date pills ─────────────────────────────────────────────── */
 .filter-date {
   min-width: 150px;
   max-width: 180px;
   margin: 0;
 
-  /* Casing + label typography — inherited into the shadow tree */
-  text-transform: uppercase;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--lumo-secondary-text-color);
-
-  /* Input pill — casing reset so the picked date stays natural */
+  /* Input pill — reset casing / typography inherited from the host
+     so the picked date keeps its natural case, and reset colour and
+     metrics so it does not look like a label. */
   &::part(input-field) {
     text-transform: none;
     font-size: 0.875rem;
