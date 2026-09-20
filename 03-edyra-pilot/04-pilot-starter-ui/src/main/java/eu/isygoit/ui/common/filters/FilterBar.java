@@ -240,27 +240,25 @@ public class FilterBar extends Div {
      * for open-ended ranges).
      *
      * @param labelKey          i18n key shown on the chip (e.g. "Période")
-     * @param fromPlaceholderKey i18n key for the "from" picker placeholder
-     * @param toPlaceholderKey   i18n key for the "to" picker placeholder
+     * @param fromLabelKey i18n key for the "from" picker placeholder
+     * @param toLabelKey   i18n key for the "to" picker placeholder
      * @param onChange          receives the pair whenever either bound
      *                          changes; either argument may be {@code null}
      * @return a handle to the two pickers, for programmatic enable / read /
      *         clear from the owning view
      */
     public DateRangeFilter addDateRangeFilter(
-            String labelKey,
-            String fromPlaceholderKey,
-            String toPlaceholderKey,
+            String labelKey,          // chip label
+            String fromLabelKey,      // label for the "from" picker
+            String toLabelKey,        // label for the "to" picker
             BiConsumer<LocalDate, LocalDate> onChange) {
 
         DatePicker from = new DatePicker();
-        from.setPlaceholder(I18n.t(fromPlaceholderKey));
-        from.setWidth("160px");
+        from.setLabel(I18n.t(fromLabelKey));
         from.addClassName("filter-date");
 
         DatePicker to = new DatePicker();
-        to.setPlaceholder(I18n.t(toPlaceholderKey));
-        to.setWidth("160px");
+        to.setLabel(I18n.t(toLabelKey));
         to.addClassName("filter-date");
 
         Div wrapper = new Div();

@@ -1,6 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════
 // FILTER & TOOLBAR
 //   .administration-toolbar  — search + add-button surface
+//   .toolbar-search          — search input inside the toolbar
 //   .filter-card*            — Jira-style filter bar (card)
 //   .filter-select           — pill dropdowns inside the card
 //   .filter-date-range       — pair of pill date pickers (from → to)
@@ -9,6 +10,23 @@
 //
 // All selectors live here so the entire "filter strip" is owned by
 // one partial. Nothing filter-related remains in views/_administration.scss.
+//
+// Label casing
+//   Every control label in the filter strip renders uppercase.
+//
+//   • Combos and the toolbar search field expose their <label> as a
+//     top-level `part="label"`, so ::part(label) reaches them directly
+//     and applies `text-transform: uppercase`.
+//
+//   • The date pickers cannot be reached that way — their label sits
+//     inside a nested <vaadin-input-container> shadow root, one level
+//     deeper than ::part() can see. Instead we use the fact that
+//     `text-transform` is an inherited property and therefore crosses
+//     shadow boundaries from the host down. Setting it on .filter-date
+//     uppercases the label for free; the input-field and value parts
+//     are reset to `none` so the picked date keeps its natural case.
+//
+//   Net effect: four controls, one visual contract, no Java-side casing.
 // ═══════════════════════════════════════════════════════════════════
 
 @use "../abstracts/variables" as *;
@@ -170,6 +188,8 @@
     font-weight: 600;
     letter-spacing: 0.01em;
     color: var(--lumo-body-text-color);
+    // The header title is intentionally *not* uppercased — it plays the
+    // role of the card's section title, not of a control label.
   }
 
   /* ── Body wrapper — hidden when collapsed ──────────────────── */
@@ -265,12 +285,16 @@
   }
 }
 
-/* ── Pill-shaped select controls ────────────────────────────── */
-.filter-select {
-  min-width: 180px;
-  max-width: 260px;
-  margin: 0; /* normalise Vaadin's default combo margins */
+// ══════════════════════════════════════════════════════════════════
+// Control labels — small, muted typography + uppercase casing
+//
+// Combos and the toolbar search field expose their <label> as a
+// top-level `part="label"`, so ::part(label) reaches them directly.
+// The date pickers are handled separately, below.
+// ══════════════════════════════════════════════════════════════════
 
+.toolbar-search,
+.filter-select {
   &::part(label) {
     font-size: 0.6875rem;
     font-weight: 700;
@@ -279,6 +303,13 @@
     color: var(--lumo-secondary-text-color);
     margin-bottom: 0.375rem;
   }
+}
+
+/* ── Pill-shaped select controls ────────────────────────────── */
+.filter-select {
+  min-width: 180px;
+  max-width: 260px;
+  margin: 0; /* normalise Vaadin's default combo margins */
 
   &::part(input-field) {
     height: 2.25rem;
@@ -311,13 +342,45 @@
   margin: 0;
 }
 
-/* ── Date input — pill style matching .filter-select ────────── */
+/* ── Date input — pill style matching .filter-select ──────────
+ *
+ * Label casing strategy
+ *   `text-transform` is an inherited property, and inherited properties
+ *   cross shadow DOM boundaries from the host down. Setting it on the
+ *   .filter-date host therefore uppercases the label even though the
+ *   label lives inside a nested <vaadin-input-container> shadow root
+ *   unreachable via ::part(label).
+ *
+ *   The input-field and value parts are reset to `text-transform: none`
+ *   so the picked date keeps its natural case ("2025-01-01", not
+ *   "2025-01-01" with letter-spacing quirks).
+ *
+ *   The label typography (size, weight, colour) also comes through
+ *   inheritance for the same reason — the label part is not selectable
+ *   from outside, so we set the metrics on the host and inherit them.
+ *   The parts we *can* address directly (input-field, value) are reset
+ *   so they do not inherit the label metrics.
+ * ──────────────────────────────────────────────────────────── */
 .filter-date {
   min-width: 150px;
   max-width: 180px;
   margin: 0;
 
+  /* Casing + label typography — inherited into the shadow tree */
+  text-transform: uppercase;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--lumo-secondary-text-color);
+
+  /* Input pill — casing reset so the picked date stays natural */
   &::part(input-field) {
+    text-transform: none;
+    font-size: 0.875rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--lumo-body-text-color);
+
     height: 2.25rem;
     padding: 0 0.75rem 0 0.875rem;
     border-radius: 999px;
@@ -339,13 +402,17 @@
     box-shadow: 0 0 0 3px var(--lumo-primary-color-10pct);
   }
 
-  // Placeholder / value text — match the combo box text size
+  /* Value / placeholder text — same reset as input-field.
+     Kept separate because on some Vaadin versions the visible text
+     sits behind the `value` part rather than the input-field part. */
   &::part(value) {
+    text-transform: none;
     font-size: 0.875rem;
+    letter-spacing: normal;
   }
 
-  // The calendar toggle sits at the end of the pill — inset it a
-  // touch so it does not crowd the rounded edge.
+  /* The calendar toggle sits at the end of the pill — inset it a
+     touch so it does not crowd the rounded edge. */
   &::part(toggle-button) {
     margin-inline-end: -0.25rem;
   }
