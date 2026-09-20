@@ -1,12 +1,16 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -19,7 +23,6 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
@@ -48,6 +51,20 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * EDYRA PILOT — Emplois du temps.
+ *
+ * <p>Structure alignée sur {@code ResourcesView} :
+ * <ul>
+ *     <li>{@code administration-header} → titre + sous-titre</li>
+ *     <li>{@code admin-panel} → conteneur toolbar + contenu</li>
+ *     <li>{@code administration-toolbar} → sélecteurs (classe + version) à
+ *         gauche, actions à droite — même disposition que le champ de
+ *         recherche de {@code ResourcesView}</li>
+ *     <li>{@code panel__loading} → barre de chargement partagée</li>
+ *     <li>Aucun padding / spacing Vaadin — mise en page via le CSS partagé</li>
+ * </ul>
+ */
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/timetables", layout = EdyraPilotMainLayout.class)
@@ -58,13 +75,18 @@ public class TimetableView extends ManagementVerticalView {
     private final TimeTableServiceApi timetableService;
     private final SchoolClassServiceApi schoolClassServiceApi;
 
+    // ─── Layout ────────────────────────────────────────────────────
+    private final Div gridContainer = new Div();
+    private final ProgressBar loadingBar = new ProgressBar();
     private final ComboBox<SchoolClassDto> classCombo = new ComboBox<>();
     private final ComboBox<TimetableDto> versionCombo = new ComboBox<>();
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-    private final Button createSlotButton = new Button(I18n.t("timetable.view.create.slot"), new Icon(VaadinIcon.PLUS));
-    private final Button closeVersionButton = new Button(I18n.t("timetable.view.close.version"), new Icon(VaadinIcon.ARCHIVE));
-    private final ProgressBar loadingBar = new ProgressBar();
+    private final Button createSlotButton = new Button(
+            I18n.t("timetable.view.create.slot"), new Icon(VaadinIcon.PLUS));
+    private final Button closeVersionButton = new Button(
+            I18n.t("timetable.view.close.version"), new Icon(VaadinIcon.ARCHIVE));
 
+    // ─── State ─────────────────────────────────────────────────────
     private WeeklyTableGrid<TimetableSlotDto> timetableGrid;
     private TimetableDto currentTimetable;
     private List<SchoolClassDto> allClasses = new ArrayList<>();
@@ -76,25 +98,48 @@ public class TimetableView extends ManagementVerticalView {
         this.schoolClassServiceApi = schoolClassServiceApi;
 
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
+        addClassName("timetable-view");
 
+        // ─── Header — identique à ResourcesView ─────────────────────
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("timetable.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("timetable.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
 
-        add(buildToolbar());
+        // ─── Panel shell ────────────────────────────────────────────
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
 
-        timetableGrid = new WeeklyTableGrid<>(buildConfig());
-        timetableGrid.setWidthFull();
-        add(timetableGrid);
+        // Toolbar now carries class/version selectors + actions
+        panel.add(buildToolbar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
+
+        // ─── Grid content ───────────────────────────────────────────
+        timetableGrid = new WeeklyTableGrid<>(buildConfig());
+        timetableGrid.setWidthFull();
+
+        gridContainer.setWidthFull();
+        gridContainer.addClassName("panel__content");
+        gridContainer.addClassName("timetable-grid-container");
+        gridContainer.add(timetableGrid);
+        panel.add(gridContainer);
+
+        add(panel);
 
         loadClasses();
     }
@@ -112,24 +157,22 @@ public class TimetableView extends ManagementVerticalView {
                 .withTitleExtractor(TimetableSlotDto::getTitle)
                 .withOwnerExtractor(TimetableSlotDto::getOwner)
                 .withLocationExtractor(TimetableSlotDto::getLocation)
-                // Subject is now a business-code String
                 .withCategoryKeyExtractor(slot -> slot.getSubject() != null
                         ? slot.getSubject() : slot.getDescription())
-
                 .withOnEventClick(this::openUpdateSlotDialog)
                 .withOnEventDelete(this::deleteSlot)
                 .withOnEmptyCellClick(this::openCreateSlotDialog)
-                .withIsEditable(slot -> currentTimetable != null && currentTimetable.getEndDate() == null)
-
-                .withDaysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
-                        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
+                .withIsEditable(slot -> currentTimetable != null
+                        && currentTimetable.getEndDate() == null)
+                .withDaysOfWeek(List.of(
+                        DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
+                        DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
                 .withDayLabelExtractor(day -> I18n.t("timetable.day." + day.name().toLowerCase()))
                 .withIsTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
-
                 .withStartHour(7)
                 .withEndHour(20)
                 .withStepMinutes(30)
-
                 .withPalette(List.of(
                         new String[]{"#E3F2FD", "#1976D2"},
                         new String[]{"#F3E5F5", "#8E24AA"},
@@ -138,13 +181,9 @@ public class TimetableView extends ManagementVerticalView {
                         new String[]{"#FCE4EC", "#C2185B"},
                         new String[]{"#E0F7FA", "#00838F"},
                         new String[]{"#FFF8E1", "#F9A825"},
-                        new String[]{"#EDE7F6", "#5E35B1"}
-                ))
+                        new String[]{"#EDE7F6", "#5E35B1"}))
                 .withShowNowIndicator(true)
-
                 .withSlotContentPopulator((content, slot) -> {
-                    // ✅ The populator hands us a Component, but only components
-                    // implementing HasComponents expose add(...). Cast once here.
                     HasComponents host = (HasComponents) content;
 
                     Span subject = new Span(slot.getTitle() != null ? slot.getTitle() : "");
@@ -177,20 +216,19 @@ public class TimetableView extends ManagementVerticalView {
     }
 
     /* ==================================================================
-     * Toolbar
+     * Toolbar — selectors (class + version) on the left,
+     *           actions on the right.
+     *           Same layout contract as ResourcesView's toolbar:
+     *           filters play the role of the search area.
      * ================================================================== */
 
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.END);
-        toolbar.addClassName("timetable-toolbar");
-
+    private Component buildToolbar() {
+        // ─── Selectors — the "search area" ──────────────────────────
         classCombo.setLabel(I18n.t("timetable.view.filter.class"));
         classCombo.setItemLabelGenerator(SchoolClassDto::getName);
-        classCombo.setWidth("200px");
+        classCombo.setWidth("220px");
+        classCombo.addClassName("toolbar-select");
+        classCombo.setClearButtonVisible(false);
         classCombo.addValueChangeListener(e -> {
             if (e.getValue() != null) {
                 loadVersionsForClass(e.getValue());
@@ -199,54 +237,70 @@ public class TimetableView extends ManagementVerticalView {
 
         versionCombo.setLabel(I18n.t("timetable.view.filter.version"));
         versionCombo.setItemLabelGenerator(tt -> {
-            String label = tt.getStartDate() + (tt.getEndDate() != null ? " → " + tt.getEndDate() : " (actif)");
+            String label = tt.getStartDate()
+                    + (tt.getEndDate() != null ? " → " + tt.getEndDate() : " (actif)");
             if (tt.getStatus() == IEnumTimetableStatus.Types.ACTIVE) label += " ✅";
             else if (tt.getStatus() == IEnumTimetableStatus.Types.CLOSED) label += " 🔒";
             return label;
         });
-        versionCombo.setWidth("300px");
+        versionCombo.setWidth("320px");
+        versionCombo.addClassName("toolbar-select");
+        versionCombo.setClearButtonVisible(false);
         versionCombo.addValueChangeListener(e -> {
             if (e.getValue() != null) {
                 loadTimetable(e.getValue());
             }
         });
 
+        HorizontalLayout selectors = new HorizontalLayout(classCombo, versionCombo);
+        selectors.setSpacing(true);
+        selectors.setPadding(false);
+        selectors.setAlignItems(FlexComponent.Alignment.END);
+        selectors.addClassName("toolbar-select-group");
+
+        // ─── Actions — the "primary action" area ────────────────────
         refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        refreshButton.addClassName("toolbar-icon-btn");
         refreshButton.addClickListener(e -> {
             if (classCombo.getValue() != null) {
                 loadVersionsForClass(classCombo.getValue());
             }
         });
 
+        createSlotButton.addClassName("toolbar-add-btn");
         createSlotButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         createSlotButton.setVisible(false);
         createSlotButton.addClickListener(e -> openCreateSlotDialog());
 
+        closeVersionButton.addClassName("toolbar-close-version-btn");
         closeVersionButton.addThemeVariants(ButtonVariant.LUMO_WARNING);
         closeVersionButton.setVisible(false);
         closeVersionButton.addClickListener(e -> openCloseVersionDialog());
 
-        HorizontalLayout leftGroup = new HorizontalLayout(classCombo, versionCombo);
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(FlexComponent.Alignment.END);
+        HorizontalLayout actions = new HorizontalLayout(
+                refreshButton, createSlotButton, closeVersionButton);
+        actions.setSpacing(true);
+        actions.setPadding(false);
+        actions.setAlignItems(FlexComponent.Alignment.END);
 
-        HorizontalLayout rightGroup = new HorizontalLayout(refreshButton, createSlotButton, closeVersionButton);
-        rightGroup.setSpacing(true);
-        rightGroup.setAlignItems(FlexComponent.Alignment.END);
-
-        toolbar.add(leftGroup, rightGroup);
-        toolbar.expand(leftGroup);
+        // ─── Single toolbar row ─────────────────────────────────────
+        HorizontalLayout toolbar = new HorizontalLayout(selectors, actions);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(true);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
         return toolbar;
     }
 
     /* ==================================================================
-     * Data loading — uses only inherited IMappedCrudApi methods
+     * Data loading
      * ================================================================== */
 
     private void loadClasses() {
         showLoading(true);
         try {
-            // IMappedCrudApi.findAllListFull() → ResponseEntity<List<SchoolClassDto>>
             List<SchoolClassDto> body = schoolClassServiceApi.findAllListFull().getBody();
             allClasses = body != null ? body : new ArrayList<>();
             classCombo.setItems(allClasses);
@@ -268,7 +322,6 @@ public class TimetableView extends ManagementVerticalView {
         try {
             String classCode = cls.getCode();
 
-            // Client-side filter: timetable.schoolClass == classCode
             List<TimetableDto> all = timetableService.findAllListFull().getBody();
             if (all == null) all = new ArrayList<>();
             List<TimetableDto> versions = all.stream()
@@ -276,7 +329,6 @@ public class TimetableView extends ManagementVerticalView {
                     .collect(Collectors.toList());
 
             if (versions.isEmpty()) {
-                // Create a fresh active timetable for this class
                 TimetableDto newTt = TimetableDto.builder()
                         .schoolClass(classCode)
                         .schoolClassName(cls.getName())
@@ -320,7 +372,6 @@ public class TimetableView extends ManagementVerticalView {
     private void loadTimetable(TimetableDto dto) {
         showLoading(true);
         try {
-            // Refresh from the server
             var response = timetableService.findById(dto.getId());
             TimetableDto fresh = response.getBody();
             if (fresh != null) {
@@ -338,7 +389,8 @@ public class TimetableView extends ManagementVerticalView {
                 timetableGrid.setItems(Collections.emptyList(), false);
                 createSlotButton.setVisible(false);
                 closeVersionButton.setVisible(false);
-                Notification.show(I18n.t("timetable.view.no.timetable"), 3000, Notification.Position.MIDDLE)
+                Notification.show(I18n.t("timetable.view.no.timetable"),
+                                3000, Notification.Position.MIDDLE)
                         .addThemeVariants(NotificationVariant.LUMO_WARNING);
             }
         } catch (Exception e) {
@@ -353,15 +405,16 @@ public class TimetableView extends ManagementVerticalView {
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        timetableGrid.setVisible(!show);
+        gridContainer.setClassName("is-loading", show);
         refreshButton.setEnabled(!show);
         createSlotButton.setEnabled(!show);
         closeVersionButton.setEnabled(!show);
+        classCombo.setEnabled(!show);
+        versionCombo.setEnabled(!show);
     }
 
     /* ==================================================================
-     * Write helpers — the DTO carries its slots, so add/update/delete is
-     * an "update the parent" operation via IMappedCrudApi.update(...)
+     * Write helpers — update the parent timetable DTO
      * ================================================================== */
 
     public void addSlot(Long timetableId, TimetableSlotDto slot) {
@@ -369,7 +422,6 @@ public class TimetableView extends ManagementVerticalView {
         TimetableDto tt = getResp.getBody();
         if (tt == null) return;
 
-        // Ensure the slot knows its parent code
         slot.setTimetable(tt.getCode());
 
         List<TimetableSlotDto> slots = new ArrayList<>(
@@ -448,7 +500,7 @@ public class TimetableView extends ManagementVerticalView {
     }
 
     /* ==================================================================
-     * Close version — reimplemented locally
+     * Close version
      * ================================================================== */
 
     private void openCloseVersionDialog() {
@@ -475,12 +527,10 @@ public class TimetableView extends ManagementVerticalView {
                 return;
             }
             try {
-                // 1. Close current
                 currentTimetable.setEndDate(closingDate);
                 currentTimetable.setStatus(IEnumTimetableStatus.Types.CLOSED);
                 timetableService.update(currentTimetable.getId(), currentTimetable);
 
-                // 2. Create a fresh active version
                 TimetableDto newTt = TimetableDto.builder()
                         .code(currentTimetable.getCode() + "-v" + System.currentTimeMillis())
                         .name(currentTimetable.getName() + " (suite)")
@@ -511,7 +561,8 @@ public class TimetableView extends ManagementVerticalView {
         });
         confirmButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
-        Button cancelButton = new Button(I18n.t("timetable.close.version.cancel"), e -> dialog.close());
+        Button cancelButton = new Button(I18n.t("timetable.close.version.cancel"),
+                e -> dialog.close());
         cancelButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 
         layout.add(datePicker);
