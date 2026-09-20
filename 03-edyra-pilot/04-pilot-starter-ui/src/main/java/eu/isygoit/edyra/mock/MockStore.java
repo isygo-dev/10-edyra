@@ -21,20 +21,22 @@ import java.util.stream.Collectors;
  * Single, shared, in-memory store for every mock service.
  * <p>
  * Seeded for a <b>French primary school</b>: ~200 students, 5 levels × 2 classes,
- * 28 staff members (16 teaching + 12 support), 100 families, two active school
- * years of history, budgets, enrollments, payments, timetables, events, KPIs,
- * compliance, audits, performances, and full file byte storage across all
- * file/image channels.
+ * 23 teachers + 12 non-teaching staff, 100 families, four years of school history
+ * (SY2023 → SY2027), budgets, enrollments, payments, timetables, events, KPIs,
+ * compliance, audits, performances, and full file byte storage across every
+ * file/image channel.
  * <p>
- * <b>Determinism.</b> Everything derives from {@link #SEED_NOW}. Two runs of the
- * {@code test} profile produce byte-identical state.
+ * <b>Determinism (entity data).</b> Every non-calendar entity derives from
+ * {@link #SEED_NOW}. Two runs of the {@code test} profile produce byte-identical
+ * entity state.
  * <p>
- * <b>Relations.</b> Every {@code *Ref} field is populated — see
- * {@link #resolveReferences()} at the end of {@link #init()}.
+ * <b>Calendar events (dynamic).</b> Calendar events are anchored to the
+ * <em>current month</em> at application startup ({@link #TODAY}), spanning
+ * {@code TODAY - 7} through {@code TODAY + 50}. This keeps the calendar UI
+ * populated regardless of when the mock runs.
  * <p>
- * <b>File metadata.</b> The byte storages hold raw content; the DTOs hold the
- * descriptive metadata. {@link #wireLinkedFileMetadata()} copies one into the
- * other so cards and lists render without extra lookups.
+ * <b>Relations.</b> Every {@code *Ref} field and every code-based link is
+ * populated and verified by {@link #resolveReferences()}.
  */
 @Slf4j
 @Getter
@@ -43,21 +45,31 @@ import java.util.stream.Collectors;
 public class MockStore {
 
     /* ════════════════════════════════════════════════════════════════
-     * Reference time — mid-P2 of SY2025 (Europe/Paris)
+     * Entity data anchor — deterministic across runs
      * ════════════════════════════════════════════════════════════════ */
     public static final LocalDate     SEED_TODAY = LocalDate.of(2025, 11, 15);
     public static final LocalDateTime SEED_NOW   = SEED_TODAY.atTime(10, 0);
 
-    /* ── Real FR primary school calendar ────────────────────────────
-     *  Toussaint     : 2025-10-18 → 2025-11-02
-     *  Noël          : 2025-12-20 → 2026-01-04
-     *  Hiver (Zone A): 2026-02-14 → 2026-03-01
-     *  Printemps     : 2026-04-11 → 2026-04-26
-     * ──────────────────────────────────────────────────────────────── */
+    /* ════════════════════════════════════════════════════════════════
+     * Calendar anchor — actual current month at startup (dynamic)
+     * ════════════════════════════════════════════════════════════════ */
+    public static final LocalDate TODAY       = LocalDate.now();
+    public static final LocalDate MONTH_START = TODAY.withDayOfMonth(1);
+    public static final LocalDate MONTH_END   = TODAY.withDayOfMonth(TODAY.lengthOfMonth());
+
+    /* ════════════════════════════════════════════════════════════════
+     * School year boundaries
+     * ════════════════════════════════════════════════════════════════ */
+    public static final LocalDate SY2023_START = LocalDate.of(2023, 9, 4);
+    public static final LocalDate SY2023_END   = LocalDate.of(2024, 7, 5);
     public static final LocalDate SY2024_START = LocalDate.of(2024, 9, 2);
     public static final LocalDate SY2024_END   = LocalDate.of(2025, 7, 4);
     public static final LocalDate SY2025_START = LocalDate.of(2025, 9, 1);
     public static final LocalDate SY2025_END   = LocalDate.of(2026, 7, 3);
+    public static final LocalDate SY2026_START = LocalDate.of(2026, 9, 1);
+    public static final LocalDate SY2026_END   = LocalDate.of(2027, 7, 2);
+    public static final LocalDate SY2027_START = LocalDate.of(2027, 9, 1);
+    public static final LocalDate SY2027_END   = LocalDate.of(2028, 7, 4);
 
     /* ════════════════════════════════════════════════════════════════
      * Configuration
@@ -102,6 +114,10 @@ public class MockStore {
             "Ingénieur","Enseignant","Infirmier","Commerçant","Fonctionnaire",
             "Artisan","Cadre bancaire","Développeur","Médecin","Technicien",
             "Consultant","Chauffeur","Cuisinier","Comptable","Avocat"
+    };
+
+    private static final String[] ACTIVE_CLASS_CODES = {
+            "CP-A","CP-B","CE1-A","CE1-B","CE2-A","CE2-B","CM1-A","CM1-B","CM2-A","CM2-B"
     };
 
     /* ════════════════════════════════════════════════════════════════
@@ -213,7 +229,6 @@ public class MockStore {
     final Map<Long, Map<Long, byte[]>> budgetLineFiles             = new HashMap<>();
     final Map<Long, Map<Long, byte[]>> budgetAllocationFiles       = new HashMap<>();
 
-    /* ── NEW: single-file + image storages for the multi-file-only entities ── */
     final Map<Long, byte[]>            academicPeriodSingleFile    = new HashMap<>();
     final Map<Long, byte[]>            academicPeriodImage         = new HashMap<>();
     final Map<Long, byte[]>            schoolLevelSingleFile       = new HashMap<>();
@@ -256,25 +271,31 @@ public class MockStore {
         initSettings();
         initAuditLogs();
         initPerformances();
-        resolveReferences();       // wire the *Ref fields
-        seedAllFiles();            // populate the byte storages
-        wireLinkedFileMetadata();  // ── NEW: copy file metadata into DTOs
+        resolveReferences();
+        seedAllFiles();
+        wireLinkedFileMetadata();
 
         long teaching = staff.stream()
                 .filter(s -> s.getRole() == IEnumStaffRole.Types.TEACHER).count();
 
-        log.info("MockStore ready (anchor={}) — {} students / {} parents / {} families / "
+        log.info("MockStore ready (data anchor={}, calendar anchor={}) — "
+                        + "{} students / {} parents / {} families / "
                         + "{} staff ({} teaching + {} non-teaching) / {} teachers / {} classes / "
                         + "{} enrollments / {} payments / {} budgets / {} projects / "
-                        + "{} timetables / {} events / {} audits / {} performances / "
-                        + "{} incidents / {} risks",
-                SEED_TODAY,
+                        + "{} timetables ({} slots) / {} events / {} audits / {} performances / "
+                        + "{} surveys ({} questions, {} answers) / {} messages ({} receipts) / "
+                        + "{} incidents / {} risks / {} school years / {} academic periods",
+                SEED_TODAY, TODAY,
                 students.size(), parents.size(), TOTAL_FAMILIES,
                 staff.size(), teaching, staff.size() - teaching,
                 teachers.size(), schoolClasses.size(),
                 enrollments.size(), payments.size(), budgets.size(), projects.size(),
-                timetables.size(), calendarEvents.size(), auditLogs.size(), performances.size(),
-                incidents.size(), riskAssessments.size());
+                timetables.size(), timetableSlots.size(),
+                calendarEvents.size(), auditLogs.size(), performances.size(),
+                surveys.size(), questions.size(), answers.size(),
+                messages.size(), receipts.size(),
+                incidents.size(), riskAssessments.size(),
+                schoolYears.size(), academicPeriods.size());
     }
 
     /* ════════════════════════════════════════════════════════════════
@@ -298,7 +319,7 @@ public class MockStore {
                 .defaultLanguage("fr").timezone("Europe/Paris").dateFormat("dd/MM/yyyy")
                 .showPoweredBy(true).maintenanceMode(false)
                 .studentCount(TOTAL_STUDENTS)
-                .teacherCount(16).staffCount(12)
+                .teacherCount(23).staffCount(12)
                 .maxStudentCapacity(240).openingHours("07:30-18:00")
                 .build();
         InstitutionDto dto = InstitutionDto.builder()
@@ -316,14 +337,11 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initSchoolYearsAndLevels() {
-        schoolYear("SY2023", "2023-2024",
-                LocalDate.of(2023, 9, 4), LocalDate.of(2024, 7, 5), false);
-        schoolYear("SY2024", "2024-2025",
-                SY2024_START, SY2024_END, false);
-        schoolYear("SY2025", "2025-2026",
-                SY2025_START, SY2025_END, true);
-        schoolYear("SY2026", "2026-2027",
-                LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 2), false);
+        schoolYear("SY2023", "2023-2024", SY2023_START, SY2023_END, false);
+        schoolYear("SY2024", "2024-2025", SY2024_START, SY2024_END, false);
+        schoolYear("SY2025", "2025-2026", SY2025_START, SY2025_END, true);
+        schoolYear("SY2026", "2026-2027", SY2026_START, SY2026_END, false);
+        schoolYear("SY2027", "2027-2028", SY2027_START, SY2027_END, false);
 
         schoolLevel("CP",  "CP",  IEnumSchoolCycle.Types.ELEMENTARY, 1, 6,  7);
         schoolLevel("CE1", "CE1", IEnumSchoolCycle.Types.ELEMENTARY, 2, 7,  8);
@@ -379,6 +397,7 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initAcademicPeriods() {
+        // SY2024
         academicPeriod("2024-P1", "P1 — Septembre / Octobre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
                 LocalDate.of(2024, 9, 2),  LocalDate.of(2024, 10, 18), false);
@@ -395,6 +414,7 @@ public class MockStore {
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
                 LocalDate.of(2025, 4, 28), LocalDate.of(2025, 7, 4),  false);
 
+        // SY2025
         academicPeriod("2025-P1", "P1 — Septembre / Octobre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
                 LocalDate.of(2025, 9, 1),  LocalDate.of(2025, 10, 17), false);
@@ -410,6 +430,31 @@ public class MockStore {
         academicPeriod("2026-P5", "P5 — Mai / Juin",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
                 LocalDate.of(2026, 4, 27), LocalDate.of(2026, 7, 3),  false);
+
+        // SY2026 — planning
+        academicPeriod("2026-2027-P1", "P1 — Septembre / Octobre",
+                IEnumAcademicPeriodType.Types.BIMESTER, "SY2026",
+                LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 16), false);
+        academicPeriod("2026-2027-P2", "P2 — Novembre / Décembre",
+                IEnumAcademicPeriodType.Types.BIMESTER, "SY2026",
+                LocalDate.of(2026, 11, 2), LocalDate.of(2026, 12, 18), false);
+
+        // SY2027 — planning
+        academicPeriod("2027-P1", "P1 — Septembre / Octobre",
+                IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
+                LocalDate.of(2027, 9, 1),  LocalDate.of(2027, 10, 15), false);
+        academicPeriod("2027-P2", "P2 — Novembre / Décembre",
+                IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
+                LocalDate.of(2027, 11, 2), LocalDate.of(2027, 12, 17), false);
+        academicPeriod("2028-P3", "P3 — Janvier / Février",
+                IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
+                LocalDate.of(2028, 1, 3),  LocalDate.of(2028, 2, 11), false);
+        academicPeriod("2028-P4", "P4 — Mars / Avril",
+                IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
+                LocalDate.of(2028, 2, 28), LocalDate.of(2028, 4, 7),  false);
+        academicPeriod("2028-P5", "P5 — Mai / Juin",
+                IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
+                LocalDate.of(2028, 4, 24), LocalDate.of(2028, 7, 4),  false);
     }
 
     private void academicPeriod(String code, String name, IEnumAcademicPeriodType.Types type,
@@ -438,15 +483,28 @@ public class MockStore {
                 STUDENTS_PER_CLASS, STUDENTS_PER_CLASS, IEnumClassStatus.Types.GRADUATED);
 
         // Current — SY2025
-        String[][] defs = {
+        String[][] defs2025 = {
                 {"CP-A","CP A","CP"}, {"CP-B","CP B","CP"},
                 {"CE1-A","CE1 A","CE1"}, {"CE1-B","CE1 B","CE1"},
                 {"CE2-A","CE2 A","CE2"}, {"CE2-B","CE2 B","CE2"},
                 {"CM1-A","CM1 A","CM1"}, {"CM1-B","CM1 B","CM1"},
                 {"CM2-A","CM2 A","CM2"}, {"CM2-B","CM2 B","CM2"},
         };
-        for (String[] d : defs) {
+        for (String[] d : defs2025) {
             schoolClass(d[0], d[1], d[2], "SY2025", "Générale",
+                    STUDENTS_PER_CLASS, STUDENTS_PER_CLASS, IEnumClassStatus.Types.ACTIVE);
+        }
+
+        // Upcoming — SY2027 (planning)
+        String[][] defs2027 = {
+                {"CP-A-2027","CP A 2027","CP"},   {"CP-B-2027","CP B 2027","CP"},
+                {"CE1-A-2027","CE1 A 2027","CE1"}, {"CE1-B-2027","CE1 B 2027","CE1"},
+                {"CE2-A-2027","CE2 A 2027","CE2"}, {"CE2-B-2027","CE2 B 2027","CE2"},
+                {"CM1-A-2027","CM1 A 2027","CM1"}, {"CM1-B-2027","CM1 B 2027","CM1"},
+                {"CM2-A-2027","CM2 A 2027","CM2"}, {"CM2-B-2027","CM2 B 2027","CM2"},
+        };
+        for (String[] d : defs2027) {
+            schoolClass(d[0], d[1], d[2], "SY2027", "Générale",
                     STUDENTS_PER_CLASS, STUDENTS_PER_CLASS, IEnumClassStatus.Types.ACTIVE);
         }
     }
@@ -467,7 +525,7 @@ public class MockStore {
     }
 
     /* ════════════════════════════════════════════════════════════════
-     * SUBJECTS & TEACHERS (Teacher = Staff with role TEACHER)
+     * SUBJECTS & TEACHERS
      * ════════════════════════════════════════════════════════════════ */
 
     private void initSubjectsAndTeachers() {
@@ -482,13 +540,11 @@ public class MockStore {
         subject("MUS",   "Éducation musicale",           1, "Arts",          1);
         subject("INFO",  "Informatique",                 1, "Scientifique",  1);
 
-        String[] classes = {"CP-A","CP-B","CE1-A","CE1-B","CE2-A",
-                "CE2-B","CM1-A","CM1-B","CM2-A","CM2-B"};
-        for (int i = 0; i < classes.length; i++) {
+        for (int i = 0; i < ACTIVE_CLASS_CODES.length; i++) {
             boolean female = (i % 2 == 0);
             String firstName = female ? MOTHER_NAMES[i] : FATHER_NAMES[i];
             String lastName  = LAST_NAMES[i];
-            String level = classes[i].substring(0, classes[i].indexOf('-'));
+            String level = ACTIVE_CLASS_CODES[i].substring(0, ACTIVE_CLASS_CODES[i].indexOf('-'));
             teacher("TCH-" + String.format("%05d", 100 + i + 1),
                     firstName, lastName,
                     female ? IEnumGender.Types.FEMALE : IEnumGender.Types.MALE,
@@ -647,7 +703,7 @@ public class MockStore {
     }
 
     /* ════════════════════════════════════════════════════════════════
-     * NON-TEACHING STAFF — with manager hierarchy
+     * NON-TEACHING STAFF
      * ════════════════════════════════════════════════════════════════ */
 
     private void initStaff() {
@@ -655,57 +711,46 @@ public class MockStore {
                 IEnumStaffRole.Types.MANAGEMENT, IEnumStaffStatus.Types.ACTIVE,
                 "MANAGEMENT", "Directrice", "A1", "Direction", null,
                 LocalDate.of(2008, 9, 1), null);
-
         staff("STF-00002", "Hatem",  "Khelifi",   IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.MANAGEMENT, IEnumStaffStatus.Types.ACTIVE,
                 "MANAGEMENT", "Directeur adjoint", "A2", "Direction", "MATHS",
                 LocalDate.of(2012, 9, 1), 1L);
-
         staff("STF-00003", "Slim",   "Hamdi",     IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.ADMINISTRATIVE, IEnumStaffStatus.Types.ACTIVE,
                 "ADMINISTRATIVE", "Secrétaire", "B1", "Scolarité", null,
                 LocalDate.of(2015, 9, 1), 2L);
-
         staff("STF-00004", "Nadia",  "Saidi",     IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.ADMINISTRATIVE, IEnumStaffStatus.Types.ACTIVE,
                 "ADMINISTRATIVE", "Comptable", "B2", "Comptabilité", null,
                 LocalDate.of(2016, 9, 1), 2L);
-
         staff("STF-00005", "Anis",   "Ferchichi", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.TECHNICAL, IEnumStaffStatus.Types.ACTIVE,
                 "TECHNICAL", "Technicien informatique", "C1", "DSI", "INFO",
                 LocalDate.of(2018, 9, 1), 2L);
-
         staff("STF-00006", "Fatma",  "Bouhlel",   IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.HEALTH, IEnumStaffStatus.Types.ACTIVE,
                 "HEALTH", "Infirmière scolaire", "C2", "Infirmerie", null,
                 LocalDate.of(2014, 9, 1), 1L);
-
         staff("STF-00007", "Wafa",   "Dridi",     IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.COUNSELLING, IEnumStaffStatus.Types.ACTIVE,
                 "COUNSELLING", "Psychologue scolaire", "A2", "Vie scolaire", null,
                 LocalDate.of(2019, 9, 1), 1L);
-
         staff("STF-00008", "Chiraz", "Ben Amor",  IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.LIBRARY, IEnumStaffStatus.Types.ACTIVE,
                 "LIBRARY", "Bibliothécaire", "C2", "Bibliothèque", null,
                 LocalDate.of(2013, 9, 1), 1L);
-
         staff("STF-00009", "Rachid", "Gharbi",    IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.SUPPORT, IEnumStaffStatus.Types.ACTIVE,
                 "SUPPORT", "AESH (accompagnant)", "C1", "Vie scolaire", null,
                 LocalDate.of(2020, 9, 1), 7L);
-
         staff("STF-00010", "Sonia",  "Mansouri",  IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.SUPPORT, IEnumStaffStatus.Types.ACTIVE,
                 "SUPPORT", "ATSEM", "C1", "Maternelle", null,
                 LocalDate.of(2017, 9, 1), 3L);
-
         staff("STF-00011", "Mounir", "Zouari",    IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.SERVICE, IEnumStaffStatus.Types.ACTIVE,
                 "SERVICE", "Gardien", "D1", "Sécurité", null,
                 LocalDate.of(2011, 9, 1), 3L);
-
         staff("STF-00012", "Naima",  "Chaabane",  IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.SERVICE, IEnumStaffStatus.Types.ACTIVE,
                 "SERVICE", "Agent d'entretien", "D1", "Entretien", null,
@@ -791,6 +836,9 @@ public class MockStore {
         room("INF-01", "Infirmerie", IEnumRoomType.Types.OTHER, 5, "RDC", "Bâtiment A",
                 false, false, true,
                 List.of("Lit de repos", "Armoire pharmacie", "Trousse de secours"));
+        room("COUR-01", "Cour de récréation", IEnumRoomType.Types.OTHER, 200,
+                "RDC", "Extérieur", false, false, false,
+                List.of("Préau couvert", "Bancs", "Marquages au sol"));
 
         resources.add(ResourceDto.builder()
                 .id(resourceIdGen.getAndIncrement()).code("ORD-001")
@@ -871,17 +919,15 @@ public class MockStore {
                     motherFirst, lastName, IEnumGender.Types.FEMALE, city, postal, i));
         }
 
-        String[] activeClasses = {"CP-A","CP-B","CE1-A","CE1-B","CE2-A",
-                "CE2-B","CM1-A","CM1-B","CM2-A","CM2-B"};
-        int[] perClassCount = new int[activeClasses.length];
+        int[] perClassCount = new int[ACTIVE_CLASS_CODES.length];
         int classCursor = 0;
 
         for (int fam = 0; fam < TOTAL_FAMILIES; fam++) {
             for (int child = 0; child < 2; child++) {
-                while (perClassCount[classCursor % activeClasses.length] >= STUDENTS_PER_CLASS) {
+                while (perClassCount[classCursor % ACTIVE_CLASS_CODES.length] >= STUDENTS_PER_CLASS) {
                     classCursor++;
                 }
-                String classCode = activeClasses[classCursor % activeClasses.length];
+                String classCode = ACTIVE_CLASS_CODES[classCursor % ACTIVE_CLASS_CODES.length];
 
                 boolean isBoy = RNG.nextBoolean();
                 int studentIdx = students.size();
@@ -907,7 +953,7 @@ public class MockStore {
                 }
                 attachParents(s, fathers.get(fam), mothers.get(fam), pickSituation(fam));
 
-                perClassCount[classCursor % activeClasses.length]++;
+                perClassCount[classCursor % ACTIVE_CLASS_CODES.length]++;
                 classCursor++;
             }
         }
@@ -1092,6 +1138,15 @@ public class MockStore {
                 8000, IEnumProjectStatus.Types.PLANNED, 0, "Mme Ben Salah");
         milestone(p4, "Sélection fournisseurs", LocalDate.of(2026, 3, 1), false, "3 fournisseurs minimum");
         milestone(p4, "Communication parents",  LocalDate.of(2026, 5, 1), false, "Réunion d'information");
+
+        ProjectDto p5 = project("PRJ-2027-001", "Plan numérique 2027-2028",
+                "Renouvellement du parc informatique et déploiement d'outils IA pédagogiques",
+                LocalDate.of(2027, 1, 10), LocalDate.of(2028, 12, 20),
+                45000, IEnumProjectStatus.Types.PLANNED, 0, "M. Ferchichi");
+        milestone(p5, "Audit du parc existant",     LocalDate.of(2027, 3, 1), false, "Inventaire complet");
+        milestone(p5, "Appel d'offres",             LocalDate.of(2027, 5, 15), false, "3 fournisseurs minimum");
+        milestone(p5, "Déploiement pilote",         LocalDate.of(2027, 11, 1), false, "2 classes pilotes");
+        milestone(p5, "Généralisation + formation", LocalDate.of(2028, 9, 1), false, "Toutes les classes");
     }
 
     private ProjectDto project(String code, String name, String description,
@@ -1134,9 +1189,9 @@ public class MockStore {
         line(b1, IEnumBudgetLineCategory.Types.UTILITIES,      "Électricité / chauffage", IEnumLineType.Types.EXPENSE,  "28000",  "14000");
         line(b1, IEnumBudgetLineCategory.Types.SUPPLIES,       "Fournitures scolaires",   IEnumLineType.Types.EXPENSE,  "15000",   "8000");
         line(b1, IEnumBudgetLineCategory.Types.SUBSIDY_INCOME, "Subventions État",        IEnumLineType.Types.REVENUE, "180000", "120000");
-        allocation(b1, IEnumAllocationType.Types.CLASS,   "CP-A", "Classe CP A",  "20000.00", "8.00");
-        allocation(b1, IEnumAllocationType.Types.CLASS,   "CM2-A","Classe CM2 A", "25000.00", "10.00");
-        allocation(b1, IEnumAllocationType.Types.STUDENT, "BIB",  "Bibliothèque", "8000.00",  "3.20");
+        allocation(b1, IEnumAllocationType.Types.CLASS,   "CP-A",  "Classe CP A",     "20000.00", "8.00");
+        allocation(b1, IEnumAllocationType.Types.CLASS,   "CM2-A", "Classe CM2 A",    "25000.00", "10.00");
+        allocation(b1, IEnumAllocationType.Types.STUDENT, "BIB-01","Bibliothèque",    "8000.00",  "3.20");
         computeBudgetTotals(b1);
 
         BudgetDto b2 = budget("BUD-2025-002", "Budget pédagogique 2025",
@@ -1168,6 +1223,16 @@ public class MockStore {
         line(b4, IEnumBudgetLineCategory.Types.SALARY,    "Salaires administratifs", IEnumLineType.Types.EXPENSE, "175000", "172000");
         line(b4, IEnumBudgetLineCategory.Types.EQUIPMENT, "Matériel pédagogique",    IEnumLineType.Types.EXPENSE,  "32000",  "31500");
         computeBudgetTotals(b4);
+
+        BudgetDto b5 = budget("BUD-2027-001", "Budget prévisionnel 2027",
+                "Budget en préparation pour l'exercice 2027-2028",
+                IEnumBudgetCategory.Types.OPERATING, IEnumBudgetStatus.Types.DRAFT,
+                2027, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31),
+                "PRJ-2027-001", "En préparation");
+        line(b5, IEnumBudgetLineCategory.Types.SALARY,    "Salaires enseignants",    IEnumLineType.Types.EXPENSE, "940000", "0");
+        line(b5, IEnumBudgetLineCategory.Types.SALARY,    "Salaires administratifs", IEnumLineType.Types.EXPENSE, "190000", "0");
+        line(b5, IEnumBudgetLineCategory.Types.EQUIPMENT, "Matériel pédagogique",    IEnumLineType.Types.EXPENSE,  "45000", "0");
+        computeBudgetTotals(b5);
     }
 
     private BudgetDto budget(String code, String name, String description,
@@ -1368,69 +1433,151 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initTimetables() {
-        String[][] template = {
-                {"MONDAY",   "08:30", "10:00", "FRAN",  null, null},
-                {"MONDAY",   "10:15", "11:45", "MATHS", null, null},
-                {"MONDAY",   "13:30", "14:30", "ANG",   "TCH-00201", "INFO-01"},
-                {"MONDAY",   "14:45", "15:45", "EPS",   "TCH-00203", "GYM-01"},
-                {"TUESDAY",  "08:30", "10:00", "MATHS", null, null},
-                {"TUESDAY",  "10:15", "11:45", "FRAN",  null, null},
-                {"TUESDAY",  "13:30", "14:30", "SCIV",  "TCH-00206", null},
-                {"TUESDAY",  "14:45", "15:45", "ARTS",  "TCH-00204", "SALLE-101"},
-                {"WEDNESDAY","08:30", "10:00", "FRAN",  null, null},
-                {"WEDNESDAY","10:15", "11:15", "MUS",   "TCH-00205", "SALLE-101"},
-                {"THURSDAY", "08:30", "10:00", "MATHS", null, null},
-                {"THURSDAY", "10:15", "11:45", "HIST",  null, null},
-                {"THURSDAY", "13:30", "14:30", "EMC",   null, null},
-                {"THURSDAY", "14:45", "15:45", "ANG",   "TCH-00202", "INFO-01"},
-                {"FRIDAY",   "08:30", "10:00", "FRAN",  null, null},
-                {"FRIDAY",   "10:15", "11:45", "MATHS", null, null},
-                {"FRIDAY",   "13:30", "14:30", "SCIV",  "TCH-00206", null},
-                {"FRIDAY",   "14:45", "15:45", "EPS",   "TCH-00203", "GYM-01"},
+        String[][] weekTemplate = {
+                {"MONDAY",   "08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
+                {"MONDAY",   "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
+                {"MONDAY",   "13:30", "14:30", "ANG",   "TCH-00201", "INFO-01", "SCHEDULED"},
+                {"MONDAY",   "14:45", "15:45", "EPS",   "TCH-00203", "GYM-01", "SCHEDULED"},
+                {"TUESDAY",  "08:30", "10:00", "MATHS", null, null, "SCHEDULED"},
+                {"TUESDAY",  "10:15", "11:45", "FRAN",  null, null, "SCHEDULED"},
+                {"TUESDAY",  "13:30", "14:30", "SCIV",  "TCH-00206", null, "SCHEDULED"},
+                {"TUESDAY",  "14:45", "15:45", "ARTS",  "TCH-00204", "SALLE-101", "SCHEDULED"},
+                {"WEDNESDAY","08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
+                {"WEDNESDAY","10:15", "11:15", "MUS",   "TCH-00205", "SALLE-101", "SCHEDULED"},
+                {"THURSDAY", "08:30", "10:00", "MATHS", null, null, "SCHEDULED"},
+                {"THURSDAY", "10:15", "11:45", "HIST",  null, null, "SCHEDULED"},
+                {"THURSDAY", "13:30", "14:30", "EMC",   null, null, "SCHEDULED"},
+                {"THURSDAY", "14:45", "15:45", "ANG",   "TCH-00202", "INFO-01", "SCHEDULED"},
+                {"FRIDAY",   "08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
+                {"FRIDAY",   "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
+                {"FRIDAY",   "13:30", "14:30", "SCIV",  "TCH-00206", null, "SCHEDULED"},
+                {"FRIDAY",   "14:45", "15:45", "EPS",   "TCH-00203", "GYM-01", "SCHEDULED"},
         };
 
+        String[][] variantTemplate = {
+                {"MONDAY",   "08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
+                {"MONDAY",   "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
+                {"MONDAY",   "13:30", "14:30", "ANG",   "TCH-00201", "INFO-01", "SCHEDULED"},
+                {"MONDAY",   "14:45", "15:45", "EPS",   "TCH-00203", "GYM-01", "SCHEDULED"},
+                {"TUESDAY",  "08:30", "10:00", "MATHS", null, null, "SCHEDULED"},
+                {"TUESDAY",  "10:15", "11:45", "FRAN",  null, null, "SCHEDULED"},
+                {"TUESDAY",  "13:30", "14:30", "SCIV",  "TCH-00206", null, "POSTPONED"},
+                {"TUESDAY",  "14:45", "15:45", "ARTS",  "TCH-00204", "SALLE-101", "SCHEDULED"},
+                {"WEDNESDAY","08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
+                {"WEDNESDAY","10:15", "11:15", "MUS",   "TCH-00205", "SALLE-101", "SCHEDULED"},
+                {"THURSDAY", "08:30", "10:00", "MATHS", null, null, "SCHEDULED"},
+                {"THURSDAY", "10:15", "11:45", "HIST",  null, null, "POSTPONED"},
+                {"THURSDAY", "13:30", "14:30", "EMC",   null, null, "SCHEDULED"},
+                {"THURSDAY", "14:45", "15:45", "ANG",   "TCH-00202", "INFO-01", "SCHEDULED"},
+                {"FRIDAY",   "08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
+                {"FRIDAY",   "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
+                {"FRIDAY",   "13:30", "14:30", "SCIV",  "TCH-00206", null, "SCHEDULED"},
+                {"FRIDAY",   "14:45", "15:45", "EPS",   "TCH-00203", "GYM-01", "SCHEDULED"},
+        };
+
+        // 1. SY2025 — current timetables for all 10 active classes
         List<SchoolClassDto> active = schoolClasses.stream()
-                .filter(c -> c.getStatus() == IEnumClassStatus.Types.ACTIVE)
+                .filter(c -> c.getStatus() == IEnumClassStatus.Types.ACTIVE
+                        && !c.getCode().endsWith("-2027"))
                 .collect(Collectors.toList());
 
         for (int idx = 0; idx < active.size(); idx++) {
             SchoolClassDto cls = active.get(idx);
-            SchoolYearDto year = cls.getSchoolYearRef();
-            String classTeacherCode = "TCH-" + String.format("%05d", 100 + idx + 1);
+            boolean useVariant = (idx == 0);
+            String[][] template = useVariant ? variantTemplate : weekTemplate;
+            buildTimetable(cls.getCode(), "SY2025", cls, template,
+                    "TT-SY2025-" + cls.getCode(),
+                    "Emploi du temps " + cls.getName(),
+                    IEnumTimetableStatus.Types.ACTIVE,
+                    "TCH-" + String.format("%05d", 100 + idx + 1),
+                    idx);
+        }
 
-            TimetableDto tt = TimetableDto.builder()
-                    .id(timetableIdGen.getAndIncrement())
-                    .code("TT-" + year.getCode() + "-" + cls.getCode())
-                    .name("Emploi du temps " + cls.getName())
-                    .schoolClass(cls.getCode())
-                    .schoolClassName(cls.getName())
-                    .startDate(year.getStartDate())
-                    .endDate(year.getEndDate())
-                    .status(IEnumTimetableStatus.Types.ACTIVE)
-                    .slots(new ArrayList<>()).build();
-            timetables.add(tt);
+        // 2. SY2024 — historical timetables (archived)
+        List<SchoolClassDto> historical = schoolClasses.stream()
+                .filter(c -> c.getStatus() != IEnumClassStatus.Types.ACTIVE
+                        && !c.getCode().endsWith("-2027"))
+                .collect(Collectors.toList());
 
-            for (String[] t : template) {
-                DayOfWeek dow = DayOfWeek.valueOf(t[0]);
-                LocalTime start = LocalTime.parse(t[1]);
-                LocalTime end   = LocalTime.parse(t[2]);
-                String subjectCode  = t[3];
-                String teacherCode  = t[4] != null ? t[4] : classTeacherCode;
-                String roomCode     = t[5] != null ? t[5] : ("SALLE-" + (101 + idx));
+        for (int idx = 0; idx < historical.size(); idx++) {
+            SchoolClassDto cls = historical.get(idx);
+            buildTimetable(cls.getCode(), "SY2024", cls, weekTemplate,
+                    "TT-SY2024-" + cls.getCode(),
+                    "Emploi du temps " + cls.getName() + " (2024-2025)",
+                    IEnumTimetableStatus.Types.ARCHIVED,
+                    "TCH-" + String.format("%05d", 100 + idx + 1),
+                    idx + 100);
+        }
 
-                TimetableSlotDto slot = TimetableSlotDto.builder()
-                        .id(timetableSlotIdGen.getAndIncrement())
-                        .title(subjectCode + " — " + cls.getName())
-                        .description("Créneau hebdomadaire")
-                        .owner(teacherCode).location(roomCode)
-                        .dayOfWeek(dow).startTime(start).endTime(end)
-                        .status(IEnumTimeSlotStatus.Types.SCHEDULED)
-                        .timetable(tt.getCode())
-                        .subject(subjectCode).teacher(teacherCode).room(roomCode)
-                        .build();
-                tt.getSlots().add(slot);
-                timetableSlots.add(slot);
-            }
+        // 3. SY2026 — draft timetables for the first two classes
+        List<SchoolClassDto> sy2026 = active.subList(0, Math.min(2, active.size()));
+        for (int idx = 0; idx < sy2026.size(); idx++) {
+            SchoolClassDto cls = sy2026.get(idx);
+            buildTimetable(cls.getCode(), "SY2026", cls, weekTemplate,
+                    "TT-SY2026-" + cls.getCode(),
+                    "Emploi du temps prévisionnel " + cls.getName(),
+                    IEnumTimetableStatus.Types.DRAFT,
+                    "TCH-" + String.format("%05d", 100 + idx + 1),
+                    idx + 200);
+        }
+
+        // 4. SY2027 — draft timetables for the first three 2027 classes
+        List<SchoolClassDto> sy2027 = schoolClasses.stream()
+                .filter(c -> c.getCode().endsWith("-2027"))
+                .collect(Collectors.toList());
+        for (int idx = 0; idx < Math.min(3, sy2027.size()); idx++) {
+            SchoolClassDto cls = sy2027.get(idx);
+            buildTimetable(cls.getCode(), "SY2027", cls, weekTemplate,
+                    "TT-SY2027-" + cls.getCode(),
+                    "Emploi du temps prévisionnel " + cls.getName(),
+                    IEnumTimetableStatus.Types.DRAFT,
+                    "TCH-" + String.format("%05d", 100 + idx + 1),
+                    idx + 300);
+        }
+    }
+
+    private void buildTimetable(String classCode, String yearCode, SchoolClassDto cls,
+                                String[][] template, String ttCode, String ttName,
+                                IEnumTimetableStatus.Types status,
+                                String classTeacherCode, int seed) {
+        SchoolYearDto year = cls.getSchoolYearRef() != null ? cls.getSchoolYearRef()
+                : schoolYears.stream().filter(y -> y.getCode().equals(yearCode))
+                .findFirst().orElse(null);
+
+        TimetableDto tt = TimetableDto.builder()
+                .id(timetableIdGen.getAndIncrement())
+                .code(ttCode).name(ttName)
+                .schoolClass(classCode)
+                .schoolClassName(cls != null ? cls.getName() : classCode)
+                .startDate(year != null ? year.getStartDate() : SY2025_START)
+                .endDate(year != null ? year.getEndDate() : SY2025_END)
+                .status(status)
+                .slots(new ArrayList<>()).build();
+        timetables.add(tt);
+
+        int defaultRoomIdx = (seed % TOTAL_CLASSES) + 1;
+
+        for (String[] t : template) {
+            DayOfWeek dow = DayOfWeek.valueOf(t[0]);
+            LocalTime start = LocalTime.parse(t[1]);
+            LocalTime end   = LocalTime.parse(t[2]);
+            String subjectCode = t[3];
+            String teacherCode = t[4] != null ? t[4] : classTeacherCode;
+            String roomCode    = t[5] != null ? t[5] : ("SALLE-" + (100 + defaultRoomIdx));
+            IEnumTimeSlotStatus.Types slotStatus = IEnumTimeSlotStatus.Types.valueOf(t[6]);
+
+            TimetableSlotDto slot = TimetableSlotDto.builder()
+                    .id(timetableSlotIdGen.getAndIncrement())
+                    .title(subjectCode + " — " + (cls != null ? cls.getName() : classCode))
+                    .description("Créneau hebdomadaire")
+                    .owner(teacherCode).location(roomCode)
+                    .dayOfWeek(dow).startTime(start).endTime(end)
+                    .status(slotStatus)
+                    .timetable(ttCode)
+                    .subject(subjectCode).teacher(teacherCode).room(roomCode)
+                    .build();
+            tt.getSlots().add(slot);
+            timetableSlots.add(slot);
         }
     }
 
@@ -1457,18 +1604,98 @@ public class MockStore {
                 IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.SENT,
                 List.of("FAMILY"), List.of(),
                 SEED_NOW.minusDays(2), 200, 120);
-        message("Sortie au musée",
-                "Sortie pédagogique pour les CM2 au musée d'Aquitaine.",
-                "Vie scolaire", IEnumMessagePriority.Types.MEDIUM,
-                IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.DRAFT,
-                List.of("FAMILY"), List.of("CM2-A","CM2-B"),
-                SEED_NOW.minusHours(6), 0, 0);
         message("Bulletins du 1er bimestre disponibles",
                 "Les bulletins du premier bimestre sont disponibles dans votre espace parent.",
                 "Direction", IEnumMessagePriority.Types.MEDIUM,
                 IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.SENT,
                 List.of("FAMILY"), List.of(),
                 SEED_NOW.minusDays(8), 200, 165);
+        message("Rappel : sortie au musée",
+                "N'oubliez pas l'autorisation signée pour la sortie du 30 novembre.",
+                "Vie scolaire", IEnumMessagePriority.Types.HIGH,
+                IEnumMessageType.Types.ALERT, IEnumMessageStatus.Types.SENT,
+                List.of("FAMILY"), List.of("CM1-A","CM1-B"),
+                SEED_NOW.minusHours(30), 40, 22);
+        message("Sortie au musée",
+                "Sortie pédagogique pour les CM2 au musée d'Aquitaine.",
+                "Vie scolaire", IEnumMessagePriority.Types.MEDIUM,
+                IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.DRAFT,
+                List.of("FAMILY"), List.of("CM2-A","CM2-B"),
+                SEED_NOW.minusHours(6), 0, 0);
+        message("Alerte météo",
+                "Alerte orange vent — pas de sortie en extérieur demain.",
+                "Direction", IEnumMessagePriority.Types.HIGH,
+                IEnumMessageType.Types.ALERT, IEnumMessageStatus.Types.DRAFT,
+                List.of("TEACHER","STAFF"), List.of(),
+                SEED_NOW.minusHours(2), 0, 0);
+        message("Vœux de fin d'année",
+                "Bonne fin d'année à toutes les familles et bonnes vacances !",
+                "Direction", IEnumMessagePriority.Types.LOW,
+                IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.ARCHIVED,
+                List.of("FAMILY","TEACHER","STAFF"), List.of(),
+                SEED_NOW.minusDays(300), 240, 220);
+        message("Conseils de classe du 2e trimestre",
+                "Les conseils de classe se tiendront la semaine du 10 mars.",
+                "Direction", IEnumMessagePriority.Types.MEDIUM,
+                IEnumMessageType.Types.ANNOUNCEMENT, IEnumMessageStatus.Types.ARCHIVED,
+                List.of("TEACHER"), List.of(),
+                SEED_NOW.minusDays(280), 23, 23);
+        message("Photo de classe",
+                "La photo de classe aura lieu le 5 décembre au matin.",
+                "Vie scolaire", IEnumMessagePriority.Types.LOW,
+                IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.SENT,
+                List.of("FAMILY"), List.of(),
+                SEED_NOW.minusDays(1), 200, 90);
+        message("Menu cantine — semaine 47",
+                "Le menu de la semaine est disponible sur le portail.",
+                "Restauration", IEnumMessagePriority.Types.LOW,
+                IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.SENT,
+                List.of("FAMILY","STAFF"), List.of(),
+                SEED_NOW.minusHours(48), 220, 145);
+        message("Grève nationale — service minimum",
+                "En raison du mouvement social, le service minimum sera assuré.",
+                "Direction", IEnumMessagePriority.Types.HIGH,
+                IEnumMessageType.Types.ALERT, IEnumMessageStatus.Types.SENT,
+                List.of("FAMILY","TEACHER","STAFF"), List.of(),
+                SEED_NOW.minusDays(4), 240, 210);
+        message("Remise des livrets",
+                "Les livrets du premier bimestre seront remis le 12 décembre.",
+                "Direction", IEnumMessagePriority.Types.MEDIUM,
+                IEnumMessageType.Types.ANNOUNCEMENT, IEnumMessageStatus.Types.SENT,
+                List.of("FAMILY"), List.of(),
+                SEED_NOW.minusDays(6), 200, 155);
+        message("Formation numérique enseignants",
+                "Formation obligatoire sur les nouveaux outils numériques le 8 décembre.",
+                "DSI", IEnumMessagePriority.Types.MEDIUM,
+                IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.SENT,
+                List.of("TEACHER"), List.of(),
+                SEED_NOW.minusDays(7), 23, 18);
+
+        // ── SY2027 planning messages ────────────────────────────────────
+        message("Pré-inscriptions rentrée 2027",
+                "Les pré-inscriptions pour la rentrée 2027-2028 sont ouvertes.",
+                "Direction", IEnumMessagePriority.Types.MEDIUM,
+                IEnumMessageType.Types.ANNOUNCEMENT, IEnumMessageStatus.Types.SENT,
+                List.of("FAMILY"), List.of(),
+                SEED_NOW.minusDays(2), 200, 45);
+        message("Calendrier scolaire 2027-2028",
+                "Le calendrier officiel 2027-2028 est disponible sur le portail.",
+                "Direction", IEnumMessagePriority.Types.LOW,
+                IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.DRAFT,
+                List.of("FAMILY","TEACHER","STAFF"), List.of(),
+                SEED_NOW.minusHours(8), 0, 0);
+        message("Projet cantine — circuit court 2028",
+                "Présentation du projet cantine circuit court pour 2028.",
+                "Direction", IEnumMessagePriority.Types.MEDIUM,
+                IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.DRAFT,
+                List.of("FAMILY"), List.of(),
+                SEED_NOW.minusHours(3), 0, 0);
+        message("Réunion préparatoire 2027-2028",
+                "Réunion de préparation de l'année scolaire 2027-2028.",
+                "Direction", IEnumMessagePriority.Types.MEDIUM,
+                IEnumMessageType.Types.ANNOUNCEMENT, IEnumMessageStatus.Types.SENT,
+                List.of("TEACHER","STAFF"), List.of(),
+                SEED_NOW.minusDays(4), 35, 20);
     }
 
     private void message(String title, String content, String sender,
@@ -1489,8 +1716,9 @@ public class MockStore {
                 .build();
         messages.add(dto);
 
-        for (int i = 0; i < Math.min(5, total); i++) {
-            boolean wasRead = i < read / 10.0;
+        int sampleCount = Math.min(6, total);
+        for (int i = 0; i < sampleCount; i++) {
+            boolean wasRead = (i * 6) < (read * 6.0 / Math.max(1, sampleCount));
             ReceiptDto r = ReceiptDto.builder()
                     .id(receiptIdGen.getAndIncrement())
                     .recipientName("Destinataire " + (i + 1))
@@ -1513,33 +1741,54 @@ public class MockStore {
                 IEnumSurveyStatus.Types.ACTIVE,
                 List.of("FAMILY","TEACHER","STAFF"),
                 SEED_NOW.minusDays(10), SEED_NOW.plusDays(20));
-        QuestionDto q1 = question(s1,
+        QuestionDto s1q1 = question(s1,
                 "Notez la qualité des relations entre élèves.",
                 IEnumQuestionType.Types.RATING, true, null);
-        QuestionDto q2 = question(s1,
+        QuestionDto s1q2 = question(s1,
                 "Notez la qualité des relations élèves-enseignants.",
                 IEnumQuestionType.Types.RATING, true, null);
-        QuestionDto q3 = question(s1,
+        QuestionDto s1q3 = question(s1,
+                "Notez la qualité des infrastructures.",
+                IEnumQuestionType.Types.RATING, true, null);
+        QuestionDto s1q4 = question(s1,
                 "Que pensez-vous des installations sportives ?",
                 IEnumQuestionType.Types.TEXT, false, null);
-        answer(q1.getId(), "FAMILY",  4, null);
-        answer(q1.getId(), "TEACHER", 5, null);
-        answer(q1.getId(), "STAFF",   3, null);
-        answer(q2.getId(), "FAMILY",  4, null);
-        answer(q2.getId(), "TEACHER", 5, null);
-        answer(q3.getId(), "FAMILY",  0,
-                "Très bonnes, mais le gymnase est parfois occupé.");
+        QuestionDto s1q5 = question(s1,
+                "Quel est le principal point à améliorer ?",
+                IEnumQuestionType.Types.CHOICE, true,
+                List.of("Relations","Infrastructures","Communication","Restauration","Autre"));
+        for (int i = 1; i <= 24; i++) {
+            String resp = (i % 3 == 0) ? "TEACHER" : ((i % 3 == 1) ? "FAMILY" : "STAFF");
+            answer(s1q1.getId(), resp, 3 + (i % 3), null);
+            answer(s1q2.getId(), resp, 4 + (i % 2), null);
+            answer(s1q3.getId(), resp, 3 + (i % 3), null);
+            if (i % 4 == 0) {
+                answer(s1q4.getId(), resp, 0,
+                        "Bonnes installations, gymnase parfois occupé.");
+            }
+            if (i % 5 == 0) {
+                answer(s1q5.getId(), resp, 0, "Relations");
+            }
+        }
 
         SurveyDto s2 = survey("SRV-2026-002", "Satisfaction des familles",
                 "Recueil de l'avis des familles (rentrée 2025)",
                 IEnumSurveyStatus.Types.CLOSED,
                 List.of("FAMILY"),
                 SEED_NOW.minusDays(60), SEED_NOW.minusDays(10));
-        question(s2, "Êtes-vous satisfait de la communication ?",
+        QuestionDto s2q1 = question(s2, "Êtes-vous satisfait de la communication ?",
                 IEnumQuestionType.Types.RATING, true, null);
-        question(s2, "Quel service devrait être amélioré ?",
+        QuestionDto s2q2 = question(s2, "Quel service devrait être amélioré ?",
                 IEnumQuestionType.Types.CHOICE, true,
                 List.of("Restauration","Accueil","Infirmerie","Autre"));
+        QuestionDto s2q3 = question(s2, "Recommanderiez-vous l'école ?",
+                IEnumQuestionType.Types.CHOICE, true, null);
+        for (int i = 1; i <= 40; i++) {
+            answer(s2q1.getId(), "FAMILY", 3 + (i % 3), null);
+            answer(s2q2.getId(), "FAMILY", 0,
+                    List.of("Restauration","Accueil","Infirmerie","Autre").get(i % 4));
+            answer(s2q3.getId(), "FAMILY", 0, i % 8 == 0 ? "false" : "true");
+        }
 
         SurveyDto s3 = survey("SRV-2025-003", "Satisfaction cantine 2024-2025",
                 "Retour des familles sur la restauration scolaire",
@@ -1547,8 +1796,79 @@ public class MockStore {
                 List.of("FAMILY"),
                 LocalDate.of(2024, 12, 1).atStartOfDay(),
                 LocalDate.of(2025, 1, 15).atStartOfDay());
-        question(s3, "Notez la qualité des repas.", IEnumQuestionType.Types.RATING, true, null);
-        question(s3, "Notez l'accueil au self.", IEnumQuestionType.Types.RATING, true, null);
+        QuestionDto s3q1 = question(s3, "Notez la qualité des repas.",
+                IEnumQuestionType.Types.RATING, true, null);
+        QuestionDto s3q2 = question(s3, "Notez l'accueil au self.",
+                IEnumQuestionType.Types.RATING, true, null);
+        for (int i = 1; i <= 50; i++) {
+            answer(s3q1.getId(), "FAMILY", 2 + (i % 4), null);
+            answer(s3q2.getId(), "FAMILY", 3 + (i % 3), null);
+        }
+
+        SurveyDto s4 = survey("SRV-2026-003", "Bien-être au travail (enseignants)",
+                "Enquête interne sur la qualité de vie au travail",
+                IEnumSurveyStatus.Types.ACTIVE,
+                List.of("TEACHER","STAFF"),
+                SEED_NOW.minusDays(5), SEED_NOW.plusDays(15));
+        QuestionDto s4q1 = question(s4, "Notez votre charge de travail.",
+                IEnumQuestionType.Types.RATING, true, null);
+        QuestionDto s4q2 = question(s4, "Notez la qualité des relations professionnelles.",
+                IEnumQuestionType.Types.RATING, true, null);
+        QuestionDto s4q3 = question(s4, "Souhaitez-vous plus de formations ?",
+                IEnumQuestionType.Types.CHOICE, false, null);
+        for (int i = 1; i <= 18; i++) {
+            String resp = (i % 4 == 0) ? "STAFF" : "TEACHER";
+            answer(s4q1.getId(), resp, 2 + (i % 4), null);
+            answer(s4q2.getId(), resp, 4 + (i % 2), null);
+            if (i % 3 == 0) answer(s4q3.getId(), resp, 0, "true");
+        }
+
+        SurveyDto s5 = survey("SRV-2026-004", "Préparation rentrée 2026",
+                "Consultation des familles pour la rentrée prochaine",
+                IEnumSurveyStatus.Types.DRAFT,
+                List.of("FAMILY"),
+                SEED_NOW.plusDays(30), SEED_NOW.plusDays(60));
+        question(s5, "Quel est votre souhait pour l'année prochaine ?",
+                IEnumQuestionType.Types.CHOICE, true,
+                List.of("Maintien de la classe","Changement de niveau","Autre"));
+        question(s5, "Autres remarques ?",
+                IEnumQuestionType.Types.TEXT, false, null);
+
+        SurveyDto s6 = survey("SRV-2024-001", "Satisfaction rentrée 2023",
+                "Enquête de satisfaction de la rentrée 2023",
+                IEnumSurveyStatus.Types.CLOSED,
+                List.of("FAMILY"),
+                LocalDate.of(2023, 9, 15).atStartOfDay(),
+                LocalDate.of(2023, 10, 15).atStartOfDay());
+        QuestionDto s6q1 = question(s6, "Notez l'accueil de la rentrée.",
+                IEnumQuestionType.Types.RATING, true, null);
+        for (int i = 1; i <= 30; i++) {
+            answer(s6q1.getId(), "FAMILY", 3 + (i % 3), null);
+        }
+
+        // ── SY2027 planning survey ──────────────────────────────────────
+        SurveyDto s7 = survey("SRV-2027-001", "Préparation rentrée 2027-2028",
+                "Consultation des familles pour la rentrée 2027-2028",
+                IEnumSurveyStatus.Types.ACTIVE,
+                List.of("FAMILY"),
+                SEED_NOW.minusDays(3), SEED_NOW.plusDays(45));
+        QuestionDto s7q1 = question(s7,
+                "Souhaitez-vous inscrire votre enfant en CP pour 2027 ?",
+                IEnumQuestionType.Types.CHOICE, true,
+                List.of("Oui","Non","Peut-être"));
+        QuestionDto s7q2 = question(s7,
+                "Notez votre satisfaction globale (prévisionnelle).",
+                IEnumQuestionType.Types.RATING, false, null);
+        QuestionDto s7q3 = question(s7,
+                "Points d'amélioration souhaités pour 2027-2028 ?",
+                IEnumQuestionType.Types.TEXT, false, null);
+        for (int i = 1; i <= 20; i++) {
+            answer(s7q1.getId(), "FAMILY", 0,
+                    List.of("Oui","Non","Peut-être").get(i % 3));
+            if (i % 2 == 0) answer(s7q2.getId(), "FAMILY", 3 + (i % 3), null);
+            if (i % 5 == 0) answer(s7q3.getId(), "FAMILY", 0,
+                    "Plus d'activités périscolaires");
+        }
     }
 
     private SurveyDto survey(String code, String title, String description,
@@ -1587,68 +1907,384 @@ public class MockStore {
     }
 
     /* ════════════════════════════════════════════════════════════════
-     * CALENDAR EVENTS
+     * CALENDAR EVENTS — anchored on the actual current month (TODAY)
+     *
+     * Layout: TODAY − 7  …  TODAY + 50
+     *   • Past week  — mostly COMPLETED
+     *   • Today      — one event
+     *   • This week  — SCHEDULED
+     *   • Next weeks — SCHEDULED
+     *   • Look-ahead — SCHEDULED
      * ════════════════════════════════════════════════════════════════ */
 
     private void initCalendarEvents() {
-        calendarEvent("Conseil de classe CP-A", "Bilan du premier bimestre",
-                SEED_TODAY.plusDays(2).atTime(17, 30), 90,
-                "Salle des maîtres", "#1976D2",
-                IEnumEventCategory.Types.MEETING);
-        calendarEvent("Réunion pédagogique", "Coordination des équipes",
-                SEED_TODAY.plusDays(5).atTime(16, 0), 60,
+        // ── PAST WEEK (TODAY-7 .. TODAY-1) ─────────────────────────────
+        event("Conseil des maîtres",
+                "Réunion hebdomadaire des enseignants",
+                TODAY.minusDays(6).atTime(17, 0), 90,
                 "Salle des maîtres", "#2E7D32",
-                IEnumEventCategory.Types.MEETING);
-        calendarEvent("Évaluations de mathématiques", "Épreuve du bimestre P2 — CM2",
-                SEED_TODAY.plusDays(10).atTime(8, 0), 120,
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("enseignants@jules-ferry.edu"),
+                List.of("Rappel 1 heure avant"),
+                List.of());
+        event("Évaluation P2 — Mathématiques (CM2)",
+                "Épreuve du bimestre en cours",
+                TODAY.minusDays(5).atTime(8, 30), 90,
                 "Salle CM2-A", "#C2185B",
-                IEnumEventCategory.Types.EXAM);
-        calendarEvent("Sortie au musée d'Aquitaine", "Sortie pédagogique CM1",
-                SEED_TODAY.plusDays(15).atTime(9, 0), 300,
-                "Musée d'Aquitaine", "#F9A825",
-                IEnumEventCategory.Types.SCHOOL_EVENT);
-        calendarEvent("Réunion parents CM2", "Préparation de l'entrée au collège",
-                SEED_TODAY.plusDays(20).atTime(18, 0), 90,
-                "Amphithéâtre", "#6A1B9A",
-                IEnumEventCategory.Types.PARENT_MEETING);
-        calendarEvent("Conseil d'école", "Conseil d'école du premier trimestre",
-                SEED_TODAY.plusDays(30).atTime(18, 0), 120,
-                "Salle des maîtres", "#37474F",
-                IEnumEventCategory.Types.MEETING);
-        calendarEvent("Concert de Noël", "Concert des élèves — ouvert aux familles",
-                SEED_TODAY.plusDays(35).atTime(18, 30), 120,
-                "Gymnase", "#D32F2F",
-                IEnumEventCategory.Types.SCHOOL_EVENT);
-        calendarEvent("Évaluations CM1", "Épreuve P2 — français",
-                SEED_TODAY.plusDays(12).atTime(8, 30), 90,
+                IEnumEventCategory.Types.EXAM,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles-cm2@jules-ferry.fr","prof.9@jules-ferry.edu"),
+                List.of("Rappel 3 jours avant"),
+                List.of());
+        event("Évaluation P2 — Français (CM1)",
+                "Épreuve du bimestre en cours",
+                TODAY.minusDays(4).atTime(8, 30), 90,
                 "Salle CM1-A", "#C2185B",
-                IEnumEventCategory.Types.EXAM);
-        calendarEvent("Conseil de discipline", "Réunion du conseil",
-                SEED_TODAY.plusDays(8).atTime(15, 0), 60,
+                IEnumEventCategory.Types.EXAM,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles-cm1@jules-ferry.fr"),
+                List.of(),
+                List.of());
+        event("Réunion pédagogique",
+                "Coordination des équipes pédagogiques",
+                TODAY.minusDays(3).atTime(16, 0), 60,
+                "Salle des maîtres", "#2E7D32",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("enseignants@jules-ferry.edu"),
+                List.of("Rappel 1 jour avant"),
+                List.of());
+        event("Cross de l'école",
+                "Cross annuel — toutes les classes",
+                TODAY.minusDays(2).atTime(9, 0), 180,
+                "Parc bordelais", "#43A047",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles@jules-ferry.fr","prof.3@jules-ferry.edu"),
+                List.of(),
+                List.of("/documents/cross-resultats.pdf"));
+        event("Conseil de classe CP-A",
+                "Bilan du bimestre en cours",
+                TODAY.minusDays(1).atTime(17, 30), 90,
+                "Salle des maîtres", "#1976D2",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("prof.1@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of(),
+                List.of("/documents/ordre-du-jour-cp-a.pdf"));
+
+        // ── TODAY ──────────────────────────────────────────────────────
+        event("Conseil d'école",
+                "Conseil d'école du trimestre en cours",
+                TODAY.atTime(18, 0), 120,
+                "Salle des maîtres", "#37474F",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("direction@jules-ferry.fr","parents@jules-ferry.fr"),
+                List.of("Rappel 1 semaine avant"),
+                List.of("/documents/conseil-ecole-odj.pdf"));
+
+        // ── THIS WEEK (TODAY+1 .. TODAY+7) ─────────────────────────────
+        event("Réunion parents CP",
+                "Réunion d'information pour les familles de CP",
+                TODAY.plusDays(1).atTime(18, 0), 90,
+                "Salle CP-A", "#6A1B9A",
+                IEnumEventCategory.Types.PARENT_MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles-cp@jules-ferry.fr"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
+        event("Conseil de classe CP-B",
+                "Bilan du bimestre en cours",
+                TODAY.plusDays(2).atTime(17, 30), 90,
+                "Salle des maîtres", "#1976D2",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("prof.2@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("Rappel 1 jour avant"),
+                List.of());
+        event("Piscine — cycle natation CM1",
+                "Séance hebdomadaire de natation",
+                TODAY.plusDays(3).atTime(9, 30), 120,
+                "Piscine municipale", "#0288D1",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("prof.3@jules-ferry.edu","familles-cm1@jules-ferry.fr"),
+                List.of("Rappel la veille"),
+                List.of());
+        event("Réunion parents CE1",
+                "Réunion d'information pour les familles de CE1",
+                TODAY.plusDays(4).atTime(18, 0), 90,
+                "Salle CE1-A", "#6A1B9A",
+                IEnumEventCategory.Types.PARENT_MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles-ce1@jules-ferry.fr"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
+        event("Atelier numérique",
+                "Atelier d'initiation aux outils numériques pour les enseignants",
+                TODAY.plusDays(5).atTime(16, 30), 120,
+                "Salle informatique", "#00838F",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("enseignants@jules-ferry.edu"),
+                List.of(),
+                List.of("/documents/atelier-numerique-support.pdf"));
+        event("Concert de Noël",
+                "Concert des élèves — ouvert aux familles",
+                TODAY.plusDays(6).atTime(18, 30), 120,
+                "Gymnase", "#D32F2F",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles@jules-ferry.fr","enseignants@jules-ferry.edu"),
+                List.of("Rappel 1 semaine avant"),
+                List.of("/documents/concert-noel-programme.pdf"));
+        event("Sortie au musée d'Aquitaine",
+                "Sortie pédagogique CM1 — histoire",
+                TODAY.plusDays(7).atTime(9, 0), 300,
+                "Musée d'Aquitaine", "#F9A825",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles@jules-ferry.fr","prof.7@jules-ferry.edu"),
+                List.of("Rappel 1 semaine avant","Rappel la veille"),
+                List.of("/documents/sortie-musee-autorisation.pdf"));
+
+        // ── NEXT WEEK (TODAY+8 .. TODAY+14) ────────────────────────────
+        event("Vacances scolaires — début",
+                "Début des congés scolaires",
+                TODAY.plusDays(8).atTime(0, 0), 14 * 24 * 60,
+                "—", "#9E9E9E",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of(), List.of(), List.of());
+        event("Conseil de classe CE1-A",
+                "Bilan du bimestre",
+                TODAY.plusDays(15).atTime(17, 30), 90,
+                "Salle des maîtres", "#1976D2",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("prof.3@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("Rappel 1 jour avant"),
+                List.of());
+        event("Conseil de discipline",
+                "Réunion du conseil de discipline",
+                TODAY.plusDays(9).atTime(15, 0), 60,
                 "Salle des maîtres", "#455A64",
-                IEnumEventCategory.Types.MEETING);
-        calendarEvent("Journée portes ouvertes", "Accueil des familles pour la rentrée 2026",
-                SEED_TODAY.plusDays(50).atTime(9, 0), 240,
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("direction@jules-ferry.fr"),
+                List.of(),
+                List.of());
+        event("Tournoi de handball inter-classes",
+                "Tournoi de handball pour les CM1/CM2",
+                TODAY.plusDays(11).atTime(13, 30), 180,
+                "Gymnase", "#43A047",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("prof.3@jules-ferry.edu"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
+        event("Cinéma — film documentaire",
+                "Projection d'un documentaire pour les CE2",
+                TODAY.plusDays(12).atTime(14, 0), 120,
+                "Cinéma Utopia", "#7E57C2",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("prof.3@jules-ferry.edu"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
+        event("Café des parents",
+                "Rencontre informelle parents-enseignants",
+                TODAY.plusDays(13).atTime(8, 30), 90,
+                "Hall principal", "#6A1B9A",
+                IEnumEventCategory.Types.PARENT_MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles@jules-ferry.fr"),
+                List.of("Communication 1 semaine avant"),
+                List.of());
+        event("Fin des vacances scolaires",
+                "Reprise des cours",
+                TODAY.plusDays(22).atTime(8, 0), 60,
+                "—", "#9E9E9E",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of(), List.of(), List.of());
+
+        // ── WEEK AFTER (TODAY+15 .. TODAY+21) ──────────────────────────
+        event("Réunion parents CM2",
+                "Préparation de l'entrée au collège",
+                TODAY.plusDays(16).atTime(18, 0), 90,
+                "Amphithéâtre", "#6A1B9A",
+                IEnumEventCategory.Types.PARENT_MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles-cm2@jules-ferry.fr"),
+                List.of("Rappel 1 semaine avant","Rappel 1 jour avant"),
+                List.of("/documents/reunion-cm2-college.pdf"));
+        event("Atelier théâtre",
+                "Atelier théâtre pour les CM2",
+                TODAY.plusDays(17).atTime(14, 0), 90,
+                "Salle des maîtres", "#7E57C2",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("prof.5@jules-ferry.edu"),
+                List.of(),
+                List.of());
+        event("Conseil de classe CE2-A",
+                "Bilan du bimestre",
+                TODAY.plusDays(18).atTime(17, 30), 90,
+                "Salle des maîtres", "#1976D2",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("prof.5@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("Rappel 1 jour avant"),
+                List.of());
+        event("Formation secourisme PSC1",
+                "Formation PSC1 pour les enseignants volontaires",
+                TODAY.plusDays(19).atTime(9, 0), 420,
+                "Salle des maîtres", "#00838F",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("enseignants@jules-ferry.edu"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
+        event("Spectacle de fin d'année",
+                "Spectacle de fin d'année présenté par les élèves",
+                TODAY.plusDays(20).atTime(18, 30), 150,
+                "Gymnase", "#D32F2F",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles@jules-ferry.fr"),
+                List.of("Rappel 1 mois avant"),
+                List.of());
+        event("Fête de l'école",
+                "Kermesse de fin d'année",
+                TODAY.plusDays(21).atTime(10, 0), 300,
+                "Cour de récréation", "#F9A825",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles@jules-ferry.fr"),
+                List.of("Communication 1 mois avant"),
+                List.of());
+
+        // ── LOOK-AHEAD (TODAY+22 .. TODAY+50) ──────────────────────────
+        event("Journée portes ouvertes",
+                "Accueil des familles pour la prochaine rentrée",
+                TODAY.plusDays(24).atTime(9, 0), 240,
                 "Hall principal", "#00838F",
-                IEnumEventCategory.Types.SCHOOL_EVENT);
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles-futures@jules-ferry.fr"),
+                List.of("Communication 1 mois avant"),
+                List.of("/documents/jpo-affiche.pdf"));
+        event("Exposition Art à l'école",
+                "Exposition des œuvres des élèves",
+                TODAY.plusDays(27).atTime(17, 0), 180,
+                "Hall principal", "#7E57C2",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles@jules-ferry.fr"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
+        event("Réunion parents CM1",
+                "Réunion d'information pour les familles de CM1",
+                TODAY.plusDays(29).atTime(18, 0), 90,
+                "Salle CM1-A", "#6A1B9A",
+                IEnumEventCategory.Types.PARENT_MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles-cm1@jules-ferry.fr"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
+        event("Conseil de classe CM1-A",
+                "Bilan du trimestre",
+                TODAY.plusDays(31).atTime(17, 30), 90,
+                "Salle des maîtres", "#1976D2",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("prof.7@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("Rappel 1 jour avant"),
+                List.of());
+        event("Conseil de classe CM2-A",
+                "Bilan du trimestre",
+                TODAY.plusDays(34).atTime(17, 30), 90,
+                "Salle des maîtres", "#1976D2",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("prof.9@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("Rappel 1 jour avant"),
+                List.of());
+        event("Remise des prix",
+                "Remise des prix de fin d'année",
+                TODAY.plusDays(38).atTime(17, 0), 90,
+                "Gymnase", "#C2185B",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles@jules-ferry.fr"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
+        event("Conseil d'école — dernier trimestre",
+                "Conseil d'école de fin d'année",
+                TODAY.plusDays(41).atTime(18, 0), 120,
+                "Salle des maîtres", "#37474F",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("direction@jules-ferry.fr","parents@jules-ferry.fr"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
+        event("Pré-inscriptions rentrée prochaine",
+                "Ouverture des pré-inscriptions pour la rentrée",
+                TODAY.plusDays(44).atTime(9, 0), 480,
+                "Secrétariat", "#00838F",
+                IEnumEventCategory.Types.SCHOOL_EVENT,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles-futures@jules-ferry.fr"),
+                List.of("Communication 1 mois avant"),
+                List.of());
+        event("Réunion préparatoire rentrée",
+                "Réunion de préparation de la rentrée prochaine",
+                TODAY.plusDays(47).atTime(16, 30), 120,
+                "Salle des maîtres", "#2E7D32",
+                IEnumEventCategory.Types.MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("enseignants@jules-ferry.edu"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
+        event("Remise des livrets de fin d'année",
+                "Remise des livrets aux familles",
+                TODAY.plusDays(50).atTime(17, 0), 120,
+                "Salles de classe", "#C2185B",
+                IEnumEventCategory.Types.PARENT_MEETING,
+                IEnumTimeSlotStatus.Types.SCHEDULED,
+                List.of("familles@jules-ferry.fr"),
+                List.of("Rappel 1 semaine avant"),
+                List.of());
     }
 
-    private void calendarEvent(String title, String description,
-                               LocalDateTime start, int durationMin,
-                               String location, String color,
-                               IEnumEventCategory.Types category) {
+    private void event(String title, String description,
+                       LocalDateTime start, int durationMin,
+                       String location, String color,
+                       IEnumEventCategory.Types category,
+                       IEnumTimeSlotStatus.Types status,
+                       List<String> participants,
+                       List<String> reminders,
+                       List<String> documents) {
         calendarEvents.add(CalendarEventDto.builder()
                 .id(calendarEventIdGen.getAndIncrement())
                 .title(title).description(description)
                 .owner("Direction")
-                .startTime(start).endTime(start.plusMinutes(durationMin))
-                .allDay(false).location(location).color(color)
-                .participants(new ArrayList<>())
-                .reminders(new ArrayList<>())
-                .documents(new ArrayList<>())
+                .startTime(start)
+                .endTime(start.plusMinutes(durationMin))
+                .allDay(durationMin > 20 * 60)
+                .location(location).color(color)
+                .participants(new ArrayList<>(participants))
+                .reminders(new ArrayList<>(reminders))
+                .documents(new ArrayList<>(documents))
                 .category(category)
-                .status(IEnumTimeSlotStatus.Types.SCHEDULED)
-                .createdBy("System").build());
+                .status(status)
+                .createdBy("System")
+                .createdAt(start.minusDays(15))
+                .updatedAt(start.minusDays(1))
+                .build());
     }
 
     /* ════════════════════════════════════════════════════════════════
@@ -1823,7 +2459,7 @@ public class MockStore {
         reports.add(ReportDto.builder()
                 .id(reportIdGen.getAndIncrement()).code("RPT-2025-001")
                 .name("Bilan académique P1").type(IEnumReportType.Types.ACADEMIC)
-                .description("Résultats du premier bimestre 2025-2026")
+                .description("Résultats du premier bimestre")
                 .format("PDF").schedule("MONTHLY").active(true)
                 .parameters(Map.of("dateFrom", "2025-09-01", "dateTo", "2025-10-17"))
                 .recipients(List.of("direction@jules-ferry.fr","adjoint@jules-ferry.fr"))
@@ -1974,28 +2610,43 @@ public class MockStore {
     }
 
     /* ════════════════════════════════════════════════════════════════
-     * PERFORMANCE — two school years
+     * PERFORMANCE
      * ════════════════════════════════════════════════════════════════ */
 
     private void initPerformances() {
         String[] subjectCodes = {"FRAN","MATHS","SCIV","HIST","ANG"};
 
         for (SchoolClassDto cls : schoolClasses) {
-            if (cls.getStatus() != IEnumClassStatus.Types.ACTIVE) continue;
-            for (String subj : subjectCodes) {
-                addPerformance(cls.getName(), subj, 2025);
+            if (!cls.getCode().endsWith("-2027")
+                    && cls.getStatus() == IEnumClassStatus.Types.ACTIVE) {
+                for (String subj : subjectCodes) {
+                    addPerformance(cls.getName(), subj, 2025);
+                }
             }
         }
         for (SchoolClassDto cls : schoolClasses) {
+            if (!cls.getCode().endsWith("-2027")) {
+                for (String subj : subjectCodes) {
+                    addPerformance(cls.getName(), subj, 2024);
+                }
+            }
+        }
+        // SY2027 planning snapshots
+        for (SchoolClassDto cls : schoolClasses) {
+            if (!cls.getCode().endsWith("-2027")) continue;
             for (String subj : subjectCodes) {
-                addPerformance(cls.getName(), subj, 2024);
+                addPerformance(cls.getName(), subj, 2027);
             }
         }
     }
 
     private void addPerformance(String className, String subjectName, int year) {
-        double avg    = 12.0 + RNG.nextDouble() * 6.0;
-        double pass   = 75.0 + RNG.nextDouble() * 20.0;
+        boolean planning = (year >= 2027);
+
+        double avg    = planning ? 11.5 + RNG.nextDouble() * 4.0
+                : 12.0 + RNG.nextDouble() * 6.0;
+        double pass   = planning ? 70.0 + RNG.nextDouble() * 15.0
+                : 75.0 + RNG.nextDouble() * 20.0;
         double bench  = 12.0 + RNG.nextDouble() * 4.0;
         double prev   = avg - 0.3 + RNG.nextDouble() * 0.6;
         double estab  = 13.5 + RNG.nextDouble() * 2.0;
@@ -2007,7 +2658,7 @@ public class MockStore {
                 .className(className).subjectName(subjectName).year(year)
                 .averageScore(round2(avg))
                 .passRate(round2(pass))
-                .studentCount(STUDENTS_PER_CLASS)
+                .studentCount(planning ? 0 : STUDENTS_PER_CLASS)
                 .benchmark(round2(bench))
                 .standardDeviation(round2(1.5 + RNG.nextDouble()))
                 .previousYearAverage(round2(prev))
@@ -2015,9 +2666,9 @@ public class MockStore {
                 .establishmentAverage(round2(estab))
                 .progressRate(round2(prog))
                 .satisfactionRate(round2(satisf))
-                .absenteeismDays(3 + RNG.nextInt(8))
-                .topScore(17 + RNG.nextInt(4))
-                .lowScore(5 + RNG.nextInt(5))
+                .absenteeismDays(planning ? 0 : 3 + RNG.nextInt(8))
+                .topScore(planning ? 0 : 17 + RNG.nextInt(4))
+                .lowScore(planning ? 0 : 5 + RNG.nextInt(5))
                 .build());
     }
 
@@ -2028,27 +2679,153 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void resolveReferences() {
+        int staffSubjectRefs = 0, teacherStaffRefs = 0;
+
         for (StaffDto s : staff) {
             if (s.getMainSubject() == null) continue;
             subjects.stream()
                     .filter(sub -> sub.getCode().equals(s.getMainSubject()))
                     .findFirst()
                     .ifPresent(s::setMainSubjectRef);
+            if (s.getMainSubjectRef() != null) staffSubjectRefs++;
         }
+
         for (TeacherDto t : teachers) {
-            if (t.getStaffRef() != null) continue;
+            if (t.getStaffRef() != null) { teacherStaffRefs++; continue; }
             staff.stream()
                     .filter(s -> s.getCode().equals(t.getStaff()))
                     .findFirst()
                     .ifPresent(t::setStaffRef);
+            if (t.getStaffRef() != null) teacherStaffRefs++;
         }
 
-        log.info("Reference resolution — staff.mainSubjectRef: {} / {}, "
-                        + "teacher.staffRef: {} / {}",
-                staff.stream().filter(s -> s.getMainSubjectRef() != null).count(),
-                staff.size(),
-                teachers.stream().filter(t -> t.getStaffRef() != null).count(),
-                teachers.size());
+        int fatherRefs = 0, motherRefs = 0;
+        Map<String, ParentDto> parentsByCode = parents.stream()
+                .collect(Collectors.toMap(ParentDto::getCode, p -> p, (a, b) -> a));
+        for (StudentParentLinkDto link : studentParentLinks) {
+            if (link.getFather() != null && link.getFatherRef() == null) {
+                ParentDto p = parentsByCode.get(link.getFather());
+                if (p != null) link.setFatherRef(toParentMin(p));
+            }
+            if (link.getMother() != null && link.getMotherRef() == null) {
+                ParentDto p = parentsByCode.get(link.getMother());
+                if (p != null) link.setMotherRef(toParentMin(p));
+            }
+            if (link.getFatherRef() != null) fatherRefs++;
+            if (link.getMotherRef() != null) motherRefs++;
+        }
+
+        Map<String, StudentDto> studentsByCode = students.stream()
+                .collect(Collectors.toMap(StudentDto::getCode, s -> s, (a, b) -> a));
+        int enrollmentNameFixes = 0;
+        for (EnrollmentDto e : enrollments) {
+            StudentDto s = studentsByCode.get(e.getStudent());
+            if (s != null) {
+                String expected = s.getFirstName() + " " + s.getLastName();
+                if (!expected.equals(e.getStudentName())) {
+                    e.setStudentName(expected);
+                    enrollmentNameFixes++;
+                }
+            }
+        }
+
+        Map<String, SchoolClassDto> classByCode = schoolClasses.stream()
+                .collect(Collectors.toMap(SchoolClassDto::getCode, c -> c, (a, b) -> a));
+        Map<Long, EnrollmentDto> enrollmentsById = enrollments.stream()
+                .collect(Collectors.toMap(EnrollmentDto::getId, e -> e, (a, b) -> a));
+        int assignmentClassFixes = 0, assignmentEnrollFixes = 0;
+        for (AssignmentDto a : assignments) {
+            SchoolClassDto c = classByCode.get(a.getSchoolClass());
+            if (c != null && !c.getName().equals(a.getSchoolClassName())) {
+                a.setSchoolClassName(c.getName());
+                assignmentClassFixes++;
+            }
+            if (a.getEnrollment() != null && enrollmentsById.containsKey(a.getEnrollment())) {
+                assignmentEnrollFixes++;
+            }
+        }
+
+        int ttNameFixes = 0, slotSubjectFixes = 0, slotTeacherFixes = 0, slotRoomFixes = 0;
+        Map<String, TeacherDto> teachersByCode = teachers.stream()
+                .collect(Collectors.toMap(TeacherDto::getCode, t -> t, (a, b) -> a));
+        Map<String, StaffDto> staffByCode = staff.stream()
+                .collect(Collectors.toMap(StaffDto::getCode, s -> s, (a, b) -> a));
+        Map<String, RoomDto> roomsByCode = rooms.stream()
+                .collect(Collectors.toMap(RoomDto::getCode, r -> r, (a, b) -> a));
+        Map<String, SubjectDto> subjectsByCode = subjects.stream()
+                .collect(Collectors.toMap(SubjectDto::getCode, s -> s, (a, b) -> a));
+
+        for (TimetableDto tt : timetables) {
+            SchoolClassDto c = classByCode.get(tt.getSchoolClass());
+            if (c != null && !c.getName().equals(tt.getSchoolClassName())) {
+                tt.setSchoolClassName(c.getName());
+                ttNameFixes++;
+            }
+        }
+        for (TimetableSlotDto s : timetableSlots) {
+            if (s.getSubject() != null && subjectsByCode.containsKey(s.getSubject()))
+                slotSubjectFixes++;
+            if (s.getTeacher() != null &&
+                    (teachersByCode.containsKey(s.getTeacher())
+                            || staffByCode.containsKey(s.getTeacher())))
+                slotTeacherFixes++;
+            if (s.getRoom() != null && roomsByCode.containsKey(s.getRoom()))
+                slotRoomFixes++;
+        }
+
+        Map<String, ProjectDto> projectsByCode = projects.stream()
+                .collect(Collectors.toMap(ProjectDto::getCode, p -> p, (a, b) -> a));
+        int budgetProjectFixes = 0;
+        for (BudgetDto b : budgets) {
+            if (b.getProject() != null) {
+                ProjectDto p = projectsByCode.get(b.getProject());
+                if (p != null && !p.getName().equals(b.getProjectName())) {
+                    b.setProjectName(p.getName());
+                    budgetProjectFixes++;
+                }
+            }
+        }
+
+        Map<String, BudgetDto> budgetsByCode = budgets.stream()
+                .collect(Collectors.toMap(BudgetDto::getCode, b -> b, (a, b) -> a));
+        int lineBudgetRefs = 0, allocBudgetRefs = 0;
+        for (BudgetLineItemDto l : budgetLineItems) {
+            if (l.getBudget() != null && budgetsByCode.containsKey(l.getBudget()))
+                lineBudgetRefs++;
+        }
+        for (BudgetAllocationDto a : budgetAllocations) {
+            if (a.getBudget() != null && budgetsByCode.containsKey(a.getBudget()))
+                allocBudgetRefs++;
+        }
+
+        int paymentEnrollmentRefs = 0;
+        for (PaymentDto p : payments) {
+            if (p.getEnrollment() != null && enrollmentsById.containsKey(p.getEnrollment()))
+                paymentEnrollmentRefs++;
+        }
+
+        int studentClassRefs = (int) students.stream()
+                .filter(s -> s.getClasses() != null && !s.getClasses().isEmpty()).count();
+        int studentLevelRefs = (int) students.stream()
+                .filter(s -> s.getLevels() != null && !s.getLevels().isEmpty()).count();
+
+        log.info("Reference resolution summary:");
+        log.info("  staff.mainSubjectRef       : {} / {}", staffSubjectRefs, staff.size());
+        log.info("  teacher.staffRef           : {} / {}", teacherStaffRefs, teachers.size());
+        log.info("  studentParentLink.fatherRef: {} / {}", fatherRefs, studentParentLinks.size());
+        log.info("  studentParentLink.motherRef: {} / {}", motherRefs, studentParentLinks.size());
+        log.info("  enrollment.studentName     : ({} fixes applied)", enrollmentNameFixes);
+        log.info("  assignment.schoolClassName : ({} fixes applied)", assignmentClassFixes);
+        log.info("  assignment.enrollment ref  : {} / {}", assignmentEnrollFixes, assignments.size());
+        log.info("  timetable.schoolClassName  : ({} fixes applied)", ttNameFixes);
+        log.info("  timetableSlot.subject      : {} / {}", slotSubjectFixes, timetableSlots.size());
+        log.info("  timetableSlot.teacher      : {} / {}", slotTeacherFixes, timetableSlots.size());
+        log.info("  timetableSlot.room         : {} / {}", slotRoomFixes, timetableSlots.size());
+        log.info("  budget.projectName         : ({} fixes applied)", budgetProjectFixes);
+        log.info("  budgetLineItem.budget ref  : {} / {}", lineBudgetRefs, budgetLineItems.size());
+        log.info("  budgetAllocation.budget ref: {} / {}", allocBudgetRefs, budgetAllocations.size());
+        log.info("  payment.enrollment ref     : {} / {}", paymentEnrollmentRefs, payments.size());
+        log.info("  student.classes/levels     : {} / {} students", studentClassRefs, studentLevelRefs);
     }
 
     /* ════════════════════════════════════════════════════════════════
@@ -2061,7 +2838,8 @@ public class MockStore {
         long activeTeachers = teachers.stream()
                 .filter(t -> t.getStatus() == IEnumTeacherStatus.Types.ACTIVE).count();
         long activeClasses = schoolClasses.stream()
-                .filter(c -> c.getStatus() == IEnumClassStatus.Types.ACTIVE).count();
+                .filter(c -> c.getStatus() == IEnumClassStatus.Types.ACTIVE
+                        && !c.getCode().endsWith("-2027")).count();
 
         double avgSuccess = performances.stream()
                 .filter(p -> p.getYear() == 2025)
@@ -2108,7 +2886,6 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void seedAllFiles() {
-        // ── Multi-file channels ────────────────────────────────────────
         seedMulti(institutionFiles, institutions, new String[][]{
                 {"Résolution budgétaire.pdf","application/pdf","Résolution du conseil d'école"},
                 {"Présentation CA.pptx","application/vnd.openxmlformats-officedocument.presentationml.presentation","Slide 1 — Contexte\nSlide 2 — Hypothèses"},
@@ -2149,9 +2926,8 @@ public class MockStore {
                 {"Decision_allocation.pdf","application/pdf","Décision formelle d'allocation"},
         });
 
-        // ── Single-file channels ───────────────────────────────────────
         seedSingle(institutionSingleFile, institutions,
-                "Rapport_annuel_2024.pdf", "Rapport annuel de l'établissement");
+                "Rapport_annuel.pdf", "Rapport annuel de l'établissement");
         seedSingle(parentSingleFile, parents,
                 "Attestation_scolarite.pdf", "Attestation de scolarité en cours de validité");
         seedSingle(staffSingleFile, staff,
@@ -2159,7 +2935,6 @@ public class MockStore {
         seedSingle(studentSingleFile, students,
                 "Certificat_scolarite.pdf", "Certificat de scolarité");
 
-        // ── NEW: single-file channels for entities that had none ───────
         seedSingle(academicPeriodSingleFile, academicPeriods,
                 "Calendrier_bimestre.pdf", "Calendrier officiel du bimestre");
         seedSingle(schoolLevelSingleFile, schoolLevels,
@@ -2173,13 +2948,11 @@ public class MockStore {
         seedSingle(budgetAllocationSingleFile, budgetAllocations,
                 "Justification_allocation.pdf", "Justification de l'allocation");
 
-        // ── Image channels ────────────────────────────────────────────
         seedImage(institutionImage, institutions, "logo.png", "LOGO");
         seedImage(parentImage, parents, "avatar.png", "AVATAR");
         seedImage(staffImage, staff, "portrait.png", "PORTRAIT");
         seedImage(studentImage, students, "photo.png", "PHOTO");
 
-        // ── NEW: image channels for entities that had none ────────────
         seedImage(academicPeriodImage, academicPeriods, "period-icon.png", "PERIOD");
         seedImage(schoolLevelImage, schoolLevels, "level-icon.png", "LEVEL");
         seedImage(schoolYearImage, schoolYears, "year-icon.png", "YEAR");
@@ -2230,15 +3003,10 @@ public class MockStore {
     }
 
     /* ════════════════════════════════════════════════════════════════
-     * WIRE FILE METADATA INTO DTOS  ── NEW
-     *
-     * The byte storages hold raw content; the DTOs hold the descriptive
-     * metadata (LinkedFileDto entries, single-file name, image path).
-     * This pass copies one into the other so cards and lists render.
+     * WIRE FILE METADATA INTO DTOS
      * ════════════════════════════════════════════════════════════════ */
 
     private void wireLinkedFileMetadata() {
-        // ── Multi-file (additionalFiles) ──────────────────────────────
         for (InstitutionDto d : institutions) {
             d.setAdditionalFiles(toInstitutionLinkedFiles(institutionFiles.get(d.getId())));
         }
@@ -2270,7 +3038,6 @@ public class MockStore {
             a.setAdditionalFiles(toBudgetAllocationLinkedFiles(budgetAllocationFiles.get(a.getId())));
         }
 
-        // ── Image paths (IImageUploadDto) ─────────────────────────────
         for (InstitutionDto d : institutions) {
             if (institutionImage.containsKey(d.getId())
                     && d.getInstitutionProfile() != null) {
@@ -2293,10 +3060,9 @@ public class MockStore {
             }
         }
 
-        // ── Single-file original file names (IFileUploadDto) ──────────
         for (InstitutionDto d : institutions) {
             if (institutionSingleFile.containsKey(d.getId())) {
-                d.setOriginalFileName("Rapport_annuel_2024.pdf");
+                d.setOriginalFileName("Rapport_annuel.pdf");
             }
         }
         for (ParentDto p : parents) {
@@ -2326,8 +3092,6 @@ public class MockStore {
     private String imagePathFor(Long id, String fileName) {
         return "/mock/images/" + id + "/" + fileName;
     }
-
-    /* ── Per-type LinkedFileDto builders ───────────────────────────── */
 
     private List<InstitutionLinkedFileDto> toInstitutionLinkedFiles(Map<Long, byte[]> files) {
         List<InstitutionLinkedFileDto> list = new ArrayList<>();
@@ -2568,6 +3332,36 @@ public class MockStore {
     public List<PerformanceDto> findPerformancesByYear(int year) {
         return performances.stream()
                 .filter(p -> p.getYear() == year)
+                .collect(Collectors.toList());
+    }
+    public List<TimetableDto> findTimetablesByYear(String yearCode) {
+        return timetables.stream()
+                .filter(t -> {
+                    SchoolClassDto c = schoolClasses.stream()
+                            .filter(s -> s.getCode().equals(t.getSchoolClass()))
+                            .findFirst().orElse(null);
+                    return c != null && yearCode.equals(c.getSchoolYear());
+                })
+                .collect(Collectors.toList());
+    }
+    public List<TimetableSlotDto> findSlotsByTimetable(String timetableCode) {
+        return timetableSlots.stream()
+                .filter(s -> timetableCode.equals(s.getTimetable()))
+                .collect(Collectors.toList());
+    }
+    public List<CalendarEventDto> findCalendarEventsByCategory(IEnumEventCategory.Types cat) {
+        return calendarEvents.stream()
+                .filter(e -> e.getCategory() == cat)
+                .collect(Collectors.toList());
+    }
+    public List<SurveyDto> findSurveysByStatus(IEnumSurveyStatus.Types status) {
+        return surveys.stream()
+                .filter(s -> s.getStatus() == status)
+                .collect(Collectors.toList());
+    }
+    public List<AnswerDto> findAnswersByQuestion(Long questionId) {
+        return answers.stream()
+                .filter(a -> Objects.equals(a.getQuestionId(), questionId))
                 .collect(Collectors.toList());
     }
 }
