@@ -1,21 +1,11 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.dialog;
 
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
@@ -24,18 +14,23 @@ import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
-import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.AcademicPeriodsPanel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
+/**
+ * Create dialog for {@link AcademicPeriodDto}.
+ *
+ * <p>Uses {@link AdditionalFilesManager} in <b>staging mode</b>: the entity
+ * does not exist yet, so uploaded files are queued locally and flushed by
+ * {@link #onOk()} after {@code service.create(...)} has returned an id.
+ */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class CreateAcademicPeriodDialog extends BaseActionDialog {
@@ -44,7 +39,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
     private final AcademicPeriodFacadeServiceApi service;
     private final SchoolYearFacadeServiceApi schoolYearService;
     private final Runnable onSuccess;
-    private final List<PendingFile> pendingFiles = new ArrayList<>();
+
     private TextField nameField;
     private TextField codeField;
     private DatePicker startDatePicker;
@@ -52,8 +47,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
     private ComboBox<IEnumAcademicPeriodType.Types> typeCombo;
     private Checkbox activeCheckbox;
     private ComboBox<SchoolYearDto> schoolYearCombo;
-    private Upload fileUpload;
-    private VerticalLayout fileListLayout;
+    private AdditionalFilesManager<AcademicPeriodLinkedFileDto> filesManager;
 
     public CreateAcademicPeriodDialog(AcademicPeriodsPanel parentView,
                                       AcademicPeriodFacadeServiceApi service,
@@ -70,9 +64,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
         buildForm();
     }
 
-    // ------------------------------------------------------------------
-    // Form construction
-    // ------------------------------------------------------------------
+    /* ─── Form construction ──────────────────────────────────────── */
 
     private void buildForm() {
         FormLayout form = new FormLayout();
@@ -111,8 +103,21 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
         activeCheckbox = new Checkbox(I18n.t("period.field.active"));
         activeCheckbox.setValue(true);
 
+        filesManager = AdditionalFilesManager.<AcademicPeriodLinkedFileDto>empty()
+                .title(I18n.t("period.field.additional.files"))
+                .dropLabel(I18n.t("period.upload.drop.label"))
+                .staging(true)
+                .maxFileSize(20 * 1024 * 1024)
+                .acceptedMimeTypes(
+                        "application/pdf", "image/*",
+                        "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .build();
+
         form.add(nameField, codeField, typeCombo, startDatePicker, endDatePicker,
-                schoolYearCombo, activeCheckbox, buildFileUploadSection());
+                schoolYearCombo, activeCheckbox, filesManager);
         add(form);
     }
 
@@ -133,115 +138,14 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
         return I18n.t("academic.period.type." + type.name().toLowerCase());
     }
 
-    // ------------------------------------------------------------------
-    // File upload section
-    // ------------------------------------------------------------------
-
-    private VerticalLayout buildFileUploadSection() {
-        VerticalLayout section = new VerticalLayout();
-        section.setSpacing(true);
-        section.setPadding(false);
-        section.addClassName("files-section");
-
-        Span sectionTitle = new Span(I18n.t("period.field.additional.files"));
-        sectionTitle.addClassName("files-section__title");
-
-        MultiFileMemoryBuffer buffer = new MultiFileMemoryBuffer();
-        fileUpload = new Upload(buffer);
-        fileUpload.setMaxFiles(10);
-        fileUpload.setAcceptedFileTypes(
-                "application/pdf", "image/*",
-                "application/msword",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/vnd.ms-excel",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        );
-        fileUpload.setDropLabel(new Span(I18n.t("period.upload.drop.label")));
-        fileUpload.addClassName("upload-dragger");
-        fileUpload.addClassName("hide-upload-file-list");
-
-        fileUpload.addSucceededListener(event -> {
-            MultiFileMemoryBuffer buf = (MultiFileMemoryBuffer) fileUpload.getReceiver();
-            try {
-                byte[] content = buf.getInputStream(event.getFileName()).readAllBytes();
-                pendingFiles.add(new PendingFile(event.getFileName(), event.getMIMEType(), content));
-                refreshFileList();
-                fileUpload.clearFileList();
-            } catch (IOException e) {
-                log.error("Error buffering file {}", event.getFileName(), e);
-                append(I18n.t("period.upload.error", e.getMessage()));
-            }
-        });
-        fileUpload.addFileRejectedListener(event ->
-                append(I18n.t("period.upload.rejected", event.getErrorMessage())));
-
-        fileListLayout = new VerticalLayout();
-        fileListLayout.setSpacing(false);
-        fileListLayout.setPadding(false);
-        fileListLayout.setWidthFull();
-        fileListLayout.addClassName("files-section__list");
-        fileListLayout.setVisible(false);
-
-        section.add(sectionTitle, fileUpload, fileListLayout);
-        return section;
-    }
-
-    private void refreshFileList() {
-        fileListLayout.removeAll();
-        if (pendingFiles.isEmpty()) {
-            fileListLayout.setVisible(false);
-            return;
-        }
-        fileListLayout.setVisible(true);
-        for (PendingFile pending : pendingFiles) {
-            fileListLayout.add(createPendingFileRow(pending));
-        }
-    }
-
-    private HorizontalLayout createPendingFileRow(PendingFile pending) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-
-        Icon fileIcon = LinkedFilesSupport.getFileIcon(pending.mimeType);
-        fileIcon.addClassName("file-row__icon");
-
-        Span fileName = new Span(pending.name);
-        fileName.addClassName("file-row__name");
-        fileName.setTitle(pending.name);
-
-        Span fileSize = new Span(LinkedFilesSupport.formatFileSize((long) pending.content.length));
-        fileSize.addClassName("file-row__size");
-
-        Span pendingChip = new Span(I18n.t("period.file.pending"));
-        pendingChip.addClassName("status-chip");
-        pendingChip.addClassName("status-chip--pending");
-        pendingChip.getElement().setAttribute("title", I18n.t("period.file.pending.tooltip"));
-
-        Button removeBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
-        removeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        removeBtn.setTooltipText(I18n.t("period.file.remove.pending"));
-        removeBtn.addClickListener(e -> {
-            pendingFiles.remove(pending);
-            refreshFileList();
-        });
-
-        row.add(fileIcon, fileName, fileSize, pendingChip, removeBtn);
-        row.expand(fileName);
-        return row;
-    }
-
-    // ------------------------------------------------------------------
-    // Save
-    // ------------------------------------------------------------------
+    /* ─── Save ───────────────────────────────────────────────────── */
 
     @Override
     protected boolean onOk() {
         if (nameField.getValue().isBlank() || codeField.getValue().isBlank()
                 || typeCombo.getValue() == null
-                || startDatePicker.getValue() == null || endDatePicker.getValue() == null
+                || startDatePicker.getValue() == null
+                || endDatePicker.getValue() == null
                 || schoolYearCombo.getValue() == null) {
             append(I18n.t("period.error.fields.required"));
             return false;
@@ -267,24 +171,26 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
             if (!createResponse.getStatusCode().is2xxSuccessful()
                     || createResponse.getBody() == null
                     || createResponse.getBody().getId() == null) {
-                append(I18n.t("period.dialog.create.error", "HTTP " + createResponse.getStatusCode()));
+                append(I18n.t("period.dialog.create.error",
+                        "HTTP " + createResponse.getStatusCode()));
                 return false;
             }
 
             Long createdId = createResponse.getBody().getId();
 
-            if (pendingFiles.isEmpty()) {
+            if (!filesManager.hasPendingFiles()) {
                 append(I18n.t("period.dialog.create.success"));
                 return true;
             }
 
             int uploaded = 0;
             int failed = 0;
-            for (PendingFile pending : pendingFiles) {
+            for (PendingFile pending : filesManager.getPendingFiles()) {
                 try {
                     ResponseEntity<List<AcademicPeriodLinkedFileDto>> uploadResp =
                             service.uploadAdditionalFile(createdId, pending.toMultipartFile());
-                    if (uploadResp.getStatusCode().is2xxSuccessful() && uploadResp.getBody() != null) {
+                    if (uploadResp.getStatusCode().is2xxSuccessful()
+                            && uploadResp.getBody() != null) {
                         uploaded += uploadResp.getBody().size();
                     } else {
                         failed++;
@@ -296,8 +202,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
                     append(I18n.t("period.upload.error", ex.getMessage()));
                 }
             }
-            pendingFiles.clear();
-            refreshFileList();
+            filesManager.clearPendingFiles();
 
             if (failed == 0) {
                 append(I18n.t("period.dialog.create.success.with.files", uploaded));

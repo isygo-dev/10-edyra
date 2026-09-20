@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.dependency.CssImport;
-import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
@@ -10,23 +9,35 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
-import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
-import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
+/**
+ * Read-only details dialog for an {@link AcademicPeriodDto}.
+ *
+ * <p>Sections:
+ * <ul>
+ *     <li>Identification — name, code, type, school year</li>
+ *     <li>Schedule — start / end dates</li>
+ *     <li>Status — active chip</li>
+ *     <li>Additional files — rendered by {@link AdditionalFilesManager}
+ *         (read-only: download only, no upload, no delete)</li>
+ * </ul>
+ */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
+
+    private static final DateTimeFormatter DATE_FORMATTER =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final AcademicPeriodDto dto;
     private final AcademicPeriodFacadeServiceApi service;
@@ -45,9 +56,9 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
     }
 
     /**
-     * The list endpoint returns min DTOs without {@code additionalFiles}. If the
-     * DTO we received has no files, re-fetch the full DTO by id so the file
-     * section can be rendered. Falls back to the original DTO on any error.
+     * The list endpoint returns min DTOs without {@code additionalFiles}.
+     * If the DTO we received has no files, re-fetch the full DTO by id.
+     * Falls back to the original DTO on any error.
      */
     private static AcademicPeriodDto reloadFullIfNeeded(AcademicPeriodDto dto,
                                                         AcademicPeriodFacadeServiceApi service) {
@@ -75,29 +86,38 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
         content.add(buildIdentificationSection());
         content.add(buildScheduleSection());
         content.add(buildStatusSection());
-
-        if (dto.getAdditionalFiles() != null && !dto.getAdditionalFiles().isEmpty()) {
-            content.add(buildFileSection());
-        }
+        content.add(buildFileSection());
 
         add(content);
     }
 
+    /* ─── Identification ─────────────────────────────────────────── */
+
     private Component buildIdentificationSection() {
         Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("period.field.name"), safeText(dto.getName()));
-        addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("period.field.code"), safeText(dto.getCode()));
-        addFieldToGrid(grid, VaadinIcon.TASKS, I18n.t("period.field.type"), translateType());
-        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("period.field.schoolYear"), safeText(dto.getSchoolYear()));
+        addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("period.field.name"),
+                safeText(dto.getName()));
+        addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("period.field.code"),
+                safeText(dto.getCode()));
+        addFieldToGrid(grid, VaadinIcon.TASKS, I18n.t("period.field.type"),
+                translateType());
+        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("period.field.schoolYear"),
+                safeText(dto.getSchoolYear()));
         return createSection(I18n.t("period.dialog.details.section.identification"), grid);
     }
 
+    /* ─── Schedule ───────────────────────────────────────────────── */
+
     private Component buildScheduleSection() {
         Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, I18n.t("period.field.start"), formatDate(dto.getStartDate()));
-        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, I18n.t("period.field.end"), formatDate(dto.getEndDate()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, I18n.t("period.field.start"),
+                formatDate(dto.getStartDate()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, I18n.t("period.field.end"),
+                formatDate(dto.getEndDate()));
         return createSection(I18n.t("period.dialog.details.section.schedule"), grid);
     }
+
+    /* ─── Status ─────────────────────────────────────────────────── */
 
     private Component buildStatusSection() {
         Div grid = createDetailGrid();
@@ -106,28 +126,19 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
         return createSection(I18n.t("period.dialog.details.section.status"), grid);
     }
 
-    private VerticalLayout buildFileSection() {
-        VerticalLayout section = new VerticalLayout();
-        section.setSpacing(true);
-        section.setPadding(false);
-        section.addClassName("files-section");
+    /* ─── Additional files ───────────────────────────────────────── */
 
-        Span sectionTitle = new Span(I18n.t("period.field.additional.files"));
-        sectionTitle.addClassName("files-section__title");
-
-        VerticalLayout fileListLayout = new VerticalLayout();
-        fileListLayout.setSpacing(false);
-        fileListLayout.setPadding(false);
-        fileListLayout.setWidthFull();
-        fileListLayout.addClassName("files-section__list");
-
-        for (AcademicPeriodLinkedFileDto fileDto : dto.getAdditionalFiles()) {
-            fileListLayout.add(createFileRow(fileDto));
-        }
-
-        section.add(sectionTitle, fileListLayout);
-        return section;
+    private Component buildFileSection() {
+        return AdditionalFilesManager.from(dto.getAdditionalFiles())
+                .title(I18n.t("period.field.additional.files"))
+                .emptyMessage(I18n.t("period.dialog.details.files.empty"))
+                .readOnly(true)
+                .downloader((fileId, version) ->
+                        service.download(dto.getId(), fileId, version))
+                .build();
     }
+
+    /* ─── Helpers ────────────────────────────────────────────────── */
 
     private Span buildActiveChip() {
         boolean active = Boolean.TRUE.equals(dto.getActive());
@@ -139,7 +150,8 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
         return chip;
     }
 
-    private HorizontalLayout createStatusField(VaadinIcon icon, String label, Component valueComponent) {
+    private HorizontalLayout createStatusField(VaadinIcon icon, String label,
+                                               Component valueComponent) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
@@ -155,58 +167,12 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
         return row;
     }
 
-    private HorizontalLayout createFileRow(AcademicPeriodLinkedFileDto fileDto) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-
-        Icon fileIcon = LinkedFilesSupport.getFileIcon(fileDto.getMimetype());
-        fileIcon.addClassName("file-row__icon");
-
-        Span fileName = new Span(fileDto.getOriginalFileName());
-        fileName.addClassName("file-row__name");
-        fileName.setTitle(fileDto.getOriginalFileName());
-
-        Span fileSize = new Span(LinkedFilesSupport.formatFileSize(fileDto.getSize()));
-        fileSize.addClassName("file-row__size");
-
-        Anchor downloadLink = new Anchor(
-                new StreamResource(fileDto.getOriginalFileName(),
-                        () -> {
-                            ResponseEntity<Resource> response =
-                                    service.download(dto.getId(), fileDto.getId(), fileDto.getVersion());
-                            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                                try {
-                                    return response.getBody().getInputStream();
-                                } catch (Exception e) {
-                                    log.error("Error downloading file", e);
-                                    throw new RuntimeException(I18n.t("period.download.failed"));
-                                }
-                            }
-                            throw new RuntimeException(I18n.t("period.download.failed"));
-                        }),
-                ""
-        );
-        Icon downloadIcon = VaadinIcon.DOWNLOAD.create();
-        downloadIcon.addClassName("file-row__download-icon");
-        downloadLink.add(downloadIcon);
-        downloadLink.setTarget("_blank");
-        downloadLink.addClassName("file-row__download");
-        downloadLink.getElement().setAttribute("title", I18n.t("period.download.tooltip"));
-
-        row.add(fileIcon, fileName, fileSize, downloadLink);
-        row.expand(fileName);
-        return row;
-    }
-
     private String safeText(String value) {
         return value != null && !value.isBlank() ? value : "-";
     }
 
-    private String formatDate(java.time.LocalDate value) {
-        return value != null ? value.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "-";
+    private String formatDate(LocalDate value) {
+        return value != null ? value.format(DATE_FORMATTER) : "-";
     }
 
     private String translateType() {

@@ -1,24 +1,12 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog;
 
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.Anchor;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
-import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.BudgetLineFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.dto.data.BudgetLineLinkedFileDto;
@@ -26,12 +14,10 @@ import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.enums.IEnumLineType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
-import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,12 +25,8 @@ import java.util.List;
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 /**
- * Édition d'une ligne budgétaire, avec gestion des pièces jointes
- * (liste existante, téléchargement, suppression, upload en attente).
- *
- * <p>Note Vaadin 24 : {@code AbstractSinglePropertyField} refuse les valeurs
- * {@code null} sur les champs texte. Tous les {@code setValue(...)} sur un
- * champ String passent par {@link #safe(String)}.</p>
+ * Édition d'une ligne budgétaire. Pièces jointes déléguées à
+ * {@link AdditionalFilesManager} en mode staging.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
@@ -53,9 +35,6 @@ public class UpdateBudgetLineItemDialog extends BaseActionDialog {
     private final BudgetLineFacadeServiceApi lineService;
     private final BudgetLineItemDto original;
     private final Runnable onSuccess;
-
-    private final List<BudgetLineLinkedFileDto> existingFiles = new ArrayList<>();
-    private final List<PendingFile> pendingFiles = new ArrayList<>();
 
     private ComboBox<IEnumBudgetLineCategory.Types> categoryCombo;
     private ComboBox<IEnumLineType.Types> typeCombo;
@@ -70,9 +49,7 @@ public class UpdateBudgetLineItemDialog extends BaseActionDialog {
     private NumberField resourceIdField;
     private NumberField positionField;
     private TextArea notesField;
-
-    private Upload fileUpload;
-    private VerticalLayout fileListLayout;
+    private AdditionalFilesManager<BudgetLineLinkedFileDto> filesManager;
 
     public UpdateBudgetLineItemDialog(BudgetLineFacadeServiceApi lineService,
                                       BudgetLineItemDto original,
@@ -90,10 +67,6 @@ public class UpdateBudgetLineItemDialog extends BaseActionDialog {
         prefill();
         loadExistingFiles();
     }
-
-    // ==================================================================
-    // Form
-    // ==================================================================
 
     private void buildForm() {
         FormLayout form = new FormLayout();
@@ -146,6 +119,28 @@ public class UpdateBudgetLineItemDialog extends BaseActionDialog {
         notesField = new TextArea(I18n.t("budget.line.field.notes"));
         notesField.setWidthFull();
 
+        filesManager = AdditionalFilesManager.<BudgetLineLinkedFileDto>empty()
+                .title(I18n.t("budget.line.field.additional.files"))
+                .dropLabel(I18n.t("budget.upload.drop.label"))
+                .staging(true)
+                .maxFileSize(20 * 1024 * 1024)
+                .acceptedMimeTypes(
+                        "application/pdf", "image/*",
+                        "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .downloader((fileId, version) ->
+                        lineService.download(original.getId(), fileId, version))
+                .deleter(fileId -> {
+                    ResponseEntity<Boolean> resp =
+                            lineService.deleteAdditionalFile(original.getId(), fileId);
+                    return resp.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(resp.getBody());
+                })
+                .onFilesChanged(original::setAdditionalFiles)
+                .build();
+
         form.add(nameField, typeCombo);
         form.add(categoryCombo, currencyField);
         form.add(plannedAmountField, actualAmountField);
@@ -153,7 +148,7 @@ public class UpdateBudgetLineItemDialog extends BaseActionDialog {
         form.add(paymentDatePicker, assignedToIdField);
         form.add(resourceIdField, positionField);
         form.add(notesField, 2);
-        form.add(buildFileUploadSection(), 2);
+        form.add(filesManager, 2);
 
         add(form);
     }
@@ -188,192 +183,15 @@ public class UpdateBudgetLineItemDialog extends BaseActionDialog {
         notesField.setValue(safe(original.getNotes()));
     }
 
-    /** Vaadin 24 refuses {@code null} on String-based fields — normalise to "". */
+    private void loadExistingFiles() {
+        filesManager.setFiles(original.getAdditionalFiles() != null
+                ? new ArrayList<>(original.getAdditionalFiles())
+                : new ArrayList<>());
+    }
+
     private static String safe(String value) {
         return value != null ? value : "";
     }
-
-    // ==================================================================
-    // File section
-    // ==================================================================
-
-    private VerticalLayout buildFileUploadSection() {
-        VerticalLayout section = new VerticalLayout();
-        section.setSpacing(true);
-        section.setPadding(false);
-        section.addClassName("files-section");
-
-        Span title = new Span(I18n.t("budget.line.field.additional.files"));
-        title.addClassName("files-section__title");
-
-        MultiFileMemoryBuffer buffer = new MultiFileMemoryBuffer();
-        fileUpload = new Upload(buffer);
-        fileUpload.setMaxFiles(10);
-        fileUpload.setAcceptedFileTypes(
-                "application/pdf", "image/*",
-                "application/msword",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/vnd.ms-excel",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        );
-        fileUpload.setDropLabel(new Span(I18n.t("budget.upload.drop.label")));
-        fileUpload.addClassName("upload-dragger");
-        fileUpload.addClassName("hide-upload-file-list");
-
-        fileUpload.addSucceededListener(event -> {
-            MultiFileMemoryBuffer buf = (MultiFileMemoryBuffer) fileUpload.getReceiver();
-            try {
-                byte[] content = buf.getInputStream(event.getFileName()).readAllBytes();
-                pendingFiles.add(new PendingFile(event.getFileName(), event.getMIMEType(), content));
-                refreshFileList();
-                fileUpload.clearFileList();
-            } catch (IOException e) {
-                log.error("Error buffering file {}", event.getFileName(), e);
-                append(I18n.t("budget.upload.error", e.getMessage()));
-            }
-        });
-        fileUpload.addFileRejectedListener(event ->
-                append(I18n.t("budget.upload.rejected", event.getErrorMessage())));
-
-        fileListLayout = new VerticalLayout();
-        fileListLayout.setSpacing(false);
-        fileListLayout.setPadding(false);
-        fileListLayout.setWidthFull();
-        fileListLayout.addClassName("files-section__list");
-        fileListLayout.setVisible(false);
-
-        section.add(title, fileUpload, fileListLayout);
-        return section;
-    }
-
-    private void loadExistingFiles() {
-        if (original.getAdditionalFiles() != null) {
-            existingFiles.addAll(original.getAdditionalFiles());
-            refreshFileList();
-        }
-    }
-
-    private void refreshFileList() {
-        fileListLayout.removeAll();
-        if (existingFiles.isEmpty() && pendingFiles.isEmpty()) {
-            fileListLayout.setVisible(false);
-            return;
-        }
-        fileListLayout.setVisible(true);
-        for (PendingFile p : pendingFiles) fileListLayout.add(createPendingFileRow(p));
-        for (BudgetLineLinkedFileDto f : existingFiles) fileListLayout.add(createExistingFileRow(f));
-    }
-
-    private HorizontalLayout createExistingFileRow(BudgetLineLinkedFileDto fileDto) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-
-        Icon icon = LinkedFilesSupport.getFileIcon(fileDto.getMimetype());
-        icon.addClassName("file-row__icon");
-
-        Span name = new Span(fileDto.getOriginalFileName());
-        name.addClassName("file-row__name");
-        name.setTitle(fileDto.getOriginalFileName());
-
-        Span size = new Span(LinkedFilesSupport.formatFileSize(fileDto.getSize()));
-        size.addClassName("file-row__size");
-
-        HorizontalLayout actions = new HorizontalLayout();
-        actions.setSpacing(true);
-        actions.setAlignItems(FlexComponent.Alignment.CENTER);
-        actions.addClassName("file-row__actions");
-
-        Anchor downloadLink = new Anchor(
-                new StreamResource(fileDto.getOriginalFileName(),
-                        () -> {
-                            ResponseEntity<Resource> response =
-                                    lineService.download(original.getId(), fileDto.getId(), fileDto.getVersion());
-                            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                                try {
-                                    return response.getBody().getInputStream();
-                                } catch (IOException e) {
-                                    throw new RuntimeException(e);
-                                }
-                            }
-                            throw new RuntimeException(I18n.t("budget.download.failed"));
-                        }),
-                ""
-        );
-        Icon downloadIcon = VaadinIcon.DOWNLOAD.create();
-        downloadIcon.addClassName("file-row__download-icon");
-        downloadLink.add(downloadIcon);
-        downloadLink.setTarget("_blank");
-        downloadLink.addClassName("file-row__download");
-        downloadLink.getElement().setAttribute("title", I18n.t("budget.download.tooltip"));
-        actions.add(downloadLink);
-
-        Button deleteBtn = new Button(VaadinIcon.TRASH.create());
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY_INLINE);
-        deleteBtn.setTooltipText(I18n.t("budget.delete.tooltip"));
-        deleteBtn.addClickListener(e -> {
-            try {
-                ResponseEntity<Boolean> del =
-                        lineService.deleteAdditionalFile(original.getId(), fileDto.getId());
-                if (del.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(del.getBody())) {
-                    existingFiles.remove(fileDto);
-                    refreshFileList();
-                    append(I18n.t("budget.file.deleted"));
-                } else {
-                    append(I18n.t("budget.file.delete.error", del.getStatusCode()));
-                }
-            } catch (Exception ex) {
-                log.error("Failed to delete file {}", fileDto.getId(), ex);
-                append(I18n.t("budget.file.delete.error", ex.getMessage()));
-            }
-        });
-        actions.add(deleteBtn);
-
-        row.add(icon, name, size, actions);
-        row.expand(name);
-        return row;
-    }
-
-    private HorizontalLayout createPendingFileRow(PendingFile pending) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-
-        Icon icon = LinkedFilesSupport.getFileIcon(pending.mimeType);
-        icon.addClassName("file-row__icon");
-
-        Span name = new Span(pending.name);
-        name.addClassName("file-row__name");
-        name.setTitle(pending.name);
-
-        Span size = new Span(LinkedFilesSupport.formatFileSize((long) pending.content.length));
-        size.addClassName("file-row__size");
-
-        Span chip = new Span(I18n.t("budget.file.pending"));
-        chip.addClassName("status-chip");
-        chip.addClassName("status-chip--pending");
-        chip.getElement().setAttribute("title", I18n.t("budget.file.pending.tooltip"));
-
-        Button removeBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
-        removeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        removeBtn.setTooltipText(I18n.t("budget.file.remove.pending"));
-        removeBtn.addClickListener(e -> {
-            pendingFiles.remove(pending);
-            refreshFileList();
-        });
-
-        row.add(icon, name, size, chip, removeBtn);
-        row.expand(name);
-        return row;
-    }
-
-    // ==================================================================
-    // Save
-    // ==================================================================
 
     @Override
     protected boolean onOk() {
@@ -405,20 +223,29 @@ public class UpdateBudgetLineItemDialog extends BaseActionDialog {
             original.setPosition(asInteger(positionField));
             original.setNotes(notesField.getValue());
 
-            ResponseEntity<BudgetLineItemDto> response = lineService.update(original.getId(), original);
+            if (original.getAdditionalFiles() == null) {
+                original.setAdditionalFiles(new ArrayList<>(filesManager.getFiles()));
+            }
+
+            ResponseEntity<BudgetLineItemDto> response =
+                    lineService.update(original.getId(), original);
             if (!response.getStatusCode().is2xxSuccessful()) {
-                append(I18n.t("budget.line.dialog.update.error", "HTTP " + response.getStatusCode()));
+                append(I18n.t("budget.line.dialog.update.error",
+                        "HTTP " + response.getStatusCode()));
                 return false;
             }
 
             int uploaded = 0;
             int failed = 0;
-            for (PendingFile p : pendingFiles) {
+            for (PendingFile p : filesManager.getPendingFiles()) {
                 try {
                     ResponseEntity<List<BudgetLineLinkedFileDto>> up =
-                            lineService.uploadAdditionalFile(original.getId(), p.toMultipartFile());
+                            lineService.uploadAdditionalFile(original.getId(),
+                                    p.toMultipartFile());
                     if (up.getStatusCode().is2xxSuccessful() && up.getBody() != null) {
-                        existingFiles.addAll(up.getBody());
+                        for (BudgetLineLinkedFileDto f : up.getBody()) {
+                            filesManager.addFile(f);
+                        }
                         uploaded += up.getBody().size();
                     } else {
                         failed++;
@@ -430,8 +257,7 @@ public class UpdateBudgetLineItemDialog extends BaseActionDialog {
                     append(I18n.t("budget.upload.error", ex.getMessage()));
                 }
             }
-            pendingFiles.clear();
-            refreshFileList();
+            filesManager.clearPendingFiles();
 
             append(failed == 0
                     ? (uploaded > 0

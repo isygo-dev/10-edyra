@@ -1,36 +1,27 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog;
 
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetAllocationLinkedFileDto;
 import eu.isygoit.enums.IEnumAllocationType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
-import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+
+import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
@@ -40,17 +31,13 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
     private final Long budgetId;
     private final Runnable onSuccess;
 
-    private final List<LinkedFilesSupport.PendingFile> pendingFiles = new ArrayList<>();
-
     private ComboBox<IEnumAllocationType.Types> allocationTypeCombo;
     private NumberField targetIdField;
     private TextField targetNameField;
     private NumberField allocatedAmountField;
     private NumberField percentageField;
     private DatePicker allocatedAtPicker;
-
-    private Upload fileUpload;
-    private VerticalLayout fileListLayout;
+    private AdditionalFilesManager<BudgetAllocationLinkedFileDto> filesManager;
 
     public CreateBudgetAllocationDialog(BudgetAllocationFacadeServiceApi allocationService,
                                         Long budgetId,
@@ -78,7 +65,8 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
         allocationTypeCombo.setItems(IEnumAllocationType.Types.values());
         allocationTypeCombo.setRequired(true);
         allocationTypeCombo.setValue(IEnumAllocationType.Types.CLASS);
-        allocationTypeCombo.setItemLabelGenerator(t -> I18n.t("budget.allocation.type." + t.name()));
+        allocationTypeCombo.setItemLabelGenerator(t ->
+                I18n.t("budget.allocation.type." + t.name()));
 
         targetIdField = new NumberField(I18n.t("budget.allocation.field.targetId"));
         targetIdField.setRequired(true);
@@ -100,106 +88,25 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
         allocatedAtPicker = new DatePicker(I18n.t("budget.allocation.field.allocatedAt"));
         allocatedAtPicker.setValue(LocalDate.now());
 
+        filesManager = AdditionalFilesManager.<BudgetAllocationLinkedFileDto>empty()
+                .title(I18n.t("budget.allocation.field.additional.files"))
+                .dropLabel(I18n.t("budget.upload.drop.label"))
+                .staging(true)
+                .maxFileSize(20 * 1024 * 1024)
+                .acceptedMimeTypes(
+                        "application/pdf", "image/*",
+                        "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .build();
+
         form.add(allocationTypeCombo, targetIdField);
         form.add(targetNameField, allocatedAtPicker);
         form.add(allocatedAmountField, percentageField);
-        form.add(buildFileUploadSection(), 2);
+        form.add(filesManager, 2);
 
         add(form);
-    }
-
-    private VerticalLayout buildFileUploadSection() {
-        VerticalLayout section = new VerticalLayout();
-        section.setSpacing(true);
-        section.setPadding(false);
-        section.addClassName("files-section");
-
-        Span title = new Span(I18n.t("budget.allocation.field.additional.files"));
-        title.addClassName("files-section__title");
-
-        MultiFileMemoryBuffer buffer = new MultiFileMemoryBuffer();
-        fileUpload = new Upload(buffer);
-        fileUpload.setMaxFiles(10);
-        fileUpload.setAcceptedFileTypes(
-                "application/pdf", "image/*",
-                "application/msword",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/vnd.ms-excel",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        );
-        fileUpload.setDropLabel(new Span(I18n.t("budget.upload.drop.label")));
-        fileUpload.addClassName("upload-dragger");
-        fileUpload.addClassName("hide-upload-file-list");
-
-        fileUpload.addSucceededListener(event -> {
-            MultiFileMemoryBuffer buf = (MultiFileMemoryBuffer) fileUpload.getReceiver();
-            try {
-                byte[] content = buf.getInputStream(event.getFileName()).readAllBytes();
-                pendingFiles.add(new LinkedFilesSupport.PendingFile(event.getFileName(), event.getMIMEType(), content));
-                refreshFileList();
-                fileUpload.clearFileList();
-            } catch (IOException e) {
-                log.error("Error buffering file {}", event.getFileName(), e);
-                append(I18n.t("budget.upload.error", e.getMessage()));
-            }
-        });
-        fileUpload.addFileRejectedListener(event ->
-                append(I18n.t("budget.upload.rejected", event.getErrorMessage())));
-
-        fileListLayout = new VerticalLayout();
-        fileListLayout.setSpacing(false);
-        fileListLayout.setPadding(false);
-        fileListLayout.setWidthFull();
-        fileListLayout.addClassName("files-section__list");
-        fileListLayout.setVisible(false);
-
-        section.add(title, fileUpload, fileListLayout);
-        return section;
-    }
-
-    private void refreshFileList() {
-        fileListLayout.removeAll();
-        if (pendingFiles.isEmpty()) {
-            fileListLayout.setVisible(false);
-            return;
-        }
-        fileListLayout.setVisible(true);
-        for (LinkedFilesSupport.PendingFile p : pendingFiles) fileListLayout.add(createPendingFileRow(p));
-    }
-
-    private HorizontalLayout createPendingFileRow(LinkedFilesSupport.PendingFile pending) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-
-        Icon icon = LinkedFilesSupport.getFileIcon(pending.mimeType);
-        icon.addClassName("file-row__icon");
-
-        Span name = new Span(pending.name);
-        name.addClassName("file-row__name");
-        name.setTitle(pending.name);
-
-        Span size = new Span(LinkedFilesSupport.formatFileSize((long) pending.content.length));
-        size.addClassName("file-row__size");
-
-        Span chip = new Span(I18n.t("budget.file.pending"));
-        chip.addClassName("status-chip");
-        chip.addClassName("status-chip--pending");
-        chip.getElement().setAttribute("title", I18n.t("budget.file.pending.tooltip"));
-
-        Button removeBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
-        removeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        removeBtn.setTooltipText(I18n.t("budget.file.remove.pending"));
-        removeBtn.addClickListener(e -> {
-            pendingFiles.remove(pending);
-            refreshFileList();
-        });
-
-        row.add(icon, name, size, chip, removeBtn);
-        row.expand(name);
-        return row;
     }
 
     @Override
@@ -227,20 +134,22 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
 
             ResponseEntity<BudgetAllocationDto> createResp = allocationService.create(dto);
             if (!createResp.getStatusCode().is2xxSuccessful()
-                    || createResp.getBody() == null || createResp.getBody().getId() == null) {
-                append(I18n.t("budget.allocation.dialog.create.error", "HTTP " + createResp.getStatusCode()));
+                    || createResp.getBody() == null
+                    || createResp.getBody().getId() == null) {
+                append(I18n.t("budget.allocation.dialog.create.error",
+                        "HTTP " + createResp.getStatusCode()));
                 return false;
             }
             Long createdId = createResp.getBody().getId();
 
-            if (pendingFiles.isEmpty()) {
+            if (!filesManager.hasPendingFiles()) {
                 append(I18n.t("budget.allocation.dialog.create.success"));
                 return true;
             }
 
             int uploaded = 0;
             int failed = 0;
-            for (LinkedFilesSupport.PendingFile p : pendingFiles) {
+            for (PendingFile p : filesManager.getPendingFiles()) {
                 try {
                     ResponseEntity<List<BudgetAllocationLinkedFileDto>> up =
                             allocationService.uploadAdditionalFile(createdId, p.toMultipartFile());
@@ -256,8 +165,7 @@ public class CreateBudgetAllocationDialog extends BaseActionDialog {
                     append(I18n.t("budget.upload.error", ex.getMessage()));
                 }
             }
-            pendingFiles.clear();
-            refreshFileList();
+            filesManager.clearPendingFiles();
 
             append(failed == 0
                     ? I18n.t("budget.allocation.dialog.create.success.with.files", uploaded)

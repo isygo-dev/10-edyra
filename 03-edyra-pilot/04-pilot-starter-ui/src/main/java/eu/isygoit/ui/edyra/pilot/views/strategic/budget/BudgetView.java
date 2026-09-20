@@ -21,7 +21,6 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.api.BudgetFacadeServiceApi;
 import eu.isygoit.api.BudgetLineFacadeServiceApi;
@@ -32,7 +31,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.BudgetDetailsDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.BudgetDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.CreateBudgetDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.DeleteBudgetDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog.UpdateBudgetDialog;
@@ -312,7 +311,7 @@ public class BudgetView extends ManagementVerticalView {
     // ==================================================================
 
     public void openBudgetDetails(BudgetDto budget) {
-        new BudgetDetailsDialog(budgetService, lineService, allocationService, budget, this::loadBudgets).open();
+        new BudgetDetailsViewDialog(budgetService, lineService, allocationService, budget, this::loadBudgets).open();
     }
 
     public void deleteBudget(BudgetDto dto) {
