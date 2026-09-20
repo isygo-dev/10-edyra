@@ -56,8 +56,8 @@ public class ComplianceListPanel extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
-        add(buildFilterBar());
         add(buildToolbar());
+        add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -117,7 +117,7 @@ public class ComplianceListPanel extends VerticalLayout {
         bar.setOnRefresh(this::filterItems);
 
         // Name — dynamic list, derived from the fetched items.
-        ComboBox<String> nameFilter = bar.addObjectFilter(
+        ComboBox<String> nameFilter = bar.<String>addObjectFilter(
                 "compliance.filter.name", "compliance.filter.name.all",
                 s -> s,
                 v -> {
@@ -126,7 +126,7 @@ public class ComplianceListPanel extends VerticalLayout {
                 });
 
         // Status — enum-backed, one entry per IEnumComplianceStatus.Types.
-        bar.addEnumFilter("compliance.filter.status",
+        bar.<IEnumComplianceStatus.Types>addEnumFilter("compliance.filter.status",
                 IEnumComplianceStatus.Types.values(),
                 s -> I18n.t("compliance.status." + s.name()),
                 v -> {
@@ -135,7 +135,7 @@ public class ComplianceListPanel extends VerticalLayout {
                 });
 
         // Responsible — dynamic list, same pattern as name.
-        responsibleFilter = bar.addObjectFilter(
+        responsibleFilter = bar.<String>addObjectFilter(
                 "compliance.filter.responsible", "compliance.filter.responsible.all",
                 s -> s,
                 v -> {

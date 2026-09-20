@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.enrollment;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -10,6 +11,7 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -24,6 +26,7 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog.*;
@@ -49,13 +52,9 @@ public class EnrollmentView extends ManagementVerticalView {
     private final SchoolClassServiceApi schoolClassServiceApi;
 
     private final Div cardsContainer = new Div();
+    private final TextField searchField = new TextField();
     private final Button createButton = new Button(I18n.t("enrollment.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-    private final TextField searchField = new TextField();
-    private final ComboBox<String> statusFilter = new ComboBox<>();
-    private final ComboBox<String> schoolYearFilter = new ComboBox<>();
-    private final ComboBox<SchoolClassDto> classFilter = new ComboBox<>();
-    private final ComboBox<StudentDto> studentFilter = new ComboBox<>();
     private final ProgressBar loadingBar = new ProgressBar();
 
     // Pagination
@@ -91,72 +90,44 @@ public class EnrollmentView extends ManagementVerticalView {
         this.schoolClassServiceApi = schoolClassServiceApi;
 
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
 
+        // ─── Header ──────────────────────
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("enrollment.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("enrollment.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
 
-        add(buildToolbar());
+        // ─── Panel shell ──────────────────
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
 
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        add(cardsContainer);
+        panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
+
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        panel.add(cardsContainer);
+
+        add(panel);
 
         createButton.addClickListener(e -> openCreateDialog());
         refreshButton.addClickListener(e -> resetPaginationAndLoad());
-
-        searchField.setPlaceholder(I18n.t("enrollment.view.search.placeholder"));
-        searchField.setClearButtonVisible(true);
-        searchField.setValueChangeMode(ValueChangeMode.LAZY);
-        searchField.addValueChangeListener(e -> {
-            currentSearch = e.getValue() != null ? e.getValue() : "";
-            resetPaginationAndLoad();
-        });
-
-        statusFilter.setItems("Tous", "PROMISE", "PRE_ENROLLED", "CONFIRMED",
-                "PARTIALLY_PAID", "PAID", "CANCELLED", "WAITING_LIST", "REJECTED");
-        statusFilter.setValue("Tous");
-        statusFilter.addValueChangeListener(e -> {
-            currentStatus = "Tous".equals(e.getValue()) ? null : e.getValue();
-            resetPaginationAndLoad();
-        });
-
-        schoolYearFilter.setItems("Toutes", "2024-2025", "2025-2026", "2026-2027");
-        schoolYearFilter.setValue("Toutes");
-        schoolYearFilter.addValueChangeListener(e -> {
-            currentSchoolYear = "Toutes".equals(e.getValue()) ? null : e.getValue();
-            resetPaginationAndLoad();
-        });
-
-        classFilter.setPlaceholder(I18n.t("enrollment.view.filter.class"));
-        // IMappedCrudApi.findAllListFull() → ResponseEntity<List<SchoolClassDto>>
-        List<SchoolClassDto> classChoices = schoolClassServiceApi.findAllListFull().getBody();
-        classFilter.setItems(classChoices != null ? classChoices : Collections.emptyList());
-        classFilter.setItemLabelGenerator(SchoolClassDto::getName);
-        classFilter.addValueChangeListener(e -> {
-            currentClassCode = e.getValue() != null ? e.getValue().getCode() : null;
-            resetPaginationAndLoad();
-        });
-
-        List<StudentDto> studentChoices = studentService.findAllListFull().getBody();
-        if (studentChoices == null) studentChoices = Collections.emptyList();
-
-        studentFilter.setPlaceholder(I18n.t("enrollment.view.filter.student"));
-        studentFilter.setItems(studentChoices);
-        studentFilter.setItemLabelGenerator(StudentDto::getFullName);
-        studentFilter.addValueChangeListener(e -> {
-            currentStudentCode = e.getValue() != null ? e.getValue().getCode() : null;
-            resetPaginationAndLoad();
-        });
 
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
@@ -242,6 +213,15 @@ public class EnrollmentView extends ManagementVerticalView {
     }
 
     private boolean matchesFilters(EnrollmentDto e) {
+        String search = searchField.getValue();
+        if (search != null && !search.isEmpty()) {
+            String s = search.toLowerCase();
+            boolean matches = containsIgnoreCase(e.getStudentName(), s)
+                    || containsIgnoreCase(e.getSchoolYear(), s)
+                    || containsIgnoreCase(e.getNotes(), s);
+            if (!matches) return false;
+        }
+
         if (currentStatus != null
                 && (e.getStatus() == null || !currentStatus.equals(e.getStatus().name()))) return false;
         if (currentSchoolYear != null
@@ -253,12 +233,6 @@ public class EnrollmentView extends ManagementVerticalView {
         }
         if (currentStudentCode != null
                 && !currentStudentCode.equals(e.getStudent())) return false;
-        if (currentSearch != null && !currentSearch.isEmpty()) {
-            String s = currentSearch.toLowerCase();
-            return containsIgnoreCase(e.getStudentName(), s)
-                    || containsIgnoreCase(e.getSchoolYear(), s)
-                    || containsIgnoreCase(e.getNotes(), s);
-        }
         return true;
     }
 
@@ -294,48 +268,87 @@ public class EnrollmentView extends ManagementVerticalView {
         nextButton.setEnabled(truncated && currentNextToken != null);
     }
 
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
-        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        toolbar.addClassName("enrollment-toolbar");
-
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(FlexComponent.Alignment.END);
-
-        searchField.setWidth("200px");
-        statusFilter.setPlaceholder(I18n.t("enrollment.view.filter.status"));
-        statusFilter.setWidth("160px");
-        schoolYearFilter.setPlaceholder(I18n.t("enrollment.view.filter.school.year"));
-        schoolYearFilter.setWidth("140px");
-        classFilter.setWidth("160px");
-        studentFilter.setWidth("180px");
-
-        leftGroup.add(searchField, statusFilter, schoolYearFilter, classFilter, studentFilter);
+    private Component buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
+        searchField.setPlaceholder(I18n.t("enrollment.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
+        searchField.setClearButtonVisible(true);
+        searchField.setValueChangeMode(ValueChangeMode.LAZY);
+        searchField.addValueChangeListener(e -> resetPaginationAndLoad());
 
         HorizontalLayout centerGroup = new HorizontalLayout();
         centerGroup.setSpacing(true);
         centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
         prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        pageSizeSelect.setWidth("120px");
+        pageSizeSelect.setWidth("100px");
         pageInfoLabel.addClassName("page-info-label");
         totalCountLabel.addClassName("total-count-label");
         centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
 
-        HorizontalLayout rightGroup = new HorizontalLayout();
+        createButton.addClassName("toolbar-add-btn");
+        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+
+        HorizontalLayout rightGroup = new HorizontalLayout(refreshButton, createButton);
         rightGroup.setSpacing(true);
         rightGroup.setAlignItems(FlexComponent.Alignment.END);
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(refreshButton, createButton);
 
-        toolbar.add(leftGroup, centerGroup, rightGroup);
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, centerGroup, rightGroup);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
         return toolbar;
+    }
+
+    private Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::resetPaginationAndLoad);
+
+        bar.<String>addObjectFilter("enrollment.filter.status", "common.filter.all",
+                s -> s,
+                v -> {
+                    currentStatus = v;
+                    resetPaginationAndLoad();
+                }).setItems("PENDING", "ACTIVE", "INACTIVE", "COMPLETED", "CANCELLED");
+
+        bar.<String>addObjectFilter("enrollment.filter.schoolYear", "common.filter.all",
+                s -> s,
+                v -> {
+                    currentSchoolYear = v;
+                    resetPaginationAndLoad();
+                });
+
+        try {
+            var classesResp = schoolClassServiceApi.findAllListFull();
+            if (classesResp.getBody() != null) {
+                bar.<SchoolClassDto>addObjectFilter("enrollment.filter.class", "common.filter.all",
+                        c -> c.getName() + " (" + c.getCode() + ")",
+                        v -> {
+                            currentClassCode = v != null ? v.getCode() : null;
+                            resetPaginationAndLoad();
+                        }).setItems(classesResp.getBody());
+            }
+
+            var studentsResp = studentService.findAllListFull();
+            if (studentsResp.getBody() != null) {
+                bar.<StudentDto>addObjectFilter("enrollment.filter.student", "common.filter.all",
+                        s -> s.getFirstName() + " " + s.getLastName(),
+                        v -> {
+                            currentStudentCode = v != null ? v.getCode() : null;
+                            resetPaginationAndLoad();
+                        }).setItems(studentsResp.getBody());
+            }
+        } catch (Exception e) {
+            log.error("Error loading filter data for FilterBar", e);
+        }
+
+        return bar;
     }
 
     public void showLoading(boolean show) {

@@ -20,6 +20,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.enums.IEnumStaffRole;
@@ -96,8 +97,8 @@ public class StaffView extends ManagementVerticalView {
         panel.setWidthFull();
         panel.addClassName("admin-panel");
 
-        panel.add(buildFilterBar());
         panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -150,7 +151,7 @@ public class StaffView extends ManagementVerticalView {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::loadStaff);
 
-        bar.addEnumFilter("staff.filter.role",
+        bar.<IEnumStaffRole.Types>addEnumFilter("staff.filter.role",
                 IEnumStaffRole.Types.values(),
                 role -> I18n.t("staff.role." + role.name()),
                 v -> {
@@ -158,7 +159,7 @@ public class StaffView extends ManagementVerticalView {
                     filterStaff();
                 });
 
-        bar.addEnumFilter("staff.filter.status",
+        bar.<IEnumStaffStatus.Types>addEnumFilter("staff.filter.status",
                 IEnumStaffStatus.Types.values(),
                 status -> I18n.t("staff.status." + status.name()),
                 v -> {
@@ -166,9 +167,9 @@ public class StaffView extends ManagementVerticalView {
                     filterStaff();
                 });
 
-        departmentFilter = bar.addObjectFilter(
+        departmentFilter = bar.<String>addObjectFilter(
                 "staff.filter.department", "staff.filter.department.all",
-                Function.identity(),
+                s -> s,
                 v -> {
                     selectedDepartment = v;
                     filterStaff();

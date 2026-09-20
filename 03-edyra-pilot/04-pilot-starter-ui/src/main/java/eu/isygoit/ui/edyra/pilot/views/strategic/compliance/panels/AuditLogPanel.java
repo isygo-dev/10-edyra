@@ -61,8 +61,8 @@ public class AuditLogPanel extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
-        add(buildFilterBar());
         add(buildToolbar());
+        add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -139,7 +139,7 @@ public class AuditLogPanel extends VerticalLayout {
         // constructor and from ComplianceView on tab select.
         bar.setOnRefresh(this::applyFilters);
 
-        userNameFilter = bar.addObjectFilter(
+        userNameFilter = bar.<String>addObjectFilter(
                 "audit.filter.user", "audit.filter.user.all",
                 s -> s,
                 v -> {
@@ -147,7 +147,7 @@ public class AuditLogPanel extends VerticalLayout {
                     applyFilters();
                 });
 
-        actionFilter = bar.addObjectFilter(
+        actionFilter = bar.<String>addObjectFilter(
                 "audit.filter.action", "audit.filter.action.all",
                 s -> s,
                 v -> {
@@ -155,7 +155,7 @@ public class AuditLogPanel extends VerticalLayout {
                     applyFilters();
                 });
 
-        targetFilter = bar.addObjectFilter(
+        targetFilter = bar.<String>addObjectFilter(
                 "audit.filter.target", "audit.filter.target.all",
                 s -> s,
                 v -> {

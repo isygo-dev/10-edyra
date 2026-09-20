@@ -56,8 +56,8 @@ public class RetentionPolicyPanel extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
-        add(buildFilterBar());
         add(buildToolbar());
+        add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -119,7 +119,7 @@ public class RetentionPolicyPanel extends VerticalLayout {
         // dataCategory is a free-form String on the DTO, so options are
         // derived from the fetched items — same pattern as StaffView's
         // department filter.
-        dataCategoryFilter = bar.addObjectFilter(
+        dataCategoryFilter = bar.<String>addObjectFilter(
                 "retention.filter.dataCategory", "retention.filter.dataCategory.all",
                 s -> s,
                 v -> {

@@ -21,6 +21,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.api.BudgetFacadeServiceApi;
 import eu.isygoit.api.BudgetLineFacadeServiceApi;
@@ -119,8 +120,8 @@ public class BudgetView extends ManagementVerticalView {
         panel.setWidthFull();
         panel.addClassName("admin-panel");
 
-        panel.add(buildFilterBar());
         panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -182,7 +183,7 @@ public class BudgetView extends ManagementVerticalView {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::loadBudgets);
 
-        bar.addEnumFilter("budget.filter.category",
+        bar.<IEnumBudgetCategory.Types>addEnumFilter("budget.filter.category",
                 IEnumBudgetCategory.Types.values(),
                 cat -> I18n.t("budget.category." + cat.name()),
                 v -> {
@@ -190,7 +191,7 @@ public class BudgetView extends ManagementVerticalView {
                     filterBudgets();
                 });
 
-        bar.addEnumFilter("budget.filter.status",
+        bar.<IEnumBudgetStatus.Types>addEnumFilter("budget.filter.status",
                 IEnumBudgetStatus.Types.values(),
                 status -> I18n.t("budget.status." + status.name()),
                 v -> {
@@ -199,7 +200,7 @@ public class BudgetView extends ManagementVerticalView {
                 });
 
         // Integer filter — label generator (T → String) via String::valueOf
-        yearFilter = bar.addObjectFilter(
+        yearFilter = bar.<Integer>addObjectFilter(
                 "budget.filter.year", "budget.filter.year.all",
                 String::valueOf,
                 v -> {

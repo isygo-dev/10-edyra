@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.projects;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -13,6 +14,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
@@ -21,6 +24,7 @@ import eu.isygoit.api.ProjectServiceApi;
 import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog.CreateProjectDialog;
@@ -45,12 +49,10 @@ public class ProjectView extends ManagementVerticalView {
     private final ProjectServiceApi service;
 
     private final Div cardsContainer = new Div();
+    private final TextField searchField = new TextField();
+    private ComboBox<String> responsibleFilter;
     private final Button createButton = new Button(I18n.t("project.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
-    private final ComboBox<IEnumProjectStatus.Types> statusFilter = new ComboBox<>();
-    private final ComboBox<String> responsibleFilter = new ComboBox<>();
-    private final DatePicker fromDateFilter = new DatePicker();
-    private final DatePicker toDateFilter = new DatePicker();
     private final ProgressBar loadingBar = new ProgressBar();
 
     // Pagination
@@ -86,60 +88,47 @@ public class ProjectView extends ManagementVerticalView {
     public ProjectView(ProjectServiceApi service) {
         this.service = service;
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
 
+        // ─── Header ──────────────────────
+        Div headerBlock = new Div();
+        headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("project.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        Paragraph subtitle = new Paragraph(I18n.t("project.view.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        headerBlock.add(header, subtitle);
+        add(headerBlock);
+
+        // ─── Panel shell ──────────────────
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
 
         buildStatsRow();
-        add(statsContainer);
+        panel.add(statsContainer);
 
-        add(buildToolbar());
-
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        add(cardsContainer);
+        panel.add(buildToolbar());
+        panel.add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
-        loadingBar.setWidth("200px");
-        add(loadingBar);
+        loadingBar.setWidthFull();
+        loadingBar.addClassName("panel__loading");
+        panel.add(loadingBar);
+
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        panel.add(cardsContainer);
+
+        add(panel);
 
         createButton.addClickListener(e -> openCreateDialog());
         refreshButton.addClickListener(e -> resetPaginationAndLoad());
-
-        // Filters
-        statusFilter.setItems(IEnumProjectStatus.Types.values());
-        statusFilter.setItemLabelGenerator(s -> I18n.t("project.status." + s.name().toLowerCase()));
-        statusFilter.setPlaceholder(I18n.t("project.filter.status.placeholder"));
-        statusFilter.setClearButtonVisible(true);
-        statusFilter.addValueChangeListener(e -> {
-            currentStatus = e.getValue();
-            resetPaginationAndLoad();
-        });
-
-        responsibleFilter.setPlaceholder(I18n.t("project.filter.responsible.placeholder"));
-        responsibleFilter.setClearButtonVisible(true);
-        responsibleFilter.addValueChangeListener(e -> {
-            currentResponsible = e.getValue();
-            resetPaginationAndLoad();
-        });
-
-        fromDateFilter.setPlaceholder(I18n.t("project.filter.from"));
-        fromDateFilter.addValueChangeListener(e -> {
-            currentFrom = e.getValue();
-            resetPaginationAndLoad();
-        });
-
-        toDateFilter.setPlaceholder(I18n.t("project.filter.to"));
-        toDateFilter.addValueChangeListener(e -> {
-            currentTo = e.getValue();
-            resetPaginationAndLoad();
-        });
 
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
@@ -233,45 +222,64 @@ public class ProjectView extends ManagementVerticalView {
      * Toolbar
      * ================================================================== */
 
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
-        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        toolbar.addClassName("student-toolbar");
-
-        HorizontalLayout leftGroup = new HorizontalLayout();
-        leftGroup.setSpacing(true);
-        leftGroup.setAlignItems(FlexComponent.Alignment.END);
-
-        statusFilter.setWidth("160px");
-        responsibleFilter.setWidth("160px");
-        fromDateFilter.setWidth("140px");
-        toDateFilter.setWidth("140px");
-
-        leftGroup.add(statusFilter, responsibleFilter, fromDateFilter, toDateFilter);
+    private Component buildToolbar() {
+        searchField.addClassName("toolbar-search");
+        searchField.setLabel(I18n.t("common.filter.search"));
+        searchField.setPlaceholder(I18n.t("project.search.placeholder"));
+        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
+        searchField.setClearButtonVisible(true);
+        searchField.setValueChangeMode(ValueChangeMode.LAZY);
+        searchField.addValueChangeListener(e -> resetPaginationAndLoad());
 
         HorizontalLayout centerGroup = new HorizontalLayout();
         centerGroup.setSpacing(true);
         centerGroup.setAlignItems(FlexComponent.Alignment.CENTER);
         prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        pageSizeSelect.setWidth("120px");
+        pageSizeSelect.setWidth("100px");
         pageInfoLabel.addClassName("page-info-label");
         totalCountLabel.addClassName("total-count-label");
         centerGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
 
-        HorizontalLayout rightGroup = new HorizontalLayout();
+        createButton.addClassName("toolbar-add-btn");
+        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+
+        HorizontalLayout rightGroup = new HorizontalLayout(refreshButton, createButton);
         rightGroup.setSpacing(true);
         rightGroup.setAlignItems(FlexComponent.Alignment.END);
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        rightGroup.add(refreshButton, createButton);
 
-        toolbar.add(leftGroup, centerGroup, rightGroup);
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, centerGroup, rightGroup);
+        toolbar.setWidthFull();
+        toolbar.setSpacing(false);
+        toolbar.setPadding(false);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        toolbar.addClassName("administration-toolbar");
         return toolbar;
+    }
+
+    private Component buildFilterBar() {
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::resetPaginationAndLoad);
+
+        bar.<IEnumProjectStatus.Types>addEnumFilter("project.filter.status",
+                IEnumProjectStatus.Types.values(),
+                s -> I18n.t("project.status." + s.name().toLowerCase()),
+                v -> {
+                    currentStatus = v;
+                    resetPaginationAndLoad();
+                });
+
+        responsibleFilter = bar.<String>addObjectFilter("project.filter.responsible", "common.filter.all",
+                s -> s,
+                v -> {
+                    currentResponsible = v;
+                    resetPaginationAndLoad();
+                });
+
+        return bar;
     }
 
     /* ==================================================================
@@ -343,6 +351,15 @@ public class ProjectView extends ManagementVerticalView {
 
     /** Enum-aware filter — direct enum comparison. */
     private boolean matchesFilters(ProjectDto p) {
+        String search = searchField.getValue();
+        if (search != null && !search.isBlank()) {
+            String lower = search.toLowerCase();
+            boolean matches = (p.getName() != null && p.getName().toLowerCase().contains(lower))
+                    || (p.getCode() != null && p.getCode().toLowerCase().contains(lower))
+                    || (p.getDescription() != null && p.getDescription().toLowerCase().contains(lower));
+            if (!matches) return false;
+        }
+
         if (currentStatus != null && p.getStatus() != currentStatus) return false;
         if (currentResponsible != null && !currentResponsible.equals(p.getResponsible())) return false;
         if (currentFrom != null && p.getStartDate() != null && p.getStartDate().isBefore(currentFrom)) return false;

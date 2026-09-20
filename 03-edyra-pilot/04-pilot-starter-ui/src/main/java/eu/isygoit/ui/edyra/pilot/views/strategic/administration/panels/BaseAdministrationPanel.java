@@ -70,14 +70,14 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
-        // Row 1 — filter bar on its own full-width row, below the toolbar
+        // Row 1 — toolbar (search + add button)
+        add(buildToolbar());
+
+        // Row 2 — filter bar below the toolbar
         Component filters = buildAdditionalFilters();
         if (filters != null) {
             add(filters);
         }
-
-        // Row 2 — search + add button
-        add(buildToolbar());
 
         // Row 3 — slim progress indicator
         loadingBar.setIndeterminate(true);

@@ -60,8 +60,8 @@ public class RiskAssessmentPanel extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
-        add(buildFilterBar());
         add(buildToolbar());
+        add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -120,7 +120,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
         // it does NOT re-fetch.
         bar.setOnRefresh(this::filterItems);
 
-        bar.addEnumFilter("risk.filter.riskLevel",
+        bar.<IEnumRiskLevel.Types>addEnumFilter("risk.filter.riskLevel",
                 IEnumRiskLevel.Types.values(),
                 s -> I18n.t("risk.level." + s.name()),
                 v -> {
@@ -128,7 +128,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
                     filterItems();
                 });
 
-        bar.addEnumFilter("risk.filter.status",
+        bar.<IEnumRiskAssessmentStatus.Types>addEnumFilter("risk.filter.status",
                 IEnumRiskAssessmentStatus.Types.values(),
                 s -> I18n.t("risk.status." + s.name()),
                 v -> {
@@ -138,7 +138,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
 
         // category is a free-form String on the DTO, so its options come
         // from the fetched items — same pattern as StaffView.departmentFilter.
-        categoryFilter = bar.addObjectFilter(
+        categoryFilter = bar.<String>addObjectFilter(
                 "risk.filter.category", "risk.filter.category.all",
                 s -> s,
                 v -> {
@@ -146,7 +146,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
                     filterItems();
                 });
 
-        responsibleFilter = bar.addObjectFilter(
+        responsibleFilter = bar.<String>addObjectFilter(
                 "risk.filter.responsible", "risk.filter.responsible.all",
                 s -> s,
                 v -> {

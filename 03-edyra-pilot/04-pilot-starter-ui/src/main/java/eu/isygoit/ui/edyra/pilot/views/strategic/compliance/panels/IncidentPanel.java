@@ -60,8 +60,8 @@ public class IncidentPanel extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
-        add(buildFilterBar());
         add(buildToolbar());
+        add(buildFilterBar());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -120,7 +120,7 @@ public class IncidentPanel extends VerticalLayout {
         // it does NOT re-fetch.
         bar.setOnRefresh(this::filterItems);
 
-        bar.addEnumFilter("incident.filter.severity",
+        bar.<IEnumIncidentSeverity.Types>addEnumFilter("incident.filter.severity",
                 IEnumIncidentSeverity.Types.values(),
                 s -> I18n.t("incident.severity." + s.name()),
                 v -> {
@@ -128,7 +128,7 @@ public class IncidentPanel extends VerticalLayout {
                     filterItems();
                 });
 
-        bar.addEnumFilter("incident.filter.status",
+        bar.<IEnumIncidentStatus.Types>addEnumFilter("incident.filter.status",
                 IEnumIncidentStatus.Types.values(),
                 s -> I18n.t("incident.status." + s.name()),
                 v -> {
@@ -136,7 +136,7 @@ public class IncidentPanel extends VerticalLayout {
                     filterItems();
                 });
 
-        reportedByFilter = bar.addObjectFilter(
+        reportedByFilter = bar.<String>addObjectFilter(
                 "incident.filter.reportedBy", "incident.filter.reportedBy.all",
                 s -> s,
                 v -> {
@@ -144,7 +144,7 @@ public class IncidentPanel extends VerticalLayout {
                     filterItems();
                 });
 
-        assignedToFilter = bar.addObjectFilter(
+        assignedToFilter = bar.<String>addObjectFilter(
                 "incident.filter.assignedTo", "incident.filter.assignedTo.all",
                 s -> s,
                 v -> {
