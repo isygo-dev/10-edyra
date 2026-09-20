@@ -8,28 +8,37 @@
 //   .filter-date             — single pill date picker
 //   .filter-chip*            — removable active-filter chips
 //
-// Label casing & spacing
-//   Labels render uppercase across all four controls.
+// All selectors live here so the entire "filter strip" is owned by
+// one partial. Nothing filter-related remains in views/_administration.scss.
 //
-//   Casing
-//     • Combos and the search field expose their <label> as a top-level
-//       `part="label"`, so ::part(label) reaches them and applies
-//       `text-transform: uppercase` directly.
-//     • Date pickers nest their label inside a <vaadin-input-container>
-//       shadow root that ::part() cannot pierce. We rely on the fact
-//       that `text-transform` is inherited — setting it on the
-//       .filter-date host crosses both shadow boundaries into the label.
-//       The input-field / value parts are reset to `none` so the picked
-//       date keeps its natural case.
+// Control labels — unified look across all four controls
+//   The visual result must be identical for combos, the search field,
+//   and the date pickers. The CSS mechanism, however, differs by
+//   component, because Vaadin does not expose the same hooks in both.
 //
-//   Spacing
-//     • The label-to-pill gap is created ONCE, uniformly, via
-//       `margin-top` on the input-field part of every control. The
-//       label itself carries no custom margin, so it keeps Vaadin's
-//       built-in default on all three — which is the same default for
-//       all three, since they share the same input-container internals.
-//     • This is what guarantees the labels sit at the same vertical
-//       position across combos, search field, and date pickers.
+//   Combos + search field
+//     Their <label> is a top-level `part="label"` on the host, so a
+//     direct `::part(label)` selector reaches it and can override
+//     every property.
+//
+//   Date pickers
+//     The <label> sits inside a nested <vaadin-input-container>
+//     shadow root that `::part(label)` on the host cannot pierce.
+//     Only two things reliably cross that boundary:
+//       • inherited properties that the shadow tree does not set
+//         → text-transform, letter-spacing
+//       • CSS custom properties the shadow tree reads
+//         → --lumo-font-size-s (used for the label font-size)
+//     font-weight is set in the shadow tree (500) and has no CSS
+//     variable backing it, so we do not override it — 500 is what
+//     Vaadin gives combos too, so the two families match by default.
+//
+//   Net values — identical across all controls
+//     font-size     0.6875rem
+//     font-weight   500  (Vaadin default, untouched)
+//     letter-spacing 0.06em
+//     text-transform uppercase
+//     color         --lumo-secondary-text-color
 // ═══════════════════════════════════════════════════════════════════
 
 @use "../abstracts/variables" as *;
@@ -82,12 +91,7 @@
   flex-direction: column;
   gap: 1rem;
   width: 100%;
-  // Top padding leaves room for the handle to sit cleanly above the
-  // header. Bottom padding is slightly tighter because the header's own
-  // bottom margin already contributes spacing.
   padding: 0.5rem 1.25rem 1rem;
-  // Symmetric vertical margin so the half-above handle never clips
-  // against whatever sits above the card.
   margin: -0.75rem 0;
   box-sizing: border-box;
 
@@ -111,8 +115,6 @@
     transform: translate(-50%, -50%);
     z-index: 1;
 
-    // Comfortable hit target. min-width keeps the pill from collapsing
-    // to the icon's intrinsic size; height meets the 24px AA target.
     min-width: 3.5rem;
     height: 1.5rem;
     padding: 0 0.75rem;
@@ -130,8 +132,6 @@
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 
-    // The icon-only button has no text; strip any residual spacing
-    // Vaadin's tertiary-inline + small variants would otherwise leave.
     &::part(label) {
       padding: 0;
       line-height: 1;
@@ -156,15 +156,11 @@
     }
   }
 
-  /* Hint: filters are active while collapsed — nudge the handle to
-     draw the eye without shouting. */
   &--collapsed.filter-card--has-active &__collapse {
     color: var(--lumo-primary-text-color);
     border-color: var(--lumo-primary-color-50pct);
   }
 
-  /* When collapsed, the header sits alone — its bottom rule no longer
-     separates anything, so drop it and tighten the padding. */
   &--collapsed &__header {
     padding-bottom: 0;
     border-bottom: none;
@@ -238,8 +234,6 @@
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
-    // The clear link below claims the right edge via margin-left:auto,
-    // so the list itself does not need to grow.
     flex: 0 1 auto;
   }
 
@@ -248,7 +242,6 @@
     flex-shrink: 0;
     margin-left: auto;
 
-    // Strip the tertiary-inline chrome so it reads as a plain link.
     background: transparent;
     border: none;
     padding: 0;
@@ -264,8 +257,6 @@
     cursor: pointer;
     transition: color 0.15s ease;
 
-    // Vaadin's tertiary-inline variant applies inner padding on the
-    // label part; kill it so the underline hugs the text.
     &::part(label) {
       padding: 0;
       font-weight: 500;
@@ -282,50 +273,58 @@
     &:focus-visible {
       outline: none;
       text-decoration: underline;
-      // Accessible focus without a background box.
       text-underline-offset: 3px;
     }
   }
 }
 
 // ══════════════════════════════════════════════════════════════════
-// LABEL TYPOGRAPHY — identical across combos, search field, and
-// date pickers. Casing is achieved via two different mechanisms
-// (see file header), but the visual result is the same.
+// LABEL TYPOGRAPHY — one visual contract, two CSS mechanisms.
 //
-// IMPORTANT: no custom `margin-bottom` here. Vaadin's input-container
-// gives every field type the same built-in label margin, and that is
-// exactly what keeps the labels aligned. Overriding it on combos only
-// (as the previous version did) made the combos tighter than the
-// date pickers and broke the alignment.
+// Rule 1 — combos + search field
+//   Direct part selector. Font-size, tracking, casing, colour all
+//   overridable in one shot.
+//
+// Rule 2 — date pickers
+//   ::part(label) cannot reach the label from the host, so:
+//     • font-size via `--lumo-font-size-s` (custom property that
+//       cascades into the nested shadow root),
+//     • text-transform + letter-spacing via inheritance (the shadow
+//       tree does not set either),
+//     • font-weight left at Vaadin's default 500 for a combo label
+//       too, so the two families match without any override.
+//
+// Deliberately no `font-weight` in either rule — the default is what
+// keeps the two families visually identical.
 // ══════════════════════════════════════════════════════════════════
 
-/* Combos + search field — label reachable via ::part(label) */
 .toolbar-search::part(label),
 .filter-select::part(label) {
   font-size: 0.6875rem;
-  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--lumo-secondary-text-color);
 }
 
-/* Date pickers — casing + typography inherited through the shadow
-   boundary because ::part(label) cannot reach the nested label. */
 .filter-date {
+  /* Reaches the nested label font-size through the Lumo variable
+     the shadow tree reads. Custom properties cross every shadow
+     boundary unconditionally. */
+  --lumo-font-size-s: 0.6875rem;
+
+  /* Reach the nested label text-transform + letter-spacing through
+     plain inheritance. The shadow tree does not set either, so the
+     inherited values win. */
   text-transform: uppercase;
-  font-size: 0.6875rem;
-  font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--lumo-secondary-text-color);
 }
 
 // ══════════════════════════════════════════════════════════════════
-// LABEL → PILL SPACING — applied uniformly on the input-field part
-// of every control. Because this is a direct part selector, it works
-// identically for combos, the search field, and the date pickers.
-// The label above keeps Vaadin's default margin on all three, so the
-// total gap is the same everywhere and the labels line up.
+// LABEL → PILL SPACING
+//
+// Uniform across all three controls: same gap, same source. Applied
+// on the input-field part — a top-level part on every one of them —
+// so the value is guaranteed to reach every control identically.
 // ══════════════════════════════════════════════════════════════════
 
 .toolbar-search::part(input-field),
@@ -342,7 +341,7 @@
 .filter-select {
   min-width: 180px;
   max-width: 260px;
-  margin: 0; /* normalise Vaadin's default combo margins */
+  margin: 0;
 
   &::part(input-field) {
     height: 2.25rem;
@@ -381,13 +380,12 @@
   max-width: 180px;
   margin: 0;
 
-  /* Input pill — reset casing / typography inherited from the host
-     so the picked date keeps its natural case, and reset colour and
-     metrics so it does not look like a label. */
   &::part(input-field) {
-    text-transform: none;
+    /* Reset whatever the host-level --lumo-font-size-s override
+       might otherwise leak into the input itself, and reset
+       casing for the picked date. */
     font-size: 0.875rem;
-    font-weight: 400;
+    text-transform: none;
     letter-spacing: normal;
     color: var(--lumo-body-text-color);
 
@@ -412,17 +410,12 @@
     box-shadow: 0 0 0 3px var(--lumo-primary-color-10pct);
   }
 
-  /* Value / placeholder text — same reset as input-field.
-     Kept separate because on some Vaadin versions the visible text
-     sits behind the `value` part rather than the input-field part. */
   &::part(value) {
-    text-transform: none;
     font-size: 0.875rem;
+    text-transform: none;
     letter-spacing: normal;
   }
 
-  /* The calendar toggle sits at the end of the pill — inset it a
-     touch so it does not crowd the rounded edge. */
   &::part(toggle-button) {
     margin-inline-end: -0.25rem;
   }
@@ -495,9 +488,6 @@
     }
   }
 
-  /* Stack the two date pickers when the panel is tight, so each one
-     keeps a readable width instead of squeezing into a two-column
-     row that no longer fits. */
   .filter-date-range {
     flex-direction: column;
     align-items: stretch;
