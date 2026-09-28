@@ -28,13 +28,13 @@
     </properties>
 
     <modules>
-        <module>01-edyra-vue</module>
-        <module>02-edyra-studio</module>
+<!--        <module>01-edyra-vue</module>-->
+<!--        <module>02-edyra-studio</module>-->
         <module>03-edyra-pilot</module>
-        <module>04-edyra-radar</module>
-        <module>05-edyra-spark</module>
-        <module>06-edyra-hub</module>
-        <module>99-edyra-complete-ui</module>
+<!--        <module>04-edyra-radar</module>-->
+<!--        <module>05-edyra-spark</module>-->
+<!--        <module>06-edyra-hub</module>-->
+<!--        <module>99-edyra-complete-ui</module>-->
     </modules>
 
     <build>

@@ -189,6 +189,7 @@ public class ParentMockService implements ParentFacadeServiceApi {
                 .imagePath(p.getImagePath()).originalFileName(p.getOriginalFileName())
                 .build();
     }
+
     private <T> ResponseEntity<PaginatedResponseDto<T>> paginate(List<T> full, Integer page, Integer size) {
         int p = page != null ? page : 0, s = size != null ? size : 20;
         int total = full.size();
@@ -197,5 +198,10 @@ public class ParentMockService implements ParentFacadeServiceApi {
         return ResponseEntity.ok(PaginatedResponseDto.<T>builder()
                 .content(content).pageNumber(p).pageSize(s)
                 .totalElements((long) total).totalPages((int) Math.ceil((double) total / s)).build());
+    }
+
+    @Override
+    public ResponseEntity<Boolean> deleteFile(Long parentId) {
+        return null;
     }
 }

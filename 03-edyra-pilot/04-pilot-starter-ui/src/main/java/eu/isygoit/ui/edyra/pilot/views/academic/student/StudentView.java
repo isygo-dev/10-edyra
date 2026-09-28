@@ -19,6 +19,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.i18n.I18n;
@@ -47,7 +48,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class StudentView extends ManagementVerticalView {
 
-    private final StudentServiceApi service;
+    private final StudentFacadeServiceApi service;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -63,7 +64,7 @@ public class StudentView extends ManagementVerticalView {
     private List<StudentDto> currentStudents = new ArrayList<>();
 
     @Autowired
-    public StudentView(StudentServiceApi service) {
+    public StudentView(StudentFacadeServiceApi service) {
         this.service = service;
 
         setSizeFull();
@@ -227,7 +228,7 @@ public class StudentView extends ManagementVerticalView {
     }
 
     public void openDetailsDialog(StudentDto dto) {
-        new StudentDetailsViewDialog(dto).open();
+        new StudentDetailsViewDialog(dto, service).open();
     }
 
     public void openUpdateDialog(StudentDto dto) {

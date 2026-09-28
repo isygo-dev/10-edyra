@@ -2,6 +2,7 @@ package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.IFileUploadDto;
 import eu.isygoit.dto.IImageUploadDto;
+import eu.isygoit.dto.common.FileEntityDto;
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -20,7 +21,7 @@ import java.util.List;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class StudentMinDto extends AuditableIdAssignableDto<Long>
+public class StudentMinDto extends FileEntityDto<Long>
         implements IImageUploadDto, IFileUploadDto {
 
     /**

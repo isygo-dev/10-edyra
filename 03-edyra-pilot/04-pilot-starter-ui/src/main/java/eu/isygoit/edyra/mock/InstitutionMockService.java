@@ -200,4 +200,9 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
                 .content(content).pageNumber(p).pageSize(s)
                 .totalElements((long) total).totalPages((int) Math.ceil((double) total / s)).build());
     }
+
+    @Override
+    public ResponseEntity<Boolean> deleteFile(Long parentId) {
+        return null;
+    }
 }

@@ -195,4 +195,9 @@ public class StudentMockService implements StudentFacadeServiceApi {
                 .content(content).pageNumber(p).pageSize(s)
                 .totalElements((long) total).totalPages((int) Math.ceil((double) total / s)).build());
     }
+
+    @Override
+    public ResponseEntity<Boolean> deleteFile(Long parentId) {
+        return null;
+    }
 }
