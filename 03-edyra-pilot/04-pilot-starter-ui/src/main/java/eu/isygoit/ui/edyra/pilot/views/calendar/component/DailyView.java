@@ -15,7 +15,7 @@ import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -39,11 +39,15 @@ public class DailyView extends VerticalLayout {
                 .withEndTimeExtractor(e -> e.getEndTime() != null ? e.getEndTime().toLocalTime() : LocalTime.MIDNIGHT)
                 .withTitleExtractor(e -> e.getTitle() != null ? e.getTitle() : "")
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
+                // Always provide a description extractor — the tooltip calls it.
+                .withDescriptionExtractor(e -> e.getDescription() != null ? e.getDescription() : "")
+                // Provide an owner extractor so the tooltip line is well-defined.
+                .withOwnerExtractor(e -> "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
 
                 // ---- actions ----
-                .withOnEventClick(event -> openUpdate(event))
-                .withOnEventEdit(event -> openUpdate(event))
+                .withOnEventClick(this::openUpdate)
+                .withOnEventEdit(this::openUpdate)
                 .withOnEventDelete(event -> new PinBaseActionDialog(
                         I18n.t("calendar.delete.dialog.title"),
                         I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
@@ -56,7 +60,7 @@ public class DailyView extends VerticalLayout {
                             return false;
                         }
                         try {
-                            service.delete(event.getId());   // inherited from IMappedCrudApi
+                            service.delete(event.getId());
                             append(I18n.t("calendar.delete.dialog.success"));
                             return true;
                         } catch (Exception ex) {
@@ -69,8 +73,6 @@ public class DailyView extends VerticalLayout {
                         new CreateEventDialog(service, currentDate, onRefresh).open())
 
                 // ---- slot renderer ----
-                // `component` is typed Component  → cast to VerticalLayout.
-                // `evt` is already typed CalendarEventDto → no cast.
                 .withSlotContentPopulator((component, evt) -> {
                     Span title = new Span(evt.getTitle() != null ? evt.getTitle() : "");
                     title.addClassName("timetable-slot-title");
@@ -127,13 +129,15 @@ public class DailyView extends VerticalLayout {
     public void setDay(LocalDate date) {
         this.currentDate = date != null ? date : LocalDate.now();
 
-        List<CalendarEventMinDto> all = service.findAllList().getBody();
-        if (all == null) all = Collections.emptyList();
+        List<CalendarEventMinDto> raw = service.findAllList().getBody();
+        // Defensive copy — the REST response may be immutable.
+        List<CalendarEventMinDto> all = raw != null ? new ArrayList<>(raw) : new ArrayList<>();
 
         List<CalendarEventMinDto> events = all.stream()
                 .filter(e -> e.getStartTime() != null
                         && e.getStartTime().toLocalDate().equals(currentDate))
                 .collect(Collectors.toList());
+
         dailyGrid.setDate(currentDate, events);
     }
 

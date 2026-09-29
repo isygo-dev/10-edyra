@@ -450,7 +450,9 @@ public class TimetableView extends ManagementVerticalView {
         showLoading(true);
         try {
             List<SchoolYearMinDto> years = schoolYearServiceApi.findAllList().getBody();
-            allSchoolYears = years != null ? years : new ArrayList<>();
+
+            // ✅ Always copy into a mutable list — REST responses are often immutable.
+            allSchoolYears = years != null ? new ArrayList<>(years) : new ArrayList<>();
 
             // Newest first — the most recent school year is the usual target.
             allSchoolYears.sort(Comparator
