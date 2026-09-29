@@ -14,7 +14,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.dto.data.SchoolClassMinDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -23,14 +23,14 @@ import java.util.List;
 
 public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
 
-    private final SchoolClassDto schoolClass;
+    private final SchoolClassMinDto schoolClass;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
     private Span statusChip;
     private ContextMenu currentContextMenu;
 
-    public SchoolClassCard(SchoolClassView parentView, SchoolClassDto schoolClass, Runnable onRefresh) {
+    public SchoolClassCard(SchoolClassView parentView, SchoolClassMinDto schoolClass, Runnable onRefresh) {
         super(parentView, null);
         this.schoolClass = schoolClass;
         this.onRefresh = onRefresh;
@@ -118,10 +118,6 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
                 + (schoolClass.getMaxStudents() != null ? schoolClass.getMaxStudents() : "?");
         bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("school.class.card.students"), studentCount));
 
-        if (schoolClass.getDescription() != null && !schoolClass.getDescription().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.FILE_TEXT, I18n.t("school.class.card.description"),
-                    schoolClass.getDescription()));
-        }
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {

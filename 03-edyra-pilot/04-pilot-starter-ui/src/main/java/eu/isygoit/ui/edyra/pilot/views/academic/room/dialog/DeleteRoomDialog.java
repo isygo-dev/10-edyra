@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.room.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.RoomServiceApi;
-import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.dto.data.RoomMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
@@ -13,11 +13,11 @@ public class DeleteRoomDialog extends PinBaseActionDialog {
 
     private final RoomView parentView;
     private final RoomServiceApi service;
-    private final RoomDto room;
+    private final RoomMinDto room;
 
     public DeleteRoomDialog(RoomView parentView,
                             RoomServiceApi service,
-                            RoomDto room,
+                            RoomMinDto room,
                             Runnable onSuccess) {
         super(
                 I18n.t("room.dialog.delete.title"),

@@ -8,8 +8,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventServiceApi;
-import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.edyra.mock.CalendarMockService;
+import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.EventCard;
@@ -23,14 +22,14 @@ public class DayEventsDialog extends BaseActionDialog {
 
     private final CalendarEventServiceApi service;
     private final LocalDate date;
-    private final List<CalendarEventDto> events;
+    private final List<CalendarEventMinDto> events;
     private final Runnable onRefresh;
 
     private final VerticalLayout contentLayout = new VerticalLayout();
 
     public DayEventsDialog(CalendarEventServiceApi service,
                            LocalDate date,
-                           List<CalendarEventDto> events,
+                           List<CalendarEventMinDto> events,
                            Runnable onRefresh) {
         super(I18n.t("calendar.day.events.title",
                         date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))),
@@ -60,7 +59,7 @@ public class DayEventsDialog extends BaseActionDialog {
             empty.addClassName("calendar-day-no-events");
             contentLayout.add(empty);
         } else {
-            for (CalendarEventDto evt : events) {
+            for (CalendarEventMinDto evt : events) {
                 EventCard card = new EventCard(evt, service, this::refreshAndClose);
                 contentLayout.add(card);
             }

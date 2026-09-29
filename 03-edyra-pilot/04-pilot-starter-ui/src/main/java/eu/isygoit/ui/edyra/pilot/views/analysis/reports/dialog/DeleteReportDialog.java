@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.reports.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.api.ReportServiceApi;
+import eu.isygoit.dto.data.ReportMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.reports.ReportView;
@@ -13,10 +13,10 @@ public class DeleteReportDialog extends PinBaseActionDialog {
 
     private final ReportView parentView;
     private final ReportServiceApi service;
-    private final ReportDto report;
+    private final ReportMinDto report;
 
     public DeleteReportDialog(ReportView parentView, ReportServiceApi service,
-                              ReportDto report, Runnable onSuccess) {
+                              ReportMinDto report, Runnable onSuccess) {
         super(
                 I18n.t("report.dialog.delete.title"),
                 buildMessage(report),
@@ -32,7 +32,7 @@ public class DeleteReportDialog extends PinBaseActionDialog {
         setWidth("500px");
     }
 
-    private static String buildMessage(ReportDto dto) {
+    private static String buildMessage(ReportMinDto dto) {
         return I18n.t("report.dialog.delete.confirmation", dto.getName());
     }
 

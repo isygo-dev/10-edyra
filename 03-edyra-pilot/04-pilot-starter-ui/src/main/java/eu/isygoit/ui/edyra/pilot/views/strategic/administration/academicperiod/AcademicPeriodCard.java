@@ -10,7 +10,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
-import eu.isygoit.dto.data.AcademicPeriodDto;
+import eu.isygoit.dto.data.AcademicPeriodMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -23,19 +23,19 @@ import java.util.List;
 @Slf4j
 public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
 
-    private final AcademicPeriodDto period;
+    private final AcademicPeriodMinDto period;
     private final AcademicPeriodFacadeServiceApi service;   // nullable — Optional
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public AcademicPeriodCard(AdministrationView parentView,
-                              AcademicPeriodDto period,
+                              AcademicPeriodMinDto period,
                               Runnable onRefresh) {
         this(parentView, period, null, onRefresh);
     }
 
     public AcademicPeriodCard(AdministrationView parentView,
-                              AcademicPeriodDto period,
+                              AcademicPeriodMinDto period,
                               AcademicPeriodFacadeServiceApi service,
                               Runnable onRefresh) {
         super(parentView, null);
@@ -160,11 +160,8 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
      * otherwise fall back to whatever the DTO provides.
      */
     private int getFileCount() {
-        if (period.getAdditionalFiles() != null && !period.getAdditionalFiles().isEmpty()) {
-            return period.getAdditionalFiles().size();
-        }
         if (service == null || period.getId() == null) {
-            return period.getAdditionalFiles() != null ? period.getAdditionalFiles().size() : 0;
+            return 0;
         }
         try {
             var response = service.findById(period.getId());

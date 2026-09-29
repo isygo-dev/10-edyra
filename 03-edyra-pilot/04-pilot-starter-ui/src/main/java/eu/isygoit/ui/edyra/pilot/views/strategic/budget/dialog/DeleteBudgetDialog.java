@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.budget.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.BudgetFacadeServiceApi;
-import eu.isygoit.dto.data.BudgetDto;
+import eu.isygoit.dto.data.BudgetMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.budget.BudgetView;
@@ -13,11 +13,11 @@ public class DeleteBudgetDialog extends PinBaseActionDialog {
 
     private final BudgetView parentView;
     private final BudgetFacadeServiceApi service;
-    private final BudgetDto budget;
+    private final BudgetMinDto budget;
 
     public DeleteBudgetDialog(BudgetView parentView,
                               BudgetFacadeServiceApi service,
-                              BudgetDto budget,
+                              BudgetMinDto budget,
                               Runnable onSuccess) {
         super(I18n.t("budget.dialog.delete.title"),
                 I18n.t("budget.dialog.delete.confirmation", budget.getName()),

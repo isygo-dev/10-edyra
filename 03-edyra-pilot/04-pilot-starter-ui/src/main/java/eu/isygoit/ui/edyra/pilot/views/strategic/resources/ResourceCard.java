@@ -9,20 +9,19 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.data.ResourceDto;
+import eu.isygoit.dto.data.ResourceMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class ResourceCard extends BaseCard<ResourcesView, Void> {
 
-    private final ResourceDto resource;
+    private final ResourceMinDto resource;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public ResourceCard(ResourcesView parentView, ResourceDto resource, Runnable onRefresh) {
+    public ResourceCard(ResourcesView parentView, ResourceMinDto resource, Runnable onRefresh) {
         super(parentView, null);
         this.resource = resource;
         this.onRefresh = onRefresh;
@@ -103,48 +102,6 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
                     "#" + resource.getClassId()));
         }
 
-        // Salle
-        if (resource.getRoomId() != null) {
-            bodyContainer.add(createInfoRow(VaadinIcon.MAP_MARKER, I18n.t("resource.field.room"),
-                    "#" + resource.getRoomId()));
-        }
-
-        // Affectation personne
-        if (resource.getAssignedToId() != null) {
-            bodyContainer.add(createInfoRow(VaadinIcon.USER, I18n.t("resource.field.assignedTo"),
-                    "#" + resource.getAssignedToId()));
-        }
-
-        // Date d'acquisition
-        if (resource.getAcquisitionDate() != null) {
-            String date = resource.getAcquisitionDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("resource.field.acquisitionDate"), date));
-        }
-
-        // Coût d'achat (BigDecimal + devise)
-        if (resource.getPurchaseCost() != null) {
-            String currency = isFilled(resource.getCurrency()) ? resource.getCurrency() : "EUR";
-            String cost = resource.getPurchaseCost().toPlainString() + " " + currency;
-            bodyContainer.add(createInfoRow(VaadinIcon.MONEY, I18n.t("resource.field.purchaseCost"), cost));
-        }
-
-        // Description (pleine largeur)
-        if (isFilled(resource.getDescription())) {
-            HorizontalLayout row = new HorizontalLayout();
-            row.setAlignItems(FlexComponent.Alignment.CENTER);
-            row.setSpacing(true);
-            row.addClassName("meta-row");
-
-            Span labelSpan = new Span(I18n.t("resource.field.description") + ":");
-            labelSpan.addClassName("card__row-label");
-
-            Span valueSpan = new Span(resource.getDescription());
-            valueSpan.addClassName("card__row-value");
-
-            row.add(labelSpan, valueSpan);
-            row.expand(valueSpan);
-            bodyContainer.add(row);
-        }
     }
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {

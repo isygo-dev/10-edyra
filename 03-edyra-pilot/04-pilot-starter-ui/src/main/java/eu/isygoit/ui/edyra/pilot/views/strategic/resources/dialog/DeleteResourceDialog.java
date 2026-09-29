@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.resources.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.ResourceServiceApi;
-import eu.isygoit.dto.data.ResourceDto;
+import eu.isygoit.dto.data.ResourceMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.resources.ResourcesView;
@@ -13,11 +13,11 @@ public class DeleteResourceDialog extends PinBaseActionDialog {
 
     private final ResourcesView parentView;
     private final ResourceServiceApi service;
-    private final ResourceDto resource;
+    private final ResourceMinDto resource;
 
     public DeleteResourceDialog(ResourcesView parentView,
                                 ResourceServiceApi service,
-                                ResourceDto resource,
+                                ResourceMinDto resource,
                                 Runnable onSuccess) {
         super(I18n.t("resource.dialog.delete.title"),
                 I18n.t("resource.dialog.delete.confirmation", resource.getName()),

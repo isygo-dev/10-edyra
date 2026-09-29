@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.academicperiod.
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
-import eu.isygoit.dto.data.AcademicPeriodDto;
+import eu.isygoit.dto.data.AcademicPeriodMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.AcademicPeriodsPanel;
@@ -14,11 +14,11 @@ public class DeleteAcademicPeriodDialog extends PinBaseActionDialog {
 
     private final AcademicPeriodsPanel parentView;
     private final AcademicPeriodFacadeServiceApi service;
-    private final AcademicPeriodDto period;
+    private final AcademicPeriodMinDto period;
 
     public DeleteAcademicPeriodDialog(AcademicPeriodsPanel parentView,
                                       AcademicPeriodFacadeServiceApi service,
-                                      AcademicPeriodDto period,
+                                      AcademicPeriodMinDto period,
                                       Runnable onSuccess) {
         super(I18n.t("period.dialog.delete.title"),
                 I18n.t("period.dialog.delete.confirmation", period.getName()),

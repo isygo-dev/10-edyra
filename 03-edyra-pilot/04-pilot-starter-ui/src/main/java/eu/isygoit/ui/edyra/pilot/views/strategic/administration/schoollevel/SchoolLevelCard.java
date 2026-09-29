@@ -9,7 +9,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -20,11 +20,11 @@ import java.util.Locale;
 
 public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
 
-    private final SchoolLevelDto level;
+    private final SchoolLevelMinDto level;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public SchoolLevelCard(AdministrationView parentView, SchoolLevelDto level, Runnable onRefresh) {
+    public SchoolLevelCard(AdministrationView parentView, SchoolLevelMinDto level, Runnable onRefresh) {
         super(parentView, null);
         this.level = level;
         this.onRefresh = onRefresh;
@@ -92,18 +92,8 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
      * constant, a neutral fallback is used so the title always keeps its layout.
      */
     private Icon buildLevelIcon() {
-        String iconName = level.getIcon();
-        VaadinIcon vaadinIcon = null;
-        if (iconName != null && !iconName.isBlank()) {
-            try {
-                vaadinIcon = VaadinIcon.valueOf(iconName);
-            } catch (IllegalArgumentException ignored) {
-                // Unknown icon name — fall through to the default
-            }
-        }
-        if (vaadinIcon == null) {
-            vaadinIcon = VaadinIcon.ACADEMY_CAP;   // sensible default for a school level
-        }
+        String iconName = level.getCycle() != null ? level.getCycle().name() : null;
+        VaadinIcon vaadinIcon = VaadinIcon.ACADEMY_CAP;
         Icon icon = vaadinIcon.create();
         icon.addClassName("card__title-icon");
         icon.getElement().setAttribute("title",
@@ -155,24 +145,6 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         ));
 
         // Age range — compact, only shown when defined
-        String ageRange = buildAgeRange();
-        if (ageRange != null) {
-            bodyContainer.add(createInfoRow(
-                    VaadinIcon.USER,
-                    I18n.t("school.level.field.ageRange"),
-                    ageRange
-            ));
-        }
-
-        // Capacity — only shown when defined
-        if (level.getCapacity() != null) {
-            bodyContainer.add(createInfoRow(
-                    VaadinIcon.GROUP,
-                    I18n.t("school.level.field.capacity"),
-                    String.valueOf(level.getCapacity())
-            ));
-        }
-
         // Order
         if (level.getOrderIndex() != null) {
             bodyContainer.add(createInfoRow(
@@ -182,12 +154,6 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
             ));
         }
 
-        // File count
-        bodyContainer.add(createInfoRow(
-                VaadinIcon.FILE,
-                I18n.t("school.level.files"),
-                String.valueOf(getFileCount())
-        ));
     }
 
     // ------------------------------------------------------------------
@@ -208,22 +174,6 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         String cycleLabel = I18n.t(cycleKey);
 
         return groupLabel + " — " + cycleLabel + " (" + cycle.ageRange() + ")";
-    }
-
-    /**
-     * Compact age range: {@code "6–11"} or {@code "18+"}.
-     */
-    private String buildAgeRange() {
-        Integer min = level.getMinAge();
-        Integer max = level.getMaxAge();
-        if (min == null && max == null) return null;
-        if (min == null) return "–" + max;
-        if (max == null) return min + "+";
-        return min + "–" + max;
-    }
-
-    private int getFileCount() {
-        return level.getAdditionalFiles() != null ? level.getAdditionalFiles().size() : 0;
     }
 
     // ------------------------------------------------------------------

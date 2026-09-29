@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.SurveyServiceApi;
-import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.dto.data.SurveyMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
@@ -13,9 +13,9 @@ public class DeleteSurveyDialog extends PinBaseActionDialog {
 
     private final SurveyView parentView;
     private final SurveyServiceApi service;
-    private final SurveyDto survey;
+    private final SurveyMinDto survey;
 
-    public DeleteSurveyDialog(SurveyView parentView, SurveyServiceApi service, SurveyDto survey, Runnable onSuccess) {
+    public DeleteSurveyDialog(SurveyView parentView, SurveyServiceApi service, SurveyMinDto survey, Runnable onSuccess) {
         super(I18n.t("survey.dialog.delete.title"),
                 buildMessage(survey),
                 onSuccess,
@@ -28,7 +28,7 @@ public class DeleteSurveyDialog extends PinBaseActionDialog {
         setWidth("500px");
     }
 
-    private static String buildMessage(SurveyDto dto) {
+    private static String buildMessage(SurveyMinDto dto) {
         return I18n.t("survey.dialog.delete.confirmation", dto.getTitle());
     }
 

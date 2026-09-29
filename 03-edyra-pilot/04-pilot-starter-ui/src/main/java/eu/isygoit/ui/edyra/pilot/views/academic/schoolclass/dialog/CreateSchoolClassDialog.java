@@ -9,8 +9,8 @@ import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
-import eu.isygoit.dto.data.SchoolLevelDto;
-import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -28,8 +28,8 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
     private final Runnable onSuccess;
 
     private TextField nameField;
-    private ComboBox<SchoolLevelDto> levelCombo;
-    private ComboBox<SchoolYearDto> schoolYearCombo;
+    private ComboBox<SchoolLevelMinDto> levelCombo;
+    private ComboBox<SchoolYearMinDto> schoolYearCombo;
     private ComboBox<String> sectionCombo;
     private IntegerField maxStudentsField;
     private TextArea descriptionField;
@@ -59,16 +59,16 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
         nameField.setRequired(true);
         nameField.setPlaceholder(I18n.t("school.class.field.name.placeholder"));
 
-        // Level — loaded via SchoolLevelServiceApi.findAllListFull()
+        // Level — loaded via SchoolLevelServiceApi.findAllList()
         levelCombo = new ComboBox<>(I18n.t("school.class.field.level"));
-        List<SchoolLevelDto> levels = levelService.findAllListFull().getBody();
+        List<SchoolLevelMinDto> levels = levelService.findAllList().getBody();
         levelCombo.setItems(levels != null ? levels : Collections.emptyList());
         levelCombo.setItemLabelGenerator(this::levelLabel);
         levelCombo.setRequired(true);
 
-        // School year — loaded via SchoolYearServiceApi.findAllListFull()
+        // School year — loaded via SchoolYearServiceApi.findAllList()
         schoolYearCombo = new ComboBox<>(I18n.t("school.class.field.school.year"));
-        List<SchoolYearDto> years = yearService.findAllListFull().getBody();
+        List<SchoolYearMinDto> years = yearService.findAllList().getBody();
         schoolYearCombo.setItems(years != null ? years : Collections.emptyList());
         schoolYearCombo.setItemLabelGenerator(this::yearLabel);
         schoolYearCombo.setRequired(true);
@@ -125,17 +125,14 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            SchoolLevelDto level = levelCombo.getValue();
-            SchoolYearDto year = schoolYearCombo.getValue();
+            SchoolLevelMinDto level = levelCombo.getValue();
+            SchoolYearMinDto year = schoolYearCombo.getValue();
 
             SchoolClassDto newClass = SchoolClassDto.builder()
                     .name(nameField.getValue().trim())
                     // write-side business codes — required for persistence
                     .schoolLevel(level.getCode())
                     .schoolYear(year.getCode())
-                    // read-side refs for the returned DTO (may be ignored on write)
-                    .schoolLevelRef(level)
-                    .schoolYearRef(year)
                     .section(sectionCombo.getValue())
                     .maxStudents(maxStudentsField.getValue())
                     .description(descriptionField.getValue())
@@ -160,14 +157,14 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
         }
     }
 
-    private String levelLabel(SchoolLevelDto level) {
+    private String levelLabel(SchoolLevelMinDto level) {
         if (level == null) return "";
         String name = level.getName() != null ? level.getName() : "";
         String code = level.getCode() != null ? level.getCode() : "";
         return code.isBlank() ? name : name + " (" + code + ")";
     }
 
-    private String yearLabel(SchoolYearDto year) {
+    private String yearLabel(SchoolYearMinDto year) {
         if (year == null) return "";
         String name = year.getName() != null ? year.getName() : "";
         String code = year.getCode() != null ? year.getCode() : "";

@@ -4,6 +4,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.common.time.DailyTableGrid;
@@ -22,7 +23,7 @@ public class DailyView extends VerticalLayout {
 
     private final CalendarEventServiceApi service;
     private final Runnable onRefresh;
-    private final DailyTableGrid<CalendarEventDto> dailyGrid;
+    private final DailyTableGrid<CalendarEventMinDto> dailyGrid;
     private LocalDate currentDate = LocalDate.now();
 
     public DailyView(CalendarEventServiceApi service, Runnable onRefresh) {
@@ -33,17 +34,16 @@ public class DailyView extends VerticalLayout {
         setSpacing(false);
         setWidthFull();
 
-        DailyTableGridConfig<CalendarEventDto> config = DailyTableGridConfig.<CalendarEventDto>builder()
+        DailyTableGridConfig<CalendarEventMinDto> config = DailyTableGridConfig.<CalendarEventMinDto>builder()
                 .withStartTimeExtractor(e -> e.getStartTime() != null ? e.getStartTime().toLocalTime() : LocalTime.MIDNIGHT)
                 .withEndTimeExtractor(e -> e.getEndTime() != null ? e.getEndTime().toLocalTime() : LocalTime.MIDNIGHT)
                 .withTitleExtractor(e -> e.getTitle() != null ? e.getTitle() : "")
-                .withDescriptionExtractor(e -> e.getDescription() != null ? e.getDescription() : "")
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
 
                 // ---- actions ----
-                .withOnEventClick(event -> new UpdateEventDialog(service, event, onRefresh).open())
-                .withOnEventEdit(event -> new UpdateEventDialog(service, event, onRefresh).open())
+                .withOnEventClick(event -> openUpdate(event))
+                .withOnEventEdit(event -> openUpdate(event))
                 .withOnEventDelete(event -> new PinBaseActionDialog(
                         I18n.t("calendar.delete.dialog.title"),
                         I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
@@ -113,7 +113,7 @@ public class DailyView extends VerticalLayout {
         add(dailyGrid);
     }
 
-    private int computeSpan(CalendarEventDto event) {
+    private int computeSpan(CalendarEventMinDto event) {
         if (event.getStartTime() == null || event.getEndTime() == null) return 1;
         int step = 30;
         int duration = (int) Duration.between(
@@ -127,14 +127,23 @@ public class DailyView extends VerticalLayout {
     public void setDay(LocalDate date) {
         this.currentDate = date != null ? date : LocalDate.now();
 
-        // IMappedCrudApi.findAllListFull() → ResponseEntity<List<CalendarEventDto>>
-        List<CalendarEventDto> all = service.findAllListFull().getBody();
+        List<CalendarEventMinDto> all = service.findAllList().getBody();
         if (all == null) all = Collections.emptyList();
 
-        List<CalendarEventDto> events = all.stream()
+        List<CalendarEventMinDto> events = all.stream()
                 .filter(e -> e.getStartTime() != null
                         && e.getStartTime().toLocalDate().equals(currentDate))
                 .collect(Collectors.toList());
         dailyGrid.setDate(currentDate, events);
+    }
+
+    private void openUpdate(CalendarEventMinDto event) {
+        try {
+            CalendarEventDto full = service.findById(event.getId()).getBody();
+            if (full != null) {
+                new UpdateEventDialog(service, full, onRefresh).open();
+            }
+        } catch (Exception ignored) {
+        }
     }
 }

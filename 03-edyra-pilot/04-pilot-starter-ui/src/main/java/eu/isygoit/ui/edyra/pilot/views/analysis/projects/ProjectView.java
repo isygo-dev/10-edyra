@@ -4,7 +4,6 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -22,6 +21,7 @@ import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.ProjectServiceApi;
 import eu.isygoit.dto.data.ProjectDto;
+import eu.isygoit.dto.data.ProjectMinDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -68,8 +68,8 @@ public class ProjectView extends ManagementVerticalView {
     private final Div statsContainer = new Div();
 
     // Data
-    private List<ProjectDto> allProjects = new ArrayList<>();
-    private List<ProjectDto> currentPageItems = new ArrayList<>();
+    private List<ProjectMinDto> allProjects = new ArrayList<>();
+    private List<ProjectMinDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
     private String currentNextToken = null;
     private String currentToken = null;
@@ -172,12 +172,12 @@ public class ProjectView extends ManagementVerticalView {
         statsRow.removeAll();
         long total = allProjects.size();
         double totalBudget = allProjects.stream()
-                .map(ProjectDto::getBudget)
+                .map(ProjectMinDto::getBudget)
                 .filter(Objects::nonNull)
                 .mapToDouble(Double::doubleValue)
                 .sum();
         double avgProgress = allProjects.stream()
-                .map(ProjectDto::getProgress)
+                .map(ProjectMinDto::getProgress)
                 .filter(Objects::nonNull)
                 .mapToInt(Integer::intValue)
                 .average().orElse(0);
@@ -297,12 +297,12 @@ public class ProjectView extends ManagementVerticalView {
     private void loadPage(String nextToken) {
         showLoading(true);
         try {
-            List<ProjectDto> body = service.findAllListFull().getBody();
+            List<ProjectMinDto> body = service.findAllList().getBody();
             allProjects = body != null ? body : new ArrayList<>();
 
             refreshFilterItems();
 
-            List<ProjectDto> filtered = allProjects.stream()
+            List<ProjectMinDto> filtered = allProjects.stream()
                     .filter(this::matchesFilters)
                     .collect(Collectors.toList());
 
@@ -350,13 +350,12 @@ public class ProjectView extends ManagementVerticalView {
     }
 
     /** Enum-aware filter — direct enum comparison. */
-    private boolean matchesFilters(ProjectDto p) {
+    private boolean matchesFilters(ProjectMinDto p) {
         String search = searchField.getValue();
         if (search != null && !search.isBlank()) {
             String lower = search.toLowerCase();
             boolean matches = (p.getName() != null && p.getName().toLowerCase().contains(lower))
-                    || (p.getCode() != null && p.getCode().toLowerCase().contains(lower))
-                    || (p.getDescription() != null && p.getDescription().toLowerCase().contains(lower));
+                    || (p.getCode() != null && p.getCode().toLowerCase().contains(lower));
             if (!matches) return false;
         }
 
@@ -370,7 +369,7 @@ public class ProjectView extends ManagementVerticalView {
     private void refreshFilterItems() {
         // Responsible dropdown is still a free-text field on the DTO — derived from loaded data.
         Set<String> responsibles = allProjects.stream()
-                .map(ProjectDto::getResponsible)
+                .map(ProjectMinDto::getResponsible)
                 .filter(Objects::nonNull)
                 .filter(s -> !s.isBlank())
                 .collect(Collectors.toCollection(TreeSet::new));
@@ -403,7 +402,7 @@ public class ProjectView extends ManagementVerticalView {
             return;
         }
 
-        for (ProjectDto dto : currentPageItems) {
+        for (ProjectMinDto dto : currentPageItems) {
             cardsContainer.add(new ProjectCard(this, dto, this::resetPaginationAndLoad));
         }
     }
@@ -430,20 +429,32 @@ public class ProjectView extends ManagementVerticalView {
         new CreateProjectDialog(this, service, this::resetPaginationAndLoad).open();
     }
 
-    public void deleteProject(ProjectDto dto) {
+    public void deleteProject(ProjectMinDto dto) {
         new DeleteProjectDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
 
-    public void openDetailsDialog(ProjectDto dto) {
-        new ProjectDetailsDialog(dto).open();
+    public void openDetailsDialog(ProjectMinDto dto) {
+        new ProjectDetailsDialog(fetchFull(dto)).open();
     }
 
-    public void updateProject(ProjectDto dto) {
-        new UpdateProjectDialog(this, service, dto, this::resetPaginationAndLoad).open();
+    public void updateProject(ProjectMinDto dto) {
+        new UpdateProjectDialog(this, service, fetchFull(dto), this::resetPaginationAndLoad).open();
     }
 
     /** Back-compat alias used by {@link ProjectCard}. */
-    public void openUpdateDialog(ProjectDto dto) {
+    public void openUpdateDialog(ProjectMinDto dto) {
         updateProject(dto);
+    }
+
+    private ProjectDto fetchFull(ProjectMinDto dto) {
+        try {
+            var response = service.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load project {} details", dto.getId(), e);
+        }
+        return null;
     }
 }

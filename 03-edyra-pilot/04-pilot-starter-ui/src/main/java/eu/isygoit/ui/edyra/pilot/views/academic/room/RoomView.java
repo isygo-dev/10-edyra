@@ -21,6 +21,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.dto.data.RoomMinDto;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
@@ -63,8 +64,8 @@ public class RoomView extends ManagementVerticalView {
     private IEnumRoomStatus.Types currentStatus;
 
     // ─── Data ──────────────────────────────────────────────────────
-    private List<RoomDto> allRooms = new ArrayList<>();
-    private List<RoomDto> currentRooms = new ArrayList<>();
+    private List<RoomMinDto> allRooms = new ArrayList<>();
+    private List<RoomMinDto> currentRooms = new ArrayList<>();
 
     @Autowired
     public RoomView(RoomServiceApi service) {
@@ -159,7 +160,7 @@ public class RoomView extends ManagementVerticalView {
     public void loadRooms() {
         showLoading(true);
         try {
-            var response = service.findAllListFull();
+            var response = service.findAllList();
             allRooms = response.getBody() != null ? response.getBody() : new ArrayList<>();
             filterRooms();
         } catch (Exception e) {
@@ -184,13 +185,12 @@ public class RoomView extends ManagementVerticalView {
         renderCards();
     }
 
-    private boolean matchesSearch(RoomDto r, String search) {
+    private boolean matchesSearch(RoomMinDto r, String search) {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
         return contains(r.getName(), lower)
                 || contains(r.getCode(), lower)
-                || contains(r.getDescription(), lower)
-                || (r.getBuilding() != null && contains(r.getBuilding(), lower));
+                || contains(r.getType() != null ? r.getType().name() : null, lower);
     }
 
     private boolean contains(String value, String lower) {
@@ -203,7 +203,7 @@ public class RoomView extends ManagementVerticalView {
             cardsContainer.add(buildEmptyState());
             return;
         }
-        for (RoomDto dto : currentRooms) {
+        for (RoomMinDto dto : currentRooms) {
             cardsContainer.add(new RoomCard(this, dto, this::loadRooms));
         }
     }
@@ -235,15 +235,16 @@ public class RoomView extends ManagementVerticalView {
         new CreateRoomDialog(this, service, this::loadRooms).open();
     }
 
-    public void deleteRoom(RoomDto dto) {
+    public void deleteRoom(RoomMinDto dto) {
         new DeleteRoomDialog(this, service, dto, this::loadRooms).open();
     }
 
-    public void changeStatus(RoomDto dto, IEnumRoomStatus.Types newStatus) {
+    public void changeStatus(RoomMinDto dto, IEnumRoomStatus.Types newStatus) {
         showLoading(true);
         try {
-            dto.setStatus(newStatus);
-            service.update(dto.getId(), dto);
+            RoomDto full = fetchFull(dto);
+            full.setStatus(newStatus);
+            service.update(full.getId(), full);
             loadRooms();
             Notification.show(I18n.t("room.status.change.success", dto.getName(), newStatus.name()),
                             3000, Notification.Position.BOTTOM_END)
@@ -257,7 +258,7 @@ public class RoomView extends ManagementVerticalView {
         }
     }
 
-    public void duplicateRoom(RoomDto dto) {
+    public void duplicateRoom(RoomMinDto dto) {
         showLoading(true);
         try {
             RoomDto copy = RoomDto.builder()
@@ -265,12 +266,6 @@ public class RoomView extends ManagementVerticalView {
                     .code(buildDuplicatedCode(dto.getCode()))
                     .type(dto.getType())
                     .capacity(dto.getCapacity())
-                    .floor(dto.getFloor())
-                    .building(dto.getBuilding())
-                    .description(dto.getDescription())
-                    .hasProjector(dto.getHasProjector())
-                    .hasWhiteboard(dto.getHasWhiteboard())
-                    .hasWiFi(dto.getHasWiFi())
                     .status(IEnumRoomStatus.Types.AVAILABLE)
                     .build();
 
@@ -294,15 +289,34 @@ public class RoomView extends ManagementVerticalView {
         return base + "-" + suffix;
     }
 
-    public void openDetailsDialog(RoomDto dto) {
-        new RoomDetailsViewDialog(dto).open();
+    public void openDetailsDialog(RoomMinDto dto) {
+        new RoomDetailsViewDialog(fetchFull(dto)).open();
     }
 
-    public void updateRoom(RoomDto dto) {
-        new UpdateRoomDialog(this, service, dto, this::loadRooms).open();
+    public void updateRoom(RoomMinDto dto) {
+        new UpdateRoomDialog(this, service, fetchFull(dto), this::loadRooms).open();
     }
 
-    public void openUpdateDialog(RoomDto dto) {
+    public void openUpdateDialog(RoomMinDto dto) {
         updateRoom(dto);
+    }
+
+    private RoomDto fetchFull(RoomMinDto dto) {
+        try {
+            var response = service.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load room {} details", dto.getId(), e);
+        }
+        return RoomDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .name(dto.getName())
+                .type(dto.getType())
+                .capacity(dto.getCapacity())
+                .status(dto.getStatus())
+                .build();
     }
 }

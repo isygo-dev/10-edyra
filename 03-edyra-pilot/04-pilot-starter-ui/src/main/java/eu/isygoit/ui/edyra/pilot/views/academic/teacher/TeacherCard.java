@@ -10,7 +10,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.TeacherDto;
+import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -22,13 +22,13 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final TeacherDto teacher;
+    private final TeacherMinDto teacher;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
     private Span statusChip;
 
-    public TeacherCard(TeacherView parentView, TeacherDto teacher, Runnable onRefresh) {
+    public TeacherCard(TeacherView parentView, TeacherMinDto teacher, Runnable onRefresh) {
         super(parentView, null);
         this.teacher = teacher;
         this.onRefresh = onRefresh;
@@ -56,7 +56,7 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
         left.addClassName("card__title-row");
 
         String fullName = teacher.getFullName();
-        titleSpan = buildTitleSpan(fullName, fullName + " - " + nvl(teacher.getSpecialization()));
+        titleSpan = buildTitleSpan(fullName, fullName);
 
         // ✅ enum → String conversion for buildStatusChip(String key, String label)
         IEnumTeacherStatus.Types status = teacher.getStatus();
@@ -95,20 +95,6 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
         bodyContainer.add(createIconRow(VaadinIcon.PHONE,
                 I18n.t("teacher.card.phone"), nvl(teacher.getPhone())));
 
-        bodyContainer.add(createIconRow(VaadinIcon.SPECIALIST,
-                I18n.t("teacher.card.specialization"), nvl(teacher.getSpecialization())));
-
-        if (teacher.getQualifications() != null && !teacher.getQualifications().isEmpty()) {
-            String qualifs = String.join(", ", teacher.getQualifications());
-            bodyContainer.add(createIconRow(VaadinIcon.TASKS,
-                    I18n.t("teacher.card.qualifications"), qualifs));
-        }
-
-        if (teacher.getHireDate() != null) {
-            bodyContainer.add(createIconRow(VaadinIcon.CALENDAR,
-                    I18n.t("teacher.card.hire.date"),
-                    teacher.getHireDate().format(DATE_FMT)));
-        }
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {

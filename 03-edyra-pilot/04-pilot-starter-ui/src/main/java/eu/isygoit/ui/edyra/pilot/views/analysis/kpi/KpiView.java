@@ -22,6 +22,7 @@ import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.dto.data.KpiMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -50,7 +51,9 @@ public class KpiView extends ManagementVerticalView {
     public static final List<String> AVAILABLE_CATEGORIES = List.of(
             "ACADEMIC", "ATTENDANCE", "SATISFACTION", "FINANCIAL", "OPERATIONAL");
 
-    /** Status labels stored as plain strings on {@link KpiDto}. */
+    /**
+     * Status labels stored as plain strings on {@link KpiMinDto}.
+     */
     public static final List<String> AVAILABLE_STATUSES = List.of("OK", "WARNING", "CRITICAL");
 
     private final KpiServiceApi service;
@@ -73,8 +76,8 @@ public class KpiView extends ManagementVerticalView {
     private final Div statsContainer = new Div();
 
     // Data
-    private List<KpiDto> allKpis = new ArrayList<>();
-    private List<KpiDto> currentPageItems = new ArrayList<>();
+    private List<KpiMinDto> allKpis = new ArrayList<>();
+    private List<KpiMinDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
     private String currentNextToken = null;
     private String currentToken = null;
@@ -253,7 +256,7 @@ public class KpiView extends ManagementVerticalView {
                 .filter(k -> "CRITICAL".equalsIgnoreCase(k.getStatus()))
                 .count();
         double avg = allKpis.stream()
-                .mapToDouble(KpiDto::getCurrentValue)
+                .mapToDouble(KpiMinDto::getCurrentValue)
                 .average().orElse(0);
 
         statsRow.add(createStatCard(I18n.t("kpi.stats.total"), String.valueOf(total), VaadinIcon.CHART, "primary"));
@@ -306,11 +309,10 @@ public class KpiView extends ManagementVerticalView {
     private void loadPage(String nextToken) {
         showLoading(true);
         try {
-            // IMappedCrudApi.findAllListFull() → ResponseEntity<List<KpiDto>>
-            List<KpiDto> body = service.findAllListFull().getBody();
+            List<KpiMinDto> body = service.findAllList().getBody();
             allKpis = body != null ? body : new ArrayList<>();
 
-            List<KpiDto> filtered = allKpis.stream()
+            List<KpiMinDto> filtered = allKpis.stream()
                     .filter(this::matchesFilters)
                     .collect(Collectors.toList());
 
@@ -358,7 +360,7 @@ public class KpiView extends ManagementVerticalView {
         }
     }
 
-    private boolean matchesFilters(KpiDto k) {
+    private boolean matchesFilters(KpiMinDto k) {
         if (currentCategory != null && !currentCategory.equalsIgnoreCase(k.getCategory())) return false;
         if (currentStatus != null && !currentStatus.equalsIgnoreCase(k.getStatus())) return false;
         if (currentActive != null && k.isActive() != currentActive) return false;
@@ -367,7 +369,7 @@ public class KpiView extends ManagementVerticalView {
         if (search != null && !search.isBlank()) {
             String s = search.toLowerCase();
             return containsIgnoreCase(k.getName(), s)
-                    || containsIgnoreCase(k.getDescription(), s);
+                    || containsIgnoreCase(k.getCategory(), s);
         }
         return true;
     }
@@ -398,7 +400,7 @@ public class KpiView extends ManagementVerticalView {
             return;
         }
 
-        for (KpiDto dto : currentPageItems) {
+        for (KpiMinDto dto : currentPageItems) {
             cardsContainer.add(new KpiCard(this, dto, this::resetPaginationAndLoad));
         }
     }
@@ -424,20 +426,32 @@ public class KpiView extends ManagementVerticalView {
         new CreateKpiDialog(this, service, this::resetPaginationAndLoad).open();
     }
 
-    public void deleteKpi(KpiDto dto) {
+    public void deleteKpi(KpiMinDto dto) {
         new DeleteKpiDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
 
-    public void openDetailsDialog(KpiDto dto) {
-        new KpiDetailsDialog(dto).open();
+    public void openDetailsDialog(KpiMinDto dto) {
+        new KpiDetailsDialog(fetchFull(dto)).open();
     }
 
-    public void updateKpi(KpiDto dto) {
-        new UpdateKpiDialog(this, service, dto, this::resetPaginationAndLoad).open();
+    public void updateKpi(KpiMinDto dto) {
+        new UpdateKpiDialog(this, service, fetchFull(dto), this::resetPaginationAndLoad).open();
     }
 
     /** Back-compat alias used by {@link KpiCard}. */
-    public void openUpdateDialog(KpiDto dto) {
+    public void openUpdateDialog(KpiMinDto dto) {
         updateKpi(dto);
+    }
+
+    private KpiDto fetchFull(KpiMinDto dto) {
+        try {
+            var response = service.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load kpi {} details", dto.getId(), e);
+        }
+        return null;
     }
 }

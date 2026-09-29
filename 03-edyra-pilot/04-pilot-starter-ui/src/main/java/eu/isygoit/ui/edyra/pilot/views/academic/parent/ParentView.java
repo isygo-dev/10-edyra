@@ -21,7 +21,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentDto;
-import eu.isygoit.enums.IEnumGender;
+import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -58,11 +58,9 @@ public class ParentView extends ManagementVerticalView {
             new Icon(VaadinIcon.PLUS_CIRCLE));
 
     // ─── Filter state ──────────────────────────────────────────────
-    private IEnumGender.Types selectedGender;
-
     // ─── Data ──────────────────────────────────────────────────────
-    private List<ParentDto> allParents = new ArrayList<>();
-    private List<ParentDto> currentParents = new ArrayList<>();
+    private List<ParentMinDto> allParents = new ArrayList<>();
+    private List<ParentMinDto> currentParents = new ArrayList<>();
 
     @Autowired
     public ParentView(ParentFacadeServiceApi service) {
@@ -134,22 +132,13 @@ public class ParentView extends ManagementVerticalView {
     private Component buildFilterBar() {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::loadParents);
-
-        bar.<IEnumGender.Types>addEnumFilter("parent.view.filter.gender",
-                IEnumGender.Types.values(),
-                g -> I18n.t("gender." + g.name()),
-                v -> {
-                    selectedGender = v;
-                    filterParents();
-                });
-
         return bar;
     }
 
     public void loadParents() {
         showLoading(true);
         try {
-            var response = service.findAllListFull();
+            var response = service.findAllList();
             allParents = response.getBody() != null ? response.getBody() : new ArrayList<>();
             filterParents();
         } catch (Exception e) {
@@ -167,13 +156,12 @@ public class ParentView extends ManagementVerticalView {
 
         currentParents = allParents.stream()
                 .filter(s -> matchesSearch(s, search))
-                .filter(s -> selectedGender == null || selectedGender == s.getGender())
                 .collect(Collectors.toList());
 
         renderCards();
     }
 
-    private boolean matchesSearch(ParentDto s, String search) {
+    private boolean matchesSearch(ParentMinDto s, String search) {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
         return contains(s.getFirstName(), lower)
@@ -193,7 +181,7 @@ public class ParentView extends ManagementVerticalView {
             cardsContainer.add(buildEmptyState());
             return;
         }
-        for (ParentDto dto : currentParents) {
+        for (ParentMinDto dto : currentParents) {
             cardsContainer.add(new ParentCard(this, dto, this::loadParents));
         }
     }
@@ -225,15 +213,38 @@ public class ParentView extends ManagementVerticalView {
         new CreateParentDialog(this, service, this::loadParents).open();
     }
 
-    public void deleteParent(ParentDto dto) {
+    public void deleteParent(ParentMinDto dto) {
         new DeleteParentDialog(this, service, dto, this::loadParents).open();
     }
 
-    public void openDetailsDialog(ParentDto dto) {
-        new ParentDetailsViewDialog(dto, service).open();
+    public void openDetailsDialog(ParentMinDto dto) {
+        new ParentDetailsViewDialog(fetchFull(dto), service).open();
     }
 
-    public void openUpdateDialog(ParentDto dto) {
-        new UpdateParentDialog(this, service, dto, this::loadParents).open();
+    public void openUpdateDialog(ParentMinDto dto) {
+        new UpdateParentDialog(this, service, fetchFull(dto), this::loadParents).open();
+    }
+
+    private ParentDto fetchFull(ParentMinDto dto) {
+        try {
+            var response = service.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load parent {} details", dto.getId(), e);
+        }
+        return ParentDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .active(dto.getActive())
+                .firstName(dto.getFirstName())
+                .lastName(dto.getLastName())
+                .email(dto.getEmail())
+                .phone(dto.getPhone())
+                .imagePath(dto.getImagePath())
+                .originalFileName(dto.getOriginalFileName())
+                .additionalFiles(dto.getAdditionalFiles())
+                .build();
     }
 }

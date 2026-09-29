@@ -25,10 +25,7 @@ import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.api.TimeTableServiceApi;
-import eu.isygoit.dto.data.SchoolClassDto;
-import eu.isygoit.dto.data.SchoolYearDto;
-import eu.isygoit.dto.data.TimetableDto;
-import eu.isygoit.dto.data.TimetableSlotDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
@@ -46,11 +43,7 @@ import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -117,9 +110,9 @@ public class TimetableView extends ManagementVerticalView {
     // ─── Layout ────────────────────────────────────────────────────
     private final Div gridContainer = new Div();
     private final ProgressBar loadingBar = new ProgressBar();
-    private final ComboBox<SchoolYearDto> schoolYearCombo = new ComboBox<>();
-    private final ComboBox<SchoolClassDto> classCombo = new ComboBox<>();
-    private final ComboBox<TimetableDto> versionCombo = new ComboBox<>();
+    private final ComboBox<SchoolYearMinDto> schoolYearCombo = new ComboBox<>();
+    private final ComboBox<SchoolClassMinDto> classCombo = new ComboBox<>();
+    private final ComboBox<TimetableMinDto> versionCombo = new ComboBox<>();
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
     private final Button createSlotButton = new Button(
             I18n.t("timetable.view.create.slot"), new Icon(VaadinIcon.PLUS));
@@ -131,8 +124,8 @@ public class TimetableView extends ManagementVerticalView {
     // ─── State ─────────────────────────────────────────────────────
     private WeeklyTableGrid<TimetableSlotDto> timetableGrid;
     private TimetableDto currentTimetable;
-    private List<SchoolYearDto> allSchoolYears = new ArrayList<>();
-    private List<SchoolClassDto> allClasses = new ArrayList<>();
+    private List<SchoolYearMinDto> allSchoolYears = new ArrayList<>();
+    private List<SchoolClassMinDto> allClasses = new ArrayList<>();
 
     @Autowired
     public TimetableView(TimeTableServiceApi timetableService,
@@ -200,7 +193,7 @@ public class TimetableView extends ManagementVerticalView {
      * already passed.
      * ================================================================== */
 
-    private static boolean isEditable(TimetableDto tt) {
+    private static boolean isEditable(TimetableMinDto tt) {
         if (tt == null) return false;
 
         IEnumTimetableStatus.Types status = tt.getStatus();
@@ -242,7 +235,7 @@ public class TimetableView extends ManagementVerticalView {
     }
 
     /** True when the version's period has already elapsed (past endDate). */
-    private static boolean isExpired(TimetableDto tt) {
+    private static boolean isExpired(TimetableMinDto tt) {
         return tt != null
                 && tt.getEndDate() != null
                 && tt.getEndDate().isBefore(LocalDate.now());
@@ -253,7 +246,7 @@ public class TimetableView extends ManagementVerticalView {
      * Includes an "expiré" marker for ACTIVE / DRAFT versions whose period
      * has ended but whose status has not yet been flipped to CLOSED.
      */
-    private static String versionLabel(TimetableDto tt) {
+    private static String versionLabel(TimetableMinDto tt) {
         String range = tt.getStartDate()
                 + (tt.getEndDate() != null ? " → " + tt.getEndDate() : " (en cours)");
         IEnumTimetableStatus.Types status = tt.getStatus();
@@ -376,7 +369,7 @@ public class TimetableView extends ManagementVerticalView {
 
         // ─── Class selector — filtered by school year ───────────────
         classCombo.setLabel(I18n.t("timetable.view.filter.class"));
-        classCombo.setItemLabelGenerator(SchoolClassDto::getName);
+        classCombo.setItemLabelGenerator(SchoolClassMinDto::getName);
         classCombo.setWidth("220px");
         classCombo.addClassName("toolbar-select");
         classCombo.setClearButtonVisible(false);
@@ -456,12 +449,12 @@ public class TimetableView extends ManagementVerticalView {
     private void loadSchoolYears() {
         showLoading(true);
         try {
-            List<SchoolYearDto> years = schoolYearServiceApi.findAllListFull().getBody();
+            List<SchoolYearMinDto> years = schoolYearServiceApi.findAllList().getBody();
             allSchoolYears = years != null ? years : new ArrayList<>();
 
             // Newest first — the most recent school year is the usual target.
             allSchoolYears.sort(Comparator
-                    .comparing(SchoolYearDto::getStartDate,
+                    .comparing(SchoolYearMinDto::getStartDate,
                             Comparator.nullsLast(Comparator.naturalOrder()))
                     .reversed());
 
@@ -469,7 +462,7 @@ public class TimetableView extends ManagementVerticalView {
 
             if (!allSchoolYears.isEmpty()) {
                 // Prefer the active year if there is one.
-                SchoolYearDto defaultYear = allSchoolYears.stream()
+                SchoolYearMinDto defaultYear = allSchoolYears.stream()
                         .filter(sy -> Boolean.TRUE.equals(sy.getActive()))
                         .findFirst()
                         .orElse(allSchoolYears.get(0));
@@ -489,7 +482,7 @@ public class TimetableView extends ManagementVerticalView {
      * Rebuilds the class list for the selected school year and — if classes
      * exist — auto-selects the first one so the version list loads immediately.
      */
-    private void onSchoolYearChanged(SchoolYearDto schoolYear) {
+    private void onSchoolYearChanged(SchoolYearMinDto schoolYear) {
         showLoading(true);
         try {
             // Reset downstream state.
@@ -503,13 +496,13 @@ public class TimetableView extends ManagementVerticalView {
             closeVersionButton.setVisible(false);
 
             // Reload the full class list once and filter by the selected year code.
-            List<SchoolClassDto> body = schoolClassServiceApi.findAllListFull().getBody();
+            List<SchoolClassMinDto> body = schoolClassServiceApi.findAllList().getBody();
             allClasses = body != null ? body : new ArrayList<>();
 
             String yearCode = schoolYear.getCode();
-            List<SchoolClassDto> classesForYear = allClasses.stream()
+            List<SchoolClassMinDto> classesForYear = allClasses.stream()
                     .filter(c -> yearCode != null && yearCode.equals(c.getSchoolYear()))
-                    .sorted(Comparator.comparing(SchoolClassDto::getName,
+                    .sorted(Comparator.comparing(SchoolClassMinDto::getName,
                             Comparator.nullsLast(Comparator.naturalOrder())))
                     .collect(Collectors.toList());
 
@@ -535,22 +528,23 @@ public class TimetableView extends ManagementVerticalView {
         }
     }
 
-    private void loadVersionsForClass(SchoolClassDto cls) {
+    private void loadVersionsForClass(SchoolClassMinDto cls) {
         showLoading(true);
         try {
             String classCode = cls.getCode();
 
-            List<TimetableDto> all = timetableService.findAllListFull().getBody();
+            List<TimetableMinDto> all = timetableService.findAllList().getBody();
             if (all == null) all = new ArrayList<>();
-            List<TimetableDto> versions = all.stream()
+            List<TimetableMinDto> versions = all.stream()
                     .filter(t -> classCode != null && classCode.equals(t.getSchoolClass()))
                     .collect(Collectors.toList());
 
+            TimetableMinDto selectedVersion;
             if (versions.isEmpty()) {
                 // Create an initial DRAFT version seeded on the class's school year.
                 // The author prepares the timetable and then explicitly publishes it.
                 LocalDate start = LocalDate.now();
-                SchoolYearDto year = allSchoolYears.stream()
+                SchoolYearMinDto year = allSchoolYears.stream()
                         .filter(sy -> sy.getCode() != null
                                 && sy.getCode().equals(cls.getSchoolYear()))
                         .findFirst().orElse(null);
@@ -578,25 +572,26 @@ public class TimetableView extends ManagementVerticalView {
                 }
                 currentTimetable = response.getBody();
                 versions = List.of(currentTimetable);
+                selectedVersion = currentTimetable;
             } else {
                 // Prefer an *editable* version: first ACTIVE, then DRAFT whose
                 // period hasn't elapsed. Fall back to the first entry (which
                 // may be CLOSED / ARCHIVED) if nothing else is available.
-                Optional<TimetableDto> editableActive = versions.stream()
+                Optional<TimetableMinDto> editableActive = versions.stream()
                         .filter(t -> t.getStatus() == IEnumTimetableStatus.Types.ACTIVE)
                         .filter(TimetableView::isEditable)
                         .findFirst();
-                Optional<TimetableDto> editableDraft = versions.stream()
+                Optional<TimetableMinDto> editableDraft = versions.stream()
                         .filter(t -> t.getStatus() == IEnumTimetableStatus.Types.DRAFT)
                         .filter(TimetableView::isEditable)
                         .findFirst();
 
-                List<TimetableDto> finalVersions = versions;
-                currentTimetable = editableActive
+                List<TimetableMinDto> finalVersions = versions;
+                selectedVersion = editableActive
                         .orElseGet(() -> editableDraft.orElseGet(() -> {
                             // No editable version — prefer the most recent one
                             // still flagged ACTIVE/DRAFT, otherwise the first.
-                            Optional<TimetableDto> anyActive = finalVersions.stream()
+                            Optional<TimetableMinDto> anyActive = finalVersions.stream()
                                     .filter(t -> t.getStatus() == IEnumTimetableStatus.Types.ACTIVE)
                                     .findFirst();
                             return anyActive.orElseGet(() -> finalVersions.get(0));
@@ -604,9 +599,9 @@ public class TimetableView extends ManagementVerticalView {
             }
 
             versionCombo.setItems(versions);
-            versionCombo.setValue(currentTimetable);
+            versionCombo.setValue(selectedVersion);
             versionCombo.setVisible(true);
-            loadTimetable(currentTimetable);
+            loadTimetable(selectedVersion);
         } catch (Exception e) {
             log.error("Erreur lors du chargement des versions", e);
             Notification.show(I18n.t("timetable.view.load.versions.error", e.getMessage()),
@@ -617,7 +612,7 @@ public class TimetableView extends ManagementVerticalView {
         }
     }
 
-    private void loadTimetable(TimetableDto dto) {
+    private void loadTimetable(TimetableMinDto dto) {
         showLoading(true);
         try {
             var response = timetableService.findById(dto.getId());

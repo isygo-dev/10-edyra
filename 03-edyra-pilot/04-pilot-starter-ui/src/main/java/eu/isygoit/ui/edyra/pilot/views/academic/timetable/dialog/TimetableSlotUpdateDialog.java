@@ -8,11 +8,7 @@ import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.api.TimeTableServiceApi;
-import eu.isygoit.dto.data.RoomDto;
-import eu.isygoit.dto.data.SubjectDto;
-import eu.isygoit.dto.data.TeacherDto;
-import eu.isygoit.dto.data.TimetableDto;
-import eu.isygoit.dto.data.TimetableSlotDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
@@ -33,9 +29,9 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
     private ComboBox<DayOfWeek> dayCombo;
     private TimePicker startTime;
     private TimePicker endTime;
-    private ComboBox<SubjectDto> subjectCombo;
-    private ComboBox<TeacherDto> teacherCombo;
-    private ComboBox<RoomDto> roomCombo;
+    private ComboBox<SubjectMinDto> subjectCombo;
+    private ComboBox<TeacherMinDto> teacherCombo;
+    private ComboBox<RoomMinDto> roomCombo;
     private TextArea descriptionField;
 
     public TimetableSlotUpdateDialog(TimetableView parentView,
@@ -78,12 +74,12 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
         RoomServiceApi roomService = SpringContextUtil.getBean(RoomServiceApi.class);
 
         subjectCombo = new ComboBox<>(I18n.t("timetable.slot.field.subject"));
-        subjectCombo.setItems(safeList(subjectService.findAllListFull().getBody()));
+        subjectCombo.setItems(safeList(subjectService.findAllList().getBody()));
         subjectCombo.setItemLabelGenerator(s -> s.getName() != null ? s.getName() : s.getCode());
         subjectCombo.setRequired(true);
 
         teacherCombo = new ComboBox<>(I18n.t("timetable.slot.field.teacher"));
-        teacherCombo.setItems(safeList(teacherService.findAllListFull().getBody()));
+        teacherCombo.setItems(safeList(teacherService.findAllList().getBody()));
         teacherCombo.setItemLabelGenerator(t -> {
             String fn = t.getFirstName() != null ? t.getFirstName() : "";
             String ln = t.getLastName() != null ? t.getLastName() : "";
@@ -92,7 +88,7 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
         teacherCombo.setRequired(true);
 
         roomCombo = new ComboBox<>(I18n.t("timetable.slot.field.room"));
-        roomCombo.setItems(safeList(roomService.findAllListFull().getBody()));
+        roomCombo.setItems(safeList(roomService.findAllList().getBody()));
         roomCombo.setItemLabelGenerator(r -> r.getName() != null ? r.getName() : r.getCode());
         roomCombo.setRequired(true);
 
@@ -123,9 +119,9 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
         endTime.setValue(originalSlot.getEndTime());
 
         // Slot now holds business codes for subject/teacher/room.
-        selectByCode(subjectCombo, originalSlot.getSubject(), SubjectDto::getCode);
-        selectByCode(teacherCombo, originalSlot.getTeacher(), TeacherDto::getCode);
-        selectByCode(roomCombo, originalSlot.getRoom(), RoomDto::getCode);
+        selectByCode(subjectCombo, originalSlot.getSubject(), SubjectMinDto::getCode);
+        selectByCode(teacherCombo, originalSlot.getTeacher(), TeacherMinDto::getCode);
+        selectByCode(roomCombo, originalSlot.getRoom(), RoomMinDto::getCode);
 
         descriptionField.setValue(originalSlot.getDescription() != null ? originalSlot.getDescription() : "");
     }
@@ -159,9 +155,9 @@ public class TimetableSlotUpdateDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            SubjectDto subject = subjectCombo.getValue();
-            TeacherDto teacher = teacherCombo.getValue();
-            RoomDto room = roomCombo.getValue();
+            SubjectMinDto subject = subjectCombo.getValue();
+            TeacherMinDto teacher = teacherCombo.getValue();
+            RoomMinDto room = roomCombo.getValue();
 
             String teacherFullName = ((teacher.getFirstName() != null ? teacher.getFirstName() : "")
                     + " " + (teacher.getLastName() != null ? teacher.getLastName() : "")).trim();

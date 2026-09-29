@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.TeacherServiceApi;
-import eu.isygoit.dto.data.TeacherDto;
+import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
@@ -13,11 +13,11 @@ public class DeleteTeacherDialog extends PinBaseActionDialog {
 
     private final TeacherView parentView;
     private final TeacherServiceApi service;
-    private final TeacherDto teacher;
+    private final TeacherMinDto teacher;
 
     public DeleteTeacherDialog(TeacherView parentView,
                                TeacherServiceApi service,
-                               TeacherDto teacher,
+                               TeacherMinDto teacher,
                                Runnable onSuccess) {
         super(I18n.t("teacher.dialog.delete.title"),
                 buildMessage(teacher),
@@ -32,7 +32,7 @@ public class DeleteTeacherDialog extends PinBaseActionDialog {
         setWidth("500px");
     }
 
-    private static String buildMessage(TeacherDto dto) {
+    private static String buildMessage(TeacherMinDto dto) {
         return I18n.t("teacher.dialog.delete.confirmation", dto.getFullName());
     }
 

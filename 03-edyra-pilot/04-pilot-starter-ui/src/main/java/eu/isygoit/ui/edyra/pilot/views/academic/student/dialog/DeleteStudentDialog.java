@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.student.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.StudentFacadeServiceApi;
-import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
@@ -13,11 +13,11 @@ public class DeleteStudentDialog extends PinBaseActionDialog {
 
     private final StudentView parentView;
     private final StudentFacadeServiceApi service;
-    private final StudentDto student;
+    private final StudentMinDto student;
 
     public DeleteStudentDialog(StudentView parentView,
                                StudentFacadeServiceApi service,
-                               StudentDto student,
+                               StudentMinDto student,
                                Runnable onSuccess) {
         super(
                 I18n.t("student.dialog.delete.title"),

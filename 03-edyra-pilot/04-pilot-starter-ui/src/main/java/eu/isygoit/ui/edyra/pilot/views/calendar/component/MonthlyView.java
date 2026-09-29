@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.common.time.MonthlyTableGrid;
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
 
 public class MonthlyView extends VerticalLayout {
 
-    private final MonthlyTableGrid<CalendarEventDto> grid;
+    private final MonthlyTableGrid<CalendarEventMinDto> grid;
     private final CalendarEventServiceApi service;
     private final Consumer<LocalDate> onDayClick;
     private final Runnable onRefresh;
@@ -34,7 +35,7 @@ public class MonthlyView extends VerticalLayout {
         setSpacing(false);
         setWidthFull();
 
-        MonthlyTableGridConfig<CalendarEventDto> config = MonthlyTableGridConfig.<CalendarEventDto>builder()
+        MonthlyTableGridConfig<CalendarEventMinDto> config = MonthlyTableGridConfig.<CalendarEventMinDto>builder()
                 .withDateExtractor(e -> e.getStartTime() != null
                         ? e.getStartTime().toLocalDate() : LocalDate.now())
                 .withStartTimeExtractor(e -> e.getStartTime() != null
@@ -42,11 +43,11 @@ public class MonthlyView extends VerticalLayout {
                 .withEndTimeExtractor(e -> e.getEndTime() != null
                         ? e.getEndTime().toLocalTime() : LocalTime.MIDNIGHT)
                 .withTitleExtractor(e -> e.getTitle() != null ? e.getTitle() : "")
-                .withColorExtractor(e -> e.getColor() != null ? e.getColor() : "#1976D2")
-                .withDescriptionExtractor(e -> e.getDescription() != null ? e.getDescription() : "")
+                .withColorExtractor(e -> "#1976D2")
+                .withDescriptionExtractor(e -> "")
                 .withOnDayClick(onDayClick)
-                .withOnEventClick(event -> new UpdateEventDialog(service, event, onRefresh).open())
-                .withOnEventEdit(event -> new UpdateEventDialog(service, event, onRefresh).open())
+                .withOnEventClick(this::openUpdate)
+                .withOnEventEdit(this::openUpdate)
                 .withOnEventDelete(event -> new PinBaseActionDialog(
                         I18n.t("calendar.delete.dialog.title"),
                         I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
@@ -79,10 +80,10 @@ public class MonthlyView extends VerticalLayout {
         YearMonth target = month != null ? month : YearMonth.now();
 
         // Client-side filter — the interface exposes no findByMonth(...).
-        List<CalendarEventDto> all = service.findAllListFull().getBody();
+        List<CalendarEventMinDto> all = service.findAllList().getBody();
         if (all == null) all = Collections.emptyList();
 
-        List<CalendarEventDto> events = all.stream()
+        List<CalendarEventMinDto> events = all.stream()
                 .filter(e -> e.getStartTime() != null)
                 .filter(e -> {
                     LocalDate d = e.getStartTime().toLocalDate();
@@ -92,5 +93,15 @@ public class MonthlyView extends VerticalLayout {
                 .collect(Collectors.toList());
 
         grid.setMonth(target, events);
+    }
+
+    private void openUpdate(CalendarEventMinDto event) {
+        try {
+            CalendarEventDto full = service.findById(event.getId()).getBody();
+            if (full != null) {
+                new UpdateEventDialog(service, full, onRefresh).open();
+            }
+        } catch (Exception ignored) {
+        }
     }
 }

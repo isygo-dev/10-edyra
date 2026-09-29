@@ -20,6 +20,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.MessageDto;
+import eu.isygoit.dto.data.MessageMinDto;
 import eu.isygoit.edyra.mock.MessageMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -84,8 +85,8 @@ public class MessageView extends ManagementVerticalView {
     private final Div statsContainer = new Div();
 
     // ─── State ─────────────────────────────────────────────────────
-    private List<MessageDto> allMessages = new ArrayList<>();
-    private List<MessageDto> currentPageItems = new ArrayList<>();
+    private List<MessageMinDto> allMessages = new ArrayList<>();
+    private List<MessageMinDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
     private String currentNextToken = null;
     private String currentToken = null;
@@ -344,9 +345,11 @@ public class MessageView extends ManagementVerticalView {
     private void loadPage(String nextToken) {
         showLoading(true);
         try {
-            List<MessageDto> filtered =
-                    service.filter(currentStatus, currentPriority, currentType,
-                            currentFrom, currentTo);
+            List<MessageMinDto> all = service.findAllList().getBody();
+            List<MessageMinDto> filtered = all != null ? all : new ArrayList<>();
+            filtered = filtered.stream()
+                    .filter(this::matchesFilters)
+                    .collect(Collectors.toList());
 
             if (currentSearch != null && !currentSearch.isBlank()) {
                 String lower = currentSearch.toLowerCase();
@@ -398,10 +401,18 @@ public class MessageView extends ManagementVerticalView {
         }
     }
 
-    private boolean matchesSearch(MessageDto m, String lower) {
+    private boolean matchesSearch(MessageMinDto m, String lower) {
         return contains(m.getTitle(), lower)
-                || contains(m.getContent(), lower)
                 || contains(m.getSender(), lower);
+    }
+
+    private boolean matchesFilters(MessageMinDto m) {
+        if (currentStatus != null && !currentStatus.equalsIgnoreCase(m.getStatus())) return false;
+        if (currentPriority != null && !currentPriority.equalsIgnoreCase(m.getPriority())) return false;
+        if (currentType != null && !currentType.equalsIgnoreCase(m.getType())) return false;
+        if (currentFrom != null && (m.getSendDate() == null || m.getSendDate().isBefore(currentFrom))) return false;
+        if (currentTo != null && (m.getSendDate() == null || m.getSendDate().isAfter(currentTo))) return false;
+        return true;
     }
 
     private boolean contains(String value, String lower) {
@@ -429,7 +440,7 @@ public class MessageView extends ManagementVerticalView {
             return;
         }
 
-        for (MessageDto dto : currentPageItems) {
+        for (MessageMinDto dto : currentPageItems) {
             cardsContainer.add(new MessageCard(this, dto, this::resetPaginationAndLoad));
         }
     }
@@ -458,15 +469,27 @@ public class MessageView extends ManagementVerticalView {
         new CreateMessageDialog(this, service, this::resetPaginationAndLoad).open();
     }
 
-    public void deleteMessage(MessageDto dto) {
+    public void deleteMessage(MessageMinDto dto) {
         new DeleteMessageDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
 
-    public void openDetailsDialog(MessageDto dto) {
-        new MessageDetailsDialog(dto).open();
+    public void openDetailsDialog(MessageMinDto dto) {
+        new MessageDetailsDialog(fetchFull(dto)).open();
     }
 
-    public void openUpdateDialog(MessageDto dto) {
-        new UpdateMessageDialog(this, service, dto, this::resetPaginationAndLoad).open();
+    public void openUpdateDialog(MessageMinDto dto) {
+        new UpdateMessageDialog(this, service, fetchFull(dto), this::resetPaginationAndLoad).open();
+    }
+
+    private MessageDto fetchFull(MessageMinDto dto) {
+        try {
+            var response = service.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load message {} details", dto.getId(), e);
+        }
+        return null;
     }
 }

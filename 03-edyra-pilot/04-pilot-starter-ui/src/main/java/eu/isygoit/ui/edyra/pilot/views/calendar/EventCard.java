@@ -13,6 +13,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.edyra.mock.CalendarMockService;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
@@ -33,12 +34,12 @@ public class EventCard extends BaseCard<CalendarView, Void> {
 
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
-    private final CalendarEventDto event;
+    private final CalendarEventMinDto event;
     private final CalendarEventServiceApi service;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public EventCard(CalendarEventDto event, CalendarEventServiceApi service, Runnable onRefresh) {
+    public EventCard(CalendarEventMinDto event, CalendarEventServiceApi service, Runnable onRefresh) {
         super(null, null);
         this.event = event;
         this.service = service;
@@ -125,7 +126,10 @@ public class EventCard extends BaseCard<CalendarView, Void> {
     @Override
     protected List<Button> buildActionButtons() {
         Button editBtn = createEditButton(I18n.t("calendar.edit.tooltip"),
-                () -> new UpdateEventDialog(service, event, onRefresh).open());
+                () -> {
+                    CalendarEventDto full = fetchFull();
+                    if (full != null) new UpdateEventDialog(service, full, onRefresh).open();
+                });
 
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("calendar.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
@@ -165,18 +169,6 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         if (event.getLocation() != null && !event.getLocation().isBlank()) {
             bodyContainer.add(createInfoRow(VaadinIcon.MAP_MARKER, event.getLocation()));
         }
-        if (event.getDescription() != null && !event.getDescription().isBlank()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.FILE_TEXT, event.getDescription()));
-        }
-        if (event.getParticipants() != null && !event.getParticipants().isEmpty()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.USERS,
-                    String.join(", ", event.getParticipants())));
-        }
-        if (event.getReminders() != null && !event.getReminders().isEmpty()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.BELL,
-                    String.join(", ", event.getReminders())));
-        }
-
         // Tooltip on the whole card
         Tooltip.forComponent(this).setText(buildTooltipText());
     }
@@ -197,9 +189,6 @@ public class EventCard extends BaseCard<CalendarView, Void> {
     private String buildTooltipText() {
         StringBuilder sb = new StringBuilder();
         sb.append(nz(event.getTitle()));
-        if (event.getDescription() != null && !event.getDescription().isBlank()) {
-            sb.append("\n").append(event.getDescription());
-        }
         if (event.getStartTime() != null) {
             sb.append("\n").append(event.getStartTime().toLocalTime());
             if (event.getEndTime() != null) {
@@ -209,10 +198,16 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         if (event.getLocation() != null && !event.getLocation().isBlank()) {
             sb.append("\n📍 ").append(event.getLocation());
         }
-        if (event.getParticipants() != null && !event.getParticipants().isEmpty()) {
-            sb.append("\n👥 ").append(String.join(", ", event.getParticipants()));
-        }
         return sb.toString();
+    }
+
+    private CalendarEventDto fetchFull() {
+        try {
+            var response = service.findById(event.getId());
+            return response != null ? response.getBody() : null;
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     @Override

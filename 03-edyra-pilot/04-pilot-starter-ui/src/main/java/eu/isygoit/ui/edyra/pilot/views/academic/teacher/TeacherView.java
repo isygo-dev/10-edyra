@@ -21,6 +21,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.TeacherDto;
+import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -61,8 +62,8 @@ public class TeacherView extends ManagementVerticalView {
     private IEnumTeacherStatus.Types selectedStatus;
 
     // ─── Data ──────────────────────────────────────────────────────
-    private List<TeacherDto> allTeachers = new ArrayList<>();
-    private List<TeacherDto> currentTeachers = new ArrayList<>();
+    private List<TeacherMinDto> allTeachers = new ArrayList<>();
+    private List<TeacherMinDto> currentTeachers = new ArrayList<>();
 
     @Autowired
     public TeacherView(TeacherServiceApi service) {
@@ -149,8 +150,7 @@ public class TeacherView extends ManagementVerticalView {
     public void loadTeachers() {
         showLoading(true);
         try {
-            // Using list-full to support client-side filtering and stay consistent with other cards-grid views
-            var response = service.findAllListFull();
+            var response = service.findAllList();
             allTeachers = response.getBody() != null ? response.getBody() : new ArrayList<>();
             filterTeachers();
         } catch (Exception e) {
@@ -174,13 +174,12 @@ public class TeacherView extends ManagementVerticalView {
         renderCards();
     }
 
-    private boolean matchesSearch(TeacherDto t, String search) {
+    private boolean matchesSearch(TeacherMinDto t, String search) {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
         return contains(t.getFirstName(), lower)
                 || contains(t.getLastName(), lower)
                 || contains(t.getEmail(), lower)
-                || contains(t.getSpecialization(), lower)
                 || contains(t.getCode(), lower);
     }
 
@@ -194,7 +193,7 @@ public class TeacherView extends ManagementVerticalView {
             cardsContainer.add(buildEmptyState());
             return;
         }
-        for (TeacherDto dto : currentTeachers) {
+        for (TeacherMinDto dto : currentTeachers) {
             cardsContainer.add(new TeacherCard(this, dto, this::loadTeachers));
         }
     }
@@ -226,29 +225,39 @@ public class TeacherView extends ManagementVerticalView {
         new CreateTeacherDialog(this, service, this::loadTeachers).open();
     }
 
-    public void deleteTeacher(TeacherDto dto) {
+    public void deleteTeacher(TeacherMinDto dto) {
         new DeleteTeacherDialog(this, service, dto, this::loadTeachers).open();
     }
 
-    public void openDetailsDialog(TeacherDto dto) {
-        try {
-            ResponseEntity<TeacherDto> resp = service.findById(dto.getId());
-            TeacherDto full = resp != null ? resp.getBody() : null;
-            new TeacherDetailsViewDialog(full != null ? full : dto).open();
-        } catch (Exception e) {
-            log.warn("Cannot load teacher {} details", dto.getId(), e);
-            new TeacherDetailsViewDialog(dto).open();
-        }
+    public void openDetailsDialog(TeacherMinDto dto) {
+        new TeacherDetailsViewDialog(fetchFull(dto)).open();
     }
 
-    public void openUpdateDialog(TeacherDto dto) {
+    public void openUpdateDialog(TeacherMinDto dto) {
+        new UpdateTeacherDialog(this, service, fetchFull(dto), this::loadTeachers).open();
+    }
+
+    private TeacherDto fetchFull(TeacherMinDto dto) {
+        if (dto == null) {
+            return null;
+        }
         try {
             ResponseEntity<TeacherDto> resp = service.findById(dto.getId());
             TeacherDto full = resp != null ? resp.getBody() : null;
-            new UpdateTeacherDialog(this, service, full != null ? full : dto, this::loadTeachers).open();
+            if (full != null) {
+                return full;
+            }
         } catch (Exception e) {
-            log.warn("Cannot load teacher {} for update", dto.getId(), e);
-            new UpdateTeacherDialog(this, service, dto, this::loadTeachers).open();
+            log.warn("Cannot load teacher {} details", dto.getId(), e);
         }
+        return TeacherDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .firstName(dto.getFirstName())
+                .lastName(dto.getLastName())
+                .email(dto.getEmail())
+                .phone(dto.getPhone())
+                .status(dto.getStatus())
+                .build();
     }
 }

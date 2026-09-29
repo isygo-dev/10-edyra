@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dia
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
-import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolLevelsPanel;
@@ -14,11 +14,11 @@ public class DeleteSchoolLevelDialog extends PinBaseActionDialog {
 
     private final SchoolLevelsPanel parentView;
     private final SchoolLevelFacadeServiceApi service;
-    private final SchoolLevelDto level;
+    private final SchoolLevelMinDto level;
 
     public DeleteSchoolLevelDialog(SchoolLevelsPanel parentView,
                                    SchoolLevelFacadeServiceApi service,
-                                   SchoolLevelDto level,
+                                   SchoolLevelMinDto level,
                                    Runnable onSuccess) {
         super(I18n.t("school.level.dialog.delete.title"),
                 I18n.t("school.level.dialog.delete.confirmation", level.getName()),

@@ -1,14 +1,11 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.dto.common.DayTimeSlot;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -17,11 +14,8 @@ import java.util.List;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CalendarEventDto extends CalendarEventMinDto
-        implements DayTimeSlot<LocalDateTime, IEnumTimeSlotStatus.Types> {
+public class CalendarEventDto extends CalendarEventMinDto {
 
-    private String description;
-    private String owner;
     private String color;
     private List<String> participants;
     private List<String> reminders;
@@ -29,9 +23,4 @@ public class CalendarEventDto extends CalendarEventMinDto
     private String createdBy;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-
-    @Override
-    public DayOfWeek getDayOfWeek() {
-        return getStartTime().getDayOfWeek();
-    }
 }

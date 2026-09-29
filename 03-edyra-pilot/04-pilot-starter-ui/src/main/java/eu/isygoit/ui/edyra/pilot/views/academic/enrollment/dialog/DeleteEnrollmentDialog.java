@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.EnrollmentServiceApi;
-import eu.isygoit.dto.data.EnrollmentDto;
+import eu.isygoit.dto.data.EnrollmentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
@@ -13,11 +13,11 @@ public class DeleteEnrollmentDialog extends PinBaseActionDialog {
 
     private final EnrollmentView parentView;
     private final EnrollmentServiceApi service;
-    private final EnrollmentDto enrollment;
+    private final EnrollmentMinDto enrollment;
 
     public DeleteEnrollmentDialog(EnrollmentView parentView,
                                   EnrollmentServiceApi service,
-                                  EnrollmentDto enrollment,
+                                  EnrollmentMinDto enrollment,
                                   Runnable onSuccess) {
         super(
                 I18n.t("enrollment.dialog.delete.title"),

@@ -10,7 +10,7 @@ import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
-import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -46,7 +46,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
     private DatePicker endDatePicker;
     private ComboBox<IEnumAcademicPeriodType.Types> typeCombo;
     private Checkbox activeCheckbox;
-    private ComboBox<SchoolYearDto> schoolYearCombo;
+    private ComboBox<SchoolYearMinDto> schoolYearCombo;
     private AdditionalFilesManager<AcademicPeriodLinkedFileDto> filesManager;
 
     public CreateAcademicPeriodDialog(AcademicPeriodsPanel parentView,
@@ -96,7 +96,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
 
         schoolYearCombo = new ComboBox<>(I18n.t("period.field.schoolYear"));
         schoolYearCombo.setItems(loadSchoolYears());
-        schoolYearCombo.setItemLabelGenerator(SchoolYearDto::getName);
+        schoolYearCombo.setItemLabelGenerator(SchoolYearMinDto::getName);
         schoolYearCombo.setRequired(true);
         schoolYearCombo.setClearButtonVisible(true);
 
@@ -121,10 +121,10 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
         add(form);
     }
 
-    private List<SchoolYearDto> loadSchoolYears() {
+    private List<SchoolYearMinDto> loadSchoolYears() {
         if (schoolYearService == null) return List.of();
         try {
-            ResponseEntity<List<SchoolYearDto>> response = schoolYearService.findAllListFull();
+            ResponseEntity<List<SchoolYearMinDto>> response = schoolYearService.findAllList();
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 return response.getBody();
             }

@@ -10,7 +10,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.dto.data.SurveyMinDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -20,12 +20,12 @@ import java.util.List;
 
 public class SurveyCard extends BaseCard<SurveyView, Void> {
 
-    private final SurveyDto survey;
+    private final SurveyMinDto survey;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
     private final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    public SurveyCard(SurveyView parentView, SurveyDto survey, Runnable onRefresh) {
+    public SurveyCard(SurveyView parentView, SurveyMinDto survey, Runnable onRefresh) {
         super(parentView, null);
         this.survey = survey;
         this.onRefresh = onRefresh;
@@ -92,23 +92,12 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        bodyContainer.add(createIconRow(VaadinIcon.TEXT_LABEL, I18n.t("survey.card.description"),
-                survey.getDescription() != null ? survey.getDescription() : "-"));
-
-        String profiles = survey.getTargetProfiles() != null
-                ? String.join(", ", survey.getTargetProfiles())
-                : "-";
-        bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("survey.card.targets"), profiles));
-
         String dates = "-";
         if (survey.getStartDate() != null && survey.getEndDate() != null) {
             dates = survey.getStartDate().format(dateFormatter)
                     + " → " + survey.getEndDate().format(dateFormatter);
         }
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("survey.card.dates"), dates));
-
-        int qCount = survey.getQuestions() != null ? survey.getQuestions().size() : 0;
-        bodyContainer.add(createIconRow(VaadinIcon.CLIPBOARD, I18n.t("survey.card.questions"), String.valueOf(qCount)));
 
         bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("survey.card.responses"),
                 String.valueOf(survey.getTotalResponses())));

@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dial
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
-import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolYearsPanel;
@@ -14,11 +14,11 @@ public class DeleteSchoolYearDialog extends PinBaseActionDialog {
 
     private final SchoolYearsPanel parentView;
     private final SchoolYearFacadeServiceApi service;
-    private final SchoolYearDto year;
+    private final SchoolYearMinDto year;
 
     public DeleteSchoolYearDialog(SchoolYearsPanel parentView,
                                   SchoolYearFacadeServiceApi service,
-                                  SchoolYearDto year,
+                                  SchoolYearMinDto year,
                                   Runnable onSuccess) {
         super(I18n.t("school.year.dialog.delete.title"),
                 I18n.t("school.year.dialog.delete.confirmation", year.getName()),

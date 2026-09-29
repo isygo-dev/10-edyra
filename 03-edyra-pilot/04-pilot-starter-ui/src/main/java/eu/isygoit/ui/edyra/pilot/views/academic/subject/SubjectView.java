@@ -21,6 +21,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -65,8 +66,8 @@ public class SubjectView extends ManagementVerticalView {
     private IEnumSubjectStatus.Types selectedStatus;
 
     // ─── Data ──────────────────────────────────────────────────────
-    private List<SubjectDto> allSubjects = new ArrayList<>();
-    private List<SubjectDto> currentSubjects = new ArrayList<>();
+    private List<SubjectMinDto> allSubjects = new ArrayList<>();
+    private List<SubjectMinDto> currentSubjects = new ArrayList<>();
 
     @Autowired
     public SubjectView(SubjectServiceApi service) {
@@ -161,7 +162,7 @@ public class SubjectView extends ManagementVerticalView {
     public void loadSubjects() {
         showLoading(true);
         try {
-            var response = service.findAllListFull();
+            var response = service.findAllList();
             allSubjects = response.getBody() != null ? response.getBody() : new ArrayList<>();
             filterSubjects();
         } catch (Exception e) {
@@ -186,12 +187,12 @@ public class SubjectView extends ManagementVerticalView {
         renderCards();
     }
 
-    private boolean matchesSearch(SubjectDto s, String search) {
+    private boolean matchesSearch(SubjectMinDto s, String search) {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
         return contains(s.getName(), lower)
                 || contains(s.getCode(), lower)
-                || contains(s.getDescription(), lower);
+                || contains(s.getCategory(), lower);
     }
 
     private boolean contains(String value, String lower) {
@@ -204,7 +205,7 @@ public class SubjectView extends ManagementVerticalView {
             cardsContainer.add(buildEmptyState());
             return;
         }
-        for (SubjectDto dto : currentSubjects) {
+        for (SubjectMinDto dto : currentSubjects) {
             cardsContainer.add(new SubjectCard(this, dto, this::loadSubjects));
         }
     }
@@ -236,15 +237,16 @@ public class SubjectView extends ManagementVerticalView {
         new CreateSubjectDialog(this, service, this::loadSubjects).open();
     }
 
-    public void deleteSubject(SubjectDto dto) {
+    public void deleteSubject(SubjectMinDto dto) {
         new DeleteSubjectDialog(this, service, dto, this::loadSubjects).open();
     }
 
-    public void archiveSubject(SubjectDto dto) {
+    public void archiveSubject(SubjectMinDto dto) {
         showLoading(true);
         try {
-            dto.setStatus(IEnumSubjectStatus.Types.ARCHIVED);
-            service.update(dto.getId(), dto);
+            SubjectDto full = fetchFull(dto);
+            full.setStatus(IEnumSubjectStatus.Types.ARCHIVED);
+            service.update(full.getId(), full);
             loadSubjects();
             Notification.show(I18n.t("subject.archive.success", dto.getName()),
                             3000, Notification.Position.BOTTOM_END)
@@ -258,15 +260,14 @@ public class SubjectView extends ManagementVerticalView {
         }
     }
 
-    public void duplicateSubject(SubjectDto dto) {
+    public void duplicateSubject(SubjectMinDto dto) {
         showLoading(true);
         try {
             SubjectDto copy = SubjectDto.builder()
                     .code(buildDuplicatedCode(dto.getCode()))
                     .name(dto.getName() != null ? dto.getName() + " (copie)" : "Copie")
-                    .description(dto.getDescription())
-                    .coefficient(dto.getCoefficient())
                     .category(dto.getCategory())
+                    .coefficient(dto.getCoefficient())
                     .status(IEnumSubjectStatus.Types.ACTIVE)
                     .build();
 
@@ -290,15 +291,34 @@ public class SubjectView extends ManagementVerticalView {
         return base + "-" + suffix;
     }
 
-    public void openDetailsDialog(SubjectDto dto) {
-        new SubjectDetailsViewDialog(dto).open();
+    public void openDetailsDialog(SubjectMinDto dto) {
+        new SubjectDetailsViewDialog(fetchFull(dto)).open();
     }
 
-    public void updateSubject(SubjectDto dto) {
-        new UpdateSubjectDialog(this, service, dto, this::loadSubjects).open();
+    public void updateSubject(SubjectMinDto dto) {
+        new UpdateSubjectDialog(this, service, fetchFull(dto), this::loadSubjects).open();
     }
 
-    public void openUpdateDialog(SubjectDto dto) {
+    public void openUpdateDialog(SubjectMinDto dto) {
         updateSubject(dto);
+    }
+
+    private SubjectDto fetchFull(SubjectMinDto dto) {
+        try {
+            var response = service.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load subject {} details", dto.getId(), e);
+        }
+        return SubjectDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .name(dto.getName())
+                .coefficient(dto.getCoefficient())
+                .category(dto.getCategory())
+                .status(dto.getStatus())
+                .build();
     }
 }

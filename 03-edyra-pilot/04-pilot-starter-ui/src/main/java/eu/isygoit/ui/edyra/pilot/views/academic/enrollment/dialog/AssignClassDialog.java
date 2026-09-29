@@ -7,7 +7,7 @@ import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.dto.data.AssignmentDto;
 import eu.isygoit.dto.data.EnrollmentDto;
-import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.dto.data.SchoolClassMinDto;
 import eu.isygoit.enums.IEnumAssignmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -25,7 +25,7 @@ public class AssignClassDialog extends BaseActionDialog {
     private final SchoolClassServiceApi schoolClassServiceApi;
     private final EnrollmentDto enrollment;
 
-    private ComboBox<SchoolClassDto> classCombo;
+    private ComboBox<SchoolClassMinDto> classCombo;
     private DatePicker assignmentDatePicker;
 
     public AssignClassDialog(EnrollmentView parentView,
@@ -50,13 +50,13 @@ public class AssignClassDialog extends BaseActionDialog {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
-        // IMappedCrudApi.findAllListFull() → ResponseEntity<List<SchoolClassDto>>
-        List<SchoolClassDto> classes = schoolClassServiceApi.findAllListFull().getBody();
+        // IMappedCrudApi.findAllList() → ResponseEntity<List<SchoolClassMinDto>>
+        List<SchoolClassMinDto> classes = schoolClassServiceApi.findAllList().getBody();
         if (classes == null) classes = Collections.emptyList();
 
         classCombo = new ComboBox<>(I18n.t("enrollment.field.class"));
         classCombo.setItems(classes);
-        classCombo.setItemLabelGenerator(SchoolClassDto::getName);
+        classCombo.setItemLabelGenerator(SchoolClassMinDto::getName);
         classCombo.setRequired(true);
 
         assignmentDatePicker = new DatePicker(I18n.t("enrollment.field.assignment.date"));
@@ -80,7 +80,7 @@ public class AssignClassDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            SchoolClassDto cls = classCombo.getValue();
+            SchoolClassMinDto cls = classCombo.getValue();
             LocalDate assignmentDate = assignmentDatePicker.getValue();
 
             // 1. Close any active assignment (endDate == null → TRANSFERRED)

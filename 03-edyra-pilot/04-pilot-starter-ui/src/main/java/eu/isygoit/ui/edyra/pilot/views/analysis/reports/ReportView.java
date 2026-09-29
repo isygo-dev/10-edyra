@@ -20,8 +20,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.ReportServiceApi;
-import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ReportDto;
+import eu.isygoit.dto.data.ReportMinDto;
 import eu.isygoit.enums.IEnumReportType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -59,7 +59,8 @@ public class ReportView extends ManagementVerticalView {
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
 
-    private List<ReportDto> currentPageItems = new ArrayList<>();
+    private List<ReportMinDto> allReports = new ArrayList<>();
+    private List<ReportMinDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
     private int currentPage = 1;       // 1-based in the UI
     private int totalPages = 0;
@@ -201,20 +202,15 @@ public class ReportView extends ManagementVerticalView {
     private void loadPage() {
         showLoading(true);
         try {
-            String criteria = buildCriteria();
-            ResponseEntity<PaginatedResponseDto<ReportDto>> response =
-                    service.findAllFilteredByCriteria(criteria, currentPage - 1, pageSize);
-
-            PaginatedResponseDto<ReportDto> body = response != null ? response.getBody() : null;
-            if (body == null) {
-                currentPageItems = new ArrayList<>();
-                totalElements = 0;
-                totalPages = 1;
-            } else {
-                currentPageItems = body.getContent() != null ? body.getContent() : new ArrayList<>();
-                totalElements = body.getTotalElements();
-                totalPages    = Math.max(body.getTotalPages(), 1);
-            }
+            ResponseEntity<List<ReportMinDto>> response = service.findAllList();
+            allReports = response != null && response.getBody() != null ? response.getBody() : new ArrayList<>();
+            List<ReportMinDto> filtered = allReports.stream().filter(this::matchesFilters).toList();
+            totalElements = filtered.size();
+            totalPages = Math.max((int) Math.ceil((double) totalElements / pageSize), 1);
+            if (currentPage > totalPages) currentPage = totalPages;
+            int start = Math.min((currentPage - 1) * pageSize, filtered.size());
+            int end = Math.min(start + pageSize, filtered.size());
+            currentPageItems = filtered.subList(start, end);
 
             updatePaginationDisplay();
             renderCards();
@@ -234,16 +230,13 @@ public class ReportView extends ManagementVerticalView {
      * syntax to whatever the backend parser expects. An empty string means
      * "no filter".
      */
-    private String buildCriteria() {
-        List<String> parts = new ArrayList<>();
-        if (currentType != null) {
-            parts.add("type = " + currentType.name());
-        }
-        if (currentSearch != null && !currentSearch.isBlank()) {
-            // Match name OR description
-            parts.add("(name ~ " + currentSearch + ", OR description ~ " + currentSearch + ")");
-        }
-        return String.join(", AND ", parts);
+    private boolean matchesFilters(ReportMinDto report) {
+        if (currentType != null && report.getType() != currentType) return false;
+        if (currentSearch == null || currentSearch.isBlank()) return true;
+        String lower = currentSearch.toLowerCase();
+        return (report.getName() != null && report.getName().toLowerCase().contains(lower))
+                || (report.getCode() != null && report.getCode().toLowerCase().contains(lower))
+                || (report.getFormat() != null && report.getFormat().toLowerCase().contains(lower));
     }
 
     private void renderCards() {
@@ -263,7 +256,7 @@ public class ReportView extends ManagementVerticalView {
             return;
         }
 
-        for (ReportDto dto : currentPageItems) {
+        for (ReportMinDto dto : currentPageItems) {
             cardsContainer.add(new ReportCard(this, dto, this::resetPaginationAndLoad));
         }
     }
@@ -287,30 +280,51 @@ public class ReportView extends ManagementVerticalView {
         new CreateReportDialog(this, service, this::resetPaginationAndLoad).open();
     }
 
-    public void openUpdateDialog(ReportDto report) {
+    public void openUpdateDialog(ReportMinDto report) {
         // Load the full DTO before opening (list may be a lighter projection)
         ReportDto full = fetchFull(report);
         new UpdateReportDialog(this, service, full, this::resetPaginationAndLoad).open();
     }
 
-    public void openDeleteDialog(ReportDto report) {
+    public void openDeleteDialog(ReportMinDto report) {
         new DeleteReportDialog(this, service, report, this::resetPaginationAndLoad).open();
     }
 
-    public void openDetailsDialog(ReportDto report) {
+    public void openDetailsDialog(ReportMinDto report) {
         new ReportDetailsDialog(fetchFull(report)).open();
     }
 
-    private ReportDto fetchFull(ReportDto dto) {
-        if (dto == null || dto.getId() == null) return dto;
+    private ReportDto fetchFull(ReportMinDto dto) {
+        if (dto == null) return null;
+        if (dto.getId() == null) {
+            return ReportDto.builder()
+                    .id(dto.getId())
+                    .code(dto.getCode())
+                    .name(dto.getName())
+                    .type(dto.getType())
+                    .format(dto.getFormat())
+                    .schedule(dto.getSchedule())
+                    .active(dto.getActive())
+                    .build();
+        }
         try {
             ResponseEntity<ReportDto> resp = service.findById(dto.getId());
             ReportDto full = resp != null ? resp.getBody() : null;
-            return full != null ? full : dto;
+            if (full != null) {
+                return full;
+            }
         } catch (Exception e) {
             log.warn("Cannot load report {} details", dto.getId(), e);
-            return dto;
         }
+        return ReportDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .name(dto.getName())
+                .type(dto.getType())
+                .format(dto.getFormat())
+                .schedule(dto.getSchedule())
+                .active(dto.getActive())
+                .build();
     }
 
     // ─── NOTE: report generation is not a CRUD operation ─────────────
@@ -329,7 +343,7 @@ public class ReportView extends ManagementVerticalView {
     //
     // Below is option 3 for the specific case where generation just stamps
     // the report as "generated now".
-    public void generateReport(ReportDto report) {
+    public void generateReport(ReportMinDto report) {
         try {
             ReportDto full = fetchFull(report);
             if (full == null) return;

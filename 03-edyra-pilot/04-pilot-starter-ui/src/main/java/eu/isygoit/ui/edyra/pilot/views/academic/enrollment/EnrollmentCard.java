@@ -10,26 +10,23 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.AssignmentDto;
-import eu.isygoit.dto.data.EnrollmentDto;
-import eu.isygoit.dto.data.PaymentDto;
+import eu.isygoit.dto.data.EnrollmentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Optional;
 
 public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private final EnrollmentDto enrollment;
+    private final EnrollmentMinDto enrollment;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
     private Span statusChip;
 
-    public EnrollmentCard(EnrollmentView parentView, EnrollmentDto enrollment, Runnable onRefresh) {
+    public EnrollmentCard(EnrollmentView parentView, EnrollmentMinDto enrollment, Runnable onRefresh) {
         super(parentView, null);
         this.enrollment = enrollment;
         this.onRefresh = onRefresh;
@@ -106,44 +103,6 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR_CLOCK, I18n.t("enrollment.card.school.year"),
                 enrollment.getSchoolYear() != null ? enrollment.getSchoolYear() : "N/A"));
 
-        // Affectation active — uses schoolClassName (refactored from className)
-        String currentClass = I18n.t("enrollment.card.not.assigned");
-        if (enrollment.getAssignments() != null) {
-            Optional<AssignmentDto> activeAssignment = enrollment.getAssignments().stream()
-                    .filter(a -> a.getEndDate() == null)
-                    .findFirst();
-            if (activeAssignment.isPresent()) {
-                String className = activeAssignment.get().getSchoolClassName();
-                if (className == null || className.isBlank()) {
-                    className = activeAssignment.get().getSchoolClass();
-                }
-                currentClass = className != null ? className : currentClass;
-            }
-        }
-        bodyContainer.add(createIconRow(VaadinIcon.INSTITUTION, I18n.t("enrollment.card.current.class"), currentClass));
-
-        // Total payé
-        double totalPaid = 0.0;
-        if (enrollment.getPayments() != null) {
-            totalPaid = enrollment.getPayments().stream()
-                    .filter(p -> p.getAmount() != null)
-                    .mapToDouble(PaymentDto::getAmount)
-                    .sum();
-        }
-        bodyContainer.add(createIconRow(VaadinIcon.CREDIT_CARD, I18n.t("enrollment.card.total.paid"),
-                String.format("%.2f €", totalPaid)));
-
-        // Contact (si présent)
-        if (enrollment.getContactPhone() != null && !enrollment.getContactPhone().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.PHONE, I18n.t("enrollment.card.contact.phone"),
-                    enrollment.getContactPhone()));
-        }
-
-        // Notes (si présentes)
-        if (enrollment.getNotes() != null && !enrollment.getNotes().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.FILE_TEXT, I18n.t("enrollment.card.notes"),
-                    enrollment.getNotes()));
-        }
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {

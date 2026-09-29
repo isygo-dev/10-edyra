@@ -12,7 +12,6 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.ParentFacadeServiceApi;
-import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.dto.data.StudentParentLinkDto;
 import eu.isygoit.enums.IEnumParentSelection;
@@ -125,9 +124,9 @@ public class StudentParentsEditor extends VerticalLayout {
     private void loadParents() {
         availableParents.clear();
         try {
-            var response = parentService.findAllListFull();
+            var response = parentService.findAllList();
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                for (ParentDto p : response.getBody()) {
+                for (ParentMinDto p : response.getBody()) {
                     availableParents.add(p);
                 }
             }

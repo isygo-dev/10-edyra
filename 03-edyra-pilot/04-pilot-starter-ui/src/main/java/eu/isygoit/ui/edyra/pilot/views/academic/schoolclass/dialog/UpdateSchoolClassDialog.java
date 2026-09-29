@@ -9,8 +9,8 @@ import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
-import eu.isygoit.dto.data.SchoolLevelDto;
-import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -30,8 +30,8 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
     private final Runnable onSuccess;
 
     private TextField nameField;
-    private ComboBox<SchoolLevelDto> levelCombo;
-    private ComboBox<SchoolYearDto> schoolYearCombo;
+    private ComboBox<SchoolLevelMinDto> levelCombo;
+    private ComboBox<SchoolYearMinDto> schoolYearCombo;
     private ComboBox<String> sectionCombo;
     private IntegerField maxStudentsField;
     private TextArea descriptionField;
@@ -68,16 +68,16 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
         nameField = new TextField(I18n.t("school.class.field.name"));
         nameField.setRequired(true);
 
-        // Level — loaded via SchoolLevelServiceApi.findAllListFull()
+        // Level — loaded via SchoolLevelServiceApi.findAllList()
         levelCombo = new ComboBox<>(I18n.t("school.class.field.level"));
-        List<SchoolLevelDto> levels = levelService.findAllListFull().getBody();
+        List<SchoolLevelMinDto> levels = levelService.findAllList().getBody();
         levelCombo.setItems(levels != null ? levels : Collections.emptyList());
         levelCombo.setItemLabelGenerator(this::levelLabel);
         levelCombo.setRequired(true);
 
-        // School year — loaded via SchoolYearServiceApi.findAllListFull()
+        // School year — loaded via SchoolYearServiceApi.findAllList()
         schoolYearCombo = new ComboBox<>(I18n.t("school.class.field.school.year"));
-        List<SchoolYearDto> years = yearService.findAllListFull().getBody();
+        List<SchoolYearMinDto> years = yearService.findAllList().getBody();
         schoolYearCombo.setItems(years != null ? years : Collections.emptyList());
         schoolYearCombo.setItemLabelGenerator(this::yearLabel);
         schoolYearCombo.setRequired(true);
@@ -120,8 +120,8 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
     private void prefillData() {
         nameField.setValue(nz(original.getName()));
         // Write side holds the business code; the combo item matches on that code.
-        selectByCode(levelCombo, original.getSchoolLevel(), SchoolLevelDto::getCode);
-        selectByCode(schoolYearCombo, original.getSchoolYear(), SchoolYearDto::getCode);
+        selectByCode(levelCombo, original.getSchoolLevel(), SchoolLevelMinDto::getCode);
+        selectByCode(schoolYearCombo, original.getSchoolYear(), SchoolYearMinDto::getCode);
         sectionCombo.setValue(original.getSection());
         if (original.getMaxStudents() != null) maxStudentsField.setValue(original.getMaxStudents());
         descriptionField.setValue(nz(original.getDescription()));
@@ -153,16 +153,13 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            SchoolLevelDto level = levelCombo.getValue();
-            SchoolYearDto year = schoolYearCombo.getValue();
+            SchoolLevelMinDto level = levelCombo.getValue();
+            SchoolYearMinDto year = schoolYearCombo.getValue();
 
             original.setName(nameField.getValue().trim());
             // write-side business codes
             original.setSchoolLevel(level.getCode());
             original.setSchoolYear(year.getCode());
-            // refresh read-side refs too, so the returned DTO displays correctly
-            original.setSchoolLevelRef(level);
-            original.setSchoolYearRef(year);
             original.setSection(sectionCombo.getValue());
             original.setMaxStudents(maxStudentsField.getValue());
             original.setDescription(descriptionField.getValue());
@@ -185,14 +182,14 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
         }
     }
 
-    private String levelLabel(SchoolLevelDto level) {
+    private String levelLabel(SchoolLevelMinDto level) {
         if (level == null) return "";
         String name = level.getName() != null ? level.getName() : "";
         String code = level.getCode() != null ? level.getCode() : "";
         return code.isBlank() ? name : name + " (" + code + ")";
     }
 
-    private String yearLabel(SchoolYearDto year) {
+    private String yearLabel(SchoolYearMinDto year) {
         if (year == null) return "";
         String name = year.getName() != null ? year.getName() : "";
         String code = year.getCode() != null ? year.getCode() : "";

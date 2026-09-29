@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 import com.vaadin.flow.component.Component;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.filters.StatusFilter;
@@ -18,7 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
-public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
+public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> {
 
     private final SchoolYearFacadeServiceApi service;
     private final AdministrationView parentView;
@@ -70,14 +71,14 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
     }
 
     @Override
-    protected boolean isActive(SchoolYearDto item) {
+    protected boolean isActive(SchoolYearMinDto item) {
         return Boolean.TRUE.equals(item.getActive());
     }
 
     @Override
-    protected List<SchoolYearDto> fetchItems() {
-        ResponseEntity<List<SchoolYearDto>> response = service.findAllListFull();
-        List<SchoolYearDto> items = response.getStatusCode().is2xxSuccessful()
+    protected List<SchoolYearMinDto> fetchItems() {
+        ResponseEntity<List<SchoolYearMinDto>> response = service.findAllList();
+        List<SchoolYearMinDto> items = response.getStatusCode().is2xxSuccessful()
                 ? Objects.requireNonNullElse(response.getBody(), List.of())
                 : List.of();
 
@@ -85,18 +86,18 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
 
         return items.stream()
                 .sorted(Comparator.comparing(
-                        SchoolYearDto::getStartDate,
+                        SchoolYearMinDto::getStartDate,
                         Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
     }
 
     @Override
-    protected String getSearchKey(SchoolYearDto item) {
+    protected String getSearchKey(SchoolYearMinDto item) {
         return item.getName();
     }
 
     @Override
-    protected Component createCard(SchoolYearDto item) {
+    protected Component createCard(SchoolYearMinDto item) {
         return new SchoolYearCard(parentView, item, this::refresh);
     }
 
@@ -106,25 +107,39 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearDto> {
     }
 
     @Override
-    public void deleteItem(SchoolYearDto item) {
+    public void deleteItem(SchoolYearMinDto item) {
         new DeleteSchoolYearDialog(this, service, item, this::refresh).open();
     }
 
     @Override
-    public void updateItem(SchoolYearDto item) {
-        new UpdateSchoolYearDialog(this, service, item, this::refresh).open();
+    public void updateItem(SchoolYearMinDto item) {
+        SchoolYearDto full = fetchFull(item);
+        if (full != null) {
+            new UpdateSchoolYearDialog(this, service, full, this::refresh).open();
+        }
     }
 
     @Override
-    public void viewItem(SchoolYearDto item) {
-        new SchoolYearDetailsViewDialog(item, service).open();
+    public void viewItem(SchoolYearMinDto item) {
+        SchoolYearDto full = fetchFull(item);
+        if (full != null) {
+            new SchoolYearDetailsViewDialog(full, service).open();
+        }
     }
 
-    public void toggleActive(SchoolYearDto year) {
+    public void toggleActive(SchoolYearMinDto year) {
         if (year == null) return;
-        year.setActive(!Boolean.TRUE.equals(year.getActive()));
-        ResponseEntity<SchoolYearDto> response = service.update(year.getId(), year);
+        SchoolYearDto full = fetchFull(year);
+        if (full == null) return;
+        full.setActive(!Boolean.TRUE.equals(full.getActive()));
+        ResponseEntity<SchoolYearDto> response = service.update(full.getId(), full);
         if (response.getStatusCode().is2xxSuccessful()) refresh();
         else showError(I18n.t("school.year.error.toggle", response.getStatusCode()));
+    }
+
+    private SchoolYearDto fetchFull(SchoolYearMinDto min) {
+        if (min == null || min.getId() == null) return null;
+        ResponseEntity<SchoolYearDto> response = service.findById(min.getId());
+        return response.getStatusCode().is2xxSuccessful() ? response.getBody() : null;
     }
 }

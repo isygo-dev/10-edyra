@@ -8,7 +8,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
@@ -18,11 +18,11 @@ import java.util.List;
 
 public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
 
-    private final SchoolYearDto year;
+    private final SchoolYearMinDto year;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public SchoolYearCard(AdministrationView parentView, SchoolYearDto year, Runnable onRefresh) {
+    public SchoolYearCard(AdministrationView parentView, SchoolYearMinDto year, Runnable onRefresh) {
         super(parentView, null);
         this.year = year;
         this.onRefresh = onRefresh;
@@ -90,8 +90,6 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("school.year.end"), end));
 
         // File count row
-        int fileCount = getFileCount();
-        bodyContainer.add(createInfoRow(VaadinIcon.FILE, I18n.t("school.year.files"), String.valueOf(fileCount)));
     }
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
@@ -116,10 +114,6 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
 
     private Span buildActiveChip(String label, boolean active) {
         return buildStatusChip(label, active ? "ACTIVE" : "INACTIVE");
-    }
-
-    private int getFileCount() {
-        return year.getAdditionalFiles() != null ? year.getAdditionalFiles().size() : 0;
     }
 
     @Override

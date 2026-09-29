@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -20,13 +20,13 @@ import java.util.List;
 
 public class SubjectCard extends BaseCard<SubjectView, Void> {
 
-    private final SubjectDto subject;
+    private final SubjectMinDto subject;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
     private Span statusChip;
 
-    public SubjectCard(SubjectView parentView, SubjectDto subject, Runnable onRefresh) {
+    public SubjectCard(SubjectView parentView, SubjectMinDto subject, Runnable onRefresh) {
         super(parentView, null);
         this.subject = subject;
         this.onRefresh = onRefresh;
@@ -108,10 +108,6 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
                 subject.getCoefficient() != null ? String.valueOf(subject.getCoefficient()) : "-"));
         bodyContainer.add(createIconRow(VaadinIcon.FOLDER, I18n.t("subject.card.category"), nz(subject.getCategory())));
 
-        if (subject.getDescription() != null && !subject.getDescription().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.FILE_TEXT, I18n.t("subject.card.description"),
-                    subject.getDescription()));
-        }
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {

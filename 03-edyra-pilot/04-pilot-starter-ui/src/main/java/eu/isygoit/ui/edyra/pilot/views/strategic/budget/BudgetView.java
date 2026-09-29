@@ -25,6 +25,7 @@ import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.api.BudgetFacadeServiceApi;
 import eu.isygoit.api.BudgetLineFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetDto;
+import eu.isygoit.dto.data.BudgetMinDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
@@ -85,8 +86,8 @@ public class BudgetView extends ManagementVerticalView {
     private Integer selectedYear;
 
     // ─── Data ──────────────────────────────────────────────────────
-    private List<BudgetDto> allBudgets = new ArrayList<>();
-    private List<BudgetDto> currentBudgets = new ArrayList<>();
+    private List<BudgetMinDto> allBudgets = new ArrayList<>();
+    private List<BudgetMinDto> currentBudgets = new ArrayList<>();
 
     @Autowired
     public BudgetView(BudgetFacadeServiceApi budgetService,
@@ -217,7 +218,7 @@ public class BudgetView extends ManagementVerticalView {
     private void loadBudgets() {
         showLoading(true);
         try {
-            var response = budgetService.findAllListFull();
+            var response = budgetService.findAllList();
             allBudgets = response.getBody() != null ? response.getBody() : new ArrayList<>();
             updateYearFilter();
             filterBudgets();
@@ -234,7 +235,7 @@ public class BudgetView extends ManagementVerticalView {
     private void updateYearFilter() {
         Integer previous = selectedYear;
         List<Integer> years = allBudgets.stream()
-                .map(BudgetDto::getBudgetYear)
+                .map(BudgetMinDto::getBudgetYear)
                 .filter(y -> y != null)
                 .distinct()
                 .sorted()
@@ -258,13 +259,12 @@ public class BudgetView extends ManagementVerticalView {
         renderCards();
     }
 
-    private boolean matchesSearch(BudgetDto b, String search) {
+    private boolean matchesSearch(BudgetMinDto b, String search) {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
         return contains(b.getName(), lower)
                 || contains(b.getCode(), lower)
-                || contains(b.getDescription(), lower)
-                || contains(b.getAccountCode(), lower);
+                || contains(b.getProject(), lower);
     }
 
     private boolean contains(String value, String lower) {
@@ -277,7 +277,7 @@ public class BudgetView extends ManagementVerticalView {
             cardsContainer.add(buildEmptyState());
             return;
         }
-        for (BudgetDto dto : currentBudgets) {
+        for (BudgetMinDto dto : currentBudgets) {
             cardsContainer.add(new BudgetCard(this, dto, this::loadBudgets));
         }
     }
@@ -310,15 +310,33 @@ public class BudgetView extends ManagementVerticalView {
     // Actions
     // ==================================================================
 
-    public void openBudgetDetails(BudgetDto budget) {
-        new BudgetDetailsViewDialog(budgetService, lineService, allocationService, budget, this::loadBudgets).open();
+    public void openBudgetDetails(BudgetMinDto budget) {
+        BudgetDto full = fetchFull(budget);
+        if (full != null) {
+            new BudgetDetailsViewDialog(budgetService, lineService, allocationService, full, this::loadBudgets).open();
+        }
     }
 
-    public void deleteBudget(BudgetDto dto) {
+    public void deleteBudget(BudgetMinDto dto) {
         new DeleteBudgetDialog(this, budgetService, dto, this::loadBudgets).open();
     }
 
-    public void openUpdateDialog(BudgetDto dto) {
-        new UpdateBudgetDialog(this, budgetService, dto, this::loadBudgets).open();
+    public void openUpdateDialog(BudgetMinDto dto) {
+        BudgetDto full = fetchFull(dto);
+        if (full != null) {
+            new UpdateBudgetDialog(this, budgetService, full, this::loadBudgets).open();
+        }
+    }
+
+    private BudgetDto fetchFull(BudgetMinDto dto) {
+        try {
+            var response = budgetService.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load budget {} details", dto.getId(), e);
+        }
+        return null;
     }
 }

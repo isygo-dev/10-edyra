@@ -4,6 +4,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
@@ -22,7 +23,7 @@ import java.util.stream.Collectors;
 
 public class WeeklyView extends VerticalLayout {
 
-    private final WeeklyTableGrid<CalendarEventDto> grid;
+    private final WeeklyTableGrid<CalendarEventMinDto> grid;
     private final CalendarEventServiceApi service;
     private final Consumer<LocalDate> onDayClick;
     private final Runnable onRefresh;
@@ -37,7 +38,7 @@ public class WeeklyView extends VerticalLayout {
         setSpacing(false);
         setWidthFull();
 
-        WeeklyTableGridConfig<CalendarEventDto> config = WeeklyTableGridConfig.<CalendarEventDto>builder()
+        WeeklyTableGridConfig<CalendarEventMinDto> config = WeeklyTableGridConfig.<CalendarEventMinDto>builder()
                 // ---- extractors ----
                 .withDayOfWeekExtractor(e -> e.getStartTime() != null
                         ? e.getStartTime().getDayOfWeek() : DayOfWeek.MONDAY)
@@ -50,12 +51,11 @@ public class WeeklyView extends VerticalLayout {
                 .withTitleExtractor(e -> e.getTitle() != null ? e.getTitle() : "")
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
-                .withDescriptionExtractor(e -> e.getDescription() != null ? e.getDescription() : "")
 
                 // ---- handlers ----
                 .withIsEditable(e -> true)
-                .withOnEventClick(event -> new UpdateEventDialog(service, event, onRefresh).open())
-                .withOnEventEdit(event -> new UpdateEventDialog(service, event, onRefresh).open())
+                .withOnEventClick(this::openUpdate)
+                .withOnEventEdit(this::openUpdate)
                 .withOnEventDelete(event -> new PinBaseActionDialog(
                         I18n.t("calendar.delete.dialog.title"),
                         I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
@@ -133,7 +133,7 @@ public class WeeklyView extends VerticalLayout {
         add(grid);
     }
 
-    private int computeSpan(CalendarEventDto event) {
+    private int computeSpan(CalendarEventMinDto event) {
         if (event.getStartTime() == null || event.getEndTime() == null) return 1;
         int step = 30;
         int duration = (int) Duration.between(
@@ -148,10 +148,10 @@ public class WeeklyView extends VerticalLayout {
         LocalDate start = (date != null ? date : LocalDate.now()).with(DayOfWeek.MONDAY);
         LocalDate end = start.plusDays(6);
 
-        List<CalendarEventDto> all = service.findAllListFull().getBody();
+        List<CalendarEventMinDto> all = service.findAllList().getBody();
         if (all == null) all = Collections.emptyList();
 
-        List<CalendarEventDto> events = all.stream()
+        List<CalendarEventMinDto> events = all.stream()
                 .filter(e -> e.getStartTime() != null)
                 .filter(e -> {
                     LocalDate d = e.getStartTime().toLocalDate();
@@ -159,5 +159,15 @@ public class WeeklyView extends VerticalLayout {
                 })
                 .collect(Collectors.toList());
         grid.setItems(events, true);
+    }
+
+    private void openUpdate(CalendarEventMinDto event) {
+        try {
+            CalendarEventDto full = service.findById(event.getId()).getBody();
+            if (full != null) {
+                new UpdateEventDialog(service, full, onRefresh).open();
+            }
+        } catch (Exception ignored) {
+        }
     }
 }

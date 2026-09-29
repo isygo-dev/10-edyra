@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.kpi.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.KpiServiceApi;
-import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.dto.data.KpiMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.KpiView;
@@ -13,10 +13,10 @@ public class DeleteKpiDialog extends PinBaseActionDialog {
 
     private final KpiView parentView;
     private final KpiServiceApi service;
-    private final KpiDto kpi;
+    private final KpiMinDto kpi;
 
     public DeleteKpiDialog(KpiView parentView, KpiServiceApi service,
-                           KpiDto kpi, Runnable onSuccess) {
+                           KpiMinDto kpi, Runnable onSuccess) {
         super(
                 I18n.t("kpi.dialog.delete.title"),
                 I18n.t("kpi.dialog.delete.confirmation", kpi.getName()),

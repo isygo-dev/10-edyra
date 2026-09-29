@@ -13,7 +13,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.ParentDto;
+import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -21,21 +21,20 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * Card view for a single {@link ParentDto}.
+ * Card view for a single {@link ParentMinDto}.
  * <p>
- * Hero row: circular profile photo + full name (with title) + gender chip +
- * code + occupation. Body: contact, personal info, professional info,
- * preferences. Actions: details / edit / delete.
+ * Hero row: circular profile photo + full name + code. Body: lightweight
+ * contact info only. Actions: details / edit / delete.
  */
 public class ParentCard extends BaseCard<ParentView, Void> {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final ParentDto parent;
+    private final ParentMinDto parent;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public ParentCard(ParentView parentView, ParentDto parent, Runnable onRefresh) {
+    public ParentCard(ParentView parentView, ParentMinDto parent, Runnable onRefresh) {
         super(parentView, null);
         this.parent = parent;
         this.onRefresh = onRefresh;
@@ -77,10 +76,6 @@ public class ParentCard extends BaseCard<ParentView, Void> {
         info.setWidthFull();
 
         String fullName = (nz(parent.getFirstName()) + " " + nz(parent.getLastName())).trim();
-        if (parent.getTitle() != null && !parent.getTitle().isBlank()) {
-            fullName = parent.getTitle() + " " + fullName;
-        }
-
         HorizontalLayout nameRow = new HorizontalLayout();
         nameRow.setAlignItems(FlexComponent.Alignment.CENTER);
         nameRow.setSpacing(true);
@@ -88,7 +83,7 @@ public class ParentCard extends BaseCard<ParentView, Void> {
 
         Span nameSpan = buildTitleSpan(fullName, fullName);
         nameSpan.addClassName("card__title");
-        nameRow.add(nameSpan, buildGenderChip());
+        nameRow.add(nameSpan, buildActiveChip());
 
         HorizontalLayout subRow = new HorizontalLayout();
         subRow.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -101,14 +96,6 @@ public class ParentCard extends BaseCard<ParentView, Void> {
             codeChip.addClassName("status-chip--neutral");
             codeChip.getElement().setAttribute("title", I18n.t("parent.card.code"));
             subRow.add(codeChip);
-        }
-
-        if (parent.getOccupation() != null && !parent.getOccupation().isBlank()) {
-            Span job = new Span(parent.getOccupation());
-            job.getStyle()
-                    .set("font-size", "12px")
-                    .set("color", "var(--lumo-secondary-text-color)");
-            subRow.add(job);
         }
 
         info.add(nameRow, subRow);
@@ -154,7 +141,7 @@ public class ParentCard extends BaseCard<ParentView, Void> {
     }
 
     /* ==================================================================
-     * Body — only real ParentDto fields
+     * Body — list-safe ParentMinDto fields only
      * ================================================================== */
 
     @Override
@@ -188,32 +175,6 @@ public class ParentCard extends BaseCard<ParentView, Void> {
             bodyContainer.add(createIconRow(VaadinIcon.PHONE,
                     I18n.t("parent.card.phone"), parent.getPhone()));
         }
-        if (parent.getPhoneAlt() != null && !parent.getPhoneAlt().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.PHONE,
-                    I18n.t("parent.card.phone.alt"), parent.getPhoneAlt()));
-        }
-        if (parent.getBirthDate() != null) {
-            bodyContainer.add(createIconRow(VaadinIcon.CALENDAR,
-                    I18n.t("parent.card.birth.date"),
-                    parent.getBirthDate().format(DATE_FMT)));
-        }
-        if (parent.getNationality() != null && !parent.getNationality().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.FLAG,
-                    I18n.t("parent.card.nationality"), parent.getNationality()));
-        }
-        if (parent.getCity() != null && !parent.getCity().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.MAP_MARKER,
-                    I18n.t("parent.card.city"), parent.getCity()));
-        }
-        if (parent.getEmployer() != null && !parent.getEmployer().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.BUILDING,
-                    I18n.t("parent.card.employer"), parent.getEmployer()));
-        }
-        if (parent.getPreferredLanguage() != null) {
-            bodyContainer.add(createIconRow(VaadinIcon.GLOBE,
-                    I18n.t("parent.card.preferred.language"),
-                    I18n.t("language." + parent.getPreferredLanguage().name())));
-        }
     }
 
     /* ==================================================================
@@ -244,13 +205,13 @@ public class ParentCard extends BaseCard<ParentView, Void> {
         return row;
     }
 
-    private Span buildGenderChip() {
-        if (parent.getGender() == null) return new Span();
-        String label = I18n.t("gender." + parent.getGender().name());
+    private Span buildActiveChip() {
+        boolean active = Boolean.TRUE.equals(parent.getActive());
+        String label = active ? I18n.t("common.active") : I18n.t("common.inactive");
         Span chip = new Span(label);
         chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");
-        chip.addClassName("status-chip--" + parent.getGender().name().toLowerCase());
+        chip.addClassName(active ? "status-chip--success" : "status-chip--contrast");
         return chip;
     }
 

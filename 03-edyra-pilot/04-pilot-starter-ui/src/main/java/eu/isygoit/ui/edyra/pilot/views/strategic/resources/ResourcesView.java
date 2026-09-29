@@ -21,6 +21,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.ResourceServiceApi;
 import eu.isygoit.dto.data.ResourceDto;
+import eu.isygoit.dto.data.ResourceMinDto;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
@@ -74,8 +75,8 @@ public class ResourcesView extends ManagementVerticalView {
     private IEnumResourceStatus.Types selectedStatus;
 
     // ─── Data ──────────────────────────────────────────────────────
-    private List<ResourceDto> allResources = new ArrayList<>();
-    private List<ResourceDto> currentResources = new ArrayList<>();
+    private List<ResourceMinDto> allResources = new ArrayList<>();
+    private List<ResourceMinDto> currentResources = new ArrayList<>();
 
     @Autowired
     public ResourcesView(ResourceServiceApi service) {
@@ -183,7 +184,7 @@ public class ResourcesView extends ManagementVerticalView {
     private void loadResources() {
         showLoading(true);
         try {
-            var response = service.findAllListFull();
+            var response = service.findAllList();
             allResources = response.getBody() != null ? response.getBody() : new ArrayList<>();
             filterResources();
         } catch (Exception e) {
@@ -208,14 +209,12 @@ public class ResourcesView extends ManagementVerticalView {
         renderCards();
     }
 
-    private boolean matchesSearch(ResourceDto r, String search) {
+    private boolean matchesSearch(ResourceMinDto r, String search) {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
         return contains(r.getName(), lower)
                 || contains(r.getCode(), lower)
-                || contains(r.getSubCategory(), lower)
-                || contains(r.getSerialNumber(), lower)
-                || contains(r.getDescription(), lower);
+                || contains(r.getSubCategory(), lower);
     }
 
     private boolean contains(String value, String lower) {
@@ -228,7 +227,7 @@ public class ResourcesView extends ManagementVerticalView {
             cardsContainer.add(buildEmptyState());
             return;
         }
-        for (ResourceDto dto : currentResources) {
+        for (ResourceMinDto dto : currentResources) {
             cardsContainer.add(new ResourceCard(this, dto, this::loadResources));
         }
     }
@@ -260,15 +259,38 @@ public class ResourcesView extends ManagementVerticalView {
     // Actions
     // ==================================================================
 
-    public void openDetailsDialog(ResourceDto dto) {
-        new ResourceDetailsViewDialog(dto).open();
+    public void openDetailsDialog(ResourceMinDto dto) {
+        new ResourceDetailsViewDialog(fetchFull(dto)).open();
     }
 
-    public void deleteResource(ResourceDto dto) {
+    public void deleteResource(ResourceMinDto dto) {
         new DeleteResourceDialog(this, service, dto, this::loadResources).open();
     }
 
-    public void openUpdateDialog(ResourceDto dto) {
-        new UpdateResourceDialog(this, service, dto, this::loadResources).open();
+    public void openUpdateDialog(ResourceMinDto dto) {
+        new UpdateResourceDialog(this, service, fetchFull(dto), this::loadResources).open();
+    }
+
+    private ResourceDto fetchFull(ResourceMinDto dto) {
+        try {
+            var response = service.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load resource {} details", dto.getId(), e);
+        }
+        return ResourceDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .name(dto.getName())
+                .category(dto.getCategory())
+                .subCategory(dto.getSubCategory())
+                .status(dto.getStatus())
+                .quantity(dto.getQuantity())
+                .unit(dto.getUnit())
+                .serviceId(dto.getServiceId())
+                .classId(dto.getClassId())
+                .build();
     }
 }

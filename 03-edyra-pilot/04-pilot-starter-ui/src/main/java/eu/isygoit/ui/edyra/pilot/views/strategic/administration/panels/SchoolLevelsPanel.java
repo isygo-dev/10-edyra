@@ -4,6 +4,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -18,7 +19,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.*;
 
-public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
+public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto> {
 
     private final SchoolLevelFacadeServiceApi service;
     private final AdministrationView parentView;
@@ -120,14 +121,14 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
     }
 
     @Override
-    protected boolean isActive(SchoolLevelDto item) {
+    protected boolean isActive(SchoolLevelMinDto item) {
         return Boolean.TRUE.equals(item.getActive());
     }
 
     @Override
-    protected List<SchoolLevelDto> fetchItems() {
-        ResponseEntity<List<SchoolLevelDto>> response = service.findAllListFull();
-        List<SchoolLevelDto> items = response.getStatusCode().is2xxSuccessful()
+    protected List<SchoolLevelMinDto> fetchItems() {
+        ResponseEntity<List<SchoolLevelMinDto>> response = service.findAllList();
+        List<SchoolLevelMinDto> items = response.getStatusCode().is2xxSuccessful()
                 ? Objects.requireNonNullElse(response.getBody(), List.of())
                 : List.of();
 
@@ -143,18 +144,18 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
 
         return items.stream()
                 .sorted(Comparator.comparing(
-                        SchoolLevelDto::getOrderIndex,
+                        SchoolLevelMinDto::getOrderIndex,
                         Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
     }
 
     @Override
-    protected String getSearchKey(SchoolLevelDto item) {
+    protected String getSearchKey(SchoolLevelMinDto item) {
         return item.getName();
     }
 
     @Override
-    protected Component createCard(SchoolLevelDto item) {
+    protected Component createCard(SchoolLevelMinDto item) {
         return new SchoolLevelCard(parentView, item, this::refresh);
     }
 
@@ -164,26 +165,40 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelDto> {
     }
 
     @Override
-    public void deleteItem(SchoolLevelDto item) {
+    public void deleteItem(SchoolLevelMinDto item) {
         new DeleteSchoolLevelDialog(this, service, item, this::refresh).open();
     }
 
     @Override
-    public void updateItem(SchoolLevelDto item) {
-        new UpdateSchoolLevelDialog(this, service, item, this::refresh).open();
+    public void updateItem(SchoolLevelMinDto item) {
+        SchoolLevelDto full = fetchFull(item);
+        if (full != null) {
+            new UpdateSchoolLevelDialog(this, service, full, this::refresh).open();
+        }
     }
 
     @Override
-    public void viewItem(SchoolLevelDto item) {
-        new SchoolLevelDetailsViewDialog(item, service).open();
+    public void viewItem(SchoolLevelMinDto item) {
+        SchoolLevelDto full = fetchFull(item);
+        if (full != null) {
+            new SchoolLevelDetailsViewDialog(full, service).open();
+        }
     }
 
-    public void toggleActive(SchoolLevelDto level) {
+    public void toggleActive(SchoolLevelMinDto level) {
         if (level == null) return;
-        level.setActive(!Boolean.TRUE.equals(level.getActive()));
-        ResponseEntity<SchoolLevelDto> response = service.update(level.getId(), level);
+        SchoolLevelDto full = fetchFull(level);
+        if (full == null) return;
+        full.setActive(!Boolean.TRUE.equals(full.getActive()));
+        ResponseEntity<SchoolLevelDto> response = service.update(full.getId(), full);
         if (response.getStatusCode().is2xxSuccessful()) refresh();
         else showError(I18n.t("school.level.error.toggle", response.getStatusCode()));
+    }
+
+    private SchoolLevelDto fetchFull(SchoolLevelMinDto min) {
+        if (min == null || min.getId() == null) return null;
+        ResponseEntity<SchoolLevelDto> response = service.findById(min.getId());
+        return response.getStatusCode().is2xxSuccessful() ? response.getBody() : null;
     }
 
     // ==================================================================

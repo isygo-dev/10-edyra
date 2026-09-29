@@ -23,8 +23,8 @@ import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.EnrollmentDto;
-import eu.isygoit.dto.data.SchoolClassDto;
-import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.dto.data.EnrollmentMinDto;
+import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -35,7 +35,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Stack;
 import java.util.stream.Collectors;
@@ -65,8 +64,8 @@ public class EnrollmentView extends ManagementVerticalView {
     private final Span totalCountLabel = new Span();
     private final Stack<String> previousTokens = new Stack<>();
 
-    private List<EnrollmentDto> allEnrollments = new ArrayList<>();
-    private List<EnrollmentDto> currentPageItems = new ArrayList<>();
+    private List<EnrollmentMinDto> allEnrollments = new ArrayList<>();
+    private List<EnrollmentMinDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
     private String currentNextToken = null;
     private String currentToken = null;
@@ -78,7 +77,6 @@ public class EnrollmentView extends ManagementVerticalView {
     private String currentSearch = "";
     private String currentStatus = null;
     private String currentSchoolYear = null;
-    private String currentClassCode = null;
     private String currentStudentCode = null;
 
     @Autowired
@@ -162,11 +160,10 @@ public class EnrollmentView extends ManagementVerticalView {
     private void loadPage(String nextToken) {
         showLoading(true);
         try {
-            // IMappedCrudApi.findAllListFull() → ResponseEntity<List<EnrollmentDto>>
-            List<EnrollmentDto> body = enrollmentService.findAllListFull().getBody();
+            List<EnrollmentMinDto> body = enrollmentService.findAllList().getBody();
             allEnrollments = body != null ? body : new ArrayList<>();
 
-            List<EnrollmentDto> filtered = allEnrollments.stream()
+            List<EnrollmentMinDto> filtered = allEnrollments.stream()
                     .filter(this::matchesFilters)
                     .collect(Collectors.toList());
 
@@ -212,13 +209,13 @@ public class EnrollmentView extends ManagementVerticalView {
         }
     }
 
-    private boolean matchesFilters(EnrollmentDto e) {
+    private boolean matchesFilters(EnrollmentMinDto e) {
         String search = searchField.getValue();
         if (search != null && !search.isEmpty()) {
             String s = search.toLowerCase();
             boolean matches = containsIgnoreCase(e.getStudentName(), s)
                     || containsIgnoreCase(e.getSchoolYear(), s)
-                    || containsIgnoreCase(e.getNotes(), s);
+                    || containsIgnoreCase(e.getStudent(), s);
             if (!matches) return false;
         }
 
@@ -226,11 +223,6 @@ public class EnrollmentView extends ManagementVerticalView {
                 && (e.getStatus() == null || !currentStatus.equals(e.getStatus().name()))) return false;
         if (currentSchoolYear != null
                 && !currentSchoolYear.equals(e.getSchoolYear())) return false;
-        if (currentClassCode != null) {
-            boolean hasClass = e.getAssignments() != null && e.getAssignments().stream()
-                    .anyMatch(a -> currentClassCode.equals(a.getSchoolClass()) && a.getEndDate() == null);
-            if (!hasClass) return false;
-        }
         if (currentStudentCode != null
                 && !currentStudentCode.equals(e.getStudent())) return false;
         return true;
@@ -256,7 +248,7 @@ public class EnrollmentView extends ManagementVerticalView {
             cardsContainer.add(emptyState);
             return;
         }
-        for (EnrollmentDto dto : currentPageItems) {
+        for (EnrollmentMinDto dto : currentPageItems) {
             cardsContainer.add(new EnrollmentCard(this, dto, this::resetPaginationAndLoad));
         }
     }
@@ -325,19 +317,9 @@ public class EnrollmentView extends ManagementVerticalView {
                 });
 
         try {
-            var classesResp = schoolClassServiceApi.findAllListFull();
-            if (classesResp.getBody() != null) {
-                bar.<SchoolClassDto>addObjectFilter("enrollment.filter.class", "common.filter.all",
-                        c -> c.getName() + " (" + c.getCode() + ")",
-                        v -> {
-                            currentClassCode = v != null ? v.getCode() : null;
-                            resetPaginationAndLoad();
-                        }).setItems(classesResp.getBody());
-            }
-
-            var studentsResp = studentService.findAllListFull();
+            var studentsResp = studentService.findAllList();
             if (studentsResp.getBody() != null) {
-                bar.<StudentDto>addObjectFilter("enrollment.filter.student", "common.filter.all",
+                bar.<StudentMinDto>addObjectFilter("enrollment.filter.student", "common.filter.all",
                         s -> s.getFirstName() + " " + s.getLastName(),
                         v -> {
                             currentStudentCode = v != null ? v.getCode() : null;
@@ -367,28 +349,47 @@ public class EnrollmentView extends ManagementVerticalView {
      * Actions
      * ================================================================== */
 
-    public void deleteEnrollment(EnrollmentDto dto) {
+    public void deleteEnrollment(EnrollmentMinDto dto) {
         new DeleteEnrollmentDialog(this, enrollmentService, dto, this::resetPaginationAndLoad).open();
     }
 
-    public void openDetailsDialog(EnrollmentDto dto) {
-        new EnrollmentDetailsViewDialog(dto).open();
+    public void openDetailsDialog(EnrollmentMinDto dto) {
+        new EnrollmentDetailsViewDialog(fetchFull(dto)).open();
     }
 
-    public void openUpdateDialog(EnrollmentDto dto) {
+    public void openUpdateDialog(EnrollmentMinDto dto) {
         new UpdateEnrollmentDialog(this, enrollmentService, studentService,
-                dto, this::resetPaginationAndLoad).open();
+                fetchFull(dto), this::resetPaginationAndLoad).open();
     }
 
-    public void openChangeStatusDialog(EnrollmentDto dto) {
-        new ChangeEnrollmentStatusDialog(this, enrollmentService, dto, this::resetPaginationAndLoad).open();
+    public void openChangeStatusDialog(EnrollmentMinDto dto) {
+        new ChangeEnrollmentStatusDialog(this, enrollmentService, fetchFull(dto), this::resetPaginationAndLoad).open();
     }
 
-    public void openAssignClassDialog(EnrollmentDto dto) {
-        new AssignClassDialog(this, enrollmentService, schoolClassServiceApi, dto, this::resetPaginationAndLoad).open();
+    public void openAssignClassDialog(EnrollmentMinDto dto) {
+        new AssignClassDialog(this, enrollmentService, schoolClassServiceApi, fetchFull(dto), this::resetPaginationAndLoad).open();
     }
 
-    public void openAddPaymentDialog(EnrollmentDto dto) {
-        new AddPaymentDialog(this, enrollmentService, dto, this::resetPaginationAndLoad).open();
+    public void openAddPaymentDialog(EnrollmentMinDto dto) {
+        new AddPaymentDialog(this, enrollmentService, fetchFull(dto), this::resetPaginationAndLoad).open();
+    }
+
+    private EnrollmentDto fetchFull(EnrollmentMinDto dto) {
+        try {
+            var response = enrollmentService.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load enrollment {} details", dto.getId(), e);
+        }
+        return EnrollmentDto.builder()
+                .id(dto.getId())
+                .student(dto.getStudent())
+                .studentName(dto.getStudentName())
+                .schoolYear(dto.getSchoolYear())
+                .registrationDate(dto.getRegistrationDate())
+                .status(dto.getStatus())
+                .build();
     }
 }

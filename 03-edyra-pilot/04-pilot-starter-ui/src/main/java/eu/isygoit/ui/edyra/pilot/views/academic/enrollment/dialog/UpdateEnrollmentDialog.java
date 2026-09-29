@@ -8,7 +8,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.EnrollmentDto;
-import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
@@ -23,7 +23,7 @@ public class UpdateEnrollmentDialog extends BaseActionDialog {
     private final StudentServiceApi studentService;
     private final EnrollmentDto original;
 
-    private ComboBox<StudentDto> studentCombo;
+    private ComboBox<StudentMinDto> studentCombo;
     private ComboBox<String> schoolYearCombo;
     private DatePicker registrationDatePicker;
     private TextField contactPhone;
@@ -60,12 +60,12 @@ public class UpdateEnrollmentDialog extends BaseActionDialog {
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1),
                 new FormLayout.ResponsiveStep("500px", 2));
 
-        List<StudentDto> students = studentService.findAllListFull().getBody();
+        List<StudentMinDto> students = studentService.findAllList().getBody();
         if (students == null) students = Collections.emptyList();
 
         studentCombo = new ComboBox<>(I18n.t("enrollment.field.student"));
         studentCombo.setItems(students);
-        studentCombo.setItemLabelGenerator(StudentDto::getFullName);
+        studentCombo.setItemLabelGenerator(StudentMinDto::getFullName);
         studentCombo.setRequired(true);
 
         schoolYearCombo = new ComboBox<>(I18n.t("enrollment.field.school.year"));
@@ -136,7 +136,7 @@ public class UpdateEnrollmentDialog extends BaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            StudentDto selected = studentCombo.getValue();
+            StudentMinDto selected = studentCombo.getValue();
             original.setStudent(selected.getCode());
             original.setStudentName(selected.getFullName());
             original.setSchoolYear(schoolYearCombo.getValue());

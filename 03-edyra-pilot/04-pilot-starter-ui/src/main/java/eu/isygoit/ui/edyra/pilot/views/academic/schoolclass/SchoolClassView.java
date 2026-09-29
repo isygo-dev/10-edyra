@@ -23,8 +23,9 @@ import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
-import eu.isygoit.dto.data.SchoolLevelDto;
-import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.dto.data.SchoolClassMinDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -38,7 +39,10 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -67,8 +71,8 @@ public class SchoolClassView extends ManagementVerticalView {
     private IEnumClassStatus.Types selectedStatus;
 
     // ─── Data ──────────────────────────────────────────────────────
-    private List<SchoolClassDto> allClasses = new ArrayList<>();
-    private List<SchoolClassDto> currentClasses = new ArrayList<>();
+    private List<SchoolClassMinDto> allClasses = new ArrayList<>();
+    private List<SchoolClassMinDto> currentClasses = new ArrayList<>();
 
     @Autowired
     public SchoolClassView(SchoolClassServiceApi service,
@@ -141,6 +145,27 @@ public class SchoolClassView extends ManagementVerticalView {
         return toolbar;
     }
 
+    static String levelDisplayName(SchoolClassMinDto c) {
+        return c.getSchoolLevel() != null ? c.getSchoolLevel() : "-";
+    }
+
+    static String yearDisplayName(SchoolClassMinDto c) {
+        return c.getSchoolYear() != null ? c.getSchoolYear() : "-";
+    }
+
+    private void filterClasses() {
+        String search = searchField.getValue();
+
+        currentClasses = allClasses.stream()
+                .filter(c -> matchesSearch(c, search))
+                .filter(c -> selectedLevel == null || selectedLevel.equals(levelDisplayName(c)))
+                .filter(c -> selectedYear == null || selectedYear.equals(yearDisplayName(c)))
+                .filter(c -> selectedStatus == null || c.getStatus() == selectedStatus)
+                .collect(Collectors.toList());
+
+        renderCards();
+    }
+
     private Component buildFilterBar() {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::loadClasses);
@@ -171,13 +196,13 @@ public class SchoolClassView extends ManagementVerticalView {
 
         // Dynamic population
         try {
-            List<SchoolLevelDto> levels = levelService.findAllListFull().getBody();
+            List<SchoolLevelMinDto> levels = levelService.findAllList().getBody();
             if (levels != null) {
-                levelCombo.setItems(levels.stream().map(SchoolLevelDto::getName).filter(Objects::nonNull).distinct().collect(Collectors.toList()));
+                levelCombo.setItems(levels.stream().map(SchoolLevelMinDto::getName).filter(Objects::nonNull).distinct().collect(Collectors.toList()));
             }
-            List<SchoolYearDto> years = yearService.findAllListFull().getBody();
+            List<SchoolYearMinDto> years = yearService.findAllList().getBody();
             if (years != null) {
-                yearCombo.setItems(years.stream().map(SchoolYearDto::getName).filter(Objects::nonNull).distinct().collect(Collectors.toList()));
+                yearCombo.setItems(years.stream().map(SchoolYearMinDto::getName).filter(Objects::nonNull).distinct().collect(Collectors.toList()));
             }
         } catch (Exception e) {
             log.warn("Could not load filter choices", e);
@@ -186,10 +211,14 @@ public class SchoolClassView extends ManagementVerticalView {
         return bar;
     }
 
+    private boolean contains(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
+    }
+
     public void loadClasses() {
         showLoading(true);
         try {
-            var response = service.findAllListFull();
+            var response = service.findAllList();
             allClasses = response.getBody() != null ? response.getBody() : new ArrayList<>();
             filterClasses();
         } catch (Exception e) {
@@ -202,20 +231,7 @@ public class SchoolClassView extends ManagementVerticalView {
         }
     }
 
-    private void filterClasses() {
-        String search = searchField.getValue();
-
-        currentClasses = allClasses.stream()
-                .filter(c -> matchesSearch(c, search))
-                .filter(c -> selectedLevel == null || selectedLevel.equals(levelDisplayName(c)))
-                .filter(c -> selectedYear == null || selectedYear.equals(yearDisplayName(c)))
-                .filter(c -> selectedStatus == null || c.getStatus() == selectedStatus)
-                .collect(Collectors.toList());
-
-        renderCards();
-    }
-
-    private boolean matchesSearch(SchoolClassDto c, String search) {
+    private boolean matchesSearch(SchoolClassMinDto c, String search) {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
         return contains(c.getName(), lower)
@@ -224,31 +240,13 @@ public class SchoolClassView extends ManagementVerticalView {
                 || contains(c.getCode(), lower);
     }
 
-    private boolean contains(String value, String lower) {
-        return value != null && value.toLowerCase().contains(lower);
-    }
-
-    static String levelDisplayName(SchoolClassDto c) {
-        if (c.getSchoolLevelRef() != null && c.getSchoolLevelRef().getName() != null) {
-            return c.getSchoolLevelRef().getName();
-        }
-        return c.getSchoolLevel() != null ? c.getSchoolLevel() : "-";
-    }
-
-    static String yearDisplayName(SchoolClassDto c) {
-        if (c.getSchoolYearRef() != null && c.getSchoolYearRef().getName() != null) {
-            return c.getSchoolYearRef().getName();
-        }
-        return c.getSchoolYear() != null ? c.getSchoolYear() : "-";
-    }
-
     private void renderCards() {
         cardsContainer.removeAll();
         if (currentClasses.isEmpty()) {
             cardsContainer.add(buildEmptyState());
             return;
         }
-        for (SchoolClassDto dto : currentClasses) {
+        for (SchoolClassMinDto dto : currentClasses) {
             cardsContainer.add(new SchoolClassCard(this, dto, this::loadClasses));
         }
     }
@@ -280,23 +278,24 @@ public class SchoolClassView extends ManagementVerticalView {
         new CreateSchoolClassDialog(this, service, levelService, yearService, this::loadClasses).open();
     }
 
-    public void deleteClass(SchoolClassDto dto) {
+    public void deleteClass(SchoolClassMinDto dto) {
         new DeleteSchoolClassDialog(this, service, dto, this::loadClasses).open();
     }
 
-    public void archiveClass(SchoolClassDto dto) {
+    public void archiveClass(SchoolClassMinDto dto) {
         changeStatusAndReload(dto, IEnumClassStatus.Types.ARCHIVED, I18n.t("school.class.archive.success", dto.getName()));
     }
 
-    public void restoreClass(SchoolClassDto dto) {
+    public void restoreClass(SchoolClassMinDto dto) {
         changeStatusAndReload(dto, IEnumClassStatus.Types.ACTIVE, I18n.t("school.class.restore.success", dto.getName()));
     }
 
-    private void changeStatusAndReload(SchoolClassDto dto, IEnumClassStatus.Types newStatus, String successMsg) {
+    private void changeStatusAndReload(SchoolClassMinDto dto, IEnumClassStatus.Types newStatus, String successMsg) {
         showLoading(true);
         try {
-            dto.setStatus(newStatus);
-            service.update(dto.getId(), dto);
+            SchoolClassDto full = fetchFull(dto);
+            full.setStatus(newStatus);
+            service.update(full.getId(), full);
             loadClasses();
             Notification.show(successMsg, 3000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
@@ -309,14 +308,13 @@ public class SchoolClassView extends ManagementVerticalView {
         }
     }
 
-    public void duplicateClass(SchoolClassDto dto) {
+    public void duplicateClass(SchoolClassMinDto dto) {
         showLoading(true);
         try {
             SchoolClassDto copy = SchoolClassDto.builder()
                     .code(buildDuplicatedCode(dto.getCode()))
                     .name((dto.getName() != null ? dto.getName() : "") + " (copie)")
                     .section(dto.getSection())
-                    .description(dto.getDescription())
                     .maxStudents(dto.getMaxStudents())
                     .schoolLevel(dto.getSchoolLevel())
                     .schoolYear(dto.getSchoolYear())
@@ -344,15 +342,37 @@ public class SchoolClassView extends ManagementVerticalView {
         return base + "-" + suffix;
     }
 
-    public void openDetailsDialog(SchoolClassDto dto) {
-        new SchoolClassDetailsViewDialog(dto).open();
+    public void openDetailsDialog(SchoolClassMinDto dto) {
+        new SchoolClassDetailsViewDialog(fetchFull(dto)).open();
     }
 
-    public void updateClass(SchoolClassDto dto) {
-        new UpdateSchoolClassDialog(this, service, levelService, yearService, dto, this::loadClasses).open();
+    public void updateClass(SchoolClassMinDto dto) {
+        new UpdateSchoolClassDialog(this, service, levelService, yearService, fetchFull(dto), this::loadClasses).open();
     }
 
-    public void openUpdateDialog(SchoolClassDto dto) {
+    public void openUpdateDialog(SchoolClassMinDto dto) {
         updateClass(dto);
+    }
+
+    private SchoolClassDto fetchFull(SchoolClassMinDto dto) {
+        try {
+            var response = service.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load school class {} details", dto.getId(), e);
+        }
+        return SchoolClassDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .name(dto.getName())
+                .section(dto.getSection())
+                .maxStudents(dto.getMaxStudents())
+                .status(dto.getStatus())
+                .schoolLevel(dto.getSchoolLevel())
+                .schoolYear(dto.getSchoolYear())
+                .studentCount(dto.getStudentCount())
+                .build();
     }
 }

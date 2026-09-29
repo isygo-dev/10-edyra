@@ -12,23 +12,22 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.MessageDto;
+import eu.isygoit.dto.data.MessageMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
 import java.time.format.DateTimeFormatter;
-import java.util.Collections;
 import java.util.List;
 
 public class MessageCard extends BaseCard<MessageView, Void> {
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    private final MessageDto message;
+    private final MessageMinDto message;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public MessageCard(MessageView parentView, MessageDto message, Runnable onRefresh) {
+    public MessageCard(MessageView parentView, MessageMinDto message, Runnable onRefresh) {
         super(parentView, null);
         this.message = message;
         this.onRefresh = onRefresh;
@@ -52,6 +51,15 @@ public class MessageCard extends BaseCard<MessageView, Void> {
 
     private static String lowerSafe(String s) {
         return s == null ? "" : s.toLowerCase();
+    }
+
+    /**
+     * Mirrors {@code MessageDto.getReadRate()}, which is not available on the min DTO.
+     */
+    private double computeReadRate() {
+        int total = message.getTotalRecipients();
+        if (total == 0) return 0;
+        return (double) message.getReadCount() / total * 100;
     }
 
     /* ==================================================================
@@ -131,44 +139,14 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         String typeKey = "message.type." + lowerSafe(message.getType());
         bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("message.card.type"), I18n.t(typeKey)));
 
-        // Targets (summarised)
-        String targets = buildTargetsSummary();
-        bodyContainer.add(createIconRow(VaadinIcon.GROUP, I18n.t("message.card.targets"), targets));
-
         // Read rate (only for SENT)
         if ("SENT".equalsIgnoreCase(message.getStatus())) {
             bodyContainer.add(buildReadRateRow());
         }
-
-        // Content preview
-        String content = message.getContent() != null ? message.getContent() : "";
-        String preview = content.length() > 80 ? content.substring(0, 80) + "..." : content;
-        bodyContainer.add(createIconRow(VaadinIcon.TEXT_INPUT, I18n.t("message.card.preview"), nz(preview)));
-    }
-
-    private String buildTargetsSummary() {
-        List<String> profiles = message.getTargetProfiles() != null
-                ? message.getTargetProfiles() : Collections.emptyList();
-        List<String> levels = message.getTargetLevels() != null
-                ? message.getTargetLevels() : Collections.emptyList();
-        List<String> classes = message.getTargetClasses() != null
-                ? message.getTargetClasses() : Collections.emptyList();
-
-        StringBuilder sb = new StringBuilder();
-        if (!profiles.isEmpty()) sb.append(String.join(", ", profiles));
-        if (!levels.isEmpty()) {
-            if (sb.length() > 0) sb.append(" / ");
-            sb.append(String.join(", ", levels));
-        }
-        if (!classes.isEmpty()) {
-            if (sb.length() > 0) sb.append(" / ");
-            sb.append(String.join(", ", classes));
-        }
-        return sb.length() == 0 ? "-" : sb.toString();
     }
 
     private HorizontalLayout buildReadRateRow() {
-        double rate = message.getReadRate();
+        double rate = computeReadRate();
 
         HorizontalLayout progressRow = new HorizontalLayout();
         progressRow.setAlignItems(FlexComponent.Alignment.CENTER);

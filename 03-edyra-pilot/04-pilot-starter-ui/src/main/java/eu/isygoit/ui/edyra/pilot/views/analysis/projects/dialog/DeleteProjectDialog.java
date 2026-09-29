@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.ProjectServiceApi;
-import eu.isygoit.dto.data.ProjectDto;
+import eu.isygoit.dto.data.ProjectMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
@@ -13,11 +13,11 @@ public class DeleteProjectDialog extends PinBaseActionDialog {
 
     private final ProjectView parentView;
     private final ProjectServiceApi service;
-    private final ProjectDto project;
+    private final ProjectMinDto project;
 
     public DeleteProjectDialog(ProjectView parentView,
                                ProjectServiceApi service,
-                               ProjectDto project,
+                               ProjectMinDto project,
                                Runnable onSuccess) {
         super(
                 I18n.t("project.dialog.delete.title"),

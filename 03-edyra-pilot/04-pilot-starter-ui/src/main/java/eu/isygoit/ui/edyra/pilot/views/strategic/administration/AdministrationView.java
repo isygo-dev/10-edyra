@@ -15,10 +15,10 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.*;
-import eu.isygoit.dto.data.AcademicPeriodDto;
+import eu.isygoit.dto.data.AcademicPeriodMinDto;
 import eu.isygoit.dto.data.RegulationMinDto;
-import eu.isygoit.dto.data.SchoolLevelDto;
-import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -227,55 +227,55 @@ public class AdministrationView extends ManagementVerticalView {
 
     // ----- School Year -----
 
-    public void openDetailsDialog(SchoolYearDto year) {
+    public void openDetailsDialog(SchoolYearMinDto year) {
         schoolYearsPanel.viewItem(year);
     }
 
-    public void deleteSchoolYear(SchoolYearDto year) {
+    public void deleteSchoolYear(SchoolYearMinDto year) {
         schoolYearsPanel.deleteItem(year);
     }
 
-    public void openUpdateDialog(SchoolYearDto year) {
+    public void openUpdateDialog(SchoolYearMinDto year) {
         schoolYearsPanel.updateItem(year);
     }
 
-    public void toggleActiveSchoolYear(SchoolYearDto year) {
+    public void toggleActiveSchoolYear(SchoolYearMinDto year) {
         schoolYearsPanel.toggleActive(year);
     }
 
     // ----- School Level -----
 
-    public void openDetailsDialog(SchoolLevelDto level) {
+    public void openDetailsDialog(SchoolLevelMinDto level) {
         levelsPanel.viewItem(level);
     }
 
-    public void deleteLevel(SchoolLevelDto level) {
+    public void deleteLevel(SchoolLevelMinDto level) {
         levelsPanel.deleteItem(level);
     }
 
-    public void openLevelUpdateDialog(SchoolLevelDto level) {
+    public void openLevelUpdateDialog(SchoolLevelMinDto level) {
         levelsPanel.updateItem(level);
     }
 
-    public void toggleActiveSchoolLevel(SchoolLevelDto level) {
+    public void toggleActiveSchoolLevel(SchoolLevelMinDto level) {
         levelsPanel.toggleActive(level);
     }
 
     // ----- Academic Period -----
 
-    public void openDetailsDialog(AcademicPeriodDto period) {
+    public void openDetailsDialog(AcademicPeriodMinDto period) {
         periodsPanel.viewItem(period);
     }
 
-    public void deletePeriod(AcademicPeriodDto period) {
+    public void deletePeriod(AcademicPeriodMinDto period) {
         periodsPanel.deleteItem(period);
     }
 
-    public void openPeriodUpdateDialog(AcademicPeriodDto period) {
+    public void openPeriodUpdateDialog(AcademicPeriodMinDto period) {
         periodsPanel.updateItem(period);
     }
 
-    public void toggleActivePeriod(AcademicPeriodDto period) {
+    public void toggleActivePeriod(AcademicPeriodMinDto period) {
         periodsPanel.toggleActive(period);
     }
 

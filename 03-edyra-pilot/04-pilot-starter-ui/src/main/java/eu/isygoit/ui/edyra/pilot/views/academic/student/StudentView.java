@@ -23,7 +23,7 @@ import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.enums.IEnumStudentStatus;
+import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -61,11 +61,9 @@ public class StudentView extends ManagementVerticalView {
             new Icon(VaadinIcon.PLUS_CIRCLE));
 
     // ─── Filter state ──────────────────────────────────────────────
-    private IEnumStudentStatus.Types selectedStatus;
-
     // ─── Data ──────────────────────────────────────────────────────
-    private List<StudentDto> allStudents = new ArrayList<>();
-    private List<StudentDto> currentStudents = new ArrayList<>();
+    private List<StudentMinDto> allStudents = new ArrayList<>();
+    private List<StudentMinDto> currentStudents = new ArrayList<>();
 
     @Autowired
     public StudentView(StudentFacadeServiceApi service,
@@ -139,22 +137,13 @@ public class StudentView extends ManagementVerticalView {
     private Component buildFilterBar() {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::loadStudents);
-
-        bar.<IEnumStudentStatus.Types>addEnumFilter("student.view.filter.status",
-                IEnumStudentStatus.Types.values(),
-                s -> I18n.t("student.status." + s.name()),
-                v -> {
-                    selectedStatus = v;
-                    filterStudents();
-                });
-
         return bar;
     }
 
     public void loadStudents() {
         showLoading(true);
         try {
-            var response = service.findAllListFull();
+            var response = service.findAllList();
             allStudents = response.getBody() != null ? response.getBody() : new ArrayList<>();
             filterStudents();
         } catch (Exception e) {
@@ -172,13 +161,12 @@ public class StudentView extends ManagementVerticalView {
 
         currentStudents = allStudents.stream()
                 .filter(s -> matchesSearch(s, search))
-                .filter(s -> selectedStatus == null || selectedStatus == s.getStatus())
                 .collect(Collectors.toList());
 
         renderCards();
     }
 
-    private boolean matchesSearch(StudentDto s, String search) {
+    private boolean matchesSearch(StudentMinDto s, String search) {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
         return contains(s.getFirstName(), lower)
@@ -198,7 +186,7 @@ public class StudentView extends ManagementVerticalView {
             cardsContainer.add(buildEmptyState());
             return;
         }
-        for (StudentDto dto : currentStudents) {
+        for (StudentMinDto dto : currentStudents) {
             cardsContainer.add(new StudentCard(this, dto, this::loadStudents));
         }
     }
@@ -230,15 +218,38 @@ public class StudentView extends ManagementVerticalView {
         new CreateStudentDialog(this, service, parentService, this::loadStudents).open();
     }
 
-    public void deleteStudent(StudentDto dto) {
+    public void deleteStudent(StudentMinDto dto) {
         new DeleteStudentDialog(this, service, dto, this::loadStudents).open();
     }
 
-    public void openDetailsDialog(StudentDto dto) {
-        new StudentDetailsViewDialog(dto, service).open();
+    public void openDetailsDialog(StudentMinDto dto) {
+        new StudentDetailsViewDialog(fetchFull(dto), service).open();
     }
 
-    public void openUpdateDialog(StudentDto dto) {
-        new UpdateStudentDialog(this, service, parentService, dto, this::loadStudents).open();
+    public void openUpdateDialog(StudentMinDto dto) {
+        new UpdateStudentDialog(this, service, parentService, fetchFull(dto), this::loadStudents).open();
+    }
+
+    private StudentDto fetchFull(StudentMinDto dto) {
+        try {
+            var response = service.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load student {} details", dto.getId(), e);
+        }
+        return StudentDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .active(dto.getActive())
+                .firstName(dto.getFirstName())
+                .lastName(dto.getLastName())
+                .email(dto.getEmail())
+                .phone(dto.getPhone())
+                .imagePath(dto.getImagePath())
+                .originalFileName(dto.getOriginalFileName())
+                .additionalFiles(dto.getAdditionalFiles())
+                .build();
     }
 }

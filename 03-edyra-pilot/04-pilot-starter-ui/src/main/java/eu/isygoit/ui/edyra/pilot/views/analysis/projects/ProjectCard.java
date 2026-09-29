@@ -12,26 +12,24 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.MilestoneDto;
-import eu.isygoit.dto.data.ProjectDto;
+import eu.isygoit.dto.data.ProjectMinDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.Collections;
 import java.util.List;
 
 public class ProjectCard extends BaseCard<ProjectView, Void> {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final ProjectDto project;
+    private final ProjectMinDto project;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public ProjectCard(ProjectView parentView, ProjectDto project, Runnable onRefresh) {
+    public ProjectCard(ProjectView parentView, ProjectMinDto project, Runnable onRefresh) {
         super(parentView, null);
         this.project = project;
         this.onRefresh = onRefresh;
@@ -115,12 +113,6 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         int progress = project.getProgress() != null ? project.getProgress() : 0;
         bodyContainer.add(createProgressRow(progress));
 
-        List<MilestoneDto> milestones = project.getMilestones() != null
-                ? project.getMilestones() : Collections.emptyList();
-        int total = milestones.size();
-        long completed = milestones.stream().filter(MilestoneDto::isCompleted).count();
-        bodyContainer.add(createIconRow(VaadinIcon.CLIPBOARD, I18n.t("project.card.milestones"),
-                completed + "/" + total + " " + I18n.t("project.card.milestones.done")));
     }
 
     private HorizontalLayout createProgressRow(int progress) {

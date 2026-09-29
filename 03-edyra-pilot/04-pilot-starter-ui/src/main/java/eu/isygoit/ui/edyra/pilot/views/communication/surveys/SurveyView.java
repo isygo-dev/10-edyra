@@ -20,8 +20,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.SurveyServiceApi;
-import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.dto.data.SurveyMinDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -31,7 +31,6 @@ import eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog.*;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -83,7 +82,8 @@ public class SurveyView extends ManagementVerticalView {
     private final Div statsContainer = new Div();
 
     // ─── State ─────────────────────────────────────────────────────
-    private List<SurveyDto> currentPageItems = new ArrayList<>();
+    private List<SurveyMinDto> allSurveys = new ArrayList<>();
+    private List<SurveyMinDto> currentPageItems = new ArrayList<>();
     private int pageSize = 10;
     private int currentPage = 1;
     private int totalPages = 0;
@@ -91,7 +91,6 @@ public class SurveyView extends ManagementVerticalView {
 
     private String currentSearch = null;
     private IEnumSurveyStatus.Types currentStatus = null;
-    private String currentProfile = null;
     private LocalDateTime currentFrom = null;
     private LocalDateTime currentTo = null;
 
@@ -191,15 +190,6 @@ public class SurveyView extends ManagementVerticalView {
                     resetPaginationAndLoad();
                 });
 
-        // Profile — string filter
-        bar.<String>addObjectFilter("survey.filter.profile", "common.filter.all",
-                        p -> I18n.t("survey.profile." + p.toLowerCase()),
-                        v -> {
-                            currentProfile = v;
-                            resetPaginationAndLoad();
-                        })
-                .setItems(PROFILE_OPTIONS);
-
         // Survey period — date-range filter, now inside the bar
         periodFilter = bar.addDateRangeFilter(
                 "survey.filter.period",
@@ -274,10 +264,10 @@ public class SurveyView extends ManagementVerticalView {
     private void updateStats() {
         statsRow.removeAll();
 
-        long total  = safeCount(() -> bodyOf(service.getCount()));
-        long active = safeCount(() -> countByStatus(IEnumSurveyStatus.Types.ACTIVE));
-        long closed = safeCount(() -> countByStatus(IEnumSurveyStatus.Types.CLOSED));
-        long draft  = safeCount(() -> countByStatus(IEnumSurveyStatus.Types.DRAFT));
+        long total = allSurveys.size();
+        long active = allSurveys.stream().filter(s -> s.getStatus() == IEnumSurveyStatus.Types.ACTIVE).count();
+        long closed = allSurveys.stream().filter(s -> s.getStatus() == IEnumSurveyStatus.Types.CLOSED).count();
+        long draft = allSurveys.stream().filter(s -> s.getStatus() == IEnumSurveyStatus.Types.DRAFT).count();
 
         statsRow.add(createStatCard(I18n.t("survey.stats.total"),
                 String.valueOf(total), VaadinIcon.CLIPBOARD, "primary"));
@@ -287,22 +277,6 @@ public class SurveyView extends ManagementVerticalView {
                 String.valueOf(closed), VaadinIcon.FOLDER, "contrast"));
         statsRow.add(createStatCard(I18n.t("survey.stats.draft"),
                 String.valueOf(draft), VaadinIcon.EDIT, "warning"));
-    }
-
-    private static long bodyOf(ResponseEntity<Long> r) {
-        return (r != null && r.getBody() != null) ? r.getBody() : 0L;
-    }
-
-    private long countByStatus(IEnumSurveyStatus.Types status) {
-        ResponseEntity<PaginatedResponseDto<SurveyDto>> resp =
-                service.findAllFilteredByCriteria("status = " + status.name(), 0, 1);
-        PaginatedResponseDto<SurveyDto> body = resp != null ? resp.getBody() : null;
-        return body != null ? body.getTotalElements() : 0L;
-    }
-
-    private long safeCount(java.util.function.LongSupplier supplier) {
-        try { return supplier.getAsLong(); }
-        catch (Exception e) { log.warn("Survey stat failed", e); return 0L; }
     }
 
     private Div createStatCard(String label, String value, VaadinIcon icon, String theme) {
@@ -340,15 +314,15 @@ public class SurveyView extends ManagementVerticalView {
     private void loadPage() {
         showLoading(true);
         try {
-            String criteria = buildCriteria();
-            PaginatedResponseDto<SurveyDto> result =
-                    service.findAllFilteredByCriteria(criteria, currentPage - 1, pageSize).getBody();
-
-            currentPageItems = (result != null && result.getContent() != null)
-                    ? result.getContent() : new ArrayList<>();
-            totalElements = result != null ? result.getTotalElements() : 0L;
-            totalPages    = result != null ? result.getTotalPages() : 0;
-            if (totalPages == 0) totalPages = 1;
+            var response = service.findAllList();
+            allSurveys = response != null && response.getBody() != null ? response.getBody() : new ArrayList<>();
+            List<SurveyMinDto> filtered = allSurveys.stream().filter(this::matchesFilters).toList();
+            totalElements = filtered.size();
+            totalPages = Math.max((int) Math.ceil((double) totalElements / pageSize), 1);
+            if (currentPage > totalPages) currentPage = totalPages;
+            int start = Math.min((currentPage - 1) * pageSize, filtered.size());
+            int end = Math.min(start + pageSize, filtered.size());
+            currentPageItems = filtered.subList(start, end);
 
             updatePaginationDisplay();
             renderCards();
@@ -364,24 +338,18 @@ public class SurveyView extends ManagementVerticalView {
         }
     }
 
-    private String buildCriteria() {
-        List<String> parts = new ArrayList<>();
+    private boolean matchesFilters(SurveyMinDto survey) {
         if (currentSearch != null && !currentSearch.isBlank()) {
-            parts.add("title ~ " + currentSearch);
+            String lower = currentSearch.toLowerCase();
+            boolean matches = (survey.getTitle() != null && survey.getTitle().toLowerCase().contains(lower))
+                    || (survey.getCode() != null && survey.getCode().toLowerCase().contains(lower));
+            if (!matches) return false;
         }
-        if (currentStatus != null) {
-            parts.add("status = " + currentStatus.name());
-        }
-        if (currentProfile != null && !currentProfile.isBlank()) {
-            parts.add("targetProfiles ~ " + currentProfile);
-        }
-        if (currentFrom != null) {
-            parts.add("startDate >= " + currentFrom.toLocalDate());
-        }
-        if (currentTo != null) {
-            parts.add("endDate <= " + currentTo.toLocalDate());
-        }
-        return String.join(", AND ", parts);
+        if (currentStatus != null && survey.getStatus() != currentStatus) return false;
+        if (currentFrom != null && (survey.getStartDate() == null || survey.getStartDate().isBefore(currentFrom)))
+            return false;
+        if (currentTo != null && (survey.getEndDate() == null || survey.getEndDate().isAfter(currentTo))) return false;
+        return true;
     }
 
     private void renderCards() {
@@ -405,7 +373,7 @@ public class SurveyView extends ManagementVerticalView {
             return;
         }
 
-        for (SurveyDto dto : currentPageItems) {
+        for (SurveyMinDto dto : currentPageItems) {
             cardsContainer.add(new SurveyCard(this, dto, this::resetPaginationAndLoad));
         }
     }
@@ -434,33 +402,21 @@ public class SurveyView extends ManagementVerticalView {
         new CreateSurveyDialog(this, service, this::resetPaginationAndLoad).open();
     }
 
-    public void deleteSurvey(SurveyDto dto) {
+    public void deleteSurvey(SurveyMinDto dto) {
         new DeleteSurveyDialog(this, service, dto, this::resetPaginationAndLoad).open();
     }
 
-    public void openDetailsDialog(SurveyDto dto) {
-        try {
-            SurveyDto full = service.findById(dto.getId()).getBody();
-            new SurveyDetailsDialog(full).open();
-        } catch (Exception e) {
-            log.warn("Cannot load survey {} details", dto.getId(), e);
-            new SurveyDetailsDialog(dto).open();
-        }
+    public void openDetailsDialog(SurveyMinDto dto) {
+        new SurveyDetailsDialog(fetchFull(dto)).open();
     }
 
-    public void openUpdateDialog(SurveyDto dto) {
-        try {
-            SurveyDto full = service.findById(dto.getId()).getBody();
-            new UpdateSurveyDialog(this, service, full, this::resetPaginationAndLoad).open();
-        } catch (Exception e) {
-            log.warn("Cannot load survey {} for update", dto.getId(), e);
-            new UpdateSurveyDialog(this, service, dto, this::resetPaginationAndLoad).open();
-        }
+    public void openUpdateDialog(SurveyMinDto dto) {
+        new UpdateSurveyDialog(this, service, fetchFull(dto), this::resetPaginationAndLoad).open();
     }
 
-    public void openManageQuestionsDialog(SurveyDto survey) {
+    public void openManageQuestionsDialog(SurveyMinDto survey) {
         try {
-            SurveyDto full = service.findById(survey.getId()).getBody();
+            SurveyDto full = fetchFull(survey);
             new ManageQuestionsDialog(full, () -> {
                 try {
                     service.update(full.getId(), full);
@@ -474,5 +430,28 @@ public class SurveyView extends ManagementVerticalView {
             log.warn("Cannot load survey {} for questions management",
                     survey.getId(), e);
         }
+    }
+
+    private SurveyDto fetchFull(SurveyMinDto dto) {
+        if (dto == null) {
+            return null;
+        }
+        try {
+            SurveyDto full = service.findById(dto.getId()).getBody();
+            if (full != null) {
+                return full;
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load survey {} details", dto.getId(), e);
+        }
+        return SurveyDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .title(dto.getTitle())
+                .status(dto.getStatus())
+                .startDate(dto.getStartDate())
+                .endDate(dto.getEndDate())
+                .totalResponses(dto.getTotalResponses())
+                .build();
     }
 }

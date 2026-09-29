@@ -10,22 +10,21 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
-import eu.isygoit.dto.data.BudgetDto;
+import eu.isygoit.dto.data.BudgetMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class BudgetCard extends BaseCard<BudgetView, Void> {
 
-    private final BudgetDto budget;
+    private final BudgetMinDto budget;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public BudgetCard(BudgetView parentView, BudgetDto budget, Runnable onRefresh) {
+    public BudgetCard(BudgetView parentView, BudgetMinDto budget, Runnable onRefresh) {
         super(parentView, null);
         this.budget = budget;
         this.onRefresh = onRefresh;
@@ -83,11 +82,6 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        // ── Période ─────────────────────────────────────────────────
-        if (budget.getStartDate() != null) {
-            bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, formatPeriod()));
-        }
-
         // ── Devise ──────────────────────────────────────────────────
         bodyContainer.add(createInfoRow(VaadinIcon.COINS, budget.getCurrency()));
 
@@ -113,14 +107,9 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         // ── Taux d'exécution + barre ────────────────────────────────
         bodyContainer.add(buildExecutionRateRow());
 
-        // ── Rattachement ────────────────────────────────────────────
-        if (budget.getDepartmentId() != null) {
-            bodyContainer.add(createInfoRow(VaadinIcon.BUILDING,
-                    I18n.t("budget.field.department") + ": #" + budget.getDepartmentId()));
-        }
-        if (budget.getResponsibleId() != null) {
-            bodyContainer.add(createInfoRow(VaadinIcon.USER,
-                    I18n.t("budget.field.responsible") + ": #" + budget.getResponsibleId()));
+        if (budget.getProject() != null && !budget.getProject().isBlank()) {
+            bodyContainer.add(createInfoRow(VaadinIcon.CLIPBOARD,
+                    I18n.t("budget.field.project") + ": " + budget.getProject()));
         }
     }
 
@@ -165,13 +154,6 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         row.add(iconComponent, textSpan);
         row.expand(textSpan);
         return row;
-    }
-
-    private String formatPeriod() {
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        String start = budget.getStartDate() != null ? budget.getStartDate().format(fmt) : "…";
-        String end = budget.getEndDate() != null ? budget.getEndDate().format(fmt) : "…";
-        return start + " → " + end;
     }
 
     private String formatMoney(BigDecimal amount) {

@@ -12,22 +12,19 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.dto.data.KpiMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class KpiCard extends BaseCard<KpiView, Void> {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
-    private final KpiDto kpi;
+    private final KpiMinDto kpi;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public KpiCard(KpiView parentView, KpiDto kpi, Runnable onRefresh) {
+    public KpiCard(KpiView parentView, KpiMinDto kpi, Runnable onRefresh) {
         super(parentView, null);
         this.kpi = kpi;
         this.onRefresh = onRefresh;
@@ -112,22 +109,6 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         // Target value
         bodyContainer.add(createIconRow(VaadinIcon.BULLSEYE, I18n.t("kpi.card.targetValue"),
                 kpi.getTargetValue() + " " + unit));
-
-        // Alert threshold
-        bodyContainer.add(createIconRow(VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("kpi.card.alertThreshold"),
-                kpi.getAlertThreshold() + " " + unit));
-
-        // Frequency — enum, null-safe
-        if (kpi.getCalculationFrequency() != null) {
-            String freqKey = "kpi.frequency." + kpi.getCalculationFrequency().name().toLowerCase();
-            bodyContainer.add(createIconRow(VaadinIcon.CLOCK, I18n.t("kpi.card.frequency"), I18n.t(freqKey)));
-        }
-
-        // Last calculated
-        if (kpi.getLastCalculated() != null) {
-            bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("kpi.card.lastCalculated"),
-                    kpi.getLastCalculated().format(DATE_FMT)));
-        }
 
         // Progress bar relative to target
         if (kpi.getTargetValue() > 0) {

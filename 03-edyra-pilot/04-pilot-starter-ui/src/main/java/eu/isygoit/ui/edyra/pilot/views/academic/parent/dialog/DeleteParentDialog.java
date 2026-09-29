@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.ParentFacadeServiceApi;
-import eu.isygoit.dto.data.ParentDto;
+import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.ParentView;
@@ -16,11 +16,11 @@ public class DeleteParentDialog extends PinBaseActionDialog {
 
     private final ParentView parentView;
     private final ParentFacadeServiceApi service;
-    private final ParentDto parent;
+    private final ParentMinDto parent;
 
     public DeleteParentDialog(ParentView parentView,
                               ParentFacadeServiceApi service,
-                              ParentDto parent,
+                              ParentMinDto parent,
                               Runnable onSuccess) {
         super(
                 I18n.t("parent.dialog.delete.title"),

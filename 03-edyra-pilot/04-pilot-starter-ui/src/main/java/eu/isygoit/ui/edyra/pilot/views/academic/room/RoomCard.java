@@ -15,7 +15,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.dto.data.RoomMinDto;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -24,14 +24,14 @@ import java.util.List;
 
 public class RoomCard extends BaseCard<RoomView, Void> {
 
-    private final RoomDto room;
+    private final RoomMinDto room;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
     private Span statusChip;
     private ContextMenu currentContextMenu;
 
-    public RoomCard(RoomView parentView, RoomDto room, Runnable onRefresh) {
+    public RoomCard(RoomView parentView, RoomMinDto room, Runnable onRefresh) {
         super(parentView, null);
         this.room = room;
         this.onRefresh = onRefresh;
@@ -99,27 +99,10 @@ public class RoomCard extends BaseCard<RoomView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        bodyContainer.add(createIconRow(VaadinIcon.BUILDING, I18n.t("room.card.building"), nz(room.getBuilding())));
-        bodyContainer.add(createIconRow(VaadinIcon.FLAG_O, I18n.t("room.card.floor"), nz(room.getFloor())));
         bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("room.card.capacity"),
                 room.getCapacity() != null ? String.valueOf(room.getCapacity()) : "-"));
         bodyContainer.add(createIconRow(VaadinIcon.COGS, I18n.t("room.card.type"),
                 room.getType() != null ? I18n.t("room.type." + room.getType().name()) : "-"));
-
-        // Equipment summary
-        StringBuilder equipment = new StringBuilder();
-        if (Boolean.TRUE.equals(room.getHasProjector())) equipment.append("Projecteur ");
-        if (Boolean.TRUE.equals(room.getHasWhiteboard())) equipment.append("Tableau blanc ");
-        if (Boolean.TRUE.equals(room.getHasWiFi())) equipment.append("WiFi ");
-        if (equipment.length() > 0) {
-            bodyContainer.add(createIconRow(VaadinIcon.TOOLS, I18n.t("room.card.equipment"),
-                    equipment.toString().trim()));
-        }
-
-        if (room.getDescription() != null && !room.getDescription().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.FILE_TEXT, I18n.t("room.card.description"),
-                    room.getDescription()));
-        }
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {

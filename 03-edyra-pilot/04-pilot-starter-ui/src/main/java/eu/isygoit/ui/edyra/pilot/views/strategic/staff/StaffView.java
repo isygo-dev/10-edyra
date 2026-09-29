@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.staff;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H4;
@@ -22,8 +21,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.StaffDto;
-import eu.isygoit.enums.IEnumStaffRole;
-import eu.isygoit.enums.IEnumStaffStatus;
+import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -56,16 +54,9 @@ public class StaffView extends ManagementVerticalView {
     private final Button createBtn = new Button(I18n.t("staff.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
 
-    private ComboBox<String> departmentFilter;
-
-    // ─── Filter state ──────────────────────────────────────────────
-    private IEnumStaffRole.Types selectedRole;
-    private IEnumStaffStatus.Types selectedStatus;
-    private String selectedDepartment;
-
     // ─── Data ──────────────────────────────────────────────────────
-    private List<StaffDto> allStaff = new ArrayList<>();
-    private List<StaffDto> currentStaff = new ArrayList<>();
+    private List<StaffMinDto> allStaff = new ArrayList<>();
+    private List<StaffMinDto> currentStaff = new ArrayList<>();
 
     @Autowired
     public StaffView(StaffFacadeServiceApi service) {
@@ -147,41 +138,15 @@ public class StaffView extends ManagementVerticalView {
     private Component buildFilterBar() {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::loadStaff);
-
-        bar.<IEnumStaffRole.Types>addEnumFilter("staff.filter.role",
-                IEnumStaffRole.Types.values(),
-                role -> I18n.t("staff.role." + role.name()),
-                v -> {
-                    selectedRole = v;
-                    filterStaff();
-                });
-
-        bar.<IEnumStaffStatus.Types>addEnumFilter("staff.filter.status",
-                IEnumStaffStatus.Types.values(),
-                status -> I18n.t("staff.status." + status.name()),
-                v -> {
-                    selectedStatus = v;
-                    filterStaff();
-                });
-
-        departmentFilter = bar.<String>addObjectFilter(
-                "staff.filter.department", "staff.filter.department.all",
-                s -> s,
-                v -> {
-                    selectedDepartment = v;
-                    filterStaff();
-                });
-
         return bar;
     }
 
     private void loadStaff() {
         showLoading(true);
         try {
-            var response = service.findAllListFull();
-            List<StaffDto> body = response != null ? response.getBody() : null;
+            var response = service.findAllList();
+            List<StaffMinDto> body = response != null ? response.getBody() : null;
             allStaff = body != null ? body : new ArrayList<>();
-            updateDepartmentFilter();
             filterStaff();
         } catch (Exception e) {
             log.error("Error loading staff", e);
@@ -190,20 +155,6 @@ public class StaffView extends ManagementVerticalView {
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
-        }
-    }
-
-    private void updateDepartmentFilter() {
-        String previous = selectedDepartment;
-        List<String> departments = allStaff.stream()
-                .map(StaffDto::getDepartment)
-                .filter(d -> d != null && !d.isBlank())
-                .distinct()
-                .sorted()
-                .collect(Collectors.toList());
-        departmentFilter.setItems(departments);
-        if (previous == null || !departments.contains(previous)) {
-            departmentFilter.clear();
         }
     }
 
@@ -221,9 +172,6 @@ public class StaffView extends ManagementVerticalView {
                     }
                     return true;
                 })
-                .filter(s -> selectedRole == null || s.getRole() == selectedRole)
-                .filter(s -> selectedStatus == null || s.getStatus() == selectedStatus)
-                .filter(s -> selectedDepartment == null || selectedDepartment.equals(s.getDepartment()))
                 .collect(Collectors.toList());
 
         renderCards();
@@ -239,7 +187,7 @@ public class StaffView extends ManagementVerticalView {
             cardsContainer.add(buildEmptyState());
             return;
         }
-        for (StaffDto dto : currentStaff) {
+        for (StaffMinDto dto : currentStaff) {
             cardsContainer.add(new StaffCard(this, dto, this::loadStaff));
         }
     }
@@ -272,15 +220,38 @@ public class StaffView extends ManagementVerticalView {
     // Actions
     // ==================================================================
 
-    public void deleteStaff(StaffDto dto) {
+    public void deleteStaff(StaffMinDto dto) {
         new DeleteStaffDialog(this, service, dto, this::loadStaff).open();
     }
 
-    public void openUpdateDialog(StaffDto dto) {
-        new UpdateStaffDialog(this, service, dto, this::loadStaff).open();
+    public void openUpdateDialog(StaffMinDto dto) {
+        new UpdateStaffDialog(this, service, fetchFull(dto), this::loadStaff).open();
     }
 
-    public void openDetailsDialog(StaffDto dto) {
-        new StaffDetailsViewDialog(dto, service).open();
+    public void openDetailsDialog(StaffMinDto dto) {
+        new StaffDetailsViewDialog(fetchFull(dto), service).open();
+    }
+
+    private StaffDto fetchFull(StaffMinDto dto) {
+        try {
+            var response = service.findById(dto.getId());
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load staff {} details", dto.getId(), e);
+        }
+        return StaffDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .active(dto.getActive())
+                .firstName(dto.getFirstName())
+                .lastName(dto.getLastName())
+                .email(dto.getEmail())
+                .phone(dto.getPhone())
+                .imagePath(dto.getImagePath())
+                .originalFileName(dto.getOriginalFileName())
+                .additionalFiles(dto.getAdditionalFiles())
+                .build();
     }
 }
