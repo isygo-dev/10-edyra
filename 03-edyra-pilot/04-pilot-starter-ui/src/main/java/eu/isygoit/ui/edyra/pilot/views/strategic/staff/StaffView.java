@@ -20,8 +20,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.api.StaffServiceApi;
+import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumStaffStatus;
@@ -38,9 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -50,7 +47,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class StaffView extends ManagementVerticalView {
 
-    private final StaffServiceApi service;
+    private final StaffFacadeServiceApi service;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -71,7 +68,7 @@ public class StaffView extends ManagementVerticalView {
     private List<StaffDto> currentStaff = new ArrayList<>();
 
     @Autowired
-    public StaffView(StaffServiceApi service) {
+    public StaffView(StaffFacadeServiceApi service) {
         this.service = service;
 
         setSizeFull();
@@ -181,7 +178,6 @@ public class StaffView extends ManagementVerticalView {
     private void loadStaff() {
         showLoading(true);
         try {
-            // Use the full-list endpoint (returns List<StaffDto>)
             var response = service.findAllListFull();
             List<StaffDto> body = response != null ? response.getBody() : null;
             allStaff = body != null ? body : new ArrayList<>();
@@ -285,6 +281,6 @@ public class StaffView extends ManagementVerticalView {
     }
 
     public void openDetailsDialog(StaffDto dto) {
-        new StaffDetailsViewDialog(dto).open();
+        new StaffDetailsViewDialog(dto, service).open();
     }
 }

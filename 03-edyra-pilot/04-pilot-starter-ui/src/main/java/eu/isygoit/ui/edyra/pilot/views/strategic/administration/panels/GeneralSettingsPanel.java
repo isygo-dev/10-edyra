@@ -7,9 +7,9 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -18,17 +18,28 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.*;
+import com.vaadin.flow.component.upload.Upload;
+import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationResult;
+import com.vaadin.flow.data.binder.ValueContext;
 import com.vaadin.flow.data.validator.IntegerRangeValidator;
+import com.vaadin.flow.data.validator.RegexpValidator;
+import com.vaadin.flow.server.StreamResource;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.api.InstitutionServiceApi;
+import eu.isygoit.api.InstitutionFacadeServiceApi;
 import eu.isygoit.dto.data.InstitutionDto;
+import eu.isygoit.dto.data.InstitutionLinkedFileDto;
 import eu.isygoit.dto.data.InstitutionProfileDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
+import eu.isygoit.ui.common.dialog.ImageCropperDialog;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Year;
 import java.util.ArrayList;
@@ -37,13 +48,16 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
+import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
+
 @Slf4j
+@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
 public class GeneralSettingsPanel extends VerticalLayout {
 
     // ==================================================================
     // Services & state
     // ==================================================================
-    private final InstitutionServiceApi service;
+    private final InstitutionFacadeServiceApi service;
     private final InstitutionDto institution;
     private final Binder<InstitutionDto> binder = new Binder<>(InstitutionDto.class);
 
@@ -114,8 +128,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private ComboBox<String> timezoneCombo;
     private ComboBox<String> dateFormatCombo;
 
-    // ─── Branding ─────────────────────────────────────────────────────
-    private TextField logoUrlField;
+    // ─── Theme / colors (logo lives in the hero) ──────────────────────
     private TextField faviconUrlField;
     private HexColorPicker primaryHexColorPicker;
     private HexColorPicker secondaryHexColorPicker;
@@ -126,15 +139,34 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private Checkbox maintenanceModeCheck;
     private TextArea maintenanceMessageArea;
 
+    // ─── Logo / image ─────────────────────────────────────────────────
+    private Div logoWrap;
+    private Image logoThumbnail;
+    private Icon logoPlaceholderIcon;
+    private MultipartFile selectedLogoFile;
+    private Button uploadLogoButton;
+    private Button removeLogoButton;
+
+    // ─── Single file ──────────────────────────────────────────────────
+    private Upload singleFileUpload;
+    private MultiFileMemoryBuffer singleFileBuffer;
+    private MultipartFile selectedSingleFile;
+    private boolean singleFileMarkedForDeletion = false;
+    private VerticalLayout singleFileExistingRow;
+    private Span singleFileNameSpan;
+    private Icon singleFileIcon;
+    private HorizontalLayout singleFileRow;
+
+    // ─── Multi-file ───────────────────────────────────────────────────
+    private AdditionalFilesManager<InstitutionLinkedFileDto> filesManager;
+
     // ==================================================================
     // Constructor
     // ==================================================================
-    public GeneralSettingsPanel(InstitutionServiceApi service) {
+    public GeneralSettingsPanel(InstitutionFacadeServiceApi service) {
         this.service = service;
 
         setPadding(false);
-        // Vertical rhythm comes from .admin-panel's gap so it can tighten on
-        // small screens; Vaadin's spacing token is fixed.
         setSpacing(false);
         setWidthFull();
         addClassName("admin-panel");
@@ -145,14 +177,19 @@ public class GeneralSettingsPanel extends VerticalLayout {
         buildForm();
         bindFields();
         binder.readBean(institution);
+
+        // Hydrate media UI from the DTO
+        hydrateLogoFromDto();
+        renderExistingSingleFile();
+        loadExistingFiles();
     }
 
-    private static com.vaadin.flow.data.validator.RegexpValidator urlValidator(boolean required) {
-        return new com.vaadin.flow.data.validator.RegexpValidator(
+    private static RegexpValidator urlValidator(boolean required) {
+        return new RegexpValidator(
                 I18n.t("administration.institution.error.invalidUrl"),
                 "^(https?://).+") {
             @Override
-            public ValidationResult apply(String value, com.vaadin.flow.data.binder.ValueContext context) {
+            public ValidationResult apply(String value, ValueContext context) {
                 if (!required && (value == null || value.isBlank())) {
                     return ValidationResult.ok();
                 }
@@ -176,13 +213,21 @@ public class GeneralSettingsPanel extends VerticalLayout {
         InstitutionDto fresh = loadOrCreateInstitution();
         copyInto(fresh, institution);
         binder.readBean(institution);
+
+        // reset media UI
+        selectedLogoFile = null;
+        selectedSingleFile = null;
+        singleFileMarkedForDeletion = false;
+
+        hydrateLogoFromDto();
+        renderExistingSingleFile();
+        loadExistingFiles();
     }
 
     // ==================================================================
-    // Load / Create via the service interface
+    // Load / Create via the facade service
     // ==================================================================
     private InstitutionDto loadOrCreateInstitution() {
-        // 1) Try to read the first existing institution
         ResponseEntity<List<InstitutionDto>> list = service.findAllListFull();
         if (list.getStatusCode().is2xxSuccessful()
                 && list.getBody() != null
@@ -194,7 +239,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
             return institutionDto;
         }
 
-        // 2) Nothing yet → create a default record
         InstitutionDto seed = InstitutionDto.builder()
                 .code("INST-001")
                 .active(true)
@@ -211,8 +255,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
             return dto;
         }
 
-        // 3) Fallback
-        log.warn("Could not load or create Institution via API; using in-memory default");
+        log.warn("Could not load or create Institution via facade API; using in-memory default");
         InstitutionDto dto = seed;
         dto.setId(1L);
         return dto;
@@ -222,6 +265,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
     // Form construction
     // ==================================================================
     private void buildForm() {
+        // ══════════════════════════════════════════════════════════════
+        // 1. Branding hero — logo + colors (top of the panel)
+        // ══════════════════════════════════════════════════════════════
+        Div brandingHero = buildBrandingHeroSection();
+
         // ── Identity ────────────────────────────────────────────────
         codeField = new TextField(I18n.t("administration.institution.field.code"));
         codeField.setRequired(true);
@@ -411,10 +459,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
                         field(defaultLanguageCombo), field(timezoneCombo), field(dateFormatCombo)
                 });
 
-        // ── Branding ────────────────────────────────────────────────
-        logoUrlField = new TextField(I18n.t("administration.institution.field.logoUrl"));
-        logoUrlField.setPlaceholder("/images/logo.png");
-
+        // ── Theme / colors (logo lives in the hero above) ───────────
         faviconUrlField = new TextField(I18n.t("administration.institution.field.faviconUrl"));
         faviconUrlField.setPlaceholder("/images/favicon.ico");
 
@@ -429,11 +474,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         showPoweredByCheck = new Checkbox(I18n.t("administration.institution.field.showPoweredBy"));
 
-        Div brandingSection = createSection("administration.institution.section.branding",
+        Div themeSection = createSection("administration.institution.section.theme",
                 VaadinIcon.PALETTE, new Field[]{
-                        field(logoUrlField), field(faviconUrlField), field(loginBackgroundImageField),
                         field(primaryHexColorPicker), field(secondaryHexColorPicker),
-                        wide(showPoweredByCheck, 1)
+                        field(faviconUrlField), field(loginBackgroundImageField),
+                        wide(showPoweredByCheck, 2)
                 });
 
         // ── Maintenance ─────────────────────────────────────────────
@@ -449,6 +494,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
                         wide(maintenanceMessageArea, 3)
                 });
 
+        // ══════════════════════════════════════════════════════════════
+        // 2. Files & documents — primary document + multi-file
+        // ══════════════════════════════════════════════════════════════
+        Div filesSection = buildFilesAndDocumentsSection();
+
         // ── Save bar ────────────────────────────────────────────────
         Button discardButton = new Button(I18n.t("administration.institution.button.discard"),
                 VaadinIcon.REFRESH.create());
@@ -457,26 +507,496 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         Button saveButton = new Button(I18n.t("administration.institution.button.save"),
                 VaadinIcon.CHECK.create());
-        saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_LARGE);
         saveButton.addClickListener(e -> onSave());
 
-        // Sticks to the bottom of the viewport while the (very long) form is
-        // scrolled — see .admin-save-bar. Padding/gap live there too.
         HorizontalLayout saveBar = new HorizontalLayout(discardButton, saveButton);
         saveBar.setWidthFull();
-        saveBar.setSpacing(false);
+        saveBar.setSpacing(true);
         saveBar.setPadding(false);
         saveBar.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
         saveBar.addClassName("admin-save-bar");
 
-        add(identitySection, addressSection, contactSection, leadershipSection,
-                academicSection, localizationSection, brandingSection, maintenanceSection,
+        add(brandingHero,
+                identitySection,
+                addressSection,
+                contactSection,
+                leadershipSection,
+                academicSection,
+                localizationSection,
+                themeSection,
+                filesSection,
+                maintenanceSection,
                 saveBar);
     }
 
-    // ==================================================================
-    // Helpers
-    // ==================================================================
+    /* ══════════════════════════════════════════════════════════════════
+     * Branding hero — logo + identity summary
+     * ══════════════════════════════════════════════════════════════════ */
+
+    private Div buildBrandingHeroSection() {
+        Div hero = new Div();
+        hero.setWidthFull();
+        hero.getStyle()
+                .set("padding", "22px")
+                .set("border-radius", "16px")
+                .set("background", "linear-gradient(135deg, var(--lumo-primary-color-10pct), var(--lumo-contrast-5pct))")
+                .set("border", "1px solid var(--lumo-contrast-10pct)")
+                .set("display", "flex")
+                .set("align-items", "center")
+                .set("gap", "22px");
+
+        /* Logo — rounded-square (not circle) since it is a brand mark */
+        logoWrap = new Div();
+        logoWrap.getStyle()
+                .set("width", "120px")
+                .set("height", "120px")
+                .set("border-radius", "18px")
+                .set("overflow", "hidden")
+                .set("display", "flex")
+                .set("align-items", "center")
+                .set("justify-content", "center")
+                .set("flex-shrink", "0")
+                .set("background", "var(--lumo-base-color)")
+                .set("border", "3px solid var(--lumo-primary-color-50pct)")
+                .set("box-shadow", "0 6px 18px rgba(0,0,0,0.08)");
+
+        logoPlaceholderIcon = VaadinIcon.BUILDING.create();
+        logoPlaceholderIcon.setSize("52px");
+        logoPlaceholderIcon.getStyle().set("color", "var(--lumo-contrast-40pct)");
+
+        logoThumbnail = new Image();
+        logoThumbnail.setWidth("100%");
+        logoThumbnail.setHeight("100%");
+        logoThumbnail.getStyle().set("object-fit", "cover");
+        logoThumbnail.setVisible(false);
+
+        logoWrap.add(logoPlaceholderIcon, logoThumbnail);
+
+        /* Info + actions */
+        VerticalLayout info = new VerticalLayout();
+        info.setPadding(false);
+        info.setSpacing(false);
+        info.getStyle().set("gap", "6px");
+        info.setWidthFull();
+
+        Span title = new Span(I18n.t("administration.institution.field.logo"));
+        title.getStyle().set("font-weight", "600").set("font-size", "16px");
+
+        Span help = new Span(I18n.t("administration.institution.helper.logo"));
+        help.getStyle()
+                .set("font-size", "12px")
+                .set("color", "var(--lumo-secondary-text-color)");
+
+        uploadLogoButton = new Button(I18n.t("administration.institution.button.uploadLogo"),
+                e -> openLogoCropper());
+        uploadLogoButton.setIcon(new Icon(VaadinIcon.CAMERA));
+        uploadLogoButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        removeLogoButton = new Button(I18n.t("administration.institution.button.removeLogo"),
+                VaadinIcon.TRASH.create());
+        removeLogoButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
+        removeLogoButton.setVisible(false);
+        removeLogoButton.addClickListener(e -> clearLogo());
+
+        HorizontalLayout actions = new HorizontalLayout(uploadLogoButton, removeLogoButton);
+        actions.setPadding(false);
+        actions.setSpacing(true);
+
+        info.add(title, help, actions);
+
+        hero.add(logoWrap, info);
+        return hero;
+    }
+
+    private void openLogoCropper() {
+        new ImageCropperDialog(cropped -> {
+            if (cropped != null) {
+                selectedLogoFile = cropped;
+                renderLogoThumbnail(cropped);
+            }
+        }).open();
+    }
+
+    private void renderLogoThumbnail(MultipartFile file) {
+        try {
+            String base64 = "data:" + file.getContentType() + ";base64,"
+                    + java.util.Base64.getEncoder().encodeToString(file.getBytes());
+            logoThumbnail.setSrc(base64);
+            logoThumbnail.setVisible(true);
+            logoPlaceholderIcon.setVisible(false);
+            removeLogoButton.setVisible(true);
+        } catch (Exception ex) {
+            log.warn("Failed to render logo thumbnail", ex);
+        }
+    }
+
+    private void clearLogo() {
+        selectedLogoFile = null;
+        logoThumbnail.setVisible(false);
+        logoPlaceholderIcon.setVisible(true);
+        removeLogoButton.setVisible(false);
+    }
+
+    private void hydrateLogoFromDto() {
+        String path = institution.getImagePath();
+        if (path != null && !path.isBlank()) {
+            logoThumbnail.setSrc(path);
+            logoThumbnail.setVisible(true);
+            logoPlaceholderIcon.setVisible(false);
+            removeLogoButton.setVisible(true);
+        } else {
+            logoThumbnail.setVisible(false);
+            logoPlaceholderIcon.setVisible(true);
+            removeLogoButton.setVisible(false);
+        }
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+     * Files & Documents section — single + multi
+     * ══════════════════════════════════════════════════════════════════ */
+
+    private Div buildFilesAndDocumentsSection() {
+        Div section = createEmptySection("administration.institution.section.files",
+                VaadinIcon.FOLDER_OPEN);
+
+        VerticalLayout content = new VerticalLayout();
+        content.setPadding(false);
+        content.setSpacing(true);
+        content.setWidthFull();
+        content.getStyle().set("gap", "18px");
+
+        content.add(buildSingleFileBlock(), buildMultiFileBlock());
+        section.add(content);
+        return section;
+    }
+
+    /* ── Single primary document ───────────────────────────────────── */
+
+    private VerticalLayout buildSingleFileBlock() {
+        VerticalLayout block = subSectionWrapper(
+                I18n.t("administration.institution.field.primaryDocument"),
+                VaadinIcon.FILE_TEXT_O);
+
+        Span help = new Span(I18n.t("administration.institution.helper.primaryDocument"));
+        help.getStyle().set("font-size", "12px")
+                .set("color", "var(--lumo-secondary-text-color)");
+        block.add(help);
+
+        /* Existing file row (above) */
+        singleFileExistingRow = new VerticalLayout();
+        singleFileExistingRow.setPadding(false);
+        singleFileExistingRow.setSpacing(false);
+        singleFileExistingRow.setWidthFull();
+        singleFileExistingRow.setVisible(false);
+
+        /* Newly selected file row (above) */
+        singleFileIcon = LinkedFilesSupport.getFileIcon(null);
+        singleFileIcon.addClassName("file-row__icon");
+
+        singleFileNameSpan = new Span();
+        singleFileNameSpan.addClassName("file-row__name");
+
+        Button removePendingBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
+        removePendingBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+        removePendingBtn.addClassName("file-row__remove-pending");
+        removePendingBtn.setTooltipText(I18n.t("files.remove.pending"));
+        removePendingBtn.addClickListener(e -> {
+            selectedSingleFile = null;
+            singleFileRow.setVisible(false);
+            singleFileUpload.clearFileList();
+        });
+
+        singleFileRow = new HorizontalLayout(singleFileIcon, singleFileNameSpan, removePendingBtn);
+        singleFileRow.setAlignItems(FlexComponent.Alignment.CENTER);
+        singleFileRow.setSpacing(true);
+        singleFileRow.setWidthFull();
+        singleFileRow.addClassName("file-row");
+        singleFileRow.getStyle()
+                .set("padding", "8px 12px")
+                .set("border-radius", "10px")
+                .set("background", "var(--lumo-success-color-10pct)")
+                .set("border", "1px solid var(--lumo-success-color-50pct)");
+        singleFileRow.setVisible(false);
+
+        /* Upload (below) */
+        singleFileBuffer = new MultiFileMemoryBuffer();
+        singleFileUpload = new Upload(singleFileBuffer);
+        singleFileUpload.setWidthFull();
+        singleFileUpload.setMaxFiles(1);
+        singleFileUpload.setAutoUpload(true);
+        singleFileUpload.setMaxFileSize(20 * 1024 * 1024);
+        singleFileUpload.setDropLabel(new Span(I18n.t("administration.institution.upload.single")));
+        singleFileUpload.setAcceptedFileTypes(
+                "application/pdf", "image/*",
+                "application/msword",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.ms-excel",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        singleFileUpload.addClassName("files-section__upload");
+        singleFileUpload.addClassName("upload-dragger");
+        singleFileUpload.addClassName("hide-upload-file-list");
+
+        singleFileUpload.addSucceededListener(event -> {
+            try {
+                byte[] content = singleFileBuffer.getInputStream(event.getFileName()).readAllBytes();
+                selectedSingleFile = new LinkedFilesSupport.ByteArrayMultipartFile(
+                        event.getFileName(), event.getFileName(),
+                        event.getMIMEType(), content);
+                singleFileNameSpan.setText(event.getFileName());
+                updateSingleFileIcon(event.getMIMEType());
+                singleFileRow.setVisible(true);
+                singleFileUpload.clearFileList();
+            } catch (Exception ex) {
+                log.error("Failed to stage single institution file", ex);
+            }
+        });
+
+        block.add(singleFileExistingRow, singleFileRow, singleFileUpload);
+        return block;
+    }
+
+    private void updateSingleFileIcon(String mimeType) {
+        singleFileRow.remove(singleFileIcon);
+        singleFileIcon = LinkedFilesSupport.getFileIcon(mimeType);
+        singleFileIcon.addClassName("file-row__icon");
+        singleFileRow.addComponentAtIndex(0, singleFileIcon);
+    }
+
+    private void renderExistingSingleFile() {
+        singleFileExistingRow.removeAll();
+        if (singleFileMarkedForDeletion) {
+            singleFileExistingRow.setVisible(false);
+            return;
+        }
+        String name = institution.getOriginalFileName();
+        if (name == null || name.isBlank()) {
+            singleFileExistingRow.setVisible(false);
+            return;
+        }
+
+        HorizontalLayout row = new HorizontalLayout();
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.setSpacing(true);
+        row.setWidthFull();
+        row.addClassName("file-row");
+        row.getStyle()
+                .set("padding", "8px 12px")
+                .set("border-radius", "10px")
+                .set("background", "var(--lumo-contrast-5pct)")
+                .set("border", "1px solid var(--lumo-contrast-20pct)");
+
+        Icon icon = LinkedFilesSupport.getFileIcon(institution.getType());
+        icon.addClassName("file-row__icon");
+
+        Span fileName = new Span(name);
+        fileName.addClassName("file-row__name");
+        fileName.setTitle(name);
+
+        Button downloadBtn = new Button(VaadinIcon.DOWNLOAD.create());
+        downloadBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+        downloadBtn.setTooltipText(I18n.t("files.download.tooltip"));
+        downloadBtn.addClickListener(e -> triggerFileDownload(name));
+
+        Button deleteBtn = new Button(VaadinIcon.TRASH.create());
+        deleteBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ERROR);
+        deleteBtn.setTooltipText(I18n.t("files.delete.tooltip"));
+        deleteBtn.addClickListener(e -> {
+            singleFileMarkedForDeletion = true;
+            renderExistingSingleFile();
+        });
+
+        row.add(icon, fileName, downloadBtn, deleteBtn);
+        row.expand(fileName);
+        singleFileExistingRow.add(row);
+        singleFileExistingRow.setVisible(true);
+    }
+
+    private void triggerFileDownload(String name) {
+        try {
+            ResponseEntity<Resource> resp = service.downloadFile(institution.getId(), null);
+            if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
+                StreamResource sr = new StreamResource(name, () -> {
+                    try {
+                        return resp.getBody().getInputStream();
+                    } catch (Exception ex) {
+                        throw new RuntimeException(ex);
+                    }
+                });
+                Anchor anchor = new Anchor(sr, "");
+                anchor.getElement().setAttribute("download", name);
+                anchor.setVisible(false);
+                add(anchor);
+                anchor.getElement().callJsFunction("click");
+            }
+        } catch (Exception ex) {
+            log.error("Download failed", ex);
+        }
+    }
+
+    /* ── Multi-file block ──────────────────────────────────────────── */
+
+    private VerticalLayout buildMultiFileBlock() {
+        VerticalLayout block = subSectionWrapper(
+                I18n.t("administration.institution.field.additionalFiles"),
+                VaadinIcon.FILE);
+
+        Span help = new Span(I18n.t("administration.institution.helper.additionalFiles"));
+        help.getStyle().set("font-size", "12px")
+                .set("color", "var(--lumo-secondary-text-color)");
+        block.add(help);
+
+        filesManager = AdditionalFilesManager.<InstitutionLinkedFileDto>empty()
+                .dropLabel(I18n.t("administration.institution.upload.multi"))
+                .staging(true)
+                .maxFileSize(20 * 1024 * 1024)
+                .acceptedMimeTypes(
+                        "application/pdf", "image/*",
+                        "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .downloader((fileId, version) -> service.download(institution.getId(), fileId, version))
+                .deleter(fileId -> {
+                    ResponseEntity<Boolean> resp =
+                            service.deleteAdditionalFile(institution.getId(), fileId);
+                    return resp.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(resp.getBody());
+                })
+                .onFilesChanged(institution::setAdditionalFiles)
+                .build();
+
+        block.add(filesManager);
+        return block;
+    }
+
+    private void loadExistingFiles() {
+        InstitutionDto source = institution;
+        boolean needsReload = institution != null
+                && institution.getId() != null
+                && (institution.getAdditionalFiles() == null
+                || institution.getAdditionalFiles().isEmpty());
+
+        if (needsReload) {
+            try {
+                var response = service.findById(institution.getId());
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    source = response.getBody();
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to reload full institution {}", institution.getId(), ex);
+            }
+        }
+
+        filesManager.setFiles(source.getAdditionalFiles() != null
+                ? new ArrayList<>(source.getAdditionalFiles())
+                : new ArrayList<>());
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+     * Sub-section wrapper (nested inside Files section)
+     * ══════════════════════════════════════════════════════════════════ */
+
+    private VerticalLayout subSectionWrapper(String titleText, VaadinIcon icon) {
+        VerticalLayout wrap = new VerticalLayout();
+        wrap.setPadding(false);
+        wrap.setSpacing(true);
+        wrap.setWidthFull();
+        wrap.getStyle()
+                .set("padding", "16px")
+                .set("border-radius", "12px")
+                .set("background", "var(--lumo-base-color)")
+                .set("border", "1px solid var(--lumo-contrast-10pct)")
+                .set("gap", "10px");
+
+        Icon ic = icon.create();
+        ic.setSize("16px");
+        ic.getStyle().set("color", "var(--lumo-primary-color)");
+
+        Span title = new Span(ic, new Span(" " + titleText));
+        title.getStyle()
+                .set("font-weight", "600")
+                .set("font-size", "14px")
+                .set("display", "inline-flex")
+                .set("align-items", "center");
+
+        wrap.add(title);
+        return wrap;
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+     * Modern section card (icon chip + title + responsive form)
+     * ══════════════════════════════════════════════════════════════════ */
+
+    private Div createSection(String titleKey, VaadinIcon icon, Field[] fields) {
+        Div section = createEmptySection(titleKey, icon);
+
+        FormLayout form = new FormLayout();
+        form.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("700px", 2),
+                new FormLayout.ResponsiveStep("1100px", 3)
+        );
+        form.setWidthFull();
+        form.addClassName("admin-section__form");
+
+        for (Field f : fields) {
+            form.add(f.component());
+            if (f.colspan() > 1) {
+                form.setColspan(f.component(), f.colspan());
+            }
+        }
+
+        section.add(form);
+        return section;
+    }
+
+    private Div createEmptySection(String titleKey, VaadinIcon icon) {
+        Div section = new Div();
+        section.addClassName("admin-section");
+        section.setWidthFull();
+        section.getStyle()
+                .set("padding", "18px")
+                .set("border-radius", "14px")
+                .set("background", "var(--lumo-base-color)")
+                .set("border", "1px solid var(--lumo-contrast-10pct)")
+                .set("display", "flex")
+                .set("flex-direction", "column")
+                .set("gap", "14px")
+                .set("box-shadow", "0 1px 3px rgba(0,0,0,0.03)");
+
+        Div header = new Div();
+        header.addClassName("admin-section__header");
+        header.getStyle()
+                .set("display", "flex")
+                .set("align-items", "center")
+                .set("gap", "10px");
+
+        /* Icon chip */
+        Icon chipIcon = icon.create();
+        chipIcon.setSize("16px");
+
+        Div iconChip = new Div(chipIcon);
+        iconChip.getStyle()
+                .set("width", "32px")
+                .set("height", "32px")
+                .set("border-radius", "9px")
+                .set("display", "flex")
+                .set("align-items", "center")
+                .set("justify-content", "center")
+                .set("background", "var(--lumo-primary-color-10pct)")
+                .set("color", "var(--lumo-primary-color)")
+                .set("flex-shrink", "0");
+
+        H4 title = new H4(I18n.t(titleKey));
+        title.addClassName("admin-section__title");
+        title.addClassName(LumoUtility.Margin.NONE);
+        title.getStyle().set("font-size", "15px").set("font-weight", "600");
+
+        header.add(iconChip, title);
+        section.add(header);
+        return section;
+    }
 
     // ==================================================================
     // Binding
@@ -629,9 +1149,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
         bindProfile(binder.forField(dateFormatCombo),
                 InstitutionProfileDto::getDateFormat, InstitutionProfileDto::setDateFormat);
 
-        // ── Branding ────────────────────────────────────────────────
-        bindProfile(binder.forField(logoUrlField),
-                InstitutionProfileDto::getLogoUrl, InstitutionProfileDto::setLogoUrl);
+        // ── Theme / colors ──────────────────────────────────────────
         bindProfile(binder.forField(faviconUrlField),
                 InstitutionProfileDto::getFaviconUrl, InstitutionProfileDto::setFaviconUrl);
         bindProfile(binder.forField(primaryHexColorPicker),
@@ -660,7 +1178,9 @@ public class GeneralSettingsPanel extends VerticalLayout {
                     .addThemeVariants(NotificationVariant.LUMO_WARNING);
             return;
         }
+
         try {
+            /* 1. Save institution (create or update) */
             ResponseEntity<InstitutionDto> response = (institution.getId() == null)
                     ? service.create(institution)
                     : service.update(institution.getId(), institution);
@@ -670,11 +1190,115 @@ public class GeneralSettingsPanel extends VerticalLayout {
             }
             if (response.getBody() != null) {
                 copyInto(response.getBody(), institution);
-                binder.readBean(institution);
             }
-            Notification.show(I18n.t("administration.institution.save.success"),
-                            3000, Notification.Position.BOTTOM_END)
-                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+
+            Long institutionId = institution.getId();
+            int failures = 0;
+
+            /* 2. Logo upload */
+            if (selectedLogoFile != null && institutionId != null) {
+                try {
+                    ResponseEntity<InstitutionDto> logoResp =
+                            service.uploadImage(institutionId, selectedLogoFile);
+                    if (!logoResp.getStatusCode().is2xxSuccessful()) {
+                        failures++;
+                        Notification.show(
+                                        I18n.t("administration.institution.logo.error",
+                                                "HTTP " + logoResp.getStatusCode()),
+                                        5000, Notification.Position.BOTTOM_END)
+                                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                    } else if (logoResp.getBody() != null) {
+                        institution.setImagePath(logoResp.getBody().getImagePath());
+                    }
+                } catch (Exception ex) {
+                    failures++;
+                    log.error("Logo upload failed for institution {}", institutionId, ex);
+                    Notification.show(
+                                    I18n.t("administration.institution.logo.error", ex.getMessage()),
+                                    5000, Notification.Position.BOTTOM_END)
+                            .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                }
+            }
+
+            /* 3. Single file — delete when flagged, then upload if a new one is staged */
+            if (singleFileMarkedForDeletion && selectedSingleFile == null && institutionId != null) {
+                try {
+                    service.deleteFile(institutionId);
+                    institution.setOriginalFileName(null);
+                } catch (Exception ex) {
+                    failures++;
+                    log.error("Single file delete failed for institution {}", institutionId, ex);
+                }
+            }
+            if (selectedSingleFile != null && institutionId != null) {
+                try {
+                    ResponseEntity<InstitutionDto> fileResp =
+                            service.uploadFile(institutionId, selectedSingleFile);
+                    if (!fileResp.getStatusCode().is2xxSuccessful()) {
+                        failures++;
+                        Notification.show(
+                                        I18n.t("administration.institution.file.error",
+                                                "HTTP " + fileResp.getStatusCode()),
+                                        5000, Notification.Position.BOTTOM_END)
+                                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                    } else if (fileResp.getBody() != null) {
+                        institution.setOriginalFileName(fileResp.getBody().getOriginalFileName());
+                    }
+                } catch (Exception ex) {
+                    failures++;
+                    log.error("Single file upload failed for institution {}", institutionId, ex);
+                    Notification.show(
+                                    I18n.t("administration.institution.file.error", ex.getMessage()),
+                                    5000, Notification.Position.BOTTOM_END)
+                            .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                }
+            }
+
+            /* 4. Multi-file (staged) */
+            if (institutionId != null && filesManager != null) {
+                for (PendingFile pending : filesManager.getPendingFiles()) {
+                    try {
+                        ResponseEntity<List<InstitutionLinkedFileDto>> upResp =
+                                service.uploadAdditionalFile(institutionId, pending.toMultipartFile());
+                        if (!upResp.getStatusCode().is2xxSuccessful()) {
+                            failures++;
+                            Notification.show(
+                                            I18n.t("administration.institution.upload.error",
+                                                    "HTTP " + upResp.getStatusCode()),
+                                            5000, Notification.Position.BOTTOM_END)
+                                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                        }
+                    } catch (Exception ex) {
+                        failures++;
+                        log.error("Multi-file upload failed for institution {}", institutionId, ex);
+                        Notification.show(
+                                        I18n.t("administration.institution.upload.error", ex.getMessage()),
+                                        5000, Notification.Position.BOTTOM_END)
+                                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                    }
+                }
+                filesManager.clearPendingFiles();
+            }
+
+            /* 5. Reset staged media, rehydrate from updated DTO */
+            selectedLogoFile = null;
+            selectedSingleFile = null;
+            singleFileMarkedForDeletion = false;
+
+            binder.readBean(institution);
+            hydrateLogoFromDto();
+            renderExistingSingleFile();
+
+            if (failures == 0) {
+                Notification.show(I18n.t("administration.institution.save.success"),
+                                3000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+            } else {
+                Notification.show(
+                                I18n.t("administration.institution.save.success.with.warnings", failures),
+                                5000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_WARNING);
+            }
         } catch (Exception e) {
             log.error("Failed to save institution", e);
             Notification.show(I18n.t("administration.institution.save.error", e.getMessage()),
@@ -691,6 +1315,16 @@ public class GeneralSettingsPanel extends VerticalLayout {
             }
         }
         binder.readBean(institution);
+
+        // reset staged state
+        selectedLogoFile = null;
+        selectedSingleFile = null;
+        singleFileMarkedForDeletion = false;
+
+        hydrateLogoFromDto();
+        renderExistingSingleFile();
+        loadExistingFiles();
+
         Notification.show(I18n.t("administration.institution.discard.success"),
                 3000, Notification.Position.BOTTOM_END);
     }
@@ -717,46 +1351,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
             dto.setInstitutionProfile(p);
         }
         return p;
-    }
-
-    /**
-     * Creates a section card with a header (icon + title) and a responsive FormLayout.
-     */
-    private Div createSection(String titleKey, VaadinIcon icon, Field[] fields) {
-        Div section = new Div();
-        section.addClassName("admin-section");
-        section.setWidthFull();
-
-        Div header = new Div();
-        header.addClassName("admin-section__header");
-
-        Icon ico = icon.create();
-        ico.addClassName("admin-section__icon");
-
-        H4 title = new H4(I18n.t(titleKey));
-        title.addClassName("admin-section__title");
-        title.addClassName(LumoUtility.Margin.NONE);
-
-        header.add(ico, title);
-
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("700px", 2),
-                new FormLayout.ResponsiveStep("1100px", 3)
-        );
-        form.setWidthFull();
-        form.addClassName("admin-section__form");
-
-        for (Field f : fields) {
-            form.add(f.component());
-            if (f.colspan() > 1) {
-                form.setColspan(f.component(), f.colspan());
-            }
-        }
-
-        section.add(header, form);
-        return section;
     }
 
     /**

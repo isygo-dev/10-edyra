@@ -52,7 +52,7 @@ public class AdministrationView extends ManagementVerticalView {
     private final SchoolYearFacadeServiceApi schoolYearService;
     private final SchoolLevelFacadeServiceApi schoolLevelService;
     private final AcademicPeriodFacadeServiceApi academicPeriodService;
-    private final InstitutionServiceApi institutionService;
+    private final InstitutionFacadeServiceApi institutionService;
 
     // Tab references
     private Tab generalTab;
@@ -65,7 +65,7 @@ public class AdministrationView extends ManagementVerticalView {
     public AdministrationView(SchoolYearFacadeServiceApi schoolYearService,
                               SchoolLevelFacadeServiceApi schoolLevelService,
                               AcademicPeriodFacadeServiceApi academicPeriodService,
-                              InstitutionServiceApi institutionService,
+                              InstitutionFacadeServiceApi institutionService,
                               RegulationServiceApi regulationService) {
         this.schoolYearService = schoolYearService;
         this.schoolLevelService = schoolLevelService;

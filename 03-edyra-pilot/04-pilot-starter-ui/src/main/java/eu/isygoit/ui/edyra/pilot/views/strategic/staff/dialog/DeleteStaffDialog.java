@@ -1,7 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.api.StaffServiceApi;
+import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
@@ -15,11 +15,11 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteStaffDialog extends PinBaseActionDialog {
 
     private final StaffView parentView;
-    private final StaffServiceApi service;
+    private final StaffFacadeServiceApi service;
     private final StaffDto staff;
 
     public DeleteStaffDialog(StaffView parentView,
-                             StaffServiceApi service,
+                             StaffFacadeServiceApi service,
                              StaffDto staff,
                              Runnable onSuccess) {
         super(I18n.t("staff.dialog.delete.title"),

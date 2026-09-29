@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.student.dialog;
 
 import com.vaadin.flow.component.button.ButtonVariant;
+import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
@@ -12,16 +12,17 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteStudentDialog extends PinBaseActionDialog {
 
     private final StudentView parentView;
-    private final StudentServiceApi service;
+    private final StudentFacadeServiceApi service;
     private final StudentDto student;
 
     public DeleteStudentDialog(StudentView parentView,
-                               StudentServiceApi service,
+                               StudentFacadeServiceApi service,
                                StudentDto student,
                                Runnable onSuccess) {
         super(
                 I18n.t("student.dialog.delete.title"),
-                buildMessage(student),
+                I18n.t("student.dialog.delete.confirmation",
+                        student.getFirstName() + " " + student.getLastName()),
                 onSuccess,
                 true
         );
@@ -32,10 +33,6 @@ public class DeleteStudentDialog extends PinBaseActionDialog {
         setOkButtonText(I18n.t("student.dialog.delete.button"));
         addThemeVariantsOkButton(ButtonVariant.LUMO_ERROR);
         setWidth("500px");
-    }
-
-    private static String buildMessage(StudentDto dto) {
-        return I18n.t("student.dialog.delete.confirmation", dto.getFirstName() + " " + dto.getLastName());
     }
 
     @Override

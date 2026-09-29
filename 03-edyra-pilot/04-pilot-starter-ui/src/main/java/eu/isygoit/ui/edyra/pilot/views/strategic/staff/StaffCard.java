@@ -4,6 +4,8 @@ import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -26,12 +28,9 @@ import java.util.stream.Collectors;
 /**
  * Card view for a single {@link StaffDto}.
  * <p>
- * Renders the identity header (name + role chip + status chip), a compact
- * summary body, and the standard action buttons (details / edit / delete).
- * <p>
- * The {@code mainSubject} field is a business-code String after the DTO
- * refactor; the read-only nested {@code mainSubjectRef} (SubjectDto) is
- * ignored here — the code is preferred for compact display.
+ * Hero row (top → bottom): circular profile photo + full name + role chip +
+ * status chip + code. Then a compact summary body and the standard
+ * details / edit / delete actions.
  */
 public class StaffCard extends BaseCard<StaffView, Void> {
 
@@ -58,7 +57,7 @@ public class StaffCard extends BaseCard<StaffView, Void> {
     }
 
     /* ==================================================================
-     * Small formatters
+     * Header — circular avatar + name + chips + code
      * ================================================================== */
 
     private static String nz(String s) {
@@ -69,38 +68,8 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         return workload == null ? "-" : I18n.t("staff.workload." + workload.name());
     }
 
-    private static String levelsLabel(List<SchoolLevelDto> list) {
-        if (list == null || list.isEmpty()) return "-";
-        return list.stream()
-                .map(l -> l.getCode() != null ? l.getCode() : l.getName())
-                .filter(Objects::nonNull)
-                .collect(Collectors.joining(", "));
-    }
-
     /* ==================================================================
-     * Header — name + role chip + status chip
-     * ================================================================== */
-
-    @Override
-    protected Component buildTitle() {
-        HorizontalLayout titleRow = new HorizontalLayout();
-        titleRow.setAlignItems(FlexComponent.Alignment.CENTER);
-        titleRow.setSpacing(true);
-        titleRow.addClassName("card__title-row");
-
-        String fullName = (nz(staff.getFirstName()) + " " + nz(staff.getLastName())).trim();
-        Span nameSpan = buildTitleSpan(fullName, fullName);
-        nameSpan.addClassName("card__title");
-
-        Span roleChip = buildRoleChip(staff.getRole());
-        Span statusChip = buildStatusChip(staff.getStatus());
-
-        titleRow.add(nameSpan, roleChip, statusChip);
-        return titleRow;
-    }
-
-    /* ==================================================================
-     * Action buttons
+     * Actions
      * ================================================================== */
 
     @Override
@@ -119,73 +88,73 @@ public class StaffCard extends BaseCard<StaffView, Void> {
     }
 
     /* ==================================================================
-     * Body rows
+     * Body
      * ================================================================== */
 
-    @Override
-    protected void buildBodyRows() {
-        bodyContainer.removeAll();
-
-        // Identification
-        bodyContainer.add(createInfoRow(VaadinIcon.CODE, I18n.t("staff.field.code"), nz(staff.getCode())));
-        bodyContainer.add(createInfoRow(VaadinIcon.BRIEFCASE, I18n.t("staff.field.jobTitle"),
-                nz(staff.getJobTitle())));
-        bodyContainer.add(createInfoRow(VaadinIcon.BUILDING, I18n.t("staff.field.service"),
-                nz(staff.getService())));
-        bodyContainer.add(createInfoRow(VaadinIcon.MAP_MARKER, I18n.t("staff.field.site"),
-                nz(staff.getSite())));
-
-        // Contact
-        bodyContainer.add(createInfoRow(VaadinIcon.ENVELOPE, I18n.t("staff.field.email"),
-                nz(staff.getEmail())));
-        bodyContainer.add(createInfoRow(VaadinIcon.PHONE, I18n.t("staff.field.phone"),
-                nz(staff.getPhone())));
-
-        // Contract
-        bodyContainer.add(createInfoRow(VaadinIcon.FILE, I18n.t("staff.field.contractType"),
-                staff.getContractType() != null
-                        ? I18n.t("staff.contract." + staff.getContractType().name())
-                        : "-"));
-
-        bodyContainer.add(createInfoRow(VaadinIcon.CLOCK, I18n.t("staff.field.workload"),
-                workloadLabel(staff.getWorkload())));
-
-        bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("staff.field.hireDate"),
-                staff.getHireDate() != null ? staff.getHireDate().format(DATE_FMT) : "-"));
-
-        // Teaching profile — mainSubject is now a business-code String
-        if (staff.getMainSubject() != null && !staff.getMainSubject().isBlank()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.BOOK, I18n.t("staff.field.mainSubject"),
-                    staff.getMainSubject()));
-        }
-        if (staff.getTeachingLevels() != null && !staff.getTeachingLevels().isEmpty()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.BOOK, I18n.t("staff.field.teachingLevels"),
-                    levelsLabel(staff.getTeachingLevels())));
-        }
+    private static String levelsLabel(List<SchoolLevelDto> list) {
+        if (list == null || list.isEmpty()) return "-";
+        return list.stream()
+                .map(l -> l.getCode() != null ? l.getCode() : l.getName())
+                .filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
     }
 
     /* ==================================================================
-     * Row helper
+     * Row + formatting helpers
      * ================================================================== */
 
-    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.addClassName("meta-row");
+    @Override
+    protected Component buildTitle() {
+        HorizontalLayout hero = new HorizontalLayout();
+        hero.setAlignItems(FlexComponent.Alignment.CENTER);
+        hero.setSpacing(true);
+        hero.setWidthFull();
+        hero.addClassName("card__title-row");
+        hero.getStyle().set("gap", "14px");
 
-        Icon iconComponent = icon.create();
-        iconComponent.addClassName("card__row-icon");
+        Component avatar = buildAvatar();
 
-        Span labelSpan = new Span(label + ":");
-        labelSpan.addClassName("card__row-label");
+        VerticalLayout info = new VerticalLayout();
+        info.setPadding(false);
+        info.setSpacing(false);
+        info.getStyle().set("gap", "4px");
+        info.setWidthFull();
 
-        Span valueSpan = new Span(value);
-        valueSpan.addClassName("card__row-value");
+        String fullName = (nz(staff.getFirstName()) + " " + nz(staff.getLastName())).trim();
 
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
-        return row;
+        HorizontalLayout nameRow = new HorizontalLayout();
+        nameRow.setAlignItems(FlexComponent.Alignment.CENTER);
+        nameRow.setSpacing(true);
+        nameRow.getStyle().set("gap", "8px");
+
+        Span nameSpan = buildTitleSpan(fullName, fullName);
+        nameSpan.addClassName("card__title");
+        nameRow.add(nameSpan, buildRoleChip(staff.getRole()), buildStatusChip(staff.getStatus()));
+
+        HorizontalLayout subRow = new HorizontalLayout();
+        subRow.setAlignItems(FlexComponent.Alignment.CENTER);
+        subRow.setSpacing(true);
+        subRow.getStyle().set("gap", "10px");
+
+        Span codeChip = new Span(nz(staff.getCode()));
+        codeChip.addClassName("status-chip");
+        codeChip.addClassName("status-chip--neutral");
+        codeChip.getElement().setAttribute("title", I18n.t("staff.field.code"));
+        subRow.add(codeChip);
+
+        if (staff.getJobTitle() != null && !staff.getJobTitle().isBlank()) {
+            Span job = new Span(staff.getJobTitle());
+            job.getStyle()
+                    .set("font-size", "12px")
+                    .set("color", "var(--lumo-secondary-text-color)");
+            subRow.add(job);
+        }
+
+        info.add(nameRow, subRow);
+
+        hero.add(avatar, info);
+        hero.expand(info);
+        return hero;
     }
 
     /* ==================================================================
@@ -201,11 +170,35 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         return chip;
     }
 
-    private Span buildStatusChip(IEnumStaffStatus.Types status) {
-        String statusKey = status != null ? status.name() : "UNKNOWN";
-        String statusLabel = status == null ? "-" : I18n.t("staff.status." + status.name());
-        Span chip = buildStatusChip(statusLabel, statusKey);
-        return chip;
+    private Component buildAvatar() {
+        Div wrap = new Div();
+        wrap.getStyle()
+                .set("width", "72px")
+                .set("height", "72px")
+                .set("border-radius", "50%")
+                .set("overflow", "hidden")
+                .set("display", "flex")
+                .set("align-items", "center")
+                .set("justify-content", "center")
+                .set("flex-shrink", "0")
+                .set("background", "var(--lumo-contrast-5pct)")
+                .set("border", "3px solid var(--lumo-primary-color-50pct)")
+                .set("box-shadow", "0 2px 8px rgba(0,0,0,0.06)");
+
+        String path = staff.getImagePath();
+        if (path != null && !path.isBlank()) {
+            Image img = new Image(path, "");
+            img.setWidth("100%");
+            img.setHeight("100%");
+            img.getStyle().set("object-fit", "cover");
+            wrap.add(img);
+        } else {
+            Icon icon = VaadinIcon.USER.create();
+            icon.setSize("34px");
+            icon.getStyle().set("color", "var(--lumo-contrast-40pct)");
+            wrap.add(icon);
+        }
+        return wrap;
     }
 
     private String roleCss(IEnumStaffRole.Types role) {
@@ -224,23 +217,73 @@ public class StaffCard extends BaseCard<StaffView, Void> {
         };
     }
 
-    private String statusCss(IEnumStaffStatus.Types status) {
-        if (status == null) return "other";
-        return switch (status) {
-            case ACTIVE -> "active";
-            case PROBATION -> "probation";
-            case ON_LEAVE -> "on-leave";
-            case UNPAID_LEAVE -> "unpaid-leave";
-            case SICK_LEAVE -> "sick";
-            case MATERNITY_LEAVE -> "maternity";
-            case PATERNITY_LEAVE -> "paternity";
-            case TRAINING -> "training";
-            case SUSPENDED -> "suspended";
-            case RESIGNED -> "resigned";
-            case TERMINATED -> "terminated";
-            case RETIRED -> "retired";
-            case OTHER -> "other";
-        };
+    @Override
+    protected void buildBodyRows() {
+        bodyContainer.removeAll();
+
+        if (staff.getEmail() != null && !staff.getEmail().isBlank()) {
+            bodyContainer.add(createInfoRow(VaadinIcon.ENVELOPE,
+                    I18n.t("staff.field.email"), nz(staff.getEmail())));
+        }
+        if (staff.getPhone() != null && !staff.getPhone().isBlank()) {
+            bodyContainer.add(createInfoRow(VaadinIcon.PHONE,
+                    I18n.t("staff.field.phone"), nz(staff.getPhone())));
+        }
+        if (staff.getService() != null && !staff.getService().isBlank()) {
+            bodyContainer.add(createInfoRow(VaadinIcon.BUILDING,
+                    I18n.t("staff.field.service"), nz(staff.getService())));
+        }
+        if (staff.getSite() != null && !staff.getSite().isBlank()) {
+            bodyContainer.add(createInfoRow(VaadinIcon.MAP_MARKER,
+                    I18n.t("staff.field.site"), nz(staff.getSite())));
+        }
+
+        bodyContainer.add(createInfoRow(VaadinIcon.FILE, I18n.t("staff.field.contractType"),
+                staff.getContractType() != null
+                        ? I18n.t("staff.contract." + staff.getContractType().name()) : "-"));
+
+        bodyContainer.add(createInfoRow(VaadinIcon.CLOCK, I18n.t("staff.field.workload"),
+                workloadLabel(staff.getWorkload())));
+
+        if (staff.getHireDate() != null) {
+            bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("staff.field.hireDate"),
+                    staff.getHireDate().format(DATE_FMT)));
+        }
+        if (staff.getMainSubject() != null && !staff.getMainSubject().isBlank()) {
+            bodyContainer.add(createInfoRow(VaadinIcon.BOOK,
+                    I18n.t("staff.field.mainSubject"), staff.getMainSubject()));
+        }
+        if (staff.getTeachingLevels() != null && !staff.getTeachingLevels().isEmpty()) {
+            bodyContainer.add(createInfoRow(VaadinIcon.BOOK,
+                    I18n.t("staff.field.teachingLevels"), levelsLabel(staff.getTeachingLevels())));
+        }
+    }
+
+    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
+        HorizontalLayout row = new HorizontalLayout();
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.setSpacing(true);
+        row.setWidthFull();
+        row.addClassName("meta-row");
+
+        Icon iconComponent = icon.create();
+        iconComponent.addClassName("card__row-icon");
+
+        Span labelSpan = new Span(label + ":");
+        labelSpan.addClassName("card__row-label");
+
+        Span valueSpan = new Span(value);
+        valueSpan.addClassName("card__row-value");
+
+        row.add(iconComponent, labelSpan, valueSpan);
+        row.expand(valueSpan);
+        return row;
+    }
+
+    private Span buildStatusChip(IEnumStaffStatus.Types status) {
+        String statusKey = status != null ? status.name() : "UNKNOWN";
+        String statusLabel = status == null ? "-" : I18n.t("staff.status." + status.name());
+        return buildStatusChip(statusLabel, statusKey);
     }
 
     @Override

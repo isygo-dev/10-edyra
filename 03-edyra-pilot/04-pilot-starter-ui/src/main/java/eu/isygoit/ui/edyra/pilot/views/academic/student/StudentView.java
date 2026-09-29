@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.student;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H4;
@@ -19,9 +20,10 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
-import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -49,23 +51,27 @@ import java.util.stream.Collectors;
 public class StudentView extends ManagementVerticalView {
 
     private final StudentFacadeServiceApi service;
+    private final ParentFacadeServiceApi parentService;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
     private final ProgressBar loadingBar = new ProgressBar();
     private final TextField searchField = new TextField();
-    private final Button createButton = new Button(I18n.t("student.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
+    private final Button createButton = new Button(I18n.t("student.view.create.button"),
+            new Icon(VaadinIcon.PLUS_CIRCLE));
 
     // ─── Filter state ──────────────────────────────────────────────
-    private String selectedStatus;
+    private IEnumStudentStatus.Types selectedStatus;
 
     // ─── Data ──────────────────────────────────────────────────────
     private List<StudentDto> allStudents = new ArrayList<>();
     private List<StudentDto> currentStudents = new ArrayList<>();
 
     @Autowired
-    public StudentView(StudentFacadeServiceApi service) {
+    public StudentView(StudentFacadeServiceApi service,
+                       ParentFacadeServiceApi parentService) {
         this.service = service;
+        this.parentService = parentService;
 
         setSizeFull();
         setPadding(false);
@@ -117,7 +123,7 @@ public class StudentView extends ManagementVerticalView {
         searchField.addValueChangeListener(e -> filterStudents());
 
         createButton.addClassName("toolbar-add-btn");
-        createButton.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_PRIMARY);
+        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         createButton.addClickListener(e -> openCreateDialog());
 
         HorizontalLayout toolbar = new HorizontalLayout(searchField, createButton);
@@ -134,13 +140,13 @@ public class StudentView extends ManagementVerticalView {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::loadStudents);
 
-        bar.addObjectFilter("student.view.filter.status",
-                "common.filter.all",
-                (String s) -> I18n.t("student.status." + s),
+        bar.<IEnumStudentStatus.Types>addEnumFilter("student.view.filter.status",
+                IEnumStudentStatus.Types.values(),
+                s -> I18n.t("student.status." + s.name()),
                 v -> {
                     selectedStatus = v;
                     filterStudents();
-                }).setItems("ACTIVE", "GRADUATED", "TRANSFERRED");
+                });
 
         return bar;
     }
@@ -166,7 +172,7 @@ public class StudentView extends ManagementVerticalView {
 
         currentStudents = allStudents.stream()
                 .filter(s -> matchesSearch(s, search))
-                .filter(s -> selectedStatus == null || selectedStatus.equals(s.getStatus()))
+                .filter(s -> selectedStatus == null || selectedStatus == s.getStatus())
                 .collect(Collectors.toList());
 
         renderCards();
@@ -178,6 +184,7 @@ public class StudentView extends ManagementVerticalView {
         return contains(s.getFirstName(), lower)
                 || contains(s.getLastName(), lower)
                 || contains(s.getEmail(), lower)
+                || contains(s.getPhone(), lower)
                 || contains(s.getCode(), lower);
     }
 
@@ -220,7 +227,7 @@ public class StudentView extends ManagementVerticalView {
     }
 
     private void openCreateDialog() {
-        new CreateStudentDialog(this, service, this::loadStudents).open();
+        new CreateStudentDialog(this, service, parentService, this::loadStudents).open();
     }
 
     public void deleteStudent(StudentDto dto) {
@@ -232,6 +239,6 @@ public class StudentView extends ManagementVerticalView {
     }
 
     public void openUpdateDialog(StudentDto dto) {
-        new UpdateStudentDialog(this, service, dto, this::loadStudents).open();
+        new UpdateStudentDialog(this, service, parentService, dto, this::loadStudents).open();
     }
 }

@@ -4,6 +4,8 @@ import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -28,9 +30,9 @@ import java.util.stream.Collectors;
 /**
  * Card view for a single {@link StudentDto}.
  * <p>
- * Renders the identity header (name + gender + status chips), a compact
- * summary body (identity, contact, academic, parents, medical), and the
- * standard action buttons (details / edit / delete).
+ * Hero row: circular profile photo + full name + gender chip + status chip +
+ * code. Body: birth, nationality, phone, category, enrollment, levels,
+ * classes, parents, medical flags.
  */
 public class StudentCard extends BaseCard<StudentView, Void> {
 
@@ -56,117 +58,21 @@ public class StudentCard extends BaseCard<StudentView, Void> {
         return "card";
     }
 
-    /* ==================================================================
-     * Header — name + gender chip + status chip
-     * ================================================================== */
+    /* ══════════════════════════════════════════════════════════════
+     * Hero
+     * ══════════════════════════════════════════════════════════════ */
 
     private static String nz(String s) {
         return s == null || s.isBlank() ? "-" : s;
     }
 
-    /* ==================================================================
-     * Action buttons
-     * ================================================================== */
-
-    private static String levelsLabel(List<SchoolLevelDto> list) {
-        if (list == null || list.isEmpty()) return "";
-        return list.stream()
-                .map(StudentCard::levelLabel)
-                .filter(s -> s != null && !s.isBlank())
-                .collect(Collectors.joining(", "));
-    }
-
-    /* ==================================================================
-     * Body rows
-     * ================================================================== */
-
-    private static String levelLabel(SchoolLevelDto level) {
-        if (level == null) return null;
-        String name = level.getName() != null ? level.getName() : "";
-        String code = level.getCode() != null ? level.getCode() : "";
-        if (name.isBlank() && code.isBlank()) return null;
-        return code.isBlank() ? name : name + " (" + code + ")";
-    }
-
-    /* ==================================================================
-     * Chips
-     * ================================================================== */
-
-    private static String classesLabel(List<SchoolClassDto> list) {
-        if (list == null || list.isEmpty()) return "";
-        return list.stream()
-                .map(c -> c == null ? null : nzOrNull(c.getName()))
-                .filter(Objects::nonNull)
-                .collect(Collectors.joining(", "));
-    }
-
-    private static String parentsLabel(List<StudentParentLinkDto> links) {
-        if (links == null || links.isEmpty()) return "";
-        return links.stream()
-                .map(StudentCard::familyLabel)
-                .filter(s -> s != null && !s.isBlank())
-                .collect(Collectors.joining(" | "));
-    }
-
-    /**
-     * Compact family label for the card, e.g.
-     * {@code "M. Mohamed Trabelsi (père) – Mme Leila Trabelsi (mère)"}.
-     * The per-concern flags ({@code primaryContact}, etc.) are intentionally
-     * left to the details dialog to keep the card readable.
-     */
-    private static String familyLabel(StudentParentLinkDto link) {
-        if (link == null) return null;
-        StringBuilder sb = new StringBuilder();
-        String father = personLabel(link.getFatherRef(), I18n.t("student.parent.role.father"));
-        String mother = personLabel(link.getMotherRef(), I18n.t("student.parent.role.mother"));
-        if (father != null) sb.append(father);
-        if (mother != null) {
-            if (sb.length() > 0) sb.append(" – ");
-            sb.append(mother);
-        }
-        if (link.getPrimaryContact() != null
-                && link.getPrimaryContact() != IEnumParentSelection.Types.NONE) {
-            if (sb.length() > 0) sb.append(" ");
-            sb.append("[").append(I18n.t("student.parent.primary." + link.getPrimaryContact().name())).append("]");
-        }
-        return sb.length() == 0 ? null : sb.toString();
-    }
-
-    /* ==================================================================
-     * Row helper
-     * ================================================================== */
-
-    private static String personLabel(eu.isygoit.dto.data.ParentMinDto p, String role) {
-        if (p == null) return null;
-        String name = (nzOrNull(p.getFirstName()) + " " + nzOrNull(p.getLastName())).trim();
-        if (name.isBlank()) return null;
-        return name + " (" + role + ")";
-    }
-
-    /* ==================================================================
-     * Formatters
-     * ================================================================== */
-
     private static String nzOrNull(String s) {
-        return s == null ? "" : s; }
-
-    @Override
-    protected Component buildTitle() {
-        HorizontalLayout left = new HorizontalLayout();
-        left.setAlignItems(FlexComponent.Alignment.CENTER);
-        left.setSpacing(true);
-        left.addClassName("card__title-row");
-
-        String fullName = (nz(student.getFirstName()) + " " + nz(student.getLastName())).trim();
-        Span titleSpan = buildTitleSpan(fullName, fullName);
-        titleSpan.addClassName("card__title");
-
-        Span genderChip = buildGenderChip();
-        Span statusChip = buildStatusChip(student.getStatus());
-
-        left.add(titleSpan, genderChip, statusChip);
-        return left;
+        return s == null ? "" : s;
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Actions
+     * ══════════════════════════════════════════════════════════════ */
 
     @Override
     protected List<Button> buildActionButtons() {
@@ -183,77 +89,21 @@ public class StudentCard extends BaseCard<StudentView, Void> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
-    @Override
-    protected void buildBodyRows() {
-        bodyContainer.removeAll();
+    /* ══════════════════════════════════════════════════════════════
+     * Body
+     * ══════════════════════════════════════════════════════════════ */
 
-        /* ── Identity ─────────────────────────────────────────────── */
-        bodyContainer.add(createIconRow(VaadinIcon.CODE, I18n.t("student.card.code"),
-                nz(student.getCode())));
-
-        if (student.getBirthDate() != null) {
-            bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("student.card.birth.date"),
-                    student.getBirthDate().format(DATE_FMT)));
-        }
-
-        if (student.getNationality() != null) {
-            bodyContainer.add(createIconRow(VaadinIcon.FLAG, I18n.t("student.card.nationality"),
-                    nz(student.getNationality())));
-        }
-
-        /* ── Contact ──────────────────────────────────────────────── */
-        bodyContainer.add(createIconRow(VaadinIcon.ENVELOPE, I18n.t("student.card.email"),
-                nz(student.getEmail())));
-        bodyContainer.add(createIconRow(VaadinIcon.PHONE, I18n.t("student.card.phone"),
-                nz(student.getPhone())));
-
-        /* ── Academic ─────────────────────────────────────────────── */
-        if (student.getStudentCategory() != null) {
-            bodyContainer.add(createIconRow(VaadinIcon.ARCHIVE, I18n.t("student.card.category"),
-                    nz(student.getStudentCategory())));
-        }
-
-        if (student.getEnrollmentDate() != null) {
-            bodyContainer.add(createIconRow(VaadinIcon.DATE_INPUT, I18n.t("student.card.enrollment.date"),
-                    student.getEnrollmentDate().format(DATE_FMT)));
-        }
-
-        String levels = levelsLabel(student.getLevels());
-        if (!levels.isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.LEVEL_UP, I18n.t("student.card.levels"), levels));
-        }
-
-        String classes = classesLabel(student.getClasses());
-        if (!classes.isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.GRID, I18n.t("student.card.classes"), classes));
-        }
-
-        /* ── Parents ──────────────────────────────────────────────── */
-        String parents = parentsLabel(student.getParents());
-        if (!parents.isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.USER_HEART, I18n.t("student.card.parents"), parents));
-        }
-
-        /* ── Medical (only when relevant) ─────────────────────────── */
-        if (student.getBloodType() != null) {
-            bodyContainer.add(createIconRow(VaadinIcon.DROP, I18n.t("student.card.blood.type"),
-                    nz(student.getBloodType())));
-        }
-        if (student.getAllergies() != null && !student.getAllergies().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.WARNING, I18n.t("student.card.allergies"),
-                    student.getAllergies()));
-        }
-
-        /* ── Flags (only when set) ────────────────────────────────── */
-        if (Boolean.TRUE.equals(student.getHasSpecialNeeds())) {
-            bodyContainer.add(createIconRow(VaadinIcon.INFO_CIRCLE, I18n.t("student.card.special.needs"),
-                    I18n.t("student.card.yes")));
-        }
-        if (Boolean.TRUE.equals(student.getHasScholarship())) {
-            bodyContainer.add(createIconRow(VaadinIcon.STAR, I18n.t("student.card.scholarship"),
-                    nz(student.getScholarshipReference())));
-        }
+    private static String levelsLabel(List<SchoolLevelDto> list) {
+        if (list == null || list.isEmpty()) return "";
+        return list.stream()
+                .map(StudentCard::levelLabel)
+                .filter(s -> s != null && !s.isBlank())
+                .collect(Collectors.joining(", "));
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Chips
+     * ══════════════════════════════════════════════════════════════ */
 
     private Span buildGenderChip() {
         if (student.getGender() == null) return new Span();
@@ -265,35 +115,17 @@ public class StudentCard extends BaseCard<StudentView, Void> {
         return chip;
     }
 
-    private Span buildStatusChip(IEnumStudentStatus.Types status) {
-        String statusName = status != null ? status.name() : "UNKNOWN";
-        String statusLabel = status == null ? "-" : I18n.t("student.status." + status.name());
-        Span chip = buildStatusChip(statusLabel, statusName);
-        return chip;
+    private static String levelLabel(SchoolLevelDto level) {
+        if (level == null) return null;
+        String name = level.getName() != null ? level.getName() : "";
+        String code = level.getCode() != null ? level.getCode() : "";
+        if (name.isBlank() && code.isBlank()) return null;
+        return code.isBlank() ? name : name + " (" + code + ")";
     }
 
-    /**
-     * Exhaustive CSS mapping for every {@link IEnumStudentStatus.Types} value.
-     */
-    private String statusCss(IEnumStudentStatus.Types status) {
-        if (status == null) return "other";
-        return switch (status) {
-            case APPLICANT -> "applicant";
-            case PRE_ENROLLED -> "pre-enrolled";
-            case ACTIVE -> "active";
-            case PROBATIONARY -> "probationary";
-            case ON_LEAVE -> "on-leave";
-            case MEDICAL_LEAVE -> "medical-leave";
-            case EXCHANGE -> "exchange";
-            case SUSPENDED -> "suspended";
-            case GRADUATED -> "graduated";
-            case TRANSFERRED -> "transferred";
-            case WITHDRAWN -> "withdrawn";
-            case DROPPED_OUT -> "dropped-out";
-            case EXPELLED -> "expelled";
-            case OTHER -> "other";
-        };
-    }
+    /* ══════════════════════════════════════════════════════════════
+     * Row helper
+     * ══════════════════════════════════════════════════════════════ */
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
         HorizontalLayout row = new HorizontalLayout();
@@ -317,6 +149,223 @@ public class StudentCard extends BaseCard<StudentView, Void> {
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
         return row;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Formatters
+     * ══════════════════════════════════════════════════════════════ */
+
+    private static String classesLabel(List<SchoolClassDto> list) {
+        if (list == null || list.isEmpty()) return "";
+        return list.stream()
+                .map(c -> c == null ? null : nzOrNull(c.getName()))
+                .filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
+    }
+
+    private static String parentsLabel(List<StudentParentLinkDto> links) {
+        if (links == null || links.isEmpty()) return "";
+        return links.stream()
+                .map(StudentCard::familyLabel)
+                .filter(s -> s != null && !s.isBlank())
+                .collect(Collectors.joining(" | "));
+    }
+
+    private static String familyLabel(StudentParentLinkDto link) {
+        if (link == null) return null;
+        StringBuilder sb = new StringBuilder();
+        String father = personLabel(link.getFatherRef(), I18n.t("student.parent.role.father"));
+        String mother = personLabel(link.getMotherRef(), I18n.t("student.parent.role.mother"));
+        if (father != null) sb.append(father);
+        if (mother != null) {
+            if (sb.length() > 0) sb.append(" – ");
+            sb.append(mother);
+        }
+        if (sb.length() == 0) {
+            // Fall back to write-side codes when nested refs are not populated
+            if (link.getFather() != null) sb.append(link.getFather());
+            if (link.getMother() != null) {
+                if (sb.length() > 0) sb.append(" – ");
+                sb.append(link.getMother());
+            }
+        }
+        if (link.getPrimaryContact() != null
+                && link.getPrimaryContact() != IEnumParentSelection.Types.NONE) {
+            if (sb.length() > 0) sb.append(" ");
+            sb.append("[").append(I18n.t("parent.selection." + link.getPrimaryContact().name())).append("]");
+        }
+        return sb.length() == 0 ? null : sb.toString();
+    }
+
+    private static String personLabel(eu.isygoit.dto.data.ParentMinDto p, String role) {
+        if (p == null) return null;
+        String name = (nzOrNull(p.getFirstName()) + " " + nzOrNull(p.getLastName())).trim();
+        if (name.isBlank()) return null;
+        return name + " (" + role + ")";
+    }
+
+    @Override
+    protected Component buildTitle() {
+        HorizontalLayout hero = new HorizontalLayout();
+        hero.setAlignItems(FlexComponent.Alignment.CENTER);
+        hero.setSpacing(true);
+        hero.setWidthFull();
+        hero.addClassName("card__title-row");
+        hero.getStyle().set("gap", "14px");
+
+        Component avatar = buildAvatar();
+
+        VerticalLayout info = new VerticalLayout();
+        info.setPadding(false);
+        info.setSpacing(false);
+        info.getStyle().set("gap", "4px");
+        info.setWidthFull();
+
+        String fullName = (nz(student.getFirstName()) + " " + nz(student.getLastName())).trim();
+        if (student.getTitle() != null && !student.getTitle().isBlank()) {
+            fullName = student.getTitle() + " " + fullName;
+        }
+
+        HorizontalLayout nameRow = new HorizontalLayout();
+        nameRow.setAlignItems(FlexComponent.Alignment.CENTER);
+        nameRow.setSpacing(true);
+        nameRow.getStyle().set("gap", "8px");
+
+        Span nameSpan = buildTitleSpan(fullName, fullName);
+        nameSpan.addClassName("card__title");
+        nameRow.add(nameSpan, buildGenderChip(), buildStatusChip(student.getStatus()));
+
+        HorizontalLayout subRow = new HorizontalLayout();
+        subRow.setAlignItems(FlexComponent.Alignment.CENTER);
+        subRow.setSpacing(true);
+        subRow.getStyle().set("gap", "10px");
+
+        if (student.getCode() != null && !student.getCode().isBlank()) {
+            Span codeChip = new Span(student.getCode());
+            codeChip.addClassName("status-chip");
+            codeChip.addClassName("status-chip--neutral");
+            codeChip.getElement().setAttribute("title", I18n.t("student.card.code"));
+            subRow.add(codeChip);
+        }
+
+        if (student.getEmail() != null && !student.getEmail().isBlank()) {
+            Span email = new Span(student.getEmail());
+            email.getStyle()
+                    .set("font-size", "12px")
+                    .set("color", "var(--lumo-secondary-text-color)");
+            subRow.add(email);
+        }
+
+        info.add(nameRow, subRow);
+
+        hero.add(avatar, info);
+        hero.expand(info);
+        return hero;
+    }
+
+    private Component buildAvatar() {
+        Div wrap = new Div();
+        wrap.getStyle()
+                .set("width", "72px")
+                .set("height", "72px")
+                .set("border-radius", "50%")
+                .set("overflow", "hidden")
+                .set("display", "flex")
+                .set("align-items", "center")
+                .set("justify-content", "center")
+                .set("flex-shrink", "0")
+                .set("background", "var(--lumo-contrast-5pct)")
+                .set("border", "3px solid var(--lumo-primary-color-50pct)")
+                .set("box-shadow", "0 2px 8px rgba(0,0,0,0.06)");
+
+        String path = student.getImagePath();
+        if (path != null && !path.isBlank()) {
+            Image img = new Image(path, "");
+            img.setWidth("100%");
+            img.setHeight("100%");
+            img.getStyle().set("object-fit", "cover");
+            wrap.add(img);
+        } else {
+            Icon icon = VaadinIcon.USER.create();
+            icon.setSize("34px");
+            icon.getStyle().set("color", "var(--lumo-contrast-40pct)");
+            wrap.add(icon);
+        }
+        return wrap;
+    }
+
+    @Override
+    protected void buildBodyRows() {
+        bodyContainer.removeAll();
+
+        if (student.getBirthDate() != null) {
+            bodyContainer.add(createIconRow(VaadinIcon.CALENDAR,
+                    I18n.t("student.card.birth.date"),
+                    student.getBirthDate().format(DATE_FMT)));
+        }
+        if (student.getNationality() != null && !student.getNationality().isBlank()) {
+            bodyContainer.add(createIconRow(VaadinIcon.FLAG,
+                    I18n.t("student.card.nationality"), student.getNationality()));
+        }
+        if (student.getPhone() != null && !student.getPhone().isBlank()) {
+            bodyContainer.add(createIconRow(VaadinIcon.PHONE,
+                    I18n.t("student.card.phone"), student.getPhone()));
+        }
+        if (student.getStudentCategory() != null && !student.getStudentCategory().isBlank()) {
+            bodyContainer.add(createIconRow(VaadinIcon.ARCHIVE,
+                    I18n.t("student.card.category"), student.getStudentCategory()));
+        }
+        if (student.getEnrollmentDate() != null) {
+            bodyContainer.add(createIconRow(VaadinIcon.DATE_INPUT,
+                    I18n.t("student.card.enrollment.date"),
+                    student.getEnrollmentDate().format(DATE_FMT)));
+        }
+        if (student.getAdmissionNumber() != null && !student.getAdmissionNumber().isBlank()) {
+            bodyContainer.add(createIconRow(VaadinIcon.TAG,
+                    I18n.t("student.card.admission.number"), student.getAdmissionNumber()));
+        }
+        if (student.getRegistrationNumber() != null && !student.getRegistrationNumber().isBlank()) {
+            bodyContainer.add(createIconRow(VaadinIcon.TAG,
+                    I18n.t("student.card.registration.number"), student.getRegistrationNumber()));
+        }
+
+        String levels = levelsLabel(student.getLevels());
+        if (!levels.isBlank()) {
+            bodyContainer.add(createIconRow(VaadinIcon.LEVEL_UP,
+                    I18n.t("student.card.levels"), levels));
+        }
+        String classes = classesLabel(student.getClasses());
+        if (!classes.isBlank()) {
+            bodyContainer.add(createIconRow(VaadinIcon.GRID,
+                    I18n.t("student.card.classes"), classes));
+        }
+        String parents = parentsLabel(student.getParents());
+        if (!parents.isBlank()) {
+            bodyContainer.add(createIconRow(VaadinIcon.USER_HEART,
+                    I18n.t("student.card.parents"), parents));
+        }
+        if (student.getBloodType() != null && !student.getBloodType().isBlank()) {
+            bodyContainer.add(createIconRow(VaadinIcon.DROP,
+                    I18n.t("student.card.blood.type"), student.getBloodType()));
+        }
+        if (student.getAllergies() != null && !student.getAllergies().isBlank()) {
+            bodyContainer.add(createIconRow(VaadinIcon.WARNING,
+                    I18n.t("student.card.allergies"), student.getAllergies()));
+        }
+        if (Boolean.TRUE.equals(student.getHasSpecialNeeds())) {
+            bodyContainer.add(createIconRow(VaadinIcon.INFO_CIRCLE,
+                    I18n.t("student.card.special.needs"), I18n.t("student.card.yes")));
+        }
+        if (Boolean.TRUE.equals(student.getHasScholarship())) {
+            bodyContainer.add(createIconRow(VaadinIcon.STAR,
+                    I18n.t("student.card.scholarship"), nz(student.getScholarshipReference())));
+        }
+    }
+
+    private Span buildStatusChip(IEnumStudentStatus.Types status) {
+        String statusName = status != null ? status.name() : "UNKNOWN";
+        String statusLabel = status == null ? "-" : I18n.t("student.status." + status.name());
+        return buildStatusChip(statusLabel, statusName);
     }
 
     @Override

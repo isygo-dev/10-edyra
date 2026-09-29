@@ -36,6 +36,7 @@ public class EdyraPilotMainLayout extends BaseMainLayout {
         CollapsibleNavSection academicSection = new CollapsibleNavSection(
                 I18n.t("edyra.pilot.section.academic"),
                 navItem(I18n.t("edyra.pilot.nav.students"), "edyra-pilot/students", VaadinIcon.USER),
+                navItem(I18n.t("edyra.pilot.nav.parents"), "edyra-pilot/parents", VaadinIcon.USER_HEART),
                 navItem(I18n.t("edyra.pilot.nav.classes"), "edyra-pilot/school-classes", VaadinIcon.BOOK),
                 navItem(I18n.t("edyra.pilot.nav.teachers"), "edyra-pilot/teachers", VaadinIcon.USER_STAR),
                 navItem(I18n.t("edyra.pilot.nav.subjects"), "edyra-pilot/subjects", VaadinIcon.ABACUS),

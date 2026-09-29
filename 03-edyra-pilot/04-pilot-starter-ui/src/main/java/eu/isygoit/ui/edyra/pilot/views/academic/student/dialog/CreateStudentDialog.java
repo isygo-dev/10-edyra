@@ -1,8 +1,11 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.student.dialog;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -14,14 +17,21 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.EmailField;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
+import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
-import eu.isygoit.api.StudentServiceApi;
+import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentLinkedFileDto;
+import eu.isygoit.enums.IEnumGender;
+import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -34,22 +44,20 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
+import java.util.stream.Collectors;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 /**
  * Create dialog for {@link StudentDto}.
  *
- * <p>Supports:
- * <ul>
- *   <li>Image upload with cropping ({@link ImageCropperDialog}).</li>
- *   <li>Single primary document upload ({@code IFileEntity}).</li>
- *   <li>Additional multi-file upload ({@code IMultiFileEntity}), staged and
- *       flushed after {@code service.create(...)} returns an id.</li>
- * </ul>
+ * <p>Layout:
+ * <ol>
+ *   <li>Profile photo hero</li>
+ *   <li>Tabs: Identity / Contact / Academic / Parents / Learning &amp; medical / Files</li>
+ * </ol>
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
@@ -57,60 +65,246 @@ public class CreateStudentDialog extends BaseActionDialog {
 
     private final StudentView parentView;
     private final StudentFacadeServiceApi service;
+    private final ParentFacadeServiceApi parentService;
     private final Runnable onSuccess;
 
-    /* ── Form fields ─────────────────────────────────────────────── */
+    /* identity */
+    private TextField titleField;
     private TextField firstNameField;
     private TextField lastNameField;
+    private ComboBox<IEnumGender.Types> genderCombo;
     private DatePicker birthDatePicker;
+    private TextField birthPlaceField;
+    private TextField nationalIdField;
+    private TextField nationalityField;
+
+    /* contact */
     private EmailField emailField;
     private TextField phoneField;
-    private ComboBox<IEnumStudentStatus.Types> statusCombo;
-    private DatePicker enrollmentDatePicker;
+    private TextField addressField;
+    private TextField cityField;
+    private TextField postalCodeField;
+    private TextField countryField;
 
-    /* ── Image ───────────────────────────────────────────────────── */
+    /* academic */
+    private TextField studentCategoryField;
+    private DatePicker enrollmentDatePicker;
+    private TextField admissionNumberField;
+    private TextField registrationNumberField;
+    private TextField previousSchoolField;
+    private TextField previousClassField;
+    private ComboBox<IEnumStudentStatus.Types> statusCombo;
+    private TextField levelsField;
+    private TextField classesField;
+
+    /* parents */
+    private StudentParentsEditor parentsEditor;
+
+    /* learning & medical */
+    private MultiSelectComboBox<IEnumLanguage.Types> languagesCombo;
+    private Checkbox hasSpecialNeedsCheck;
+    private TextArea specialNeedsDescriptionArea;
+    private Checkbox hasScholarshipCheck;
+    private TextField scholarshipReferenceField;
+    private TextField bloodTypeField;
+    private TextField allergiesField;
+    private TextArea medicalNotesArea;
+    private TextArea notesArea;
+
+    /* image */
     private Image imageThumbnail;
-    private Div imagePlaceholder;
+    private Icon avatarPlaceholderIcon;
     private MultipartFile selectedImageFile;
-    private Button uploadImageButton;
     private Button removeImageButton;
 
-    /* ── Single file ─────────────────────────────────────────────── */
+    /* single file */
     private Upload singleFileUpload;
     private MultiFileMemoryBuffer singleFileBuffer;
     private MultipartFile selectedSingleFile;
     private Span singleFileNameSpan;
-    private Button removeSingleFileBtn;
+    private Icon singleFileIcon;
     private HorizontalLayout singleFileRow;
 
-    /* ── Multi-file ──────────────────────────────────────────────── */
+    /* multi file */
     private AdditionalFilesManager<StudentLinkedFileDto> filesManager;
 
     public CreateStudentDialog(StudentView parentView,
                                StudentFacadeServiceApi service,
+                               ParentFacadeServiceApi parentService,
                                Runnable onSuccess) {
         super(I18n.t("student.dialog.create.title"), onSuccess);
         this.parentView = parentView;
         this.service = service;
+        this.parentService = parentService;
         this.onSuccess = onSuccess;
 
         setOkButtonText(I18n.t("student.dialog.create.button"));
-        setWidth("750px");
+        setWidth("900px");
         setMaxWidth("95%");
+        setResizable(true);
 
-        buildForm();
+        VerticalLayout root = new VerticalLayout();
+        root.setPadding(false);
+        root.setSpacing(true);
+        root.setWidthFull();
+        root.getStyle().set("gap", "18px");
+
+        root.add(buildProfilePhotoSection(), buildTabs());
+        add(root);
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Form construction
+     * Profile photo hero
      * ══════════════════════════════════════════════════════════════ */
 
-    private void buildForm() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("600px", 2)
-        );
+    private static List<String> csv(String value) {
+        if (value == null || value.isBlank()) return List.of();
+        return Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
+    }
+
+    private static List<SchoolLevelDto> buildLevels(String csvCodes) {
+        return csv(csvCodes).stream()
+                .map(c -> SchoolLevelDto.builder().code(c).build())
+                .collect(Collectors.toList());
+    }
+
+    private static List<SchoolClassDto> buildClasses(String csvCodes) {
+        return csv(csvCodes).stream()
+                .map(c -> SchoolClassDto.builder().name(c).build())
+                .collect(Collectors.toList());
+    }
+
+    private Component buildProfilePhotoSection() {
+        HorizontalLayout section = new HorizontalLayout();
+        section.setWidthFull();
+        section.setAlignItems(FlexComponent.Alignment.CENTER);
+        section.setSpacing(true);
+        section.getStyle()
+                .set("padding", "18px")
+                .set("border-radius", "14px")
+                .set("background", "linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct))")
+                .set("border", "1px solid var(--lumo-contrast-10pct)")
+                .set("gap", "20px");
+
+        Div avatarWrap = new Div();
+        avatarWrap.getStyle()
+                .set("width", "96px")
+                .set("height", "96px")
+                .set("border-radius", "50%")
+                .set("overflow", "hidden")
+                .set("display", "flex")
+                .set("align-items", "center")
+                .set("justify-content", "center")
+                .set("flex-shrink", "0")
+                .set("background", "var(--lumo-base-color)")
+                .set("border", "3px solid var(--lumo-primary-color-50pct)")
+                .set("box-shadow", "0 4px 14px rgba(0,0,0,0.08)");
+
+        avatarPlaceholderIcon = VaadinIcon.USER.create();
+        avatarPlaceholderIcon.setSize("42px");
+        avatarPlaceholderIcon.getStyle().set("color", "var(--lumo-contrast-40pct)");
+
+        imageThumbnail = new Image();
+        imageThumbnail.setWidth("100%");
+        imageThumbnail.setHeight("100%");
+        imageThumbnail.getStyle().set("object-fit", "cover");
+        imageThumbnail.setVisible(false);
+
+        avatarWrap.add(avatarPlaceholderIcon, imageThumbnail);
+
+        VerticalLayout info = new VerticalLayout();
+        info.setPadding(false);
+        info.setSpacing(false);
+        info.getStyle().set("gap", "6px");
+        info.setWidthFull();
+
+        Span title = new Span(I18n.t("student.field.profile.image"));
+        title.getStyle().set("font-weight", "600").set("font-size", "15px");
+
+        Span help = new Span(I18n.t("student.field.profile.image.help"));
+        help.getStyle().set("font-size", "12px")
+                .set("color", "var(--lumo-secondary-text-color)");
+
+        Button uploadImageButton = new Button(I18n.t("student.field.upload.image"),
+                e -> openCropperDialog());
+        uploadImageButton.setIcon(new Icon(VaadinIcon.CAMERA));
+        uploadImageButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        removeImageButton = new Button(I18n.t("student.field.image.remove"),
+                VaadinIcon.TRASH.create());
+        removeImageButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
+        removeImageButton.setVisible(false);
+        removeImageButton.addClickListener(e -> clearImage());
+
+        HorizontalLayout actions = new HorizontalLayout(uploadImageButton, removeImageButton);
+        actions.setPadding(false);
+        actions.setSpacing(true);
+
+        info.add(title, help, actions);
+        section.add(avatarWrap, info);
+        section.expand(info);
+        return section;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Tabs
+     * ══════════════════════════════════════════════════════════════ */
+
+    private void clearImage() {
+        selectedImageFile = null;
+        imageThumbnail.setVisible(false);
+        avatarPlaceholderIcon.setVisible(true);
+        removeImageButton.setVisible(false);
+    }
+
+    private void openCropperDialog() {
+        new ImageCropperDialog(cropped -> {
+            if (cropped != null) {
+                selectedImageFile = cropped;
+                updateImageThumbnail(cropped);
+            }
+        }).open();
+    }
+
+    private void updateImageThumbnail(MultipartFile file) {
+        try {
+            String base64 = "data:" + file.getContentType() + ";base64,"
+                    + java.util.Base64.getEncoder().encodeToString(file.getBytes());
+            imageThumbnail.setSrc(base64);
+            imageThumbnail.setVisible(true);
+            avatarPlaceholderIcon.setVisible(false);
+            removeImageButton.setVisible(true);
+        } catch (Exception ex) {
+            log.warn("Failed to render image thumbnail", ex);
+        }
+    }
+
+    private Component buildTabs() {
+        TabSheet tabs = new TabSheet();
+        tabs.setWidthFull();
+        tabs.add(new Tab(I18n.t("student.tab.identity")), buildIdentityTab());
+        tabs.add(new Tab(I18n.t("student.tab.contact")), buildContactTab());
+        tabs.add(new Tab(I18n.t("student.tab.academic")), buildAcademicTab());
+        tabs.add(new Tab(I18n.t("student.tab.parents")), buildParentsTab());
+        tabs.add(new Tab(I18n.t("student.tab.learning")), buildLearningTab());
+        tabs.add(new Tab(I18n.t("student.tab.files")), buildFilesTab());
+        return tabs;
+    }
+
+    private Component buildIdentityTab() {
+        VerticalLayout wrap = sectionWrapper(I18n.t("student.section.identity"),
+                VaadinIcon.USER_CARD);
+        FormLayout form = twoCol();
+
+        titleField = new TextField(I18n.t("student.field.title"));
+        titleField.setPlaceholder("M., Mme, Mlle");
+
+        genderCombo = new ComboBox<>(I18n.t("student.field.gender"));
+        genderCombo.setItems(IEnumGender.Types.values());
+        genderCombo.setItemLabelGenerator(g -> I18n.t("gender." + g.name()));
 
         firstNameField = new TextField(I18n.t("student.field.first.name"));
         firstNameField.setRequired(true);
@@ -123,7 +317,27 @@ public class CreateStudentDialog extends BaseActionDialog {
         lastNameField.setClearButtonVisible(true);
 
         birthDatePicker = new DatePicker(I18n.t("student.field.birth.date"));
-        birthDatePicker.setPlaceholder(I18n.t("student.field.birth.date.placeholder"));
+        birthDatePicker.setMax(LocalDate.now());
+
+        birthPlaceField = new TextField(I18n.t("student.field.birth.place"));
+        birthPlaceField.setPlaceholder("Sfax, Tunisia");
+
+        nationalIdField = new TextField(I18n.t("student.field.national.id"));
+        nationalityField = new TextField(I18n.t("student.field.nationality"));
+
+        form.add(titleField, genderCombo);
+        form.add(firstNameField, lastNameField);
+        form.add(birthDatePicker, birthPlaceField);
+        form.add(nationalIdField, nationalityField);
+
+        wrap.add(form);
+        return wrap;
+    }
+
+    private Component buildContactTab() {
+        VerticalLayout wrap = sectionWrapper(I18n.t("student.section.contact"),
+                VaadinIcon.PHONE);
+        FormLayout form = twoCol();
 
         emailField = new EmailField(I18n.t("student.field.email"));
         emailField.setRequired(true);
@@ -132,10 +346,31 @@ public class CreateStudentDialog extends BaseActionDialog {
         phoneField = new TextField(I18n.t("student.field.phone"));
         phoneField.setPlaceholder(I18n.t("student.field.phone.placeholder"));
 
+        addressField = new TextField(I18n.t("student.field.address"));
+        cityField = new TextField(I18n.t("student.field.city"));
+        postalCodeField = new TextField(I18n.t("student.field.postal.code"));
+        countryField = new TextField(I18n.t("student.field.country"));
+
+        form.add(emailField, phoneField);
+        form.add(addressField, 2);
+        form.add(cityField, postalCodeField);
+        form.add(countryField, 2);
+
+        wrap.add(form);
+        return wrap;
+    }
+
+    private Component buildAcademicTab() {
+        VerticalLayout wrap = sectionWrapper(I18n.t("student.section.academic"),
+                VaadinIcon.ACADEMY_CAP);
+        FormLayout form = twoCol();
+
+        studentCategoryField = new TextField(I18n.t("student.field.category"));
+        studentCategoryField.setPlaceholder("REGULAR, TRANSFER, …");
+
         statusCombo = new ComboBox<>(I18n.t("student.field.status"));
-        statusCombo.setItems(IEnumStudentStatus.Types.ACTIVE,
-                IEnumStudentStatus.Types.GRADUATED,
-                IEnumStudentStatus.Types.TRANSFERRED);
+        statusCombo.setItems(IEnumStudentStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("student.status." + s.name()));
         statusCombo.setValue(IEnumStudentStatus.Types.ACTIVE);
         statusCombo.setRequired(true);
 
@@ -143,102 +378,144 @@ public class CreateStudentDialog extends BaseActionDialog {
         enrollmentDatePicker.setValue(LocalDate.now());
         enrollmentDatePicker.setRequired(true);
 
-        form.add(firstNameField, lastNameField, birthDatePicker,
-                emailField, phoneField, statusCombo, enrollmentDatePicker);
+        admissionNumberField = new TextField(I18n.t("student.field.admission.number"));
+        admissionNumberField.setPlaceholder("ADM-2024-7890");
 
-        /* ── Media sections ─────────────────────────────────────── */
-        form.add(buildImageSection(), buildSingleFileSection(), buildMultiFileSection());
-        form.setColspan(form.getComponentAt(form.getComponentCount() - 3), 2);
-        form.setColspan(form.getComponentAt(form.getComponentCount() - 2), 2);
-        form.setColspan(form.getComponentAt(form.getComponentCount() - 1), 2);
+        registrationNumberField = new TextField(I18n.t("student.field.registration.number"));
+        registrationNumberField.setPlaceholder("REG-2024-451");
 
-        add(form);
+        previousSchoolField = new TextField(I18n.t("student.field.previous.school"));
+        previousSchoolField.setPlaceholder("Lycée Carnot, Tunis");
+
+        previousClassField = new TextField(I18n.t("student.field.previous.class"));
+        previousClassField.setPlaceholder("Grade 8");
+
+        levelsField = new TextField(I18n.t("student.field.levels.csv"));
+        levelsField.setPlaceholder("GRADE-9, GRADE-10");
+
+        classesField = new TextField(I18n.t("student.field.classes.csv"));
+        classesField.setPlaceholder("9A, 10B");
+
+        form.add(studentCategoryField, statusCombo);
+        form.add(enrollmentDatePicker, admissionNumberField);
+        form.add(registrationNumberField, previousSchoolField);
+        form.add(previousClassField, 2);
+        form.add(levelsField, 2);
+        form.add(classesField, 2);
+
+        wrap.add(form);
+        return wrap;
+    }
+
+    private Component buildParentsTab() {
+        VerticalLayout wrap = sectionWrapper(I18n.t("student.section.parents"),
+                VaadinIcon.USER_HEART);
+
+        Span help = new Span(I18n.t("student.parents.help"));
+        help.getStyle().set("font-size", "12px")
+                .set("color", "var(--lumo-secondary-text-color)");
+        wrap.add(help);
+
+        parentsEditor = new StudentParentsEditor(parentService);
+        wrap.add(parentsEditor);
+        return wrap;
+    }
+
+    private Component buildLearningTab() {
+        VerticalLayout wrap = sectionWrapper(I18n.t("student.section.learning.medical"),
+                VaadinIcon.HEART);
+        FormLayout form = twoCol();
+
+        languagesCombo = new MultiSelectComboBox<>(I18n.t("student.field.languages"));
+        languagesCombo.setItems(IEnumLanguage.Types.values());
+        languagesCombo.setItemLabelGenerator(l -> I18n.t("language." + l.name()));
+        languagesCombo.setWidthFull();
+
+        bloodTypeField = new TextField(I18n.t("student.field.blood.type"));
+        bloodTypeField.setPlaceholder("A+, O-, …");
+
+        allergiesField = new TextField(I18n.t("student.field.allergies"));
+        allergiesField.setPlaceholder("Peanuts, penicillin");
+
+        hasSpecialNeedsCheck = new Checkbox(I18n.t("student.field.has.special.needs"));
+
+        specialNeedsDescriptionArea = new TextArea(I18n.t("student.field.special.needs.description"));
+        specialNeedsDescriptionArea.setMinHeight("80px");
+        specialNeedsDescriptionArea.setWidthFull();
+
+        hasScholarshipCheck = new Checkbox(I18n.t("student.field.has.scholarship"));
+        scholarshipReferenceField = new TextField(I18n.t("student.field.scholarship.reference"));
+
+        medicalNotesArea = new TextArea(I18n.t("student.field.medical.notes"));
+        medicalNotesArea.setMinHeight("80px");
+        medicalNotesArea.setWidthFull();
+
+        notesArea = new TextArea(I18n.t("student.field.notes"));
+        notesArea.setMinHeight("80px");
+        notesArea.setWidthFull();
+
+        form.add(languagesCombo, 2);
+        form.add(hasSpecialNeedsCheck, bloodTypeField);
+        form.add(specialNeedsDescriptionArea, 2);
+        form.add(hasScholarshipCheck, scholarshipReferenceField);
+        form.add(allergiesField, 2);
+        form.add(medicalNotesArea, 2);
+        form.add(notesArea, 2);
+
+        wrap.add(form);
+        return wrap;
+    }
+
+    private Component buildFilesTab() {
+        VerticalLayout wrap = new VerticalLayout();
+        wrap.setPadding(false);
+        wrap.setSpacing(true);
+        wrap.setWidthFull();
+        wrap.getStyle().set("gap", "18px");
+        wrap.add(buildSingleFileSection(), buildMultiFileSection());
+        return wrap;
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Image section
+     * Layout helpers
      * ══════════════════════════════════════════════════════════════ */
 
-    private VerticalLayout buildImageSection() {
-        VerticalLayout section = new VerticalLayout();
-        section.setPadding(false);
-        section.setSpacing(true);
-        section.setWidthFull();
+    private Component buildSingleFileSection() {
+        VerticalLayout wrap = sectionWrapper(I18n.t("student.field.primary.document"),
+                VaadinIcon.FILE_TEXT_O);
 
-        Span title = new Span(I18n.t("student.field.profile.image"));
-        title.addClassName("files-section__title");
+        Span help = new Span(I18n.t("student.field.primary.document.help"));
+        help.getStyle().set("font-size", "12px")
+                .set("color", "var(--lumo-secondary-text-color)");
+        wrap.add(help);
 
-        imageThumbnail = new Image();
-        imageThumbnail.setWidth("80px");
-        imageThumbnail.setHeight("80px");
-        imageThumbnail.setVisible(false);
-        imageThumbnail.addClassName("wams-image-thumbnail");
+        singleFileIcon = LinkedFilesSupport.getFileIcon(null);
+        singleFileIcon.addClassName("file-row__icon");
 
-        imagePlaceholder = new Div(new Icon(VaadinIcon.USER));
-        imagePlaceholder.setWidth("80px");
-        imagePlaceholder.setHeight("80px");
-        imagePlaceholder.addClassName("wams-image-placeholder");
+        singleFileNameSpan = new Span();
+        singleFileNameSpan.addClassName("file-row__name");
 
-        uploadImageButton = new Button(I18n.t("student.field.upload.image"),
-                e -> openCropperDialog());
-        uploadImageButton.setIcon(new Icon(VaadinIcon.UPLOAD));
-
-        removeImageButton = new Button(VaadinIcon.TRASH.create());
-        removeImageButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE,
-                ButtonVariant.LUMO_ERROR);
-        removeImageButton.setTooltipText(I18n.t("student.field.image.remove"));
-        removeImageButton.setVisible(false);
-        removeImageButton.addClickListener(e -> {
-            selectedImageFile = null;
-            imageThumbnail.setVisible(false);
-            imagePlaceholder.setVisible(true);
-            removeImageButton.setVisible(false);
+        Button removeBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
+        removeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+        removeBtn.addClassName("file-row__remove-pending");
+        removeBtn.setTooltipText(I18n.t("files.remove.pending"));
+        removeBtn.addClickListener(e -> {
+            selectedSingleFile = null;
+            singleFileRow.setVisible(false);
+            singleFileUpload.clearFileList();
         });
 
-        HorizontalLayout row = new HorizontalLayout(imagePlaceholder, imageThumbnail,
-                uploadImageButton, removeImageButton);
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-
-        section.add(title, row);
-        return section;
-    }
-
-    private void openCropperDialog() {
-        ImageCropperDialog cropperDialog = new ImageCropperDialog(croppedImage -> {
-            if (croppedImage != null) {
-                selectedImageFile = croppedImage;
-                updateImageThumbnail(croppedImage);
-            }
-        });
-        cropperDialog.open();
-    }
-
-    private void updateImageThumbnail(MultipartFile imageFile) {
-        try {
-            String base64 = "data:" + imageFile.getContentType() + ";base64,"
-                    + java.util.Base64.getEncoder().encodeToString(imageFile.getBytes());
-            imageThumbnail.setSrc(base64);
-            imageThumbnail.setVisible(true);
-            imagePlaceholder.setVisible(false);
-            removeImageButton.setVisible(true);
-        } catch (Exception ex) {
-            log.warn("Failed to render image thumbnail", ex);
-        }
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Single file section
-     * ══════════════════════════════════════════════════════════════ */
-
-    private VerticalLayout buildSingleFileSection() {
-        VerticalLayout section = new VerticalLayout();
-        section.setPadding(false);
-        section.setSpacing(true);
-        section.setWidthFull();
-
-        Span title = new Span(I18n.t("student.field.primary.document"));
-        title.addClassName("files-section__title");
+        singleFileRow = new HorizontalLayout(singleFileIcon, singleFileNameSpan, removeBtn);
+        singleFileRow.setAlignItems(FlexComponent.Alignment.CENTER);
+        singleFileRow.setSpacing(true);
+        singleFileRow.setWidthFull();
+        singleFileRow.addClassName("file-row");
+        singleFileRow.getStyle()
+                .set("padding", "8px 12px")
+                .set("border-radius", "10px")
+                .set("background", "var(--lumo-success-color-10pct)")
+                .set("border", "1px solid var(--lumo-success-color-50pct)");
+        singleFileRow.setVisible(false);
 
         singleFileBuffer = new MultiFileMemoryBuffer();
         singleFileUpload = new Upload(singleFileBuffer);
@@ -257,29 +534,6 @@ public class CreateStudentDialog extends BaseActionDialog {
         singleFileUpload.addClassName("upload-dragger");
         singleFileUpload.addClassName("hide-upload-file-list");
 
-        singleFileNameSpan = new Span();
-        singleFileNameSpan.addClassName("file-row__name");
-
-        removeSingleFileBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
-        removeSingleFileBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        removeSingleFileBtn.addClassName("file-row__remove-pending");
-        removeSingleFileBtn.setTooltipText(I18n.t("files.remove.pending"));
-        removeSingleFileBtn.setVisible(false);
-        removeSingleFileBtn.addClickListener(e -> {
-            selectedSingleFile = null;
-            singleFileRow.setVisible(false);
-            singleFileUpload.clearFileList();
-        });
-
-        singleFileRow = new HorizontalLayout(
-                LinkedFilesSupport.getFileIcon(null),
-                singleFileNameSpan, removeSingleFileBtn);
-        singleFileRow.setAlignItems(FlexComponent.Alignment.CENTER);
-        singleFileRow.setSpacing(true);
-        singleFileRow.setWidthFull();
-        singleFileRow.addClassName("file-row");
-        singleFileRow.setVisible(false);
-
         singleFileUpload.addSucceededListener(event -> {
             try {
                 byte[] content = singleFileBuffer.getInputStream(event.getFileName()).readAllBytes();
@@ -287,30 +541,35 @@ public class CreateStudentDialog extends BaseActionDialog {
                         event.getFileName(), event.getFileName(),
                         event.getMIMEType(), content);
                 singleFileNameSpan.setText(event.getFileName());
+                updateSingleFileIcon(event.getMIMEType());
                 singleFileRow.setVisible(true);
-                removeSingleFileBtn.setVisible(true);
                 singleFileUpload.clearFileList();
             } catch (Exception ex) {
                 log.error("Failed to stage single file", ex);
             }
         });
 
-        section.add(title, singleFileUpload, singleFileRow);
-        return section;
+        wrap.add(singleFileRow, singleFileUpload);
+        return wrap;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Multi-file section
-     * ══════════════════════════════════════════════════════════════ */
+    private void updateSingleFileIcon(String mimeType) {
+        singleFileRow.remove(singleFileIcon);
+        singleFileIcon = LinkedFilesSupport.getFileIcon(mimeType);
+        singleFileIcon.addClassName("file-row__icon");
+        singleFileRow.addComponentAtIndex(0, singleFileIcon);
+    }
 
-    private VerticalLayout buildMultiFileSection() {
-        VerticalLayout section = new VerticalLayout();
-        section.setPadding(false);
-        section.setSpacing(true);
-        section.setWidthFull();
+    private Component buildMultiFileSection() {
+        VerticalLayout wrap = sectionWrapper(I18n.t("student.field.additional.files"),
+                VaadinIcon.FILE);
+
+        Span help = new Span(I18n.t("student.field.additional.files.help"));
+        help.getStyle().set("font-size", "12px")
+                .set("color", "var(--lumo-secondary-text-color)");
+        wrap.add(help);
 
         filesManager = AdditionalFilesManager.<StudentLinkedFileDto>empty()
-                .title(I18n.t("student.field.additional.files"))
                 .dropLabel(I18n.t("student.upload.drop.multi"))
                 .staging(true)
                 .maxFileSize(20 * 1024 * 1024)
@@ -322,8 +581,43 @@ public class CreateStudentDialog extends BaseActionDialog {
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                 .build();
 
-        section.add(filesManager);
-        return section;
+        wrap.add(filesManager);
+        return wrap;
+    }
+
+    private FormLayout twoCol() {
+        FormLayout form = new FormLayout();
+        form.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("600px", 2));
+        return form;
+    }
+
+    private VerticalLayout sectionWrapper(String titleText, VaadinIcon icon) {
+        VerticalLayout wrap = new VerticalLayout();
+        wrap.setPadding(false);
+        wrap.setSpacing(true);
+        wrap.setWidthFull();
+        wrap.getStyle()
+                .set("padding", "16px")
+                .set("border-radius", "12px")
+                .set("background", "var(--lumo-base-color)")
+                .set("border", "1px solid var(--lumo-contrast-10pct)")
+                .set("gap", "10px");
+
+        Icon ic = icon.create();
+        ic.setSize("16px");
+        ic.getStyle().set("color", "var(--lumo-primary-color)");
+
+        Span title = new Span(ic, new Span(" " + titleText));
+        title.getStyle()
+                .set("font-weight", "600")
+                .set("font-size", "14px")
+                .set("display", "inline-flex")
+                .set("align-items", "center");
+
+        wrap.add(title);
+        return wrap;
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -348,17 +642,49 @@ public class CreateStudentDialog extends BaseActionDialog {
             append(I18n.t("student.error.enrollment.date.required"));
             return false;
         }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("student.error.status.required"));
+            return false;
+        }
 
         parentView.showLoading(true);
         try {
             StudentDto newStudent = StudentDto.builder()
+                    .title(titleField.getValue())
                     .firstName(firstNameField.getValue().trim())
                     .lastName(lastNameField.getValue().trim())
+                    .gender(genderCombo.getValue())
                     .birthDate(birthDatePicker.getValue())
+                    .birthPlace(birthPlaceField.getValue())
+                    .nationalId(nationalIdField.getValue())
+                    .nationality(nationalityField.getValue())
                     .email(emailField.getValue().trim())
                     .phone(phoneField.getValue())
+                    .address(addressField.getValue())
+                    .city(cityField.getValue())
+                    .postalCode(postalCodeField.getValue())
+                    .country(countryField.getValue())
+                    .studentCategory(studentCategoryField.getValue())
                     .status(statusCombo.getValue())
                     .enrollmentDate(enrollmentDatePicker.getValue())
+                    .admissionNumber(admissionNumberField.getValue())
+                    .registrationNumber(registrationNumberField.getValue())
+                    .previousSchool(previousSchoolField.getValue())
+                    .previousClass(previousClassField.getValue())
+                    .levels(buildLevels(levelsField.getValue()))
+                    .classes(buildClasses(classesField.getValue()))
+                    .parents(parentsEditor.getValue())
+                    .languages(languagesCombo.getValue() == null
+                            ? List.of()
+                            : List.copyOf(languagesCombo.getValue()))
+                    .hasSpecialNeeds(hasSpecialNeedsCheck.getValue())
+                    .specialNeedsDescription(specialNeedsDescriptionArea.getValue())
+                    .hasScholarship(hasScholarshipCheck.getValue())
+                    .scholarshipReference(scholarshipReferenceField.getValue())
+                    .bloodType(bloodTypeField.getValue())
+                    .allergies(allergiesField.getValue())
+                    .medicalNotes(medicalNotesArea.getValue())
+                    .notes(notesArea.getValue())
                     .build();
 
             ResponseEntity<StudentDto> createResponse = service.create(newStudent);
@@ -373,7 +699,6 @@ public class CreateStudentDialog extends BaseActionDialog {
             Long createdId = createResponse.getBody().getId();
             int failures = 0;
 
-            /* ── 1. Image ─────────────────────────────────────────── */
             if (selectedImageFile != null) {
                 try {
                     ResponseEntity<StudentDto> imgResp =
@@ -390,7 +715,6 @@ public class CreateStudentDialog extends BaseActionDialog {
                 }
             }
 
-            /* ── 2. Single file ───────────────────────────────────── */
             if (selectedSingleFile != null) {
                 try {
                     ResponseEntity<StudentDto> fileResp =
@@ -407,15 +731,11 @@ public class CreateStudentDialog extends BaseActionDialog {
                 }
             }
 
-            /* ── 3. Multi files (staged) ──────────────────────────── */
-            int uploadedMulti = 0;
             for (PendingFile pending : filesManager.getPendingFiles()) {
                 try {
                     ResponseEntity<List<StudentLinkedFileDto>> upResp =
                             service.uploadAdditionalFile(createdId, pending.toMultipartFile());
-                    if (upResp.getStatusCode().is2xxSuccessful() && upResp.getBody() != null) {
-                        uploadedMulti += upResp.getBody().size();
-                    } else {
+                    if (!upResp.getStatusCode().is2xxSuccessful()) {
                         failures++;
                         append(I18n.t("student.upload.error", upResp.getStatusCode()));
                     }
@@ -433,7 +753,6 @@ public class CreateStudentDialog extends BaseActionDialog {
                 append(I18n.t("student.dialog.create.success.with.warnings", failures));
             }
             return true;
-
         } catch (Exception e) {
             log.error("Error creating student", e);
             append(I18n.t("student.dialog.create.error", e.getMessage()));
