@@ -3,6 +3,7 @@ package eu.isygoit.edyra.mock;
 import eu.isygoit.api.AuditLogServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.AuditLogDto;
+import eu.isygoit.dto.data.AuditLogMinDto;
 import eu.isygoit.enums.IEnumAuditResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,16 +58,16 @@ public class AuditLogMockService implements AuditLogServiceApi {
 
     // ===== IMappedCrudFetchApi =====
 
-    @Override public ResponseEntity<List<AuditLogDto>> findAllList() {
-        return MockResponses.list(store.getAuditLogs());
+    @Override public ResponseEntity<List<AuditLogMinDto>> findAllList() {
+        return MockResponses.listCast(store.getAuditLogs());
     }
 
     @Override public ResponseEntity<List<AuditLogDto>> findAllListFull() {
         return MockResponses.list(store.getAuditLogs());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<AuditLogDto>> findAll(Integer page, Integer size) {
-        return MockResponses.paginate(store.getAuditLogs(), page, size);
+    @Override public ResponseEntity<PaginatedResponseDto<AuditLogMinDto>> findAll(Integer page, Integer size) {
+        return MockResponses.paginateCast(store.getAuditLogs(), page, size);
     }
 
     @Override public ResponseEntity<PaginatedResponseDto<AuditLogDto>> findAllFull(Integer page, Integer size) {

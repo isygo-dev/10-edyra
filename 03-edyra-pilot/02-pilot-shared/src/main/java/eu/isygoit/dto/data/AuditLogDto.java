@@ -1,32 +1,23 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
-import eu.isygoit.enums.IEnumAuditResult;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.experimental.SuperBuilder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
+import lombok.experimental.SuperBuilder;
 
 /**
  * DTO for audit log entries (access to sensitive data).
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AuditLogDto extends AuditableIdAssignableDto<Long> {
+public class AuditLogDto extends AuditLogMinDto {
 
-    private Long id;
-    private String userId;              // Who performed the action
-    private String userName;            // Denormalized name
-    private String action;              // e.g., "VIEW_STUDENT_DATA", "EXPORT_REPORT"
-    private String target;              // e.g., "Student: ID 12345"
-    private LocalDateTime timestamp;
+    private String userId;
     private String ipAddress;
     private String userAgent;
-    private IEnumAuditResult.Types result;              // SUCCESS, FAILURE
     private String details;
 }

@@ -3,6 +3,7 @@ package eu.isygoit.edyra.mock;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.dto.data.CalendarEventMinDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -45,16 +46,16 @@ public class CalendarMockService implements CalendarEventServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<CalendarEventDto>> findAllList() {
-        return MockResponses.list(raw());
+    @Override public ResponseEntity<List<CalendarEventMinDto>> findAllList() {
+        return MockResponses.listCast(raw());
     }
 
     @Override public ResponseEntity<List<CalendarEventDto>> findAllListFull() {
         return MockResponses.list(raw());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<CalendarEventDto>> findAll(Integer page, Integer size) {
-        return MockResponses.paginate(raw(), page, size);
+    @Override public ResponseEntity<PaginatedResponseDto<CalendarEventMinDto>> findAll(Integer page, Integer size) {
+        return MockResponses.paginateCast(raw(), page, size);
     }
 
     @Override public ResponseEntity<PaginatedResponseDto<CalendarEventDto>> findAllFull(Integer page, Integer size) {

@@ -4,8 +4,10 @@ import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.MilestoneServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.MilestoneDto;
+import eu.isygoit.dto.data.MilestoneMinDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
 import eu.isygoit.mapper.MilestoneMapper;
+import eu.isygoit.mapper.MilestoneMinMapper;
 import eu.isygoit.model.Milestone;
 import eu.isygoit.service.impl.MilestoneService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,9 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/api/v1/private/milestone")
 @InjectMapperAndService(handler = KmsExceptionHandler.class,
         mapper = MilestoneMapper.class,
-        minMapper = MilestoneMapper.class,
+        minMapper = MilestoneMinMapper.class,
         service = MilestoneService.class)
 public class MilestoneController
-        extends MappedCrudTenantController<Long, Milestone, MilestoneDto, MilestoneDto, MilestoneService>
+        extends MappedCrudTenantController<Long, Milestone, MilestoneMinDto, MilestoneDto, MilestoneService>
         implements MilestoneServiceApi {
 }

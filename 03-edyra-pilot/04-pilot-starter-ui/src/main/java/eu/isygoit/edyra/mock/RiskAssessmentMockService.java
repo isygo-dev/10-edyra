@@ -3,6 +3,7 @@ package eu.isygoit.edyra.mock;
 import eu.isygoit.api.RiskAssessmentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.RiskAssessmentDto;
+import eu.isygoit.dto.data.RiskAssessmentMinDto;
 import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
 import lombok.RequiredArgsConstructor;
@@ -81,8 +82,8 @@ public class RiskAssessmentMockService implements RiskAssessmentServiceApi {
     }
 
     @Override
-    public ResponseEntity<List<RiskAssessmentDto>> findAllList() {
-        return MockResponses.list(store.getRiskAssessments());
+    public ResponseEntity<List<RiskAssessmentMinDto>> findAllList() {
+        return MockResponses.listCast(store.getRiskAssessments());
     }
 
     @Override
@@ -91,9 +92,9 @@ public class RiskAssessmentMockService implements RiskAssessmentServiceApi {
     }
 
     @Override
-    public ResponseEntity<PaginatedResponseDto<RiskAssessmentDto>> findAll(
+    public ResponseEntity<PaginatedResponseDto<RiskAssessmentMinDto>> findAll(
             Integer page, Integer size) {
-        return MockResponses.paginate(store.getRiskAssessments(), page, size);
+        return MockResponses.paginateCast(store.getRiskAssessments(), page, size);
     }
 
     @Override

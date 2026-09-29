@@ -3,6 +3,7 @@ package eu.isygoit.edyra.mock;
 import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.dto.data.KpiMinDto;
 import eu.isygoit.enums.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,16 +47,16 @@ public class KpiMockService implements KpiServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<KpiDto>> findAllList() {
-        return MockResponses.list(store.getKpis());
+    @Override public ResponseEntity<List<KpiMinDto>> findAllList() {
+        return MockResponses.listCast(store.getKpis());
     }
 
     @Override public ResponseEntity<List<KpiDto>> findAllListFull() {
         return MockResponses.list(store.getKpis());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<KpiDto>> findAll(Integer page, Integer size) {
-        return MockResponses.paginate(store.getKpis(), page, size);
+    @Override public ResponseEntity<PaginatedResponseDto<KpiMinDto>> findAll(Integer page, Integer size) {
+        return MockResponses.paginateCast(store.getKpis(), page, size);
     }
 
     @Override public ResponseEntity<PaginatedResponseDto<KpiDto>> findAllFull(Integer page, Integer size) {

@@ -4,8 +4,10 @@ import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.dto.data.KpiMinDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
 import eu.isygoit.mapper.KpiMapper;
+import eu.isygoit.mapper.KpiMinMapper;
 import eu.isygoit.model.Kpi;
 import eu.isygoit.service.impl.KpiService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,9 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/api/v1/private/kpi")
 @InjectMapperAndService(handler = KmsExceptionHandler.class,
         mapper = KpiMapper.class,
-        minMapper = KpiMapper.class,
+        minMapper = KpiMinMapper.class,
         service = KpiService.class)
 public class KpiController
-        extends MappedCrudTenantController<Long, Kpi, KpiDto, KpiDto, KpiService>
+        extends MappedCrudTenantController<Long, Kpi, KpiMinDto, KpiDto, KpiService>
         implements KpiServiceApi {
 }

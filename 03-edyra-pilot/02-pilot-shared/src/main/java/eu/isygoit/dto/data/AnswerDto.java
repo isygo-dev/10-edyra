@@ -1,22 +1,17 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
+import lombok.EqualsAndHashCode;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.experimental.SuperBuilder;
-import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
+import lombok.Data;
+import lombok.experimental.SuperBuilder;
 
 @Data
+@EqualsAndHashCode(callSuper = true)
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AnswerDto extends AuditableIdAssignableDto<Long> {
-    private Long questionId;
-    private String respondentProfile;
-    private String respondentId;
+public class AnswerDto extends AnswerMinDto {
+
     private String value;
-    private LocalDateTime submittedAt;
 }

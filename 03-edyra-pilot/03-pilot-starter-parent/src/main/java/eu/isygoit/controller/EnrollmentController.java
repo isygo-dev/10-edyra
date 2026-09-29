@@ -4,8 +4,10 @@ import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.EnrollmentDto;
+import eu.isygoit.dto.data.EnrollmentMinDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
 import eu.isygoit.mapper.EnrollmentMapper;
+import eu.isygoit.mapper.EnrollmentMinMapper;
 import eu.isygoit.model.Enrollment;
 import eu.isygoit.service.impl.EnrollmentService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,9 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/api/v1/private/enrollment")
 @InjectMapperAndService(handler = KmsExceptionHandler.class,
         mapper = EnrollmentMapper.class,
-        minMapper = EnrollmentMapper.class,
+        minMapper = EnrollmentMinMapper.class,
         service = EnrollmentService.class)
 public class EnrollmentController
-        extends MappedCrudTenantController<Long, Enrollment, EnrollmentDto, EnrollmentDto, EnrollmentService>
+        extends MappedCrudTenantController<Long, Enrollment, EnrollmentMinDto, EnrollmentDto, EnrollmentService>
         implements EnrollmentServiceApi {
 }

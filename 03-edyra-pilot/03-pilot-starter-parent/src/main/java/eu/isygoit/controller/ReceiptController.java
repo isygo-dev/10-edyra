@@ -4,8 +4,10 @@ import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.ReceiptServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.ReceiptDto;
+import eu.isygoit.dto.data.ReceiptMinDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
 import eu.isygoit.mapper.ReceiptMapper;
+import eu.isygoit.mapper.ReceiptMinMapper;
 import eu.isygoit.model.Receipt;
 import eu.isygoit.service.impl.ReceiptService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,9 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/api/v1/private/receipt")
 @InjectMapperAndService(handler = KmsExceptionHandler.class,
         mapper = ReceiptMapper.class,
-        minMapper = ReceiptMapper.class,
+        minMapper = ReceiptMinMapper.class,
         service = ReceiptService.class)
 public class ReceiptController
-        extends MappedCrudTenantController<Long, Receipt, ReceiptDto, ReceiptDto, ReceiptService>
+        extends MappedCrudTenantController<Long, Receipt, ReceiptMinDto, ReceiptDto, ReceiptService>
         implements ReceiptServiceApi {
 }

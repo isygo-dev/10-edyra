@@ -4,8 +4,10 @@ import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.AuditLogServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.AuditLogDto;
+import eu.isygoit.dto.data.AuditLogMinDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
 import eu.isygoit.mapper.AuditLogMapper;
+import eu.isygoit.mapper.AuditLogMinMapper;
 import eu.isygoit.model.AuditLog;
 import eu.isygoit.service.impl.AuditLogService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,9 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/api/v1/private/audit-log")
 @InjectMapperAndService(handler = KmsExceptionHandler.class,
         mapper = AuditLogMapper.class,
-        minMapper = AuditLogMapper.class,
+        minMapper = AuditLogMinMapper.class,
         service = AuditLogService.class)
 public class AuditLogController
-        extends MappedCrudTenantController<Long, AuditLog, AuditLogDto, AuditLogDto, AuditLogService>
+        extends MappedCrudTenantController<Long, AuditLog, AuditLogMinDto, AuditLogDto, AuditLogService>
         implements AuditLogServiceApi {
 }

@@ -3,6 +3,7 @@ package eu.isygoit.edyra.mock;
 import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.*;
+import eu.isygoit.dto.data.EnrollmentMinDto;
 import eu.isygoit.enums.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,16 +41,16 @@ public class EnrollmentMockService implements EnrollmentServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<EnrollmentDto>> findAllList() {
-        return MockResponses.list(store.getEnrollments());
+    @Override public ResponseEntity<List<EnrollmentMinDto>> findAllList() {
+        return MockResponses.listCast(store.getEnrollments());
     }
 
     @Override public ResponseEntity<List<EnrollmentDto>> findAllListFull() {
         return MockResponses.list(store.getEnrollments());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<EnrollmentDto>> findAll(Integer page, Integer size) {
-        return MockResponses.paginate(store.getEnrollments(), page, size);
+    @Override public ResponseEntity<PaginatedResponseDto<EnrollmentMinDto>> findAll(Integer page, Integer size) {
+        return MockResponses.paginateCast(store.getEnrollments(), page, size);
     }
 
     @Override public ResponseEntity<PaginatedResponseDto<EnrollmentDto>> findAllFull(Integer page, Integer size) {

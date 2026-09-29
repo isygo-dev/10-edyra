@@ -3,6 +3,7 @@ package eu.isygoit.edyra.mock;
 import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.MessageDto;
+import eu.isygoit.dto.data.MessageMinDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -48,16 +49,16 @@ public class MessageMockService implements MessageServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<MessageDto>> findAllList() {
-        return MockResponses.list(store.getMessages());
+    @Override public ResponseEntity<List<MessageMinDto>> findAllList() {
+        return MockResponses.listCast(store.getMessages());
     }
 
     @Override public ResponseEntity<List<MessageDto>> findAllListFull() {
         return MockResponses.list(store.getMessages());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<MessageDto>> findAll(Integer page, Integer size) {
-        return MockResponses.paginate(store.getMessages(), page, size);
+    @Override public ResponseEntity<PaginatedResponseDto<MessageMinDto>> findAll(Integer page, Integer size) {
+        return MockResponses.paginateCast(store.getMessages(), page, size);
     }
 
     @Override public ResponseEntity<PaginatedResponseDto<MessageDto>> findAllFull(Integer page, Integer size) {

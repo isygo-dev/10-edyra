@@ -25,6 +25,7 @@ import java.time.LocalDate;
 public class RegulationMinDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
+    private String code;
 
     // ─── Identification ────────────────────────────────────────────
     private IEnumRegulationCategory.Types category;

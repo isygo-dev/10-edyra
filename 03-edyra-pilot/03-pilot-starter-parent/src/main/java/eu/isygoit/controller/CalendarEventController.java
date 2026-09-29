@@ -4,8 +4,10 @@ import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
 import eu.isygoit.mapper.CalendarEventMapper;
+import eu.isygoit.mapper.CalendarEventMinMapper;
 import eu.isygoit.model.CalendarEvent;
 import eu.isygoit.service.impl.CalendarEventService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,9 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/api/v1/private/calendar-event")
 @InjectMapperAndService(handler = KmsExceptionHandler.class,
         mapper = CalendarEventMapper.class,
-        minMapper = CalendarEventMapper.class,
+        minMapper = CalendarEventMinMapper.class,
         service = CalendarEventService.class)
 public class CalendarEventController
-        extends MappedCrudTenantController<Long, CalendarEvent, CalendarEventDto, CalendarEventDto, CalendarEventService>
+        extends MappedCrudTenantController<Long, CalendarEvent, CalendarEventMinDto, CalendarEventDto, CalendarEventService>
         implements CalendarEventServiceApi {
 }

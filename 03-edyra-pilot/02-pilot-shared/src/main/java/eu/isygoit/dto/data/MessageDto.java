@@ -1,51 +1,38 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.experimental.SuperBuilder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Data
+@EqualsAndHashCode(callSuper = true)
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class MessageDto extends AuditableIdAssignableDto<Long> {
-    private Long id;
-    private String title;
+public class MessageDto extends MessageMinDto {
+
     private String content;
-    private String sender;
-    private LocalDateTime sendDate;
-    private LocalDateTime expiryDate;
-    private String priority;          // HIGH, MEDIUM, LOW
-    private String type;              // INFO, ALERT, ANNOUNCEMENT
-    private String status;            // DRAFT, SENT, ARCHIVED
 
-    // Targeting
     @Builder.Default
-    private List<String> targetProfiles = new ArrayList<>(); // FAMILY, TEACHER, STAFF
+    private List<String> targetProfiles = new ArrayList<>();
     @Builder.Default
-    private List<String> targetLevels = new ArrayList<>();   // e.g., "3A", "4B"
+    private List<String> targetLevels = new ArrayList<>();
     @Builder.Default
-    private List<String> targetClasses = new ArrayList<>();  // e.g., "3A", "Terminale S"
+    private List<String> targetClasses = new ArrayList<>();
 
-    // Tracking
-    private int totalRecipients;
-    private int readCount;
     private List<ReceiptDto> receipts = new ArrayList<>();
 
-    // Attachments (simplified as list of URLs)
     @Builder.Default
     private List<String> attachments = new ArrayList<>();
 
-    // Helper to compute read rate
     public double getReadRate() {
-        if (totalRecipients == 0) return 0;
-        return (double) readCount / totalRecipients * 100;
+        if (getTotalRecipients() == 0) return 0;
+        return (double) getReadCount() / getTotalRecipients() * 100;
     }
 }
