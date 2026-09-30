@@ -56,6 +56,23 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
         }
         content.add(createSection(I18n.t("teacher.dialog.details.section.professional"), profGrid));
 
+        // ✅ Every teacher is backed by a staff record — show the link.
+        Div staffGrid = createDetailGrid();
+        String staffCode = dto.getStaff();
+        addFieldToGrid(staffGrid, VaadinIcon.LINK, I18n.t("teacher.field.staff"),
+                staffCode != null && !staffCode.isBlank() ? staffCode : "-");
+        if (dto.getStaffRef() != null) {
+            String staffName = (nvl(dto.getStaffRef().getFirstName()) + " " + nvl(dto.getStaffRef().getLastName())).trim();
+            if (!staffName.isBlank()) {
+                addFieldToGrid(staffGrid, VaadinIcon.USER, I18n.t("teacher.field.staff.name"), staffName);
+            }
+        }
+        content.add(createSection(I18n.t("teacher.dialog.details.section.staff"), staffGrid));
+
         add(content);
+    }
+
+    private static String nvl(String s) {
+        return s == null ? "" : s;
     }
 }

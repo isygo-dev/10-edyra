@@ -67,6 +67,15 @@ public class TeacherCard extends BaseCard<TeacherView, Void> {
         statusChip = buildStatusChip(statusLabel, statusKey);
 
         left.add(titleSpan, statusChip);
+
+        if (teacher.getCode() != null && !teacher.getCode().isBlank()) {
+            Span codeChip = new Span(teacher.getCode());
+            codeChip.addClassName("status-chip");
+            codeChip.addClassName("status-chip--neutral");
+            codeChip.getElement().setAttribute("title", I18n.t("teacher.field.code"));
+            left.add(codeChip);
+        }
+
         return left;
     }
 

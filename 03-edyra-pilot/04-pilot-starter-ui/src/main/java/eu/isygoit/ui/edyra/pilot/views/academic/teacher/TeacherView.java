@@ -19,6 +19,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.dto.data.TeacherMinDto;
@@ -51,6 +52,7 @@ import java.util.stream.Collectors;
 public class TeacherView extends ManagementVerticalView {
 
     private final TeacherServiceApi service;
+    private final StaffFacadeServiceApi staffService;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -66,8 +68,9 @@ public class TeacherView extends ManagementVerticalView {
     private List<TeacherMinDto> currentTeachers = new ArrayList<>();
 
     @Autowired
-    public TeacherView(TeacherServiceApi service) {
+    public TeacherView(TeacherServiceApi service, StaffFacadeServiceApi staffService) {
         this.service = service;
+        this.staffService = staffService;
 
         setSizeFull();
         setPadding(false);
@@ -222,7 +225,7 @@ public class TeacherView extends ManagementVerticalView {
     }
 
     private void openCreateDialog() {
-        new CreateTeacherDialog(this, service, this::loadTeachers).open();
+        new CreateTeacherDialog(this, service, staffService, this::loadTeachers).open();
     }
 
     public void deleteTeacher(TeacherMinDto dto) {
@@ -234,7 +237,7 @@ public class TeacherView extends ManagementVerticalView {
     }
 
     public void openUpdateDialog(TeacherMinDto dto) {
-        new UpdateTeacherDialog(this, service, fetchFull(dto), this::loadTeachers).open();
+        new UpdateTeacherDialog(this, service, staffService, fetchFull(dto), this::loadTeachers).open();
     }
 
     private TeacherDto fetchFull(TeacherMinDto dto) {
