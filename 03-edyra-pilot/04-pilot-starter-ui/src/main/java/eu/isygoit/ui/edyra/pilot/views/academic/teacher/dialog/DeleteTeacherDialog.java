@@ -8,6 +8,11 @@ import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Dialog for deleting a teacher with PIN confirmation.
+ * <p>
+ * Only the teacher entity is deleted — the backing staff record is kept.
+ */
 @Slf4j
 public class DeleteTeacherDialog extends PinBaseActionDialog {
 
@@ -20,9 +25,8 @@ public class DeleteTeacherDialog extends PinBaseActionDialog {
                                TeacherMinDto teacher,
                                Runnable onSuccess) {
         super(I18n.t("teacher.dialog.delete.title"),
-                buildMessage(teacher),
-                onSuccess,
-                true);
+                I18n.t("teacher.dialog.delete.confirmation", teacher.getFullName()),
+                onSuccess, true);
         this.parentView = parentView;
         this.service = service;
         this.teacher = teacher;
@@ -30,10 +34,6 @@ public class DeleteTeacherDialog extends PinBaseActionDialog {
         setOkButtonText(I18n.t("teacher.dialog.delete.button"));
         addThemeVariantsOkButton(ButtonVariant.LUMO_ERROR);
         setWidth("500px");
-    }
-
-    private static String buildMessage(TeacherMinDto dto) {
-        return I18n.t("teacher.dialog.delete.confirmation", dto.getFullName());
     }
 
     @Override
@@ -46,7 +46,7 @@ public class DeleteTeacherDialog extends PinBaseActionDialog {
 
         parentView.showLoading(true);
         try {
-            service.delete(teacher.getId());                     // ✅ was service.deleteById(...)
+            service.delete(teacher.getId());
             append(I18n.t("teacher.dialog.delete.success"));
             return true;
         } catch (Exception e) {

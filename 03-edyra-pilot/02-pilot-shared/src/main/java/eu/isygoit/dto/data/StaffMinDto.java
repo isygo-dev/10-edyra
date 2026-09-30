@@ -72,4 +72,8 @@ public class StaffMinDto extends FileEntityDto<Long>
      * Additional multi-file attachments.
      */
     private List<StaffLinkedFileDto> additionalFiles;
+
+    public String getFullName() {
+        return firstName + " " + lastName;
+    }
 }

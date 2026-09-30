@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.teacher;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H4;
@@ -43,6 +44,10 @@ import java.util.stream.Collectors;
 
 /**
  * EDYRA PILOT — Gestion des enseignants.
+ * <p>
+ * A teacher is always backed by a staff record, and the full staff data is
+ * available through {@link TeacherDto#getStaffRef()}. The cards and dialogs
+ * reuse the Staff UI design (avatar, chips, tabs, files).
  */
 @Slf4j
 @UIScope
@@ -54,16 +59,14 @@ public class TeacherView extends ManagementVerticalView {
     private final TeacherServiceApi service;
     private final StaffFacadeServiceApi staffService;
 
-    // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
     private final ProgressBar loadingBar = new ProgressBar();
     private final TextField searchField = new TextField();
-    private final Button createButton = new Button(I18n.t("teacher.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
+    private final Button createButton = new Button(I18n.t("teacher.view.create.button"),
+            new Icon(VaadinIcon.PLUS_CIRCLE));
 
-    // ─── Filter state ──────────────────────────────────────────────
     private IEnumTeacherStatus.Types selectedStatus;
 
-    // ─── Data ──────────────────────────────────────────────────────
     private List<TeacherMinDto> allTeachers = new ArrayList<>();
     private List<TeacherMinDto> currentTeachers = new ArrayList<>();
 
@@ -79,7 +82,6 @@ public class TeacherView extends ManagementVerticalView {
         addClassName("administration-view");
         addClassName("teacher-view");
 
-        // ─── Header ─────────────────────────────────────────────────
         Div headerBlock = new Div();
         headerBlock.addClassName("administration-header");
         H2 header = new H2(I18n.t("teacher.view.title"));
@@ -88,7 +90,6 @@ public class TeacherView extends ManagementVerticalView {
         headerBlock.add(header, subtitle);
         add(headerBlock);
 
-        // ─── Panel shell ────────────────────────────────────────────
         VerticalLayout panel = new VerticalLayout();
         panel.setPadding(false);
         panel.setSpacing(false);
@@ -122,7 +123,7 @@ public class TeacherView extends ManagementVerticalView {
         searchField.addValueChangeListener(e -> filterTeachers());
 
         createButton.addClassName("toolbar-add-btn");
-        createButton.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_PRIMARY);
+        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         createButton.addClickListener(e -> openCreateDialog());
 
         HorizontalLayout toolbar = new HorizontalLayout(searchField, createButton);
@@ -139,7 +140,7 @@ public class TeacherView extends ManagementVerticalView {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::loadTeachers);
 
-        bar.addEnumFilter("teacher.view.filter.status",
+        bar.<IEnumTeacherStatus.Types>addEnumFilter("teacher.view.filter.status",
                 IEnumTeacherStatus.Types.values(),
                 s -> I18n.t("teacher.status." + s.name().toLowerCase()),
                 v -> {
@@ -154,7 +155,9 @@ public class TeacherView extends ManagementVerticalView {
         showLoading(true);
         try {
             var response = service.findAllList();
-            allTeachers = response.getBody() != null ? response.getBody() : new ArrayList<>();
+            List<TeacherMinDto> body = response != null ? response.getBody() : null;
+            // Defensive copy — REST responses may be immutable.
+            allTeachers = body != null ? new ArrayList<>(body) : new ArrayList<>();
             filterTeachers();
         } catch (Exception e) {
             log.error("Erreur chargement enseignants", e);
@@ -241,15 +244,11 @@ public class TeacherView extends ManagementVerticalView {
     }
 
     private TeacherDto fetchFull(TeacherMinDto dto) {
-        if (dto == null) {
-            return null;
-        }
+        if (dto == null) return null;
         try {
             ResponseEntity<TeacherDto> resp = service.findById(dto.getId());
             TeacherDto full = resp != null ? resp.getBody() : null;
-            if (full != null) {
-                return full;
-            }
+            if (full != null) return full;
         } catch (Exception e) {
             log.warn("Cannot load teacher {} details", dto.getId(), e);
         }

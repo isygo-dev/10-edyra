@@ -22,5 +22,4 @@ public class TeacherDto extends TeacherMinDto {
     private LocalDateTime hireDate;
 
     private String staff;
-    private StaffDto staffRef;
 }

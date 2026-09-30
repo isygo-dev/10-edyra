@@ -24,4 +24,6 @@ public class TeacherMinDto extends AuditableIdAssignableDto<Long> {
     public String getFullName() {
         return firstName + " " + lastName;
     }
+
+    private StaffDto staffRef;
 }
