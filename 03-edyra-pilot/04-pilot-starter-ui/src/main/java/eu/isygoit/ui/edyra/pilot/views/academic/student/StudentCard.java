@@ -17,13 +17,11 @@ import java.util.List;
 /**
  * Card view for a single {@link StudentMinDto}.
  *
- * <p>Layout:
+ * <p>Layout (inherited from {@link ProfileCard}):
  * <ul>
- *   <li><b>Header</b> — avatar + (full name over email) on one line
- *       (inherited from {@link ProfileCard}).</li>
+ *   <li><b>Header</b> — avatar + (full name over email) on one line.</li>
  *   <li><b>Body</b>   — icon rows: phone, admission n°, registration n°.</li>
- *   <li><b>Enum tags</b> — gender chip, at the bottom of the body
- *       (immediately above the footer separator).</li>
+ *   <li><b>Enum tags</b> — gender chip, bottom of the body.</li>
  *   <li><b>Footer</b> — status tag (left) + Details / Edit / Delete (right).</li>
  * </ul>
  */
@@ -70,15 +68,14 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         if (status == null) {
             return null;
         }
-        String name  = status.name();
-        String label = I18n.t("student.status." + name.toLowerCase());
-        Span chip = buildStatusChip(label, ChipColor.fromStatus(name));
+        String label = translate("student.status." + status.name().toLowerCase(), status);
+        Span chip = buildStatusChip(label, ChipColor.fromStudentStatus(status.name()));
         chip.getElement().setAttribute("title", label);
         return chip;
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Body — icon rows only (enum tags go through buildEnumTags)
+     * Body
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -98,7 +95,7 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Enum tags — bottom of the body, above the footer separator
+     * Enum tags
      * ══════════════════════════════════════════════════════════════ */
 
     @Override

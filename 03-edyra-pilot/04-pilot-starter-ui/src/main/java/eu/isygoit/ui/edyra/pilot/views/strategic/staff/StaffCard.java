@@ -24,21 +24,6 @@ import java.util.List;
  *   <li><b>Enum tags</b> — gender, contract type, role — bottom of the body.</li>
  *   <li><b>Footer</b> — status tag (left) + Details / Edit / Delete (right).</li>
  * </ul>
- *
- * <p>Fields of {@link StaffMinDto} represented:
- * <pre>
- *   title           -> prefix of full name in the header
- *   firstName       -> part of full name
- *   lastName        -> part of full name
- *   email           -> header subtitle
- *   phone           -> icon row (PHONE)
- *   gender          -> enum tag (info)
- *   contractType    -> enum tag (warning)
- *   role            -> enum tag (success)
- *   status          -> footer tag (left-aligned)
- *   imagePath       -> avatar
- *   code / id       -> intentionally not shown
- * </pre>
  */
 public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
 
@@ -83,31 +68,14 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         if (status == null) {
             return null;
         }
-        String name  = status.name();
-        String label = I18n.t("staff.status." + name.toLowerCase());
-        Span chip = buildStatusChip(label, staffStatusColor(name));
+        String label = translate("staff.status." + status.name().toLowerCase(), status);
+        Span chip = buildStatusChip(label, ChipColor.fromStaffStatus(status.name()));
         chip.getElement().setAttribute("title", label);
         return chip;
     }
 
-    /**
-     * Maps {@link IEnumStaffStatus} constants to chip colors. Kept local because
-     * the generic {@link ChipColor#fromStatus(String)} only knows a few
-     * unrelated tokens (ENABLED / CONNECTED / …).
-     */
-    private static ChipColor staffStatusColor(String status) {
-        if (status == null) return ChipColor.NEUTRAL;
-        return switch (status.toUpperCase()) {
-            case "ACTIVE", "PERMANENT", "TENURED"          -> ChipColor.SUCCESS;
-            case "ON_LEAVE", "PROBATION", "SUSPENDED"      -> ChipColor.WARNING;
-            case "TERMINATED", "RETIRED", "RESIGNED"       -> ChipColor.ERROR;
-            case "INACTIVE", "ARCHIVED"                    -> ChipColor.NEUTRAL;
-            default                                        -> ChipColor.NEUTRAL;
-        };
-    }
-
     /* ══════════════════════════════════════════════════════════════
-     * Body — icon rows
+     * Body
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -120,7 +88,7 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Enum tags — bottom of the body, above the footer separator
+     * Enum tags
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
