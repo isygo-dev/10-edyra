@@ -3,8 +3,7 @@ package eu.isygoit.dto.data;
 import eu.isygoit.dto.IFileUploadDto;
 import eu.isygoit.dto.IImageUploadDto;
 import eu.isygoit.dto.common.FileEntityDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
-import eu.isygoit.enums.IEnumStaffStatus;
+import eu.isygoit.enums.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -36,6 +35,16 @@ public class StaffMinDto extends FileEntityDto<Long>
     private String code;
 
     /**
+     * Honorific. Example: {@code "M."}, {@code "Mme"}, {@code "Dr"}, {@code "Pr"}.
+     */
+    private String title;
+
+    /**
+     * Gender identity. Example: {@code FEMALE}, {@code MALE}.
+     */
+    private IEnumGender.Types gender;
+
+    /**
      * Soft-activation flag. {@code false} = archived staff member.
      */
     private IEnumStaffStatus.Types status;
@@ -59,6 +68,15 @@ public class StaffMinDto extends FileEntityDto<Long>
      * Primary phone. Example: {@code "+216 22 345 678"}.
      */
     private String phone;
+
+    /**
+     * Contract legal nature. Example: {@code PERMANENT}, {@code FIXED_TERM}.
+     */
+    private IEnumContractType.Types contractType;
+
+
+    /** Functional role. Example: {@code TEACHER}, {@code PRINCIPAL}. */
+    private IEnumStaffRole.Types role;
 
     /**
      * Storage path or URL of the profile picture (IImageUploadDto).

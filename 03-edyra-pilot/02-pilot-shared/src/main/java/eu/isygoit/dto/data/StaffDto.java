@@ -24,16 +24,6 @@ public class StaffDto extends StaffMinDto {
     /* ---- Identity ---- */
 
     /**
-     * Honorific. Example: {@code "M."}, {@code "Mme"}, {@code "Dr"}, {@code "Pr"}.
-     */
-    private String title;
-
-    /**
-     * Gender identity. Example: {@code FEMALE}, {@code MALE}.
-     */
-    private IEnumGender.Types gender;
-
-    /**
      * Date of birth. Example: {@code 1985-04-12}.
      */
     private LocalDate birthDate;
@@ -64,9 +54,6 @@ public class StaffDto extends StaffMinDto {
     private String emergencyContactPhone;
 
     /* ---- Professional assignment ---- */
-
-    /** Functional role. Example: {@code TEACHER}, {@code PRINCIPAL}. */
-    private IEnumStaffRole.Types role;
 
     /**
      * Broad staff category. Example: {@code "TEACHING"}, {@code "ADMINISTRATIVE"}.
@@ -120,11 +107,6 @@ public class StaffDto extends StaffMinDto {
 
     /** End date of the probation period. Example: {@code 2024-12-01}. */
     private LocalDate probationEndDate;
-
-    /**
-     * Contract legal nature. Example: {@code PERMANENT}, {@code FIXED_TERM}.
-     */
-    private IEnumContractType.Types contractType;
 
     /** Workload category. Example: {@code FULL_TIME}, {@code HALF_TIME}. */
     private IEnumWorkload.Types workload;

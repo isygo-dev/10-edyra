@@ -179,12 +179,22 @@ public class StaffMockService implements StaffFacadeServiceApi {
             return dto;
         } catch (IOException e) { throw new RuntimeException(e); }
     }
+
     private StaffMinDto toMin(StaffDto s) {
         return StaffMinDto.builder()
-                .id(s.getId()).code(s.getCode()).status(s.getStatus())
-                .firstName(s.getFirstName()).lastName(s.getLastName())
-                .email(s.getEmail()).phone(s.getPhone())
-                .imagePath(s.getImagePath()).originalFileName(s.getOriginalFileName())
+                .id(s.getId())
+                .code(s.getCode())
+                .title(s.getTitle())
+                .gender(s.getGender())
+                .status(s.getStatus())
+                .firstName(s.getFirstName())
+                .lastName(s.getLastName())
+                .email(s.getEmail())
+                .phone(s.getPhone())
+                .contractType(s.getContractType())
+                .role(s.getRole())
+                .imagePath(s.getImagePath())
+                .originalFileName(s.getOriginalFileName())
                 .build();
     }
 

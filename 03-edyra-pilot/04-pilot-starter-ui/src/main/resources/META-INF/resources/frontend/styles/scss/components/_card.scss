@@ -243,3 +243,9 @@
     word-break: break-word;
   }
 }
+
+.wams-card__enum-tags {
+  padding-top: var(--lumo-space-xs);
+  padding-bottom: var(--lumo-space-xs);
+  border-top: 1px solid var(--lumo-contrast-10pct);
+}
