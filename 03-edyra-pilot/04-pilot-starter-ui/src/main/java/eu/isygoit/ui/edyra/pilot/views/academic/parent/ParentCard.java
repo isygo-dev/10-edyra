@@ -3,220 +3,134 @@ package eu.isygoit.ui.edyra.pilot.views.academic.parent;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.ParentMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCard.ChipColor;
+import eu.isygoit.ui.common.card.ProfileCard;
+import org.springframework.util.StringUtils;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
  * Card view for a single {@link ParentMinDto}.
- * <p>
- * Hero row: circular profile photo + full name + code. Body: lightweight
- * contact info only. Actions: details / edit / delete.
+ *
+ * <p>Layout (inherited from {@link ProfileCard}):
+ * <ul>
+ *   <li><b>Header</b> — avatar + (full name over email) on one line.</li>
+ *   <li><b>Body</b>   — icon row: phone.</li>
+ *   <li><b>Footer</b> — status tag (left) + Details / Edit / Delete (right).</li>
+ * </ul>
+ *
+ * <p>Fields of {@link ParentMinDto} represented:
+ * <pre>
+ *   firstName   -> part of full name
+ *   lastName    -> part of full name
+ *   email       -> header subtitle
+ *   phone       -> icon row (PHONE)
+ *   status      -> footer tag (ENABLED / DISABLED)
+ *   imagePath   -> avatar
+ *   code / id   -> intentionally not shown
+ * </pre>
  */
-public class ParentCard extends BaseCard<ParentView, Void> {
+public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
-    private final ParentMinDto parent;
     private final Runnable onRefresh;
-    private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public ParentCard(ParentView parentView, ParentMinDto parent, Runnable onRefresh) {
-        super(parentView, null);
-        this.parent = parent;
+        super(parentView, null, parent);
         this.onRefresh = onRefresh;
-
-        bodyContainer.addClassName("card__body");
-        add(bodyContainer);
-
         initCard();
     }
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
-    }
-
-    /* ==================================================================
-     * Hero — photo + name + gender chip + code
-     * ================================================================== */
 
     @Override
     protected String cardCssClassName() {
         return "card";
     }
 
-    @Override
-    protected Component buildTitle() {
-        HorizontalLayout hero = new HorizontalLayout();
-        hero.setAlignItems(FlexComponent.Alignment.CENTER);
-        hero.setSpacing(true);
-        hero.setWidthFull();
-        hero.addClassName("card__title-row");
-        hero.getStyle().set("gap", "14px");
-
-        Component avatar = buildAvatar();
-
-        VerticalLayout info = new VerticalLayout();
-        info.setPadding(false);
-        info.setSpacing(false);
-        info.getStyle().set("gap", "4px");
-        info.setWidthFull();
-
-        String fullName = (nz(parent.getFirstName()) + " " + nz(parent.getLastName())).trim();
-        HorizontalLayout nameRow = new HorizontalLayout();
-        nameRow.setAlignItems(FlexComponent.Alignment.CENTER);
-        nameRow.setSpacing(true);
-        nameRow.getStyle().set("gap", "8px");
-
-        Span nameSpan = buildTitleSpan(fullName, fullName);
-        nameSpan.addClassName("card__title");
-        nameRow.add(nameSpan, buildActiveChip());
-
-        HorizontalLayout subRow = new HorizontalLayout();
-        subRow.setAlignItems(FlexComponent.Alignment.CENTER);
-        subRow.setSpacing(true);
-        subRow.getStyle().set("gap", "10px");
-
-        if (parent.getCode() != null && !parent.getCode().isBlank()) {
-            Span codeChip = new Span(parent.getCode());
-            codeChip.addClassName("status-chip");
-            codeChip.addClassName("status-chip--neutral");
-            codeChip.getElement().setAttribute("title", I18n.t("parent.card.code"));
-            subRow.add(codeChip);
-        }
-
-        info.add(nameRow, subRow);
-
-        hero.add(avatar, info);
-        hero.expand(info);
-        return hero;
-    }
-
-    /* ==================================================================
-     * Actions
-     * ================================================================== */
-
-    private Component buildAvatar() {
-        Div wrap = new Div();
-        wrap.getStyle()
-                .set("width", "72px")
-                .set("height", "72px")
-                .set("border-radius", "50%")
-                .set("overflow", "hidden")
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("justify-content", "center")
-                .set("flex-shrink", "0")
-                .set("background", "var(--lumo-contrast-5pct)")
-                .set("border", "3px solid var(--lumo-primary-color-50pct)")
-                .set("box-shadow", "0 2px 8px rgba(0,0,0,0.06)");
-
-        String path = parent.getImagePath();
-        if (path != null && !path.isBlank()) {
-            Image img = new Image(path, "");
-            img.setWidth("100%");
-            img.setHeight("100%");
-            img.getStyle().set("object-fit", "cover");
-            wrap.add(img);
-        } else {
-            Icon icon = VaadinIcon.USER.create();
-            icon.setSize("34px");
-            icon.getStyle().set("color", "var(--lumo-contrast-40pct)");
-            wrap.add(icon);
-        }
-        return wrap;
-    }
-
-    /* ==================================================================
-     * Body — list-safe ParentMinDto fields only
-     * ================================================================== */
+    /* ══════════════════════════════════════════════════════════════
+     * Profile accessors
+     * ══════════════════════════════════════════════════════════════ */
 
     @Override
-    protected List<Button> buildActionButtons() {
-        Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("parent.card.view.tooltip"));
-        detailsBtn.addClickListener(e -> parentView.openDetailsDialog(parent));
-
-        Button editBtn = createEditButton(I18n.t("parent.card.edit.tooltip"),
-                () -> parentView.openUpdateDialog(parent));
-
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("parent.card.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteParent(parent));
-
-        return List.of(detailsBtn, editBtn, deleteBtn);
+    protected String profileImagePath() {
+        return profile.getImagePath();
     }
 
-    /* ==================================================================
-     * Row helper
-     * ================================================================== */
+    @Override
+    protected String profileFullName() {
+        return (nz(profile.getFirstName()) + " " + nz(profile.getLastName())).trim();
+    }
+
+    @Override
+    protected String profileSubtitle() {
+        return profile.getEmail();
+    }
+
+    @Override
+    protected Span profileStatusTag() {
+        IEnumEnabledBinaryStatus.Types status = profile.getStatus();
+        if (status == null) {
+            return null;
+        }
+        String label = translate("parent.status." + status.name().toLowerCase(), status);
+        Span chip = buildStatusChip(label, ChipColor.fromEnabledStatus(status.name()));
+        chip.getElement().setAttribute("title", label);
+        return chip;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Body — icon row: phone only (email lives in the header)
+     * ══════════════════════════════════════════════════════════════ */
 
     @Override
     protected void buildBodyRows() {
-        bodyContainer.removeAll();
-
-        if (parent.getEmail() != null && !parent.getEmail().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.ENVELOPE,
-                    I18n.t("parent.card.email"), parent.getEmail()));
-        }
-        if (parent.getPhone() != null && !parent.getPhone().isBlank()) {
-            bodyContainer.add(createIconRow(VaadinIcon.PHONE,
-                    I18n.t("parent.card.phone"), parent.getPhone()));
+        if (StringUtils.hasText(profile.getPhone())) {
+            add(createIconRow(VaadinIcon.PHONE,
+                    I18n.t("parent.card.phone"), profile.getPhone()));
         }
     }
 
-    /* ==================================================================
-     * Chips
-     * ================================================================== */
+    /* ══════════════════════════════════════════════════════════════
+     * Enum tags — none for parents (no enum fields besides status,
+     * which already sits in the footer)
+     * ══════════════════════════════════════════════════════════════ */
 
-    private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("meta-row");
-
-        Icon iconComponent = icon.create();
-        iconComponent.addClassName("card__row-icon");
-
-        Span labelSpan = new Span(label + ":");
-        labelSpan.addClassName(LumoUtility.FontWeight.SEMIBOLD);
-        labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        labelSpan.addClassName("card__row-label");
-
-        Span valueSpan = new Span(value == null || value.isBlank() ? "-" : value);
-        valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("card__row-value");
-
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
-        return row;
+    @Override
+    protected Component buildEnumTags() {
+        return null;
     }
 
-    private Span buildActiveChip() {
-        boolean active = Boolean.TRUE.equals(parent.getStatus());
-        String label = active ? I18n.t("common.active") : I18n.t("common.inactive");
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        chip.addClassName(active ? "status-chip--success" : "status-chip--contrast");
-        return chip;
+    /* ══════════════════════════════════════════════════════════════
+     * Actions — Details → Edit → Delete
+     * ══════════════════════════════════════════════════════════════ */
+
+    @Override
+    protected List<Button> buildActionButtons() {
+        Button detailsBtn = createDetailsButton(I18n.t("parent.card.view.tooltip"),
+                () -> parentView.openDetailsDialog(profile));
+
+        Button editBtn = createEditButton(I18n.t("parent.card.edit.tooltip"),
+                () -> parentView.openUpdateDialog(profile));
+
+        Button deleteBtn = createDeleteButton(I18n.t("parent.card.delete.tooltip"),
+                () -> parentView.deleteParent(profile));
+
+        return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
     @Override
     protected void onCardAttach(AttachEvent event) {
         // nothing
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
+
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 }
