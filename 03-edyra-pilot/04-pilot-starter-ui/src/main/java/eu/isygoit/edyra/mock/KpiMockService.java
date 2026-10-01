@@ -38,8 +38,7 @@ public class KpiMockService implements KpiServiceApi {
                 e.setAlertThreshold(kpi.getAlertThreshold());
                 e.setCalculationFrequency(kpi.getCalculationFrequency());
                 e.setWidgetType(kpi.getWidgetType());
-                e.setActive(kpi.isActive());
-                e.updateStatus();
+                e.setStatus(kpi.getStatus());
                 e.setLastCalculated(LocalDateTime.now());
             });
         }
@@ -116,7 +115,7 @@ public class KpiMockService implements KpiServiceApi {
         return store.getKpis().stream()
                 .filter(k -> category == null || category.equals(k.getCategory()))
                 .filter(k -> status == null || status.equals(k.getStatus()))
-                .filter(k -> active == null || k.isActive() == active)
+                .filter(k -> active == null || k.getStatus() == (active ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED))
                 .filter(k -> search == null || search.isEmpty()
                         || k.getName().toLowerCase().contains(search.toLowerCase()))
                 .collect(Collectors.toList());

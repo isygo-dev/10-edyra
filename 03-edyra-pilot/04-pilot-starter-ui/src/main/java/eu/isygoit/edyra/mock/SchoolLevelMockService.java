@@ -132,7 +132,7 @@ public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
         return SchoolLevelMinDto.builder()
                 .id(l.getId()).code(l.getCode()).name(l.getName())
                 .cycle(l.getCycle()).orderIndex(l.getOrderIndex())
-                .active(l.getActive())
+                .status(l.getStatus())
                 .build();
     }
     private <T> ResponseEntity<PaginatedResponseDto<T>> paginate(List<T> full, Integer page, Integer size) {

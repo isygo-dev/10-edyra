@@ -1,10 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
-import eu.isygoit.enums.IEnumRegulationCategory;
-import eu.isygoit.enums.IEnumRegulationMode;
-import eu.isygoit.enums.IEnumRegulationScopeType;
-import eu.isygoit.enums.IEnumRegulationValueType;
+import eu.isygoit.enums.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -45,5 +42,5 @@ public class RegulationMinDto extends AuditableIdAssignableDto<Long> {
 
     // ─── Metadata ──────────────────────────────────────────────────
     private String description;
-    private Boolean active;
+    private IEnumEnabledBinaryStatus.Types status;
 }

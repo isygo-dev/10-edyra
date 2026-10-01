@@ -11,6 +11,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.ReportMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -49,8 +50,8 @@ public class ReportCard extends BaseCard<ReportView, Void> {
         Span titleSpan = buildTitleSpan(report.getName(), report.getName());
 
         // Badge de statut (actif/inactif) – même style que Student
-        String statusKey = report.getActive() ? "ACTIF" : "INACTIF";
-        String statusLabel = report.getActive() ? I18n.t("report.status.active") : I18n.t("report.status.inactive");
+        String statusKey = report.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? "ACTIF" : "INACTIF";
+        String statusLabel = report.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? I18n.t("report.status.active") : I18n.t("report.status.inactive");
         Span statusChip = buildStatusChip(statusLabel, statusKey);
 
         left.add(titleSpan, statusChip);

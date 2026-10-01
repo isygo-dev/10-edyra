@@ -22,14 +22,4 @@ public class KpiDto extends KpiMinDto {
     private IEnumKpiFrequency.Types calculationFrequency;
     private LocalDateTime lastCalculated;
     private IEnumKpiWidgetType.Types widgetType;
-
-    public void updateStatus() {
-        if (getCurrentValue() >= getTargetValue()) {
-            setStatus("OK");
-        } else if (getCurrentValue() >= alertThreshold) {
-            setStatus("WARNING");
-        } else {
-            setStatus("CRITICAL");
-        }
-    }
 }

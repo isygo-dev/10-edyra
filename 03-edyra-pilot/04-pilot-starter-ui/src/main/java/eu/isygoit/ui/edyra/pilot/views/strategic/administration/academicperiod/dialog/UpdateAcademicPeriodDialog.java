@@ -12,6 +12,7 @@ import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
@@ -193,7 +194,7 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
         typeCombo.setValue(original.getType());
         startDatePicker.setValue(original.getStartDate());
         endDatePicker.setValue(original.getEndDate());
-        activeCheckbox.setValue(original.getActive() != null && original.getActive());
+        activeCheckbox.setValue(original.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
 
         String code = original.getSchoolYear();
         if (code != null && !code.isBlank()) {
@@ -229,7 +230,7 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
             original.setStartDate(startDatePicker.getValue());
             original.setEndDate(endDatePicker.getValue());
             original.setSchoolYear(schoolYearCombo.getValue().getCode());
-            original.setActive(activeCheckbox.getValue());
+            original.setStatus(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED);
 
             // Ensure the DTO reflects the current committed list even if
             // onFilesChanged hasn't fired (e.g. no changes).

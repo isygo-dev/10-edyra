@@ -183,7 +183,7 @@ public class ParentMockService implements ParentFacadeServiceApi {
     }
     private ParentMinDto toMin(ParentDto p) {
         return ParentMinDto.builder()
-                .id(p.getId()).code(p.getCode()).active(p.getActive())
+                .id(p.getId()).code(p.getCode()).status(p.getStatus())
                 .firstName(p.getFirstName()).lastName(p.getLastName())
                 .email(p.getEmail()).phone(p.getPhone())
                 .imagePath(p.getImagePath()).originalFileName(p.getOriginalFileName())

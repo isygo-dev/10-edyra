@@ -11,6 +11,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.RegulationMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
@@ -70,10 +71,10 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
 
         Span modeChip = buildModeChip(regulation);
 
-        String activeLabel = Boolean.TRUE.equals(regulation.getActive())
+        String activeLabel = regulation.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED
                 ? I18n.t("common.active")
                 : I18n.t("common.inactive");
-        Span activeChip = buildActiveChip(activeLabel, Boolean.TRUE.equals(regulation.getActive()));
+        Span activeChip = buildActiveChip(activeLabel, regulation.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
 
         titleRow.add(keySpan, categorySpan, modeChip, activeChip);
         return titleRow;

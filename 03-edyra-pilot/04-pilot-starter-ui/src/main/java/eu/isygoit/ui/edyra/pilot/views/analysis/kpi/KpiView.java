@@ -23,6 +23,10 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiDto;
 import eu.isygoit.dto.data.KpiMinDto;
+import eu.isygoit.enums.IEnumBudgetStatus;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumKpiCategory;
+import eu.isygoit.enums.IEnumKpiType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -48,13 +52,13 @@ import java.util.stream.Collectors;
 public class KpiView extends ManagementVerticalView {
 
     /** Fixed list — mirrors what the mock used to expose. */
-    public static final List<String> AVAILABLE_CATEGORIES = List.of(
-            "ACADEMIC", "ATTENDANCE", "SATISFACTION", "FINANCIAL", "OPERATIONAL");
+    public static final List<IEnumKpiCategory.Types> AVAILABLE_CATEGORIES = List.of(
+            IEnumKpiCategory.Types.ACADEMIC, IEnumKpiCategory.Types.ATTENDANCE, IEnumKpiCategory.Types.SATISFACTION, IEnumKpiCategory.Types.FINANCIAL);
 
     /**
      * Status labels stored as plain strings on {@link KpiMinDto}.
      */
-    public static final List<String> AVAILABLE_STATUSES = List.of("OK", "WARNING", "CRITICAL");
+    public static final List<IEnumKpiType.Types> AVAILABLE_TYPES = List.of(IEnumKpiType.Types.OK, IEnumKpiType.Types.WARNING, IEnumKpiType.Types.CRITICAL);
 
     private final KpiServiceApi service;
 
@@ -87,9 +91,9 @@ public class KpiView extends ManagementVerticalView {
     private boolean truncated = false;
 
     // Filter state
-    private String currentCategory = null;
-    private String currentStatus = null;
-    private Boolean currentActive = Boolean.TRUE;   // checkbox default = true
+    private IEnumKpiCategory.Types currentCategory = null;
+    private IEnumKpiType.Types currentType = null;
+    private IEnumEnabledBinaryStatus.Types currentActive = IEnumEnabledBinaryStatus.Types.ENABLED;   // checkbox default = true
 
     @Autowired
     public KpiView(KpiServiceApi service) {
@@ -201,24 +205,24 @@ public class KpiView extends ManagementVerticalView {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::resetPaginationAndLoad);
 
-        bar.<String>addObjectFilter("kpi.filter.category", "common.filter.all",
-                s -> s,
+        bar.<IEnumKpiCategory.Types>addEnumFilter("kpi.filter.category", IEnumKpiCategory.Types.values(),
+                s -> s.name(),
                 v -> {
                     currentCategory = v;
                     resetPaginationAndLoad();
                 }).setItems(AVAILABLE_CATEGORIES);
 
-        bar.<String>addObjectFilter("kpi.filter.status", "common.filter.all",
-                s -> s,
+        bar.<IEnumKpiType.Types>addEnumFilter("kpi.filter.status", IEnumKpiType.Types.values(),
+                s -> s.name(),
                 v -> {
-                    currentStatus = v;
+                    currentType = v;
                     resetPaginationAndLoad();
-                }).setItems(AVAILABLE_STATUSES);
+                }).setItems(AVAILABLE_TYPES);
 
         Checkbox activeCheck = new Checkbox(I18n.t("kpi.filter.active"));
         activeCheck.setValue(Boolean.TRUE);
         activeCheck.addValueChangeListener(e -> {
-            currentActive = e.getValue();
+            currentActive = e.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED;
             resetPaginationAndLoad();
         });
         bar.addControl(activeCheck);
@@ -247,13 +251,13 @@ public class KpiView extends ManagementVerticalView {
 
         long total = allKpis.size();
         long ok = allKpis.stream()
-                .filter(k -> "OK".equalsIgnoreCase(k.getStatus()))
+                .filter(k -> IEnumKpiType.Types.OK.equals(k.getType()))
                 .count();
         long warning = allKpis.stream()
-                .filter(k -> "WARNING".equalsIgnoreCase(k.getStatus()))
+                .filter(k -> IEnumKpiType.Types.WARNING.equals(k.getType()))
                 .count();
         long critical = allKpis.stream()
-                .filter(k -> "CRITICAL".equalsIgnoreCase(k.getStatus()))
+                .filter(k -> IEnumKpiType.Types.CRITICAL.equals(k.getType()))
                 .count();
         double avg = allKpis.stream()
                 .mapToDouble(KpiMinDto::getCurrentValue)
@@ -361,15 +365,15 @@ public class KpiView extends ManagementVerticalView {
     }
 
     private boolean matchesFilters(KpiMinDto k) {
-        if (currentCategory != null && !currentCategory.equalsIgnoreCase(k.getCategory())) return false;
-        if (currentStatus != null && !currentStatus.equalsIgnoreCase(k.getStatus())) return false;
-        if (currentActive != null && k.isActive() != currentActive) return false;
+        if (currentCategory != null && !currentCategory.equals(k.getCategory())) return false;
+        if (currentType != null && !currentType.equals(k.getType())) return false;
+        if (currentActive != null && k.getStatus() != currentActive) return false;
 
         String search = searchField.getValue();
         if (search != null && !search.isBlank()) {
             String s = search.toLowerCase();
             return containsIgnoreCase(k.getName(), s)
-                    || containsIgnoreCase(k.getCategory(), s);
+                    || containsIgnoreCase(k.getCategory().name(), s);
         }
         return true;
     }

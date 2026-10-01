@@ -237,14 +237,13 @@ public class ParentView extends ManagementVerticalView {
         return ParentDto.builder()
                 .id(dto.getId())
                 .code(dto.getCode())
-                .active(dto.getActive())
+                .status(dto.getStatus())
                 .firstName(dto.getFirstName())
                 .lastName(dto.getLastName())
                 .email(dto.getEmail())
                 .phone(dto.getPhone())
                 .imagePath(dto.getImagePath())
                 .originalFileName(dto.getOriginalFileName())
-                .additionalFiles(dto.getAdditionalFiles())
                 .build();
     }
 }

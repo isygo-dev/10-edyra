@@ -355,7 +355,7 @@ public class TimetableView extends ManagementVerticalView {
         schoolYearCombo.setLabel(I18n.t("timetable.view.filter.schoolYear"));
         schoolYearCombo.setItemLabelGenerator(sy -> {
             String label = sy.getName() != null ? sy.getName() : sy.getCode();
-            if (Boolean.TRUE.equals(sy.getActive())) label += "  ✅";
+            if (Boolean.TRUE.equals(sy.getStatus())) label += "  ✅";
             return label;
         });
         schoolYearCombo.setWidth("200px");
@@ -465,7 +465,7 @@ public class TimetableView extends ManagementVerticalView {
             if (!allSchoolYears.isEmpty()) {
                 // Prefer the active year if there is one.
                 SchoolYearMinDto defaultYear = allSchoolYears.stream()
-                        .filter(sy -> Boolean.TRUE.equals(sy.getActive()))
+                        .filter(sy -> Boolean.TRUE.equals(sy.getStatus()))
                         .findFirst()
                         .orElse(allSchoolYears.get(0));
                 schoolYearCombo.setValue(defaultYear);

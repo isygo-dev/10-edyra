@@ -1,6 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumReportType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -19,5 +20,5 @@ public class ReportMinDto extends AuditableIdAssignableDto<Long> {
     private IEnumReportType.Types type;
     private String format;
     private String schedule;
-    private Boolean active;
+    private IEnumEnabledBinaryStatus.Types status;
 }

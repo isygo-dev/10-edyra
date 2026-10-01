@@ -4,6 +4,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.ReportDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 
@@ -56,7 +57,7 @@ public class ReportDetailsDialog extends DetailsViewDialog {
                 : I18n.t("report.field.not.generated");
         addFieldToGrid(genGrid, VaadinIcon.CALENDAR, I18n.t("report.field.last.generated"), lastGen);
         addFieldToGrid(genGrid, VaadinIcon.USER, I18n.t("report.field.last.generated.by"), dto.getLastGeneratedBy() != null ? dto.getLastGeneratedBy() : "-");
-        String active = dto.getActive() ? I18n.t("common.yes") : I18n.t("common.no");
+        String active = dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? I18n.t("common.yes") : I18n.t("common.no");
         addFieldToGrid(genGrid, VaadinIcon.CHECK, I18n.t("report.field.active"), active);
         content.add(createSection(I18n.t("report.dialog.details.section.generation"), genGrid));
 

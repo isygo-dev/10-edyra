@@ -11,6 +11,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
@@ -79,7 +80,7 @@ public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
     }
 
     private Span buildActiveChip() {
-        boolean active = Boolean.TRUE.equals(dto.getActive());
+        boolean active = IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus());
         String label = active ? I18n.t("school.year.active") : I18n.t("school.year.inactive");
         Span chip = new Span(label);
         chip.getElement().setAttribute("title", label);

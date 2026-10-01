@@ -2,6 +2,7 @@ package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumTeacherStatus;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -23,7 +24,8 @@ import java.util.List;
 @Entity
 @Table(name = SchemaTableConstantName.T_TEACHER,
         indexes = @Index(name = SchemaIndexConstantName.IDX_TEACHER_TENANT, columnList = SchemaColumnConstantName.C_TENANT))
-public class Teacher extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class Teacher extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+        IStatusAssignable<IEnumTeacherStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "teacher_seq", sequenceName = "teacher_sequence", allocationSize = 1)

@@ -3,6 +3,7 @@ package eu.isygoit.model;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.dto.common.DayTimeSlot;
 import eu.isygoit.enums.IEnumEventCategory;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
@@ -29,7 +30,8 @@ import java.util.List;
 @Entity
 @Table(name = SchemaTableConstantName.T_CALENDAR_EVENT)
 public class CalendarEvent extends AuditableEntity<Long> implements ITenantAssignable,
-        DayTimeSlot<LocalDateTime, IEnumTimeSlotStatus.Types> {
+        DayTimeSlot<LocalDateTime, IEnumTimeSlotStatus.Types> ,
+        IStatusAssignable<IEnumTimeSlotStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "calendar_event_seq", sequenceName = "calendar_event_sequence", allocationSize = 1)

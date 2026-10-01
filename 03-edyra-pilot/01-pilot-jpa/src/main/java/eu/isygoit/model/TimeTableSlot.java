@@ -29,7 +29,9 @@ import java.time.LocalTime;
                 @Index(name = SchemaIndexConstantName.IDX_SLOT_TEACHER, columnList = SchemaColumnConstantName.C_TEACHER),
                 @Index(name = SchemaIndexConstantName.IDX_SLOT_ROOM, columnList = SchemaColumnConstantName.C_ROOM)
         })
-public class TimeTableSlot extends AuditableEntity<Long> implements ITenantAssignable, DayTimeSlot<LocalTime, IEnumTimeSlotStatus.Types> {
+public class TimeTableSlot extends AuditableEntity<Long>
+        implements ITenantAssignable, DayTimeSlot<LocalTime, IEnumTimeSlotStatus.Types> ,
+        IStatusAssignable<IEnumTimeSlotStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "timetable_slot_seq", sequenceName = "timetable_slot_sequence", allocationSize = 1)

@@ -1,6 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -26,7 +27,10 @@ import java.time.LocalDate;
 @Table(name = SchemaTableConstantName.T_RETENTION_POLICY,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_RETENTION_POLICY_TENANT_CODE,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
-public class RetentionPolicy extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class RetentionPolicy extends AuditableEntity<Long>
+        implements ITenantAssignable,
+        ICodeAssignable,
+        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "retention_policy_seq", sequenceName = "retention_policy_sequence", allocationSize = 1)
@@ -65,7 +69,7 @@ public class RetentionPolicy extends AuditableEntity<Long> implements ITenantAss
     private LocalDate effectiveDate;
 
     @Builder.Default
-    @ColumnDefault("true")
-    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
-    private Boolean active = true;
+    @ColumnDefault("ENABLED")
+    @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
+    private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 }

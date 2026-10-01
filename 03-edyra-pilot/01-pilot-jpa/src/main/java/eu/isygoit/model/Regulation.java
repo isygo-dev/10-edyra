@@ -45,7 +45,10 @@ import java.time.LocalDate;
                         SchemaColumnConstantName.C_SCOPE_REF,
                         SchemaColumnConstantName.C_EFFECTIVE_FROM
                 }))
-public class Regulation extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class Regulation extends AuditableEntity<Long>
+        implements ITenantAssignable,
+        ICodeAssignable,
+        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "regulation_seq",
@@ -166,7 +169,7 @@ public class Regulation extends AuditableEntity<Long> implements ITenantAssignab
     private String description;
 
     @Builder.Default
-    @ColumnDefault("true")
-    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
-    private Boolean active = true;
+    @ColumnDefault("ENABLED")
+    @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
+    private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 }

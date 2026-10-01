@@ -922,7 +922,7 @@ public class CreateTeacherDialog extends BaseActionDialog {
                 }
             } else {
                 StaffDto newStaff = StaffDto.builder()
-                        .active(true)
+                        .status(IEnumStaffStatus.Types.ACTIVE)
                         .code(codeField.getValue())
                         .title(titleField.getValue())
                         .firstName(firstNameField.getValue().trim())

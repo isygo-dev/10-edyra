@@ -2,6 +2,7 @@ package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumComplianceStatus;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -26,7 +27,8 @@ import java.time.LocalDate;
 @Table(name = SchemaTableConstantName.T_COMPLIANCE,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_COMPLIANCE_TENANT_CODE,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
-public class Compliance extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class Compliance extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+        IStatusAssignable<IEnumComplianceStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "compliance_seq", sequenceName = "compliance_sequence", allocationSize = 1)

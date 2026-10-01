@@ -12,6 +12,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
@@ -141,7 +142,7 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
     /* ─── Helpers ────────────────────────────────────────────────── */
 
     private Span buildActiveChip() {
-        boolean active = Boolean.TRUE.equals(dto.getActive());
+        boolean active = dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
         String label = active ? I18n.t("common.active") : I18n.t("common.inactive");
         Span chip = new Span(label);
         chip.getElement().setAttribute("title", label);

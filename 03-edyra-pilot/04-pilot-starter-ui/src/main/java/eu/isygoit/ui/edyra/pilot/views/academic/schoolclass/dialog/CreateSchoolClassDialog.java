@@ -76,7 +76,7 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
         // Default to the active school year, if any
         if (years != null) {
             years.stream()
-                    .filter(y -> Boolean.TRUE.equals(y.getActive()))
+                    .filter(y -> Boolean.TRUE.equals(y.getStatus()))
                     .findFirst()
                     .ifPresent(schoolYearCombo::setValue);
         }

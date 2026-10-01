@@ -196,7 +196,7 @@ public class StudentCard extends BaseCard<StudentView, Void> {
     }
 
     private Span buildActiveChip() {
-        boolean active = Boolean.TRUE.equals(student.getActive());
+        boolean active = Boolean.TRUE.equals(student.getStatus());
         return buildStatusChip(active ? I18n.t("common.active") : I18n.t("common.inactive"),
                 active ? "ACTIVE" : "INACTIVE");
     }

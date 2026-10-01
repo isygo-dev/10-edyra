@@ -93,7 +93,7 @@ public class SchoolClassDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(yearGrid, VaadinIcon.CALENDAR, I18n.t("school.class.field.school.year.end"),
                 year != null && year.getEndDate() != null ? year.getEndDate().format(DATE_FMT) : "-");
         addFieldToGrid(yearGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("school.class.field.school.year.active"),
-                year != null && Boolean.TRUE.equals(year.getActive()) ? "✔" : "✘");
+                year != null && Boolean.TRUE.equals(year.getStatus()) ? "✔" : "✘");
         content.add(createSection(I18n.t("school.class.dialog.details.section.school.year"), yearGrid));
 
         /* ── Organisation ──────────────────────────────────────────── */

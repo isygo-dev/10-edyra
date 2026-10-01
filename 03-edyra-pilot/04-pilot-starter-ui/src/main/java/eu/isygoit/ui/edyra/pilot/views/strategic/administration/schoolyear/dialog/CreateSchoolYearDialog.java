@@ -7,6 +7,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
@@ -96,7 +97,7 @@ public class CreateSchoolYearDialog extends BaseActionDialog {
                     .name(nameField.getValue().trim())
                     .startDate(startDatePicker.getValue())
                     .endDate(endDatePicker.getValue())
-                    .active(false)
+                    .status(IEnumEnabledBinaryStatus.Types.DISABLED)
                     .build();
 
             ResponseEntity<SchoolYearDto> createResponse = service.create(newYear);

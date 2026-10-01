@@ -52,7 +52,7 @@ public class RegulationMockService implements RegulationServiceApi {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         if (!isConsistent(o)) return ResponseEntity.badRequest().build();
         o.setId(store.getRegulationIdGen().getAndIncrement());
-        if (o.getActive() == null) o.setActive(true);
+        if (o.getStatus() == null) o.setStatus(IEnumEnabledBinaryStatus.Types.ENABLED);
         if (IEnumRegulationMode.Types.SCRIPT.equals(o.getMode()))
             o.setScriptHash(Integer.toHexString(Objects.requireNonNullElse(o.getScript(), "").hashCode()));
         store.getRegulations().add(o);
@@ -108,7 +108,7 @@ public class RegulationMockService implements RegulationServiceApi {
                 .mode(r.getMode()).valueType(r.getValueType())
                 .scopeType(r.getScopeType()).scopeRef(r.getScopeRef())
                 .effectiveFrom(r.getEffectiveFrom()).effectiveTo(r.getEffectiveTo())
-                .description(r.getDescription()).active(r.getActive()).build();
+                .description(r.getDescription()).status(r.getStatus()).build();
     }
     private <T> ResponseEntity<PaginatedResponseDto<T>> paginate(List<T> full, Integer page, Integer size) {
         int p = page != null ? page : 0, s = size != null ? size : 20;

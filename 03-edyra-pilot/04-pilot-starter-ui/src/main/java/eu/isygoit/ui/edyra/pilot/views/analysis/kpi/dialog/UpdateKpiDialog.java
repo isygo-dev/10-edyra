@@ -8,6 +8,8 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumKpiCategory;
 import eu.isygoit.enums.IEnumKpiFrequency;
 import eu.isygoit.enums.IEnumKpiWidgetType;
 import eu.isygoit.i18n.I18n;
@@ -27,7 +29,7 @@ public class UpdateKpiDialog extends BaseActionDialog {
 
     private TextField nameField;
     private TextArea descriptionField;
-    private ComboBox<String> categoryCombo;
+    private ComboBox<IEnumKpiCategory.Types> categoryCombo;
     private ComboBox<String> unitCombo;
     private NumberField currentValueField;
     private NumberField targetValueField;
@@ -107,7 +109,7 @@ public class UpdateKpiDialog extends BaseActionDialog {
         alertThresholdField.setValue(original.getAlertThreshold());
         frequencyCombo.setValue(original.getCalculationFrequency());
         widgetCombo.setValue(original.getWidgetType());
-        activeCheckbox.setValue(original.isActive());
+        activeCheckbox.setValue(original.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
     }
 
     @Override
@@ -148,8 +150,7 @@ public class UpdateKpiDialog extends BaseActionDialog {
             original.setAlertThreshold(alertThresholdField.getValue());
             original.setCalculationFrequency(frequencyCombo.getValue());
             original.setWidgetType(widgetCombo.getValue());
-            original.setActive(activeCheckbox.getValue());
-            original.updateStatus();
+            original.setStatus(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED);
             original.setLastCalculated(LocalDateTime.now());
 
             // IMappedCrudApi.update(Long, KpiDto) → ResponseEntity<KpiDto>

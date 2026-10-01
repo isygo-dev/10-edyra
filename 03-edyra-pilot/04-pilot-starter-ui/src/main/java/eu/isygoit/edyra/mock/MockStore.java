@@ -323,7 +323,7 @@ public class MockStore {
                 .maxStudentCapacity(240).openingHours("07:30-18:00")
                 .build();
         InstitutionDto dto = InstitutionDto.builder()
-                .id(id).code(code).active(active)
+                .id(id).code(code).status(active ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED)
                 .institutionProfile(profile)
                 .additionalFiles(new ArrayList<>())
                 .build();
@@ -354,7 +354,7 @@ public class MockStore {
                             boolean active) {
         SchoolYearDto dto = SchoolYearDto.builder()
                 .id(schoolYearIdGen.getAndIncrement())
-                .code(code).name(name).startDate(start).endDate(end).active(active)
+                .code(code).name(name).startDate(start).endDate(end).status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .additionalFiles(new ArrayList<>()).build();
         schoolYears.add(dto);
         schoolYearFiles.put(dto.getId(), new HashMap<>());
@@ -369,7 +369,7 @@ public class MockStore {
                 .cycle(cycle).orderIndex(orderIndex)
                 .minAge(minAge).maxAge(maxAge).capacity(60)
                 .colorCode(colorFor(cycle)).icon(iconFor(cycle))
-                .active(true).additionalFiles(new ArrayList<>()).build();
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED).additionalFiles(new ArrayList<>()).build();
         schoolLevels.add(dto);
         schoolLevelFiles.put(dto.getId(), new HashMap<>());
     }
@@ -463,7 +463,7 @@ public class MockStore {
         AcademicPeriodDto dto = AcademicPeriodDto.builder()
                 .id(academicPeriodIdGen.getAndIncrement())
                 .code(code).name(name).type(type).schoolYear(schoolYearCode)
-                .startDate(start).endDate(end).active(active)
+                .startDate(start).endDate(end).status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .additionalFiles(new ArrayList<>()).build();
         academicPeriods.add(dto);
         academicPeriodFiles.put(dto.getId(), new HashMap<>());
@@ -664,7 +664,7 @@ public class MockStore {
                 .collect(Collectors.toList());
 
         StaffDto dto = StaffDto.builder()
-                .id(idx).code(code).active(true)
+                .id(idx).code(code).status(IEnumStaffStatus.Types.ACTIVE)
                 .firstName(firstName).lastName(lastName).gender(gender)
                 .birthDate(LocalDate.of(1975 + Math.abs(seed % 20),
                         1 + Math.abs(seed % 12), 1 + Math.abs(seed % 28)))
@@ -765,7 +765,7 @@ public class MockStore {
         int seed = code.hashCode();
         long idx = staffIdGen.getAndIncrement();
         StaffDto dto = StaffDto.builder()
-                .id(idx).code(code).active(true)
+                .id(idx).code(code).status(IEnumStaffStatus.Types.ACTIVE)
                 .firstName(firstName).lastName(lastName).gender(gender)
                 .birthDate(LocalDate.of(1968 + Math.abs(seed % 25),
                         1 + Math.abs(seed % 12), 1 + Math.abs(seed % 28)))
@@ -1006,7 +1006,7 @@ public class MockStore {
         long idx = parentIdGen.getAndIncrement();
         int birthYear = 1975 + (int) (idx % 20);
         ParentDto dto = ParentDto.builder()
-                .id(idx).code(code).active(true)
+                .id(idx).code(code).status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .firstName(firstName).lastName(lastName).gender(gender)
                 .birthDate(LocalDate.of(birthYear, 1 + (int) (idx % 12),
                         1 + (int) (idx % 28)))
@@ -1039,7 +1039,7 @@ public class MockStore {
                                int sequence) {
         long idx = studentIdGen.getAndIncrement();
         StudentDto dto = StudentDto.builder()
-                .id(idx).code(code).active(true)
+                .id(idx).code(code).status(IEnumStudentStatus.Types.ACTIVE)
                 .firstName(firstName).lastName(lastName).gender(gender)
                 .birthDate(birthDate).birthPlace(city + ", France")
                 .nationalId(String.format("%08d", 1234500 + idx))
@@ -1096,7 +1096,7 @@ public class MockStore {
 
     private ParentMinDto toParentMin(ParentDto p) {
         return ParentMinDto.builder()
-                .id(p.getId()).code(p.getCode()).active(p.getActive())
+                .id(p.getId()).code(p.getCode()).status(p.getStatus())
                 .firstName(p.getFirstName()).lastName(p.getLastName())
                 .email(p.getEmail()).phone(p.getPhone())
                 .build();
@@ -2293,36 +2293,55 @@ public class MockStore {
 
     private void initKpis() {
         kpi("Taux de réussite global", "Taux de réussite au niveau primaire",
-                "ACADEMIC", "%", 88.5, 92.0, 80.0, "OK",
+                IEnumKpiCategory.Types.ACADEMIC, "%", 88.5, 92.0, 80.0,
+                IEnumKpiType.Types.WARNING, IEnumEnabledBinaryStatus.Types.ENABLED,
                 IEnumKpiFrequency.Types.MONTHLY, IEnumKpiWidgetType.Types.GAUGE);
+
         kpi("Taux d'absentéisme", "Absentéisme moyen par élève",
-                "ATTENDANCE", "jours", 4.8, 4.0, 8.0, "WARNING",
+                IEnumKpiCategory.Types.ATTENDANCE, "jours", 4.8, 4.0, 8.0,
+                IEnumKpiType.Types.WARNING, IEnumEnabledBinaryStatus.Types.ENABLED,
                 IEnumKpiFrequency.Types.DAILY, IEnumKpiWidgetType.Types.NUMBER);
+
         kpi("Satisfaction des familles", "Satisfaction moyenne des familles",
-                "SATISFACTION", "%", 82.0, 85.0, 65.0, "OK",
+                IEnumKpiCategory.Types.SATISFACTION, "%", 82.0, 85.0, 65.0,
+                IEnumKpiType.Types.OK, IEnumEnabledBinaryStatus.Types.ENABLED,
                 IEnumKpiFrequency.Types.MONTHLY, IEnumKpiWidgetType.Types.GAUGE);
+
         kpi("Budget par élève", "Coût moyen par élève",
-                "FINANCIAL", "€", 6800.0, 6500.0, 7500.0, "WARNING",
+                IEnumKpiCategory.Types.FINANCIAL, "€", 6800.0, 6500.0, 7500.0,
+                IEnumKpiType.Types.WARNING, IEnumEnabledBinaryStatus.Types.ENABLED,
                 IEnumKpiFrequency.Types.QUARTERLY, IEnumKpiWidgetType.Types.NUMBER);
+
         kpi("Taux de présence enseignants", "Présence des enseignants",
-                "OPERATIONAL", "%", 96.5, 98.0, 90.0, "OK",
+                IEnumKpiCategory.Types.SATISFACTION, "%", 96.5, 98.0, 90.0,
+                IEnumKpiType.Types.OK, IEnumEnabledBinaryStatus.Types.ENABLED,
                 IEnumKpiFrequency.Types.WEEKLY, IEnumKpiWidgetType.Types.GAUGE);
+
         kpi("Élèves par classe", "Moyenne élèves par classe",
-                "ACADEMIC", "élèves", 20.0, 22.0, 25.0, "OK",
+                IEnumKpiCategory.Types.ACADEMIC, "élèves", 20.0, 22.0, 25.0,
+                IEnumKpiType.Types.OK, IEnumEnabledBinaryStatus.Types.ENABLED,
                 IEnumKpiFrequency.Types.MONTHLY, IEnumKpiWidgetType.Types.NUMBER);
     }
 
-    private void kpi(String name, String description, String category, String unit,
-                     double current, double target, double threshold, String status,
+    private void kpi(String name, String description, IEnumKpiCategory.Types category, String unit,
+                     Double current, Double target, Double threshold,
+                     IEnumKpiType.Types kpiType, IEnumEnabledBinaryStatus.Types status,
                      IEnumKpiFrequency.Types freq, IEnumKpiWidgetType.Types widget) {
         kpis.add(KpiDto.builder()
                 .id(kpiIdGen.getAndIncrement())
-                .name(name).description(description).category(category).unit(unit)
-                .currentValue(current).targetValue(target)
-                .alertThreshold(threshold).status(status)
+                .name(name)
+                .description(description)
+                .category(category)
+                .unit(unit)
+                .currentValue(current)
+                .targetValue(target)
+                .alertThreshold(threshold)
+                .type(kpiType)
+                .status(status)
                 .calculationFrequency(freq)
                 .lastCalculated(SEED_NOW.minusDays(2))
-                .widgetType(widget).active(true).build());
+                .widgetType(widget)
+                .build());
     }
 
     /* ════════════════════════════════════════════════════════════════
@@ -2435,19 +2454,22 @@ public class MockStore {
                 .id(retentionPolicyIdGen.getAndIncrement()).code("RET-STUDENT")
                 .name("Conservation dossiers élèves").dataCategory("STUDENT_RECORDS")
                 .retentionYears(5).autoPurge(true)
-                .effectiveDate(LocalDate.of(2020, 1, 1)).active(true)
+                .effectiveDate(LocalDate.of(2020, 1, 1))
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .notes("Conservation 5 ans après la sortie").build());
         retentionPolicies.add(RetentionPolicyDto.builder()
                 .id(retentionPolicyIdGen.getAndIncrement()).code("RET-STAFF")
                 .name("Conservation dossiers du personnel").dataCategory("STAFF_RECORDS")
                 .retentionYears(10).autoPurge(false)
-                .effectiveDate(LocalDate.of(2020, 1, 1)).active(true)
+                .effectiveDate(LocalDate.of(2020, 1, 1))
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .notes("Archivage légal 10 ans").build());
         retentionPolicies.add(RetentionPolicyDto.builder()
                 .id(retentionPolicyIdGen.getAndIncrement()).code("RET-AUDIT")
                 .name("Conservation journaux d'audit").dataCategory("AUDIT_LOGS")
                 .retentionYears(3).autoPurge(true)
-                .effectiveDate(LocalDate.of(2022, 1, 1)).active(true)
+                .effectiveDate(LocalDate.of(2022, 1, 1))
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .notes("Purge automatique après 3 ans").build());
     }
 
@@ -2460,7 +2482,7 @@ public class MockStore {
                 .id(reportIdGen.getAndIncrement()).code("RPT-2025-001")
                 .name("Bilan académique P1").type(IEnumReportType.Types.ACADEMIC)
                 .description("Résultats du premier bimestre")
-                .format("PDF").schedule("MONTHLY").active(true)
+                .format("PDF").schedule("MONTHLY").status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .parameters(Map.of("dateFrom", "2025-09-01", "dateTo", "2025-10-17"))
                 .recipients(List.of("direction@jules-ferry.fr","adjoint@jules-ferry.fr"))
                 .lastGeneratedAt(SEED_NOW.minusDays(28)).lastGeneratedBy("admin").build());
@@ -2468,25 +2490,25 @@ public class MockStore {
                 .id(reportIdGen.getAndIncrement()).code("RPT-2025-002")
                 .name("Rapport financier 2025").type(IEnumReportType.Types.FINANCE)
                 .description("Exécution budgétaire annuelle")
-                .format("XLSX").schedule("YEARLY").active(true)
+                .format("XLSX").schedule("YEARLY").status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .recipients(List.of("comptable@jules-ferry.fr")).build());
         reports.add(ReportDto.builder()
                 .id(reportIdGen.getAndIncrement()).code("RPT-2025-003")
                 .name("Rapport de fréquentation").type(IEnumReportType.Types.ATTENDANCE)
                 .description("Taux de présence hebdomadaire")
-                .format("PDF").schedule("WEEKLY").active(true)
+                .format("PDF").schedule("WEEKLY").status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .recipients(List.of("direction@jules-ferry.fr")).build());
         reports.add(ReportDto.builder()
                 .id(reportIdGen.getAndIncrement()).code("RPT-2025-004")
                 .name("Satisfaction familles").type(IEnumReportType.Types.ATTENDANCE)
                 .description("Synthèse des enquêtes de satisfaction")
-                .format("PDF").schedule("QUARTERLY").active(true)
+                .format("PDF").schedule("QUARTERLY").status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .recipients(List.of("direction@jules-ferry.fr")).build());
         reports.add(ReportDto.builder()
                 .id(reportIdGen.getAndIncrement()).code("RPT-2025-005")
                 .name("Incidents sécurité").type(IEnumReportType.Types.ACADEMIC)
                 .description("Récapitulatif des incidents de sécurité")
-                .format("PDF").schedule("MONTHLY").active(false)
+                .format("PDF").schedule("MONTHLY").status(IEnumEnabledBinaryStatus.Types.DISABLED)
                 .recipients(List.of("direction@jules-ferry.fr")).build());
     }
 
@@ -2502,7 +2524,8 @@ public class MockStore {
                 .valueType(IEnumRegulationValueType.Types.INTEGER).value("10")
                 .scopeType(IEnumRegulationScopeType.Types.TENANT).scopeRef(null)
                 .description("Note minimale de validation")
-                .effectiveFrom(LocalDate.of(2024, 9, 1)).active(true).build());
+                .effectiveFrom(LocalDate.of(2024, 9, 1))
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED).build());
 
         regulations.add(RegulationDto.builder()
                 .id(regulationIdGen.getAndIncrement())
@@ -2511,7 +2534,8 @@ public class MockStore {
                 .valueType(IEnumRegulationValueType.Types.INTEGER).value("20")
                 .scopeType(IEnumRegulationScopeType.Types.TENANT).scopeRef(null)
                 .description("Nombre maximal d'absences non justifiées par an")
-                .effectiveFrom(LocalDate.of(2024, 9, 1)).active(true).build());
+                .effectiveFrom(LocalDate.of(2024, 9, 1))
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED).build());
 
         regulations.add(RegulationDto.builder()
                 .id(regulationIdGen.getAndIncrement())
@@ -2526,7 +2550,8 @@ public class MockStore {
                 .scriptHash(Integer.toHexString("normalize".hashCode()))
                 .scopeType(IEnumRegulationScopeType.Types.LEVEL).scopeRef("ELEMENTARY")
                 .description("Normalisation d'une note en pourcentage")
-                .effectiveFrom(LocalDate.of(2024, 9, 1)).active(true).build());
+                .effectiveFrom(LocalDate.of(2024, 9, 1))
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED).build());
     }
 
     /* ════════════════════════════════════════════════════════════════
@@ -2845,7 +2870,7 @@ public class MockStore {
                 .filter(p -> p.getYear() == 2025)
                 .mapToDouble(PerformanceDto::getPassRate).average().orElse(0.0);
         double attendance = 100.0 - kpis.stream()
-                .filter(k -> "ATTENDANCE".equalsIgnoreCase(k.getCategory()))
+                .filter(k -> IEnumKpiCategory.Types.ATTENDANCE.equals(k.getCategory()))
                 .mapToDouble(KpiDto::getCurrentValue).findFirst().orElse(0.0);
 
         long pending = enrollments.stream()

@@ -8,6 +8,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
@@ -83,7 +84,7 @@ public class UpdateRetentionPolicyDialog extends BaseActionDialog {
         }
         autoPurgeCheckbox.setValue(Boolean.TRUE.equals(original.getAutoPurge()));
         effectiveDatePicker.setValue(original.getEffectiveDate());
-        activeCheckbox.setValue(Boolean.TRUE.equals(original.getActive()));
+        activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(original.getStatus()));
         notesField.setValue(original.getNotes());
     }
 
@@ -115,7 +116,7 @@ public class UpdateRetentionPolicyDialog extends BaseActionDialog {
                     .retentionYears(retentionYearsField.getValue().intValue())
                     .autoPurge(autoPurgeCheckbox.getValue())
                     .effectiveDate(effectiveDatePicker.getValue())
-                    .active(activeCheckbox.getValue())
+                    .status(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED)
                     .notes(notesField.getValue())
                     .build();
             service.create(updated);
@@ -127,7 +128,7 @@ public class UpdateRetentionPolicyDialog extends BaseActionDialog {
             original.setRetentionYears(updated.getRetentionYears());
             original.setAutoPurge(updated.getAutoPurge());
             original.setEffectiveDate(updated.getEffectiveDate());
-            original.setActive(updated.getActive());
+            original.setStatus(updated.getStatus());
             original.setNotes(updated.getNotes());
 
             append(I18n.t("retention.dialog.update.success"));

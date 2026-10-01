@@ -3,6 +3,7 @@ package eu.isygoit.model;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -44,7 +45,8 @@ import java.util.List;
         })
 public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
         ICodeAssignable,
-        IMultiFileEntity<BudgetLinkedFile> {
+        IMultiFileEntity<BudgetLinkedFile> ,
+        IStatusAssignable<IEnumBudgetStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "budget_seq", sequenceName = "budget_sequence", allocationSize = 1)

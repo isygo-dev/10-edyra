@@ -5,6 +5,7 @@ import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.RegulationMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumRegulationCategory;
 import eu.isygoit.enums.IEnumRegulationMode;
 import eu.isygoit.enums.IEnumRegulationScopeType;
@@ -90,7 +91,7 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
 
     @Override
     protected boolean isActive(RegulationMinDto item) {
-        return Boolean.TRUE.equals(item.getActive());
+        return item.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
     }
 
     @Override
@@ -111,7 +112,7 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
             if (filterMode != null && r.getMode() != filterMode) return false;
             if (filterScope != null && r.getScopeType() != filterScope) return false;
             if (filterStatus != StatusFilter.ALL) {
-                boolean active = Boolean.TRUE.equals(r.getActive());
+                boolean active = Boolean.TRUE.equals(r.getStatus());
                 if (active != (filterStatus == StatusFilter.ACTIVE)) return false;
             }
             return true;

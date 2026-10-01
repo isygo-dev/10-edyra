@@ -4,6 +4,9 @@ import eu.isygoit.dto.IFileUploadDto;
 import eu.isygoit.dto.IImageUploadDto;
 import eu.isygoit.dto.common.FileEntityDto;
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumGender;
+import eu.isygoit.enums.IEnumStudentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -35,9 +38,29 @@ public class StudentMinDto extends FileEntityDto<Long>
     private String code;
 
     /**
+     * Honorific. Example: {@code "M."}, {@code "Mme"}, {@code "Mlle"}.
+     */
+    private String title;
+
+    /**
+     * Gender identity. Example: {@code FEMALE}, {@code MALE}.
+     */
+    private IEnumGender.Types gender;
+
+    /**
+     * Internal admission number. Example: {@code "ADM-2024-7890"}.
+     */
+    private String admissionNumber;
+
+    /**
+     * Registration number delivered to the student. Example: {@code "REG-2024-451"}.
+     */
+    private String registrationNumber;
+
+    /**
      * Soft-activation flag. {@code false} = archived student.
      */
-    private Boolean active;
+    private IEnumStudentStatus.Types status;
 
     /**
      * First name. Example: {@code "Yasmine"}.
@@ -63,16 +86,6 @@ public class StudentMinDto extends FileEntityDto<Long>
      * Storage path or URL of the profile picture (IImageUploadDto).
      */
     private String imagePath;
-
-    /**
-     * Original name of the single attached file (IFileUploadDto).
-     */
-    private String originalFileName;
-
-    /**
-     * Additional multi-file attachments.
-     */
-    private List<StudentLinkedFileDto> additionalFiles;
 
     public String getFullName() {
         return firstName + " " + lastName;

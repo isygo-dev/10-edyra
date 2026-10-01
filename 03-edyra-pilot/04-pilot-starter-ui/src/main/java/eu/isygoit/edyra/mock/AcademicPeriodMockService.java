@@ -135,7 +135,7 @@ public class AcademicPeriodMockService implements AcademicPeriodFacadeServiceApi
                 .id(a.getId()).code(a.getCode()).name(a.getName())
                 .type(a.getType())
                 .startDate(a.getStartDate()).endDate(a.getEndDate())
-                .active(a.getActive())
+                .status(a.getStatus())
                 .schoolYear(a.getSchoolYear())
                 .build();
     }

@@ -1,6 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumReportType;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
@@ -28,7 +29,10 @@ import java.util.Map;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_REPORT)
-public class Report extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class Report extends AuditableEntity<Long>
+        implements ITenantAssignable,
+        ICodeAssignable,
+        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "report_seq", sequenceName = "report_sequence", allocationSize = 1)
@@ -77,7 +81,7 @@ public class Report extends AuditableEntity<Long> implements ITenantAssignable, 
     private String lastGeneratedBy;
 
     @Builder.Default
-    @ColumnDefault("true")
-    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
-    private Boolean active = true;
+    @ColumnDefault("ENABLED")
+    @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
+    private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 }

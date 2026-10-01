@@ -3,6 +3,7 @@ package eu.isygoit.dto.data;
 import eu.isygoit.dto.IFileUploadDto;
 import eu.isygoit.dto.IImageUploadDto;
 import eu.isygoit.dto.common.FileEntityDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -36,7 +37,7 @@ public class ParentMinDto extends FileEntityDto<Long>
     /**
      * Soft-activation flag. {@code false} = archived parent.
      */
-    private Boolean active;
+    private IEnumEnabledBinaryStatus.Types status;
 
     /**
      * First name. Example: {@code "Mohamed"}.
@@ -62,14 +63,4 @@ public class ParentMinDto extends FileEntityDto<Long>
      * Storage path or URL of the profile picture (IImageUploadDto).
      */
     private String imagePath;
-
-    /**
-     * Original name of the single attached file (IFileUploadDto).
-     */
-    private String originalFileName;
-
-    /**
-     * Additional multi-file attachments.
-     */
-    private List<ParentLinkedFileDto> additionalFiles;
 }

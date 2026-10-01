@@ -187,7 +187,7 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
     }
     private InstitutionMinDto toMin(InstitutionDto i) {
         return InstitutionMinDto.builder()
-                .id(i.getId()).code(i.getCode()).active(i.getActive())
+                .id(i.getId()).code(i.getCode()).status(i.getStatus())
                 .imagePath(i.getImagePath()).originalFileName(i.getOriginalFileName())
                 .build();
     }

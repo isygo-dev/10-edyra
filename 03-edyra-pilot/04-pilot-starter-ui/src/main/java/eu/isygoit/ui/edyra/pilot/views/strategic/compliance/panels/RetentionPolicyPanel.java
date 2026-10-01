@@ -15,6 +15,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.api.ComplianceServiceApi;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.filters.StatusFilter;
@@ -177,7 +178,7 @@ public class RetentionPolicyPanel extends VerticalLayout {
                 .filter(i -> {
                     if (selectedStatus == null || selectedStatus == StatusFilter.ALL) return true;
                     boolean wantActive = selectedStatus == StatusFilter.ACTIVE;
-                    return Boolean.TRUE.equals(i.getActive()) == wantActive;
+                    return IEnumEnabledBinaryStatus.Types.ENABLED.equals(i.getStatus()) == wantActive;
                 })
                 .filter(i -> lower == null
                         || contains(i.getName(), lower)

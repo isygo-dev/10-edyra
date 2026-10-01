@@ -1,6 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -18,5 +19,5 @@ public class SchoolLevelMinDto extends AuditableIdAssignableDto<Long> {
     private String name;
     private IEnumSchoolCycle.Types cycle;
     private Integer orderIndex;
-    private Boolean active;
+    private IEnumEnabledBinaryStatus.Types status;
 }

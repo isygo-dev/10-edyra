@@ -2,6 +2,8 @@ package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -34,7 +36,10 @@ import java.util.List;
                         columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
         })
 public class AcademicPeriod extends AuditableEntity<Long>
-        implements ITenantAssignable, ICodeAssignable, IMultiFileEntity<AcademicPeriodLinkedFile> {
+        implements ITenantAssignable,
+        ICodeAssignable,
+        IMultiFileEntity<AcademicPeriodLinkedFile> ,
+        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "academic_period_seq", sequenceName = "academic_period_sequence", allocationSize = 1)
@@ -98,9 +103,9 @@ public class AcademicPeriod extends AuditableEntity<Long>
     private SchoolYear schoolYearRef;
 
     @Builder.Default
-    @ColumnDefault("true")
-    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
-    private Boolean active = true;
+    @ColumnDefault("ENABLED")
+    @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
+    private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 
     // ------------------------------------------------------------------
     // Multi-file join (same pattern as SchoolYear / SchoolLevel)

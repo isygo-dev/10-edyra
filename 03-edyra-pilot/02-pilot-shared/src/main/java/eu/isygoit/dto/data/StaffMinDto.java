@@ -3,6 +3,8 @@ package eu.isygoit.dto.data;
 import eu.isygoit.dto.IFileUploadDto;
 import eu.isygoit.dto.IImageUploadDto;
 import eu.isygoit.dto.common.FileEntityDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumStaffStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -36,7 +38,7 @@ public class StaffMinDto extends FileEntityDto<Long>
     /**
      * Soft-activation flag. {@code false} = archived staff member.
      */
-    private Boolean active;
+    private IEnumStaffStatus.Types status;
 
     /**
      * First name. Example: {@code "Amina"}.
@@ -62,16 +64,6 @@ public class StaffMinDto extends FileEntityDto<Long>
      * Storage path or URL of the profile picture (IImageUploadDto).
      */
     private String imagePath;
-
-    /**
-     * Original name of the single attached file (IFileUploadDto).
-     */
-    private String originalFileName;
-
-    /**
-     * Additional multi-file attachments.
-     */
-    private List<StaffLinkedFileDto> additionalFiles;
 
     public String getFullName() {
         return firstName + " " + lastName;

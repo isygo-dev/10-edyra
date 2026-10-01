@@ -26,16 +26,6 @@ public class StudentDto extends StudentMinDto {
     /* ---- Identity ---- */
 
     /**
-     * Honorific. Example: {@code "M."}, {@code "Mme"}, {@code "Mlle"}.
-     */
-    private String title;
-
-    /**
-     * Gender identity. Example: {@code FEMALE}, {@code MALE}.
-     */
-    private IEnumGender.Types gender;
-
-    /**
      * Date of birth. Example: {@code 2012-05-14}.
      */
     private LocalDate birthDate;
@@ -96,16 +86,6 @@ public class StudentDto extends StudentMinDto {
     private LocalDate enrollmentDate;
 
     /**
-     * Internal admission number. Example: {@code "ADM-2024-7890"}.
-     */
-    private String admissionNumber;
-
-    /**
-     * Registration number delivered to the student. Example: {@code "REG-2024-451"}.
-     */
-    private String registrationNumber;
-
-    /**
      * Previous school attended. Example: {@code "Lycée Carnot, Tunis"}.
      */
     private String previousSchool;
@@ -124,11 +104,6 @@ public class StudentDto extends StudentMinDto {
      * School classes the student is (or has been) associated with.
      */
     private List<SchoolClassDto> classes;
-
-    /**
-     * Lifecycle status. Example: {@code ACTIVE}, {@code GRADUATED}, {@code TRANSFERRED}.
-     */
-    private IEnumStudentStatus.Types status;
 
     /* ---- Learning profile ---- */
 
@@ -174,4 +149,9 @@ public class StudentDto extends StudentMinDto {
 
     /** Free-form internal notes. */
     private String notes;
+
+    /**
+     * Additional multi-file attachments.
+     */
+    private List<StudentLinkedFileDto> additionalFiles;
 }

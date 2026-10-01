@@ -2,6 +2,7 @@ package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumSurveyStatus;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -26,7 +27,8 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_SURVEY)
-public class Survey extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class Survey extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+        IStatusAssignable<IEnumSurveyStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "survey_seq", sequenceName = "survey_sequence", allocationSize = 1)

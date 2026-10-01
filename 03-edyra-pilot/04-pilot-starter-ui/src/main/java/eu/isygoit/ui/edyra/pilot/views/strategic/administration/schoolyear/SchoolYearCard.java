@@ -9,6 +9,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.SchoolYearMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
@@ -49,8 +50,8 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         nameSpan.addClassName("card__title");
 
         // Active chip
-        String activeLabel = year.getActive() ? I18n.t("school.year.active") : I18n.t("school.year.inactive");
-        Span activeChip = buildActiveChip(activeLabel, year.getActive());
+        String activeLabel = IEnumEnabledBinaryStatus.Types.ENABLED.equals(year.getStatus()) ? I18n.t("school.year.active") : I18n.t("school.year.inactive");
+        Span activeChip = buildActiveChip(activeLabel, IEnumEnabledBinaryStatus.Types.ENABLED.equals(year.getStatus()));
 
         titleRow.add(nameSpan, activeChip);
         titleRow.expand(nameSpan);
@@ -66,7 +67,7 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
                 () -> parentView.openUpdateDialog(year));
 
         Button toggleBtn = createToggleButton(
-                year.getActive(),
+                year.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED,
                 I18n.t("school.year.toggle.enable.tooltip"),
                 I18n.t("school.year.toggle.disable.tooltip"),
                 () -> parentView.toggleActiveSchoolYear(year)

@@ -8,6 +8,8 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumKpiCategory;
 import eu.isygoit.enums.IEnumKpiFrequency;
 import eu.isygoit.enums.IEnumKpiWidgetType;
 import eu.isygoit.i18n.I18n;
@@ -27,7 +29,7 @@ public class CreateKpiDialog extends BaseActionDialog {
 
     private TextField nameField;
     private TextArea descriptionField;
-    private ComboBox<String> categoryCombo;
+    private ComboBox<IEnumKpiCategory.Types> categoryCombo;
     private ComboBox<String> unitCombo;
     private NumberField currentValueField;
     private NumberField targetValueField;
@@ -141,10 +143,9 @@ public class CreateKpiDialog extends BaseActionDialog {
                     .alertThreshold(alertThresholdField.getValue())
                     .calculationFrequency(frequencyCombo.getValue())
                     .widgetType(widgetCombo.getValue())
-                    .active(activeCheckbox.getValue())
+                    .status(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED)
                     .lastCalculated(LocalDateTime.now())
                     .build();
-            newKpi.updateStatus();
 
             // IMappedCrudApi.create(KpiDto) → ResponseEntity<KpiDto>
             var response = service.create(newKpi);

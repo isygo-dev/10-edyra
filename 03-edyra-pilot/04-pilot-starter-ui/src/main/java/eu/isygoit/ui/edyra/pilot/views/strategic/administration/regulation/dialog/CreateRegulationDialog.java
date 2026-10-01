@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dial
 
 import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.dto.data.RegulationDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumRegulationMode;
 import eu.isygoit.enums.IEnumRegulationScopeType;
 import eu.isygoit.i18n.I18n;
@@ -66,7 +67,7 @@ public class CreateRegulationDialog extends AbstractRegulationFormDialog {
                     .effectiveFrom(effectiveFromPicker.getValue())
                     .effectiveTo(effectiveToPicker.getValue())
                     .description(trim(descriptionField.getValue()))
-                    .active(activeCheckbox.getValue())
+                    .status(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED)
                     .build();
 
             ResponseEntity<RegulationDto> response = service.create(dto);

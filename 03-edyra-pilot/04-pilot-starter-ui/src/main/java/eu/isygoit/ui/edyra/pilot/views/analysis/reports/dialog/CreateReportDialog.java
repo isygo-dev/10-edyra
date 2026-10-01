@@ -6,6 +6,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.api.ReportServiceApi;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumReportType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
@@ -104,7 +105,7 @@ public class CreateReportDialog extends BaseActionDialog {
                 .schedule(scheduleCombo.getValue())
                 .recipients(recipientsField.getValue().isBlank() ? List.of() : Arrays.asList(recipientsField.getValue().split(",")))
                 .format(formatCombo.getValue())
-                .active(true)
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .build();
 
         try {

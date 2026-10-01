@@ -1,6 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -17,5 +18,5 @@ public class RetentionPolicyMinDto extends AuditableIdAssignableDto<Long> {
     private String name;
     private String dataCategory;
     private Integer retentionYears;
-    private Boolean active;
+    private IEnumEnabledBinaryStatus.Types status;
 }

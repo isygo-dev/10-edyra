@@ -1,6 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
@@ -31,7 +32,10 @@ import java.util.List;
                         columnList = SchemaColumnConstantName.C_CYCLE)
         })
 public class SchoolLevel extends AuditableEntity<Long>
-        implements ITenantAssignable, ICodeAssignable, IMultiFileEntity<SchoolLevelLinkedFile> {
+        implements ITenantAssignable,
+        ICodeAssignable,
+        IMultiFileEntity<SchoolLevelLinkedFile>,
+        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     // ---------------------------------------------------------------------
     // Primary key / tenancy
@@ -106,9 +110,9 @@ public class SchoolLevel extends AuditableEntity<Long>
     // ---------------------------------------------------------------------
 
     @Builder.Default
-    @ColumnDefault("true")
-    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
-    private Boolean active = true;
+    @ColumnDefault("ENABLED")
+    @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
+    private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 
     // ---------------------------------------------------------------------
     // Multi-file join (same pattern as SchoolYear)

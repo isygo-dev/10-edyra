@@ -12,6 +12,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
@@ -92,7 +93,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
             titleRow.add(typeChip);
         }
 
-        boolean active = Boolean.TRUE.equals(period.getActive());
+        boolean active = period.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
         String activeLabel = active ? I18n.t("common.active") : I18n.t("common.inactive");
         titleRow.add(buildActiveChip(activeLabel, active));
 
@@ -117,7 +118,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
                 () -> parentView.openPeriodUpdateDialog(period));
 
         Button toggleBtn = createToggleButton(
-                period.getActive(),
+                period.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED,
                 I18n.t("period.toggle.enable.tooltip"),
                 I18n.t("period.toggle.disable.tooltip"),
                 () -> parentView.toggleActivePeriod(period)

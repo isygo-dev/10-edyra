@@ -4,6 +4,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.KpiDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 
@@ -44,7 +45,7 @@ public class KpiDetailsDialog extends DetailsViewDialog {
         Div infoGrid = createDetailGrid();
         addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("kpi.field.name"), nz(dto.getName()));
         addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("kpi.field.category"),
-                I18n.t("kpi.category." + lowerSafe(dto.getCategory())));
+                I18n.t("kpi.category." + lowerSafe(dto.getCategory().name())));
         addFieldToGrid(infoGrid, VaadinIcon.CHART_LINE, I18n.t("kpi.field.unit"), nz(dto.getUnit()));
         addFieldToGrid(infoGrid, VaadinIcon.CHART_LINE, I18n.t("kpi.field.currentValue"),
                 dto.getCurrentValue() + " " + unit);
@@ -57,7 +58,7 @@ public class KpiDetailsDialog extends DetailsViewDialog {
                         ? I18n.t("kpi.frequency." + dto.getCalculationFrequency().name().toLowerCase())
                         : "-");
         addFieldToGrid(infoGrid, VaadinIcon.REPLY, I18n.t("kpi.field.active"),
-                dto.isActive() ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no"));
+                dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no"));
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("kpi.field.lastCalculated"),
                 dto.getLastCalculated() != null ? dto.getLastCalculated().format(FORMATTER) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.CHART, I18n.t("kpi.field.widgetType"),

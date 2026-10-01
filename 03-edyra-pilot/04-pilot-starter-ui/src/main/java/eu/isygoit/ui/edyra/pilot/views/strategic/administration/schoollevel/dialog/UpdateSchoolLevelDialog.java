@@ -16,6 +16,7 @@ import com.vaadin.flow.data.renderer.ComponentRenderer;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
@@ -261,7 +262,7 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
         capacityField.setValue(original.getCapacity());
         colorCodeField.setValue(original.getColorCode());
         iconCombo.setValue(iconFromName(original.getIcon()));
-        activeCheckbox.setValue(original.getActive() != null && original.getActive());
+        activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(original.getStatus()));
     }
 
     /**
@@ -340,7 +341,7 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
             original.setColorCode(colorCodeField.getValue());
             original.setIcon(iconCombo.getValue() != null
                     ? iconCombo.getValue().name() : null);
-            original.setActive(activeCheckbox.getValue());
+            original.setStatus(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED);
 
             // Ensure the DTO reflects the current committed list even if
             // onFilesChanged hasn't fired (e.g. no file operations).

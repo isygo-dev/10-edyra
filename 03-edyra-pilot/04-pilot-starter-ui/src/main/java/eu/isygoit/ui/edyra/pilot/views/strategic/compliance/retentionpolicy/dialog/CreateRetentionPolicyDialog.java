@@ -8,6 +8,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 
@@ -114,7 +115,7 @@ public class CreateRetentionPolicyDialog extends BaseActionDialog {
                     .retentionYears(retentionYearsField.getValue().intValue())
                     .autoPurge(autoPurgeCheckbox.getValue())
                     .effectiveDate(effectiveDatePicker.getValue())
-                    .active(activeCheckbox.getValue())
+                    .status(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED)
                     .notes(notesField.getValue())
                     .build();
             service.create(dto);

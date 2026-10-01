@@ -5,6 +5,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -122,7 +123,7 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
 
     @Override
     protected boolean isActive(SchoolLevelMinDto item) {
-        return Boolean.TRUE.equals(item.getActive());
+        return item.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
     }
 
     @Override
@@ -189,7 +190,7 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
         if (level == null) return;
         SchoolLevelDto full = fetchFull(level);
         if (full == null) return;
-        full.setActive(!Boolean.TRUE.equals(full.getActive()));
+        full.setStatus(full.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? IEnumEnabledBinaryStatus.Types.DISABLED : IEnumEnabledBinaryStatus.Types.ENABLED);
         ResponseEntity<SchoolLevelDto> response = service.update(full.getId(), full);
         if (response.getStatusCode().is2xxSuccessful()) refresh();
         else showError(I18n.t("school.level.error.toggle", response.getStatusCode()));

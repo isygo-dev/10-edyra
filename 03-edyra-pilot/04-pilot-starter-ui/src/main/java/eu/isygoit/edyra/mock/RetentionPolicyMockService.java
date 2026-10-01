@@ -4,6 +4,7 @@ import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.dto.data.RetentionPolicyMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -40,8 +41,8 @@ public class RetentionPolicyMockService implements RetentionPolicyServiceApi {
             if (r.getEffectiveDate() == null) {
                 r.setEffectiveDate(LocalDate.now());
             }
-            if (r.getActive() == null) {
-                r.setActive(true);
+            if (r.getStatus() == null) {
+                r.setStatus(IEnumEnabledBinaryStatus.Types.ENABLED);
             }
             store.getRetentionPolicies().add(r);
         } else {
@@ -52,7 +53,7 @@ public class RetentionPolicyMockService implements RetentionPolicyServiceApi {
                 existing.setRetentionYears(r.getRetentionYears());
                 existing.setAutoPurge(r.getAutoPurge());
                 existing.setEffectiveDate(r.getEffectiveDate());
-                existing.setActive(r.getActive());
+                existing.setStatus(r.getStatus());
                 existing.setNotes(r.getNotes());
             });
         }
@@ -154,7 +155,7 @@ public class RetentionPolicyMockService implements RetentionPolicyServiceApi {
      */
     public List<RetentionPolicyDto> findActive() {
         return store.getRetentionPolicies().stream()
-                .filter(r -> Boolean.TRUE.equals(r.getActive()))
+                .filter(r -> Boolean.TRUE.equals(r.getStatus()))
                 .collect(Collectors.toList());
     }
 
@@ -188,7 +189,7 @@ public class RetentionPolicyMockService implements RetentionPolicyServiceApi {
                 .filter(r -> dataCategory == null
                         || dataCategory.equals(r.getDataCategory()))
                 .filter(r -> active == null
-                        || active.equals(r.getActive()))
+                        || active.equals(r.getStatus()))
                 .filter(r -> autoPurge == null
                         || autoPurge.equals(r.getAutoPurge()))
                 .collect(Collectors.toList());
@@ -206,7 +207,7 @@ public class RetentionPolicyMockService implements RetentionPolicyServiceApi {
                                                    LocalDate createdAt) {
         if (dataCategory == null || createdAt == null) return null;
         return store.getRetentionPolicies().stream()
-                .filter(r -> Boolean.TRUE.equals(r.getActive()))
+                .filter(r -> Boolean.TRUE.equals(r.getStatus()))
                 .filter(r -> dataCategory.equals(r.getDataCategory()))
                 .filter(r -> r.getEffectiveDate() == null
                         || !r.getEffectiveDate().isAfter(createdAt))
@@ -245,7 +246,7 @@ public class RetentionPolicyMockService implements RetentionPolicyServiceApi {
         final LocalDate ref = today;
         return store.getRetentionPolicies().stream()
                 .filter(r -> Boolean.TRUE.equals(r.getAutoPurge()))
-                .filter(r -> Boolean.TRUE.equals(r.getActive()))
+                .filter(r -> Boolean.TRUE.equals(r.getStatus()))
                 .filter(r -> r.getEffectiveDate() != null
                         && r.getRetentionYears() != null)
                 .filter(r -> ChronoUnit.YEARS.between(
@@ -274,7 +275,7 @@ public class RetentionPolicyMockService implements RetentionPolicyServiceApi {
 
     public long getActiveCount() {
         return store.getRetentionPolicies().stream()
-                .filter(r -> Boolean.TRUE.equals(r.getActive()))
+                .filter(r -> Boolean.TRUE.equals(r.getStatus()))
                 .count();
     }
 

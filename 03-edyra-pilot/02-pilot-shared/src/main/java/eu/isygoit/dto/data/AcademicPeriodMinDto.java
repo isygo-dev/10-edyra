@@ -2,6 +2,7 @@ package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -21,7 +22,7 @@ public class AcademicPeriodMinDto extends AuditableIdAssignableDto<Long> {
     private IEnumAcademicPeriodType.Types type;
     private LocalDate startDate;
     private LocalDate endDate;
-    private Boolean active;
+    private IEnumEnabledBinaryStatus.Types status;
 
     /**
      * Write-side of the school year link — business code of the

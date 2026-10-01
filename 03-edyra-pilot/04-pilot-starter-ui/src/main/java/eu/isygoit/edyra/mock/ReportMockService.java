@@ -4,6 +4,7 @@ import eu.isygoit.api.ReportServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.dto.data.ReportMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -34,7 +35,7 @@ public class ReportMockService implements ReportServiceApi {
                 e.setSchedule(r.getSchedule());
                 e.setRecipients(r.getRecipients());
                 e.setFormat(r.getFormat());
-                e.setActive(r.getActive());
+                e.setStatus(r.getStatus());
             });
         }
         return r;
@@ -115,7 +116,7 @@ public class ReportMockService implements ReportServiceApi {
 
     public List<ReportDto> findActiveScheduledReports() {
         return store.getReports().stream()
-                .filter(r -> r.getActive() && !"NONE".equals(r.getSchedule()))
+                .filter(r -> r.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED && !"NONE".equals(r.getSchedule()))
                 .toList();
     }
 }

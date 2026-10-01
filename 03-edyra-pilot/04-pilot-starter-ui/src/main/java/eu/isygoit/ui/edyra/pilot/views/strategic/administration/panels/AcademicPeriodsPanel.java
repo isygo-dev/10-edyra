@@ -8,6 +8,7 @@ import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.filters.StatusFilter;
@@ -95,7 +96,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
 
     @Override
     protected boolean isActive(AcademicPeriodMinDto item) {
-        return Boolean.TRUE.equals(item.getActive());
+        return item.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
     }
 
     @Override
@@ -179,7 +180,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
         if (period == null) return;
         AcademicPeriodDto full = fetchFull(period);
         if (full == null) return;
-        full.setActive(!Boolean.TRUE.equals(full.getActive()));
+        full.setStatus(full.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? IEnumEnabledBinaryStatus.Types.DISABLED : IEnumEnabledBinaryStatus.Types.ENABLED);
         ResponseEntity<AcademicPeriodDto> response = service.update(full.getId(), full);
         if (response.getStatusCode().is2xxSuccessful()) refresh();
         else showError(I18n.t("period.error.toggle", response.getStatusCode()));

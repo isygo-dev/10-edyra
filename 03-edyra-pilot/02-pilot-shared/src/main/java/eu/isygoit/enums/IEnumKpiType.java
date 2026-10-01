@@ -3,7 +3,7 @@ package eu.isygoit.enums;
 /**
  * KPI status enumeration.
  */
-public interface IEnumKpiStatus {
+public interface IEnumKpiType {
 
     int STR_ENUM_SIZE = 8; // "CRITICAL" length
 

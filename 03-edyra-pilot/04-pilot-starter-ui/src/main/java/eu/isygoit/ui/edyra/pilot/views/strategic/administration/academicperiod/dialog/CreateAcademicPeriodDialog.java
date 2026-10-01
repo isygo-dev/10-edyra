@@ -12,6 +12,7 @@ import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
@@ -164,7 +165,7 @@ public class CreateAcademicPeriodDialog extends BaseActionDialog {
                     .startDate(startDatePicker.getValue())
                     .endDate(endDatePicker.getValue())
                     .schoolYear(schoolYearCombo.getValue().getCode())
-                    .active(activeCheckbox.getValue())
+                    .status(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED)
                     .build();
 
             ResponseEntity<AcademicPeriodDto> createResponse = service.create(newPeriod);

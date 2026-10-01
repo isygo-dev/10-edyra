@@ -1,6 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -39,8 +40,12 @@ import java.util.List;
                 , foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_INSTITUTION_FILE_REF_FILE))
 )
 public class Institution extends AuditableEntity<Long>
-        implements ITenantAssignable, ICodeAssignable,
-        IImageEntity, IFileEntity, IMultiFileEntity<InstitutionLinkedFile> {
+        implements ITenantAssignable,
+        ICodeAssignable,
+        IImageEntity,
+        IFileEntity,
+        IMultiFileEntity<InstitutionLinkedFile>,
+        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "institution_seq",
@@ -61,9 +66,9 @@ public class Institution extends AuditableEntity<Long>
     private String code;
 
     @Builder.Default
-    @ColumnDefault("true")
-    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
-    private Boolean active = true;
+    @ColumnDefault("ENABLED")
+    @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
+    private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL /* CASCADE only for OneToOne*/)
     @JoinColumn(name = SchemaColumnConstantName.C_INSTITUTION_PROFILE,

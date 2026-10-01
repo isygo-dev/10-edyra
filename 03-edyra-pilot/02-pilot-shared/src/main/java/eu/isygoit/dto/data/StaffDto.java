@@ -68,9 +68,6 @@ public class StaffDto extends StaffMinDto {
     /** Functional role. Example: {@code TEACHER}, {@code PRINCIPAL}. */
     private IEnumStaffRole.Types role;
 
-    /** Employment status. Example: {@code ACTIVE}, {@code ON_LEAVE}. */
-    private IEnumStaffStatus.Types status;
-
     /**
      * Broad staff category. Example: {@code "TEACHING"}, {@code "ADMINISTRATIVE"}.
      */
@@ -201,4 +198,9 @@ public class StaffDto extends StaffMinDto {
 
     /** Free-form internal notes. */
     private String notes;
+
+    /**
+     * Additional multi-file attachments.
+     */
+    private List<StaffLinkedFileDto> additionalFiles;
 }

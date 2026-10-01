@@ -181,7 +181,7 @@ public class StaffMockService implements StaffFacadeServiceApi {
     }
     private StaffMinDto toMin(StaffDto s) {
         return StaffMinDto.builder()
-                .id(s.getId()).code(s.getCode()).active(s.getActive())
+                .id(s.getId()).code(s.getCode()).status(s.getStatus())
                 .firstName(s.getFirstName()).lastName(s.getLastName())
                 .email(s.getEmail()).phone(s.getPhone())
                 .imagePath(s.getImagePath()).originalFileName(s.getOriginalFileName())

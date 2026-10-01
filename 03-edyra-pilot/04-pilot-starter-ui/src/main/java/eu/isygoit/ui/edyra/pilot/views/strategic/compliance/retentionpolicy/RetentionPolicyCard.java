@@ -11,6 +11,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.panels.RetentionPolicyPanel;
@@ -63,7 +64,7 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         Span nameSpan = buildTitleSpan(policy.getName(), policy.getName());
         nameSpan.addClassName("card__title");
 
-        boolean active = Boolean.TRUE.equals(policy.getActive());
+        boolean active = IEnumEnabledBinaryStatus.Types.ENABLED.equals(policy.getStatus());
         String activeLabel = active ? I18n.t("common.active") : I18n.t("common.inactive");
         Span activeChip = buildActiveChip(activeLabel, active);
 

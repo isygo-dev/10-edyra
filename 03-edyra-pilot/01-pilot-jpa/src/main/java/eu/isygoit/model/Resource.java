@@ -3,6 +3,7 @@ package eu.isygoit.model;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -42,7 +43,9 @@ import java.time.LocalDate;
                 @Index(name = SchemaIndexConstantName.IDX_RESOURCE_TENANT_SERVICE,
                         columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_SERVICE)
         })
-public class Resource extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class Resource extends AuditableEntity<Long>
+        implements ITenantAssignable, ICodeAssignable ,
+        IStatusAssignable<IEnumResourceStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "resource_seq", sequenceName = "resource_sequence", allocationSize = 1)

@@ -3,6 +3,7 @@ package eu.isygoit.dto.data;
 import eu.isygoit.dto.IFileUploadDto;
 import eu.isygoit.dto.IImageUploadDto;
 import eu.isygoit.dto.common.FileEntityDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -22,10 +23,7 @@ public class InstitutionMinDto extends FileEntityDto<Long>
 
     private Long id;
     private String code;
-    private Boolean active;
+    private IEnumEnabledBinaryStatus.Types status;
 
     private String imagePath; //IImageUploadDto
-    private String originalFileName; //IFileUploadDto
-
-    private List<InstitutionLinkedFileDto> additionalFiles;
 }

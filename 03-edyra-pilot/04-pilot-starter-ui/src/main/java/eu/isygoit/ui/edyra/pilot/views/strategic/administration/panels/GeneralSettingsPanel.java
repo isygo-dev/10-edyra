@@ -31,6 +31,7 @@ import eu.isygoit.api.InstitutionFacadeServiceApi;
 import eu.isygoit.dto.data.InstitutionDto;
 import eu.isygoit.dto.data.InstitutionLinkedFileDto;
 import eu.isygoit.dto.data.InstitutionProfileDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
@@ -241,7 +242,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         InstitutionDto seed = InstitutionDto.builder()
                 .code("INST-001")
-                .active(true)
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .institutionProfile(InstitutionProfileDto.builder()
                         .academicLevels(new ArrayList<>())
                         .build())
@@ -1007,8 +1008,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 .asRequired(I18n.t("administration.institution.error.codeRequired"))
                 .bind(InstitutionDto::getCode, InstitutionDto::setCode);
         binder.forField(activeCheck)
-                .bind(dto -> Boolean.TRUE.equals(dto.getActive()),
-                        InstitutionDto::setActive);
+                .bind(dto -> dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED,
+                        (dto, value) -> dto.setStatus(value ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED));
 
         // ── Identity (profile) ──────────────────────────────────────
         bindProfile(binder.forField(legalNameField)
@@ -1360,7 +1361,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
         if (src == null || dst == null) return;
         dst.setId(src.getId());
         dst.setCode(src.getCode());
-        dst.setActive(src.getActive());
+        dst.setStatus(src.getStatus());
         dst.setImagePath(src.getImagePath());
         dst.setOriginalFileName(src.getOriginalFileName());
         dst.setAdditionalFiles(src.getAdditionalFiles());

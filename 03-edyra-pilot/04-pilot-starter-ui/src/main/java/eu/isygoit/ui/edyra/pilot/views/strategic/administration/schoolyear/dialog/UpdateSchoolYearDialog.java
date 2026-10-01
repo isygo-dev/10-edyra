@@ -8,6 +8,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
@@ -103,7 +104,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
         nameField.setValue(original.getName());
         startDatePicker.setValue(original.getStartDate());
         endDatePicker.setValue(original.getEndDate());
-        activeCheckbox.setValue(original.getActive() != null && original.getActive());
+        activeCheckbox.setValue(original.getStatus() != null && IEnumEnabledBinaryStatus.Types.ENABLED.equals(original.getStatus()));
     }
 
     @Override
@@ -126,7 +127,7 @@ public class UpdateSchoolYearDialog extends BaseActionDialog {
             original.setName(nameField.getValue().trim());
             original.setStartDate(startDatePicker.getValue());
             original.setEndDate(endDatePicker.getValue());
-            original.setActive(activeCheckbox.getValue());
+            original.setStatus(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED);
 
             if (original.getAdditionalFiles() == null) {
                 original.setAdditionalFiles(new ArrayList<>(filesManager.getFiles()));

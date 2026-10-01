@@ -22,6 +22,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.ReportServiceApi;
 import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.dto.data.ReportMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumReportType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -304,7 +305,7 @@ public class ReportView extends ManagementVerticalView {
                     .type(dto.getType())
                     .format(dto.getFormat())
                     .schedule(dto.getSchedule())
-                    .active(dto.getActive())
+                    .status(dto.getStatus())
                     .build();
         }
         try {
@@ -323,7 +324,7 @@ public class ReportView extends ManagementVerticalView {
                 .type(dto.getType())
                 .format(dto.getFormat())
                 .schedule(dto.getSchedule())
-                .active(dto.getActive())
+                .status(dto.getStatus())
                 .build();
     }
 

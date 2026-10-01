@@ -10,6 +10,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -73,7 +74,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         }
 
         // Active chip
-        boolean active = Boolean.TRUE.equals(level.getActive());
+        boolean active = level.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
         String activeLabel = active
                 ? I18n.t("school.level.active")
                 : I18n.t("school.level.inactive");
@@ -116,7 +117,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
                 () -> parentView.openLevelUpdateDialog(level));
 
         Button toggleBtn = createToggleButton(
-                level.getActive(),
+                level.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED,
                 I18n.t("school.level.toggle.enable.tooltip"),
                 I18n.t("school.level.toggle.disable.tooltip"),
                 () -> parentView.toggleActiveSchoolLevel(level)

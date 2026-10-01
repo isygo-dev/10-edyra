@@ -4,6 +4,7 @@ import com.vaadin.flow.component.Component;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.filters.StatusFilter;
@@ -72,7 +73,7 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
 
     @Override
     protected boolean isActive(SchoolYearMinDto item) {
-        return Boolean.TRUE.equals(item.getActive());
+        return item.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
     }
 
     @Override
@@ -131,7 +132,7 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
         if (year == null) return;
         SchoolYearDto full = fetchFull(year);
         if (full == null) return;
-        full.setActive(!Boolean.TRUE.equals(full.getActive()));
+        full.setStatus(full.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? IEnumEnabledBinaryStatus.Types.DISABLED : IEnumEnabledBinaryStatus.Types.ENABLED);
         ResponseEntity<SchoolYearDto> response = service.update(full.getId(), full);
         if (response.getStatusCode().is2xxSuccessful()) refresh();
         else showError(I18n.t("school.year.error.toggle", response.getStatusCode()));

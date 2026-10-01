@@ -16,6 +16,7 @@ import com.vaadin.flow.data.renderer.ComponentRenderer;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
@@ -236,7 +237,7 @@ public class CreateSchoolLevelDialog extends BaseActionDialog {
                     .capacity(capacityField.getValue())
                     .colorCode(colorCodeField.getValue())
                     .icon(iconCombo.getValue() != null ? iconCombo.getValue().name() : null)
-                    .active(activeCheckbox.getValue())
+                    .status(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED)
                     .build();
 
             ResponseEntity<SchoolLevelDto> createResponse = service.create(newLevel);

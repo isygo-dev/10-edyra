@@ -3,6 +3,7 @@ package eu.isygoit.model;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -28,7 +29,9 @@ import java.util.List;
 @Table(name = SchemaTableConstantName.T_ROOM,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_ROOM_TENANT_CODE,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
-public class Room extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class Room extends AuditableEntity<Long>
+        implements ITenantAssignable, ICodeAssignable ,
+        IStatusAssignable<IEnumRoomStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "room_seq", sequenceName = "room_sequence", allocationSize = 1)

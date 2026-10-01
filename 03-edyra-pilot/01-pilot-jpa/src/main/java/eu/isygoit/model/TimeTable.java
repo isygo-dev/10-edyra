@@ -1,6 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
@@ -24,7 +25,8 @@ import java.util.List;
 @Entity
 @Table(name = SchemaTableConstantName.T_TIME_TABLE,
         indexes = @Index(name = SchemaIndexConstantName.IDX_TIME_TABLE_CLASS, columnList = SchemaColumnConstantName.C_SCHOOL_CLASS))
-public class TimeTable extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class TimeTable extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+        IStatusAssignable<IEnumTimetableStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "timetable_seq", sequenceName = "timetable_sequence", allocationSize = 1)

@@ -2,6 +2,7 @@ package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -33,7 +34,8 @@ import java.util.List;
                 @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_STUDENT, columnList = SchemaColumnConstantName.C_STUDENT),
                 @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_YEAR, columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
         })
-public class Enrollment extends AuditableEntity<Long> implements ITenantAssignable {
+public class Enrollment extends AuditableEntity<Long> implements ITenantAssignable ,
+        IStatusAssignable<IEnumEnrollmentStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "enrollment_seq", sequenceName = "enrollment_sequence", allocationSize = 1)

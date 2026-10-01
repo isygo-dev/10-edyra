@@ -2,6 +2,7 @@ package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumClassStatus;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -44,7 +45,10 @@ import org.hibernate.annotations.DynamicUpdate;
                         columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
         }
 )
-public class SchoolClass extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class SchoolClass extends AuditableEntity<Long>
+        implements ITenantAssignable,
+        ICodeAssignable,
+        IStatusAssignable<IEnumClassStatus.Types> {
 
     /* ==================================================================
      * Primary key / tenancy

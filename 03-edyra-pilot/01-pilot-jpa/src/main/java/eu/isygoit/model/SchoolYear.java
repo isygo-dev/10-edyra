@@ -1,6 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -41,7 +42,10 @@ import java.util.List;
                 columnList = SchemaColumnConstantName.C_TENANT
         )
 )
-public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable, IMultiFileEntity<SchoolYearLinkedFile> {
+public class SchoolYear extends AuditableEntity<Long> implements
+        ITenantAssignable,
+        ICodeAssignable, IMultiFileEntity<SchoolYearLinkedFile>,
+        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "school_year_seq", sequenceName = "school_year_sequence", allocationSize = 1)
@@ -69,9 +73,9 @@ public class SchoolYear extends AuditableEntity<Long> implements ITenantAssignab
     private LocalDate endDate;
 
     @Builder.Default
-    @ColumnDefault("true")
-    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
-    private Boolean active = true;
+    @ColumnDefault("ENABLED")
+    @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
+    private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 
     //Multi file join
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)

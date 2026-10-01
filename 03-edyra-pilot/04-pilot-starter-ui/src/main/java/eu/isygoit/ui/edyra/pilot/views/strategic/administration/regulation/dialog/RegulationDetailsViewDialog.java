@@ -15,6 +15,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.RegulationDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 
@@ -159,7 +160,7 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     // ==================================================================
 
     private Span buildActiveChip() {
-        boolean active = Boolean.TRUE.equals(dto.getActive());
+        boolean active = dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
         Span chip = new Span(active ? I18n.t("common.active") : I18n.t("common.inactive"));
         chip.addClassName("chip");
         chip.addClassName(active ? "chip--active" : "chip--inactive");

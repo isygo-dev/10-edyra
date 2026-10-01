@@ -58,7 +58,10 @@ import java.util.List;
 )
 public class Staff extends AuditableEntity<Long>
         implements ITenantAssignable, ICodeAssignable,
-        IImageEntity, IFileEntity, IMultiFileEntity<StaffLinkedFile> {
+        IImageEntity,
+        IFileEntity,
+        IMultiFileEntity<StaffLinkedFile>,
+        IStatusAssignable<IEnumStaffStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "staff_seq", sequenceName = "staff_sequence", allocationSize = 1)
@@ -74,11 +77,6 @@ public class Staff extends AuditableEntity<Long>
     //@Convert(converter = LowerCaseConverter.class)
     @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
-
-    @Builder.Default
-    @ColumnDefault("true")
-    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
-    private Boolean active = true;
 
     /* ==================================================================
      * Identity

@@ -129,7 +129,7 @@ public class SchoolYearMockService implements SchoolYearFacadeServiceApi {
         return SchoolYearMinDto.builder()
                 .id(y.getId()).code(y.getCode()).name(y.getName())
                 .startDate(y.getStartDate()).endDate(y.getEndDate())
-                .active(y.getActive())
+                .status(y.getStatus())
                 .build();
     }
     private <T> ResponseEntity<PaginatedResponseDto<T>> paginate(List<T> full, Integer page, Integer size) {

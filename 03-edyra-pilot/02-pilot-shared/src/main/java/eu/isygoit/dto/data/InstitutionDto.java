@@ -7,6 +7,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.util.List;
+
 /**
  * Institution general information — mirrors {@code InstitutionProfile}.
  */
@@ -17,4 +19,8 @@ import lombok.experimental.SuperBuilder;
 public class InstitutionDto extends InstitutionMinDto implements IImageUploadDto, IFileUploadDto {
 
     private InstitutionProfileDto institutionProfile;
+
+    private String originalFileName; //IFileUploadDto
+
+    private List<InstitutionLinkedFileDto> additionalFiles;
 }

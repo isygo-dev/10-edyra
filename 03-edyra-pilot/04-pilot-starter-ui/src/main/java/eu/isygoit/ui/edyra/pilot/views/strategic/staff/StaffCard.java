@@ -13,6 +13,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.StaffMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -130,12 +131,12 @@ public class StaffCard extends BaseCard<StaffView, Void> {
      * ================================================================== */
 
     private Span buildActiveChip() {
-        boolean active = Boolean.TRUE.equals(staff.getActive());
-        String label = active ? I18n.t("common.active") : I18n.t("common.inactive");
+        IEnumEnabledBinaryStatus.Types active = Boolean.TRUE.equals(staff.getStatus()) ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED;
+        String label = active == IEnumEnabledBinaryStatus.Types.ENABLED ? I18n.t("common.active") : I18n.t("common.inactive");
         Span chip = new Span(label);
         chip.getElement().setAttribute("title", label);
         chip.addClassName("status-chip");
-        chip.addClassName(active ? "status-chip--success" : "status-chip--contrast");
+        chip.addClassName(IEnumEnabledBinaryStatus.Types.ENABLED.equals(active) ? "status-chip--success" : "status-chip--contrast");
         return chip;
     }
 

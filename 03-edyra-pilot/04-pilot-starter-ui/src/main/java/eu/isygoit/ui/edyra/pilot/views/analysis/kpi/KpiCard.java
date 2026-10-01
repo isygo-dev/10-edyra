@@ -13,6 +13,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.KpiMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -60,7 +61,7 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         titleSpan.addClassName("card__title-text");
 
         // Status chip — status is a String, null-safe
-        String statusRaw = kpi.getStatus();
+        String statusRaw = kpi.getStatus().name();
         String statusKey = "kpi.status." + lowerSafe(statusRaw);
         String statusLabel = I18n.t(statusKey);
         Span statusChip = buildStatusChip(statusLabel, statusRaw != null ? statusRaw : "UNKNOWN");
@@ -99,7 +100,7 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         String unit = kpi.getUnit() != null ? kpi.getUnit() : "";
 
         // Category — String, null-safe
-        String categoryKey = "kpi.category." + lowerSafe(kpi.getCategory());
+        String categoryKey = "kpi.category." + lowerSafe(kpi.getCategory().name());
         bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("kpi.card.category"), I18n.t(categoryKey)));
 
         // Current value with unit
@@ -118,7 +119,7 @@ public class KpiCard extends BaseCard<KpiView, Void> {
 
         // Active
         bodyContainer.add(createIconRow(VaadinIcon.OPTION, I18n.t("kpi.card.active"),
-                kpi.isActive() ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no")));
+                kpi.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no")));
     }
 
     private HorizontalLayout createProgressRow(double progress) {

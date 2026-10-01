@@ -1,10 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
-import eu.isygoit.enums.IEnumKpiCategory;
-import eu.isygoit.enums.IEnumKpiFrequency;
-import eu.isygoit.enums.IEnumKpiStatus;
-import eu.isygoit.enums.IEnumKpiWidgetType;
+import eu.isygoit.enums.*;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -30,7 +27,8 @@ import java.time.LocalDateTime;
 @Table(name = SchemaTableConstantName.T_KPI,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_KPI_TENANT_NAME,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_NAME}))
-public class Kpi extends AuditableEntity<Long> implements ITenantAssignable {
+public class Kpi extends AuditableEntity<Long> implements ITenantAssignable ,
+        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "kpi_seq", sequenceName = "kpi_sequence", allocationSize = 1)
@@ -65,8 +63,8 @@ public class Kpi extends AuditableEntity<Long> implements ITenantAssignable {
     private Double alertThreshold;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumKpiStatus.STR_ENUM_SIZE, nullable = false)
-    private IEnumKpiStatus.Types status;
+    @Column(name = SchemaColumnConstantName.C_TYPE, length = IEnumKpiType.STR_ENUM_SIZE, nullable = false)
+    private IEnumKpiType.Types type;
 
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_CALCULATION_FREQUENCY, length = IEnumKpiFrequency.STR_ENUM_SIZE)
@@ -81,7 +79,7 @@ public class Kpi extends AuditableEntity<Long> implements ITenantAssignable {
     private IEnumKpiWidgetType.Types widgetType;
 
     @Builder.Default
-    @ColumnDefault("true")
-    @Column(name = SchemaColumnConstantName.C_ACTIVE, nullable = false)
-    private Boolean active = true;
+    @ColumnDefault("ENABLED")
+    @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
+    private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 }

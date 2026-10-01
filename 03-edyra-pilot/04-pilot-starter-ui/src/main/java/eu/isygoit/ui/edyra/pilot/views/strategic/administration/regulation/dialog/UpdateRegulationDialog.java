@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dial
 
 import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.dto.data.RegulationDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumRegulationMode;
 import eu.isygoit.enums.IEnumRegulationScopeType;
 import eu.isygoit.i18n.I18n;
@@ -66,7 +67,7 @@ public class UpdateRegulationDialog extends AbstractRegulationFormDialog {
 
         // ─── Metadata ──────────────────────────────────────────────
         descriptionField.setValue(nz(original.getDescription()));
-        activeCheckbox.setValue(Boolean.TRUE.equals(original.getActive()));
+        activeCheckbox.setValue(original.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
 
         // Apply visibility based on loaded mode
         toggleMode(modeCombo.getValue());
@@ -118,7 +119,7 @@ public class UpdateRegulationDialog extends AbstractRegulationFormDialog {
             original.setEffectiveFrom(effectiveFromPicker.getValue());
             original.setEffectiveTo(effectiveToPicker.getValue());
             original.setDescription(trim(descriptionField.getValue()));
-            original.setActive(activeCheckbox.getValue());
+            original.setStatus(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED);
 
             ResponseEntity<RegulationDto> response =
                     service.update(original.getId(), original);

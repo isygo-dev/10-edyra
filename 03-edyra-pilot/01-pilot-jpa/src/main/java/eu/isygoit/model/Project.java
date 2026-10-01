@@ -2,6 +2,7 @@ package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumProjectStatus;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -27,7 +28,8 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_PROJECT)
-public class Project extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class Project extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+        IStatusAssignable<IEnumProjectStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "project_seq", sequenceName = "project_sequence", allocationSize = 1)

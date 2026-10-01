@@ -2,6 +2,7 @@ package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumSubjectStatus;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -24,7 +25,8 @@ import org.hibernate.annotations.DynamicUpdate;
 @Table(name = SchemaTableConstantName.T_SUBJECT,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_SUBJECT_TENANT_CODE,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
-public class Subject extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
+public class Subject extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+        IStatusAssignable<IEnumSubjectStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "subject_seq", sequenceName = "subject_sequence", allocationSize = 1)

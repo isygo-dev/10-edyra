@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Parent full representation — identity, contact, professional profile,
@@ -113,4 +114,9 @@ public class ParentDto extends ParentMinDto {
      * Whether the parent accepts push notifications.
      */
     private Boolean receivePushNotifications;
+
+    /**
+     * Additional multi-file attachments.
+     */
+    private List<ParentLinkedFileDto> additionalFiles;
 }

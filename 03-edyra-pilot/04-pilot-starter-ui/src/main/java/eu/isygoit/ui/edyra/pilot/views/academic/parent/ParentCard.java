@@ -206,7 +206,7 @@ public class ParentCard extends BaseCard<ParentView, Void> {
     }
 
     private Span buildActiveChip() {
-        boolean active = Boolean.TRUE.equals(parent.getActive());
+        boolean active = Boolean.TRUE.equals(parent.getStatus());
         String label = active ? I18n.t("common.active") : I18n.t("common.inactive");
         Span chip = new Span(label);
         chip.getElement().setAttribute("title", label);
