@@ -180,10 +180,19 @@ public class StudentMockService implements StudentFacadeServiceApi {
     }
     private StudentMinDto toMin(StudentDto s) {
         return StudentMinDto.builder()
-                .id(s.getId()).code(s.getCode()).status(s.getStatus())
-                .firstName(s.getFirstName()).lastName(s.getLastName())
-                .email(s.getEmail()).phone(s.getPhone())
-                .imagePath(s.getImagePath()).originalFileName(s.getOriginalFileName())
+                .id(s.getId())
+                .code(s.getCode())
+                .status(s.getStatus())
+                .firstName(s.getFirstName())
+                .lastName(s.getLastName())
+                .email(s.getEmail())
+                .phone(s.getPhone())
+                .imagePath(s.getImagePath())
+                .originalFileName(s.getOriginalFileName())
+                .admissionNumber(s.getAdmissionNumber())
+                .registrationNumber(s.getRegistrationNumber())
+                .gender(s.getGender())
+                .title(s.getTitle())
                 .build();
     }
     private <T> ResponseEntity<PaginatedResponseDto<T>> paginate(List<T> full, Integer page, Integer size) {
