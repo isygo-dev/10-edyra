@@ -38,6 +38,7 @@ import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -118,12 +119,7 @@ public class CreateStudentDialog extends BaseActionDialog {
     private Button removeImageButton;
 
     /* single file */
-    private Upload singleFileUpload;
-    private MultiFileMemoryBuffer singleFileBuffer;
-    private MultipartFile selectedSingleFile;
-    private Span singleFileNameSpan;
-    private Icon singleFileIcon;
-    private HorizontalLayout singleFileRow;
+    private OneFilesManager singleFileManager;
 
     /* multi file */
     private AdditionalFilesManager<StudentLinkedFileDto> filesManager;
@@ -489,75 +485,19 @@ public class CreateStudentDialog extends BaseActionDialog {
                 .set("color", "var(--lumo-secondary-text-color)");
         wrap.add(help);
 
-        singleFileIcon = LinkedFilesSupport.getFileIcon(null);
-        singleFileIcon.addClassName("file-row__icon");
-
-        singleFileNameSpan = new Span();
-        singleFileNameSpan.addClassName("file-row__name");
-
-        Button removeBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
-        removeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        removeBtn.addClassName("file-row__remove-pending");
-        removeBtn.setTooltipText(I18n.t("files.remove.pending"));
-        removeBtn.addClickListener(e -> {
-            selectedSingleFile = null;
-            singleFileRow.setVisible(false);
-            singleFileUpload.clearFileList();
-        });
-
-        singleFileRow = new HorizontalLayout(singleFileIcon, singleFileNameSpan, removeBtn);
-        singleFileRow.setAlignItems(FlexComponent.Alignment.CENTER);
-        singleFileRow.setSpacing(true);
-        singleFileRow.setWidthFull();
-        singleFileRow.addClassName("file-row");
-        singleFileRow.getStyle()
-                .set("padding", "8px 12px")
-                .set("border-radius", "10px")
-                .set("background", "var(--lumo-success-color-10pct)")
-                .set("border", "1px solid var(--lumo-success-color-50pct)");
-        singleFileRow.setVisible(false);
-
-        singleFileBuffer = new MultiFileMemoryBuffer();
-        singleFileUpload = new Upload(singleFileBuffer);
-        singleFileUpload.setWidthFull();
-        singleFileUpload.setMaxFiles(1);
-        singleFileUpload.setAutoUpload(true);
-        singleFileUpload.setMaxFileSize(20 * 1024 * 1024);
-        singleFileUpload.setDropLabel(new Span(I18n.t("student.upload.drop.single")));
-        singleFileUpload.setAcceptedFileTypes(
-                "application/pdf", "image/*",
-                "application/msword",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/vnd.ms-excel",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        singleFileUpload.addClassName("files-section__upload");
-        singleFileUpload.addClassName("upload-dragger");
-        singleFileUpload.addClassName("hide-upload-file-list");
-
-        singleFileUpload.addSucceededListener(event -> {
-            try {
-                byte[] content = singleFileBuffer.getInputStream(event.getFileName()).readAllBytes();
-                selectedSingleFile = new LinkedFilesSupport.ByteArrayMultipartFile(
-                        event.getFileName(), event.getFileName(),
-                        event.getMIMEType(), content);
-                singleFileNameSpan.setText(event.getFileName());
-                updateSingleFileIcon(event.getMIMEType());
-                singleFileRow.setVisible(true);
-                singleFileUpload.clearFileList();
-            } catch (Exception ex) {
-                log.error("Failed to stage single file", ex);
-            }
-        });
-
-        wrap.add(singleFileRow, singleFileUpload);
+        singleFileManager = OneFilesManager.create()
+                .dropLabel(I18n.t("student.upload.drop.single"))
+                .staging(true)
+                .maxFileSize(20 * 1024 * 1024)
+                .acceptedMimeTypes(
+                        "application/pdf", "image/*",
+                        "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .build();
+        wrap.add(singleFileManager);
         return wrap;
-    }
-
-    private void updateSingleFileIcon(String mimeType) {
-        singleFileRow.remove(singleFileIcon);
-        singleFileIcon = LinkedFilesSupport.getFileIcon(mimeType);
-        singleFileIcon.addClassName("file-row__icon");
-        singleFileRow.addComponentAtIndex(0, singleFileIcon);
     }
 
     private Component buildMultiFileSection() {
@@ -715,10 +655,11 @@ public class CreateStudentDialog extends BaseActionDialog {
                 }
             }
 
-            if (selectedSingleFile != null) {
+            if (singleFileManager.getPendingFile() != null) {
                 try {
                     ResponseEntity<StudentDto> fileResp =
-                            service.uploadFile(createdId, selectedSingleFile);
+                            service.uploadFile(createdId,
+                                    singleFileManager.getPendingFile().toMultipartFile());
                     if (!fileResp.getStatusCode().is2xxSuccessful()) {
                         failures++;
                         append(I18n.t("student.file.upload.error",

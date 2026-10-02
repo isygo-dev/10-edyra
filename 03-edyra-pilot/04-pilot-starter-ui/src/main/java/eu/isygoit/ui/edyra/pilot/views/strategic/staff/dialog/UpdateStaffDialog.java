@@ -37,6 +37,7 @@ import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.StaffView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
@@ -137,6 +138,7 @@ public class UpdateStaffDialog extends BaseActionDialog {
 
     /* multi file */
     private AdditionalFilesManager<StaffLinkedFileDto> filesManager;
+    private OneFilesManager singleFileManager;
 
     public UpdateStaffDialog(StaffView parentView,
                              StaffFacadeServiceApi service,
@@ -582,7 +584,22 @@ public class UpdateStaffDialog extends BaseActionDialog {
             }
         });
 
-        wrap.add(singleFileExistingRow, singleFileRow, singleFileUpload);
+        singleFileManager = OneFilesManager.create()
+                .dropLabel(I18n.t("staff.upload.drop.single.replace"))
+                .staging(true)
+                .maxFileSize(20 * 1024 * 1024)
+                .acceptedMimeTypes(
+                        "application/pdf", "image/*",
+                        "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .downloader((fileId, version) -> service.downloadFile(original.getId(), null))
+                .build();
+        if (original.getOriginalFileName() != null && !original.getOriginalFileName().isBlank()) {
+            singleFileManager.setFile(original.getOriginalFileName(), original.getType(), original.getId());
+        }
+        wrap.add(singleFileManager);
         return wrap;
     }
 
@@ -894,7 +911,8 @@ public class UpdateStaffDialog extends BaseActionDialog {
             }
 
             /* 2. Single file */
-            if (singleFileMarkedForDeletion && selectedSingleFile == null) {
+            if (singleFileManager.isMarkedForDeletion()
+                    && singleFileManager.getPendingFile() == null) {
                 try {
                     service.deleteFile(original.getId());
                 } catch (Exception ex) {
@@ -903,10 +921,11 @@ public class UpdateStaffDialog extends BaseActionDialog {
                     append(I18n.t("staff.file.delete.error", ex.getMessage()));
                 }
             }
-            if (selectedSingleFile != null) {
+            if (singleFileManager.getPendingFile() != null) {
                 try {
                     ResponseEntity<StaffDto> fileResp =
-                            service.uploadFile(original.getId(), selectedSingleFile);
+                            service.uploadFile(original.getId(),
+                                    singleFileManager.getPendingFile().toMultipartFile());
                     if (!fileResp.getStatusCode().is2xxSuccessful()) {
                         failures++;
                         append(I18n.t("staff.file.upload.error",

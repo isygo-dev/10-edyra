@@ -35,6 +35,7 @@ import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
@@ -101,6 +102,7 @@ public class UpdateTeacherDialog extends BaseActionDialog {
 
     /* multi file (staff) */
     private AdditionalFilesManager<StaffLinkedFileDto> filesManager;
+    private OneFilesManager singleFileManager;
 
     public UpdateTeacherDialog(TeacherView parentView,
                                TeacherServiceApi service,
@@ -409,7 +411,25 @@ public class UpdateTeacherDialog extends BaseActionDialog {
             }
         });
 
-        wrap.add(singleFileExistingRow, singleFileRow, singleFileUpload);
+        singleFileManager = OneFilesManager.create()
+                .dropLabel(I18n.t("teacher.upload.drop.single.replace"))
+                .staging(true)
+                .maxFileSize(20 * 1024 * 1024)
+                .acceptedMimeTypes(
+                        "application/pdf", "image/*",
+                        "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .downloader((fileId, version) -> linkedStaffId == null
+                        ? null : staffService.downloadFile(linkedStaffId, null))
+                .build();
+        String existingFileName = original.getStaffRef() != null
+                ? original.getStaffRef().getOriginalFileName() : null;
+        if (linkedStaffId != null && existingFileName != null && !existingFileName.isBlank()) {
+            singleFileManager.setFile(existingFileName, original.getStaffRef().getType(), linkedStaffId);
+        }
+        wrap.add(singleFileManager);
         return wrap;
     }
 
@@ -695,7 +715,8 @@ public class UpdateTeacherDialog extends BaseActionDialog {
             }
 
             /* 2. Single primary document — delete then optionally replace */
-            if (singleFileMarkedForDeletion && selectedSingleFile == null) {
+            if (singleFileManager.isMarkedForDeletion()
+                    && singleFileManager.getPendingFile() == null) {
                 try {
                     staffService.deleteFile(linkedStaffId);
                 } catch (Exception ex) {
@@ -704,10 +725,11 @@ public class UpdateTeacherDialog extends BaseActionDialog {
                     append(I18n.t("teacher.file.delete.error", ex.getMessage()));
                 }
             }
-            if (selectedSingleFile != null) {
+            if (singleFileManager.getPendingFile() != null) {
                 try {
                     ResponseEntity<StaffDto> fileResp =
-                            staffService.uploadFile(linkedStaffId, selectedSingleFile);
+                            staffService.uploadFile(linkedStaffId,
+                                    singleFileManager.getPendingFile().toMultipartFile());
                     if (!fileResp.getStatusCode().is2xxSuccessful()) {
                         failures++;
                         append(I18n.t("teacher.file.upload.error",

@@ -22,6 +22,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.OneFilesManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -360,33 +361,12 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
                 I18n.t("student.dialog.details.section.primary.document"),
                 VaadinIcon.FILE_TEXT_O);
 
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-        row.getStyle()
-                .set("padding", "10px 14px")
-                .set("border-radius", "10px")
-                .set("background", "var(--lumo-contrast-5pct)")
-                .set("border", "1px solid var(--lumo-contrast-20pct)");
-
-        Icon icon = LinkedFilesSupport.getFileIcon(dto.getType());
-        icon.addClassName("file-row__icon");
-
-        Span fileName = new Span(name);
-        fileName.addClassName("file-row__name");
-        fileName.setTitle(name);
-
-        Anchor download = new Anchor(buildDownloadResource(), "");
-        download.add(VaadinIcon.DOWNLOAD.create());
-        download.setTarget("_blank");
-        download.addClassName("file-row__download");
-        download.getElement().setAttribute("title", I18n.t("files.download.tooltip"));
-
-        row.add(icon, fileName, download);
-        row.expand(fileName);
-        wrap.add(row);
+        OneFilesManager fileManager = OneFilesManager.create()
+                .readOnly(true)
+                .downloader((fileId, version) -> service.downloadFile(dto.getId(), null))
+                .build();
+        fileManager.setFile(name, dto.getType(), dto.getId());
+        wrap.add(fileManager);
         return wrap;
     }
 

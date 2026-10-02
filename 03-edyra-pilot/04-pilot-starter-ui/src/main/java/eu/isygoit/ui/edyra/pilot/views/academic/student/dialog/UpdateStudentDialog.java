@@ -40,6 +40,7 @@ import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
@@ -126,6 +127,7 @@ public class UpdateStudentDialog extends BaseActionDialog {
 
     /* multi file */
     private AdditionalFilesManager<StudentLinkedFileDto> filesManager;
+    private OneFilesManager singleFileManager;
 
     public UpdateStudentDialog(StudentView parentView,
                                StudentFacadeServiceApi service,
@@ -577,7 +579,22 @@ public class UpdateStudentDialog extends BaseActionDialog {
             }
         });
 
-        wrap.add(singleFileExistingRow, singleFileRow, singleFileUpload);
+        singleFileManager = OneFilesManager.create()
+                .dropLabel(I18n.t("student.upload.drop.single.replace"))
+                .staging(true)
+                .maxFileSize(20 * 1024 * 1024)
+                .acceptedMimeTypes(
+                        "application/pdf", "image/*",
+                        "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .downloader((fileId, version) -> service.downloadFile(original.getId(), null))
+                .build();
+        if (original.getOriginalFileName() != null && !original.getOriginalFileName().isBlank()) {
+            singleFileManager.setFile(original.getOriginalFileName(), original.getType(), original.getId());
+        }
+        wrap.add(singleFileManager);
         return wrap;
     }
 
@@ -862,7 +879,8 @@ public class UpdateStudentDialog extends BaseActionDialog {
                 }
             }
 
-            if (singleFileMarkedForDeletion && selectedSingleFile == null) {
+            if (singleFileManager.isMarkedForDeletion()
+                    && singleFileManager.getPendingFile() == null) {
                 try {
                     service.deleteFile(original.getId());
                 } catch (Exception ex) {
@@ -871,10 +889,11 @@ public class UpdateStudentDialog extends BaseActionDialog {
                     append(I18n.t("student.file.delete.error", ex.getMessage()));
                 }
             }
-            if (selectedSingleFile != null) {
+            if (singleFileManager.getPendingFile() != null) {
                 try {
                     ResponseEntity<StudentDto> fileResp =
-                            service.uploadFile(original.getId(), selectedSingleFile);
+                            service.uploadFile(original.getId(),
+                                    singleFileManager.getPendingFile().toMultipartFile());
                     if (!fileResp.getStatusCode().is2xxSuccessful()) {
                         failures++;
                         append(I18n.t("student.file.upload.error",

@@ -20,6 +20,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.OneFilesManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -336,9 +337,12 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         download.addClassName("file-row__download");
         download.getElement().setAttribute("title", I18n.t("files.download.tooltip"));
 
-        row.add(icon, fileName, download);
-        row.expand(fileName);
-        wrap.add(row);
+        OneFilesManager fileManager = OneFilesManager.create()
+                .readOnly(true)
+                .downloader((fileId, version) -> service.downloadFile(dto.getId(), null))
+                .build();
+        fileManager.setFile(name, dto.getType(), dto.getId());
+        wrap.add(fileManager);
         return wrap;
     }
 
