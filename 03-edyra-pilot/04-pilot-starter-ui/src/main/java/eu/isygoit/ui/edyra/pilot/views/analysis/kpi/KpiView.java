@@ -23,7 +23,6 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiDto;
 import eu.isygoit.dto.data.KpiMinDto;
-import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumKpiCategory;
 import eu.isygoit.enums.IEnumKpiType;

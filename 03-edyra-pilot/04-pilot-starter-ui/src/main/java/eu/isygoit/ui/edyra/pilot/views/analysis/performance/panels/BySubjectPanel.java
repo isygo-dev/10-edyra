@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.edyra.mock.PerformanceMockService;
-import eu.isygoit.i18n.I18n;
 
 public class BySubjectPanel extends BasePerformanceListPanel {
 

@@ -11,7 +11,6 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.api.AuditLogServiceApi;
 import eu.isygoit.dto.data.AuditLogDto;
-import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 
