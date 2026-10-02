@@ -7,7 +7,6 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
@@ -21,9 +20,6 @@ import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
-import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.StaffDto;
@@ -34,11 +30,9 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -89,16 +83,6 @@ public class UpdateTeacherDialog extends BaseActionDialog {
     private Icon avatarPlaceholderIcon;
     private MultipartFile selectedImageFile;
     private Button removeImageButton;
-
-    /* single file (staff) */
-    private Upload singleFileUpload;
-    private MultiFileMemoryBuffer singleFileBuffer;
-    private MultipartFile selectedSingleFile;
-    private boolean singleFileMarkedForDeletion = false;
-    private VerticalLayout singleFileExistingRow;
-    private Span singleFileNameSpan;
-    private Icon singleFileIcon;
-    private HorizontalLayout singleFileRow;
 
     /* multi file (staff) */
     private AdditionalFilesManager<StaffLinkedFileDto> filesManager;
@@ -345,72 +329,6 @@ public class UpdateTeacherDialog extends BaseActionDialog {
                 .set("color", "var(--lumo-secondary-text-color)");
         wrap.add(help);
 
-        singleFileExistingRow = new VerticalLayout();
-        singleFileExistingRow.setPadding(false);
-        singleFileExistingRow.setSpacing(false);
-        singleFileExistingRow.setWidthFull();
-        singleFileExistingRow.setVisible(false);
-
-        singleFileIcon = LinkedFilesSupport.getFileIcon(null);
-        singleFileIcon.addClassName("file-row__icon");
-
-        singleFileNameSpan = new Span();
-        singleFileNameSpan.addClassName("file-row__name");
-
-        Button removePendingBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
-        removePendingBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        removePendingBtn.addClassName("file-row__remove-pending");
-        removePendingBtn.setTooltipText(I18n.t("files.remove.pending"));
-        removePendingBtn.addClickListener(e -> {
-            selectedSingleFile = null;
-            singleFileRow.setVisible(false);
-            singleFileUpload.clearFileList();
-        });
-
-        singleFileRow = new HorizontalLayout(singleFileIcon, singleFileNameSpan, removePendingBtn);
-        singleFileRow.setAlignItems(FlexComponent.Alignment.CENTER);
-        singleFileRow.setSpacing(true);
-        singleFileRow.setWidthFull();
-        singleFileRow.addClassName("file-row");
-        singleFileRow.getStyle()
-                .set("padding", "8px 12px")
-                .set("border-radius", "10px")
-                .set("background", "var(--lumo-success-color-10pct)")
-                .set("border", "1px solid var(--lumo-success-color-50pct)");
-        singleFileRow.setVisible(false);
-
-        singleFileBuffer = new MultiFileMemoryBuffer();
-        singleFileUpload = new Upload(singleFileBuffer);
-        singleFileUpload.setWidthFull();
-        singleFileUpload.setMaxFiles(1);
-        singleFileUpload.setAutoUpload(true);
-        singleFileUpload.setMaxFileSize(20 * 1024 * 1024);
-        singleFileUpload.setDropLabel(new Span(I18n.t("teacher.upload.drop.single.replace")));
-        singleFileUpload.setAcceptedFileTypes(
-                "application/pdf", "image/*",
-                "application/msword",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/vnd.ms-excel",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        singleFileUpload.addClassName("files-section__upload");
-        singleFileUpload.addClassName("upload-dragger");
-        singleFileUpload.addClassName("hide-upload-file-list");
-
-        singleFileUpload.addSucceededListener(event -> {
-            try {
-                byte[] content = singleFileBuffer.getInputStream(event.getFileName()).readAllBytes();
-                selectedSingleFile = new LinkedFilesSupport.ByteArrayMultipartFile(
-                        event.getFileName(), event.getFileName(),
-                        event.getMIMEType(), content);
-                singleFileNameSpan.setText(event.getFileName());
-                updateSingleFileIcon(event.getMIMEType());
-                singleFileRow.setVisible(true);
-                singleFileUpload.clearFileList();
-            } catch (Exception ex) {
-                log.error("Failed to stage single file", ex);
-            }
-        });
-
         singleFileManager = OneFilesManager.create()
                 .dropLabel(I18n.t("teacher.upload.drop.single.replace"))
                 .staging(true)
@@ -429,84 +347,8 @@ public class UpdateTeacherDialog extends BaseActionDialog {
         if (linkedStaffId != null && existingFileName != null && !existingFileName.isBlank()) {
             singleFileManager.setFile(existingFileName, original.getStaffRef().getType(), linkedStaffId);
         }
-        wrap.remove(singleFileExistingRow, singleFileRow, singleFileUpload);
         wrap.add(singleFileManager);
         return wrap;
-    }
-
-    private void updateSingleFileIcon(String mimeType) {
-        singleFileRow.remove(singleFileIcon);
-        singleFileIcon = LinkedFilesSupport.getFileIcon(mimeType);
-        singleFileIcon.addClassName("file-row__icon");
-        singleFileRow.addComponentAtIndex(0, singleFileIcon);
-    }
-
-    private void renderExistingSingleFile() {
-        singleFileExistingRow.removeAll();
-        if (singleFileMarkedForDeletion || linkedStaffId == null) {
-            singleFileExistingRow.setVisible(false);
-            return;
-        }
-        String name = original.getStaffRef() != null
-                ? original.getStaffRef().getOriginalFileName() : null;
-        if (name == null || name.isBlank()) {
-            singleFileExistingRow.setVisible(false);
-            return;
-        }
-
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-        row.getStyle()
-                .set("padding", "8px 12px")
-                .set("border-radius", "10px")
-                .set("background", "var(--lumo-contrast-5pct)")
-                .set("border", "1px solid var(--lumo-contrast-20pct)");
-
-        Icon icon = LinkedFilesSupport.getFileIcon(original.getStaffRef().getType());
-        icon.addClassName("file-row__icon");
-
-        Span fileName = new Span(name);
-        fileName.addClassName("file-row__name");
-        fileName.setTitle(name);
-
-        Anchor download = new Anchor(buildDownloadResource(), "");
-        download.add(VaadinIcon.DOWNLOAD.create());
-        download.setTarget("_blank");
-        download.addClassName("file-row__download");
-        download.getElement().setAttribute("title", I18n.t("files.download.tooltip"));
-
-        Button deleteBtn = new Button(VaadinIcon.TRASH.create());
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ERROR);
-        deleteBtn.setTooltipText(I18n.t("files.delete.tooltip"));
-        deleteBtn.addClickListener(e -> {
-            singleFileMarkedForDeletion = true;
-            renderExistingSingleFile();
-        });
-
-        row.add(icon, fileName, download, deleteBtn);
-        row.expand(fileName);
-        singleFileExistingRow.add(row);
-        singleFileExistingRow.setVisible(true);
-    }
-
-    private StreamResource buildDownloadResource() {
-        String name = original.getStaffRef() != null && original.getStaffRef().getOriginalFileName() != null
-                ? original.getStaffRef().getOriginalFileName() : "file";
-        return new StreamResource(name, () -> {
-            if (linkedStaffId == null) throw new RuntimeException(I18n.t("files.download.failed"));
-            try {
-                ResponseEntity<Resource> resp = staffService.downloadFile(linkedStaffId, null);
-                if (resp != null && resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
-                    return resp.getBody().getInputStream();
-                }
-            } catch (Exception ex) {
-                log.error("Failed to open stream for teacher/staff file {}", linkedStaffId, ex);
-            }
-            throw new RuntimeException(I18n.t("files.download.failed"));
-        });
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -599,7 +441,6 @@ public class UpdateTeacherDialog extends BaseActionDialog {
             staffNotesArea.setValue(nvl(original.getStaffRef().getNotes()));
         }
 
-        renderExistingSingleFile();
     }
 
     /* ══════════════════════════════════════════════════════════════

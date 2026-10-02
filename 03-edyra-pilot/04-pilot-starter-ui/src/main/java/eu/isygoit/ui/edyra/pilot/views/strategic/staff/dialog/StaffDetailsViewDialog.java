@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.dependency.CssImport;
-import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
@@ -11,7 +10,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.StaffDto;
@@ -19,11 +17,8 @@ import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -313,30 +308,6 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         VerticalLayout wrap = sectionWrapper(I18n.t("staff.dialog.details.section.primary.document"),
                 VaadinIcon.FILE_TEXT_O);
 
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-        row.getStyle()
-                .set("padding", "10px 14px")
-                .set("border-radius", "10px")
-                .set("background", "var(--lumo-contrast-5pct)")
-                .set("border", "1px solid var(--lumo-contrast-20pct)");
-
-        Icon icon = LinkedFilesSupport.getFileIcon(dto.getType());
-        icon.addClassName("file-row__icon");
-
-        Span fileName = new Span(name);
-        fileName.addClassName("file-row__name");
-        fileName.setTitle(name);
-
-        Anchor download = new Anchor(buildDownloadResource(), "");
-        download.add(VaadinIcon.DOWNLOAD.create());
-        download.setTarget("_blank");
-        download.addClassName("file-row__download");
-        download.getElement().setAttribute("title", I18n.t("files.download.tooltip"));
-
         OneFilesManager fileManager = OneFilesManager.create()
                 .readOnly(true)
                 .downloader((fileId, version) -> service.downloadFile(dto.getId(), null))
@@ -344,22 +315,6 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         fileManager.setFile(name, dto.getType(), dto.getId());
         wrap.add(fileManager);
         return wrap;
-    }
-
-    private StreamResource buildDownloadResource() {
-        String name = dto.getOriginalFileName() != null ? dto.getOriginalFileName() : "file";
-        return new StreamResource(name, () -> {
-            ResponseEntity<Resource> resp = service.downloadFile(dto.getId(), null);
-            if (resp != null && resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
-                try {
-                    return resp.getBody().getInputStream();
-                } catch (Exception ex) {
-                    log.error("Failed to open stream for staff file {}", dto.getId(), ex);
-                    throw new RuntimeException(I18n.t("files.download.failed"));
-                }
-            }
-            throw new RuntimeException(I18n.t("files.download.failed"));
-        });
     }
 
     private Component buildMultiFileSection() {

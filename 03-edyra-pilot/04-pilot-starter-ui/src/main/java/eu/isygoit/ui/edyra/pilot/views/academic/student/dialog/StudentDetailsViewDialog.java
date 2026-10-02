@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.academic.student.dialog;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.dependency.CssImport;
-import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
@@ -11,7 +10,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
@@ -21,11 +19,8 @@ import eu.isygoit.enums.IEnumParentSelection;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -373,22 +368,6 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
     /* ══════════════════════════════════════════════════════════════
      * Multi-file
      * ══════════════════════════════════════════════════════════════ */
-
-    private StreamResource buildDownloadResource() {
-        String name = dto.getOriginalFileName() != null ? dto.getOriginalFileName() : "file";
-        return new StreamResource(name, () -> {
-            ResponseEntity<Resource> resp = service.downloadFile(dto.getId(), null);
-            if (resp != null && resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
-                try {
-                    return resp.getBody().getInputStream();
-                } catch (Exception ex) {
-                    log.error("Failed to open stream for student file {}", dto.getId(), ex);
-                    throw new RuntimeException(I18n.t("files.download.failed"));
-                }
-            }
-            throw new RuntimeException(I18n.t("files.download.failed"));
-        });
-    }
 
     /* ══════════════════════════════════════════════════════════════
      * Helpers
