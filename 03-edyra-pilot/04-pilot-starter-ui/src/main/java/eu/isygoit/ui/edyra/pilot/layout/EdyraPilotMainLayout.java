@@ -26,6 +26,11 @@ public class EdyraPilotMainLayout extends BaseMainLayout {
     }
 
     @Override
+    protected String getSettingsRoute() {
+        return getModuleKey() + "/settings";
+    }
+
+    @Override
     protected String getTitle() {
         return I18n.t("edyra.pilot.layout.title");
     }
