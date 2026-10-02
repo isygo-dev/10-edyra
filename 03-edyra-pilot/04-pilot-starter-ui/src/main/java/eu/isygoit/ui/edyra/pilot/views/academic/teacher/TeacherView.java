@@ -71,7 +71,7 @@ public class TeacherView extends ManagementVerticalView {
     private List<TeacherMinDto> currentTeachers = new ArrayList<>();
 
     @Autowired
-    public TeacherView(TeacherServiceApi service, StaffFacadeServiceApi staffService) {
+    public TeacherView(TeacherServiceApi service, StaffFacadeServiceApi staffService, TeacherServiceApi teacherServiceApi) {
         this.service = service;
         this.staffService = staffService;
 
@@ -236,7 +236,7 @@ public class TeacherView extends ManagementVerticalView {
     }
 
     public void openDetailsDialog(TeacherMinDto dto) {
-        new TeacherDetailsViewDialog(fetchFull(dto)).open();
+        new TeacherDetailsViewDialog(fetchFull(dto), service, staffService).open();
     }
 
     public void openUpdateDialog(TeacherMinDto dto) {
