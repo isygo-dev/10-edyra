@@ -28,7 +28,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class StudentDetailsViewDialog extends DetailsViewDialog {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");

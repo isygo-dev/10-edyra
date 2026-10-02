@@ -20,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.format.DateTimeFormatter;
 
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
 
     private static final DateTimeFormatter DATE_FORMATTER =

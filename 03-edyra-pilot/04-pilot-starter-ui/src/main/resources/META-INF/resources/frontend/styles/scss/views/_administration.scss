@@ -23,25 +23,25 @@
 @import "../abstracts/variables";
 
 // ─── Local variables ──────────────────────────────────────────────
-$chip-active-bg: #d1fae5;
-$chip-active-fg: #065f46;
-$chip-inactive-bg: #fee2e2;
-$chip-inactive-fg: #991b1b;
-$chip-value-bg: #dbeafe;
-$chip-value-fg: #1e40af;
-$chip-script-bg: #ede9fe;
-$chip-script-fg: #6d28d9;
-$chip-value-type-bg: #e0f2fe;
-$chip-value-type-fg: #075985;
-$chip-scope-bg: #fef3c7;
-$chip-scope-fg: #92400e;
+$chip-active-bg: rgba($color-success, 0.1);
+$chip-active-fg: $color-success;
+$chip-inactive-bg: rgba($color-danger, 0.1);
+$chip-inactive-fg: $color-danger;
+$chip-value-bg: $color-primary-10;
+$chip-value-fg: $color-primary;
+$chip-script-bg: #f3f0fd;
+$chip-script-fg: #6e5dc6;
+$chip-value-type-bg: #e9f2ff;
+$chip-value-type-fg: #0055cc;
+$chip-scope-bg: #fff7d6;
+$chip-scope-fg: #a54800;
 
 // ═══════════════════════════════════════════════════════════════════
 // VIEW CHROME — header · stats · tabs
 // ═══════════════════════════════════════════════════════════════════
 
 .administration-view {
-  // Per-module brand accent (see modules.css). Falls back to the design
+  // Per-module brand accent (see the shared _modules.scss). Falls back to the design
   // token so the view still renders correctly outside a module layout.
   --admin-accent: var(--wams-module-accent, #{$color-primary});
   --admin-accent-gradient: var(
@@ -512,7 +512,7 @@ $chip-scope-fg: #92400e;
     align-items: center;
     gap: 4px;
     padding: 2px 10px;
-    border-radius: 999px;
+    border-radius: $radius-sm;
     font-size: var(--lumo-font-size-xs);
     font-weight: 600;
     line-height: 1.6;

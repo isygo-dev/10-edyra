@@ -54,7 +54,7 @@ import java.util.stream.Collectors;
  * </ul>
  */
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class BudgetDetailsViewDialog extends BaseActionDialog {
 
     // ==================================================================

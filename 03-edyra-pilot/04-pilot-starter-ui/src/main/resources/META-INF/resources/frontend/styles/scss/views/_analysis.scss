@@ -51,7 +51,7 @@
     }
 
     &.stat-card-warning {
-      border-left-color: var(--lumo-warning-color);
+      border-left-color: var(--wams-warning-color);
     }
 
     &.stat-card-error {
@@ -202,7 +202,7 @@
         }
 
         &.stat-chip-warning .card__row-value {
-          color: var(--lumo-warning-text-color);
+          color: var(--wams-warning-color);
         }
 
         &.stat-chip-error .card__row-value {
@@ -256,7 +256,7 @@
     }
 
     &.overview-card-warning {
-      border-top-color: var(--lumo-warning-color);
+      border-top-color: var(--wams-warning-color);
     }
 
     &.overview-card-error {

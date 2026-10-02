@@ -59,7 +59,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * </ol>
  */
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class CreateStaffDialog extends BaseActionDialog {
 
     private final StaffView parentView;

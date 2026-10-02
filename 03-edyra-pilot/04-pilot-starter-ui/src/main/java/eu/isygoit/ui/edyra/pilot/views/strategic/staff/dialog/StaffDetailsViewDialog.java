@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
  * primary document (download only) and additional files (read-only).
  */
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class StaffDetailsViewDialog extends DetailsViewDialog {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");

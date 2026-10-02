@@ -22,7 +22,7 @@ import java.util.List;
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class UpdateSchoolYearDialog extends BaseActionDialog {
 
     private final SchoolYearsPanel parentView;

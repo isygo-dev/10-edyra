@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.Locale;
 
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
 
     private final SchoolLevelDto dto;

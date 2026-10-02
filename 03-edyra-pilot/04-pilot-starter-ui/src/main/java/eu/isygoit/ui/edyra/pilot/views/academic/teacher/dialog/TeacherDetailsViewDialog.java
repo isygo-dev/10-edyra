@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
  * sourced from the linked {@link StaffDto} through {@link StaffFacadeServiceApi}.
  */
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class TeacherDetailsViewDialog extends DetailsViewDialog {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");

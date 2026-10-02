@@ -17,7 +17,7 @@ import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
 
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class BudgetLineItemDetailsViewDialog extends DetailsViewDialog {
 
     private final BudgetLineItemDto dto;

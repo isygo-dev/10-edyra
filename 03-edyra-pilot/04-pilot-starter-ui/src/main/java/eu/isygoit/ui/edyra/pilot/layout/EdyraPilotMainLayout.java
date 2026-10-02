@@ -12,12 +12,17 @@ import eu.isygoit.ui.common.layout.BaseMainLayout;
 
 import java.util.List;
 
-@CssImport("./styles/edyra-pilot.css")
+@CssImport("./styles/scss/main.scss")
 public class EdyraPilotMainLayout extends BaseMainLayout {
 
     @Override
     protected String getModuleKey() {
         return "edyra-pilot";
+    }
+
+    @Override
+    protected String getProfileRoute() {
+        return getModuleKey() + "/profile";
     }
 
     @Override

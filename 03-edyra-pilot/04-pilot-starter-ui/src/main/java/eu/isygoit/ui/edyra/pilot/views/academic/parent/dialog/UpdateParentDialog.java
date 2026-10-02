@@ -46,7 +46,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * <p>Same layout as {@link CreateParentDialog}: profile photo hero + tabs.
  */
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class UpdateParentDialog extends BaseActionDialog {
 
     private final ParentView parentView;

@@ -46,7 +46,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * </ul>
  */
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.css", themeFor = "vaadin-upload")
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class UpdateSchoolLevelDialog extends BaseActionDialog {
 
     private static final List<String> GRADE_OPTIONS = Arrays.asList(
