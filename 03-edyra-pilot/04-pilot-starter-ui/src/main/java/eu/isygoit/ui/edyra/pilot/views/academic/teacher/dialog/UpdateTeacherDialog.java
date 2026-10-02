@@ -451,10 +451,11 @@ public class UpdateTeacherDialog extends BaseActionDialog {
         fileName.addClassName("file-row__name");
         fileName.setTitle(name);
 
-        Button downloadBtn = new Button(VaadinIcon.DOWNLOAD.create());
-        downloadBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        downloadBtn.setTooltipText(I18n.t("files.download.tooltip"));
-        downloadBtn.addClickListener(e -> triggerDownload(name));
+        Anchor download = new Anchor(buildDownloadResource(), "");
+        download.add(VaadinIcon.DOWNLOAD.create());
+        download.setTarget("_blank");
+        download.addClassName("file-row__download");
+        download.getElement().setAttribute("title", I18n.t("files.download.tooltip"));
 
         Button deleteBtn = new Button(VaadinIcon.TRASH.create());
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ERROR);
@@ -464,33 +465,27 @@ public class UpdateTeacherDialog extends BaseActionDialog {
             renderExistingSingleFile();
         });
 
-        row.add(icon, fileName, downloadBtn, deleteBtn);
+        row.add(icon, fileName, download, deleteBtn);
         row.expand(fileName);
         singleFileExistingRow.add(row);
         singleFileExistingRow.setVisible(true);
     }
 
-    private void triggerDownload(String name) {
-        if (linkedStaffId == null) return;
-        try {
-            ResponseEntity<Resource> resp = staffService.downloadFile(linkedStaffId, null);
-            if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
-                StreamResource sr = new StreamResource(name, () -> {
-                    try {
-                        return resp.getBody().getInputStream();
-                    } catch (Exception ex) {
-                        throw new RuntimeException(ex);
-                    }
-                });
-                Anchor anchor = new Anchor(sr, "");
-                anchor.getElement().setAttribute("download", name);
-                anchor.setVisible(false);
-                add(anchor);
-                anchor.getElement().callJsFunction("click");
+    private StreamResource buildDownloadResource() {
+        String name = original.getStaffRef() != null && original.getStaffRef().getOriginalFileName() != null
+                ? original.getStaffRef().getOriginalFileName() : "file";
+        return new StreamResource(name, () -> {
+            if (linkedStaffId == null) throw new RuntimeException(I18n.t("files.download.failed"));
+            try {
+                ResponseEntity<Resource> resp = staffService.downloadFile(linkedStaffId, null);
+                if (resp != null && resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
+                    return resp.getBody().getInputStream();
+                }
+            } catch (Exception ex) {
+                log.error("Failed to open stream for teacher/staff file {}", linkedStaffId, ex);
             }
-        } catch (Exception ex) {
-            log.error("Download failed for staff {}", linkedStaffId, ex);
-        }
+            throw new RuntimeException(I18n.t("files.download.failed"));
+        });
     }
 
     /* ══════════════════════════════════════════════════════════════
