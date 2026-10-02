@@ -429,6 +429,7 @@ public class UpdateTeacherDialog extends BaseActionDialog {
         if (linkedStaffId != null && existingFileName != null && !existingFileName.isBlank()) {
             singleFileManager.setFile(existingFileName, original.getStaffRef().getType(), linkedStaffId);
         }
+        wrap.remove(singleFileExistingRow, singleFileRow, singleFileUpload);
         wrap.add(singleFileManager);
         return wrap;
     }

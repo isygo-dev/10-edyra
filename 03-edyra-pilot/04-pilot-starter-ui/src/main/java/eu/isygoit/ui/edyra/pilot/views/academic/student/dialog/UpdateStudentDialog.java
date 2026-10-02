@@ -594,6 +594,7 @@ public class UpdateStudentDialog extends BaseActionDialog {
         if (original.getOriginalFileName() != null && !original.getOriginalFileName().isBlank()) {
             singleFileManager.setFile(original.getOriginalFileName(), original.getType(), original.getId());
         }
+        wrap.remove(singleFileExistingRow, singleFileRow, singleFileUpload);
         wrap.add(singleFileManager);
         return wrap;
     }

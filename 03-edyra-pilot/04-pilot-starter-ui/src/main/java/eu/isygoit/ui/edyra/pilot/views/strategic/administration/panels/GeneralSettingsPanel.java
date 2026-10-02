@@ -18,14 +18,11 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.*;
-import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.binder.ValueContext;
 import com.vaadin.flow.data.validator.IntegerRangeValidator;
 import com.vaadin.flow.data.validator.RegexpValidator;
-import com.vaadin.flow.server.StreamResource;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.InstitutionFacadeServiceApi;
 import eu.isygoit.dto.data.InstitutionDto;
@@ -36,9 +33,8 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.OneFilesManager;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -149,14 +145,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private Button removeLogoButton;
 
     // ─── Single file ──────────────────────────────────────────────────
-    private Upload singleFileUpload;
-    private MultiFileMemoryBuffer singleFileBuffer;
-    private MultipartFile selectedSingleFile;
-    private boolean singleFileMarkedForDeletion = false;
-    private VerticalLayout singleFileExistingRow;
-    private Span singleFileNameSpan;
-    private Icon singleFileIcon;
-    private HorizontalLayout singleFileRow;
+    private OneFilesManager singleFileManager;
 
     // ─── Multi-file ───────────────────────────────────────────────────
     private AdditionalFilesManager<InstitutionLinkedFileDto> filesManager;
@@ -217,9 +206,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         // reset media UI
         selectedLogoFile = null;
-        selectedSingleFile = null;
-        singleFileMarkedForDeletion = false;
-
         hydrateLogoFromDto();
         renderExistingSingleFile();
         loadExistingFiles();
@@ -684,154 +670,28 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 .set("color", "var(--lumo-secondary-text-color)");
         block.add(help);
 
-        /* Existing file row (above) */
-        singleFileExistingRow = new VerticalLayout();
-        singleFileExistingRow.setPadding(false);
-        singleFileExistingRow.setSpacing(false);
-        singleFileExistingRow.setWidthFull();
-        singleFileExistingRow.setVisible(false);
-
-        /* Newly selected file row (above) */
-        singleFileIcon = LinkedFilesSupport.getFileIcon(null);
-        singleFileIcon.addClassName("file-row__icon");
-
-        singleFileNameSpan = new Span();
-        singleFileNameSpan.addClassName("file-row__name");
-
-        Button removePendingBtn = new Button(VaadinIcon.CLOSE_SMALL.create());
-        removePendingBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        removePendingBtn.addClassName("file-row__remove-pending");
-        removePendingBtn.setTooltipText(I18n.t("files.remove.pending"));
-        removePendingBtn.addClickListener(e -> {
-            selectedSingleFile = null;
-            singleFileRow.setVisible(false);
-            singleFileUpload.clearFileList();
-        });
-
-        singleFileRow = new HorizontalLayout(singleFileIcon, singleFileNameSpan, removePendingBtn);
-        singleFileRow.setAlignItems(FlexComponent.Alignment.CENTER);
-        singleFileRow.setSpacing(true);
-        singleFileRow.setWidthFull();
-        singleFileRow.addClassName("file-row");
-        singleFileRow.getStyle()
-                .set("padding", "8px 12px")
-                .set("border-radius", "10px")
-                .set("background", "var(--lumo-success-color-10pct)")
-                .set("border", "1px solid var(--lumo-success-color-50pct)");
-        singleFileRow.setVisible(false);
-
-        /* Upload (below) */
-        singleFileBuffer = new MultiFileMemoryBuffer();
-        singleFileUpload = new Upload(singleFileBuffer);
-        singleFileUpload.setWidthFull();
-        singleFileUpload.setMaxFiles(1);
-        singleFileUpload.setAutoUpload(true);
-        singleFileUpload.setMaxFileSize(20 * 1024 * 1024);
-        singleFileUpload.setDropLabel(new Span(I18n.t("administration.institution.upload.single")));
-        singleFileUpload.setAcceptedFileTypes(
-                "application/pdf", "image/*",
-                "application/msword",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/vnd.ms-excel",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        singleFileUpload.addClassName("files-section__upload");
-        singleFileUpload.addClassName("upload-dragger");
-        singleFileUpload.addClassName("hide-upload-file-list");
-
-        singleFileUpload.addSucceededListener(event -> {
-            try {
-                byte[] content = singleFileBuffer.getInputStream(event.getFileName()).readAllBytes();
-                selectedSingleFile = new LinkedFilesSupport.ByteArrayMultipartFile(
-                        event.getFileName(), event.getFileName(),
-                        event.getMIMEType(), content);
-                singleFileNameSpan.setText(event.getFileName());
-                updateSingleFileIcon(event.getMIMEType());
-                singleFileRow.setVisible(true);
-                singleFileUpload.clearFileList();
-            } catch (Exception ex) {
-                log.error("Failed to stage single institution file", ex);
-            }
-        });
-
-        block.add(singleFileExistingRow, singleFileRow, singleFileUpload);
+        singleFileManager = OneFilesManager.create()
+                .dropLabel(I18n.t("administration.institution.upload.single"))
+                .staging(true)
+                .maxFileSize(20 * 1024 * 1024)
+                .acceptedMimeTypes(
+                        "application/pdf", "image/*",
+                        "application/msword",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .downloader((fileId, version) -> service.downloadFile(institution.getId(), null))
+                .build();
+        block.add(singleFileManager);
         return block;
     }
 
-    private void updateSingleFileIcon(String mimeType) {
-        singleFileRow.remove(singleFileIcon);
-        singleFileIcon = LinkedFilesSupport.getFileIcon(mimeType);
-        singleFileIcon.addClassName("file-row__icon");
-        singleFileRow.addComponentAtIndex(0, singleFileIcon);
-    }
-
     private void renderExistingSingleFile() {
-        singleFileExistingRow.removeAll();
-        if (singleFileMarkedForDeletion) {
-            singleFileExistingRow.setVisible(false);
-            return;
-        }
         String name = institution.getOriginalFileName();
-        if (name == null || name.isBlank()) {
-            singleFileExistingRow.setVisible(false);
-            return;
-        }
-
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("file-row");
-        row.getStyle()
-                .set("padding", "8px 12px")
-                .set("border-radius", "10px")
-                .set("background", "var(--lumo-contrast-5pct)")
-                .set("border", "1px solid var(--lumo-contrast-20pct)");
-
-        Icon icon = LinkedFilesSupport.getFileIcon(institution.getType());
-        icon.addClassName("file-row__icon");
-
-        Span fileName = new Span(name);
-        fileName.addClassName("file-row__name");
-        fileName.setTitle(name);
-
-        Button downloadBtn = new Button(VaadinIcon.DOWNLOAD.create());
-        downloadBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        downloadBtn.setTooltipText(I18n.t("files.download.tooltip"));
-        downloadBtn.addClickListener(e -> triggerFileDownload(name));
-
-        Button deleteBtn = new Button(VaadinIcon.TRASH.create());
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ERROR);
-        deleteBtn.setTooltipText(I18n.t("files.delete.tooltip"));
-        deleteBtn.addClickListener(e -> {
-            singleFileMarkedForDeletion = true;
-            renderExistingSingleFile();
-        });
-
-        row.add(icon, fileName, downloadBtn, deleteBtn);
-        row.expand(fileName);
-        singleFileExistingRow.add(row);
-        singleFileExistingRow.setVisible(true);
-    }
-
-    private void triggerFileDownload(String name) {
-        try {
-            ResponseEntity<Resource> resp = service.downloadFile(institution.getId(), null);
-            if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
-                StreamResource sr = new StreamResource(name, () -> {
-                    try {
-                        return resp.getBody().getInputStream();
-                    } catch (Exception ex) {
-                        throw new RuntimeException(ex);
-                    }
-                });
-                Anchor anchor = new Anchor(sr, "");
-                anchor.getElement().setAttribute("download", name);
-                anchor.setVisible(false);
-                add(anchor);
-                anchor.getElement().callJsFunction("click");
-            }
-        } catch (Exception ex) {
-            log.error("Download failed", ex);
+        if (singleFileManager != null) {
+            singleFileManager.setFile(
+                    name, institution.getType(), name == null || name.isBlank()
+                            ? null : institution.getId());
         }
     }
 
@@ -1222,7 +1082,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
             }
 
             /* 3. Single file — delete when flagged, then upload if a new one is staged */
-            if (singleFileMarkedForDeletion && selectedSingleFile == null && institutionId != null) {
+            if (singleFileManager.isMarkedForDeletion()
+                    && singleFileManager.getPendingFile() == null && institutionId != null) {
                 try {
                     service.deleteFile(institutionId);
                     institution.setOriginalFileName(null);
@@ -1231,10 +1092,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
                     log.error("Single file delete failed for institution {}", institutionId, ex);
                 }
             }
-            if (selectedSingleFile != null && institutionId != null) {
+            if (singleFileManager.getPendingFile() != null && institutionId != null) {
                 try {
                     ResponseEntity<InstitutionDto> fileResp =
-                            service.uploadFile(institutionId, selectedSingleFile);
+                            service.uploadFile(institutionId,
+                                    singleFileManager.getPendingFile().toMultipartFile());
                     if (!fileResp.getStatusCode().is2xxSuccessful()) {
                         failures++;
                         Notification.show(
@@ -1283,9 +1145,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
             /* 5. Reset staged media, rehydrate from updated DTO */
             selectedLogoFile = null;
-            selectedSingleFile = null;
-            singleFileMarkedForDeletion = false;
-
             binder.readBean(institution);
             hydrateLogoFromDto();
             renderExistingSingleFile();
@@ -1319,9 +1178,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         // reset staged state
         selectedLogoFile = null;
-        selectedSingleFile = null;
-        singleFileMarkedForDeletion = false;
-
         hydrateLogoFromDto();
         renderExistingSingleFile();
         loadExistingFiles();
