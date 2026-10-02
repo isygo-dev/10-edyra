@@ -8,7 +8,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard.ChipColor;
 import eu.isygoit.ui.common.card.ProfileCard;
 import org.springframework.util.StringUtils;
 
@@ -47,7 +46,7 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
 
     @Override
     protected String cardCssClassName() {
-        return "card";
+        return "wams-parent-card";
     }
 
     /* ══════════════════════════════════════════════════════════════

@@ -20,7 +20,7 @@
 // RTL: the app ships an ar_SA locale — use logical properties.
 // ═══════════════════════════════════════════════════════════════════
 
-@use "../abstracts/variables" as *;
+@import "../abstracts/variables";
 
 // ─── Local variables ──────────────────────────────────────────────
 $chip-active-bg: #d1fae5;

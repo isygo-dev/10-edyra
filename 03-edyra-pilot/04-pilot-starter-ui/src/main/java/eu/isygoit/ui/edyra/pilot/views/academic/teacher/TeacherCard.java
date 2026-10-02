@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.teacher;
 
-import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;
@@ -9,7 +8,6 @@ import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard.ChipColor;
 import eu.isygoit.ui.common.card.ProfileCard;
 import org.springframework.util.StringUtils;
 
@@ -49,10 +47,6 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
         initCard();
     }
 
-    @Override
-    protected String cardCssClassName() {
-        return "card";
-    }
 
     /* ══════════════════════════════════════════════════════════════
      * Profile accessors
@@ -194,8 +188,8 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
     }
 
     @Override
-    protected void onCardAttach(AttachEvent event) {
-        // nothing
+    protected String cardCssClassName() {
+        return "wams-teacher-card";
     }
 
     /* ══════════════════════════════════════════════════════════════
