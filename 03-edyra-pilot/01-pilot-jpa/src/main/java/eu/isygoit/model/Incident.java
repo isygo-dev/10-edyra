@@ -32,8 +32,8 @@ public class Incident extends AuditableEntity<Long> implements ITenantAssignable
         IStatusAssignable<IEnumIncidentStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "incident_seq", sequenceName = "incident_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "incident_seq")
+    @SequenceGenerator(name = "incident_seq_generator", sequenceName = "incident_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "incident_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

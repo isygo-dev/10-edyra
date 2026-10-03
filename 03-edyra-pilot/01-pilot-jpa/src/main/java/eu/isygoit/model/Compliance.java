@@ -31,8 +31,8 @@ public class Compliance extends AuditableEntity<Long> implements ITenantAssignab
         IStatusAssignable<IEnumComplianceStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "compliance_seq", sequenceName = "compliance_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "compliance_seq")
+    @SequenceGenerator(name = "compliance_seq_generator", sequenceName = "compliance_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "compliance_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

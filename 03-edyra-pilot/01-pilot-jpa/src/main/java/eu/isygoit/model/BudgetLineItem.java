@@ -44,8 +44,8 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
         IMultiFileEntity<BudgetLineLinkedFile> {
 
     @Id
-    @SequenceGenerator(name = "budget_line_item_seq", sequenceName = "budget_line_item_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "budget_line_item_seq")
+    @SequenceGenerator(name = "budget_line_item_seq_generator", sequenceName = "budget_line_item_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "budget_line_item_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

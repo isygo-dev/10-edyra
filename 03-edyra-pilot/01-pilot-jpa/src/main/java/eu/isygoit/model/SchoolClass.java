@@ -56,9 +56,9 @@ public class SchoolClass extends AuditableEntity<Long>
 
     /** Surrogate identifier. Example: {@code 42L}. */
     @Id
-    @SequenceGenerator(name = "school_class_seq",
+    @SequenceGenerator(name = "school_class_seq_generator",
             sequenceName = "school_class_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "school_class_seq")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "school_class_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

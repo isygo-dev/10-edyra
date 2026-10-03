@@ -76,8 +76,8 @@ public class Parent extends AuditableEntity<Long>
      * Example: {@code 3001L}
      */
     @Id
-    @SequenceGenerator(name = "parent_seq", sequenceName = "parent_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "parent_seq")
+    @SequenceGenerator(name = "parent_seq_generator", sequenceName = "parent_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "parent_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

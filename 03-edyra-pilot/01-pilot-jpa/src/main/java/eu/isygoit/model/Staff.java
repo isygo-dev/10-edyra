@@ -64,8 +64,8 @@ public class Staff extends AuditableEntity<Long>
         IStatusAssignable<IEnumStaffStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "staff_seq", sequenceName = "staff_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "staff_seq")
+    @SequenceGenerator(name = "staff_seq_generator", sequenceName = "staff_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "staff_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

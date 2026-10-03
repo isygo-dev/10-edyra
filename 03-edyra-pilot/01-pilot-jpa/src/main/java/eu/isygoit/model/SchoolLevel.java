@@ -42,8 +42,8 @@ public class SchoolLevel extends AuditableEntity<Long>
     // ---------------------------------------------------------------------
 
     @Id
-    @SequenceGenerator(name = "school_level_seq", sequenceName = "school_level_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "school_level_seq")
+    @SequenceGenerator(name = "school_level_seq_generator", sequenceName = "school_level_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "school_level_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

@@ -51,10 +51,10 @@ public class Regulation extends AuditableEntity<Long>
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "regulation_seq",
+    @SequenceGenerator(name = "regulation_seq_generator",
             sequenceName = "regulation_sequence",
             allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "regulation_seq")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "regulation_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

@@ -35,8 +35,8 @@ public class Report extends AuditableEntity<Long>
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "report_seq", sequenceName = "report_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "report_seq")
+    @SequenceGenerator(name = "report_seq_generator", sequenceName = "report_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "report_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

@@ -25,8 +25,8 @@ import java.time.LocalDate;
 public class Milestone extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
-    @SequenceGenerator(name = "milestone_seq", sequenceName = "milestone_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "milestone_seq")
+    @SequenceGenerator(name = "milestone_seq_generator", sequenceName = "milestone_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "milestone_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

@@ -31,8 +31,8 @@ public class Kpi extends AuditableEntity<Long> implements ITenantAssignable ,
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "kpi_seq", sequenceName = "kpi_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "kpi_seq")
+    @SequenceGenerator(name = "kpi_sequence_generator", sequenceName = "kpi_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "kpi_sequence_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

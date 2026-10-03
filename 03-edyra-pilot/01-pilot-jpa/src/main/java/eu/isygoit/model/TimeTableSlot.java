@@ -34,8 +34,8 @@ public class TimeTableSlot extends AuditableEntity<Long>
         IStatusAssignable<IEnumTimeSlotStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "timetable_slot_seq", sequenceName = "timetable_slot_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "timetable_slot_seq")
+    @SequenceGenerator(name = "timetable_slot_seq_generator", sequenceName = "timetable_slot_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "timetable_slot_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

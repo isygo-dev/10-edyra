@@ -34,8 +34,8 @@ public class Room extends AuditableEntity<Long>
         IStatusAssignable<IEnumRoomStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "room_seq", sequenceName = "room_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "room_seq")
+    @SequenceGenerator(name = "room_seq_generator", sequenceName = "room_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "room_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

@@ -29,8 +29,8 @@ public class TimeTable extends AuditableEntity<Long> implements ITenantAssignabl
         IStatusAssignable<IEnumTimetableStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "timetable_seq", sequenceName = "timetable_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "timetable_seq")
+    @SequenceGenerator(name = "timetable_seq_generator", sequenceName = "timetable_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "timetable_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

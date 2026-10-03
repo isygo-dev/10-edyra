@@ -60,9 +60,9 @@ public class StudentParentLink extends AuditableEntity<Long>
         implements ITenantAssignable {
 
     @Id
-    @SequenceGenerator(name = "student_parent_link_seq",
+    @SequenceGenerator(name = "student_parent_link_seq_generator",
             sequenceName = "student_parent_link_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "student_parent_link_seq")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "student_parent_link_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

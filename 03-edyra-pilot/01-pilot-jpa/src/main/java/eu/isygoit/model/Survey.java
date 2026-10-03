@@ -31,8 +31,8 @@ public class Survey extends AuditableEntity<Long> implements ITenantAssignable, 
         IStatusAssignable<IEnumSurveyStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "survey_seq", sequenceName = "survey_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "survey_seq")
+    @SequenceGenerator(name = "survey_seq_generator", sequenceName = "survey_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "survey_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

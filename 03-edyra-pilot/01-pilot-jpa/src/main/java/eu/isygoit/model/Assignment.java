@@ -30,8 +30,8 @@ public class Assignment extends AuditableEntity<Long> implements ITenantAssignab
         IStatusAssignable<IEnumAssignmentStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "assignment_seq", sequenceName = "assignment_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "assignment_seq")
+    @SequenceGenerator(name = "assignment_seq_generator", sequenceName = "assignment_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "assignment_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

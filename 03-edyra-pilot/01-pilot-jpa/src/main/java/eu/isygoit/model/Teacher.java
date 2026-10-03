@@ -28,8 +28,8 @@ public class Teacher extends AuditableEntity<Long> implements ITenantAssignable,
         IStatusAssignable<IEnumTeacherStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "teacher_seq", sequenceName = "teacher_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "teacher_seq")
+    @SequenceGenerator(name = "teacher_seq_generator", sequenceName = "teacher_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "teacher_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

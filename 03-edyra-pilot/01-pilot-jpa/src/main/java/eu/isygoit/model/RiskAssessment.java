@@ -29,8 +29,8 @@ public class RiskAssessment extends AuditableEntity<Long> implements ITenantAssi
         IStatusAssignable<IEnumRiskAssessmentStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "risk_assessment_seq", sequenceName = "risk_assessment_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "risk_assessment_seq")
+    @SequenceGenerator(name = "risk_assessment_seq_generator", sequenceName = "risk_assessment_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "risk_assessment_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

@@ -34,8 +34,8 @@ public class Message extends AuditableEntity<Long> implements ITenantAssignable 
         IStatusAssignable<IEnumMessageStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "message_seq", sequenceName = "message_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "message_seq")
+    @SequenceGenerator(name = "message_seq_generator", sequenceName = "message_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "message_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

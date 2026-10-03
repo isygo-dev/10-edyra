@@ -32,8 +32,8 @@ public class Project extends AuditableEntity<Long> implements ITenantAssignable,
         IStatusAssignable<IEnumProjectStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "project_seq", sequenceName = "project_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "project_seq")
+    @SequenceGenerator(name = "project_seq_generator", sequenceName = "project_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "project_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

@@ -40,8 +40,8 @@ import java.util.Map;
 public class Settings extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
-    @SequenceGenerator(name = "settings_seq", sequenceName = "settings_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "settings_seq")
+    @SequenceGenerator(name = "settings_seq_generator", sequenceName = "settings_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "settings_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

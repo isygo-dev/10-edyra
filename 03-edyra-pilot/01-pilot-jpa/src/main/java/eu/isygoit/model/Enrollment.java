@@ -38,8 +38,8 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
         IStatusAssignable<IEnumEnrollmentStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "enrollment_seq", sequenceName = "enrollment_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "enrollment_seq")
+    @SequenceGenerator(name = "enrollment_seq_generator", sequenceName = "enrollment_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "enrollment_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

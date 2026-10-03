@@ -39,10 +39,10 @@ import java.util.List;
 public class InstitutionProfile extends AuditableEntity<Long> implements IIdAssignable<Long> {
 
     @Id
-    @SequenceGenerator(name = "institution_profile_seq",
+    @SequenceGenerator(name = "institution_profile_seq_generator",
             sequenceName = "institution_profile_sequence",
             allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "institution_profile_seq")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "institution_profile_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

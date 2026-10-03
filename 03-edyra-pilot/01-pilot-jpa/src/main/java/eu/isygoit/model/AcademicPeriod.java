@@ -42,8 +42,8 @@ public class AcademicPeriod extends AuditableEntity<Long>
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "academic_period_seq", sequenceName = "academic_period_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "academic_period_seq")
+    @SequenceGenerator(name = "academic_period_seq_generator", sequenceName = "academic_period_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "academic_period_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

@@ -49,8 +49,8 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
         IStatusAssignable<IEnumBudgetStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "budget_seq", sequenceName = "budget_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "budget_seq")
+    @SequenceGenerator(name = "budget_seq_generator", sequenceName = "budget_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "budget_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

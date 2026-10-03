@@ -48,8 +48,8 @@ public class SchoolYear extends AuditableEntity<Long> implements
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "school_year_seq", sequenceName = "school_year_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "school_year_seq")
+    @SequenceGenerator(name = "school_year_seq_generator", sequenceName = "school_year_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "school_year_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

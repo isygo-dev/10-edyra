@@ -29,8 +29,8 @@ public class Subject extends AuditableEntity<Long> implements ITenantAssignable,
         IStatusAssignable<IEnumSubjectStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "subject_seq", sequenceName = "subject_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "subject_seq")
+    @SequenceGenerator(name = "subject_seq_generator", sequenceName = "subject_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "subject_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

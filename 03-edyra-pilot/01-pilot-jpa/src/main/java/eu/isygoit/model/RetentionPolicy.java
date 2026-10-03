@@ -33,8 +33,8 @@ public class RetentionPolicy extends AuditableEntity<Long>
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "retention_policy_seq", sequenceName = "retention_policy_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "retention_policy_seq")
+    @SequenceGenerator(name = "retention_policy_seq_generator", sequenceName = "retention_policy_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "retention_policy_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

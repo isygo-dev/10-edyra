@@ -48,8 +48,8 @@ public class Resource extends AuditableEntity<Long>
         IStatusAssignable<IEnumResourceStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "resource_seq", sequenceName = "resource_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "resource_seq")
+    @SequenceGenerator(name = "resource_seq_generator", sequenceName = "resource_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "resource_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 

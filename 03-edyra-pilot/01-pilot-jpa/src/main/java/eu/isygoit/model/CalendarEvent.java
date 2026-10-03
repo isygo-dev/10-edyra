@@ -34,8 +34,8 @@ public class CalendarEvent extends AuditableEntity<Long> implements ITenantAssig
         IStatusAssignable<IEnumTimeSlotStatus.Types> {
 
     @Id
-    @SequenceGenerator(name = "calendar_event_seq", sequenceName = "calendar_event_sequence", allocationSize = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "calendar_event_seq")
+    @SequenceGenerator(name = "calendar_event_seq_generator", sequenceName = "calendar_event_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "calendar_event_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 
