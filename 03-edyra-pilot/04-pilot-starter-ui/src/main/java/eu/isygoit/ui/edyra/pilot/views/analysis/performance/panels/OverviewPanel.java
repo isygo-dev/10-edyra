@@ -37,9 +37,9 @@ public class OverviewPanel extends VerticalLayout {
 
         grid.addClassName("overview-grid");
         grid.setWidthFull();
-        grid.getStyle().set("display", "grid");
-        grid.getStyle().set("grid-template-columns", "repeat(auto-fill, minmax(180px, 1fr))");
-        grid.getStyle().set("gap", "1em");
+        grid.addClassName("edyra-analysis-performance-panels-overview-panel-grid-7e8cfb9");
+        grid.addClassName("edyra-analysis-performance-panels-overview-panel-grid-bdfa9aa");
+        grid.addClassName("edyra-analysis-performance-panels-overview-panel-grid-5337a12");
 
         infoBox.add(desc, grid);
         add(title, infoBox);

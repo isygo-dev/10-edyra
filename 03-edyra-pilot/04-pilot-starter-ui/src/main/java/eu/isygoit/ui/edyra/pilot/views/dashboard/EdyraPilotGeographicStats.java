@@ -38,17 +38,14 @@ public class EdyraPilotGeographicStats extends VerticalLayout {
         heading.setSpacing(true);
 
         var pin = VaadinIcon.MAP_MARKER.create();
-        pin.getStyle().set("color", "#0C66E4");
+        pin.addClassName("edyra-dashboard-geographic-stats-pin-b82692d");
         H4 title = new H4(I18n.t("edyra.pilot.dashboard.locations.title"));
-        title.getStyle().set("margin", "0").set("color", "#172B4D");
+        title.addClassName("edyra-dashboard-geographic-stats-title-af92f08");
         heading.add(pin, title);
 
         Span subtitle = new Span(I18n.t("edyra.pilot.dashboard.locations.subtitle"));
-        subtitle.getStyle().set("color", "#626F86")
-                .set("font-size", "var(--lumo-font-size-xs)");
-        summary.getStyle().set("color", "#44546F")
-                .set("font-size", "var(--lumo-font-size-s)")
-                .set("font-weight", "600");
+        subtitle.addClassName("edyra-dashboard-geographic-stats-subtitle-7f1c457");
+        summary.addClassName("edyra-dashboard-geographic-stats-summary-a2c2539");
 
         mapContainer.setWidthFull();
         mapContainer.setHeight("320px");
@@ -58,7 +55,11 @@ public class EdyraPilotGeographicStats extends VerticalLayout {
     }
 
     public void loadStatistics() {
-        render(dashboardStatsService.getDashboardStats());
+        loadStatistics(dashboardStatsService.getDashboardStats());
+    }
+
+    public void loadStatistics(DashboardStatsDto stats) {
+        render(stats);
     }
 
     private void render(DashboardStatsDto stats) {
@@ -72,7 +73,7 @@ public class EdyraPilotGeographicStats extends VerticalLayout {
             Span mapEmpty = new Span(I18n.t(locations.isEmpty()
                     ? "edyra.pilot.dashboard.locations.empty"
                     : "edyra.pilot.dashboard.locations.map.unmapped"));
-            mapEmpty.getStyle().set("color", "#626F86");
+            mapEmpty.addClassName("edyra-dashboard-geographic-stats-map-empty-5018f25");
             mapContainer.add(mapEmpty);
         } else {
             LeafletMap map = new LeafletMap();
@@ -94,7 +95,7 @@ public class EdyraPilotGeographicStats extends VerticalLayout {
 
         if (locations.isEmpty()) {
             Span empty = new Span(I18n.t("edyra.pilot.dashboard.locations.empty"));
-            empty.getStyle().set("color", "#626F86");
+            empty.addClassName("edyra-dashboard-geographic-stats-empty-5018f25");
             locationList.add(empty);
             return;
         }
@@ -113,26 +114,22 @@ public class EdyraPilotGeographicStats extends VerticalLayout {
         details.setWidthFull();
         details.setAlignItems(FlexComponent.Alignment.CENTER);
         details.setSpacing(true);
-        details.getStyle().set("flex-wrap", "wrap");
+        details.addClassName("edyra-dashboard-geographic-stats-details-f0298ab");
 
         Span city = new Span(location.getCity());
-        city.getStyle().set("font-weight", "600").set("color", "#172B4D");
+        city.addClassName("edyra-dashboard-geographic-stats-city-cfd18b0");
         String locality = joinLocationParts(location.getPostalCode(), location.getCountry());
         Span address = new Span(locality);
-        address.getStyle().set("color", "#626F86")
-                .set("font-size", "var(--lumo-font-size-xs)");
+        address.addClassName("edyra-dashboard-geographic-stats-address-7f1c457");
 
         double percentage = totalStudents == 0 ? 0 : 100.0 * location.getCount() / totalStudents;
         Span count = new Span(NumberFormat.getIntegerInstance(Locale.getDefault()).format(location.getCount())
                 + " · " + String.format(Locale.getDefault(), "%.0f%%", percentage));
-        count.getStyle().set("color", "#44546F")
-                .set("font-size", "var(--lumo-font-size-xs)")
-                .set("font-weight", "600")
-                .set("white-space", "nowrap");
+        count.addClassName("edyra-dashboard-geographic-stats-count-71b8bbf");
         VerticalLayout cityLabel = new VerticalLayout(city, address);
         cityLabel.setPadding(false);
         cityLabel.setSpacing(false);
-        cityLabel.getStyle().set("min-width", "0").set("flex", "1 1 120px");
+        cityLabel.addClassName("edyra-dashboard-geographic-stats-city-label-862e430");
         details.add(cityLabel, count);
         details.expand(cityLabel);
 

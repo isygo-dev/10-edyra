@@ -30,16 +30,19 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
         this.dashboardStatsService = dashboardStatsService;
         setWidthFull();
         setSpacing(true);
-        getStyle().set("flex-wrap", "wrap");
+        this.addClassName("edyra-dashboard-operational-lists-this-f0298ab");
         activityList.setWidth("calc(50% - var(--lumo-space-s))");
         enrollmentList.setWidth("calc(50% - var(--lumo-space-s))");
-        activityList.getStyle().set("min-width", "320px");
-        enrollmentList.getStyle().set("min-width", "320px");
+        activityList.addClassName("edyra-dashboard-operational-lists-activity-list-b90bc98");
+        enrollmentList.addClassName("edyra-dashboard-operational-lists-enrollment-list-b90bc98");
         add(activityList, enrollmentList);
     }
 
     public void loadStatistics() {
-        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
+        loadStatistics(dashboardStatsService.getDashboardStats());
+    }
+
+    public void loadStatistics(DashboardStatsDto stats) {
         renderActivities(stats);
         renderPendingEnrollments(stats);
     }
@@ -91,16 +94,14 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
         row.setWidthFull();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.getStyle().set("border-bottom", "1px solid var(--lumo-contrast-10pct)")
-                .set("padding", "var(--lumo-space-xs) 0");
+        row.addClassName("edyra-dashboard-operational-lists-row-bd8d2aa");
 
         Span titleSpan = new Span(title);
         titleSpan.addClassName("edyra-dashboard-list-title");
-        titleSpan.getStyle().set("font-weight", "600");
+        titleSpan.addClassName("edyra-dashboard-operational-lists-title-span-16b55a8");
         Span detailSpan = new Span(detail);
         detailSpan.addClassName("edyra-dashboard-list-detail");
-        detailSpan.getStyle().set("color", "var(--lumo-secondary-text-color)")
-                .set("font-size", "var(--lumo-font-size-xs)");
+        detailSpan.addClassName("edyra-dashboard-operational-lists-detail-span-efebeeb");
         VerticalLayout text = new VerticalLayout(titleSpan, detailSpan);
         text.addClassName("edyra-dashboard-list-text");
         text.setPadding(false);
@@ -108,8 +109,7 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
 
         Span dateSpan = new Span(date);
         dateSpan.addClassName("edyra-dashboard-list-date");
-        dateSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
-                .set("white-space", "nowrap");
+        dateSpan.addClassName("edyra-dashboard-operational-lists-date-span-85a8c9b");
         row.add(icon.create(), text, dateSpan);
         row.expand(text);
         return row;
@@ -117,7 +117,7 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
 
     private Span emptyState(String key) {
         Span empty = new Span(I18n.t(key));
-        empty.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        empty.addClassName("edyra-dashboard-operational-lists-empty-3908568");
         return empty;
     }
 

@@ -524,38 +524,24 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private Div buildBrandingHeroSection() {
         Div hero = new Div();
         hero.setWidthFull();
-        hero.getStyle()
-                .set("padding", "22px")
-                .set("border-radius", "16px")
-                .set("background", "linear-gradient(135deg, var(--lumo-primary-color-10pct), var(--lumo-contrast-5pct))")
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("gap", "22px");
+        hero.addClassName("edyra-strategic-administration-panels-general-settings-panel-hero-c532085");
 
         /* Logo — rounded-square (not circle) since it is a brand mark */
         logoWrap = new Div();
-        logoWrap.getStyle()
-                .set("width", "120px")
-                .set("height", "120px")
-                .set("border-radius", "18px")
-                .set("overflow", "hidden")
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("justify-content", "center")
-                .set("flex-shrink", "0")
-                .set("background", "var(--lumo-base-color)")
-                .set("border", "3px solid var(--lumo-primary-color-50pct)")
-                .set("box-shadow", "0 6px 18px rgba(0,0,0,0.08)");
+        logoWrap.addClassName("edyra-strategic-administration-panels-general-settings-panel-logo-wrap-4017f91");
 
         logoPlaceholderIcon = VaadinIcon.BUILDING.create();
         logoPlaceholderIcon.setSize("52px");
-        logoPlaceholderIcon.getStyle().set("color", "var(--lumo-contrast-40pct)");
+        logoPlaceholderIcon.addClassName(
+
+                "edyra-strategic-administration-panels-general-settings-panel-logo-placeholder-icon-1a38f4e");
 
         logoThumbnail = new Image();
         logoThumbnail.setWidth("100%");
         logoThumbnail.setHeight("100%");
-        logoThumbnail.getStyle().set("object-fit", "cover");
+        logoThumbnail.addClassName(
+
+                "edyra-strategic-administration-panels-general-settings-panel-logo-thumbnail-1e5126a");
         logoThumbnail.setVisible(false);
 
         logoWrap.add(logoPlaceholderIcon, logoThumbnail);
@@ -564,16 +550,14 @@ public class GeneralSettingsPanel extends VerticalLayout {
         VerticalLayout info = new VerticalLayout();
         info.setPadding(false);
         info.setSpacing(false);
-        info.getStyle().set("gap", "6px");
+        info.addClassName("edyra-strategic-administration-panels-general-settings-panel-info-abaad5e");
         info.setWidthFull();
 
         Span title = new Span(I18n.t("administration.institution.field.logo"));
-        title.getStyle().set("font-weight", "600").set("font-size", "16px");
+        title.addClassName("edyra-strategic-administration-panels-general-settings-panel-title-ad40111");
 
         Span help = new Span(I18n.t("administration.institution.helper.logo"));
-        help.getStyle()
-                .set("font-size", "12px")
-                .set("color", "var(--lumo-secondary-text-color)");
+        help.addClassName("edyra-strategic-administration-panels-general-settings-panel-help-7964932");
 
         uploadLogoButton = new Button(I18n.t("administration.institution.button.uploadLogo"),
                 e -> openLogoCropper());
@@ -651,7 +635,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
         content.setPadding(false);
         content.setSpacing(true);
         content.setWidthFull();
-        content.getStyle().set("gap", "18px");
+        content.addClassName("edyra-strategic-administration-panels-general-settings-panel-content-a65a7e9");
 
         content.add(buildSingleFileBlock(), buildMultiFileBlock());
         section.add(content);
@@ -666,8 +650,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 VaadinIcon.FILE_TEXT_O);
 
         Span help = new Span(I18n.t("administration.institution.helper.primaryDocument"));
-        help.getStyle().set("font-size", "12px")
-                .set("color", "var(--lumo-secondary-text-color)");
+        help.addClassName("edyra-strategic-administration-panels-general-settings-panel-help-7964932");
         block.add(help);
 
         singleFileManager = OneFilesManager.create()
@@ -703,8 +686,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 VaadinIcon.FILE);
 
         Span help = new Span(I18n.t("administration.institution.helper.additionalFiles"));
-        help.getStyle().set("font-size", "12px")
-                .set("color", "var(--lumo-secondary-text-color)");
+        help.addClassName("edyra-strategic-administration-panels-general-settings-panel-help-7964932");
         block.add(help);
 
         filesManager = AdditionalFilesManager.<InstitutionLinkedFileDto>empty()
@@ -763,23 +745,14 @@ public class GeneralSettingsPanel extends VerticalLayout {
         wrap.setPadding(false);
         wrap.setSpacing(true);
         wrap.setWidthFull();
-        wrap.getStyle()
-                .set("padding", "16px")
-                .set("border-radius", "12px")
-                .set("background", "var(--lumo-base-color)")
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("gap", "10px");
+        wrap.addClassName("edyra-strategic-administration-panels-general-settings-panel-wrap-cbe8902");
 
         Icon ic = icon.create();
         ic.setSize("16px");
-        ic.getStyle().set("color", "var(--lumo-primary-color)");
+        ic.addClassName("edyra-strategic-administration-panels-general-settings-panel-ic-c457bbe");
 
         Span title = new Span(ic, new Span(" " + titleText));
-        title.getStyle()
-                .set("font-weight", "600")
-                .set("font-size", "14px")
-                .set("display", "inline-flex")
-                .set("align-items", "center");
+        title.addClassName("edyra-strategic-administration-panels-general-settings-panel-title-59a595b");
 
         wrap.add(title);
         return wrap;
@@ -816,43 +789,23 @@ public class GeneralSettingsPanel extends VerticalLayout {
         Div section = new Div();
         section.addClassName("admin-section");
         section.setWidthFull();
-        section.getStyle()
-                .set("padding", "18px")
-                .set("border-radius", "14px")
-                .set("background", "var(--lumo-base-color)")
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("display", "flex")
-                .set("flex-direction", "column")
-                .set("gap", "14px")
-                .set("box-shadow", "0 1px 3px rgba(0,0,0,0.03)");
+        section.addClassName("edyra-strategic-administration-panels-general-settings-panel-section-8942a90");
 
         Div header = new Div();
         header.addClassName("admin-section__header");
-        header.getStyle()
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("gap", "10px");
+        header.addClassName("edyra-strategic-administration-panels-general-settings-panel-header-601003c");
 
         /* Icon chip */
         Icon chipIcon = icon.create();
         chipIcon.setSize("16px");
 
         Div iconChip = new Div(chipIcon);
-        iconChip.getStyle()
-                .set("width", "32px")
-                .set("height", "32px")
-                .set("border-radius", "9px")
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("justify-content", "center")
-                .set("background", "var(--lumo-primary-color-10pct)")
-                .set("color", "var(--lumo-primary-color)")
-                .set("flex-shrink", "0");
+        iconChip.addClassName("edyra-strategic-administration-panels-general-settings-panel-icon-chip-12b1db2");
 
         H4 title = new H4(I18n.t(titleKey));
         title.addClassName("admin-section__title");
         title.addClassName(LumoUtility.Margin.NONE);
-        title.getStyle().set("font-size", "15px").set("font-weight", "600");
+        title.addClassName("edyra-strategic-administration-panels-general-settings-panel-title-b6c82d9");
 
         header.add(iconChip, title);
         section.add(header);

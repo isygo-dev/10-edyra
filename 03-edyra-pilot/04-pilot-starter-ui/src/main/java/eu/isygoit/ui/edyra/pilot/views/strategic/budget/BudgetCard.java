@@ -52,9 +52,7 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
 
         Span yearSpan = new Span(String.valueOf(budget.getBudgetYear()));
         yearSpan.addClassName("resource-code");
-        yearSpan.getStyle()
-                .set("font-size", "var(--lumo-font-size-xs)")
-                .set("color", "var(--lumo-secondary-text-color)");
+        yearSpan.addClassName("edyra-strategic-budget-budget-card-year-span-93e325f");
 
         String statusLabel = I18n.t("budget.status." + budget.getStatus().name());
         Span statusChip = buildStatusChip(statusLabel, budget.getStatus().name());
@@ -97,10 +95,9 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         if (budget.getVariance() != null) {
             Span varianceRow = new Span(I18n.t("budget.field.variance") + ": " + formatMoney(budget.getVariance()));
             varianceRow.addClassName("card__row-value");
-            varianceRow.getStyle().set("color",
-                    budget.getVariance().signum() >= 0
-                            ? "var(--lumo-success-color)"
-                            : "var(--lumo-error-color)");
+            varianceRow.addClassName(budget.getVariance().signum() >= 0
+                    ? "budget-variance-positive"
+                    : "budget-variance-negative");
             bodyContainer.add(varianceRow);
         }
 

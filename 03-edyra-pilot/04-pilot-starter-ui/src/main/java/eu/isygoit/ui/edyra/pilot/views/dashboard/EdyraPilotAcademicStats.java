@@ -38,8 +38,10 @@ public class EdyraPilotAcademicStats extends AbstractStatSection {
 
     @Override
     public void loadStatistics() {
-        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
+        loadStatistics(dashboardStatsService.getDashboardStats());
+    }
 
+    public void loadStatistics(DashboardStatsDto stats) {
         setCardValue(totalSubjectsCard, formatCount(stats.getTotalSubjects()));
 
         setCardValue(timetablesCard, formatCount(stats.getActiveTimetables()));

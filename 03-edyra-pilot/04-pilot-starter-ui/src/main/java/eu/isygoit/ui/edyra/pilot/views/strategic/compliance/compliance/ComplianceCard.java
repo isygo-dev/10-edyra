@@ -54,8 +54,7 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
         titleRow.addClassName("card__title-row");
 
         Span codeSpan = new Span(compliance.getCode());
-        codeSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
-                .set("color", "var(--lumo-secondary-text-color)");
+        codeSpan.addClassName("edyra-strategic-compliance-compliance-compliance-card-code-span-93e325f");
 
         Span nameSpan = buildTitleSpan(compliance.getName(), compliance.getName());
         nameSpan.addClassName("card__title");

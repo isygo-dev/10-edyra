@@ -55,8 +55,7 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         titleRow.addClassName("card__title-row");
 
         Span codeSpan = new Span(incident.getCode());
-        codeSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
-                .set("color", "var(--lumo-secondary-text-color)");
+        codeSpan.addClassName("edyra-strategic-compliance-incident-incident-card-code-span-93e325f");
 
         Span titleSpan = buildTitleSpan(incident.getTitle(), incident.getTitle());
         titleSpan.addClassName("card__title");

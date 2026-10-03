@@ -135,7 +135,7 @@ public class UpdateStudentDialog extends BaseActionDialog {
         root.setPadding(false);
         root.setSpacing(true);
         root.setWidthFull();
-        root.getStyle().set("gap", "18px");
+        root.addClassName("edyra-academic-student-dialog-update-student-dialog-root-a65a7e9");
 
         root.add(buildProfilePhotoSection(), buildTabs());
         add(root);
@@ -197,35 +197,21 @@ public class UpdateStudentDialog extends BaseActionDialog {
         section.setWidthFull();
         section.setAlignItems(FlexComponent.Alignment.CENTER);
         section.setSpacing(true);
-        section.getStyle()
-                .set("padding", "18px")
-                .set("border-radius", "14px")
-                .set("background", "linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct))")
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("gap", "20px");
+        section.addClassName("edyra-academic-student-dialog-update-student-dialog-section-aeb8375");
 
         Div avatarWrap = new Div();
-        avatarWrap.getStyle()
-                .set("width", "96px")
-                .set("height", "96px")
-                .set("border-radius", "50%")
-                .set("overflow", "hidden")
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("justify-content", "center")
-                .set("flex-shrink", "0")
-                .set("background", "var(--lumo-base-color)")
-                .set("border", "3px solid var(--lumo-primary-color-50pct)")
-                .set("box-shadow", "0 4px 14px rgba(0,0,0,0.08)");
+        avatarWrap.addClassName("edyra-academic-student-dialog-update-student-dialog-avatar-wrap-fcc5251");
 
         avatarPlaceholderIcon = VaadinIcon.USER.create();
         avatarPlaceholderIcon.setSize("42px");
-        avatarPlaceholderIcon.getStyle().set("color", "var(--lumo-contrast-40pct)");
+        avatarPlaceholderIcon.addClassName(
+
+                "edyra-academic-student-dialog-update-student-dialog-avatar-placeholder-icon-1a38f4e");
 
         imageThumbnail = new Image();
         imageThumbnail.setWidth("100%");
         imageThumbnail.setHeight("100%");
-        imageThumbnail.getStyle().set("object-fit", "cover");
+        imageThumbnail.addClassName("edyra-academic-student-dialog-update-student-dialog-image-thumbnail-1e5126a");
         imageThumbnail.setVisible(false);
 
         avatarWrap.add(avatarPlaceholderIcon, imageThumbnail);
@@ -233,15 +219,14 @@ public class UpdateStudentDialog extends BaseActionDialog {
         VerticalLayout info = new VerticalLayout();
         info.setPadding(false);
         info.setSpacing(false);
-        info.getStyle().set("gap", "6px");
+        info.addClassName("edyra-academic-student-dialog-update-student-dialog-info-abaad5e");
         info.setWidthFull();
 
         Span title = new Span(I18n.t("student.field.profile.image"));
-        title.getStyle().set("font-weight", "600").set("font-size", "15px");
+        title.addClassName("edyra-academic-student-dialog-update-student-dialog-title-dd5d684");
 
         Span help = new Span(I18n.t("student.field.profile.image.help"));
-        help.getStyle().set("font-size", "12px")
-                .set("color", "var(--lumo-secondary-text-color)");
+        help.addClassName("edyra-academic-student-dialog-update-student-dialog-help-7964932");
 
         Button uploadImageButton = new Button(I18n.t("student.field.change.image"),
                 e -> openCropperDialog());
@@ -401,8 +386,7 @@ public class UpdateStudentDialog extends BaseActionDialog {
                 VaadinIcon.USER_HEART);
 
         Span help = new Span(I18n.t("student.parents.help"));
-        help.getStyle().set("font-size", "12px")
-                .set("color", "var(--lumo-secondary-text-color)");
+        help.addClassName("edyra-academic-student-dialog-update-student-dialog-help-7964932");
         wrap.add(help);
 
         parentsEditor = new StudentParentsEditor(parentService);
@@ -483,7 +467,7 @@ public class UpdateStudentDialog extends BaseActionDialog {
         wrap.setPadding(false);
         wrap.setSpacing(true);
         wrap.setWidthFull();
-        wrap.getStyle().set("gap", "18px");
+        wrap.addClassName("edyra-academic-student-dialog-update-student-dialog-wrap-a65a7e9");
         wrap.add(buildSingleFileSection(), buildMultiFileSection());
         return wrap;
     }
@@ -493,8 +477,7 @@ public class UpdateStudentDialog extends BaseActionDialog {
                 VaadinIcon.FILE_TEXT_O);
 
         Span help = new Span(I18n.t("student.field.primary.document.help"));
-        help.getStyle().set("font-size", "12px")
-                .set("color", "var(--lumo-secondary-text-color)");
+        help.addClassName("edyra-academic-student-dialog-update-student-dialog-help-7964932");
         wrap.add(help);
 
         singleFileManager = OneFilesManager.create()
@@ -521,8 +504,7 @@ public class UpdateStudentDialog extends BaseActionDialog {
                 VaadinIcon.FILE);
 
         Span help = new Span(I18n.t("student.field.additional.files.help"));
-        help.getStyle().set("font-size", "12px")
-                .set("color", "var(--lumo-secondary-text-color)");
+        help.addClassName("edyra-academic-student-dialog-update-student-dialog-help-7964932");
         wrap.add(help);
 
         filesManager = AdditionalFilesManager.<StudentLinkedFileDto>empty()
@@ -562,23 +544,14 @@ public class UpdateStudentDialog extends BaseActionDialog {
         wrap.setPadding(false);
         wrap.setSpacing(true);
         wrap.setWidthFull();
-        wrap.getStyle()
-                .set("padding", "16px")
-                .set("border-radius", "12px")
-                .set("background", "var(--lumo-base-color)")
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("gap", "10px");
+        wrap.addClassName("edyra-academic-student-dialog-update-student-dialog-wrap-cbe8902");
 
         Icon ic = icon.create();
         ic.setSize("16px");
-        ic.getStyle().set("color", "var(--lumo-primary-color)");
+        ic.addClassName("edyra-academic-student-dialog-update-student-dialog-ic-c457bbe");
 
         Span title = new Span(ic, new Span(" " + titleText));
-        title.getStyle()
-                .set("font-weight", "600")
-                .set("font-size", "14px")
-                .set("display", "inline-flex")
-                .set("align-items", "center");
+        title.addClassName("edyra-academic-student-dialog-update-student-dialog-title-59a595b");
 
         wrap.add(title);
         return wrap;

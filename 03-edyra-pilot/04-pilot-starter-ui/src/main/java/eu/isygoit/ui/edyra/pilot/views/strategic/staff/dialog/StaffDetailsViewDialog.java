@@ -201,7 +201,7 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         content.setPadding(true);
         content.setSpacing(true);
         content.setWidthFull();
-        content.getStyle().set("gap", "18px");
+        content.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-content-a65a7e9");
 
         content.add(buildHeroSection());
         content.add(createSection(I18n.t("staff.dialog.details.section.identity"), identityGrid()));
@@ -223,53 +223,37 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         hero.setWidthFull();
         hero.setAlignItems(FlexComponent.Alignment.CENTER);
         hero.setSpacing(true);
-        hero.getStyle()
-                .set("padding", "18px")
-                .set("border-radius", "14px")
-                .set("background", "linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct))")
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("gap", "20px");
+        hero.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-hero-aeb8375");
 
         Div avatarWrap = new Div();
-        avatarWrap.getStyle()
-                .set("width", "104px")
-                .set("height", "104px")
-                .set("border-radius", "50%")
-                .set("overflow", "hidden")
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("justify-content", "center")
-                .set("flex-shrink", "0")
-                .set("background", "var(--lumo-base-color)")
-                .set("border", "3px solid var(--lumo-primary-color-50pct)")
-                .set("box-shadow", "0 4px 14px rgba(0,0,0,0.08)");
+        avatarWrap.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-avatar-wrap-45ba542");
 
         if (dto.getImagePath() != null && !dto.getImagePath().isBlank()) {
             Image img = new Image(dto.getImagePath(), "");
             img.setWidth("100%");
             img.setHeight("100%");
-            img.getStyle().set("object-fit", "cover");
+            img.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-img-1e5126a");
             avatarWrap.add(img);
         } else {
             Icon icon = VaadinIcon.USER.create();
             icon.setSize("48px");
-            icon.getStyle().set("color", "var(--lumo-contrast-40pct)");
+            icon.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-icon-1a38f4e");
             avatarWrap.add(icon);
         }
 
         VerticalLayout info = new VerticalLayout();
         info.setPadding(false);
         info.setSpacing(false);
-        info.getStyle().set("gap", "6px");
+        info.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-info-abaad5e");
         info.setWidthFull();
 
         String fullName = (nz(dto.getFirstName()) + " " + nz(dto.getLastName())).trim();
         Span name = new Span(fullName);
-        name.getStyle().set("font-size", "22px").set("font-weight", "600");
+        name.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-name-a4b1961");
 
         HorizontalLayout chips = new HorizontalLayout();
         chips.setSpacing(true);
-        chips.getStyle().set("gap", "8px");
+        chips.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-chips-c48d1da");
 
         if (dto.getCode() != null && !dto.getCode().isBlank()) {
             Span codeChip = new Span(dto.getCode());
@@ -291,8 +275,7 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         }
 
         Span email = new Span(dto.getEmail() != null ? dto.getEmail() : "");
-        email.getStyle().set("font-size", "13px")
-                .set("color", "var(--lumo-secondary-text-color)");
+        email.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-email-c40a8b5");
 
         info.add(name, chips, email);
 
@@ -336,23 +319,14 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         wrap.setPadding(false);
         wrap.setSpacing(true);
         wrap.setWidthFull();
-        wrap.getStyle()
-                .set("padding", "14px 16px")
-                .set("border-radius", "12px")
-                .set("background", "var(--lumo-base-color)")
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("gap", "10px");
+        wrap.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-wrap-3937e57");
 
         Icon ic = icon.create();
         ic.setSize("16px");
-        ic.getStyle().set("color", "var(--lumo-primary-color)");
+        ic.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-ic-c457bbe");
 
         Span title = new Span(ic, new Span(" " + titleText));
-        title.getStyle()
-                .set("font-weight", "600")
-                .set("font-size", "14px")
-                .set("display", "inline-flex")
-                .set("align-items", "center");
+        title.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-title-59a595b");
 
         wrap.add(title);
         return wrap;

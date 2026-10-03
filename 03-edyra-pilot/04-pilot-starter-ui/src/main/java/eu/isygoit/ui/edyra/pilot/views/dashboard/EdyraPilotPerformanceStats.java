@@ -53,23 +53,28 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
                 "edyra.pilot.stats.kpi", null);
 
         trendChartContainer.setWidth("calc(62% - var(--lumo-space-xs))");
-        trendChartContainer.getStyle().set("min-width", "320px");
-        trendChartContainer.getStyle().set("min-height", "320px");
+        trendChartContainer.addClassName("edyra-dashboard-performance-stats-trend-chart-container-b90bc98");
+        trendChartContainer.addClassName("edyra-dashboard-performance-stats-trend-chart-container-6d5fff0");
 
         targetComparisonContainer.setWidth("calc(38% - var(--lumo-space-xs))");
-        targetComparisonContainer.getStyle().set("min-width", "280px");
+        targetComparisonContainer.addClassName(
+
+                "edyra-dashboard-performance-stats-target-comparison-container-b238b6d");
         HorizontalLayout performanceDetails = new HorizontalLayout(
                 trendChartContainer, targetComparisonContainer);
         performanceDetails.addClassName("edyra-dashboard-performance-details");
         performanceDetails.setWidthFull();
         performanceDetails.setSpacing(true);
-        performanceDetails.getStyle().set("flex-wrap", "wrap");
+        performanceDetails.addClassName("edyra-dashboard-performance-stats-performance-details-f0298ab");
         add(performanceDetails);
     }
 
     @Override
     public void loadStatistics() {
-        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
+        loadStatistics(dashboardStatsService.getDashboardStats());
+    }
+
+    public void loadStatistics(DashboardStatsDto stats) {
         List<DashboardStatsDto.PerformanceTrend> trends = stats.getPerformanceTrends();
         setCardValue(avgGradeCard, String.format(Locale.getDefault(), "%.1f/20", stats.getAverageGrade()));
         setCardValue(successRateCard, String.format(Locale.getDefault(), "%.1f%%", stats.getAverageSuccessRate()));
@@ -155,10 +160,10 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
             row.setWidthFull();
             row.setPadding(false);
             row.setSpacing(false);
-            row.getStyle().set("border-bottom", "1px solid var(--lumo-contrast-10pct)");
+            row.addClassName("edyra-dashboard-performance-stats-row-dc38b51");
 
             Span name = new Span(target.getName());
-            name.getStyle().set("font-weight", "600");
+            name.addClassName("edyra-dashboard-performance-stats-name-16b55a8");
 
             HorizontalLayout comparison = new HorizontalLayout(
                     comparisonColumn(I18n.t("edyra.pilot.stats.kpi.current"),

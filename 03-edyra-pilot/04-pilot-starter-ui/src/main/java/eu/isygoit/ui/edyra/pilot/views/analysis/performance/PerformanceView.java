@@ -36,10 +36,10 @@ public class PerformanceView extends ManagementVerticalView {
     private final Tabs tabs;
     private final VerticalLayout tabContent = new VerticalLayout();
 
-    private final OverviewPanel overviewPanel;
-    private final ByClassPanel byClassPanel;
-    private final BySubjectPanel bySubjectPanel;
-    private final TrendPanel trendPanel;
+    private OverviewPanel overviewPanel;
+    private ByClassPanel byClassPanel;
+    private BySubjectPanel bySubjectPanel;
+    private TrendPanel trendPanel;
 
     private Tab overviewTab;
     private Tab byClassTab;
@@ -65,11 +65,8 @@ public class PerformanceView extends ManagementVerticalView {
         headerBlock.add(header, subtitle);
         add(headerBlock);
 
-        // Panels (no global stats row – each panel handles its own stats update)
+        // Build only the initially selected panel; other panels load on demand.
         overviewPanel = new OverviewPanel(service, this::updateStats);
-        byClassPanel = new ByClassPanel(service, this::updateStats);
-        bySubjectPanel = new BySubjectPanel(service, this::updateStats);
-        trendPanel = new TrendPanel(service, this::updateStats);
 
         // Tabs
         tabs = new Tabs();
@@ -89,17 +86,33 @@ public class PerformanceView extends ManagementVerticalView {
         tabs.addSelectedChangeListener(event -> {
             tabContent.removeAll();
             if (event.getSelectedTab().equals(overviewTab)) {
+                if (overviewPanel == null) {
+                    overviewPanel = new OverviewPanel(service, this::updateStats);
+                } else {
+                    overviewPanel.refresh();
+                }
                 tabContent.add(overviewPanel);
-                overviewPanel.refresh();
             } else if (event.getSelectedTab().equals(byClassTab)) {
+                if (byClassPanel == null) {
+                    byClassPanel = new ByClassPanel(service, this::updateStats);
+                } else {
+                    byClassPanel.resetPaginationAndLoad();
+                }
                 tabContent.add(byClassPanel);
-                byClassPanel.resetPaginationAndLoad();
             } else if (event.getSelectedTab().equals(bySubjectTab)) {
+                if (bySubjectPanel == null) {
+                    bySubjectPanel = new BySubjectPanel(service, this::updateStats);
+                } else {
+                    bySubjectPanel.resetPaginationAndLoad();
+                }
                 tabContent.add(bySubjectPanel);
-                bySubjectPanel.resetPaginationAndLoad();
             } else if (event.getSelectedTab().equals(trendTab)) {
+                if (trendPanel == null) {
+                    trendPanel = new TrendPanel(service, this::updateStats);
+                } else {
+                    trendPanel.refresh();
+                }
                 tabContent.add(trendPanel);
-                trendPanel.refresh();
             }
         });
 

@@ -66,7 +66,6 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
     protected final Span pageInfoLabel = new Span();
     protected final Span totalCountLabel = new Span();
     protected final Stack<String> previousTokens = new Stack<>();
-    protected List<PerformanceDto> allItems = new ArrayList<>();
     protected List<PerformanceDto> currentPageItems = new ArrayList<>();
     protected int pageSize = 10;
     protected String currentNextToken = null;
@@ -242,25 +241,18 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
             String filterValue = getFilterValue();
             FilterType type = getFilterType();
 
-            allItems = service.filter(year,
-                    type == FilterType.CLASS ? filterValue : null,
-                    type == FilterType.SUBJECT ? filterValue : null);
-
-            totalElements = allItems.size();
+            String className = type == FilterType.CLASS ? filterValue : null;
+            String subject = type == FilterType.SUBJECT ? filterValue : null;
+            totalElements = service.countFiltered(year, className, subject);
             totalPages = (int) Math.ceil((double) totalElements / pageSize);
             if (totalPages == 0) totalPages = 1;
 
-            int start = (currentPage - 1) * pageSize;
-            int end = Math.min(start + pageSize, (int) totalElements);
-
-            if (start >= totalElements) {
+            if (currentPage > totalPages) {
                 currentPage = 1;
-                start = 0;
-                end = Math.min(pageSize, (int) totalElements);
             }
-
-            currentPageItems = allItems.subList(start, end);
-            truncated = end < totalElements;
+            int start = (currentPage - 1) * pageSize;
+            currentPageItems = service.filterPaginated(year, className, subject, start, pageSize);
+            truncated = start + currentPageItems.size() < totalElements;
             currentNextToken = truncated ? "next-" + (currentPage + 1) : null;
             currentToken = nextToken;
 
@@ -326,7 +318,7 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
     }
 
     protected void exportData() {
-        Notification.show(I18n.t("performance.export.success", allItems.size()),
+        Notification.show(I18n.t("performance.export.success", totalElements),
                         3000, Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
     }
@@ -336,8 +328,6 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         super.onAttach(attachEvent);
         if (!initialized) {
             postConstruct();
-        } else {
-            refresh();
         }
     }
 

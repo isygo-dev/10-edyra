@@ -124,7 +124,7 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         Span valueSpan = new Span(value != null ? value : "");
         valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
         valueSpan.addClassName("card__row-value");
-        valueSpan.getStyle().set("color", "var(--lumo-primary-text-color)");
+        valueSpan.addClassName("edyra-academic-room-room-card-value-span-35f8f43");
 
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);

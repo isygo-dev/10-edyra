@@ -439,8 +439,9 @@ public class BudgetDetailsViewDialog extends BaseActionDialog {
         layout.add(new Span(I18n.t("budget.field.actual") + ": " + formatMoney(actual)));
 
         Span varianceSpan = new Span(I18n.t("budget.field.variance") + ": " + formatMoney(variance));
-        varianceSpan.getStyle().set("color",
-                variance.signum() >= 0 ? "var(--lumo-success-color)" : "var(--lumo-error-color)");
+        varianceSpan.addClassName(variance.signum() >= 0
+                ? "budget-variance-positive"
+                : "budget-variance-negative");
         layout.add(varianceSpan);
 
         // Breakdown par catégorie de ligne
@@ -461,7 +462,7 @@ public class BudgetDetailsViewDialog extends BaseActionDialog {
                                 + I18n.t("budget.field.planned") + " " + formatMoney(vals[0]) + ", "
                                 + I18n.t("budget.field.actual") + " " + formatMoney(vals[1]) + ", "
                                 + I18n.t("budget.field.variance") + " " + formatMoney(v));
-                line.getStyle().set("font-size", "var(--lumo-font-size-s)");
+                line.addClassName("edyra-strategic-budget-dialog-budget-details-view-dialog-line-6bd0759");
                 layout.add(line);
             });
         }

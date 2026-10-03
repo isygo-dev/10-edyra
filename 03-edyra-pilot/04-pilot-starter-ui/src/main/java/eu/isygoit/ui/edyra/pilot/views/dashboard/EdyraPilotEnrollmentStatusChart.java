@@ -28,12 +28,16 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
 
         add(new H4(I18n.t("edyra.pilot.dashboard.enrollment.mix.title")));
         chartContainer.setWidthFull();
-        chartContainer.getStyle().set("min-height", "300px");
+        chartContainer.addClassName("edyra-dashboard-enrollment-status-chart-chart-container-8d7c423");
         add(chartContainer);
     }
 
     public void loadStatistics() {
-        render(dashboardStatsService.getDashboardStats());
+        loadStatistics(dashboardStatsService.getDashboardStats());
+    }
+
+    public void loadStatistics(DashboardStatsDto stats) {
+        render(stats);
     }
 
     private void render(DashboardStatsDto stats) {

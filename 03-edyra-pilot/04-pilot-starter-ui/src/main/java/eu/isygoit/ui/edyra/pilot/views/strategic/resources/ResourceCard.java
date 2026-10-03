@@ -49,8 +49,7 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
 
         Span codeSpan = new Span(resource.getCode());
         codeSpan.addClassName("resource-code");
-        codeSpan.getStyle().set("font-size", "var(--lumo-font-size-xs)")
-                .set("color", "var(--lumo-secondary-text-color)");
+        codeSpan.addClassName("edyra-strategic-resources-resource-card-code-span-93e325f");
 
         String statusLabel = I18n.t("resource.status." + resource.getStatus().name());
         Span statusChip = buildStatusChip(statusLabel, resource.getStatus().name());

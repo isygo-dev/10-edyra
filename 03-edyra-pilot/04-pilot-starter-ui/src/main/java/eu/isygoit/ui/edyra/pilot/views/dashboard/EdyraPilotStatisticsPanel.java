@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Div;
+import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatisticsPanel;
@@ -11,6 +12,7 @@ import eu.isygoit.ui.common.component.AbstractStatisticsPanel;
  */
 public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
+    private final DashboardStatsMockService dashboardStatsService;
     private EdyraPilotOverviewStats overviewStats;
     private EdyraPilotAcademicStats academicStats;
     private EdyraPilotResourceStats resourceStats;
@@ -23,6 +25,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
     public EdyraPilotStatisticsPanel(UI ui, DashboardStatsMockService dashboardStatsService) {
         super(ui);
+        this.dashboardStatsService = dashboardStatsService;
         // Initialize all sections with the dashboard service
         welcomePanel = new EdyraPilotWelcomePanel(dashboardStatsService);
         overviewStats = new EdyraPilotOverviewStats(dashboardStatsService);
@@ -61,12 +64,12 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         EdyraPilotDashboardStyles.applySurface(resourceStats);
         EdyraPilotDashboardStyles.applySurface(performanceStats);
         EdyraPilotDashboardStyles.applySurface(communicationStats);
-        getStyle().set("background-color", "#F7F8F9")
-                .set("padding", "16px");
+        this.addClassName("edyra-dashboard-statistics-panel-this-d1441a9");
 
         dashboardGrid.add(welcomePanel, overviewStats, academicStats, enrollmentStatusChart,
                 resourceStats, geographicStats, performanceStats, communicationStats, operationalLists);
         add(dashboardGrid);
+        loadStatistics();
     }
 
     @Override
@@ -80,15 +83,15 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
     @Override
     protected void doLoadStatistics() {
-        // Load all dashboard sections.
-        welcomePanel.loadStatistics();
-        overviewStats.loadStatistics();
-        academicStats.loadStatistics();
-        enrollmentStatusChart.loadStatistics();
-        geographicStats.loadStatistics();
-        resourceStats.loadStatistics();
-        performanceStats.loadStatistics();
-        communicationStats.loadStatistics();
-        operationalLists.loadStatistics();
+        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
+        welcomePanel.loadStatistics(stats);
+        overviewStats.loadStatistics(stats);
+        academicStats.loadStatistics(stats);
+        enrollmentStatusChart.loadStatistics(stats);
+        geographicStats.loadStatistics(stats);
+        resourceStats.loadStatistics(stats);
+        performanceStats.loadStatistics(stats);
+        communicationStats.loadStatistics(stats);
+        operationalLists.loadStatistics(stats);
     }
 }

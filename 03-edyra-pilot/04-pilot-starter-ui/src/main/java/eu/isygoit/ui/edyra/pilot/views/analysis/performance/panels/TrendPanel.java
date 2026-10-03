@@ -56,7 +56,7 @@ public class TrendPanel extends VerticalLayout {
         loadingBar.setWidth("200px");
 
         chartContainer.setWidthFull();
-        chartContainer.getStyle().set("min-height", "400px");
+        chartContainer.addClassName("edyra-analysis-performance-panels-trend-panel-chart-container-7f148d2");
 
         add(toolbar, loadingBar, chartContainer);
         refresh();

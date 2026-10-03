@@ -57,9 +57,7 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         titleRow.addClassName("card__title-row");
 
         Span codeSpan = new Span(policy.getCode());
-        codeSpan.getStyle()
-                .set("font-size", "var(--lumo-font-size-xs)")
-                .set("color", "var(--lumo-secondary-text-color)");
+        codeSpan.addClassName("edyra-strategic-compliance-retentionpolicy-retention-policy-card-code-span-93e325f");
 
         Span nameSpan = buildTitleSpan(policy.getName(), policy.getName());
         nameSpan.addClassName("card__title");

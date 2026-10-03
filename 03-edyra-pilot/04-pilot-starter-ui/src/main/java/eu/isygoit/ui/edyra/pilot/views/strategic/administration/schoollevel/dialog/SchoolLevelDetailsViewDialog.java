@@ -140,7 +140,7 @@ public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
 
         Span swatch = new Span();
         swatch.addClassName("detail-color-swatch");
-        swatch.getStyle().set("background-color", colour);
+        swatch.getElement().setAttribute("data-color", colour);
 
         Span text = new Span(colour);
         text.addClassName("detail-color-value");

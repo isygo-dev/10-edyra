@@ -55,12 +55,12 @@ public class StudentParentsEditor extends VerticalLayout {
         setPadding(false);
         setSpacing(true);
         setWidthFull();
-        getStyle().set("gap", "12px");
+        this.addClassName("edyra-academic-student-dialog-student-parents-editor-this-698bf0d");
 
         listContainer.setPadding(false);
         listContainer.setSpacing(true);
         listContainer.setWidthFull();
-        listContainer.getStyle().set("gap", "12px");
+        listContainer.addClassName("edyra-academic-student-dialog-student-parents-editor-list-container-698bf0d");
 
         Button addBtn = new Button(I18n.t("student.parents.add"), new Icon(VaadinIcon.PLUS));
         addBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
@@ -189,13 +189,7 @@ public class StudentParentsEditor extends VerticalLayout {
         if (units.isEmpty()) {
             Div empty = new Div();
             empty.addClassName("parents-editor__empty");
-            empty.getStyle()
-                    .set("padding", "14px")
-                    .set("border-radius", "10px")
-                    .set("border", "1px dashed var(--lumo-contrast-20pct)")
-                    .set("color", "var(--lumo-secondary-text-color)")
-                    .set("font-size", "13px")
-                    .set("text-align", "center");
+            empty.addClassName("edyra-academic-student-dialog-student-parents-editor-empty-3cd4739");
             empty.setText(I18n.t("student.parents.empty"));
             listContainer.add(empty);
         }
@@ -244,16 +238,11 @@ public class StudentParentsEditor extends VerticalLayout {
             setPadding(false);
             setSpacing(true);
             setWidthFull();
-            getStyle()
-                    .set("padding", "14px")
-                    .set("border-radius", "12px")
-                    .set("background", "var(--lumo-base-color)")
-                    .set("border", "1px solid var(--lumo-contrast-10pct)")
-                    .set("gap", "10px");
+            this.addClassName("edyra-academic-student-dialog-student-parents-editor-this-73a8bec");
 
             /* Header */
             Span title = new Span(I18n.t("student.parents.unit"));
-            title.getStyle().set("font-weight", "600").set("font-size", "14px");
+            title.addClassName("edyra-academic-student-dialog-student-parents-editor-title-8df24bd");
 
             Button removeBtn = new Button(VaadinIcon.TRASH.create());
             removeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ERROR);
@@ -267,8 +256,7 @@ public class StudentParentsEditor extends VerticalLayout {
 
             /* Hint */
             Span hint = new Span(I18n.t("student.parents.select.hint"));
-            hint.getStyle().set("font-size", "12px")
-                    .set("color", "var(--lumo-secondary-text-color)");
+            hint.addClassName("edyra-academic-student-dialog-student-parents-editor-hint-7964932");
 
             /* Father slot */
             fatherCombo = new ComboBox<>(I18n.t("student.parents.father"));

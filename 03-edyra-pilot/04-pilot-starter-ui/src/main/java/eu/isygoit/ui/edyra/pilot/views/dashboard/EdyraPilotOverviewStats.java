@@ -49,8 +49,10 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
 
     @Override
     public void loadStatistics() {
-        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
+        loadStatistics(dashboardStatsService.getDashboardStats());
+    }
 
+    public void loadStatistics(DashboardStatsDto stats) {
         setCardValue(totalStudentsCard, formatCount(stats.getTotalStudents()));
 
         setCardValue(totalTeachersCard, formatCount(stats.getTotalTeachers()));
@@ -85,11 +87,11 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
         row.setWidthFull();
         row.setAlignItems(Alignment.CENTER);
         row.setSpacing(true);
-        row.getStyle().set("border-bottom", "1px solid var(--lumo-contrast-10pct)");
+        row.addClassName("edyra-dashboard-overview-stats-row-dc38b51");
 
         Span label = new Span(I18n.t(labelKey));
         Span value = new Span(formatCount(count));
-        value.getStyle().set("font-weight", "600");
+        value.addClassName("edyra-dashboard-overview-stats-value-16b55a8");
         row.add(icon.create(), label, value);
         row.expand(label);
         return row;

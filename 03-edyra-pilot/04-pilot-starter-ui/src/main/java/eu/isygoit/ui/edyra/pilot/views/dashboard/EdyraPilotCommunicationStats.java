@@ -28,7 +28,10 @@ public class EdyraPilotCommunicationStats extends AbstractStatSection {
 
     @Override
     public void loadStatistics() {
-        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
+        loadStatistics(dashboardStatsService.getDashboardStats());
+    }
+
+    public void loadStatistics(DashboardStatsDto stats) {
         setCardValue(messagesCard, String.valueOf(stats.getSentMessages()));
         setCardValue(surveysCard, String.valueOf(stats.getActiveSurveys()));
     }

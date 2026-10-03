@@ -125,7 +125,9 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         HorizontalLayout chipRow = new HorizontalLayout();
         chipRow.setSpacing(true);
         chipRow.setPadding(false);
-        chipRow.getStyle().set("flex-wrap", "wrap");
+        chipRow.addClassName(
+
+                "edyra-strategic-administration-regulation-dialog-regulation-details-view-dialog-chip-row-f0298ab");
 
         if (dto.getCategory() != null) {
             chipRow.add(buildChip(VaadinIcon.TAG, enumName(dto.getCategory()), "chip--neutral"));

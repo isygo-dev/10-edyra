@@ -65,9 +65,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         keySpan.addClassName("card__title");
 
         Span categorySpan = new Span(safeText(enumName(regulation.getCategory())));
-        categorySpan.getStyle()
-                .set("font-size", "var(--lumo-font-size-xs)")
-                .set("color", "var(--lumo-secondary-text-color)");
+        categorySpan.addClassName("edyra-strategic-administration-regulation-regulation-card-category-span-93e325f");
 
         Span modeChip = buildModeChip(regulation);
 

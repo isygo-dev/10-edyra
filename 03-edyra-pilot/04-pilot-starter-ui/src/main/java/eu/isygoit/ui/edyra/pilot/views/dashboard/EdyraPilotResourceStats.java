@@ -48,14 +48,16 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
                 "edyra.pilot.stats.compliance", null);
 
         budgetChartContainer.setWidthFull();
-        budgetChartContainer.getStyle().set("min-height", "320px");
+        budgetChartContainer.addClassName("edyra-dashboard-resource-stats-budget-chart-container-6d5fff0");
         add(budgetChartContainer);
     }
 
     @Override
     public void loadStatistics() {
-        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
+        loadStatistics(dashboardStatsService.getDashboardStats());
+    }
 
+    public void loadStatistics(DashboardStatsDto stats) {
         setCardValue(budgetCard, String.format(Locale.getDefault(), "%.1f%%", stats.getBudgetUsedPercentage()));
         setCardValue(staffCard, formatCount(stats.getTotalStaff()));
         setCardValue(resourcesCard, formatCount(stats.getTotalResources()));
