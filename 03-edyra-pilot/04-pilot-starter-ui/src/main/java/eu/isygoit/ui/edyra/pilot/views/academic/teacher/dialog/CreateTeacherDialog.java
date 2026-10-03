@@ -1,92 +1,54 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.tabs.Tab;
-import com.vaadin.flow.component.tabs.TabSheet;
-import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.StaffDto;
-import eu.isygoit.dto.data.StaffLinkedFileDto;
+import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
-import eu.isygoit.ui.common.dialog.ImageCropperDialog;
-import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.common.files.LinkedFilesSupport;
-import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
+import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.CreateStaffDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.UpdateStaffDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
-
 /**
- * Create dialog for {@link TeacherDto}.
- * <p>The teacher's file assets (profile photo, primary document, additional
- * files) belong to the linked {@link StaffDto} that the backend creates
- * alongside the teacher. Uploads are therefore performed <em>after</em> the
- * teacher has been created, using the returned {@code staffRef.getId()}.
+ * Creates a teacher profile for an existing or newly created staff member.
  */
 @Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class CreateTeacherDialog extends BaseActionDialog {
 
     private final TeacherView parentView;
     private final TeacherServiceApi service;
     private final StaffFacadeServiceApi staffService;
-    private final Runnable onSuccess;
 
-    /* identity */
+    private ComboBox<StaffMinDto> staffCombo;
+    private Button editStaffButton;
+    private final List<StaffMinDto> staffOptions = new ArrayList<>();
+    private Span selectedStaff;
+    private VerticalLayout teacherFields;
     private TextField codeField;
-    private TextField firstNameField;
-    private TextField lastNameField;
-    private EmailField emailField;
-    private TextField phoneField;
     private ComboBox<IEnumTeacherStatus.Types> statusCombo;
-
-    /* professional */
     private TextField specializationField;
     private DatePicker hireDatePicker;
-    private TextField qualificationsField;
-    private TextArea staffNotesArea;
-
-    /* image (staged, uploaded to the created staff) */
-    private Image imageThumbnail;
-    private Icon avatarPlaceholderIcon;
-    private MultipartFile selectedImageFile;
-    private Button removeImageButton;
-
-    /* single file (staged) */
-    private OneFilesManager singleFileManager;
-
-    /* multi file (staged) */
-    private AdditionalFilesManager<StaffLinkedFileDto> filesManager;
+    private TextArea qualificationsField;
 
     public CreateTeacherDialog(TeacherView parentView,
                                TeacherServiceApi service,
@@ -96,10 +58,9 @@ public class CreateTeacherDialog extends BaseActionDialog {
         this.parentView = parentView;
         this.service = service;
         this.staffService = staffService;
-        this.onSuccess = onSuccess;
 
         setOkButtonText(I18n.t("teacher.dialog.create.button"));
-        setWidth("880px");
+        setWidth("760px");
         setMaxWidth("95%");
         setResizable(true);
 
@@ -107,390 +68,211 @@ public class CreateTeacherDialog extends BaseActionDialog {
         root.setPadding(false);
         root.setSpacing(true);
         root.setWidthFull();
-        root.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-root-a65a7e9");
-
-        root.add(buildProfilePhotoSection(), buildTabs());
+        root.add(buildStaffSelection(), buildTeacherFields());
         add(root);
+
+        loadStaffChoices(null);
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Profile photo
-     * ══════════════════════════════════════════════════════════════ */
+    private VerticalLayout buildStaffSelection() {
+        VerticalLayout selection = new VerticalLayout();
+        selection.setPadding(false);
+        selection.setSpacing(true);
+        selection.setWidthFull();
 
-    private Component buildProfilePhotoSection() {
-        HorizontalLayout section = new HorizontalLayout();
-        section.setWidthFull();
-        section.setAlignItems(FlexComponent.Alignment.CENTER);
-        section.setSpacing(true);
-        section.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-section-aeb8375");
+        staffCombo = new ComboBox<>(I18n.t("teacher.field.staff.link"));
+        staffCombo.setPlaceholder(I18n.t("teacher.field.staff.link.placeholder"));
+        staffCombo.setItemLabelGenerator(this::staffLabel);
+        staffCombo.setWidthFull();
+        staffCombo.addValueChangeListener(event -> updateTeacherFieldsVisibility());
 
-        Div avatarWrap = new Div();
-        avatarWrap.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-avatar-wrap-fcc5251");
+        Button createStaff = new Button(I18n.t("teacher.field.staff.create.button"),
+                event -> new CreateStaffDialog(staffService, this::onStaffCreated,
+                        parentView::showLoading).open());
+        createStaff.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        editStaffButton = new Button(I18n.t("teacher.field.staff.edit.button"),
+                event -> openStaffEditor());
+        editStaffButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        editStaffButton.setEnabled(false);
 
-        avatarPlaceholderIcon = VaadinIcon.USER.create();
-        avatarPlaceholderIcon.setSize("42px");
-        avatarPlaceholderIcon.addClassName(
+        selectedStaff = new Span();
+        selectedStaff.setVisible(false);
 
-                "edyra-academic-teacher-dialog-create-teacher-dialog-avatar-placeholder-icon-1a38f4e");
-
-        imageThumbnail = new Image();
-        imageThumbnail.setWidth("100%");
-        imageThumbnail.setHeight("100%");
-        imageThumbnail.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-image-thumbnail-1e5126a");
-        imageThumbnail.setVisible(false);
-
-        avatarWrap.add(avatarPlaceholderIcon, imageThumbnail);
-
-        VerticalLayout info = new VerticalLayout();
-        info.setPadding(false);
-        info.setSpacing(false);
-        info.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-info-abaad5e");
-        info.setWidthFull();
-
-        Span title = new Span(I18n.t("teacher.field.profile.image"));
-        title.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-title-dd5d684");
-
-        Span help = new Span(I18n.t("teacher.field.profile.image.help"));
-        help.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-help-7964932");
-
-        Button uploadImageButton = new Button(I18n.t("teacher.field.upload.image"),
-                e -> openCropperDialog());
-        uploadImageButton.setIcon(new Icon(VaadinIcon.CAMERA));
-        uploadImageButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-
-        removeImageButton = new Button(I18n.t("teacher.field.image.remove"),
-                VaadinIcon.TRASH.create());
-        removeImageButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
-        removeImageButton.setVisible(false);
-        removeImageButton.addClickListener(e -> clearImage());
-
-        HorizontalLayout actions = new HorizontalLayout(uploadImageButton, removeImageButton);
-        actions.setPadding(false);
-        actions.setSpacing(true);
-
-        info.add(title, help, actions);
-        section.add(avatarWrap, info);
-        section.expand(info);
-        return section;
+        selection.add(staffCombo, createStaff, editStaffButton, selectedStaff);
+        return selection;
     }
 
-    private void clearImage() {
-        selectedImageFile = null;
-        imageThumbnail.setVisible(false);
-        avatarPlaceholderIcon.setVisible(true);
-        removeImageButton.setVisible(false);
-    }
+    private VerticalLayout buildTeacherFields() {
+        teacherFields = new VerticalLayout();
+        teacherFields.setPadding(false);
+        teacherFields.setSpacing(true);
+        teacherFields.setWidthFull();
+        teacherFields.setVisible(false);
 
-    private void openCropperDialog() {
-        new ImageCropperDialog(cropped -> {
-            if (cropped != null) {
-                selectedImageFile = cropped;
-                updateImageThumbnail(cropped);
-            }
-        }).open();
-    }
-
-    private void updateImageThumbnail(MultipartFile file) {
-        try {
-            String base64 = "data:" + file.getContentType() + ";base64,"
-                    + java.util.Base64.getEncoder().encodeToString(file.getBytes());
-            imageThumbnail.setSrc(base64);
-            imageThumbnail.setVisible(true);
-            avatarPlaceholderIcon.setVisible(false);
-            removeImageButton.setVisible(true);
-        } catch (Exception ex) {
-            log.warn("Failed to render image thumbnail", ex);
-        }
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Tabs
-     * ══════════════════════════════════════════════════════════════ */
-
-    private Component buildTabs() {
-        TabSheet tabs = new TabSheet();
-        tabs.setWidthFull();
-        tabs.add(new Tab(I18n.t("teacher.tab.identity")), buildIdentityTab());
-        tabs.add(new Tab(I18n.t("teacher.tab.professional")), buildProfessionalTab());
-        tabs.add(new Tab(I18n.t("teacher.tab.files")), buildFilesTab());
-        return tabs;
-    }
-
-    private FormLayout buildIdentityTab() {
-        FormLayout form = twoCol();
-        codeField = new TextField(I18n.t("teacher.field.code"));
-        firstNameField = new TextField(I18n.t("teacher.field.first.name"));
-        firstNameField.setRequired(true);
-        lastNameField = new TextField(I18n.t("teacher.field.last.name"));
-        lastNameField.setRequired(true);
-        emailField = new EmailField(I18n.t("teacher.field.email"));
-        emailField.setRequired(true);
-        phoneField = new TextField(I18n.t("teacher.field.phone"));
-        statusCombo = new ComboBox<>(I18n.t("teacher.field.status"));
-        statusCombo.setItems(IEnumTeacherStatus.Types.values());
-        statusCombo.setItemLabelGenerator(s -> I18n.t("teacher.status." + s.name()));
-        statusCombo.setValue(IEnumTeacherStatus.Types.ACTIVE);
-        statusCombo.setRequired(true);
-
-        form.add(codeField, statusCombo);
-        form.add(firstNameField, lastNameField);
-        form.add(emailField, phoneField);
-        return form;
-    }
-
-    private FormLayout buildProfessionalTab() {
-        FormLayout form = twoCol();
-        specializationField = new TextField(I18n.t("teacher.field.specialization"));
-        hireDatePicker = new DatePicker(I18n.t("teacher.field.hire.date"));
-        hireDatePicker.setValue(LocalDate.now());
-        qualificationsField = new TextField(I18n.t("teacher.field.qualifications"));
-        qualificationsField.setPlaceholder(I18n.t("teacher.field.qualifications.placeholder"));
-        staffNotesArea = new TextArea(I18n.t("teacher.field.staff.notes"));
-        staffNotesArea.setWidthFull();
-
-        form.add(specializationField, hireDatePicker);
-        form.add(qualificationsField, 2);
-        form.add(staffNotesArea, 2);
-        return form;
-    }
-
-    private FormLayout twoCol() {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(
                 new FormLayout.ResponsiveStep("0", 1),
                 new FormLayout.ResponsiveStep("600px", 2));
-        return form;
+
+        codeField = new TextField(I18n.t("teacher.field.code"));
+        statusCombo = new ComboBox<>(I18n.t("teacher.field.status"));
+        statusCombo.setItems(IEnumTeacherStatus.Types.values());
+        statusCombo.setItemLabelGenerator(status -> I18n.t("teacher.status." + status.name()));
+        statusCombo.setValue(IEnumTeacherStatus.Types.ACTIVE);
+        statusCombo.setRequired(true);
+
+        specializationField = new TextField(I18n.t("teacher.field.specialization"));
+        hireDatePicker = new DatePicker(I18n.t("teacher.field.hire.date"));
+        hireDatePicker.setValue(LocalDate.now());
+        qualificationsField = new TextArea(I18n.t("teacher.field.qualifications"));
+        qualificationsField.setPlaceholder(I18n.t("teacher.field.qualifications.placeholder"));
+        qualificationsField.setWidthFull();
+
+        form.add(codeField, statusCombo);
+        form.add(specializationField, hireDatePicker);
+        form.add(qualificationsField, 2);
+        teacherFields.add(form);
+        return teacherFields;
     }
 
-    private Component buildFilesTab() {
-        VerticalLayout wrap = new VerticalLayout();
-        wrap.setPadding(false);
-        wrap.setSpacing(true);
-        wrap.setWidthFull();
-        wrap.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-wrap-a65a7e9");
-
-        Span note = new Span(I18n.t("teacher.files.create.note"));
-        note.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-note-7964932");
-        wrap.add(note);
-
-        wrap.add(buildSingleFileSection(), buildMultiFileSection());
-        return wrap;
+    private void loadStaffChoices(Long selectedId) {
+        try {
+            ResponseEntity<List<StaffMinDto>> response = staffService.findAllList();
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                staffOptions.clear();
+                staffOptions.addAll(response.getBody());
+            } else {
+                log.warn("Failed to load staff list: {}", response.getStatusCode());
+            }
+        } catch (Exception ex) {
+            log.error("Failed to load staff list", ex);
+        }
+        staffCombo.setItems(staffOptions);
+        if (selectedId != null) {
+            staffOptions.stream()
+                    .filter(item -> selectedId.equals(item.getId()))
+                    .findFirst()
+                    .ifPresent(staffCombo::setValue);
+        }
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Single file (staged)
-     * ══════════════════════════════════════════════════════════════ */
+    private void onStaffCreated(StaffDto staff) {
+        if (staff == null) return;
 
-    private Component buildSingleFileSection() {
-        VerticalLayout wrap = sectionWrapper(I18n.t("teacher.field.primary.document"),
-                VaadinIcon.FILE_TEXT_O);
+        loadStaffChoices(staff.getId());
+        StaffMinDto newStaff = toMin(staff);
+        staffOptions.removeIf(item -> staff.getId() != null
+                ? staff.getId().equals(item.getId())
+                : staff.getCode() != null && staff.getCode().equals(item.getCode()));
+        staffOptions.add(newStaff);
+        staffCombo.setItems(staffOptions);
+        staffCombo.setValue(newStaff);
+    }
 
-        Span help = new Span(I18n.t("teacher.field.primary.document.help"));
-        help.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-help-7964932");
-        wrap.add(help);
+    private void openStaffEditor() {
+        StaffMinDto selected = staffCombo.getValue();
+        if (selected == null || selected.getId() == null) return;
 
-        singleFileManager = OneFilesManager.create()
-                .dropLabel(I18n.t("teacher.upload.drop.single"))
-                .staging(true)
-                .maxFileSize(20 * 1024 * 1024)
-                .acceptedMimeTypes(
-                        "application/pdf", "image/*",
-                        "application/msword",
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                        "application/vnd.ms-excel",
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        parentView.showLoading(true);
+        try {
+            ResponseEntity<StaffDto> response = staffService.findById(selected.getId());
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                append(I18n.t("staff.dialog.update.error",
+                        "HTTP " + response.getStatusCode()));
+                return;
+            }
+            new UpdateStaffDialog(staffService, response.getBody(),
+                    () -> loadStaffChoices(selected.getId()), parentView::showLoading).open();
+        } catch (Exception ex) {
+            log.error("Failed to load staff {} for editing", selected.getId(), ex);
+            append(I18n.t("staff.dialog.update.error", ex.getMessage()));
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+
+    private static StaffMinDto toMin(StaffDto staff) {
+        return StaffMinDto.builder()
+                .id(staff.getId())
+                .code(staff.getCode())
+                .status(staff.getStatus())
+                .firstName(staff.getFirstName())
+                .lastName(staff.getLastName())
+                .email(staff.getEmail())
+                .phone(staff.getPhone())
+                .imagePath(staff.getImagePath())
                 .build();
-        wrap.add(singleFileManager);
-        return wrap;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Multi-file (staged)
-     * ══════════════════════════════════════════════════════════════ */
-
-    private Component buildMultiFileSection() {
-        VerticalLayout wrap = sectionWrapper(I18n.t("teacher.field.additional.files"),
-                VaadinIcon.FILE);
-
-        Span help = new Span(I18n.t("teacher.field.additional.files.help"));
-        help.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-help-7964932");
-        wrap.add(help);
-
-        filesManager = AdditionalFilesManager.<StaffLinkedFileDto>empty()
-                .dropLabel(I18n.t("teacher.upload.drop.multi"))
-                .staging(true)
-                .maxFileSize(20 * 1024 * 1024)
-                .acceptedMimeTypes(
-                        "application/pdf", "image/*",
-                        "application/msword",
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                        "application/vnd.ms-excel",
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                .build();
-
-        wrap.add(filesManager);
-        return wrap;
+    private String staffLabel(StaffMinDto staff) {
+        String name = ((staff.getFirstName() == null ? "" : staff.getFirstName()) + " "
+                + (staff.getLastName() == null ? "" : staff.getLastName())).trim();
+        return staff.getCode() == null || staff.getCode().isBlank()
+                ? name : name + " (" + staff.getCode() + ")";
     }
 
-    private VerticalLayout sectionWrapper(String titleText, VaadinIcon icon) {
-        VerticalLayout wrap = new VerticalLayout();
-        wrap.setPadding(false);
-        wrap.setSpacing(true);
-        wrap.setWidthFull();
-        wrap.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-wrap-cbe8902");
-
-        Icon ic = icon.create();
-        ic.setSize("16px");
-        ic.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-ic-c457bbe");
-
-        Span title = new Span(ic, new Span(" " + titleText));
-        title.addClassName("edyra-academic-teacher-dialog-create-teacher-dialog-title-59a595b");
-
-        wrap.add(title);
-        return wrap;
+    private void updateTeacherFieldsVisibility() {
+        StaffMinDto staff = staffCombo.getValue();
+        editStaffButton.setEnabled(staff != null && staff.getId() != null);
+        teacherFields.setVisible(staff != null);
+        selectedStaff.setVisible(staff != null);
+        if (staff != null) {
+            selectedStaff.setText(I18n.t("teacher.field.staff.selected", staffLabel(staff)));
+        } else {
+            selectedStaff.setText("");
+        }
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
 
     private static List<String> csv(String value) {
         if (value == null || value.isBlank()) return List.of();
         return Arrays.stream(value.split(","))
                 .map(String::trim)
-                .filter(s -> !s.isEmpty())
+                .filter(item -> !item.isEmpty())
                 .collect(Collectors.toList());
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Save
-     * ══════════════════════════════════════════════════════════════ */
-
     @Override
     protected boolean onOk() {
-        if (firstNameField.getValue().isBlank()
-                || lastNameField.getValue().isBlank()
-                || emailField.getValue().isBlank()
-                || statusCombo.getValue() == null) {
+        StaffMinDto staff = staffCombo.getValue();
+        if (staff == null || staff.getCode() == null || staff.getCode().isBlank()) {
+            append(I18n.t("teacher.field.staff.required"));
+            return false;
+        }
+        if (statusCombo.getValue() == null) {
             append(I18n.t("teacher.error.required.fields"));
             return false;
         }
 
         parentView.showLoading(true);
         try {
-            LocalDate hireLocal = hireDatePicker.getValue();
-
+            LocalDate hireDate = hireDatePicker.getValue();
             TeacherDto newTeacher = TeacherDto.builder()
                     .code(codeField.getValue())
-                    .firstName(firstNameField.getValue().trim())
-                    .lastName(lastNameField.getValue().trim())
-                    .email(emailField.getValue().trim())
-                    .phone(phoneField.getValue())
+                    .firstName(staff.getFirstName())
+                    .lastName(staff.getLastName())
+                    .email(staff.getEmail())
+                    .phone(staff.getPhone())
                     .status(statusCombo.getValue())
                     .specialization(specializationField.getValue())
-                    .hireDate(hireLocal != null ? hireLocal.atStartOfDay() : null)
+                    .hireDate(hireDate == null ? null : hireDate.atStartOfDay())
                     .qualifications(csv(qualificationsField.getValue()))
+                    .staff(staff.getCode())
                     .build();
 
-            ResponseEntity<TeacherDto> createResponse = service.create(newTeacher);
-            if (!createResponse.getStatusCode().is2xxSuccessful()
-                    || createResponse.getBody() == null
-                    || createResponse.getBody().getId() == null) {
+            ResponseEntity<TeacherDto> response = service.create(newTeacher);
+            if (!response.getStatusCode().is2xxSuccessful()
+                    || response.getBody() == null
+                    || response.getBody().getId() == null) {
                 append(I18n.t("teacher.dialog.create.error",
-                        "HTTP " + createResponse.getStatusCode()));
+                        "HTTP " + response.getStatusCode()));
                 return false;
             }
 
-            TeacherDto created = createResponse.getBody();
-            Long createdId = created.getId();
-
-            /* ---- File uploads go to the linked staff, if any ---- */
-            Long staffId = created.getStaffRef() != null
-                    ? created.getStaffRef().getId() : null;
-            int failures = 0;
-
-            if (staffId != null) {
-                /* 1. Image */
-                if (selectedImageFile != null) {
-                    try {
-                        ResponseEntity<StaffDto> imgResp =
-                                staffService.uploadImage(staffId, selectedImageFile);
-                        if (!imgResp.getStatusCode().is2xxSuccessful()) {
-                            failures++;
-                            append(I18n.t("teacher.image.upload.error",
-                                    "HTTP " + imgResp.getStatusCode()));
-                        }
-                    } catch (Exception ex) {
-                        failures++;
-                        log.error("Image upload failed for staff {}", staffId, ex);
-                        append(I18n.t("teacher.image.upload.error", ex.getMessage()));
-                    }
-                }
-
-                /* 2. Single primary document */
-                if (singleFileManager.getPendingFile() != null) {
-                    try {
-                        ResponseEntity<StaffDto> fileResp =
-                                staffService.uploadFile(staffId,
-                                        singleFileManager.getPendingFile().toMultipartFile());
-                        if (!fileResp.getStatusCode().is2xxSuccessful()) {
-                            failures++;
-                            append(I18n.t("teacher.file.upload.error",
-                                    "HTTP " + fileResp.getStatusCode()));
-                        }
-                    } catch (Exception ex) {
-                        failures++;
-                        log.error("Single file upload failed for staff {}", staffId, ex);
-                        append(I18n.t("teacher.file.upload.error", ex.getMessage()));
-                    }
-                }
-
-                /* 3. Multi files (staged) */
-                for (PendingFile pending : filesManager.getPendingFiles()) {
-                    try {
-                        ResponseEntity<List<StaffLinkedFileDto>> upResp =
-                                staffService.uploadAdditionalFile(
-                                        staffId, pending.toMultipartFile());
-                        if (!upResp.getStatusCode().is2xxSuccessful()) {
-                            failures++;
-                            append(I18n.t("teacher.upload.error", upResp.getStatusCode()));
-                        }
-                    } catch (Exception ex) {
-                        failures++;
-                        log.error("Multi-file upload failed for staff {}", staffId, ex);
-                        append(I18n.t("teacher.upload.error", ex.getMessage()));
-                    }
-                }
-                filesManager.clearPendingFiles();
-
-                /* 4. Staff notes */
-                if (staffNotesArea.getValue() != null
-                        && !staffNotesArea.getValue().isBlank()) {
-                    try {
-                        StaffDto staff = created.getStaffRef();
-                        staff.setNotes(staffNotesArea.getValue());
-                        staffService.update(staffId, staff);
-                    } catch (Exception ex) {
-                        log.warn("Failed to write staff notes for staff {}", staffId, ex);
-                    }
-                }
-            } else if (selectedImageFile != null
-                    || singleFileManager.getPendingFile() != null
-                    || !filesManager.getPendingFiles().isEmpty()) {
-                log.warn("Teacher {} created but no linked staff — "
-                        + "staged files were not uploaded", createdId);
-                append(I18n.t("teacher.dialog.create.files.skipped"));
-            }
-
-            if (failures == 0) {
-                append(I18n.t("teacher.dialog.create.success"));
-            } else {
-                append(I18n.t("teacher.dialog.create.success.with.warnings", failures));
-            }
+            append(I18n.t("teacher.dialog.create.success"));
             return true;
-        } catch (Exception e) {
-            log.error("Error creating teacher", e);
-            append(I18n.t("teacher.dialog.create.error", e.getMessage()));
+        } catch (Exception ex) {
+            log.error("Error creating teacher", ex);
+            append(I18n.t("teacher.dialog.create.error", ex.getMessage()));
             return false;
         } finally {
             parentView.showLoading(false);

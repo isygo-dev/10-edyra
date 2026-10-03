@@ -198,7 +198,7 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         return list == null || list.isEmpty() ? "-" : String.join(", ", list);
     }
 
-    private void buildContent() {
+    public VerticalLayout buildStaffContent() {
         VerticalLayout content = new VerticalLayout();
         content.setPadding(true);
         content.setSpacing(true);
@@ -216,8 +216,11 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         if (singleFile != null) content.add(singleFile);
 
         content.add(buildMultiFileSection());
+        return content;
+    }
 
-        add(content);
+    private void buildContent() {
+        add(buildStaffContent());
     }
 
     private Component buildHeroSection() {

@@ -2,6 +2,7 @@ package eu.isygoit.edyra.mock;
 
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
+import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.dto.data.TeacherMinDto;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,9 @@ public class TeacherMockService implements TeacherServiceApi {
     private final MockStore store;
 
     private TeacherDto saveInternal(TeacherDto d) {
+        if (d.getStaff() != null) {
+            store.findStaffByCode(d.getStaff()).ifPresent(staff -> linkStaff(d, staff));
+        }
         if (d.getId() == null) {
             d.setId(store.getTeacherIdGen().getAndIncrement());
             store.getTeachers().add(d);
@@ -30,6 +34,14 @@ public class TeacherMockService implements TeacherServiceApi {
                     store.getTeachers().set(store.getTeachers().indexOf(e), d));
         }
         return d;
+    }
+
+    private static void linkStaff(TeacherDto teacher, StaffDto staff) {
+        teacher.setStaffRef(staff);
+        teacher.setFirstName(staff.getFirstName());
+        teacher.setLastName(staff.getLastName());
+        teacher.setEmail(staff.getEmail());
+        teacher.setPhone(staff.getPhone());
     }
 
     // ===== IMappedCrudFetchApi =====

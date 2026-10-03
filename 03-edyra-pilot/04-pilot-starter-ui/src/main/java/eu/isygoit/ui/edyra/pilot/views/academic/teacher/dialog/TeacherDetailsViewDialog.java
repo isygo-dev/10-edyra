@@ -1,313 +1,81 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.dependency.CssImport;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.StaffDto;
-import eu.isygoit.dto.data.StaffLinkedFileDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
-import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.StaffDetailsViewDialog;
 import lombok.extern.slf4j.Slf4j;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.stream.Collectors;
-
 /**
- * Read-only details dialog for {@link TeacherDto}.
- * <p>All file content (profile photo, primary document, additional files) is
- * sourced from the linked {@link StaffDto} through {@link StaffFacadeServiceApi}.
+ * Read-only teacher details are presented using the linked staff details dialog.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class TeacherDetailsViewDialog extends DetailsViewDialog {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATETIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
-    private final TeacherDto dto;
-    private final TeacherServiceApi service;
-    private final StaffFacadeServiceApi staffService;
-
-    public TeacherDetailsViewDialog(TeacherDto dto,
-                                    TeacherServiceApi service,
+    public TeacherDetailsViewDialog(TeacherDto teacher,
+                                    TeacherServiceApi teacherService,
                                     StaffFacadeServiceApi staffService) {
-        super(I18n.t("teacher.dialog.details.title",
-                dto.getFirstName() + " " + dto.getLastName()));
-        this.service = service;
-        this.staffService = staffService;
-        this.dto = reloadFullIfNeeded(dto, service, staffService);
+        this(resolveStaff(teacher, teacherService, staffService), staffService);
+    }
 
-        setWidth("860px");
+    private TeacherDetailsViewDialog(StaffDto staff, StaffFacadeServiceApi staffService) {
+        super(I18n.t("staff.dialog.details.title",
+                staff == null ? "" : fullName(staff)));
+        setWidth("920px");
         setMaxWidth("95%");
         setResizable(true);
-        buildContent();
+
+        if (staff == null) {
+            add(new Span(I18n.t("teacher.files.no.linked.staff")));
+        } else {
+            add(new StaffDetailsViewDialog(staff, staffService).buildStaffContent());
+        }
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Reload — pull the full Staff so we can render its files / image
-     * ══════════════════════════════════════════════════════════════ */
+    private static StaffDto resolveStaff(TeacherDto teacher,
+                                        TeacherServiceApi teacherService,
+                                        StaffFacadeServiceApi staffService) {
+        if (teacher == null) return null;
 
-    private static TeacherDto reloadFullIfNeeded(TeacherDto dto,
-                                                 TeacherServiceApi service,
-                                                 StaffFacadeServiceApi staffService) {
-        if (dto == null || dto.getId() == null || service == null) return dto;
-
-        // 1. Reload teacher if the given instance looks partial
-        TeacherDto loaded = dto;
-        boolean teacherPartial = dto.getStaffRef() == null
-                || dto.getStaffRef().getId() == null;
-        if (teacherPartial) {
+        TeacherDto resolvedTeacher = teacher;
+        if ((resolvedTeacher.getStaffRef() == null
+                || resolvedTeacher.getStaffRef().getId() == null)
+                && teacher.getId() != null
+                && teacherService != null) {
             try {
-                var resp = service.findById(dto.getId());
-                if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
-                    loaded = resp.getBody();
+                var response = teacherService.findById(teacher.getId());
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    resolvedTeacher = response.getBody();
                 }
             } catch (Exception ex) {
-                log.warn("Failed to reload full teacher {}", dto.getId(), ex);
+                log.warn("Failed to reload teacher {}", teacher.getId(), ex);
             }
         }
 
-        // 2. Reload staff if the linked staff is partial (no files / no image)
-        StaffDto staff = loaded.getStaffRef();
-        if (staff != null && staff.getId() != null && staffService != null) {
-            boolean staffPartial = (staff.getAdditionalFiles() == null
-                    || staff.getAdditionalFiles().isEmpty())
-                    && (staff.getImagePath() == null || staff.getImagePath().isBlank());
-            if (staffPartial) {
-                try {
-                    var resp = staffService.findById(staff.getId());
-                    if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
-                        loaded.setStaffRef(resp.getBody());
-                    }
-                } catch (Exception ex) {
-                    log.warn("Failed to reload full staff {}", staff.getId(), ex);
-                }
+        StaffDto staff = resolvedTeacher.getStaffRef();
+        if (staff == null || staff.getId() == null || staffService == null) {
+            return staff;
+        }
+        try {
+            var response = staffService.findById(staff.getId());
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return response.getBody();
             }
+        } catch (Exception ex) {
+            log.warn("Failed to reload staff {}", staff.getId(), ex);
         }
-        return loaded;
+        return staff;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Content
-     * ══════════════════════════════════════════════════════════════ */
-
-    private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-        content.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-content-a65a7e9");
-
-        content.add(buildHeroSection());
-        content.add(createSection(I18n.t("teacher.dialog.details.section.identity"), identityGrid()));
-        content.add(createSection(I18n.t("teacher.dialog.details.section.professional"), professionalGrid()));
-
-        Component single = buildSingleFileSection();
-        if (single != null) content.add(single);
-
-        content.add(buildMultiFileSection());
-
-        add(content);
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Hero — avatar comes from the linked Staff
-     * ══════════════════════════════════════════════════════════════ */
-
-    private Component buildHeroSection() {
-        HorizontalLayout hero = new HorizontalLayout();
-        hero.setWidthFull();
-        hero.setAlignItems(FlexComponent.Alignment.CENTER);
-        hero.setSpacing(true);
-        hero.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-hero-aeb8375");
-
-        Div avatarWrap = new Div();
-        avatarWrap.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-avatar-wrap-45ba542");
-
-        String imagePath = dto.getStaffRef() != null ? dto.getStaffRef().getImagePath() : null;
-        if (imagePath != null && !imagePath.isBlank()) {
-            Image img = new Image(imagePath, "");
-            img.setWidth("100%");
-            img.setHeight("100%");
-            img.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-img-1e5126a");
-            avatarWrap.add(img);
-        } else {
-            Icon icon = VaadinIcon.USER.create();
-            icon.setSize("48px");
-            icon.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-icon-1a38f4e");
-            avatarWrap.add(icon);
-        }
-
-        VerticalLayout info = new VerticalLayout();
-        info.setPadding(false);
-        info.setSpacing(false);
-        info.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-info-abaad5e");
-        info.setWidthFull();
-
-        String fullName = (nz(dto.getFirstName()) + " " + nz(dto.getLastName())).trim();
-        Span name = new Span(fullName);
-        name.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-name-a4b1961");
-
-        HorizontalLayout chips = new HorizontalLayout();
-        chips.setSpacing(true);
-        chips.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-chips-c48d1da");
-
-        if (dto.getCode() != null && !dto.getCode().isBlank()) {
-            Span c = new Span(dto.getCode());
-            c.addClassName("status-chip");
-            c.addClassName("status-chip--neutral");
-            chips.add(c);
-        }
-        if (dto.getStatus() != null) {
-            String s = dto.getStatus().name();
-            Span sc = new Span(I18n.t("teacher.status." + s));
-            sc.addClassName("status-chip");
-            sc.addClassName("status-chip--" + s.toLowerCase());
-            chips.add(sc);
-        }
-        if (dto.getSpecialization() != null && !dto.getSpecialization().isBlank()) {
-            Span sp = new Span(dto.getSpecialization());
-            sp.addClassName("status-chip");
-            sp.addClassName("status-chip--info");
-            chips.add(sp);
-        }
-
-        Span email = new Span(dto.getEmail() != null ? dto.getEmail() : "");
-        email.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-email-c40a8b5");
-
-        info.add(name, chips, email);
-
-        hero.add(avatarWrap, info);
-        hero.expand(info);
-        return hero;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Grids
-     * ══════════════════════════════════════════════════════════════ */
-
-    private Div identityGrid() {
-        Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("teacher.field.code"), nz(dto.getCode()));
-        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("teacher.field.first.name"), nz(dto.getFirstName()));
-        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("teacher.field.last.name"), nz(dto.getLastName()));
-        addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("teacher.field.email"), nz(dto.getEmail()));
-        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("teacher.field.phone"), nz(dto.getPhone()));
-        addFieldToGrid(grid, VaadinIcon.CHECK_CIRCLE, I18n.t("teacher.field.status"),
-                dto.getStatus() != null ? I18n.t("teacher.status." + dto.getStatus().name()) : "-");
-        return grid;
-    }
-
-    private Div professionalGrid() {
-        Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("teacher.field.specialization"),
-                nz(dto.getSpecialization()));
-        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("teacher.field.hire.date"),
-                dateTime(dto.getHireDate()));
-        addFieldToGrid(grid, VaadinIcon.GRAB, I18n.t("teacher.field.qualifications"),
-                joinStrings(dto.getQualifications()));
-        if (dto.getStaffRef() != null) {
-            addFieldToGrid(grid, VaadinIcon.USER_CARD, I18n.t("teacher.field.staff"),
-                    nz(dto.getStaffRef().getCode()));
-        }
-        return grid;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Single primary document — from the linked Staff
-     * ══════════════════════════════════════════════════════════════ */
-
-    private Component buildSingleFileSection() {
-        if (dto.getStaffRef() == null) return null;
-        String name = dto.getStaffRef().getOriginalFileName();
-        if (name == null || name.isBlank()) return null;
-
-        VerticalLayout wrap = sectionWrapper(
-                I18n.t("teacher.dialog.details.section.primary.document"),
-                VaadinIcon.FILE_TEXT_O);
-
-        Long staffId = dto.getStaffRef().getId();
-        OneFilesManager fileManager = OneFilesManager.create()
-                .readOnly(true)
-                .downloader((fileId, version) -> staffId == null
-                        ? null : staffService.downloadFile(staffId, null))
-                .build();
-        fileManager.setFile(name, dto.getStaffRef().getType(), staffId);
-        wrap.add(fileManager);
-        return wrap;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Additional files — read-only, downloaded from the linked Staff
-     * ══════════════════════════════════════════════════════════════ */
-
-    private Component buildMultiFileSection() {
-        VerticalLayout wrap = sectionWrapper(
-                I18n.t("teacher.dialog.details.section.additional.files"),
-                VaadinIcon.FILE);
-
-        final Long staffId = dto.getStaffRef() != null ? dto.getStaffRef().getId() : null;
-        List<StaffLinkedFileDto> files = dto.getStaffRef() != null
-                ? dto.getStaffRef().getAdditionalFiles() : null;
-
-        AdditionalFilesManager<?> manager = AdditionalFilesManager.from(files)
-                .emptyMessage(I18n.t("teacher.dialog.details.files.empty"))
-                .readOnly(true)
-                .downloader((fileId, version) -> {
-                    if (staffId == null) return null;
-                    return staffService.download(staffId, fileId, version);
-                })
-                .build();
-
-        wrap.add(manager);
-        return wrap;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private VerticalLayout sectionWrapper(String titleText, VaadinIcon icon) {
-        VerticalLayout wrap = new VerticalLayout();
-        wrap.setPadding(false);
-        wrap.setSpacing(true);
-        wrap.setWidthFull();
-        wrap.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-wrap-3937e57");
-
-        Icon ic = icon.create();
-        ic.setSize("16px");
-        ic.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-ic-c457bbe");
-
-        Span title = new Span(ic, new Span(" " + titleText));
-        title.addClassName("edyra-academic-teacher-dialog-teacher-details-view-dialog-title-59a595b");
-
-        wrap.add(title);
-        return wrap;
-    }
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
-    }
-
-    private static String dateTime(LocalDateTime dt) {
-        return dt == null ? "-" : dt.format(DATETIME_FMT);
-    }
-
-    private static String joinStrings(List<String> list) {
-        return list == null || list.isEmpty() ? "-" : String.join(", ", list);
+    private static String fullName(StaffDto staff) {
+        String firstName = staff.getFirstName() == null ? "" : staff.getFirstName();
+        String lastName = staff.getLastName() == null ? "" : staff.getLastName();
+        return (firstName + " " + lastName).trim();
     }
 }

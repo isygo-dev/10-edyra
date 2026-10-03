@@ -44,6 +44,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
@@ -62,9 +63,10 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class CreateStaffDialog extends BaseActionDialog {
 
-    private final StaffView parentView;
     private final StaffFacadeServiceApi service;
-    private final Runnable onSuccess;
+    private final Consumer<StaffDto> onStaffCreated;
+    private final Consumer<Boolean> loadingHandler;
+    private final boolean requireCode;
 
     /* ── Identity ─────────────────────────────────────────────── */
     private TextField codeField;
@@ -136,10 +138,26 @@ public class CreateStaffDialog extends BaseActionDialog {
     public CreateStaffDialog(StaffView parentView,
                              StaffFacadeServiceApi service,
                              Runnable onSuccess) {
+        this(service, onSuccess, null,
+                parentView == null ? null : parentView::showLoading, false);
+    }
+
+    public CreateStaffDialog(StaffFacadeServiceApi service,
+                             Consumer<StaffDto> onStaffCreated,
+                             Consumer<Boolean> loadingHandler) {
+        this(service, null, onStaffCreated, loadingHandler, true);
+    }
+
+    private CreateStaffDialog(StaffFacadeServiceApi service,
+                              Runnable onSuccess,
+                              Consumer<StaffDto> onStaffCreated,
+                              Consumer<Boolean> loadingHandler,
+                              boolean requireCode) {
         super(I18n.t("staff.dialog.create.title"), onSuccess);
-        this.parentView = parentView;
         this.service = service;
-        this.onSuccess = onSuccess;
+        this.onStaffCreated = onStaffCreated;
+        this.loadingHandler = loadingHandler;
+        this.requireCode = requireCode;
 
         setOkButtonText(I18n.t("staff.dialog.create.button"));
         setWidth("920px");
@@ -306,6 +324,7 @@ public class CreateStaffDialog extends BaseActionDialog {
 
         codeField = new TextField(I18n.t("staff.field.code"));
         codeField.setPlaceholder(I18n.t("staff.field.code.placeholder"));
+        codeField.setRequired(requireCode);
 
         titleField = new TextField(I18n.t("staff.field.title"));
         titleField.setPlaceholder(I18n.t("staff.field.title.placeholder"));
@@ -566,6 +585,7 @@ public class CreateStaffDialog extends BaseActionDialog {
         if (firstNameField.getValue().isBlank()
                 || lastNameField.getValue().isBlank()
                 || emailField.getValue().isBlank()
+                || (requireCode && codeField.getValue().isBlank())
                 || roleCombo.getValue() == null
                 || statusCombo.getValue() == null
                 || contractCombo.getValue() == null) {
@@ -573,7 +593,7 @@ public class CreateStaffDialog extends BaseActionDialog {
             return false;
         }
 
-        parentView.showLoading(true);
+        if (loadingHandler != null) loadingHandler.accept(true);
         try {
             StaffDto newStaff = StaffDto.builder()
                     .code(codeField.getValue())
@@ -689,6 +709,10 @@ public class CreateStaffDialog extends BaseActionDialog {
             }
             filesManager.clearPendingFiles();
 
+            if (onStaffCreated != null) {
+                onStaffCreated.accept(createResponse.getBody());
+            }
+
             if (failures == 0) {
                 append(I18n.t("staff.dialog.create.success"));
             } else {
@@ -700,7 +724,7 @@ public class CreateStaffDialog extends BaseActionDialog {
             append(I18n.t("staff.dialog.create.error", e.getMessage()));
             return false;
         } finally {
-            parentView.showLoading(false);
+            if (loadingHandler != null) loadingHandler.accept(false);
         }
     }
 }

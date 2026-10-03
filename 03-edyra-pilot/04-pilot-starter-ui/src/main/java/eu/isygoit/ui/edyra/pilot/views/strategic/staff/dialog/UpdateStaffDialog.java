@@ -39,6 +39,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
@@ -54,10 +55,9 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class UpdateStaffDialog extends BaseActionDialog {
 
-    private final StaffView parentView;
     private final StaffFacadeServiceApi service;
     private final StaffDto original;
-    private final Runnable onSuccess;
+    private final Consumer<Boolean> loadingHandler;
 
     /* identity */
     private TextField codeField;
@@ -128,12 +128,19 @@ public class UpdateStaffDialog extends BaseActionDialog {
                              StaffFacadeServiceApi service,
                              StaffDto original,
                              Runnable onSuccess) {
+        this(service, original, onSuccess,
+                parentView == null ? null : parentView::showLoading);
+    }
+
+    public UpdateStaffDialog(StaffFacadeServiceApi service,
+                             StaffDto original,
+                             Runnable onSuccess,
+                             Consumer<Boolean> loadingHandler) {
         super(I18n.t("staff.dialog.update.title",
                 original.getFirstName() + " " + original.getLastName()), onSuccess);
-        this.parentView = parentView;
         this.service = service;
         this.original = original;
-        this.onSuccess = onSuccess;
+        this.loadingHandler = loadingHandler;
 
         setOkButtonText(I18n.t("staff.dialog.update.button"));
         setWidth("920px");
@@ -649,7 +656,7 @@ public class UpdateStaffDialog extends BaseActionDialog {
             return false;
         }
 
-        parentView.showLoading(true);
+        if (loadingHandler != null) loadingHandler.accept(true);
         try {
             original.setCode(codeField.getValue());
             original.setTitle(titleField.getValue());
@@ -784,7 +791,7 @@ public class UpdateStaffDialog extends BaseActionDialog {
             append(I18n.t("staff.dialog.update.error", e.getMessage()));
             return false;
         } finally {
-            parentView.showLoading(false);
+            if (loadingHandler != null) loadingHandler.accept(false);
         }
     }
 }
