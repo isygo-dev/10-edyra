@@ -98,13 +98,13 @@ public class CreateEventDialog extends BaseActionDialog {
         statusCombo.setValue(IEnumTimeSlotStatus.Types.SCHEDULED);
 
         participantsField = new TextField(I18n.t("calendar.field.participants"));
-        participantsField.setPlaceholder("Nom1, Nom2, ...");
+        participantsField.setPlaceholder(I18n.t("calendar.field.participants.placeholder"));
 
         remindersField = new TextField(I18n.t("calendar.field.reminders"));
         remindersField.setPlaceholder(I18n.t("calendar.field.reminders.placeholder"));
 
         documentsField = new TextField(I18n.t("calendar.field.documents"));
-        documentsField.setPlaceholder("document1.pdf, document2.pdf");
+        documentsField.setPlaceholder(I18n.t("calendar.field.documents.placeholder"));
 
         form.add(titleField, 2);
         form.add(descriptionField, 2);

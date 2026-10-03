@@ -236,7 +236,7 @@ public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
     private String translateCycle() {
         IEnumSchoolCycle.Types cycle = dto.getCycle();
         if (cycle == null) return "-";
-        String cycleKey = "school.cycle." + cycle.name().toLowerCase(Locale.ROOT);
+        String cycleKey = "school.cycle." + cycle.name();
         return I18n.t(cycleKey) + " (" + cycle.ageRange() + ")";
     }
 

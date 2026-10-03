@@ -84,13 +84,13 @@ public class CreateKpiDialog extends BaseActionDialog {
 
         frequencyCombo = new ComboBox<>(I18n.t("kpi.field.frequency"));
         frequencyCombo.setItems(IEnumKpiFrequency.Types.values());
-        frequencyCombo.setItemLabelGenerator(f -> I18n.t("kpi.frequency." + f.name().toLowerCase()));
+        frequencyCombo.setItemLabelGenerator(f -> I18n.t("kpi.frequency." + f.name()));
         frequencyCombo.setRequired(true);
         frequencyCombo.setValue(IEnumKpiFrequency.Types.MONTHLY);
 
         widgetCombo = new ComboBox<>(I18n.t("kpi.field.widgetType"));
         widgetCombo.setItems(IEnumKpiWidgetType.Types.values());
-        widgetCombo.setItemLabelGenerator(w -> I18n.t("kpi.widget." + w.name().toLowerCase()));
+        widgetCombo.setItemLabelGenerator(w -> I18n.t("kpi.widget." + w.name()));
         widgetCombo.setRequired(true);
         widgetCombo.setValue(IEnumKpiWidgetType.Types.GAUGE);
 

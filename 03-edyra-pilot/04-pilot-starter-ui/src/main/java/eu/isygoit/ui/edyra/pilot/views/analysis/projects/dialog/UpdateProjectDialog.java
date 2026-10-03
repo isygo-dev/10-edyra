@@ -64,7 +64,7 @@ public class UpdateProjectDialog extends BaseActionDialog {
 
         statusCombo = new ComboBox<>(I18n.t("project.field.status"));
         statusCombo.setItems(IEnumProjectStatus.Types.values());
-        statusCombo.setItemLabelGenerator(s -> I18n.t("project.status." + s.name().toLowerCase()));
+        statusCombo.setItemLabelGenerator(s -> I18n.t("project.status." + s.name()));
         statusCombo.setRequired(true);
 
         responsibleField = new TextField(I18n.t("project.field.responsible"));

@@ -93,7 +93,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
         if (status == null) {
             return null;
         }
-        String label = translate("teacher.status." + status.name().toLowerCase(), status);
+        String label = translate("teacher.status." + status.name(), status);
         Span chip = buildStatusChip(label, ChipColor.fromTeacherStatus(status.name()));
         chip.getElement().setAttribute("title", label);
         return chip;

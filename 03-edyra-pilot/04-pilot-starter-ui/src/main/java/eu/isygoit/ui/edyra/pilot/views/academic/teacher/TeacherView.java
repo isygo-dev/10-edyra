@@ -17,7 +17,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.StaffFacadeServiceApi;
@@ -52,9 +52,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/teachers", layout = EdyraPilotMainLayout.class)
-@PageTitle("Gestion des enseignants")
 @PermitAll
-public class TeacherView extends ManagementVerticalView {
+public class TeacherView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final TeacherServiceApi service;
     private final StaffFacadeServiceApi staffService;
@@ -142,7 +141,7 @@ public class TeacherView extends ManagementVerticalView {
 
         bar.<IEnumTeacherStatus.Types>addEnumFilter("teacher.view.filter.status",
                 IEnumTeacherStatus.Types.values(),
-                s -> I18n.t("teacher.status." + s.name().toLowerCase()),
+                s -> I18n.t("teacher.status." + s.name()),
                 v -> {
                     selectedStatus = v;
                     filterTeachers();
@@ -261,5 +260,10 @@ public class TeacherView extends ManagementVerticalView {
                 .phone(dto.getPhone())
                 .status(dto.getStatus())
                 .build();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("teacher.view.title");
     }
 }

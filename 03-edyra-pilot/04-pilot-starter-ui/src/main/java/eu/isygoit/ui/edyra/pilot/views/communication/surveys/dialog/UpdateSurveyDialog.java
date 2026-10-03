@@ -70,7 +70,7 @@ public class UpdateSurveyDialog extends BaseActionDialog {
 
         statusCombo = new ComboBox<>(I18n.t("survey.field.status"));
         statusCombo.setItems(IEnumSurveyStatus.Types.values());
-        statusCombo.setItemLabelGenerator(s -> I18n.t("survey.status." + s.name().toLowerCase()));
+        statusCombo.setItemLabelGenerator(s -> I18n.t("survey.status." + s.name()));
         statusCombo.setRequired(true);
 
         form.add(titleField, descriptionField, profilesCombo, startDatePicker, endDatePicker, statusCombo);

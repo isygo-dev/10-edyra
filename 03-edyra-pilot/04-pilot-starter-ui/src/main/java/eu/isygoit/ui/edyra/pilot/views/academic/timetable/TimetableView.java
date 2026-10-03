@@ -19,7 +19,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.SchoolClassServiceApi;
@@ -99,9 +99,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/timetables", layout = EdyraPilotMainLayout.class)
-@PageTitle("Gestion des emplois du temps")
 @PermitAll
-public class TimetableView extends ManagementVerticalView {
+public class TimetableView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final TimeTableServiceApi timetableService;
     private final SchoolClassServiceApi schoolClassServiceApi;
@@ -293,7 +292,7 @@ public class TimetableView extends ManagementVerticalView {
                         DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
                         DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
                         DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
-                .withDayLabelExtractor(day -> I18n.t("timetable.day." + day.name().toLowerCase()))
+                .withDayLabelExtractor(day -> I18n.t("timetable.day." + day.name()))
                 .withIsTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
                 .withStartHour(7)
                 .withEndHour(20)
@@ -967,5 +966,10 @@ public class TimetableView extends ManagementVerticalView {
         }
         Notification.show(message, 3000, Notification.Position.MIDDLE)
                 .addThemeVariants(NotificationVariant.LUMO_WARNING);
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("timetable.view.title");
     }
 }

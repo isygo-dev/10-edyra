@@ -168,8 +168,8 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         IEnumSchoolCycle.Types cycle = level.getCycle();
         if (cycle == null) return "-";
 
-        String groupKey = "school.cycle.group." + cycle.group().name().toLowerCase(Locale.ROOT);
-        String cycleKey = "school.cycle." + cycle.name().toLowerCase(Locale.ROOT);
+        String groupKey = "school.cycle.group." + cycle.group().name();
+        String cycleKey = "school.cycle." + cycle.name();
 
         String groupLabel = I18n.t(groupKey);
         String cycleLabel = I18n.t(cycleKey);

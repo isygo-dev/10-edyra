@@ -42,6 +42,8 @@ public class NotificationsSettingsPanel extends BaseSettingsPanel {
 
         notificationLevelCombo = new ComboBox<>(I18n.t("settings.notifications.level"));
         notificationLevelCombo.setItems("ALL", "IMPORTANT_ONLY", "NONE");
+        notificationLevelCombo.setItemLabelGenerator(
+                level -> I18n.t("settings.notifications.level." + level));
 
         emailSenderField = new TextField(I18n.t("settings.notifications.emailSender"));
         emailSenderField.setPlaceholder(I18n.t("settings.notifications.emailSender.placeholder"));

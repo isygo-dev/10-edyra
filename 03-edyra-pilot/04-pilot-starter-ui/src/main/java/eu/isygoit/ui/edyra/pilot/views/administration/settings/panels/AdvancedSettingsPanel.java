@@ -41,16 +41,20 @@ public class AdvancedSettingsPanel extends BaseSettingsPanel {
 
         logLevelCombo = new ComboBox<>(I18n.t("settings.advanced.logLevel"));
         logLevelCombo.setItems("TRACE", "DEBUG", "INFO", "WARN", "ERROR");
+        logLevelCombo.setItemLabelGenerator(
+                level -> I18n.t("settings.advanced.logLevel." + level));
 
         auditTrailCheck = new Checkbox(I18n.t("settings.advanced.auditTrail"));
 
         dataRetentionField = new IntegerField(I18n.t("settings.advanced.dataRetentionDays"));
         dataRetentionField.setMin(1);
         dataRetentionField.setMax(3650);
-        dataRetentionField.setSuffixComponent(new Span("jours"));
+        dataRetentionField.setSuffixComponent(new Span(I18n.t("settings.unit.days")));
 
         backupScheduleCombo = new ComboBox<>(I18n.t("settings.advanced.backupSchedule"));
         backupScheduleCombo.setItems("DAILY", "WEEKLY", "MONTHLY", "NONE");
+        backupScheduleCombo.setItemLabelGenerator(
+                schedule -> I18n.t("settings.advanced.backupSchedule." + schedule));
 
         systemEmailField = new TextField(I18n.t("settings.advanced.systemEmail"));
         systemEmailField.setPlaceholder(I18n.t("settings.advanced.systemEmail.placeholder"));

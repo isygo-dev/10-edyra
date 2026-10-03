@@ -84,6 +84,7 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
         sectionCombo = new ComboBox<>(I18n.t("school.class.field.section"));
         sectionCombo.setItems("Générale", "Technologique", "Professionnelle",
                 "Sportive", "Bilingue", "Internationale");
+        sectionCombo.setItemLabelGenerator(this::sectionLabel);
         sectionCombo.setAllowCustomValue(true);
         sectionCombo.addCustomValueSetListener(e -> sectionCombo.setValue(e.getDetail()));
         sectionCombo.setPlaceholder(I18n.t("school.class.field.section.placeholder"));
@@ -102,6 +103,18 @@ public class CreateSchoolClassDialog extends BaseActionDialog {
         form.add(nameField, levelCombo, schoolYearCombo, sectionCombo,
                 maxStudentsField, descriptionField);
         add(form);
+    }
+
+    private String sectionLabel(String section) {
+        return switch (section) {
+            case "Générale" -> I18n.t("school.class.section.GENERAL");
+            case "Technologique" -> I18n.t("school.class.section.TECHNOLOGICAL");
+            case "Professionnelle" -> I18n.t("school.class.section.VOCATIONAL");
+            case "Sportive" -> I18n.t("school.class.section.SPORTS");
+            case "Bilingue" -> I18n.t("school.class.section.BILINGUAL");
+            case "Internationale" -> I18n.t("school.class.section.INTERNATIONAL");
+            default -> section;
+        };
     }
 
     @Override

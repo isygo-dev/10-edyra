@@ -41,7 +41,7 @@ public class ProjectDetailsDialog extends DetailsViewDialog {
 
     /** Enum-aware status label — null-safe. */
     private static String statusLabel(eu.isygoit.enums.IEnumProjectStatus.Types s) {
-        return s == null ? "-" : I18n.t("project.status." + s.name().toLowerCase());
+        return s == null ? "-" : I18n.t("project.status." + s.name());
     }
 
     private void buildContent() {

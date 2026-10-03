@@ -68,7 +68,7 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         if (status == null) {
             return null;
         }
-        String label = translate("student.status." + status.name().toLowerCase(), status);
+        String label = translate("student.status." + status.name(), status);
         Span chip = buildStatusChip(label, ChipColor.fromStudentStatus(status.name()));
         chip.getElement().setAttribute("title", label);
         return chip;

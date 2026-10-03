@@ -31,12 +31,16 @@ public class UISettingsPanel extends BaseSettingsPanel {
     protected void buildForm() {
         defaultThemeCombo = new ComboBox<>(I18n.t("settings.ui.defaultTheme"));
         defaultThemeCombo.setItems("LIGHT", "DARK", "SYSTEM");
+        defaultThemeCombo.setItemLabelGenerator(
+                theme -> I18n.t("settings.ui.defaultTheme." + theme));
 
         compactLayoutCheck = new Checkbox(I18n.t("settings.ui.compactLayout"));
         showTipsCheck = new Checkbox(I18n.t("settings.ui.showTips"));
 
         menuCollapseCombo = new ComboBox<>(I18n.t("settings.ui.menuCollapseMode"));
         menuCollapseCombo.setItems("EXPANDED", "COLLAPSED", "AUTO");
+        menuCollapseCombo.setItemLabelGenerator(
+                mode -> I18n.t("settings.ui.menuCollapseMode." + mode));
 
         form.add(defaultThemeCombo, compactLayoutCheck);
         form.add(showTipsCheck, menuCollapseCombo);

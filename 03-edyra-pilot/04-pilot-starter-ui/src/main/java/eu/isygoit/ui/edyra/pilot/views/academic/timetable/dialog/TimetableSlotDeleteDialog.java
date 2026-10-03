@@ -9,8 +9,6 @@ import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableView;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.Locale;
-
 @Slf4j
 public class TimetableSlotDeleteDialog extends PinBaseActionDialog {
 
@@ -30,7 +28,7 @@ public class TimetableSlotDeleteDialog extends PinBaseActionDialog {
                         slot.getTitle() != null ? slot.getTitle() : "",
                         slot.getDayOfWeek() != null
                                 ? I18n.t("timetable.day."
-                                        + slot.getDayOfWeek().name().toLowerCase(Locale.ROOT))
+                                        + slot.getDayOfWeek().name())
                                 : "",
                         slot.getStartTime() != null ? slot.getStartTime().toString() : ""),
                 onSuccess,

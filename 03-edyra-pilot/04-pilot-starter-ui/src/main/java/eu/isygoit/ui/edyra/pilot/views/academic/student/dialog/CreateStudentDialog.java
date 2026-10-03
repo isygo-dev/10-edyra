@@ -281,7 +281,7 @@ public class CreateStudentDialog extends BaseActionDialog {
         FormLayout form = twoCol();
 
         titleField = new TextField(I18n.t("student.field.title"));
-        titleField.setPlaceholder("M., Mme, Mlle");
+        titleField.setPlaceholder(I18n.t("student.field.title.placeholder"));
 
         genderCombo = new ComboBox<>(I18n.t("student.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
@@ -301,7 +301,7 @@ public class CreateStudentDialog extends BaseActionDialog {
         birthDatePicker.setMax(LocalDate.now());
 
         birthPlaceField = new TextField(I18n.t("student.field.birth.place"));
-        birthPlaceField.setPlaceholder("Sfax, Tunisia");
+        birthPlaceField.setPlaceholder(I18n.t("student.field.birth.place.placeholder"));
 
         nationalIdField = new TextField(I18n.t("student.field.national.id"));
         nationalityField = new TextField(I18n.t("student.field.nationality"));
@@ -347,7 +347,7 @@ public class CreateStudentDialog extends BaseActionDialog {
         FormLayout form = twoCol();
 
         studentCategoryField = new TextField(I18n.t("student.field.category"));
-        studentCategoryField.setPlaceholder("REGULAR, TRANSFER, …");
+        studentCategoryField.setPlaceholder(I18n.t("student.field.category.placeholder"));
 
         statusCombo = new ComboBox<>(I18n.t("student.field.status"));
         statusCombo.setItems(IEnumStudentStatus.Types.values());
@@ -366,7 +366,7 @@ public class CreateStudentDialog extends BaseActionDialog {
         registrationNumberField.setPlaceholder("REG-2024-451");
 
         previousSchoolField = new TextField(I18n.t("student.field.previous.school"));
-        previousSchoolField.setPlaceholder("Lycée Carnot, Tunis");
+        previousSchoolField.setPlaceholder(I18n.t("student.field.previous.school.placeholder"));
 
         previousClassField = new TextField(I18n.t("student.field.previous.class"));
         previousClassField.setPlaceholder(I18n.t("student.field.previous.class.placeholder"));

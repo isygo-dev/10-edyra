@@ -16,7 +16,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.SubjectServiceApi;
@@ -46,9 +46,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/subjects", layout = EdyraPilotMainLayout.class)
-@PageTitle("Gestion des matières")
 @PermitAll
-public class SubjectView extends ManagementVerticalView {
+public class SubjectView extends ManagementVerticalView implements HasDynamicTitle {
 
     public static final List<String> AVAILABLE_CATEGORIES = List.of(
             "Scientifique", "Littéraire", "Sportive", "Technologique", "Artistique");
@@ -320,5 +319,10 @@ public class SubjectView extends ManagementVerticalView {
                 .category(dto.getCategory())
                 .status(dto.getStatus())
                 .build();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("subject.view.title");
     }
 }

@@ -39,7 +39,7 @@ public class SecuritySettingsPanel extends BaseSettingsPanel {
     protected void buildForm() {
         sessionTimeoutField = new IntegerField(I18n.t("settings.security.sessionTimeout"));
         sessionTimeoutField.setPlaceholder(I18n.t("settings.security.sessionTimeout.placeholder"));
-        sessionTimeoutField.setSuffixComponent(new Span("min"));
+        sessionTimeoutField.setSuffixComponent(new Span(I18n.t("settings.unit.minutes")));
         sessionTimeoutField.setMin(5);
         sessionTimeoutField.setMax(240);
 
@@ -50,13 +50,15 @@ public class SecuritySettingsPanel extends BaseSettingsPanel {
         twoFactorCheck = new Checkbox(I18n.t("settings.security.twoFactor"));
         passwordPolicyCombo = new ComboBox<>(I18n.t("settings.security.passwordPolicy"));
         passwordPolicyCombo.setItems("LOW", "MEDIUM", "STRONG");
+        passwordPolicyCombo.setItemLabelGenerator(
+                policy -> I18n.t("settings.security.passwordPolicy." + policy));
 
         passwordMinLengthField = new IntegerField(I18n.t("settings.security.passwordMinLength"));
         passwordMinLengthField.setMin(6);
         passwordMinLengthField.setMax(20);
 
         lockoutDurationField = new IntegerField(I18n.t("settings.security.lockoutDuration"));
-        lockoutDurationField.setSuffixComponent(new Span("min"));
+        lockoutDurationField.setSuffixComponent(new Span(I18n.t("settings.unit.minutes")));
         lockoutDurationField.setMin(1);
         lockoutDurationField.setMax(120);
 

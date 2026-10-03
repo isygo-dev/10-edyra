@@ -68,7 +68,7 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         if (status == null) {
             return null;
         }
-        String label = translate("staff.status." + status.name().toLowerCase(), status);
+        String label = translate("staff.status." + status.name(), status);
         Span chip = buildStatusChip(label, ChipColor.fromStaffStatus(status.name()));
         chip.getElement().setAttribute("title", label);
         return chip;

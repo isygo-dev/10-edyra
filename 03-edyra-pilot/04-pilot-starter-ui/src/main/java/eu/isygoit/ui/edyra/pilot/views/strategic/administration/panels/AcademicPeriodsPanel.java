@@ -197,6 +197,6 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     // ==================================================================
 
     private String translateType(IEnumAcademicPeriodType.Types type) {
-        return I18n.t("academic.period.type." + type.name().toLowerCase());
+        return I18n.t("academic.period.type." + type.name());
     }
 }

@@ -55,7 +55,7 @@ public class KpiDetailsDialog extends DetailsViewDialog {
                 dto.getAlertThreshold() + " " + unit);
         addFieldToGrid(infoGrid, VaadinIcon.CLOCK, I18n.t("kpi.field.frequency"),
                 dto.getCalculationFrequency() != null
-                        ? I18n.t("kpi.frequency." + dto.getCalculationFrequency().name().toLowerCase())
+                        ? I18n.t("kpi.frequency." + dto.getCalculationFrequency().name())
                         : "-");
         addFieldToGrid(infoGrid, VaadinIcon.REPLY, I18n.t("kpi.field.active"),
                 dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no"));
@@ -63,7 +63,7 @@ public class KpiDetailsDialog extends DetailsViewDialog {
                 dto.getLastCalculated() != null ? dto.getLastCalculated().format(FORMATTER) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.CHART, I18n.t("kpi.field.widgetType"),
                 dto.getWidgetType() != null
-                        ? I18n.t("kpi.widget." + dto.getWidgetType().name().toLowerCase())
+                        ? I18n.t("kpi.widget." + dto.getWidgetType().name())
                         : "-");
         content.add(createSection(I18n.t("kpi.dialog.details.section.general"), infoGrid));
 

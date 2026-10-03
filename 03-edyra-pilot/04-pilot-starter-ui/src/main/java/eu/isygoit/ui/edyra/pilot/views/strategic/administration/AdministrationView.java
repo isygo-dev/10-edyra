@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.*;
@@ -30,9 +30,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/administration", layout = EdyraPilotMainLayout.class)
-@PageTitle("Administration")
 @PermitAll
-public class AdministrationView extends ManagementVerticalView {
+public class AdministrationView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final Tabs tabs;
     private final VerticalLayout tabContent = new VerticalLayout();
@@ -291,5 +290,10 @@ public class AdministrationView extends ManagementVerticalView {
 
     public void openRegulationUpdateDialog(RegulationMinDto regulation) {
         regulationsPanel.updateItem(regulation);
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("administration.view.title");
     }
 }

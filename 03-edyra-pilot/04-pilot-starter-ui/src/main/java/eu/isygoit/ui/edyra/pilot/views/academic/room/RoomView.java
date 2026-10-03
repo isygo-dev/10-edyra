@@ -16,7 +16,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.RoomServiceApi;
@@ -47,9 +47,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/rooms", layout = EdyraPilotMainLayout.class)
-@PageTitle("Gestion des salles et locaux")
 @PermitAll
-public class RoomView extends ManagementVerticalView {
+public class RoomView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final RoomServiceApi service;
 
@@ -319,5 +318,10 @@ public class RoomView extends ManagementVerticalView {
                 .capacity(dto.getCapacity())
                 .status(dto.getStatus())
                 .build();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("room.view.title");
     }
 }

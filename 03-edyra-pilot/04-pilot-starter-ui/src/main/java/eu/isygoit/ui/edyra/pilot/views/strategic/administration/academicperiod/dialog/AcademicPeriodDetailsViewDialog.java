@@ -179,6 +179,6 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
     private String translateType() {
         IEnumAcademicPeriodType.Types type = dto.getType();
         if (type == null) return "-";
-        return I18n.t("academic.period.type." + type.name().toLowerCase());
+        return I18n.t("academic.period.type." + type.name());
     }
 }

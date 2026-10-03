@@ -202,7 +202,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
     }
 
     private String translateType(IEnumAcademicPeriodType.Types type) {
-        return I18n.t("academic.period.type." + type.name().toLowerCase());
+        return I18n.t("academic.period.type." + type.name());
     }
 
     private String safeText(String value) {

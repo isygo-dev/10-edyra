@@ -12,7 +12,6 @@ import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 
-import java.util.Locale;
 
 public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
 
@@ -57,7 +56,7 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
         DataSeries statusSeries = new DataSeries();
         stats.getEnrollmentStatusBreakdown().forEach(status -> statusSeries.add(
                 new DataSeriesItem(
-                        I18n.t("enrollment.status." + status.getStatus().toLowerCase(Locale.ROOT)),
+                        I18n.t("enrollment.status." + status.getStatus()),
                         status.getCount())));
         configuration.addSeries(statusSeries);
         chartContainer.add(chart);

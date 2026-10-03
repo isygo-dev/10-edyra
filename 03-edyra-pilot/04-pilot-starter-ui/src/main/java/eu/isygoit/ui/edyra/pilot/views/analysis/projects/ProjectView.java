@@ -15,7 +15,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
@@ -42,9 +42,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/projects", layout = EdyraPilotMainLayout.class)
-@PageTitle("Projets")
 @PermitAll
-public class ProjectView extends ManagementVerticalView {
+public class ProjectView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final ProjectServiceApi service;
 
@@ -266,7 +265,7 @@ public class ProjectView extends ManagementVerticalView {
 
         bar.<IEnumProjectStatus.Types>addEnumFilter("project.filter.status",
                 IEnumProjectStatus.Types.values(),
-                s -> I18n.t("project.status." + s.name().toLowerCase()),
+                s -> I18n.t("project.status." + s.name()),
                 v -> {
                     currentStatus = v;
                     resetPaginationAndLoad();
@@ -456,5 +455,10 @@ public class ProjectView extends ManagementVerticalView {
             log.warn("Cannot load project {} details", dto.getId(), e);
         }
         return null;
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("project.view.title");
     }
 }

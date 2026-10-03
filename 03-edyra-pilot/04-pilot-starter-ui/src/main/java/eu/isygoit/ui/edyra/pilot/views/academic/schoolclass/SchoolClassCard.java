@@ -69,7 +69,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         String statusName = schoolClass.getStatus() != null
                 ? schoolClass.getStatus().name() : "UNKNOWN";
         String statusLabel = schoolClass.getStatus() != null
-                ? I18n.t("school.class.status." + schoolClass.getStatus().name().toLowerCase())
+                ? I18n.t("school.class.status." + schoolClass.getStatus().name())
                 : "-";
         statusChip = buildStatusChip(statusLabel, statusName);
 

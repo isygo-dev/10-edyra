@@ -154,7 +154,7 @@ public class UpdateAcademicPeriodDialog extends BaseActionDialog {
     }
 
     private String translateType(IEnumAcademicPeriodType.Types type) {
-        return I18n.t("academic.period.type." + type.name().toLowerCase());
+        return I18n.t("academic.period.type." + type.name());
     }
 
     /**

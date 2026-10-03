@@ -13,7 +13,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
@@ -38,9 +38,8 @@ import java.time.YearMonth;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/calendar", layout = EdyraPilotMainLayout.class)
-@PageTitle("Calendrier institutionnel")
 @PermitAll
-public class CalendarView extends ManagementVerticalView {
+public class CalendarView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final CalendarEventServiceApi calendarService;
 
@@ -201,7 +200,7 @@ public class CalendarView extends ManagementVerticalView {
         try {
             // Update date picker label
             String label = switch (currentMode) {
-                case MONTH -> I18n.t("calendar.month." + currentDate.getMonth().name().toLowerCase(),
+                case MONTH -> I18n.t("calendar.month." + currentDate.getMonth().name(),
                         currentDate.getYear());
                 case WEEK -> I18n.t("calendar.week.label", currentDate);
                 case DAY -> currentDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
@@ -270,5 +269,10 @@ public class CalendarView extends ManagementVerticalView {
 
     public enum CalendarViewMode {
         MONTH, WEEK, DAY
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("calendar.view.title");
     }
 }

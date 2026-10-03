@@ -15,7 +15,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.SettingsServiceApi;
@@ -36,9 +36,8 @@ import java.util.Map;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/settings", layout = EdyraPilotMainLayout.class)
-@PageTitle("Paramètres")
 @PermitAll
-public class SettingsView extends ManagementVerticalView {
+public class SettingsView extends ManagementVerticalView implements HasDynamicTitle {
 
     /**
      * Interface only — no mock-specific methods.
@@ -287,5 +286,10 @@ public class SettingsView extends ManagementVerticalView {
         dst.setExtraSettings(src.getExtraSettings() == null
                 ? new java.util.HashMap<>()
                 : new java.util.HashMap<>(src.getExtraSettings()));
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("settings.view.title");
     }
 }

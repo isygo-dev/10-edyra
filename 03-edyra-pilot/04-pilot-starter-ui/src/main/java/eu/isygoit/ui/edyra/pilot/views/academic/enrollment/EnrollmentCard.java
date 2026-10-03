@@ -59,7 +59,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
 
         String statusName = enrollment.getStatus() != null ? enrollment.getStatus().name() : "UNKNOWN";
         String statusLabel = enrollment.getStatus() != null
-                ? I18n.t("enrollment.status." + enrollment.getStatus().name().toLowerCase())
+                ? I18n.t("enrollment.status." + enrollment.getStatus().name())
                 : "-";
         statusChip = buildStatusChip(statusLabel, statusName);
 

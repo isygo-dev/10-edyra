@@ -207,11 +207,11 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
     // ==================================================================
 
     private String translateGroup(IEnumSchoolCycle.Group group) {
-        return I18n.t("school.cycle.group." + group.name().toLowerCase(Locale.ROOT));
+        return I18n.t("school.cycle.group." + group.name());
     }
 
     private String translateCycle(IEnumSchoolCycle.Types cycle) {
-        String cycleKey = "school.cycle." + cycle.name().toLowerCase(Locale.ROOT);
+        String cycleKey = "school.cycle." + cycle.name();
         return I18n.t(cycleKey) + " (" + cycle.ageRange() + ")";
     }
 }

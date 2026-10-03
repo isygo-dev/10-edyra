@@ -15,7 +15,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
@@ -56,9 +56,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/messages", layout = EdyraPilotMainLayout.class)
-@PageTitle("Messages")
 @PermitAll
-public class MessageView extends ManagementVerticalView {
+public class MessageView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final MessageMockService service;
 
@@ -190,7 +189,7 @@ public class MessageView extends ManagementVerticalView {
         bar.setOnRefresh(this::resetPaginationAndLoad);
 
         bar.<String>addObjectFilter("message.filter.status", "common.filter.all",
-                        s -> I18n.t("message.status." + s.toLowerCase()),
+                        s -> I18n.t("message.status." + s),
                         v -> {
                             currentStatus = v;
                             resetPaginationAndLoad();
@@ -198,7 +197,7 @@ public class MessageView extends ManagementVerticalView {
                 .setItems(service.getAvailableStatuses());
 
         bar.<String>addObjectFilter("message.filter.priority", "common.filter.all",
-                        p -> I18n.t("message.priority." + p.toLowerCase()),
+                        p -> I18n.t("message.priority." + p),
                         v -> {
                             currentPriority = v;
                             resetPaginationAndLoad();
@@ -206,7 +205,7 @@ public class MessageView extends ManagementVerticalView {
                 .setItems(service.getAvailablePriorities());
 
         bar.<String>addObjectFilter("message.filter.type", "common.filter.all",
-                        t -> I18n.t("message.type." + t.toLowerCase()),
+                        t -> I18n.t("message.type." + t),
                         v -> {
                             currentType = v;
                             resetPaginationAndLoad();
@@ -491,5 +490,10 @@ public class MessageView extends ManagementVerticalView {
             log.warn("Cannot load message {} details", dto.getId(), e);
         }
         return null;
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("message.view.title");
     }
 }

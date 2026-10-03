@@ -15,7 +15,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
@@ -42,9 +42,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/enrollments", layout = EdyraPilotMainLayout.class)
-@PageTitle("Gestion des inscriptions")
 @PermitAll
-public class EnrollmentView extends ManagementVerticalView {
+public class EnrollmentView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final EnrollmentServiceApi enrollmentService;
     private final StudentServiceApi studentService;
@@ -303,7 +302,7 @@ public class EnrollmentView extends ManagementVerticalView {
         bar.setOnRefresh(this::resetPaginationAndLoad);
 
         bar.<String>addObjectFilter("enrollment.filter.status", "common.filter.all",
-                s -> s,
+                status -> I18n.t("enrollment.filter.status." + status),
                 v -> {
                     currentStatus = v;
                     resetPaginationAndLoad();
@@ -391,5 +390,10 @@ public class EnrollmentView extends ManagementVerticalView {
                 .registrationDate(dto.getRegistrationDate())
                 .status(dto.getStatus())
                 .build();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("enrollment.view.title");
     }
 }

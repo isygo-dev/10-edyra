@@ -69,7 +69,7 @@ public class CreateProjectDialog extends BaseActionDialog {
         statusCombo = new ComboBox<>(I18n.t("project.field.status"));
         // Enum-typed combo — no String conversion needed
         statusCombo.setItems(IEnumProjectStatus.Types.values());
-        statusCombo.setItemLabelGenerator(s -> I18n.t("project.status." + s.name().toLowerCase()));
+        statusCombo.setItemLabelGenerator(s -> I18n.t("project.status." + s.name()));
         statusCombo.setValue(IEnumProjectStatus.Types.PLANNED);
         statusCombo.setRequired(true);
 

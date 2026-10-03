@@ -1,81 +1,206 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.dependency.CssImport;
+import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.TabSheet;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
+import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.StaffDto;
+import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.StaffDetailsViewDialog;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.files.OneFilesManager;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 /**
- * Read-only teacher details are presented using the linked staff details dialog.
+ * Read-only teacher and linked staff details, without composing a staff dialog.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class TeacherDetailsViewDialog extends DetailsViewDialog {
 
-    public TeacherDetailsViewDialog(TeacherDto teacher,
-                                    TeacherServiceApi teacherService,
+    public TeacherDetailsViewDialog(TeacherDto teacher, TeacherServiceApi teacherService,
                                     StaffFacadeServiceApi staffService) {
-        this(resolveStaff(teacher, teacherService, staffService), staffService);
+        this(resolve(teacher, teacherService, staffService));
     }
 
-    private TeacherDetailsViewDialog(StaffDto staff, StaffFacadeServiceApi staffService) {
+    private TeacherDetailsViewDialog(Resolved resolved) {
         super(I18n.t("staff.dialog.details.title",
-                staff == null ? "" : fullName(staff)));
+                resolved.staff == null ? "" : fullName(resolved.staff)));
         setWidth("920px");
         setMaxWidth("95%");
         setResizable(true);
-
-        if (staff == null) {
+        if (resolved.staff == null) {
             add(new Span(I18n.t("teacher.files.no.linked.staff")));
-        } else {
-            add(new StaffDetailsViewDialog(staff, staffService).buildStaffContent());
+            return;
         }
+        TabSheet tabs = new TabSheet();
+        tabs.setWidthFull();
+        tabs.add(new Tab(I18n.t("staff.tab.identity")), identityTab(resolved.staff));
+        tabs.add(new Tab(I18n.t("staff.tab.contact")), contactTab(resolved.staff));
+        tabs.add(new Tab(I18n.t("staff.tab.professional")), professionalTab(resolved.staff));
+        tabs.add(new Tab(I18n.t("staff.tab.contract")), contractTab(resolved.staff));
+        tabs.add(new Tab(I18n.t("staff.tab.teaching")), teachingTab(resolved.staff));
+        tabs.add(new Tab(I18n.t("staff.tab.files")), filesTab(resolved.staff, resolved.staffService));
+        add(tabs);
     }
 
-    private static StaffDto resolveStaff(TeacherDto teacher,
-                                        TeacherServiceApi teacherService,
-                                        StaffFacadeServiceApi staffService) {
-        if (teacher == null) return null;
+    private static Component identityTab(StaffDto staff) {
+        FormLayout form = form();
+        form.add(field("staff.field.code", staff.getCode()), field("staff.field.title", staff.getTitle()),
+                field("staff.field.firstName", staff.getFirstName()), field("staff.field.lastName", staff.getLastName()),
+                field("staff.field.gender", value("staff.gender.", staff.getGender())),
+                field("staff.field.birthDate", staff.getBirthDate()),
+                field("staff.field.nationalId", staff.getNationalId()), field("staff.field.email", staff.getEmail()),
+                field("staff.field.phone", staff.getPhone()));
+        return form;
+    }
 
+    private static Component contactTab(StaffDto staff) {
+        FormLayout form = form();
+        form.add(field("staff.field.address", staff.getAddress()), field("staff.field.city", staff.getCity()),
+                field("staff.field.postalCode", staff.getPostalCode()), field("staff.field.country", staff.getCountry()),
+                field("staff.field.emergencyContactName", staff.getEmergencyContactName()),
+                field("staff.field.emergencyContactPhone", staff.getEmergencyContactPhone()));
+        return form;
+    }
+
+    private static Component professionalTab(StaffDto staff) {
+        FormLayout form = form();
+        form.add(field("staff.field.role", value("staff.role.", staff.getRole())),
+                field("staff.field.status", value("staff.status.", staff.getStatus())),
+                field("staff.field.staffCategory", staff.getStaffCategory()), field("staff.field.jobTitle", staff.getJobTitle()),
+                field("staff.field.grade", staff.getGrade()), field("staff.field.service", staff.getService()),
+                field("staff.field.site", staff.getSite()), field("staff.field.department", staff.getDepartment()),
+                field("staff.field.managerId", staff.getManagerId()));
+        return form;
+    }
+
+    private static Component contractTab(StaffDto staff) {
+        FormLayout form = form();
+        form.add(field("staff.field.hireDate", staff.getHireDate()),
+                field("staff.field.probationEndDate", staff.getProbationEndDate()),
+                field("staff.field.contractStartDate", staff.getContractStartDate()),
+                field("staff.field.contractEndDate", staff.getContractEndDate()),
+                field("staff.field.contractType", value("staff.contract.", staff.getContractType())),
+                field("staff.field.workload", value("staff.workload.", staff.getWorkload())),
+                field("staff.field.weeklyHours", staff.getWeeklyHours()), field("staff.field.fte", staff.getFte()),
+                field("staff.field.workSchedule", staff.getWorkSchedule()),
+                field("staff.field.remainingLeave", staff.getRemainingLeaveDays()));
+        return form;
+    }
+
+    private static Component teachingTab(StaffDto staff) {
+        FormLayout form = form();
+        form.add(field("staff.field.mainSubject", staff.getMainSubject()),
+                field("staff.field.secondarySubjects", subjects(staff.getSecondarySubjects())),
+                field("staff.field.teachingLevels", levels(staff.getTeachingLevels())),
+                field("staff.field.languages", values("language.", staff.getLanguages())),
+                field("staff.field.certifications", join(staff.getCertifications())),
+                field("staff.field.skills", join(staff.getSkills())),
+                field("staff.field.qualifications", staff.getQualifications()),
+                field("staff.field.trainings", join(staff.getTrainings())),
+                field("staff.field.notes", staff.getNotes()));
+        return form;
+    }
+
+    private static Component filesTab(StaffDto staff, StaffFacadeServiceApi service) {
+        VerticalLayout layout = new VerticalLayout();
+        layout.setPadding(false);
+        layout.setSpacing(true);
+        layout.setWidthFull();
+
+        String primaryName = staff.getOriginalFileName();
+        if (primaryName != null && !primaryName.isBlank()) {
+            OneFilesManager primaryFile = OneFilesManager.create()
+                    .readOnly(true)
+                    .downloader((fileId, version) -> service.downloadFile(staff.getId(), null))
+                    .build();
+            primaryFile.setFile(primaryName, staff.getType(), staff.getId());
+            layout.add(primaryFile);
+        }
+
+        AdditionalFilesManager<?> additionalFiles = AdditionalFilesManager.from(staff.getAdditionalFiles())
+                .emptyMessage(I18n.t("staff.dialog.details.files.empty"))
+                .readOnly(true)
+                .downloader((fileId, version) -> service.download(staff.getId(), fileId, version))
+                .build();
+        layout.add(additionalFiles);
+        return layout;
+    }
+
+    private static FormLayout form() {
+        FormLayout form = new FormLayout();
+        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("700px", 2));
+        return form;
+    }
+
+    private static Span field(String key, Object value) {
+        Span field = new Span(I18n.t(key) + ": " + (value == null ? "" : value));
+        field.setWidthFull();
+        return field;
+    }
+
+    private static String value(String prefix, Enum<?> value) {
+        return value == null ? "" : I18n.t(prefix + value.name());
+    }
+
+    private static String values(String prefix, List<? extends Enum<?>> values) {
+        return values == null ? "" : values.stream().map(value -> value(prefix, value)).collect(Collectors.joining(", "));
+    }
+
+    private static String subjects(List<SubjectDto> values) {
+        return values == null ? "" : values.stream().map(SubjectDto::getCode).collect(Collectors.joining(", "));
+    }
+
+    private static String levels(List<SchoolLevelDto> values) {
+        return values == null ? "" : values.stream().map(SchoolLevelDto::getCode).collect(Collectors.joining(", "));
+    }
+
+    private static String join(List<String> values) {
+        return values == null ? "" : String.join(", ", values);
+    }
+
+    private static Resolved resolve(TeacherDto teacher, TeacherServiceApi teacherService,
+                                    StaffFacadeServiceApi staffService) {
         TeacherDto resolvedTeacher = teacher;
-        if ((resolvedTeacher.getStaffRef() == null
-                || resolvedTeacher.getStaffRef().getId() == null)
-                && teacher.getId() != null
-                && teacherService != null) {
+        if (teacher != null && (teacher.getStaffRef() == null || teacher.getStaffRef().getId() == null)
+                && teacher.getId() != null && teacherService != null) {
             try {
                 var response = teacherService.findById(teacher.getId());
-                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                    resolvedTeacher = response.getBody();
-                }
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) resolvedTeacher = response.getBody();
             } catch (Exception ex) {
                 log.warn("Failed to reload teacher {}", teacher.getId(), ex);
             }
         }
-
-        StaffDto staff = resolvedTeacher.getStaffRef();
-        if (staff == null || staff.getId() == null || staffService == null) {
-            return staff;
-        }
-        try {
-            var response = staffService.findById(staff.getId());
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                return response.getBody();
+        StaffDto staff = resolvedTeacher == null ? null : resolvedTeacher.getStaffRef();
+        if (staff != null && staff.getId() != null && staffService != null) {
+            try {
+                var response = staffService.findById(staff.getId());
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) staff = response.getBody();
+            } catch (Exception ex) {
+                log.warn("Failed to reload staff {}", staff.getId(), ex);
             }
-        } catch (Exception ex) {
-            log.warn("Failed to reload staff {}", staff.getId(), ex);
         }
-        return staff;
+        return new Resolved(staff, staffService);
     }
 
     private static String fullName(StaffDto staff) {
-        String firstName = staff.getFirstName() == null ? "" : staff.getFirstName();
-        String lastName = staff.getLastName() == null ? "" : staff.getLastName();
-        return (firstName + " " + lastName).trim();
+        return ((staff.getFirstName() == null ? "" : staff.getFirstName()) + " "
+                + (staff.getLastName() == null ? "" : staff.getLastName())).trim();
+    }
+
+    private record Resolved(StaffDto staff, StaffFacadeServiceApi staffService) {
     }
 }

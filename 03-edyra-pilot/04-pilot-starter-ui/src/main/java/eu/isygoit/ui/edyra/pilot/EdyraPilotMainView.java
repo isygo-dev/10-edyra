@@ -3,7 +3,7 @@ package eu.isygoit.ui.edyra.pilot;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.UIScope;
@@ -22,8 +22,7 @@ import java.util.List;
 @RouteAlias(value = "edyra-pilot/dashboard", layout = EdyraPilotMainLayout.class)
 @UIScope
 @Route(value = "edyra-pilot", layout = EdyraPilotMainLayout.class)
-@PageTitle("EDYRA PILOT – Tableau de bord")
-public class EdyraPilotMainView extends ManagementVerticalView {
+public class EdyraPilotMainView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final UI ui;
     private final EdyraPilotStatisticsPanel statsPanel;
@@ -84,5 +83,10 @@ public class EdyraPilotMainView extends ManagementVerticalView {
                         )
                 )
         );
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("edyra.pilot.dashboard.title");
     }
 }

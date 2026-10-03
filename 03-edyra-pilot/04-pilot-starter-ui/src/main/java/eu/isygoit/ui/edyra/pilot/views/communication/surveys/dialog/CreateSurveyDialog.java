@@ -87,7 +87,7 @@ public class CreateSurveyDialog extends BaseActionDialog {
 
         statusCombo = new ComboBox<>(I18n.t("survey.field.status"));
         statusCombo.setItems(IEnumSurveyStatus.Types.values());
-        statusCombo.setItemLabelGenerator(s -> I18n.t("survey.status." + s.name().toLowerCase()));
+        statusCombo.setItemLabelGenerator(s -> I18n.t("survey.status." + s.name()));
 
         Button manageQuestionsBtn = new Button(I18n.t("survey.dialog.create.manageQuestions"),
                 e -> openManageQuestions());

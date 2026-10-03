@@ -276,12 +276,16 @@ public class GeneralSettingsPanel extends VerticalLayout {
         institutionTypeCombo = new ComboBox<>(I18n.t("administration.institution.field.institutionType"));
         institutionTypeCombo.setItems("NURSERY", "PRIMARY_SCHOOL", "MIDDLE_SCHOOL",
                 "HIGH_SCHOOL", "UNIVERSITY", "VOCATIONAL", "OTHER");
+        institutionTypeCombo.setItemLabelGenerator(
+                type -> I18n.t("administration.institution.type." + type));
 
         fundingTypeCombo = new ComboBox<>(I18n.t("administration.institution.field.fundingType"));
         fundingTypeCombo.setItems("PUBLIC", "PRIVATE", "MIXED", "CHARTER");
+        fundingTypeCombo.setItemLabelGenerator(
+                type -> I18n.t("administration.institution.fundingType." + type));
 
         legalFormField = new TextField(I18n.t("administration.institution.field.legalForm"));
-        legalFormField.setPlaceholder("EPLE, SARL, ASSOCIATION…");
+        legalFormField.setPlaceholder(I18n.t("administration.institution.field.legalForm.placeholder"));
 
         registrationNumberField = new TextField(I18n.t("administration.institution.field.registrationNumber"));
         taxIdentifierField = new TextField(I18n.t("administration.institution.field.taxIdentifier"));
@@ -382,6 +386,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
         academicLevelsCombo.setItems("ELEMENTARY", "MIDDLE", "HIGH", "UNDERGRADUATE",
                 "GRADUATE", "DOCTORATE", "PROFESSIONAL", "CONTINUING_ED",
                 "ADULT_LEARNING", "SENIOR_LEARNING");
+        academicLevelsCombo.setItemLabelGenerator(
+                level -> I18n.t("administration.institution.academicLevel." + level));
         academicLevelsCombo.setWidthFull();
 
         studentCountField = new IntegerField(I18n.t("administration.institution.field.studentCount"));
@@ -411,6 +417,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         gradingSystemCombo = new ComboBox<>(I18n.t("administration.institution.field.gradingSystem"));
         gradingSystemCombo.setItems("PERCENTAGE", "LETTER", "GPA", "ECTS", "PASS_FAIL", "COMPETENCY");
+        gradingSystemCombo.setItemLabelGenerator(
+                system -> I18n.t("administration.institution.gradingSystem." + system));
 
         passingGradeField = new IntegerField(I18n.t("administration.institution.field.passingGrade"));
         passingGradeField.setMin(0);
@@ -432,6 +440,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
         // ── Localization ────────────────────────────────────────────
         defaultLanguageCombo = new ComboBox<>(I18n.t("administration.institution.field.defaultLanguage"));
         defaultLanguageCombo.setItems("fr", "en", "es", "de", "it", "pt", "ar");
+        defaultLanguageCombo.setItemLabelGenerator(
+                language -> I18n.t("language." + language.toUpperCase()));
 
         timezoneCombo = new ComboBox<>(I18n.t("administration.institution.field.timezone"));
         timezoneCombo.setItems("Europe/Paris", "Europe/London", "Europe/Berlin",

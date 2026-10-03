@@ -263,7 +263,7 @@ public class CreateParentDialog extends BaseActionDialog {
         FormLayout form = twoCol();
 
         titleField = new TextField(I18n.t("parent.field.title"));
-        titleField.setPlaceholder("M., Mme, Dr");
+        titleField.setPlaceholder(I18n.t("parent.field.title.placeholder"));
 
         genderCombo = new ComboBox<>(I18n.t("parent.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
@@ -284,7 +284,7 @@ public class CreateParentDialog extends BaseActionDialog {
 
         nationalIdField = new TextField(I18n.t("parent.field.national.id"));
         nationalityField = new TextField(I18n.t("parent.field.nationality"));
-        nationalityField.setPlaceholder("Tunisia");
+        nationalityField.setPlaceholder(I18n.t("parent.field.nationality.placeholder"));
 
         form.add(titleField, genderCombo);
         form.add(firstNameField, lastNameField);

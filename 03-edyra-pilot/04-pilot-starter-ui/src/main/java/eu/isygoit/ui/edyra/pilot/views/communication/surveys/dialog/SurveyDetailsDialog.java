@@ -45,7 +45,7 @@ public class SurveyDetailsDialog extends DetailsViewDialog {
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("survey.field.endDate"),
                 dto.getEndDate().format(dateFormatter));
         addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("survey.field.status"),
-                I18n.t("survey.status." + dto.getStatus().name().toLowerCase()));
+                I18n.t("survey.status." + dto.getStatus().name()));
         addFieldToGrid(infoGrid, VaadinIcon.USERS, I18n.t("survey.field.responses"),
                 String.valueOf(dto.getTotalResponses()));
         content.add(createSection(I18n.t("survey.dialog.details.section.general"), infoGrid));

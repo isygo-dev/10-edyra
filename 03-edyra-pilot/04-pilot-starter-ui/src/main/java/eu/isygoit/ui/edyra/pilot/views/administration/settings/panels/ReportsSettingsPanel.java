@@ -34,6 +34,8 @@ public class ReportsSettingsPanel extends BaseSettingsPanel {
     protected void buildForm() {
         reportFormatCombo = new ComboBox<>(I18n.t("settings.reports.defaultFormat"));
         reportFormatCombo.setItems("PDF", "CSV", "XLSX", "HTML");
+        reportFormatCombo.setItemLabelGenerator(
+                format -> I18n.t("settings.reports.defaultFormat." + format));
 
         defaultTemplateField = new TextField(I18n.t("settings.reports.defaultTemplate"));
         defaultTemplateField.setPlaceholder(I18n.t("settings.reports.defaultTemplate.placeholder"));

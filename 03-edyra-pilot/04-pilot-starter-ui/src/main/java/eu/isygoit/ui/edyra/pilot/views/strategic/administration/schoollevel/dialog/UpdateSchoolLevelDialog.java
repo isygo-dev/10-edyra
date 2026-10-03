@@ -238,8 +238,8 @@ public class UpdateSchoolLevelDialog extends BaseActionDialog {
      */
     private String translateCycle(IEnumSchoolCycle.Types cycle) {
         String groupKey = "school.cycle.group."
-                + cycle.group().name().toLowerCase(Locale.ROOT);
-        String cycleKey = "school.cycle." + cycle.name().toLowerCase(Locale.ROOT);
+                + cycle.group().name();
+        String cycleKey = "school.cycle." + cycle.name();
         return I18n.t(groupKey) + " — " + I18n.t(cycleKey)
                 + " (" + cycle.ageRange() + ")";
     }

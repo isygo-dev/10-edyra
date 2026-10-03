@@ -53,7 +53,7 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
 
     /** Enum-aware status label — null-safe. */
     private static String statusLabel(IEnumProjectStatus.Types s) {
-        return s == null ? "-" : I18n.t("project.status." + s.name().toLowerCase());
+        return s == null ? "-" : I18n.t("project.status." + s.name());
     }
 
     @Override
@@ -73,7 +73,7 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         IEnumProjectStatus.Types status = project.getStatus();
         String statusKey = status != null ? status.name() : "";
         String statusLabel = status != null
-                ? I18n.t("project.status." + status.name().toLowerCase())
+                ? I18n.t("project.status." + status.name())
                 : "-";
         Span statusChip = buildStatusChip(statusLabel, statusKey);
         statusChip.addClassName("status-badge");

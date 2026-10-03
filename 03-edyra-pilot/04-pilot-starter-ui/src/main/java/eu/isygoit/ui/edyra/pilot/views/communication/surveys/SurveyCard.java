@@ -54,7 +54,7 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
 
         IEnumSurveyStatus.Types status = survey.getStatus();
         String statusKey = status != null ? status.name() : "UNKNOWN";
-        String statusLabel = I18n.t("survey.status." + statusKey.toLowerCase());
+        String statusLabel = I18n.t("survey.status." + statusKey);
         Span statusChip = buildStatusChip(statusLabel, statusKey);
         statusChip.addClassName("status-badge");
 

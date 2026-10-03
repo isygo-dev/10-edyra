@@ -51,6 +51,8 @@ public class IntegrationsSettingsPanel extends BaseSettingsPanel {
         syncEnabledCheck = new Checkbox(I18n.t("settings.integrations.syncEnabled"));
         syncFrequencyCombo = new ComboBox<>(I18n.t("settings.integrations.syncFrequency"));
         syncFrequencyCombo.setItems("DAILY", "WEEKLY", "MONTHLY");
+        syncFrequencyCombo.setItemLabelGenerator(
+                frequency -> I18n.t("settings.integrations.syncFrequency." + frequency));
 
         syncEndpointField = new TextField(I18n.t("settings.integrations.syncEndpoint"));
         syncEndpointField.setPlaceholder(I18n.t("settings.integrations.syncEndpoint.placeholder"));

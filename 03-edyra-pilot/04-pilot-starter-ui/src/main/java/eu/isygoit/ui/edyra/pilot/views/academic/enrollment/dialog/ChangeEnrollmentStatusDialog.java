@@ -46,7 +46,7 @@ public class ChangeEnrollmentStatusDialog extends BaseActionDialog {
         // Enum-typed combo
         statusCombo = new ComboBox<>(I18n.t("enrollment.field.status"));
         statusCombo.setItems(possible);
-        statusCombo.setItemLabelGenerator(s -> I18n.t("enrollment.status." + s.name().toLowerCase()));
+        statusCombo.setItemLabelGenerator(s -> I18n.t("enrollment.status." + s.name()));
         statusCombo.setRequired(true);
 
         form.add(statusCombo);

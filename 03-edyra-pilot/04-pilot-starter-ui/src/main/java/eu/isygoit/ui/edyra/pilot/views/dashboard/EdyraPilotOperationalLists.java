@@ -122,12 +122,12 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
     }
 
     private String statusLabel(String status) {
-        return I18n.t("enrollment.status." + status.toLowerCase(Locale.ROOT));
+        return I18n.t("enrollment.status." + status);
     }
 
     private String activityAction(String action) {
         return action == null ? I18n.t("edyra.pilot.dashboard.activity.sent")
-                : I18n.t("edyra.pilot.dashboard.activity." + action.toLowerCase(Locale.ROOT));
+                : I18n.t("edyra.pilot.dashboard.activity." + action);
     }
 
     private String format(LocalDate date) {

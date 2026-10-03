@@ -68,7 +68,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
 
         String statusName = subject.getStatus() != null ? subject.getStatus().name() : "UNKNOWN";
         String statusLabel = subject.getStatus() != null
-                ? I18n.t("subject.status." + subject.getStatus().name().toLowerCase())
+                ? I18n.t("subject.status." + subject.getStatus().name())
                 : "-";
         statusChip = buildStatusChip(statusLabel, statusName);
 
