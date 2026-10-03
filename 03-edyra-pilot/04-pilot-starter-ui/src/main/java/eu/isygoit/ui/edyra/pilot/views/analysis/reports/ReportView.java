@@ -183,7 +183,7 @@ public class ReportView extends ManagementVerticalView {
 
         bar.<IEnumReportType.Types>addEnumFilter("report.filter.type",
                 IEnumReportType.Types.values(),
-                t -> I18n.t("report.type." + t.name().toLowerCase()),
+                t -> I18n.t("report.type." + t.name()),
                 v -> {
                     currentType = v;
                     resetPaginationAndLoad();

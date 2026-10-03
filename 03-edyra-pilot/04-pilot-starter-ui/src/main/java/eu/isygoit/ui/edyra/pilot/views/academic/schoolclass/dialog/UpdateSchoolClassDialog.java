@@ -100,7 +100,8 @@ public class UpdateSchoolClassDialog extends BaseActionDialog {
 
         statusCombo = new ComboBox<>(I18n.t("school.class.field.status"));
         statusCombo.setItems(IEnumClassStatus.Types.values());
-        statusCombo.setItemLabelGenerator(s -> I18n.t("school.class.status." + s.name()));
+        statusCombo.setItemLabelGenerator(s ->
+                I18n.t("school.class.status." + s.name()));
         statusCombo.setRequired(true);
 
         form.add(nameField, levelCombo, schoolYearCombo, sectionCombo,

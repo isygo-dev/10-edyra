@@ -55,7 +55,7 @@ public class CreateIncidentDialog extends BaseActionDialog {
         );
 
         codeField = new TextField(I18n.t("incident.field.code"));
-        codeField.setPlaceholder("e.g., INC-2025-001");
+        codeField.setPlaceholder(I18n.t("incident.field.code.placeholder"));
 
         titleField = new TextField(I18n.t("incident.field.title"));
         titleField.setRequired(true);

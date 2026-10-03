@@ -45,7 +45,7 @@ public class CreateComplianceDialog extends BaseActionDialog {
         );
 
         codeField = new TextField(I18n.t("compliance.field.code"));
-        codeField.setPlaceholder("e.g., GDPR-2025");
+        codeField.setPlaceholder(I18n.t("compliance.field.code.placeholder"));
 
         nameField = new TextField(I18n.t("compliance.field.name"));
         nameField.setRequired(true);

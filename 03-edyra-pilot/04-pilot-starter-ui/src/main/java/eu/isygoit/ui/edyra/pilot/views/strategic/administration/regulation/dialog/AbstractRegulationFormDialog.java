@@ -190,7 +190,7 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
     private Component buildIdentificationSection(boolean readOnly) {
         categoryCombo = new ComboBox<>(I18n.t("regulation.field.category"));
         categoryCombo.setItems(IEnumRegulationCategory.Types.values());
-        categoryCombo.setItemLabelGenerator(Enum::name);
+        categoryCombo.setItemLabelGenerator(I18n::enumLabel);
         categoryCombo.setRequired(true);
         categoryCombo.setReadOnly(readOnly);
         categoryCombo.setWidthFull();
@@ -219,7 +219,7 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
         // ── Mode selector (drives the whole section) ──────────────
         modeCombo = new ComboBox<>(I18n.t("regulation.field.mode"));
         modeCombo.setItems(IEnumRegulationMode.Types.values());
-        modeCombo.setItemLabelGenerator(Enum::name);
+        modeCombo.setItemLabelGenerator(I18n::enumLabel);
         modeCombo.setValue(IEnumRegulationMode.Types.VALUE);
         modeCombo.setRequired(true);
         modeCombo.setWidthFull();
@@ -228,7 +228,7 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
         // ── VALUE group ────────────────────────────────────────────
         valueTypeCombo = new ComboBox<>(I18n.t("regulation.field.valueType"));
         valueTypeCombo.setItems(IEnumRegulationValueType.Types.values());
-        valueTypeCombo.setItemLabelGenerator(Enum::name);
+        valueTypeCombo.setItemLabelGenerator(I18n::enumLabel);
         valueTypeCombo.setValue(IEnumRegulationValueType.Types.STRING);
         valueTypeCombo.setWidthFull();
 
@@ -251,7 +251,7 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
         // ── SCRIPT group ───────────────────────────────────────────
         scriptLanguageCombo = new ComboBox<>(I18n.t("regulation.field.scriptLanguage"));
         scriptLanguageCombo.setItems(IEnumScriptLanguage.Types.values());
-        scriptLanguageCombo.setItemLabelGenerator(Enum::name);
+        scriptLanguageCombo.setItemLabelGenerator(I18n::enumLabel);
         scriptLanguageCombo.setValue(IEnumScriptLanguage.Types.SPEL);
         scriptLanguageCombo.setWidthFull();
 
@@ -302,7 +302,7 @@ public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
     private Component buildScopeSection(boolean scopeTypeReadOnly) {
         scopeTypeCombo = new ComboBox<>(I18n.t("regulation.field.scopeType"));
         scopeTypeCombo.setItems(IEnumRegulationScopeType.Types.values());
-        scopeTypeCombo.setItemLabelGenerator(Enum::name);
+        scopeTypeCombo.setItemLabelGenerator(I18n::enumLabel);
         scopeTypeCombo.setValue(IEnumRegulationScopeType.Types.TENANT);
         scopeTypeCombo.setRequired(true);
         scopeTypeCombo.setReadOnly(scopeTypeReadOnly);

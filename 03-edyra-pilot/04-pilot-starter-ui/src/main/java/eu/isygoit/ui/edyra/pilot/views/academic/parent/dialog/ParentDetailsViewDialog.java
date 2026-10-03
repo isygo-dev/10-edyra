@@ -75,7 +75,7 @@ public class ParentDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("parent.field.first.name"), nz(dto.getFirstName()));
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("parent.field.last.name"), nz(dto.getLastName()));
         addFieldToGrid(idGrid, VaadinIcon.USER_CARD, I18n.t("parent.field.gender"),
-                dto.getGender() != null ? I18n.t("gender." + dto.getGender().name()) : "-");
+                dto.getGender() != null ? I18n.t("student.gender." + dto.getGender().name()) : "-");
         if (dto.getBirthDate() != null) {
             addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("parent.field.birth.date"),
                     dto.getBirthDate().format(DATE_FMT));
@@ -176,7 +176,7 @@ public class ParentDetailsViewDialog extends DetailsViewDialog {
             chips.add(codeChip);
         }
         if (dto.getGender() != null) {
-            Span g = new Span(I18n.t("gender." + dto.getGender().name()));
+            Span g = new Span(I18n.t("student.gender." + dto.getGender().name()));
             g.addClassName("status-chip");
             g.addClassName("status-chip--" + dto.getGender().name().toLowerCase());
             chips.add(g);

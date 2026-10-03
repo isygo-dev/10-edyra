@@ -77,7 +77,7 @@ public class UpdateRiskAssessmentDialog extends BaseActionDialog {
         responsibleField = new TextField(I18n.t("risk.field.responsible"));
 
         statusField = new TextField(I18n.t("risk.field.status"));
-        statusField.setPlaceholder("e.g., OPEN, IN_PROGRESS, CLOSED");
+        statusField.setPlaceholder(I18n.t("risk.assessment.field.status.placeholder"));
 
         notesField = new TextArea(I18n.t("risk.field.notes"));
         notesField.setWidthFull();

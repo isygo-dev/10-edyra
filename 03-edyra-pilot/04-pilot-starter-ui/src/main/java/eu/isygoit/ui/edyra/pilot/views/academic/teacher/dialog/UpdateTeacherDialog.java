@@ -268,7 +268,7 @@ public class UpdateTeacherDialog extends BaseActionDialog {
         specializationField = new TextField(I18n.t("teacher.field.specialization"));
         hireDatePicker = new DatePicker(I18n.t("teacher.field.hire.date"));
         qualificationsField = new TextField(I18n.t("teacher.field.qualifications"));
-        qualificationsField.setPlaceholder("CSV: PhD Mathematics, Cambridge CELTA");
+        qualificationsField.setPlaceholder(I18n.t("teacher.field.qualifications.placeholder"));
         staffNotesArea = new TextArea(I18n.t("teacher.field.staff.notes"));
         staffNotesArea.setWidthFull();
 

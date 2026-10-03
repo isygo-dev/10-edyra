@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.*;
@@ -26,9 +26,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/compliance", layout = EdyraPilotMainLayout.class)
-@PageTitle("Compliance & Security")
 @PermitAll
-public class ComplianceView extends ManagementVerticalView {
+public class ComplianceView extends ManagementVerticalView implements HasDynamicTitle {
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("compliance.view.title");
+    }
 
     // ─── Domain APIs ─────────────────────────────────────────────────
     private final ComplianceServiceApi      complianceService;

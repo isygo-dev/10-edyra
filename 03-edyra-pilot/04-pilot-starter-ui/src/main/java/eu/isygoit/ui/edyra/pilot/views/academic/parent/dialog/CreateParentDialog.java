@@ -267,7 +267,7 @@ public class CreateParentDialog extends BaseActionDialog {
 
         genderCombo = new ComboBox<>(I18n.t("parent.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
-        genderCombo.setItemLabelGenerator(g -> I18n.t("gender." + g.name()));
+        genderCombo.setItemLabelGenerator(g -> I18n.t("student.gender." + g.name()));
 
         firstNameField = new TextField(I18n.t("parent.field.first.name"));
         firstNameField.setRequired(true);
@@ -323,10 +323,10 @@ public class CreateParentDialog extends BaseActionDialog {
         FormLayout form = twoCol();
 
         occupationField = new TextField(I18n.t("parent.field.occupation"));
-        occupationField.setPlaceholder("Engineer, Teacher, …");
+        occupationField.setPlaceholder(I18n.t("parent.field.occupation.placeholder"));
 
         employerField = new TextField(I18n.t("parent.field.employer"));
-        employerField.setPlaceholder("Company / organisation");
+        employerField.setPlaceholder(I18n.t("parent.field.employer.placeholder"));
 
         preferredLanguageCombo = new ComboBox<>(I18n.t("parent.field.preferred.language"));
         preferredLanguageCombo.setItems(IEnumLanguage.Types.values());

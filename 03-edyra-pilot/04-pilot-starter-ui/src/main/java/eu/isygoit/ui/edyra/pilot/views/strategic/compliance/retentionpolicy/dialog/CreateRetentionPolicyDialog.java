@@ -51,14 +51,14 @@ public class CreateRetentionPolicyDialog extends BaseActionDialog {
         );
 
         codeField = new TextField(I18n.t("retention.field.code"));
-        codeField.setPlaceholder("e.g., RET-STUDENT");
+        codeField.setPlaceholder(I18n.t("retention.policy.field.code.placeholder"));
 
         nameField = new TextField(I18n.t("retention.field.name"));
         nameField.setRequired(true);
 
         dataCategoryField = new TextField(I18n.t("retention.field.dataCategory"));
         dataCategoryField.setRequired(true);
-        dataCategoryField.setPlaceholder("e.g., STUDENT_RECORDS, FINANCIAL");
+        dataCategoryField.setPlaceholder(I18n.t("retention.policy.field.dataCategory.placeholder"));
 
         retentionYearsField = new NumberField(I18n.t("retention.field.retentionYears"));
         retentionYearsField.setMin(0);

@@ -41,8 +41,8 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         initCard();
     }
 
-    private static String enumName(Enum<?> e) {
-        return e == null ? null : e.name();
+    private static String enumLabel(Enum<?> e) {
+        return e == null ? null : I18n.enumLabel(e);
     }
 
     private static String safeText(String value) {
@@ -64,7 +64,8 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         Span keySpan = buildTitleSpan(safeText(regulation.getKey()), regulation.getKey());
         keySpan.addClassName("card__title");
 
-        Span categorySpan = new Span(safeText(enumName(regulation.getCategory())));
+        Span categorySpan = new Span(safeText(
+                enumLabel(regulation.getCategory())));
         categorySpan.addClassName("edyra-strategic-administration-regulation-regulation-card-category-span-93e325f");
 
         Span modeChip = buildModeChip(regulation);
@@ -103,7 +104,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         bodyContainer.add(createInfoRow(
                 VaadinIcon.TEXT_LABEL,
                 I18n.t("regulation.field.valueType"),
-                safeText(enumName(regulation.getValueType()))));
+                safeText(enumLabel(regulation.getValueType()))));
 
         // Scope (TYPE + optional ref)
         bodyContainer.add(createInfoRow(
@@ -128,7 +129,9 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
 
     private Span buildModeChip(RegulationMinDto r) {
         String modeName = r.getMode() != null ? r.getMode().name() : "UNKNOWN";
-        return buildStatusChip(safeText(modeName), modeName);
+        return buildStatusChip(
+                r.getMode() != null ? I18n.enumLabel(r.getMode()) : modeName,
+                modeName);
     }
 
     private Span buildActiveChip(String label, boolean active) {
@@ -136,7 +139,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
     }
 
     private String buildScopeLabel() {
-        String type = safeText(enumName(regulation.getScopeType()));
+        String type = safeText(enumLabel(regulation.getScopeType()));
         String ref = regulation.getScopeRef();
         return (ref != null && !ref.isBlank()) ? type + " · " + ref : type;
     }

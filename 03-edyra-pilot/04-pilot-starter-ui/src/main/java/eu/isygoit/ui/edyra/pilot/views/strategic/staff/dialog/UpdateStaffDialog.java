@@ -337,7 +337,7 @@ public class UpdateStaffDialog extends BaseActionDialog {
         lastNameField.setRequired(true);
         genderCombo = new ComboBox<>(I18n.t("staff.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
-        genderCombo.setItemLabelGenerator(g -> I18n.t("gender." + g.name()));
+        genderCombo.setItemLabelGenerator(g -> I18n.t("staff.gender." + g.name()));
         birthDatePicker = new DatePicker(I18n.t("staff.field.birthDate"));
         nationalIdField = new TextField(I18n.t("staff.field.nationalId"));
         emailField = new EmailField(I18n.t("staff.field.email"));

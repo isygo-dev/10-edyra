@@ -205,14 +205,14 @@ public class KpiView extends ManagementVerticalView {
         bar.setOnRefresh(this::resetPaginationAndLoad);
 
         bar.<IEnumKpiCategory.Types>addEnumFilter("kpi.filter.category", IEnumKpiCategory.Types.values(),
-                s -> s.name(),
+                s -> I18n.t("kpi.category." + s.name()),
                 v -> {
                     currentCategory = v;
                     resetPaginationAndLoad();
                 }).setItems(AVAILABLE_CATEGORIES);
 
         bar.<IEnumKpiType.Types>addEnumFilter("kpi.filter.status", IEnumKpiType.Types.values(),
-                s -> s.name(),
+                s -> I18n.t("kpi.type." + s.name()),
                 v -> {
                     currentType = v;
                     resetPaginationAndLoad();

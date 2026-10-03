@@ -309,7 +309,7 @@ public class UpdateStudentDialog extends BaseActionDialog {
         titleField = new TextField(I18n.t("student.field.title"));
         genderCombo = new ComboBox<>(I18n.t("student.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
-        genderCombo.setItemLabelGenerator(g -> I18n.t("gender." + g.name()));
+        genderCombo.setItemLabelGenerator(g -> I18n.t("student.gender." + g.name()));
 
         firstNameField = new TextField(I18n.t("student.field.first.name"));
         firstNameField.setRequired(true);

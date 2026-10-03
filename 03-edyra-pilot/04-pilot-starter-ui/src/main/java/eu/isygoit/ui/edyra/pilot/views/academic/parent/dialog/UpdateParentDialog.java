@@ -244,7 +244,7 @@ public class UpdateParentDialog extends BaseActionDialog {
         titleField = new TextField(I18n.t("parent.field.title"));
         genderCombo = new ComboBox<>(I18n.t("parent.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
-        genderCombo.setItemLabelGenerator(g -> I18n.t("gender." + g.name()));
+        genderCombo.setItemLabelGenerator(g -> I18n.t("student.gender." + g.name()));
         firstNameField = new TextField(I18n.t("parent.field.first.name"));
         firstNameField.setRequired(true);
         lastNameField = new TextField(I18n.t("parent.field.last.name"));

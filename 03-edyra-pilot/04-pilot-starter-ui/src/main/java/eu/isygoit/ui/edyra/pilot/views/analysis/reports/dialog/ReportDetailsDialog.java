@@ -32,10 +32,16 @@ public class ReportDetailsDialog extends DetailsViewDialog {
         // Section Général
         Div generalGrid = createDetailGrid();
         addFieldToGrid(generalGrid, VaadinIcon.TAG, I18n.t("report.field.name"), dto.getName());
-        addFieldToGrid(generalGrid, VaadinIcon.TEXT_LABEL, I18n.t("report.field.type"), dto.getType().name());
+        addFieldToGrid(generalGrid, VaadinIcon.TEXT_LABEL, I18n.t("report.field.type"),
+                dto.getType() != null
+                        ? I18n.t("report.type." + dto.getType().name()) : "-");
         addFieldToGrid(generalGrid, VaadinIcon.OPEN_BOOK, I18n.t("report.field.description"), dto.getDescription());
-        addFieldToGrid(generalGrid, VaadinIcon.CLOCK, I18n.t("report.field.schedule"), dto.getSchedule());
-        addFieldToGrid(generalGrid, VaadinIcon.FILE, I18n.t("report.field.format"), dto.getFormat());
+        addFieldToGrid(generalGrid, VaadinIcon.CLOCK, I18n.t("report.field.schedule"),
+                dto.getSchedule() != null
+                        ? I18n.t("report.schedule." + dto.getSchedule()) : "-");
+        addFieldToGrid(generalGrid, VaadinIcon.FILE, I18n.t("report.field.format"),
+                dto.getFormat() != null
+                        ? I18n.t("report.format." + dto.getFormat()) : "-");
         content.add(createSection(I18n.t("report.dialog.details.section.general"), generalGrid));
 
         // Section Paramètres

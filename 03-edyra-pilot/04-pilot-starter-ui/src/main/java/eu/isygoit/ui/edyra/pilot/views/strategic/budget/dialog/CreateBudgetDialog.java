@@ -74,7 +74,7 @@ public class CreateBudgetDialog extends BaseActionDialog {
         );
 
         codeField = new TextField(I18n.t("budget.field.code"));
-        codeField.setPlaceholder("ex: BUD-2025-001");
+        codeField.setPlaceholder(I18n.t("budget.field.code.placeholder"));
 
         nameField = new TextField(I18n.t("budget.field.name"));
         nameField.setRequired(true);

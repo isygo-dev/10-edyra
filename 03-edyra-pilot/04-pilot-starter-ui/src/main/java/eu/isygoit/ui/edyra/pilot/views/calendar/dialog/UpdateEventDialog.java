@@ -94,7 +94,7 @@ public class UpdateEventDialog extends BaseActionDialog {
         participantsField.setPlaceholder("Nom1, Nom2, ...");
 
         remindersField = new TextField(I18n.t("calendar.field.reminders"));
-        remindersField.setPlaceholder("15 minutes before, 1 hour before");
+        remindersField.setPlaceholder(I18n.t("calendar.field.reminders.placeholder"));
 
         documentsField = new TextField(I18n.t("calendar.field.documents"));
         documentsField.setPlaceholder("document1.pdf, document2.pdf");

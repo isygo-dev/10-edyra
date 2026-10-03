@@ -9,7 +9,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.edyra.mock.PerformanceMockService;
@@ -27,9 +27,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/performance", layout = EdyraPilotMainLayout.class)
-@PageTitle("Performance")
 @PermitAll
-public class PerformanceView extends ManagementVerticalView {
+public class PerformanceView extends ManagementVerticalView implements HasDynamicTitle {
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("performance.view.title");
+    }
 
     private final PerformanceMockService service;
 

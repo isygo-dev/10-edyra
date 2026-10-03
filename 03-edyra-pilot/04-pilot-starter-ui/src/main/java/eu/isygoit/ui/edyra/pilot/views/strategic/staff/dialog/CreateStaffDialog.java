@@ -305,10 +305,10 @@ public class CreateStaffDialog extends BaseActionDialog {
         FormLayout form = twoCol();
 
         codeField = new TextField(I18n.t("staff.field.code"));
-        codeField.setPlaceholder("e.g., STF-2024-00187");
+        codeField.setPlaceholder(I18n.t("staff.field.code.placeholder"));
 
         titleField = new TextField(I18n.t("staff.field.title"));
-        titleField.setPlaceholder("e.g., M., Mme, Dr, Pr");
+        titleField.setPlaceholder(I18n.t("staff.field.title.placeholder"));
 
         firstNameField = new TextField(I18n.t("staff.field.firstName"));
         firstNameField.setRequired(true);
@@ -318,7 +318,7 @@ public class CreateStaffDialog extends BaseActionDialog {
 
         genderCombo = new ComboBox<>(I18n.t("staff.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
-        genderCombo.setItemLabelGenerator(g -> I18n.t("gender." + g.name()));
+        genderCombo.setItemLabelGenerator(g -> I18n.t("staff.gender." + g.name()));
 
         birthDatePicker = new DatePicker(I18n.t("staff.field.birthDate"));
         birthDatePicker.setMax(LocalDate.now());
@@ -372,7 +372,7 @@ public class CreateStaffDialog extends BaseActionDialog {
         statusCombo.setItemLabelGenerator(s -> I18n.t("staff.status." + s.name()));
 
         staffCategoryField = new TextField(I18n.t("staff.field.staffCategory"));
-        staffCategoryField.setPlaceholder("TEACHING / ADMINISTRATIVE / MANAGEMENT / …");
+        staffCategoryField.setPlaceholder(I18n.t("staff.field.staffCategory.placeholder"));
 
         jobTitleField = new TextField(I18n.t("staff.field.jobTitle"));
         gradeField = new TextField(I18n.t("staff.field.grade"));
@@ -425,7 +425,7 @@ public class CreateStaffDialog extends BaseActionDialog {
         fteField.setValue(1.0);
 
         workScheduleField = new TextField(I18n.t("staff.field.workSchedule"));
-        workScheduleField.setPlaceholder("e.g., Mon-Fri 08:00-16:00");
+        workScheduleField.setPlaceholder(I18n.t("staff.field.workSchedule.placeholder"));
 
         remainingLeaveField = new NumberField(I18n.t("staff.field.remainingLeave"));
         remainingLeaveField.setMin(0);
@@ -444,29 +444,29 @@ public class CreateStaffDialog extends BaseActionDialog {
         FormLayout form = twoCol();
 
         mainSubjectField = new TextField(I18n.t("staff.field.mainSubject"));
-        mainSubjectField.setPlaceholder("Subject code, e.g. MATH-G10");
+        mainSubjectField.setPlaceholder(I18n.t("staff.field.mainSubject.placeholder"));
 
         secondarySubjectsField = new TextField(I18n.t("staff.field.secondarySubjects"));
-        secondarySubjectsField.setPlaceholder("CSV of subject codes: STAT-G10, CS-G11");
+        secondarySubjectsField.setPlaceholder(I18n.t("staff.field.secondarySubjects.placeholder"));
 
         teachingLevelsField = new TextField(I18n.t("staff.field.teachingLevels"));
-        teachingLevelsField.setPlaceholder("CSV of level codes: GRADE-9, GRADE-10");
+        teachingLevelsField.setPlaceholder(I18n.t("staff.field.teachingLevels.placeholder"));
 
         languagesCombo = new MultiSelectComboBox<>(I18n.t("staff.field.languages"));
         languagesCombo.setItems(IEnumLanguage.Types.values());
         languagesCombo.setItemLabelGenerator(l -> I18n.t("language." + l.name()));
 
         certificationsField = new TextField(I18n.t("staff.field.certifications"));
-        certificationsField.setPlaceholder("CSV: Cambridge CELTA, First Aid");
+        certificationsField.setPlaceholder(I18n.t("staff.field.certifications.placeholder"));
 
         skillsField = new TextField(I18n.t("staff.field.skills"));
-        skillsField.setPlaceholder("CSV: Curriculum design, Python");
+        skillsField.setPlaceholder(I18n.t("staff.field.skills.placeholder"));
 
         qualificationsField = new TextArea(I18n.t("staff.field.qualifications"));
         qualificationsField.setWidthFull();
 
         trainingsField = new TextField(I18n.t("staff.field.trainings"));
-        trainingsField.setPlaceholder("CSV: Inclusive Education – 2024, Digital Pedagogy – 2023");
+        trainingsField.setPlaceholder(I18n.t("staff.field.trainings.placeholder"));
 
         notesField = new TextArea(I18n.t("staff.field.notes"));
         notesField.setWidthFull();

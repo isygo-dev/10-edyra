@@ -58,7 +58,7 @@ public class AddPaymentDialog extends BaseActionDialog {
 
         paymentMethodCombo = new ComboBox<>(I18n.t("enrollment.field.payment.method"));
         paymentMethodCombo.setItems(IEnumPaymentMethod.Types.values());
-        paymentMethodCombo.setItemLabelGenerator(Enum::name);
+        paymentMethodCombo.setItemLabelGenerator(I18n::enumLabel);
         paymentMethodCombo.setRequired(true);
 
         referenceField = new TextField(I18n.t("enrollment.field.payment.reference"));

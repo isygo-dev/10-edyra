@@ -43,7 +43,8 @@ public class EnrollmentDetailsViewDialog extends DetailsViewDialog {
                     dto.getRegistrationDate().format(DATE_FORMATTER));
         }
         addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("enrollment.field.status"),
-                dto.getStatus() != null ? dto.getStatus().name() : "N/A");
+                dto.getStatus() != null
+                        ? I18n.t("enrollment.status." + dto.getStatus().name()) : "N/A");
         content.add(createSection(I18n.t("enrollment.dialog.details.section.identification"), idGrid));
 
         // ─── Coordonnées ──────────────────────────────────────────────────
@@ -95,7 +96,8 @@ public class EnrollmentDetailsViewDialog extends DetailsViewDialog {
         if (dto.getAssignments() != null && !dto.getAssignments().isEmpty()) {
             Div assignGrid = createDetailGrid();
             for (AssignmentDto a : dto.getAssignments()) {
-                String status = a.getStatus() != null ? a.getStatus().name() : "";
+                String status = a.getStatus() != null
+                        ? I18n.t("enrollment.assignment.status." + a.getStatus().name()) : "";
 
                 // Prefer resolved name, fall back to the business code
                 String className = a.getSchoolClassName() != null && !a.getSchoolClassName().isBlank()
@@ -122,7 +124,8 @@ public class EnrollmentDetailsViewDialog extends DetailsViewDialog {
                 String info = String.format("%.2f €%s (%s)",
                         p.getAmount() != null ? p.getAmount() : 0.0,
                         p.getPaymentDate() != null ? " le " + p.getPaymentDate().format(DATE_FORMATTER) : "",
-                        p.getPaymentMethod() != null ? p.getPaymentMethod().name() : "");
+                        p.getPaymentMethod() != null
+                                ? I18n.t("enrollment.payment.method." + p.getPaymentMethod().name()) : "");
                 addFieldToGrid(paymentGrid, VaadinIcon.CREDIT_CARD, info,
                         p.getReference() != null ? p.getReference() : "");
             }

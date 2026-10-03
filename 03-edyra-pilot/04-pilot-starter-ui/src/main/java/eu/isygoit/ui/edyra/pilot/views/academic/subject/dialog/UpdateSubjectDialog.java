@@ -71,6 +71,8 @@ public class UpdateSubjectDialog extends BaseActionDialog {
         statusCombo.setItems(
                 IEnumSubjectStatus.Types.ACTIVE.name(),
                 IEnumSubjectStatus.Types.ARCHIVED.name());
+        statusCombo.setItemLabelGenerator(status ->
+                I18n.t("subject.status." + status));
         statusCombo.setRequired(true);
 
         form.add(codeField, nameField, coefficientField, categoryCombo, descriptionField, statusCombo);

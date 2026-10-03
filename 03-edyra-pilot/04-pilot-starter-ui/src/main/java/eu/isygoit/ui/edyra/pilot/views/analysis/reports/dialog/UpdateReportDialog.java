@@ -54,6 +54,8 @@ public class UpdateReportDialog extends BaseActionDialog {
 
         typeCombo = new ComboBox<>(I18n.t("report.field.type"));
         typeCombo.setItems(IEnumReportType.Types.values());
+        typeCombo.setItemLabelGenerator(type ->
+                I18n.t("report.type." + type.name()));
         typeCombo.setRequired(true);
 
         descriptionArea = new TextArea(I18n.t("report.field.description"));
@@ -62,12 +64,16 @@ public class UpdateReportDialog extends BaseActionDialog {
 
         scheduleCombo = new ComboBox<>(I18n.t("report.field.schedule"));
         scheduleCombo.setItems("NONE", "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY");
+        scheduleCombo.setItemLabelGenerator(schedule ->
+                I18n.t("report.schedule." + schedule));
         scheduleCombo.setRequired(true);
 
         recipientsField = new TextField(I18n.t("report.field.recipients"));
 
         formatCombo = new ComboBox<>(I18n.t("report.field.format"));
         formatCombo.setItems("PDF", "CSV", "EXCEL");
+        formatCombo.setItemLabelGenerator(format ->
+                I18n.t("report.format." + format));
         formatCombo.setRequired(true);
 
         form.add(nameField, typeCombo, descriptionArea, parametersField, scheduleCombo, recipientsField, formatCombo);

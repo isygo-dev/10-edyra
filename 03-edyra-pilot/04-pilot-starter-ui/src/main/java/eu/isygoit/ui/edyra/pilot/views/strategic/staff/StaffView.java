@@ -16,7 +16,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.StaffFacadeServiceApi;
@@ -41,9 +41,13 @@ import java.util.stream.Collectors;
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/staff", layout = EdyraPilotMainLayout.class)
-@PageTitle("Staff Management")
 @PermitAll
-public class StaffView extends ManagementVerticalView {
+public class StaffView extends ManagementVerticalView implements HasDynamicTitle {
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("staff.view.title");
+    }
 
     private final StaffFacadeServiceApi service;
 

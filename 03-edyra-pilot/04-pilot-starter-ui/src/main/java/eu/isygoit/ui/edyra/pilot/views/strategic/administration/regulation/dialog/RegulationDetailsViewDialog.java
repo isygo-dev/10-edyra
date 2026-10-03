@@ -53,8 +53,8 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     // Hero — key, active chip, category / mode / scope chips
     // ==================================================================
 
-    private static String enumName(Enum<?> e) {
-        return e == null ? "—" : e.name();
+    private static String enumLabel(Enum<?> e) {
+        return e == null ? "—" : I18n.enumLabel(e);
     }
 
     private static String safeText(String value) {
@@ -130,23 +130,26 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
                 "edyra-strategic-administration-regulation-dialog-regulation-details-view-dialog-chip-row-f0298ab");
 
         if (dto.getCategory() != null) {
-            chipRow.add(buildChip(VaadinIcon.TAG, enumName(dto.getCategory()), "chip--neutral"));
+            chipRow.add(buildChip(VaadinIcon.TAG,
+                    enumLabel(dto.getCategory()), "chip--neutral"));
         }
         if (dto.getMode() != null) {
             boolean script = isScriptMode();
             chipRow.add(buildChip(
                     script ? VaadinIcon.CODE : VaadinIcon.TEXT_LABEL,
-                    enumName(dto.getMode()),
+                    enumLabel(dto.getMode()),
                     script ? "chip--script" : "chip--value"));
         }
         if (isValueMode() && dto.getValueType() != null) {
-            chipRow.add(buildChip(VaadinIcon.CODE, enumName(dto.getValueType()), "chip--value-type"));
+            chipRow.add(buildChip(VaadinIcon.CODE,
+                    enumLabel(dto.getValueType()), "chip--value-type"));
         }
         if (isScriptMode() && dto.getScriptLanguage() != null) {
-            chipRow.add(buildChip(VaadinIcon.FILE_CODE, enumName(dto.getScriptLanguage()), "chip--script"));
+            chipRow.add(buildChip(VaadinIcon.FILE_CODE,
+                    enumLabel(dto.getScriptLanguage()), "chip--script"));
         }
         if (dto.getScopeType() != null) {
-            String label = enumName(dto.getScopeType());
+            String label = enumLabel(dto.getScopeType());
             if (dto.getScopeRef() != null && !dto.getScopeRef().isBlank()) {
                 label += " · " + dto.getScopeRef();
             }
@@ -225,10 +228,10 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
                 safeText(dto.getKey()));
         addFieldToGrid(grid, VaadinIcon.TAG,
                 I18n.t("regulation.field.category"),
-                enumName(dto.getCategory()));
+                enumLabel(dto.getCategory()));
         addFieldToGrid(grid, VaadinIcon.COG,
                 I18n.t("regulation.field.mode"),
-                enumName(dto.getMode()));
+                enumLabel(dto.getMode()));
         return grid;
     }
 
@@ -236,7 +239,7 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.CROSSHAIRS,
                 I18n.t("regulation.field.scopeType"),
-                enumName(dto.getScopeType()));
+                enumLabel(dto.getScopeType()));
         addFieldToGrid(grid, VaadinIcon.LOCATION_ARROW,
                 I18n.t("regulation.field.scopeRef"),
                 safeText(dto.getScopeRef()));
@@ -262,7 +265,7 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         Div meta = createDetailGrid();
         addFieldToGrid(meta, VaadinIcon.TEXT_LABEL,
                 I18n.t("regulation.field.valueType"),
-                enumName(dto.getValueType()));
+                enumLabel(dto.getValueType()));
         layout.add(meta);
 
         layout.add(buildCodeBlock(dto.getValue(), "regulation-details__code--value"));
@@ -282,7 +285,7 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         Div meta = createDetailGrid();
         addFieldToGrid(meta, VaadinIcon.FILE_CODE,
                 I18n.t("regulation.field.scriptLanguage"),
-                enumName(dto.getScriptLanguage()));
+                enumLabel(dto.getScriptLanguage()));
         addFieldToGrid(meta, VaadinIcon.SIGN_IN,
                 I18n.t("regulation.field.inputType"),
                 safeText(dto.getInputType()));

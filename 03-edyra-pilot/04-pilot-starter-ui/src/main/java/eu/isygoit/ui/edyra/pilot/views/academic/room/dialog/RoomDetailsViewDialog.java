@@ -47,7 +47,8 @@ public class RoomDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(idGrid, VaadinIcon.FLAG_O, I18n.t("room.field.floor"), nz(dto.getFloor()));
         addFieldToGrid(idGrid, VaadinIcon.BUILDING, I18n.t("room.field.building"), nz(dto.getBuilding()));
         addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("room.field.status"),
-                dto.getStatus() != null ? I18n.t("room.status." + dto.getStatus().name()) : "-");
+                dto.getStatus() != null
+                        ? I18n.t("room.status." + dto.getStatus().name()) : "-");
         content.add(createSection(I18n.t("room.dialog.details.section.identification"), idGrid));
 
         Div equipGrid = createDetailGrid();

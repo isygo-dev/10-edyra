@@ -81,14 +81,19 @@ public class ReportCard extends BaseCard<ReportView, Void> {
         bodyContainer.removeAll();
 
         // Type
-        bodyContainer.add(createIconRow(VaadinIcon.TEXT_LABEL, I18n.t("report.field.type"), report.getType().name()));
+        bodyContainer.add(createIconRow(VaadinIcon.TEXT_LABEL, I18n.t("report.field.type"),
+                report.getType() != null
+                        ? I18n.t("report.type." + report.getType().name()) : "-"));
 
         // Programmation
         bodyContainer.add(createIconRow(VaadinIcon.CLOCK, I18n.t("report.field.schedule"),
-                report.getSchedule() != null ? report.getSchedule() : "NONE"));
+                I18n.t("report.schedule."
+                        + (report.getSchedule() != null ? report.getSchedule() : "NONE"))));
 
         // Format
-        bodyContainer.add(createIconRow(VaadinIcon.FILE, I18n.t("report.field.format"), report.getFormat()));
+        bodyContainer.add(createIconRow(VaadinIcon.FILE, I18n.t("report.field.format"),
+                report.getFormat() != null
+                        ? I18n.t("report.format." + report.getFormat()) : "-"));
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {

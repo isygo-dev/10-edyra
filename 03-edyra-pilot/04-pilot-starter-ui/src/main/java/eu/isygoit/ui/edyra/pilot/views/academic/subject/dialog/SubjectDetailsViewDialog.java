@@ -40,7 +40,8 @@ public class SubjectDetailsViewDialog extends DetailsViewDialog {
                 dto.getCoefficient() != null ? String.valueOf(dto.getCoefficient()) : "-");
         addFieldToGrid(idGrid, VaadinIcon.FOLDER, I18n.t("subject.field.category"), nz(dto.getCategory()));
         addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("subject.field.status"),
-                dto.getStatus() != null ? dto.getStatus().name() : "-");
+                dto.getStatus() != null
+                        ? I18n.t("subject.status." + dto.getStatus().name()) : "-");
         content.add(createSection(I18n.t("subject.dialog.details.section.identification"), idGrid));
 
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {

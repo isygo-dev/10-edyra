@@ -71,7 +71,9 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
 
     private static <E extends Enum<E>> String joinEnum(List<E> list) {
         if (list == null || list.isEmpty()) return "-";
-        return list.stream().map(Enum::name).collect(Collectors.joining(", "));
+        return list.stream()
+                .map(language -> I18n.t("language." + language.name()))
+                .collect(Collectors.joining(", "));
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -93,7 +95,7 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("student.field.first.name"), nz(dto.getFirstName()));
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("student.field.last.name"), nz(dto.getLastName()));
         addFieldToGrid(idGrid, VaadinIcon.USER_CARD, I18n.t("student.field.gender"),
-                dto.getGender() != null ? I18n.t("gender." + dto.getGender().name()) : "-");
+                dto.getGender() != null ? I18n.t("student.gender." + dto.getGender().name()) : "-");
         addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("student.field.birth.date"),
                 dto.getBirthDate() != null ? dto.getBirthDate().format(DATE_FMT) : "-");
         addFieldToGrid(idGrid, VaadinIcon.MAP_MARKER, I18n.t("student.field.birth.place"), nz(dto.getBirthPlace()));
@@ -208,7 +210,7 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
             chips.add(c);
         }
         if (dto.getGender() != null) {
-            Span g = new Span(I18n.t("gender." + dto.getGender().name()));
+            Span g = new Span(I18n.t("student.gender." + dto.getGender().name()));
             g.addClassName("status-chip");
             g.addClassName("status-chip--" + dto.getGender().name().toLowerCase());
             chips.add(g);

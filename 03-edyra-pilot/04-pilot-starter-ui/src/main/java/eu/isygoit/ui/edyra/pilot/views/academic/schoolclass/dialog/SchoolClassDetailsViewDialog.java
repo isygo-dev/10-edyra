@@ -102,7 +102,8 @@ public class SchoolClassDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(orgGrid, VaadinIcon.USERS, I18n.t("school.class.field.student.count"),
                 dto.getStudentCount() != null ? String.valueOf(dto.getStudentCount()) : "0");
         addFieldToGrid(orgGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("school.class.field.status"),
-                dto.getStatus() != null ? I18n.t("school.class.status." + dto.getStatus().name()) : "-");
+                dto.getStatus() != null
+                        ? I18n.t("school.class.status." + dto.getStatus().name()) : "-");
         content.add(createSection(I18n.t("school.class.dialog.details.section.organization"), orgGrid));
 
         /* ── Description ──────────────────────────────────────────── */

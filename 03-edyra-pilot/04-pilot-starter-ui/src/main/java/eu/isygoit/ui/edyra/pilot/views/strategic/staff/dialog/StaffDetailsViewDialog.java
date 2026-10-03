@@ -124,7 +124,7 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.firstName"), nz(dto.getFirstName()));
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.lastName"), nz(dto.getLastName()));
         addFieldToGrid(grid, VaadinIcon.USER_CARD, I18n.t("staff.field.gender"),
-                dto.getGender() != null ? I18n.t("gender." + dto.getGender().name()) : "-");
+                dto.getGender() != null ? I18n.t("staff.gender." + dto.getGender().name()) : "-");
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("staff.field.birthDate"),
                 date(dto.getBirthDate()));
         addFieldToGrid(grid, VaadinIcon.CREDIT_CARD, I18n.t("staff.field.nationalId"),
@@ -185,7 +185,9 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
 
     private static <E extends Enum<E>> String joinEnum(List<E> list) {
         if (list == null || list.isEmpty()) return "-";
-        return list.stream().map(Enum::name).collect(Collectors.joining(", "));
+        return list.stream()
+                .map(language -> I18n.t("language." + language.name()))
+                .collect(Collectors.joining(", "));
     }
 
     /* ==================================================================

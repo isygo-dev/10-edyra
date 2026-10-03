@@ -71,7 +71,7 @@ public class CreateResourceDialog extends BaseActionDialog {
 
         codeField = new TextField(I18n.t("resource.field.code"));
         codeField.setRequired(true);
-        codeField.setPlaceholder("ex: ORD-001");
+        codeField.setPlaceholder(I18n.t("resource.field.code.placeholder"));
 
         nameField = new TextField(I18n.t("resource.field.name"));
         nameField.setRequired(true);
@@ -117,7 +117,7 @@ public class CreateResourceDialog extends BaseActionDialog {
         quantityField.setStep(1);
 
         unitField = new TextField(I18n.t("resource.field.unit"));
-        unitField.setPlaceholder("ex: unité, ramette, boîte");
+        unitField.setPlaceholder(I18n.t("resource.field.unit.placeholder"));
 
         acquisitionDatePicker = new DatePicker(I18n.t("resource.field.acquisitionDate"));
         acquisitionDatePicker.setValue(LocalDate.now());

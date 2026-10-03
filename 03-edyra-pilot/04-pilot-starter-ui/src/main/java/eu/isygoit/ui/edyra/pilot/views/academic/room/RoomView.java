@@ -246,7 +246,8 @@ public class RoomView extends ManagementVerticalView {
             full.setStatus(newStatus);
             service.update(full.getId(), full);
             loadRooms();
-            Notification.show(I18n.t("room.status.change.success", dto.getName(), newStatus.name()),
+            Notification.show(I18n.t("room.status.change.success", dto.getName(),
+                            I18n.t("room.status." + newStatus.name())),
                             3000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
         } catch (Exception e) {

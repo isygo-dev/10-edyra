@@ -285,7 +285,7 @@ public class CreateStudentDialog extends BaseActionDialog {
 
         genderCombo = new ComboBox<>(I18n.t("student.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
-        genderCombo.setItemLabelGenerator(g -> I18n.t("gender." + g.name()));
+        genderCombo.setItemLabelGenerator(g -> I18n.t("student.gender." + g.name()));
 
         firstNameField = new TextField(I18n.t("student.field.first.name"));
         firstNameField.setRequired(true);
@@ -369,7 +369,7 @@ public class CreateStudentDialog extends BaseActionDialog {
         previousSchoolField.setPlaceholder("Lycée Carnot, Tunis");
 
         previousClassField = new TextField(I18n.t("student.field.previous.class"));
-        previousClassField.setPlaceholder("Grade 8");
+        previousClassField.setPlaceholder(I18n.t("student.field.previous.class.placeholder"));
 
         levelsField = new TextField(I18n.t("student.field.levels.csv"));
         levelsField.setPlaceholder("GRADE-9, GRADE-10");
@@ -415,7 +415,7 @@ public class CreateStudentDialog extends BaseActionDialog {
         bloodTypeField.setPlaceholder("A+, O-, …");
 
         allergiesField = new TextField(I18n.t("student.field.allergies"));
-        allergiesField.setPlaceholder("Peanuts, penicillin");
+        allergiesField.setPlaceholder(I18n.t("student.field.allergies.placeholder"));
 
         hasSpecialNeedsCheck = new Checkbox(I18n.t("student.field.has.special.needs"));
 
