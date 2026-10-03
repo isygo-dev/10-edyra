@@ -1050,7 +1050,7 @@ public class MockStore {
                         + String.format("%02d", 10 + (int) (idx % 90)) + " "
                         + String.format("%02d", 10 + (int) (idx % 90)))
                 .address((10 + (int) (idx % 90)) + " avenue de la République")
-                .city(city).postalCode("33000").country("France")
+                .city(city).postalCode(pickPostal(city)).country("France")
                 .studentCategory("REGULAR")
                 .enrollmentDate(LocalDate.of(2025, 6, 1).plusDays(sequence % 60))
                 .admissionNumber("ADM-2025-" + String.format("%04d", idx))

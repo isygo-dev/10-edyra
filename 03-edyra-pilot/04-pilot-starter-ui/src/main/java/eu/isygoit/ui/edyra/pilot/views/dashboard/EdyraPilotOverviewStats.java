@@ -1,12 +1,19 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H5;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.edyra.mock.DashboardStatsMockService;
+import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
-import java.text.DecimalFormat;
+import java.text.NumberFormat;
+import java.util.Locale;
 
 /**
  * Overview statistics section for EDYRA PILOT dashboard.
@@ -14,14 +21,13 @@ import java.text.DecimalFormat;
  */
 public class EdyraPilotOverviewStats extends AbstractStatSection {
 
-    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#,##0");
-
     private final DashboardStatsMockService dashboardStatsService;
 
     private StatCard totalStudentsCard;
     private StatCard totalTeachersCard;
     private StatCard totalClassesCard;
     private StatCard attendanceRateCard;
+    private final Div attentionListContainer = new Div();
 
     public EdyraPilotOverviewStats(DashboardStatsMockService dashboardStatsService) {
         super("edyra.pilot.stats.section.overview");
@@ -36,22 +42,56 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
                 "edyra.pilot.stats.total.classes", null);
         attendanceRateCard = addCard(VaadinIcon.CHECK_CIRCLE, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.attendance.rate", null);
+
+        attentionListContainer.setWidthFull();
+        add(attentionListContainer);
     }
 
     @Override
     public void loadStatistics() {
         DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
 
-        setCardValue(totalStudentsCard, DECIMAL_FORMAT.format(stats.getTotalStudents()));
-        setCardTrend(totalStudentsCard, "+3%", StatCard.Trend.UP);
+        setCardValue(totalStudentsCard, formatCount(stats.getTotalStudents()));
 
-        setCardValue(totalTeachersCard, DECIMAL_FORMAT.format(stats.getTotalTeachers()));
-        setCardTrend(totalTeachersCard, "+2%", StatCard.Trend.UP);
+        setCardValue(totalTeachersCard, formatCount(stats.getTotalTeachers()));
 
-        setCardValue(totalClassesCard, DECIMAL_FORMAT.format(stats.getTotalClasses()));
-        setCardTrend(totalClassesCard, "0%", StatCard.Trend.NONE);
+        setCardValue(totalClassesCard, formatCount(stats.getTotalClasses()));
 
-        setCardValue(attendanceRateCard, String.format("%.1f%%", stats.getAttendanceRate()));
-        setCardTrend(attendanceRateCard, "+2%", StatCard.Trend.UP);
+        setCardValue(attendanceRateCard, String.format(Locale.getDefault(), "%.1f%%", stats.getAttendanceRate()));
+        renderAttentionList(stats);
+    }
+
+    private String formatCount(long value) {
+        return NumberFormat.getIntegerInstance(Locale.getDefault()).format(value);
+    }
+
+    private void renderAttentionList(DashboardStatsDto stats) {
+        attentionListContainer.removeAll();
+        attentionListContainer.add(new H5(I18n.t("edyra.pilot.stats.attention.title")));
+
+        VerticalLayout attentionList = new VerticalLayout();
+        attentionList.setWidthFull();
+        attentionList.setPadding(false);
+        attentionList.setSpacing(false);
+        attentionList.add(attentionRow(VaadinIcon.CLOCK,
+                "edyra.pilot.stats.attention.enrollments", stats.getPendingTasks()));
+        attentionList.add(attentionRow(VaadinIcon.WARNING,
+                "edyra.pilot.stats.attention.incidents", stats.getActiveIncidents()));
+        attentionListContainer.add(attentionList);
+    }
+
+    private HorizontalLayout attentionRow(VaadinIcon icon, String labelKey, long count) {
+        HorizontalLayout row = new HorizontalLayout();
+        row.setWidthFull();
+        row.setAlignItems(Alignment.CENTER);
+        row.setSpacing(true);
+        row.getStyle().set("border-bottom", "1px solid var(--lumo-contrast-10pct)");
+
+        Span label = new Span(I18n.t(labelKey));
+        Span value = new Span(formatCount(count));
+        value.getStyle().set("font-weight", "600");
+        row.add(icon.create(), label, value);
+        row.expand(label);
+        return row;
     }
 }

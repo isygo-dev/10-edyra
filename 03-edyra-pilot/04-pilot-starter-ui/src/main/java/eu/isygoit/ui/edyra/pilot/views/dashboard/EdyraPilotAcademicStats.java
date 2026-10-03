@@ -1,19 +1,19 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
-import java.text.DecimalFormat;
+import java.text.NumberFormat;
+import java.util.Locale;
 
 /**
  * Academic management statistics section.
  * Displays: total subjects, timetables, rooms, enrollments.
  */
 public class EdyraPilotAcademicStats extends AbstractStatSection {
-
-    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#,##0");
 
     private final DashboardStatsMockService dashboardStatsService;
 
@@ -38,23 +38,18 @@ public class EdyraPilotAcademicStats extends AbstractStatSection {
 
     @Override
     public void loadStatistics() {
-        // In a real implementation, these would come from specific services.
-        // For demonstration, we generate realistic values.
-        long totalSubjects = 32;
-        long timetables = 42;
-        long rooms = 48;
-        long enrollments = 1250;
+        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
 
-        setCardValue(totalSubjectsCard, DECIMAL_FORMAT.format(totalSubjects));
-        setCardTrend(totalSubjectsCard, "+1", StatCard.Trend.UP);
+        setCardValue(totalSubjectsCard, formatCount(stats.getTotalSubjects()));
 
-        setCardValue(timetablesCard, DECIMAL_FORMAT.format(timetables));
-        setCardTrend(timetablesCard, "+2", StatCard.Trend.UP);
+        setCardValue(timetablesCard, formatCount(stats.getActiveTimetables()));
 
-        setCardValue(roomsCard, DECIMAL_FORMAT.format(rooms));
-        setCardTrend(roomsCard, "0", StatCard.Trend.NONE);
+        setCardValue(roomsCard, formatCount(stats.getTotalRooms()));
 
-        setCardValue(enrollmentsCard, DECIMAL_FORMAT.format(enrollments));
-        setCardTrend(enrollmentsCard, "+5%", StatCard.Trend.UP);
+        setCardValue(enrollmentsCard, formatCount(stats.getActiveEnrollments()));
+    }
+
+    private String formatCount(long value) {
+        return NumberFormat.getIntegerInstance(Locale.getDefault()).format(value);
     }
 }

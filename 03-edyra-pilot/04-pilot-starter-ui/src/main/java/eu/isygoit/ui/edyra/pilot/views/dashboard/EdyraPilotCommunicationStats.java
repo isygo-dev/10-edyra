@@ -1,6 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
@@ -12,9 +14,11 @@ public class EdyraPilotCommunicationStats extends AbstractStatSection {
 
     private StatCard messagesCard;
     private StatCard surveysCard;
+    private final DashboardStatsMockService dashboardStatsService;
 
-    public EdyraPilotCommunicationStats() {
+    public EdyraPilotCommunicationStats(DashboardStatsMockService dashboardStatsService) {
         super("edyra.pilot.stats.section.communication");
+        this.dashboardStatsService = dashboardStatsService;
 
         messagesCard = addCard(VaadinIcon.MEGAPHONE, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.messages", null);
@@ -24,14 +28,8 @@ public class EdyraPilotCommunicationStats extends AbstractStatSection {
 
     @Override
     public void loadStatistics() {
-        // Recent messages count
-        long recentMessages = 28;
-        setCardValue(messagesCard, String.valueOf(recentMessages));
-        setCardTrend(messagesCard, "+3", StatCard.Trend.UP);
-
-        // Active surveys
-        long activeSurveys = 5;
-        setCardValue(surveysCard, String.valueOf(activeSurveys));
-        setCardTrend(surveysCard, "+1", StatCard.Trend.UP);
+        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
+        setCardValue(messagesCard, String.valueOf(stats.getSentMessages()));
+        setCardValue(surveysCard, String.valueOf(stats.getActiveSurveys()));
     }
 }
