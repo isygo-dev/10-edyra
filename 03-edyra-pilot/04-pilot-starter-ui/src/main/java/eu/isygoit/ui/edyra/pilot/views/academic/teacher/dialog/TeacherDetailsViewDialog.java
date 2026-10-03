@@ -3,7 +3,13 @@ package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
@@ -44,6 +50,7 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
             add(new Span(I18n.t("teacher.files.no.linked.staff")));
             return;
         }
+        add(staffHeader(resolved.staff));
         TabSheet tabs = new TabSheet();
         tabs.setWidthFull();
         tabs.add(new Tab(I18n.t("staff.tab.identity")), identityTab(resolved.staff));
@@ -53,6 +60,44 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
         tabs.add(new Tab(I18n.t("staff.tab.teaching")), teachingTab(resolved.staff));
         tabs.add(new Tab(I18n.t("staff.tab.files")), filesTab(resolved.staff, resolved.staffService));
         add(tabs);
+    }
+
+    private static Component staffHeader(StaffDto staff) {
+        HorizontalLayout header = new HorizontalLayout();
+        header.setWidthFull();
+        header.setAlignItems(FlexComponent.Alignment.CENTER);
+        header.setSpacing(true);
+        header.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-hero-aeb8375");
+
+        Div avatar = new Div();
+        avatar.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-avatar-wrap-45ba542");
+        if (staff.getImagePath() != null && !staff.getImagePath().isBlank()) {
+            Image image = new Image(staff.getImagePath(), "");
+            image.setWidth("100%");
+            image.setHeight("100%");
+            image.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-img-1e5126a");
+            avatar.add(image);
+        } else {
+            Icon placeholder = VaadinIcon.USER.create();
+            placeholder.setSize("48px");
+            placeholder.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-icon-1a38f4e");
+            avatar.add(placeholder);
+        }
+
+        VerticalLayout info = new VerticalLayout();
+        info.setPadding(false);
+        info.setSpacing(false);
+        info.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-info-abaad5e");
+        info.setWidthFull();
+        Span name = new Span(fullName(staff));
+        name.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-name-a4b1961");
+        Span role = new Span(value("staff.role.", staff.getRole()));
+        Span email = new Span(staff.getEmail() == null ? "" : staff.getEmail());
+        email.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-email-c40a8b5");
+        info.add(name, role, email);
+        header.add(avatar, info);
+        header.expand(info);
+        return header;
     }
 
     private static Component identityTab(StaffDto staff) {

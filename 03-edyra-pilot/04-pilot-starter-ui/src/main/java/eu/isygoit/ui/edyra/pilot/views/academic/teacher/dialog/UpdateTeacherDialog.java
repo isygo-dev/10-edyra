@@ -58,7 +58,7 @@ public class UpdateTeacherDialog extends BaseActionDialog {
 
         staff = loadStaff();
         staffEditor = new TeacherStaffEditor(staff, true, staffService);
-        VerticalLayout root = new VerticalLayout(buildTabs());
+        VerticalLayout root = new VerticalLayout(staffEditor.buildProfileSection(), buildTabs());
         root.setPadding(false);
         root.setSpacing(true);
         root.setWidthFull();

@@ -1,11 +1,19 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
@@ -25,17 +33,22 @@ import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.enums.IEnumWorkload;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 final class TeacherStaffEditor {
 
     private final boolean enforceTeacherRole;
@@ -90,6 +103,11 @@ final class TeacherStaffEditor {
     private final TextArea qualifications = new TextArea(I18n.t("staff.field.qualifications"));
     private final TextField trainings = new TextField(I18n.t("staff.field.trainings"));
     private final TextArea notes = new TextArea(I18n.t("staff.field.notes"));
+    private Div avatarWrap;
+    private Image imageThumbnail;
+    private Icon avatarPlaceholderIcon;
+    private MultipartFile selectedImageFile;
+    private Button uploadImageButton;
     private OneFilesManager primaryFile;
     private AdditionalFilesManager<StaffLinkedFileDto> additionalFiles;
 
@@ -99,6 +117,51 @@ final class TeacherStaffEditor {
         this.staffService = staffService;
         configure();
         populate(staff);
+    }
+
+    Component buildProfileSection() {
+        HorizontalLayout section = new HorizontalLayout();
+        section.setWidthFull();
+        section.setAlignItems(FlexComponent.Alignment.CENTER);
+        section.setSpacing(true);
+        section.addClassName("edyra-strategic-staff-dialog-update-staff-dialog-section-aeb8375");
+
+        avatarWrap = new Div();
+        avatarWrap.addClassName("edyra-strategic-staff-dialog-update-staff-dialog-avatar-wrap-fcc5251");
+        avatarPlaceholderIcon = VaadinIcon.USER.create();
+        avatarPlaceholderIcon.setSize("42px");
+        avatarPlaceholderIcon.addClassName(
+                "edyra-strategic-staff-dialog-update-staff-dialog-avatar-placeholder-icon-1a38f4e");
+        imageThumbnail = new Image();
+        imageThumbnail.setWidth("100%");
+        imageThumbnail.setHeight("100%");
+        imageThumbnail.addClassName("edyra-strategic-staff-dialog-update-staff-dialog-image-thumbnail-1e5126a");
+        imageThumbnail.setVisible(false);
+        avatarWrap.add(avatarPlaceholderIcon, imageThumbnail);
+
+        VerticalLayout info = new VerticalLayout();
+        info.setPadding(false);
+        info.setSpacing(false);
+        info.addClassName("edyra-strategic-staff-dialog-update-staff-dialog-info-abaad5e");
+        info.setWidthFull();
+        Span title = new Span(I18n.t("staff.field.profile.image"));
+        title.addClassName("edyra-strategic-staff-dialog-update-staff-dialog-title-dd5d684");
+        Span help = new Span(I18n.t("staff.field.profile.image.help"));
+        help.addClassName("edyra-strategic-staff-dialog-update-staff-dialog-help-7964932");
+        uploadImageButton = new Button(I18n.t(sourceId() == null
+                ? "staff.field.upload.image" : "staff.field.change.image"), event -> openImageCropper());
+        uploadImageButton.setIcon(new Icon(VaadinIcon.CAMERA));
+        uploadImageButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        info.add(title, help, uploadImageButton);
+        section.add(avatarWrap, info);
+        section.expand(info);
+
+        if (source != null && source.getImagePath() != null && !source.getImagePath().isBlank()) {
+            imageThumbnail.setSrc(source.getImagePath());
+            imageThumbnail.setVisible(true);
+            avatarPlaceholderIcon.setVisible(false);
+        }
+        return section;
     }
 
     Component buildTabs() {
@@ -173,6 +236,10 @@ final class TeacherStaffEditor {
         if (staffId == null) {
             throw new IllegalArgumentException("Staff id is required to save staff files");
         }
+        if (selectedImageFile != null) {
+            ResponseEntity<StaffDto> response = staffService.uploadImage(staffId, selectedImageFile);
+            requireSuccess(response, "staff.image.upload.error");
+        }
         if (primaryFile.isMarkedForDeletion() && primaryFile.getPendingFile() == null) {
             ResponseEntity<Boolean> response = staffService.deleteFile(staffId);
             requireSuccess(response, "staff.file.delete.error");
@@ -191,6 +258,27 @@ final class TeacherStaffEditor {
             requireSuccess(response, "staff.upload.error");
         }
         additionalFiles.clearPendingFiles();
+    }
+
+    private void openImageCropper() {
+        new ImageCropperDialog(croppedImage -> {
+            if (croppedImage != null) {
+                selectedImageFile = croppedImage;
+                updateImageThumbnail(croppedImage);
+            }
+        }).open();
+    }
+
+    private void updateImageThumbnail(MultipartFile imageFile) {
+        try {
+            String base64 = "data:" + imageFile.getContentType() + ";base64,"
+                    + java.util.Base64.getEncoder().encodeToString(imageFile.getBytes());
+            imageThumbnail.setSrc(base64);
+            imageThumbnail.setVisible(true);
+            avatarPlaceholderIcon.setVisible(false);
+        } catch (IOException ex) {
+            log.warn("Failed to render staff image preview", ex);
+        }
     }
 
     private void configure() {

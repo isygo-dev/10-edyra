@@ -6,7 +6,13 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
@@ -44,9 +50,12 @@ public class CreateTeacherDialog extends BaseActionDialog {
 
     private ComboBox<StaffMinDto> staffCombo;
     private Button createStaffButton;
-    private Button cancelCreateStaffButton;
     private Span selectedStaff;
+    private HorizontalLayout selectedStaffSummary;
+    private Image selectedStaffImage;
+    private Icon selectedStaffPlaceholder;
     private Component teacherTabs;
+    private Component inlineStaffProfile;
     private Component inlineStaffTabs;
     private TeacherStaffEditor inlineStaffEditor;
     private boolean creatingStaff;
@@ -75,11 +84,13 @@ public class CreateTeacherDialog extends BaseActionDialog {
         root.setWidthFull();
 
         inlineStaffEditor = new TeacherStaffEditor(null, true, staffService);
+        inlineStaffProfile = inlineStaffEditor.buildProfileSection();
+        inlineStaffProfile.setVisible(false);
         inlineStaffTabs = inlineStaffEditor.buildTabs();
         inlineStaffTabs.setVisible(false);
         teacherTabs = buildTeacherTabs();
         teacherTabs.setVisible(false);
-        root.add(inlineStaffTabs, teacherTabs);
+        root.add(inlineStaffProfile, inlineStaffTabs, teacherTabs);
         add(root);
         loadStaffChoices(null);
     }
@@ -100,20 +111,35 @@ public class CreateTeacherDialog extends BaseActionDialog {
             updateStaffMode();
         });
 
-        createStaffButton = new Button(I18n.t("teacher.field.staff.create.button"), event -> {
+        createStaffButton = new Button(new Icon(VaadinIcon.PLUS), event -> {
             staffCombo.clear();
             creatingStaff = true;
             updateStaffMode();
         });
         createStaffButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        cancelCreateStaffButton = new Button(I18n.t("teacher.field.staff.create.cancel"), event -> {
-            creatingStaff = false;
-            updateStaffMode();
-        });
-        cancelCreateStaffButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        createStaffButton.setAriaLabel(I18n.t("teacher.field.staff.create.button"));
+        createStaffButton.setTooltipText(I18n.t("teacher.field.staff.create.button"));
         selectedStaff = new Span();
-        selectedStaff.setVisible(false);
-        selection.add(staffCombo, createStaffButton, cancelCreateStaffButton, selectedStaff);
+        selectedStaffImage = new Image();
+        selectedStaffImage.setWidth("100%");
+        selectedStaffImage.setHeight("100%");
+        selectedStaffImage.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-img-1e5126a");
+        selectedStaffImage.setVisible(false);
+        selectedStaffPlaceholder = VaadinIcon.USER.create();
+        selectedStaffPlaceholder.setSize("36px");
+        selectedStaffPlaceholder.addClassName(
+                "edyra-strategic-staff-dialog-staff-details-view-dialog-icon-1a38f4e");
+        Div avatar = new Div(selectedStaffPlaceholder, selectedStaffImage);
+        avatar.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-avatar-wrap-45ba542");
+        selectedStaffSummary = new HorizontalLayout(avatar, selectedStaff);
+        selectedStaffSummary.setAlignItems(FlexComponent.Alignment.CENTER);
+        selectedStaffSummary.setSpacing(true);
+        selectedStaffSummary.setVisible(false);
+        HorizontalLayout staffSelection = new HorizontalLayout(staffCombo, createStaffButton);
+        staffSelection.setWidthFull();
+        staffSelection.setAlignItems(FlexComponent.Alignment.END);
+        staffSelection.expand(staffCombo);
+        selection.add(staffSelection, selectedStaffSummary);
         return selection;
     }
 
@@ -168,12 +194,31 @@ public class CreateTeacherDialog extends BaseActionDialog {
         StaffMinDto selected = staffCombo.getValue();
         boolean hasSelectedStaff = selected != null;
         createStaffButton.setVisible(!hasSelectedStaff && !creatingStaff);
-        cancelCreateStaffButton.setVisible(creatingStaff && !hasSelectedStaff);
+        inlineStaffProfile.setVisible(creatingStaff && !hasSelectedStaff);
         inlineStaffTabs.setVisible(creatingStaff && !hasSelectedStaff);
         teacherTabs.setVisible(creatingStaff || hasSelectedStaff);
-        selectedStaff.setVisible(hasSelectedStaff);
+        selectedStaffSummary.setVisible(hasSelectedStaff);
         selectedStaff.setText(hasSelectedStaff
                 ? I18n.t("teacher.field.staff.selected", staffLabel(selected)) : "");
+        if (hasSelectedStaff) updateSelectedStaffAvatar(selected);
+    }
+
+    private void updateSelectedStaffAvatar(StaffMinDto selected) {
+        selectedStaffImage.setVisible(false);
+        selectedStaffPlaceholder.setVisible(true);
+        if (selected.getId() == null) return;
+        try {
+            ResponseEntity<StaffDto> response = staffService.findById(selected.getId());
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null
+                    && response.getBody().getImagePath() != null
+                    && !response.getBody().getImagePath().isBlank()) {
+                selectedStaffImage.setSrc(response.getBody().getImagePath());
+                selectedStaffImage.setVisible(true);
+                selectedStaffPlaceholder.setVisible(false);
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to load selected teacher staff avatar {}", selected.getId(), ex);
+        }
     }
 
     private boolean isTeacher(StaffMinDto staff) {
