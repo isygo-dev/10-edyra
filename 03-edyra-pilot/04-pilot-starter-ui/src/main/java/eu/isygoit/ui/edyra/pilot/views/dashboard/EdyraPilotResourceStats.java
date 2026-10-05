@@ -2,8 +2,10 @@ package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.charts.Chart;
 import com.vaadin.flow.component.charts.model.*;
+import com.vaadin.flow.component.charts.model.style.SolidColor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.i18n.I18n;
@@ -31,6 +33,8 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
     public EdyraPilotResourceStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.resources");
         this.dashboardStatsService = dashboardStatsService;
+        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.CUBE);
+        ((HorizontalLayout) getComponentAt(1)).addClassName("dashboard-kpis");
 
         budgetCard = addCard(VaadinIcon.MONEY, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.budget", null);
@@ -43,6 +47,7 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
 
         budgetChartContainer.setWidthFull();
         budgetChartContainer.addClassName("edyra-dashboard-resource-stats-budget-chart-container-6d5fff0");
+        budgetChartContainer.addClassName("dashboard-chart-container");
         add(budgetChartContainer);
     }
 
@@ -62,38 +67,64 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
     private void renderBudgetTrend(List<DashboardStatsDto.BudgetTrend> trends) {
         budgetChartContainer.removeAll();
         if (trends.isEmpty()) {
-            Div emptyState = new Div();
-            emptyState.setText(I18n.t("edyra.pilot.stats.budget.trend.empty"));
-            budgetChartContainer.add(emptyState);
+            budgetChartContainer.add(EdyraPilotDashboardStyles.emptyState(
+                    VaadinIcon.CHART, I18n.t("edyra.pilot.stats.budget.trend.empty")));
             return;
         }
 
         Chart chart = new Chart(ChartType.COLUMN);
         chart.setWidthFull();
         chart.setHeight("320px");
+        chart.addClassName("dashboard-chart");
+        chart.getElement().setAttribute("aria-label", I18n.t("edyra.pilot.stats.budget.trend.title"));
 
         Configuration configuration = chart.getConfiguration();
         configuration.setTitle(I18n.t("edyra.pilot.stats.budget.trend.title"));
+        configuration.getTitle().setStyle(
+                EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-header-text-color)"));
 
         XAxis xAxis = new XAxis();
-        xAxis.setTitle(I18n.t("edyra.pilot.stats.budget.trend.year"));
+        AxisTitle xTitle = new AxisTitle(I18n.t("edyra.pilot.stats.budget.trend.year"));
+        xTitle.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
+        xAxis.setTitle(xTitle);
+        xAxis.setLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        xAxis.setTickColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        Labels xLabels = new Labels();
+        xLabels.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
+        xAxis.setLabels(xLabels);
         configuration.addxAxis(xAxis);
 
         YAxis yAxis = new YAxis();
-        yAxis.setTitle("EUR");
+        AxisTitle yTitle = new AxisTitle("EUR");
+        yTitle.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
+        yAxis.setTitle(yTitle);
+        yAxis.setLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        yAxis.setTickColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        yAxis.setGridLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        Labels yLabels = new Labels();
+        yLabels.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
+        yAxis.setLabels(yLabels);
         configuration.addyAxis(yAxis);
 
         DataSeries plannedSeries = new DataSeries(I18n.t("edyra.pilot.stats.budget.planned"));
         DataSeries actualSeries = new DataSeries(I18n.t("edyra.pilot.stats.budget.actual"));
         trends.forEach(trend -> {
-            plannedSeries.add(new DataSeriesItem(trend.getYear(), trend.getPlannedAmount().doubleValue()));
-            actualSeries.add(new DataSeriesItem(trend.getYear(), trend.getActualAmount().doubleValue()));
+            DataSeriesItem planned = new DataSeriesItem(trend.getYear(), trend.getPlannedAmount().doubleValue());
+            planned.setColor(new SolidColor("var(--lumo-info-color)"));
+            plannedSeries.add(planned);
+
+            DataSeriesItem actual = new DataSeriesItem(trend.getYear(), trend.getActualAmount().doubleValue());
+            actual.setColor(new SolidColor("var(--lumo-warning-text-color)"));
+            actualSeries.add(actual);
         });
         configuration.addSeries(plannedSeries);
         configuration.addSeries(actualSeries);
 
         Tooltip tooltip = new Tooltip();
         tooltip.setShared(true);
+        tooltip.setBackgroundColor(new SolidColor("var(--lumo-base-color)"));
+        tooltip.setBorderColor(new SolidColor("var(--lumo-contrast-20pct)"));
+        tooltip.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-body-text-color)"));
         configuration.setTooltip(tooltip);
         budgetChartContainer.add(chart);
     }

@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.ui.common.component.AbstractStatSection;
@@ -19,6 +20,8 @@ public class EdyraPilotCommunicationStats extends AbstractStatSection {
     public EdyraPilotCommunicationStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.communication");
         this.dashboardStatsService = dashboardStatsService;
+        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.MEGAPHONE);
+        ((HorizontalLayout) getComponentAt(1)).addClassName("dashboard-kpis");
 
         messagesCard = addCard(VaadinIcon.MEGAPHONE, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.messages", null);

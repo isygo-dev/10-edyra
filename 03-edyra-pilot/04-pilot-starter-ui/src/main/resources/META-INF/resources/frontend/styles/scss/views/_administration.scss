@@ -6,7 +6,7 @@
 // Only selectors specific to this view live here. The shared primitives
 // this view builds on are owned elsewhere and must not be redefined:
 //   · .toolbar-* / .panel__filters  → components/_toolbar.scss
-//   · .panel__empty / .panel__loading → components/_panel.scss
+//   · .panel__empty / .panel__loading → themes/isygo/components/surfaces.css
 //   · .cards-grid                    → layout/_layout.scss
 //   · .card / .status-chip           → components/_card.scss
 //   · .stats-row / .stat-card        → components/_stats.scss

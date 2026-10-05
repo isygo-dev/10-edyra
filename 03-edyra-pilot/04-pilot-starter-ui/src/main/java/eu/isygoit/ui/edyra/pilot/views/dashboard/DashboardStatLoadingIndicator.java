@@ -7,7 +7,6 @@ import com.vaadin.flow.component.html.Div;
 final class DashboardStatLoadingIndicator extends Div {
 
     private <T extends Component & HasComponents> DashboardStatLoadingIndicator(T owner) {
-        owner.getElement().getStyle().set("position", "relative");
         addClassName("edyra-dashboard-stat-loading-indicator");
         getElement().setAttribute("role", "progressbar");
         getElement().setAttribute("aria-label", "Loading statistics");

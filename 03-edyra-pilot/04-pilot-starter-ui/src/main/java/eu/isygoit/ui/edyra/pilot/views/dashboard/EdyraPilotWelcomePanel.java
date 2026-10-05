@@ -25,8 +25,9 @@ public class EdyraPilotWelcomePanel extends HorizontalLayout {
         this.dashboardStatsService = dashboardStatsService;
         setWidthFull();
         setSpacing(false);
-        setAlignItems(FlexComponent.Alignment.CENTER);
+        setAlignItems(FlexComponent.Alignment.STRETCH);
         addClassName("edyra-dashboard-welcome");
+        addClassName("dashboard-welcome");
         EdyraPilotDashboardStyles.applySurface(this);
         this.addClassName("edyra-dashboard-welcome-panel-this-60e4bc7");
 
@@ -37,8 +38,10 @@ public class EdyraPilotWelcomePanel extends HorizontalLayout {
         welcomeCopy.addClassName("edyra-dashboard-welcome-panel-welcome-copy-bcae089");
         H2 title = new H2(I18n.t("edyra.pilot.dashboard.welcome.title"));
         title.addClassName("edyra-dashboard-welcome-panel-title-af92f08");
+        title.addClassName("dashboard-welcome__title");
         Span subtitle = new Span(I18n.t("edyra.pilot.dashboard.welcome.subtitle"));
         subtitle.addClassName("edyra-dashboard-welcome-panel-subtitle-5018f25");
+        subtitle.addClassName("dashboard-welcome__subtitle");
         welcomeCopy.add(title, subtitle);
 
         HorizontalLayout highlights = new HorizontalLayout(
@@ -46,8 +49,8 @@ public class EdyraPilotWelcomePanel extends HorizontalLayout {
                 buildMetric(I18n.t("edyra.pilot.dashboard.welcome.followups"), followUpsValue),
                 buildAttendanceMetric());
         highlights.addClassName("edyra-dashboard-welcome__highlights");
-        highlights.setSpacing(true);
-        highlights.setAlignItems(FlexComponent.Alignment.CENTER);
+        highlights.setSpacing(false);
+        highlights.setAlignItems(FlexComponent.Alignment.STRETCH);
         highlights.addClassName("edyra-dashboard-welcome-panel-highlights-8e85398");
 
         add(welcomeCopy, highlights);
@@ -67,19 +70,27 @@ public class EdyraPilotWelcomePanel extends HorizontalLayout {
     private VerticalLayout buildMetric(String label, Span value) {
         VerticalLayout metric = new VerticalLayout();
         metric.addClassName("edyra-dashboard-welcome__metric");
+        metric.addClassName("dashboard-metric");
         metric.setPadding(false);
         metric.setSpacing(false);
         metric.addClassName("edyra-dashboard-welcome-panel-metric-f4787ef");
         Span caption = new Span(label);
         caption.addClassName("edyra-dashboard-welcome-panel-caption-93e325f");
+        caption.addClassName("dashboard-metric__label");
         value.addClassName("edyra-dashboard-welcome-panel-value-6e3b976");
+        value.addClassName("dashboard-metric__value");
         metric.add(caption, value);
         return metric;
     }
 
     private VerticalLayout buildAttendanceMetric() {
         VerticalLayout metric = buildMetric(I18n.t("edyra.pilot.dashboard.welcome.attendance"), attendanceValue);
+        metric.addClassName("dashboard-metric--attendance");
         attendanceProgress.setWidthFull();
+        attendanceProgress.getElement().setAttribute("theme", "primary");
+        attendanceProgress.getElement().setAttribute("aria-label",
+                I18n.t("edyra.pilot.dashboard.welcome.attendance"));
+        attendanceProgress.addClassName("dashboard-attendance-progress");
         metric.add(attendanceProgress);
         return metric;
     }

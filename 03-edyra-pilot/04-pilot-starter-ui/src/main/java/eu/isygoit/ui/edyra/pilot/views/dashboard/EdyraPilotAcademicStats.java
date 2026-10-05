@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.ui.common.component.AbstractStatSection;
@@ -25,6 +26,8 @@ public class EdyraPilotAcademicStats extends AbstractStatSection {
     public EdyraPilotAcademicStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.academic");
         this.dashboardStatsService = dashboardStatsService;
+        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.BOOK);
+        ((HorizontalLayout) getComponentAt(1)).addClassName("dashboard-kpis");
 
         totalSubjectsCard = addCard(VaadinIcon.ABACUS, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.total.subjects", null);

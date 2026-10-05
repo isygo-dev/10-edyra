@@ -163,7 +163,8 @@ public class RoomCard extends BaseCard<RoomView, Void> {
 
         // Book (simulated)
         MenuItem bookItem = createMenuItem(contextMenu, VaadinIcon.CALENDAR, I18n.t("room.card.menu.book"));
-        bookItem.addClickListener(e -> Notification.show(I18n.t("room.card.menu.book.notif", room.getName()))
+        bookItem.addClickListener(e -> Notification.show(I18n.t("room.card.menu.book.notif", room.getName()),
+                5000, Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_SUCCESS));
     }
 

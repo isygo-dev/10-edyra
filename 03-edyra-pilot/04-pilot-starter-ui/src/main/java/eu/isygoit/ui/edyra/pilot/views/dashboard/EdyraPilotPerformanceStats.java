@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.charts.Chart;
 import com.vaadin.flow.component.charts.model.*;
+import com.vaadin.flow.component.charts.model.style.SolidColor;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -36,6 +36,8 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
     public EdyraPilotPerformanceStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.performance");
         this.dashboardStatsService = dashboardStatsService;
+        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.CHART_LINE);
+        ((HorizontalLayout) getComponentAt(1)).addClassName("dashboard-kpis");
 
         avgGradeCard = addCard(VaadinIcon.CHART, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.avg.grade", null);
@@ -46,14 +48,14 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
         kpiCard = addCard(VaadinIcon.CALC, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.kpi", null);
 
-        trendChartContainer.setWidth("calc(62% - var(--lumo-space-xs))");
         trendChartContainer.addClassName("edyra-dashboard-performance-stats-trend-chart-container-b90bc98");
         trendChartContainer.addClassName("edyra-dashboard-performance-stats-trend-chart-container-6d5fff0");
+        trendChartContainer.addClassName("dashboard-chart-container");
 
-        targetComparisonContainer.setWidth("calc(38% - var(--lumo-space-xs))");
         targetComparisonContainer.addClassName(
 
                 "edyra-dashboard-performance-stats-target-comparison-container-b238b6d");
+        targetComparisonContainer.addClassName("dashboard-target-panel");
         HorizontalLayout performanceDetails = new HorizontalLayout(
                 trendChartContainer, targetComparisonContainer);
         performanceDetails.addClassName("edyra-dashboard-performance-details");
@@ -98,49 +100,75 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
     private void renderPerformanceTrend(List<DashboardStatsDto.PerformanceTrend> trends) {
         trendChartContainer.removeAll();
         if (trends.isEmpty()) {
-            Div emptyState = new Div();
-            emptyState.setText(I18n.t("performance.chart.noData"));
-            trendChartContainer.add(emptyState);
+            trendChartContainer.add(EdyraPilotDashboardStyles.emptyState(
+                    VaadinIcon.CHART_LINE, I18n.t("performance.chart.noData")));
             return;
         }
 
         Chart chart = new Chart(ChartType.SPLINE);
         chart.setWidthFull();
         chart.setHeight("320px");
+        chart.addClassName("dashboard-chart");
+        chart.getElement().setAttribute("aria-label", I18n.t("performance.trend.title"));
 
         Configuration configuration = chart.getConfiguration();
         configuration.setTitle(I18n.t("performance.trend.title"));
+        configuration.getTitle().setStyle(
+                EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-header-text-color)"));
 
         XAxis xAxis = new XAxis();
-        xAxis.setTitle(I18n.t("performance.trend.year"));
+        AxisTitle xTitle = new AxisTitle(I18n.t("performance.trend.year"));
+        xTitle.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
+        xAxis.setTitle(xTitle);
+        xAxis.setLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        xAxis.setTickColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        Labels xLabels = new Labels();
+        xLabels.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
+        xAxis.setLabels(xLabels);
         configuration.addxAxis(xAxis);
 
         YAxis yAxis = new YAxis();
-        yAxis.setTitle(I18n.t("performance.trend.score"));
+        AxisTitle yTitle = new AxisTitle(I18n.t("performance.trend.score"));
+        yTitle.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
+        yAxis.setTitle(yTitle);
+        yAxis.setLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        yAxis.setTickColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        yAxis.setGridLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        Labels yLabels = new Labels();
+        yLabels.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
+        yAxis.setLabels(yLabels);
         configuration.addyAxis(yAxis);
 
         DataSeries averageSeries = new DataSeries(I18n.t("performance.trend.average"));
         DataSeries benchmarkSeries = new DataSeries(I18n.t("performance.trend.benchmark"));
         trends.forEach(trend -> {
-            averageSeries.add(new DataSeriesItem(trend.getYear(), trend.getAverageGrade()));
-            benchmarkSeries.add(new DataSeriesItem(trend.getYear(), trend.getBenchmark()));
+            DataSeriesItem average = new DataSeriesItem(trend.getYear(), trend.getAverageGrade());
+            average.setColor(new SolidColor("var(--lumo-warning-text-color)"));
+            averageSeries.add(average);
+
+            DataSeriesItem benchmark = new DataSeriesItem(trend.getYear(), trend.getBenchmark());
+            benchmark.setColor(new SolidColor("var(--lumo-contrast-40pct)"));
+            benchmarkSeries.add(benchmark);
         });
         configuration.addSeries(averageSeries);
         configuration.addSeries(benchmarkSeries);
 
         Tooltip tooltip = new Tooltip();
         tooltip.setShared(true);
+        tooltip.setBackgroundColor(new SolidColor("var(--lumo-base-color)"));
+        tooltip.setBorderColor(new SolidColor("var(--lumo-contrast-20pct)"));
+        tooltip.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-body-text-color)"));
         configuration.setTooltip(tooltip);
         trendChartContainer.add(chart);
     }
 
     private void renderKpiTargets(List<DashboardStatsDto.KpiTarget> targets) {
         targetComparisonContainer.removeAll();
-        targetComparisonContainer.add(new H5(I18n.t("edyra.pilot.stats.kpi.targets.title")));
+        targetComparisonContainer.add(EdyraPilotDashboardStyles.sectionHeader(
+                VaadinIcon.CALC, I18n.t("edyra.pilot.stats.kpi.targets.title")));
         if (targets.isEmpty()) {
-            Div emptyState = new Div();
-            emptyState.setText(I18n.t("edyra.pilot.stats.kpi.targets.empty"));
-            targetComparisonContainer.add(emptyState);
+            targetComparisonContainer.add(EdyraPilotDashboardStyles.emptyState(
+                    VaadinIcon.CALC, I18n.t("edyra.pilot.stats.kpi.targets.empty")));
             return;
         }
 
@@ -155,6 +183,7 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
             row.setPadding(false);
             row.setSpacing(false);
             row.addClassName("edyra-dashboard-performance-stats-row-dc38b51");
+            row.addClassName("dashboard-row");
 
             Span name = new Span(target.getName());
             name.addClassName("edyra-dashboard-performance-stats-name-16b55a8");

@@ -32,6 +32,8 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
     public EdyraPilotOverviewStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.overview");
         this.dashboardStatsService = dashboardStatsService;
+        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.CHART);
+        ((HorizontalLayout) getComponentAt(1)).addClassName("dashboard-kpis");
 
         // Initialize cards
         totalStudentsCard = addCard(VaadinIcon.USER, StatCard.Variant.PRIMARY,
@@ -44,6 +46,7 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
                 "edyra.pilot.stats.attendance.rate", null);
 
         attentionListContainer.setWidthFull();
+        attentionListContainer.addClassName("dashboard-attention-list");
         add(attentionListContainer);
     }
 
@@ -69,7 +72,9 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
 
     private void renderAttentionList(DashboardStatsDto stats) {
         attentionListContainer.removeAll();
-        attentionListContainer.add(new H5(I18n.t("edyra.pilot.stats.attention.title")));
+        H5 title = new H5(I18n.t("edyra.pilot.stats.attention.title"));
+        title.addClassName("dashboard-card__subtitle");
+        attentionListContainer.add(title);
 
         VerticalLayout attentionList = new VerticalLayout();
         attentionList.setWidthFull();
@@ -88,11 +93,17 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
         row.setAlignItems(Alignment.CENTER);
         row.setSpacing(true);
         row.addClassName("edyra-dashboard-overview-stats-row-dc38b51");
+        row.addClassName("dashboard-row");
 
         Span label = new Span(I18n.t(labelKey));
+        label.addClassName("dashboard-row__title");
         Span value = new Span(formatCount(count));
         value.addClassName("edyra-dashboard-overview-stats-value-16b55a8");
-        row.add(icon.create(), label, value);
+        value.addClassName("dashboard-row__meta");
+        var rowIcon = icon.create();
+        rowIcon.getElement().setAttribute("aria-hidden", "true");
+        rowIcon.addClassName(count > 0 ? "dashboard-icon--warning" : "dashboard-icon--success");
+        row.add(rowIcon, label, value);
         row.expand(label);
         return row;
     }

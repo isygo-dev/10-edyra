@@ -66,16 +66,26 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
         Div dashboardGrid = new Div();
         dashboardGrid.addClassName("edyra-dashboard-grid");
+        dashboardGrid.addClassName("dashboard-grid");
 
         welcomePanel.addClassName("edyra-dashboard-span-12");
+        welcomePanel.addClassName("dashboard-span-12");
         overviewStats.addClassName("edyra-dashboard-span-12");
+        overviewStats.addClassName("dashboard-span-12");
         academicStats.addClassName("edyra-dashboard-span-7");
+        academicStats.addClassName("dashboard-span-8");
         enrollmentStatusChart.addClassName("edyra-dashboard-span-5");
+        enrollmentStatusChart.addClassName("dashboard-span-4");
         resourceStats.addClassName("edyra-dashboard-span-7");
+        resourceStats.addClassName("dashboard-span-8");
         geographicStats.addClassName("edyra-dashboard-span-5");
+        geographicStats.addClassName("dashboard-span-4");
         performanceStats.addClassName("edyra-dashboard-span-12");
+        performanceStats.addClassName("dashboard-span-12");
         communicationStats.addClassName("edyra-dashboard-span-4");
+        communicationStats.addClassName("dashboard-span-4");
         operationalLists.addClassName("edyra-dashboard-span-8");
+        operationalLists.addClassName("dashboard-span-8");
 
         overviewStats.setWidthFull();
         academicStats.setWidthFull();
@@ -92,6 +102,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         EdyraPilotDashboardStyles.applySurface(performanceStats);
         EdyraPilotDashboardStyles.applySurface(communicationStats);
         this.addClassName("edyra-dashboard-statistics-panel-this-d1441a9");
+        this.addClassName("dashboard-root");
 
         dashboardGrid.add(welcomePanel, overviewStats, academicStats, enrollmentStatusChart,
                 resourceStats, geographicStats, performanceStats, communicationStats, operationalLists);

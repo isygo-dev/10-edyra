@@ -513,7 +513,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 Notification.show(I18n.t("timetable.view.no.classes.forYear",
                                         schoolYear.getName() != null
                                                 ? schoolYear.getName() : schoolYear.getCode()),
-                                3000, Notification.Position.MIDDLE)
+                                3000, Notification.Position.BOTTOM_END)
                         .addThemeVariants(NotificationVariant.LUMO_WARNING);
                 return;
             }
@@ -640,7 +640,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 publishButton.setVisible(false);
                 closeVersionButton.setVisible(false);
                 Notification.show(I18n.t("timetable.view.no.timetable"),
-                                3000, Notification.Position.MIDDLE)
+                                3000, Notification.Position.BOTTOM_END)
                         .addThemeVariants(NotificationVariant.LUMO_WARNING);
             }
         } catch (Exception e) {
@@ -780,7 +780,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         } else {
             message = I18n.t("timetable.view.locked.generic");
         }
-        Notification.show(message, 3000, Notification.Position.MIDDLE)
+        Notification.show(message, 3000, Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_WARNING);
     }
 
@@ -812,13 +812,13 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 String code = response != null
                         ? "HTTP " + response.getStatusCode().value() : "no response";
                 Notification.show(I18n.t("timetable.publish.error", code),
-                                5000, Notification.Position.MIDDLE)
+                                5000, Notification.Position.BOTTOM_END)
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
                 return;
             }
 
             Notification.show(I18n.t("timetable.publish.success"),
-                            3000, Notification.Position.MIDDLE)
+                            3000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
 
             // Reload the versions list and re-focus the (now ACTIVE) version
@@ -831,7 +831,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         } catch (Exception ex) {
             log.error("Erreur lors de la publication de l'emploi du temps", ex);
             Notification.show(I18n.t("timetable.publish.error", ex.getMessage()),
-                            5000, Notification.Position.MIDDLE)
+                            5000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         } finally {
             showLoading(false);
@@ -853,7 +853,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         } else {
             message = I18n.t("timetable.view.locked.generic");
         }
-        Notification.show(message, 3000, Notification.Position.MIDDLE)
+        Notification.show(message, 3000, Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_WARNING);
     }
 
@@ -883,7 +883,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             LocalDate closingDate = datePicker.getValue();
             if (closingDate == null) {
                 Notification.show(I18n.t("timetable.close.version.error.date"),
-                                3000, Notification.Position.MIDDLE)
+                                3000, Notification.Position.BOTTOM_END)
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
                 return;
             }
@@ -891,7 +891,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             // closing a version that is still running.
             if (closingDate.isBefore(currentTimetable.getStartDate())) {
                 Notification.show(I18n.t("timetable.close.version.error.beforeStart"),
-                                4000, Notification.Position.MIDDLE)
+                                4000, Notification.Position.BOTTOM_END)
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
                 return;
             }
@@ -919,7 +919,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 TimetableDto created = resp.getBody();
 
                 Notification.show(I18n.t("timetable.close.version.success"),
-                                3000, Notification.Position.MIDDLE)
+                                3000, Notification.Position.BOTTOM_END)
                         .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
 
                 dialog.close();
@@ -933,7 +933,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 }
             } catch (Exception ex) {
                 Notification.show(I18n.t("timetable.close.version.error", ex.getMessage()),
-                                5000, Notification.Position.MIDDLE)
+                                5000, Notification.Position.BOTTOM_END)
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         });
@@ -964,7 +964,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         } else {
             message = I18n.t("timetable.close.version.notActive.generic");
         }
-        Notification.show(message, 3000, Notification.Position.MIDDLE)
+        Notification.show(message, 3000, Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_WARNING);
     }
 

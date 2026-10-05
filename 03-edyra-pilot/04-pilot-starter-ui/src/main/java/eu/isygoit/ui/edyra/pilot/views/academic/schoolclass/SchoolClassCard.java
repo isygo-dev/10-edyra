@@ -168,17 +168,20 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         MenuItem studentsItem = createMenuItem(contextMenu, VaadinIcon.USERS,
                 I18n.t("school.class.card.menu.students"));
         studentsItem.addClickListener(e ->
-                Notification.show(I18n.t("school.class.card.menu.students.notif", schoolClass.getName())));
+                Notification.show(I18n.t("school.class.card.menu.students.notif", schoolClass.getName()),
+                        5000, Notification.Position.BOTTOM_END));
 
         MenuItem timetableItem = createMenuItem(contextMenu, VaadinIcon.CALENDAR,
                 I18n.t("school.class.card.menu.timetable"));
         timetableItem.addClickListener(e ->
-                Notification.show(I18n.t("school.class.card.menu.timetable.notif", schoolClass.getName())));
+                Notification.show(I18n.t("school.class.card.menu.timetable.notif", schoolClass.getName()),
+                        5000, Notification.Position.BOTTOM_END));
 
         MenuItem exportItem = createMenuItem(contextMenu, VaadinIcon.DOWNLOAD,
                 I18n.t("school.class.card.menu.export"));
         exportItem.addClickListener(e ->
-                Notification.show(I18n.t("school.class.card.menu.export.notif", schoolClass.getName())));
+                Notification.show(I18n.t("school.class.card.menu.export.notif", schoolClass.getName()),
+                        5000, Notification.Position.BOTTOM_END));
 
         if (schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE) {
             MenuItem archiveItem = createMenuItem(contextMenu, VaadinIcon.ARCHIVE,
