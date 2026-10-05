@@ -1,13 +1,13 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
@@ -21,7 +21,7 @@ import java.util.Locale;
  */
 public class EdyraPilotOverviewStats extends AbstractStatSection {
 
-    private final DashboardStatsMockService dashboardStatsService;
+    private final DashboardStatsServiceApi dashboardStatsService;
 
     private StatCard totalStudentsCard;
     private StatCard totalTeachersCard;
@@ -29,7 +29,7 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
     private StatCard attendanceRateCard;
     private final Div attentionListContainer = new Div();
 
-    public EdyraPilotOverviewStats(DashboardStatsMockService dashboardStatsService) {
+    public EdyraPilotOverviewStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.overview");
         this.dashboardStatsService = dashboardStatsService;
 

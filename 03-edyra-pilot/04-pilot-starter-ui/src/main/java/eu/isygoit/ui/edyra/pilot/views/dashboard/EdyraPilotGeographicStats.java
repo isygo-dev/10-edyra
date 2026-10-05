@@ -8,8 +8,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.map.LeafletMap;
 import org.springframework.web.util.HtmlUtils;
@@ -20,12 +20,12 @@ import java.util.Locale;
 
 public class EdyraPilotGeographicStats extends VerticalLayout {
 
-    private final DashboardStatsMockService dashboardStatsService;
+    private final DashboardStatsServiceApi dashboardStatsService;
     private final Div mapContainer = new Div();
     private final Div locationList = new Div();
     private final Span summary = new Span();
 
-    public EdyraPilotGeographicStats(DashboardStatsMockService dashboardStatsService) {
+    public EdyraPilotGeographicStats(DashboardStatsServiceApi dashboardStatsService) {
         this.dashboardStatsService = dashboardStatsService;
         setWidthFull();
         setPadding(true);

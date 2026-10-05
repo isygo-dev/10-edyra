@@ -6,8 +6,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 
 import java.time.LocalDate;
@@ -22,11 +22,11 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
     private static final DateTimeFormatter DATE_TIME_FORMAT =
             DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault());
 
-    private final DashboardStatsMockService dashboardStatsService;
+    private final DashboardStatsServiceApi dashboardStatsService;
     private final VerticalLayout activityList = buildPanel("edyra.pilot.dashboard.activity.title");
     private final VerticalLayout enrollmentList = buildPanel("edyra.pilot.dashboard.enrollment.actions.title");
 
-    public EdyraPilotOperationalLists(DashboardStatsMockService dashboardStatsService) {
+    public EdyraPilotOperationalLists(DashboardStatsServiceApi dashboardStatsService) {
         this.dashboardStatsService = dashboardStatsService;
         setWidthFull();
         setSpacing(true);

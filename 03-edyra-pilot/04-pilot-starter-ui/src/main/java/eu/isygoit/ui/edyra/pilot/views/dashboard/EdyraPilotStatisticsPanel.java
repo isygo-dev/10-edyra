@@ -1,13 +1,13 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasComponents;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatisticsPanel;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +27,7 @@ import java.util.function.Supplier;
 @Slf4j
 public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
-    private final DashboardStatsMockService dashboardStatsService;
+    private final DashboardStatsServiceApi dashboardStatsService;
     private final Map<Component, DashboardStatLoadingIndicator> loadingIndicators = new IdentityHashMap<>();
     private final AtomicLong loadGeneration = new AtomicLong();
     private EdyraPilotOverviewStats overviewStats;
@@ -40,7 +40,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
     private EdyraPilotGeographicStats geographicStats;
     private EdyraPilotOperationalLists operationalLists;
 
-    public EdyraPilotStatisticsPanel(UI ui, DashboardStatsMockService dashboardStatsService) {
+    public EdyraPilotStatisticsPanel(UI ui, DashboardStatsServiceApi dashboardStatsService) {
         super(ui);
         this.dashboardStatsService = dashboardStatsService;
         // Initialize all sections with the dashboard service

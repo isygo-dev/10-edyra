@@ -6,8 +6,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 
 import java.text.NumberFormat;
@@ -15,13 +15,13 @@ import java.util.Locale;
 
 public class EdyraPilotWelcomePanel extends HorizontalLayout {
 
-    private final DashboardStatsMockService dashboardStatsService;
+    private final DashboardStatsServiceApi dashboardStatsService;
     private final Span studentsValue = new Span();
     private final Span followUpsValue = new Span();
     private final Span attendanceValue = new Span();
     private final ProgressBar attendanceProgress = new ProgressBar(0, 100);
 
-    public EdyraPilotWelcomePanel(DashboardStatsMockService dashboardStatsService) {
+    public EdyraPilotWelcomePanel(DashboardStatsServiceApi dashboardStatsService) {
         this.dashboardStatsService = dashboardStatsService;
         setWidthFull();
         setSpacing(false);

@@ -8,17 +8,17 @@ import com.vaadin.flow.component.charts.model.DataSeriesItem;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 
 
 public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
 
-    private final DashboardStatsMockService dashboardStatsService;
+    private final DashboardStatsServiceApi dashboardStatsService;
     private final Div chartContainer = new Div();
 
-    public EdyraPilotEnrollmentStatusChart(DashboardStatsMockService dashboardStatsService) {
+    public EdyraPilotEnrollmentStatusChart(DashboardStatsServiceApi dashboardStatsService) {
         this.dashboardStatsService = dashboardStatsService;
         setWidthFull();
         setPadding(true);

@@ -1,25 +1,9 @@
 package eu.isygoit.edyra.mock;
 
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.dto.data.BudgetDto;
-import eu.isygoit.dto.data.BudgetMinDto;
-import eu.isygoit.dto.data.EnrollmentDto;
-import eu.isygoit.dto.data.KpiDto;
-import eu.isygoit.dto.data.MessageDto;
-import eu.isygoit.dto.data.PerformanceDto;
-import eu.isygoit.enums.IEnumBudgetStatus;
-import eu.isygoit.enums.IEnumClassStatus;
-import eu.isygoit.enums.IEnumComplianceStatus;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
-import eu.isygoit.enums.IEnumEnrollmentStatus;
-import eu.isygoit.enums.IEnumIncidentStatus;
-import eu.isygoit.enums.IEnumMessageStatus;
-import eu.isygoit.enums.IEnumProjectStatus;
-import eu.isygoit.enums.IEnumStudentStatus;
-import eu.isygoit.enums.IEnumSurveyStatus;
-import eu.isygoit.enums.IEnumTeacherStatus;
-import eu.isygoit.enums.IEnumTimetableStatus;
-import eu.isygoit.service.DashboardService;
+import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -38,7 +22,7 @@ import java.util.stream.Collectors;
 @Service
 @Profile("test")
 @RequiredArgsConstructor
-public class DashboardStatsMockService implements DashboardService<DashboardStatsDto> {
+public class DashboardStatsMockService implements DashboardStatsServiceApi {
 
     // Mock city centroids keep exact student addresses out of third-party map requests.
     private static final Map<String, Coordinates> STUDENT_CITY_COORDINATES = Map.of(

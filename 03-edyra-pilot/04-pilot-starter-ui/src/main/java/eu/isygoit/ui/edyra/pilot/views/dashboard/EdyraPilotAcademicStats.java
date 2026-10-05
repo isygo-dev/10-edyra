@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
@@ -15,14 +15,14 @@ import java.util.Locale;
  */
 public class EdyraPilotAcademicStats extends AbstractStatSection {
 
-    private final DashboardStatsMockService dashboardStatsService;
+    private final DashboardStatsServiceApi dashboardStatsService;
 
     private StatCard totalSubjectsCard;
     private StatCard timetablesCard;
     private StatCard roomsCard;
     private StatCard enrollmentsCard;
 
-    public EdyraPilotAcademicStats(DashboardStatsMockService dashboardStatsService) {
+    public EdyraPilotAcademicStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.academic");
         this.dashboardStatsService = dashboardStatsService;
 

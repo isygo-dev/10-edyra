@@ -1,13 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.charts.Chart;
-import com.vaadin.flow.component.charts.model.ChartType;
-import com.vaadin.flow.component.charts.model.Configuration;
-import com.vaadin.flow.component.charts.model.DataSeries;
-import com.vaadin.flow.component.charts.model.DataSeriesItem;
-import com.vaadin.flow.component.charts.model.Tooltip;
-import com.vaadin.flow.component.charts.model.XAxis;
-import com.vaadin.flow.component.charts.model.YAxis;
+import com.vaadin.flow.component.charts.model.*;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.html.Span;
@@ -15,8 +9,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
@@ -30,7 +24,7 @@ import java.util.Locale;
  */
 public class EdyraPilotPerformanceStats extends AbstractStatSection {
 
-    private final DashboardStatsMockService dashboardStatsService;
+    private final DashboardStatsServiceApi dashboardStatsService;
 
     private StatCard avgGradeCard;
     private StatCard successRateCard;
@@ -39,7 +33,7 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
     private final Div trendChartContainer = new Div();
     private final Div targetComparisonContainer = new Div();
 
-    public EdyraPilotPerformanceStats(DashboardStatsMockService dashboardStatsService) {
+    public EdyraPilotPerformanceStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.performance");
         this.dashboardStatsService = dashboardStatsService;
 

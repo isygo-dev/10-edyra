@@ -1,17 +1,11 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.charts.Chart;
-import com.vaadin.flow.component.charts.model.ChartType;
-import com.vaadin.flow.component.charts.model.Configuration;
-import com.vaadin.flow.component.charts.model.DataSeries;
-import com.vaadin.flow.component.charts.model.DataSeriesItem;
-import com.vaadin.flow.component.charts.model.Tooltip;
-import com.vaadin.flow.component.charts.model.XAxis;
-import com.vaadin.flow.component.charts.model.YAxis;
+import com.vaadin.flow.component.charts.model.*;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
@@ -26,7 +20,7 @@ import java.util.Locale;
  */
 public class EdyraPilotResourceStats extends AbstractStatSection {
 
-    private final DashboardStatsMockService dashboardStatsService;
+    private final DashboardStatsServiceApi dashboardStatsService;
 
     private StatCard budgetCard;
     private StatCard staffCard;
@@ -34,7 +28,7 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
     private StatCard complianceCard;
     private final Div budgetChartContainer = new Div();
 
-    public EdyraPilotResourceStats(DashboardStatsMockService dashboardStatsService) {
+    public EdyraPilotResourceStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.resources");
         this.dashboardStatsService = dashboardStatsService;
 
