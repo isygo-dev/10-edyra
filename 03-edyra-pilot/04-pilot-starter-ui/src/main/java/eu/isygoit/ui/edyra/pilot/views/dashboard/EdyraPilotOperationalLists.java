@@ -39,7 +39,7 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
     }
 
     public void loadStatistics() {
-        loadStatistics(dashboardStatsService.getDashboardStats());
+        loadStatistics(dashboardStatsService.getOperationalStats());
     }
 
     public void loadStatistics(DashboardStatsDto stats) {

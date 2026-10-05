@@ -1,18 +1,35 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.edyra.mock.DashboardStatsMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatisticsPanel;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Main dashboard panel combining KPI cards, charts, target comparisons, and operational lists.
  */
+@Slf4j
 public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
     private final DashboardStatsMockService dashboardStatsService;
+    private final Map<Component, DashboardStatLoadingIndicator> loadingIndicators = new IdentityHashMap<>();
+    private final AtomicLong loadGeneration = new AtomicLong();
     private EdyraPilotOverviewStats overviewStats;
     private EdyraPilotAcademicStats academicStats;
     private EdyraPilotResourceStats resourceStats;
@@ -36,6 +53,16 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         performanceStats = new EdyraPilotPerformanceStats(dashboardStatsService);
         communicationStats = new EdyraPilotCommunicationStats(dashboardStatsService);
         operationalLists = new EdyraPilotOperationalLists(dashboardStatsService);
+
+        registerLoadingIndicator(welcomePanel);
+        registerLoadingIndicator(overviewStats);
+        registerLoadingIndicator(academicStats);
+        registerLoadingIndicator(enrollmentStatusChart);
+        registerLoadingIndicator(geographicStats);
+        registerLoadingIndicator(resourceStats);
+        registerLoadingIndicator(performanceStats);
+        registerLoadingIndicator(communicationStats);
+        registerLoadingIndicator(operationalLists);
 
         Div dashboardGrid = new Div();
         dashboardGrid.addClassName("edyra-dashboard-grid");
@@ -83,15 +110,80 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
     @Override
     protected void doLoadStatistics() {
-        DashboardStatsDto stats = dashboardStatsService.getDashboardStats();
-        welcomePanel.loadStatistics(stats);
-        overviewStats.loadStatistics(stats);
-        academicStats.loadStatistics(stats);
-        enrollmentStatusChart.loadStatistics(stats);
-        geographicStats.loadStatistics(stats);
-        resourceStats.loadStatistics(stats);
-        performanceStats.loadStatistics(stats);
-        communicationStats.loadStatistics(stats);
-        operationalLists.loadStatistics(stats);
+        long generation = loadGeneration.get();
+        AtomicInteger remaining = new AtomicInteger(9);
+        loadSection(welcomePanel, dashboardStatsService::getWelcomeStats,
+                welcomePanel::loadStatistics, generation, remaining);
+        loadSection(overviewStats, dashboardStatsService::getOverviewStats,
+                overviewStats::loadStatistics, generation, remaining);
+        loadSection(academicStats, dashboardStatsService::getAcademicStats,
+                academicStats::loadStatistics, generation, remaining);
+        loadSection(enrollmentStatusChart, dashboardStatsService::getEnrollmentStats,
+                enrollmentStatusChart::loadStatistics, generation, remaining);
+        loadSection(geographicStats, dashboardStatsService::getGeographicStats,
+                geographicStats::loadStatistics, generation, remaining);
+        loadSection(resourceStats, dashboardStatsService::getResourceStats,
+                resourceStats::loadStatistics, generation, remaining);
+        loadSection(performanceStats, dashboardStatsService::getPerformanceStats,
+                performanceStats::loadStatistics, generation, remaining);
+        loadSection(communicationStats, dashboardStatsService::getCommunicationStats,
+                communicationStats::loadStatistics, generation, remaining);
+        loadSection(operationalLists, dashboardStatsService::getOperationalStats,
+                operationalLists::loadStatistics, generation, remaining);
+    }
+
+    @Override
+    public void loadStatistics() {
+        long generation = loadGeneration.incrementAndGet();
+        ui.access(() -> {
+            if (generation != loadGeneration.get()) {
+                return;
+            }
+            loadingBar.setVisible(true);
+            refreshButton.setEnabled(false);
+            doLoadStatistics();
+        });
+    }
+
+    private <T extends Component & HasComponents> void registerLoadingIndicator(T component) {
+        loadingIndicators.put(component, DashboardStatLoadingIndicator.attachTo(component));
+    }
+
+    private void loadSection(Component component,
+                             Supplier<DashboardStatsDto> query,
+                             Consumer<DashboardStatsDto> renderer,
+                             long generation,
+                             AtomicInteger remaining) {
+        loadingIndicators.get(component).setLoading(true);
+        CompletableFuture.supplyAsync(query)
+                .whenComplete((stats, failure) -> ui.access(() -> {
+                    if (generation != loadGeneration.get()) {
+                        return;
+                    }
+                    loadingIndicators.get(component).setLoading(false);
+                    if (failure != null) {
+                        Throwable cause = failure instanceof CompletionException && failure.getCause() != null
+                                ? failure.getCause() : failure;
+                        log.error("Failed to load {} dashboard statistics",
+                                component.getClass().getSimpleName(), cause);
+                        Notification.show(I18n.t("common.stats.load.error"), 3000,
+                                        Notification.Position.BOTTOM_END)
+                                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                    } else {
+                        try {
+                            renderer.accept(stats);
+                        } catch (RuntimeException ex) {
+                            log.error("Failed to render {} dashboard statistics",
+                                    component.getClass().getSimpleName(), ex);
+                            Notification.show(I18n.t("common.stats.load.error"), 3000,
+                                            Notification.Position.BOTTOM_END)
+                                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                        }
+                    }
+                    if (remaining.decrementAndGet() == 0) {
+                        loadingBar.setVisible(false);
+                        refreshButton.setEnabled(true);
+                    }
+                }));
     }
 }

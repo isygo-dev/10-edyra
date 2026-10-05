@@ -54,7 +54,7 @@ public class EdyraPilotWelcomePanel extends HorizontalLayout {
     }
 
     public void loadStatistics() {
-        loadStatistics(dashboardStatsService.getDashboardStats());
+        loadStatistics(dashboardStatsService.getWelcomeStats());
     }
 
     public void loadStatistics(DashboardStatsDto stats) {

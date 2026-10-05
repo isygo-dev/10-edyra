@@ -55,7 +55,7 @@ public class EdyraPilotGeographicStats extends VerticalLayout {
     }
 
     public void loadStatistics() {
-        loadStatistics(dashboardStatsService.getDashboardStats());
+        loadStatistics(dashboardStatsService.getGeographicStats());
     }
 
     public void loadStatistics(DashboardStatsDto stats) {

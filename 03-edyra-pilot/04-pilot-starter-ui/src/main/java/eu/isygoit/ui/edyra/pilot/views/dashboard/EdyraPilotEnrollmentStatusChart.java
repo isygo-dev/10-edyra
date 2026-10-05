@@ -32,7 +32,7 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
     }
 
     public void loadStatistics() {
-        loadStatistics(dashboardStatsService.getDashboardStats());
+        loadStatistics(dashboardStatsService.getEnrollmentStats());
     }
 
     public void loadStatistics(DashboardStatsDto stats) {

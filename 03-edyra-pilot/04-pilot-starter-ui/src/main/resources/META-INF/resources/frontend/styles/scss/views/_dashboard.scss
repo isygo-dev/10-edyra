@@ -12,6 +12,26 @@
   }
 }
 
+.edyra-dashboard-stat-loading-indicator {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 2;
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(9, 30, 66, 0.16);
+  border-top-color: var(--lumo-primary-color);
+  border-radius: 50%;
+  box-sizing: border-box;
+  animation: edyra-dashboard-stat-spin 0.8s linear infinite;
+}
+
+@keyframes edyra-dashboard-stat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .edyra-dashboard-span-12 {
   grid-column: span 12;
 }

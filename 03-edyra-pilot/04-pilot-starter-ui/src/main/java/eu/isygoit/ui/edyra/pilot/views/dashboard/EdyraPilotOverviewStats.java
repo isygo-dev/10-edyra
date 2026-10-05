@@ -49,7 +49,7 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
 
     @Override
     public void loadStatistics() {
-        loadStatistics(dashboardStatsService.getDashboardStats());
+        loadStatistics(dashboardStatsService.getOverviewStats());
     }
 
     public void loadStatistics(DashboardStatsDto stats) {
