@@ -50,7 +50,7 @@ import java.util.stream.Collectors;
 public class SubjectView extends ManagementVerticalView implements HasDynamicTitle {
 
     public static final List<String> AVAILABLE_CATEGORIES = List.of(
-            "Scientifique", "Littéraire", "Sportive", "Technologique", "Artistique");
+            "Fondamentaux", "Humanités", "Scientifique", "Littéraire", "Sport", "Technologique", "Artistique", "Langues");
 
     private final SubjectServiceApi service;
 
