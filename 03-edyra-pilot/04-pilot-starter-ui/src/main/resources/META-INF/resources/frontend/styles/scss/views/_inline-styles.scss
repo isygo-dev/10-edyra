@@ -755,31 +755,31 @@
 }
 
 .edyra-dashboard-geographic-stats-pin-b82692d {
-  color: #0C66E4;
+  color: var(--dashboard-accent, var(--lumo-primary-color));
 }
 
 .edyra-dashboard-geographic-stats-title-af92f08 {
   margin: 0;
-  color: #172B4D;
+  color: var(--lumo-header-text-color);
 }
 
 .edyra-dashboard-geographic-stats-subtitle-7f1c457 {
-  color: #626F86;
+  color: var(--lumo-secondary-text-color);
   font-size: var(--lumo-font-size-xs);
 }
 
 .edyra-dashboard-geographic-stats-summary-a2c2539 {
-  color: #44546F;
+  color: var(--lumo-tertiary-text-color);
   font-size: var(--lumo-font-size-s);
   font-weight: 600;
 }
 
 .edyra-dashboard-geographic-stats-map-empty-5018f25 {
-  color: #626F86;
+  color: var(--lumo-secondary-text-color);
 }
 
 .edyra-dashboard-geographic-stats-empty-5018f25 {
-  color: #626F86;
+  color: var(--lumo-secondary-text-color);
 }
 
 .edyra-dashboard-geographic-stats-details-f0298ab {
@@ -788,16 +788,16 @@
 
 .edyra-dashboard-geographic-stats-city-cfd18b0 {
   font-weight: 600;
-  color: #172B4D;
+  color: var(--lumo-header-text-color);
 }
 
 .edyra-dashboard-geographic-stats-address-7f1c457 {
-  color: #626F86;
+  color: var(--lumo-secondary-text-color);
   font-size: var(--lumo-font-size-xs);
 }
 
 .edyra-dashboard-geographic-stats-count-71b8bbf {
-  color: #44546F;
+  color: var(--lumo-tertiary-text-color);
   font-size: var(--lumo-font-size-xs);
   font-weight: 600;
   white-space: nowrap;
@@ -823,6 +823,12 @@
 .edyra-dashboard-operational-lists-row-bd8d2aa {
   border-bottom: 1px solid var(--lumo-contrast-10pct);
   padding: var(--lumo-space-xs) 0;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-s);
+  }
 }
 
 .edyra-dashboard-operational-lists-title-span-16b55a8 {
@@ -845,6 +851,12 @@
 
 .edyra-dashboard-overview-stats-row-dc38b51 {
   border-bottom: 1px solid var(--lumo-contrast-10pct);
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-s);
+  }
 }
 
 .edyra-dashboard-overview-stats-value-16b55a8 {
@@ -869,6 +881,12 @@
 
 .edyra-dashboard-performance-stats-row-dc38b51 {
   border-bottom: 1px solid var(--lumo-contrast-10pct);
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-s);
+  }
 }
 
 .edyra-dashboard-performance-stats-name-16b55a8 {
@@ -880,12 +898,12 @@
 }
 
 .edyra-dashboard-statistics-panel-this-d1441a9 {
-  background-color: #F7F8F9;
+  background-color: var(--lumo-contrast-5pct);
   padding: 16px;
 }
 
 .edyra-dashboard-welcome-panel-this-60e4bc7 {
-  border-left: 4px solid #0C66E4;
+  border-left: 4px solid var(--dashboard-accent, var(--lumo-primary-color));
   flex-wrap: wrap;
 }
 
@@ -896,11 +914,11 @@
 
 .edyra-dashboard-welcome-panel-title-af92f08 {
   margin: 0;
-  color: #172B4D;
+  color: var(--lumo-header-text-color);
 }
 
 .edyra-dashboard-welcome-panel-subtitle-5018f25 {
-  color: #626F86;
+  color: var(--lumo-secondary-text-color);
 }
 
 .edyra-dashboard-welcome-panel-highlights-8e85398 {

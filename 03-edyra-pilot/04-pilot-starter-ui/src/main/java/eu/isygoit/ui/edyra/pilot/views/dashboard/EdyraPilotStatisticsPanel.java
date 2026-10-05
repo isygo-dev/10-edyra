@@ -72,13 +72,13 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         welcomePanel.addClassName("dashboard-span-12");
         overviewStats.addClassName("edyra-dashboard-span-12");
         overviewStats.addClassName("dashboard-span-12");
-        academicStats.addClassName("edyra-dashboard-span-7");
+        academicStats.addClassName("edyra-dashboard-span-8");
         academicStats.addClassName("dashboard-span-8");
-        enrollmentStatusChart.addClassName("edyra-dashboard-span-5");
+        enrollmentStatusChart.addClassName("edyra-dashboard-span-4");
         enrollmentStatusChart.addClassName("dashboard-span-4");
-        resourceStats.addClassName("edyra-dashboard-span-7");
+        resourceStats.addClassName("edyra-dashboard-span-8");
         resourceStats.addClassName("dashboard-span-8");
-        geographicStats.addClassName("edyra-dashboard-span-5");
+        geographicStats.addClassName("edyra-dashboard-span-4");
         geographicStats.addClassName("dashboard-span-4");
         performanceStats.addClassName("edyra-dashboard-span-12");
         performanceStats.addClassName("dashboard-span-12");

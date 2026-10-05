@@ -1,3 +1,11 @@
+// Pilot dashboard layout glue + presentation polish.
+// Colors, radii and shadows are inherited from the shared Isygo theme
+// (02-wams-core/00-wams-starter-ui's themes/isygo/*) via --lumo-*/--dashboard-*/
+// --wams-* custom properties. This file intentionally avoids hardcoded hex
+// values so the dashboard always tracks the shared design language (incl.
+// dark mode) and only adds pilot-specific grid/layout rules and the
+// decorative touches the shared dashboard.css does not already provide.
+
 .edyra-dashboard-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -12,6 +20,38 @@
   }
 }
 
+// Subtle staggered entrance as the grid populates on load/refresh.
+.edyra-dashboard-grid > * {
+  animation: edyra-dashboard-card-in 0.4s ease-out backwards;
+}
+
+.edyra-dashboard-grid > *:nth-child(1) { animation-delay: 0.02s; }
+.edyra-dashboard-grid > *:nth-child(2) { animation-delay: 0.06s; }
+.edyra-dashboard-grid > *:nth-child(3) { animation-delay: 0.1s; }
+.edyra-dashboard-grid > *:nth-child(4) { animation-delay: 0.14s; }
+.edyra-dashboard-grid > *:nth-child(5) { animation-delay: 0.18s; }
+.edyra-dashboard-grid > *:nth-child(6) { animation-delay: 0.22s; }
+.edyra-dashboard-grid > *:nth-child(7) { animation-delay: 0.26s; }
+.edyra-dashboard-grid > *:nth-child(8) { animation-delay: 0.3s; }
+.edyra-dashboard-grid > *:nth-child(9) { animation-delay: 0.34s; }
+
+@keyframes edyra-dashboard-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edyra-dashboard-grid > * {
+    animation: none;
+  }
+}
+
 .edyra-dashboard-stat-loading-indicator {
   position: absolute;
   inset-block-start: 8px;
@@ -19,8 +59,8 @@
   z-index: 2;
   width: 20px;
   height: 20px;
-  border: 3px solid rgba(9, 30, 66, 0.16);
-  border-top-color: var(--lumo-primary-color);
+  border: 3px solid var(--lumo-contrast-10pct);
+  border-top-color: var(--dashboard-accent, var(--lumo-primary-color));
   border-radius: 50%;
   box-sizing: border-box;
   animation: edyra-dashboard-stat-spin 0.8s linear infinite;
@@ -36,45 +76,73 @@
   grid-column: span 12;
 }
 
-.edyra-dashboard-span-7 {
-  grid-column: span 7;
-}
-
-.edyra-dashboard-span-5 {
-  grid-column: span 5;
+.edyra-dashboard-span-8 {
+  grid-column: span 8;
 }
 
 .edyra-dashboard-span-4 {
   grid-column: span 4;
 }
 
-.edyra-dashboard-span-8 {
-  grid-column: span 8;
-}
-
+// The shared `.dashboard-card` class (always applied alongside this one)
+// already supplies background, border, radius, shadow and hover lift.
+// This only adds a brand accent rail so every section ties back to the
+// module's accent color (and respects dark mode via the same tokens).
 .edyra-dashboard-surface {
+  position: relative;
   min-width: 0;
   box-sizing: border-box;
-  color: #172B4D;
-  background-color: #FFFFFF;
-  border: 1px solid rgba(9, 30, 66, 0.14);
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgba(9, 30, 66, 0.12);
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      var(--dashboard-accent, var(--lumo-primary-color)),
+      var(--dashboard-accent-strong, var(--lumo-primary-color))
+    );
+    opacity: 0.9;
+  }
 
   h4,
   h5 {
-    color: #172B4D;
+    color: var(--lumo-header-text-color);
     overflow-wrap: anywhere;
   }
 }
 
 .edyra-dashboard-welcome {
-  gap: 16px;
+  position: relative;
+  gap: 12px;
   align-items: center;
-  padding: 20px;
+  padding: 14px 20px;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    var(--dashboard-accent-tint, var(--lumo-primary-color-10pct)) 0%,
+    var(--lumo-base-color) 65%
+  );
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block-start: -55%;
+    inset-inline-end: -8%;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: var(--dashboard-accent, var(--lumo-primary-color));
+    opacity: 0.08;
+    pointer-events: none;
+  }
 
   h2 {
-    font-size: clamp(1.4rem, 2vw, 1.9rem);
+    font-size: clamp(1.25rem, 1.6vw, 1.5rem);
     line-height: 1.2;
     overflow-wrap: anywhere;
   }
@@ -83,6 +151,7 @@
   .edyra-dashboard-welcome__highlights,
   .edyra-dashboard-welcome__metric {
     min-width: 0;
+    position: relative;
   }
 
   .edyra-dashboard-welcome__copy,
@@ -95,10 +164,20 @@
   }
 }
 
+// The shared per-module theme (wams-starter-ui's surfaces.css) applies its
+// own padding here via `clamp(1rem, 2.4vw, 1.75rem)`, which can grow past
+// 24px on wide screens and made the hero feel oversized. Match its exact
+// selector specificity plus the `dashboard-welcome` class already present
+// on this element so the compact spacing always wins, regardless of
+// stylesheet load order.
+vaadin-app-layout.wams-module-edyra-pilot .edyra-dashboard-welcome.dashboard-welcome {
+  padding: 14px 20px;
+}
+
 .edyra-dashboard-location-map {
   min-width: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--lumo-border-radius-l);
 }
 
 .edyra-dashboard-location-list {
@@ -111,11 +190,18 @@
 
 .edyra-dashboard-location-row {
   min-width: 0;
-  padding: 10px;
-  border: 1px solid rgba(9, 30, 66, 0.08);
-  border-radius: 6px;
-  background: #F7F8F9;
+  padding: 10px 12px;
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-contrast-5pct);
   box-sizing: border-box;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    background: var(--dashboard-accent-tint, var(--lumo-primary-color-10pct));
+    box-shadow: var(--lumo-box-shadow-xs);
+    transform: translateY(-1px);
+  }
 }
 
 .edyra-dashboard-location-row span {
@@ -147,9 +233,7 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 1100px) {
-  .edyra-dashboard-span-7,
-  .edyra-dashboard-span-5,
+@media (max-width: 1199px) {
   .edyra-dashboard-span-4,
   .edyra-dashboard-span-8 {
     grid-column: span 12;
@@ -161,8 +245,9 @@
     gap: 12px;
   }
 
-  .edyra-dashboard-welcome {
-    padding: 14px;
+  .edyra-dashboard-welcome,
+  vaadin-app-layout.wams-module-edyra-pilot .edyra-dashboard-welcome.dashboard-welcome {
+    padding: 12px 16px;
   }
 
   .edyra-dashboard-location-list {
@@ -177,5 +262,81 @@
   .edyra-dashboard-operational-panel {
     width: 100% !important;
     min-width: 0 !important;
+  }
+}
+
+// Floating refresh button: detach the stats-panel refresh control (shared
+// `AbstractStatisticsPanel.refreshButton`, class `wams-stats-refresh`) from
+// the header row and present it as a circular, icon-only, elevated FAB
+// pinned to the viewport. Scoped to this module only — the shared button
+// markup/behavior is untouched.
+vaadin-app-layout.wams-module-edyra-pilot .wams-stats-refresh {
+  position: fixed;
+  inset-block-end: 28px;
+  inset-inline-end: 28px;
+  z-index: 10;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  padding: 0;
+  border-radius: 50% !important;
+  background: var(--dashboard-accent, var(--lumo-primary-color)) !important;
+  color: var(--lumo-primary-contrast-color) !important;
+  box-shadow: var(--lumo-box-shadow-m);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &::part(label) {
+    display: none;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lumo-box-shadow-l);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lumo-primary-color-50pct);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  vaadin-app-layout.wams-module-edyra-pilot .wams-stats-refresh {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  vaadin-app-layout.wams-module-edyra-pilot .wams-stats-refresh {
+    inset-block-end: 16px;
+    inset-inline-end: 16px;
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+  }
+}
+
+// Per-stat progress ring: each of the 9 dashboard sections already toggles
+// `aria-busy` on itself while its own API call is in flight (see
+// EdyraPilotStatisticsPanel/DashboardStatLoadingIndicator). While busy, ring
+// every KPI tile's icon circle with a spinner so individual stats visibly
+// track the call, reusing the same spin keyframe as the section indicator.
+vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__icon-circle {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid var(--lumo-contrast-10pct);
+    border-top-color: var(--dashboard-accent, var(--lumo-primary-color));
+    animation: edyra-dashboard-stat-spin 0.8s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__icon-circle::after {
+    animation-duration: 1.6s;
   }
 }
