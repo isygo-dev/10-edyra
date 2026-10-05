@@ -106,7 +106,8 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("subject.card.code"), nz(subject.getCode())));
         bodyContainer.add(createIconRow(VaadinIcon.CHART, I18n.t("subject.card.coefficient"),
                 subject.getCoefficient() != null ? String.valueOf(subject.getCoefficient()) : "-"));
-        bodyContainer.add(createIconRow(VaadinIcon.FOLDER, I18n.t("subject.card.category"), nz(subject.getCategory())));
+        String category = SubjectCategoryLabels.label(subject.getCategory());
+        bodyContainer.add(createIconRow(VaadinIcon.FOLDER, I18n.t("subject.card.category"), category));
 
     }
 

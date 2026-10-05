@@ -1,8 +1,8 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -54,8 +54,8 @@ public class Subject extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_COEFFICIENT)
     private Integer coefficient;
 
-    @Column(name = SchemaColumnConstantName.C_CATEGORY, length = 50)
-    private String category;
+    @Column(name = SchemaColumnConstantName.C_CATEGORY, length = IEnumSubjectCategory.STR_ENUM_SIZE)
+    private IEnumSubjectCategory.Types category;
 
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumSubjectStatus.STR_ENUM_SIZE, nullable = false)

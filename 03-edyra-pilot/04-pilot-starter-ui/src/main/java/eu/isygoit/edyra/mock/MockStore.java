@@ -529,16 +529,16 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initSubjectsAndTeachers() {
-        subject("FRAN",  "Français",                     5, "Fondamentaux", 10);
-        subject("MATHS", "Mathématiques",                5, "Fondamentaux",  5);
-        subject("SCIV",  "Questionner le monde",         2, "Scientifique",  3);
-        subject("HIST",  "Histoire-Géographie",          2, "Humanités",     3);
-        subject("EMC",   "Enseignement moral et civique",1, "Humanités",     1);
-        subject("ANG",   "Anglais",                      2, "Langues",       2);
-        subject("EPS",   "Éducation physique et sportive",1,"Sport",         3);
-        subject("ARTS",  "Arts plastiques",              1, "Arts",          1);
-        subject("MUS",   "Éducation musicale",           1, "Arts",          1);
-        subject("INFO",  "Informatique",                 1, "Scientifique",  1);
+        subject("FRAN",  "Français",                     5, IEnumSubjectCategory.Types.FUNDAMENTALS, 10);
+        subject("MATHS", "Mathématiques",                5, IEnumSubjectCategory.Types.FUNDAMENTALS,  5);
+        subject("SCIV",  "Questionner le monde",         2, IEnumSubjectCategory.Types.SCIENTIFIC,    3);
+        subject("HIST",  "Histoire-Géographie",          2, IEnumSubjectCategory.Types.HUMANITIES,    3);
+        subject("EMC",   "Enseignement moral et civique",1, IEnumSubjectCategory.Types.HUMANITIES,    1);
+        subject("ANG",   "Anglais",                      2, IEnumSubjectCategory.Types.LANGUAGES,     2);
+        subject("EPS",   "Éducation physique et sportive",1,IEnumSubjectCategory.Types.SPORT,          3);
+        subject("ARTS",  "Arts plastiques",              1, IEnumSubjectCategory.Types.ARTISTIC,      1);
+        subject("MUS",   "Éducation musicale",           1, IEnumSubjectCategory.Types.ARTISTIC,      1);
+        subject("INFO",  "Informatique",                 1, IEnumSubjectCategory.Types.TECHNOLOGICAL, 1);
 
         for (int i = 0; i < ACTIVE_CLASS_CODES.length; i++) {
             boolean female = (i % 2 == 0);
@@ -604,11 +604,11 @@ public class MockStore {
     }
 
     private void subject(String code, String name, int coefficient,
-                         String category, int weeklyHours) {
+                         IEnumSubjectCategory.Types category, int weeklyHours) {
         subjects.add(SubjectDto.builder()
                 .id(subjectIdGen.getAndIncrement())
                 .code(code).name(name)
-                .description(name + " — " + category)
+                .description(name + " — " + category.meaning())
                 .coefficient(coefficient).weeklyHours(weeklyHours)
                 .category(category)
                 .status(IEnumSubjectStatus.Types.ACTIVE).build());

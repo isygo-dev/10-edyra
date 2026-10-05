@@ -22,6 +22,7 @@ import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.SubjectMinDto;
+import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -49,8 +50,8 @@ import java.util.stream.Collectors;
 @PermitAll
 public class SubjectView extends ManagementVerticalView implements HasDynamicTitle {
 
-    public static final List<String> AVAILABLE_CATEGORIES = List.of(
-            "Fondamentaux", "Humanités", "Scientifique", "Littéraire", "Sport", "Technologique", "Artistique", "Langues");
+    public static final List<IEnumSubjectCategory.Types> AVAILABLE_CATEGORIES =
+            List.of(IEnumSubjectCategory.Types.values());
 
     private final SubjectServiceApi service;
 
@@ -61,7 +62,7 @@ public class SubjectView extends ManagementVerticalView implements HasDynamicTit
     private final Button createButton = new Button(I18n.t("subject.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
 
     // ─── Filter state ──────────────────────────────────────────────
-    private String selectedCategory;
+    private IEnumSubjectCategory.Types selectedCategory;
     private IEnumSubjectStatus.Types selectedStatus;
 
     // ─── Data ──────────────────────────────────────────────────────
@@ -139,13 +140,13 @@ public class SubjectView extends ManagementVerticalView implements HasDynamicTit
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::loadSubjects);
 
-        bar.addObjectFilter("subject.view.filter.category",
-                "common.filter.all",
-                (String s) -> s,
+        bar.addEnumFilter("subject.view.filter.category",
+                IEnumSubjectCategory.Types.values(),
+                SubjectCategoryLabels::label,
                 v -> {
                     selectedCategory = v;
                     filterSubjects();
-                }).setItems(AVAILABLE_CATEGORIES);
+                });
 
         bar.addEnumFilter("common.filter.status",
                 IEnumSubjectStatus.Types.values(),
@@ -179,7 +180,7 @@ public class SubjectView extends ManagementVerticalView implements HasDynamicTit
 
         currentSubjects = allSubjects.stream()
                 .filter(s -> matchesSearch(s, search))
-                .filter(s -> selectedCategory == null || selectedCategory.equals(s.getCategory()))
+                .filter(s -> selectedCategory == null || selectedCategory == s.getCategory())
                 .filter(s -> selectedStatus == null || s.getStatus() == selectedStatus)
                 .collect(Collectors.toList());
 
@@ -191,7 +192,10 @@ public class SubjectView extends ManagementVerticalView implements HasDynamicTit
         String lower = search.toLowerCase();
         return contains(s.getName(), lower)
                 || contains(s.getCode(), lower)
-                || contains(s.getCategory(), lower);
+                || (s.getCategory() != null
+                && (contains(s.getCategory().name(), lower)
+                || contains(s.getCategory().meaning(), lower)
+                || contains(SubjectCategoryLabels.label(s.getCategory()), lower)));
     }
 
     private boolean contains(String value, String lower) {

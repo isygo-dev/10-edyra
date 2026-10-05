@@ -7,9 +7,11 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectCategoryLabels;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
 
 public class CreateSubjectDialog extends BaseActionDialog {
@@ -21,7 +23,7 @@ public class CreateSubjectDialog extends BaseActionDialog {
     private TextField codeField;
     private TextField nameField;
     private IntegerField coefficientField;
-    private ComboBox<String> categoryCombo;
+    private ComboBox<IEnumSubjectCategory.Types> categoryCombo;
     private TextArea descriptionField;
 
     public CreateSubjectDialog(SubjectView parentView,
@@ -59,6 +61,7 @@ public class CreateSubjectDialog extends BaseActionDialog {
 
         categoryCombo = new ComboBox<>(I18n.t("subject.field.category"));
         categoryCombo.setItems(SubjectView.AVAILABLE_CATEGORIES);
+        categoryCombo.setItemLabelGenerator(SubjectCategoryLabels::label);
         categoryCombo.setRequired(true);
         categoryCombo.setValue(SubjectView.AVAILABLE_CATEGORIES.get(0));
 
