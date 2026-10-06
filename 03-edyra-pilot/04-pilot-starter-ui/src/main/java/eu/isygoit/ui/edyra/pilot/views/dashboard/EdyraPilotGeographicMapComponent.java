@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.dashboard;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -20,7 +21,16 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Shared geographic summary and student-location map for the dashboard and full-page map.
+ * Shared geographic summary and student-location map.
+ * <p>
+ * Two presentations:
+ * <ul>
+ *   <li>{@link Presentation#DASHBOARD} — compact embed for the dashboard grid:
+ *       heading + subtitle + summary + list + map stacked vertically.</li>
+ *   <li>{@link Presentation#FULL_PAGE} — hero layout for the dedicated page:
+ *       a single-line summary bar above a full-height map with a scrollable
+ *       locality sidebar on the right.</li>
+ * </ul>
  */
 public class EdyraPilotGeographicMapComponent extends VerticalLayout {
 
@@ -30,7 +40,8 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
     private final Div mapContainer = new Div();
     private final Div locationList = new Div();
     private final Span summary = new Span();
-    private final Button viewAllButton = new Button(I18n.t("common.action.view"), VaadinIcon.ANGLE_DOWN.create());
+    private final Button viewAllButton =
+            new Button(I18n.t("common.action.view"), VaadinIcon.ANGLE_DOWN.create());
     private final ProgressBar loadingBar = new ProgressBar();
 
     public EdyraPilotGeographicMapComponent(Presentation presentation) {
@@ -40,30 +51,16 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         setSpacing(true);
         addClassName("student-geographic-map-content");
 
-        HorizontalLayout heading = EdyraPilotDashboardStyles.sectionHeader(
-                VaadinIcon.MAP_MARKER, I18n.t("edyra.pilot.dashboard.locations.title"));
-        heading.addClassName("edyra-dashboard-geographic-stats-heading");
-
-        Span subtitle = new Span(I18n.t("edyra.pilot.dashboard.locations.subtitle"));
-        subtitle.addClassName("edyra-dashboard-geographic-stats-subtitle-7f1c457");
+        // --- Shared building blocks ---------------------------------------
         summary.addClassName("edyra-dashboard-geographic-stats-summary-a2c2539");
 
         mapContainer.setWidthFull();
         mapContainer.addClassName("edyra-dashboard-location-map");
-        if (presentation == Presentation.FULL_PAGE) {
-            setSizeFull();
-            addClassName("student-location-map-page");
-            mapContainer.addClassName("student-location-map-page__canvas");
-            mapContainer.getElement().setAttribute("role", "region");
-            mapContainer.getElement().setAttribute("aria-label",
-                    I18n.t("edyra.pilot.dashboard.locations.title"));
-        } else {
-            mapContainer.addClassName("dashboard-map");
-            addClassName("student-geographic-map-content--dashboard");
-        }
+
         locationList.addClassName("edyra-dashboard-location-list");
         locationList.addClassName("dashboard-location-list");
         locationList.setId(LOCATION_LIST_ID);
+
         viewAllButton.setVisible(false);
         viewAllButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         viewAllButton.addClassName("dashboard-location-list__view-all");
@@ -79,14 +76,70 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         loadingBar.getElement().setAttribute("aria-label",
                 I18n.t("edyra.pilot.dashboard.locations.title"));
 
-        add(heading, subtitle, summary, locationList);
         if (presentation == Presentation.FULL_PAGE) {
-            add(loadingBar, mapContainer);
-            expand(mapContainer);
+            buildFullPage();
         } else {
-            add(mapContainer);
+            buildDashboard();
         }
     }
+
+    // -----------------------------------------------------------------------
+    // Layout construction
+    // -----------------------------------------------------------------------
+
+    private void buildFullPage() {
+        setSizeFull();
+        addClassName("student-location-map-page");
+        mapContainer.addClassName("student-location-map-page__canvas");
+        mapContainer.getElement().setAttribute("role", "region");
+        mapContainer.getElement().setAttribute("aria-label",
+                I18n.t("edyra.pilot.dashboard.locations.title"));
+
+        // Compact single-line summary bar
+        HorizontalLayout summaryBar = new HorizontalLayout(summary);
+        summaryBar.setWidthFull();
+        summaryBar.setAlignItems(FlexComponent.Alignment.CENTER);
+        summaryBar.setSpacing(true);
+        summaryBar.addClassName("student-location-map-page__summary-bar");
+
+        // Scrollable locality sidebar
+        H4 sidebarTitle = new H4(I18n.t("edyra.pilot.dashboard.locations.title"));
+        sidebarTitle.addClassName("student-location-map-page__sidebar-title");
+
+        VerticalLayout sidebar = new VerticalLayout(sidebarTitle, locationList);
+        sidebar.setPadding(false);
+        sidebar.setSpacing(false);
+        sidebar.addClassName("student-location-map-page__sidebar");
+        sidebar.setHeightFull();
+
+        // Body: map (flexible) + sidebar (fixed 320px)
+        HorizontalLayout body = new HorizontalLayout(mapContainer, sidebar);
+        body.setWidthFull();
+        body.setSpacing(false);
+        body.addClassName("student-location-map-page__body");
+        body.expand(mapContainer);
+
+        add(summaryBar, loadingBar, body);
+        expand(body);
+    }
+
+    private void buildDashboard() {
+        HorizontalLayout heading = EdyraPilotDashboardStyles.sectionHeader(
+                VaadinIcon.MAP_MARKER, I18n.t("edyra.pilot.dashboard.locations.title"));
+        heading.addClassName("edyra-dashboard-geographic-stats-heading");
+
+        Span subtitle = new Span(I18n.t("edyra.pilot.dashboard.locations.subtitle"));
+        subtitle.addClassName("edyra-dashboard-geographic-stats-subtitle-7f1c457");
+
+        mapContainer.addClassName("dashboard-map");
+        addClassName("student-geographic-map-content--dashboard");
+
+        add(heading, subtitle, summary, locationList, mapContainer);
+    }
+
+    // -----------------------------------------------------------------------
+    // Public API
+    // -----------------------------------------------------------------------
 
     public void setLoading(boolean loading) {
         if (presentation == Presentation.FULL_PAGE) {
@@ -130,7 +183,12 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         renderLocationList(locations, totalStudents);
     }
 
-    private void renderLocationList(List<DashboardStatsDto.StudentLocationCount> locations, long totalStudents) {
+    // -----------------------------------------------------------------------
+    // Internal helpers
+    // -----------------------------------------------------------------------
+
+    private void renderLocationList(List<DashboardStatsDto.StudentLocationCount> locations,
+                                    long totalStudents) {
         locationList.removeAll();
         if (locations.isEmpty()) {
             locationList.add(emptyState(I18n.t("edyra.pilot.dashboard.locations.empty")));
@@ -138,6 +196,14 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         }
 
         locations.forEach(location -> locationList.add(buildLocationRow(location, totalStudents)));
+
+        // The full-page sidebar is always fully expanded (it scrolls);
+        // only the dashboard embed uses the "view all" toggle.
+        if (presentation == Presentation.FULL_PAGE) {
+            viewAllButton.setVisible(false);
+            return;
+        }
+
         viewAllButton.setVisible(locations.size() > 5);
         locationList.getElement().getClassList().remove("dashboard-location-list--expanded");
         viewAllButton.getElement().setAttribute("aria-expanded", "false");
@@ -147,7 +213,8 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         }
     }
 
-    private VerticalLayout buildLocationRow(DashboardStatsDto.StudentLocationCount location, long totalStudents) {
+    private VerticalLayout buildLocationRow(DashboardStatsDto.StudentLocationCount location,
+                                            long totalStudents) {
         VerticalLayout row = new VerticalLayout();
         row.addClassName("edyra-dashboard-location-row");
         row.addClassName("dashboard-row");
@@ -164,6 +231,7 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         Span city = new Span(location.getCity());
         city.addClassName("edyra-dashboard-geographic-stats-city-cfd18b0");
         city.getElement().setAttribute("title", location.getCity());
+
         String locality = joinLocationParts(location.getPostalCode(), location.getCountry());
         Span address = new Span(locality);
         address.addClassName("edyra-dashboard-geographic-stats-address-7f1c457");
@@ -174,10 +242,12 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
                 + " · " + String.format(Locale.getDefault(), "%.0f%%", percentage));
         count.addClassName("edyra-dashboard-geographic-stats-count-71b8bbf");
         count.getElement().setAttribute("title", count.getText());
+
         VerticalLayout cityLabel = new VerticalLayout(city, address);
         cityLabel.setPadding(false);
         cityLabel.setSpacing(false);
         cityLabel.addClassName("edyra-dashboard-geographic-stats-city-label-862e430");
+
         details.add(cityLabel, count);
         details.expand(cityLabel);
 
@@ -187,6 +257,7 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         share.getElement().setAttribute("theme", "primary");
         share.getElement().setAttribute("aria-label",
                 city.getText() + " " + String.format(Locale.getDefault(), "%.0f%%", percentage));
+
         row.add(details, share);
         return row;
     }

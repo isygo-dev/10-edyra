@@ -68,24 +68,35 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         dashboardGrid.addClassName("edyra-dashboard-grid");
         dashboardGrid.addClassName("dashboard-grid");
 
+        // --- Row 1: welcome banner ---------------------------------------
         welcomePanel.addClassName("edyra-dashboard-span-12");
         welcomePanel.addClassName("dashboard-span-12");
-        overviewStats.addClassName("edyra-dashboard-span-12");
-        overviewStats.addClassName("dashboard-span-12");
+
+        // --- Row 2: overview KPIs | communication KPIs --------------------
+        overviewStats.addClassName("edyra-dashboard-span-8");
+        overviewStats.addClassName("dashboard-span-8");
+        communicationStats.addClassName("edyra-dashboard-span-4");
+        communicationStats.addClassName("dashboard-span-4");
+
+        // --- Row 3: academic KPIs | enrollment chart ----------------------
         academicStats.addClassName("edyra-dashboard-span-8");
         academicStats.addClassName("dashboard-span-8");
         enrollmentStatusChart.addClassName("edyra-dashboard-span-4");
         enrollmentStatusChart.addClassName("dashboard-span-4");
+
+        // --- Row 4: performance (trend + KPI targets, full width) ---------
+        performanceStats.addClassName("edyra-dashboard-span-12");
+        performanceStats.addClassName("dashboard-span-12");
+
+        // --- Row 5: resource KPIs + chart | geographic map ----------------
         resourceStats.addClassName("edyra-dashboard-span-8");
         resourceStats.addClassName("dashboard-span-8");
         geographicStats.addClassName("edyra-dashboard-span-4");
         geographicStats.addClassName("dashboard-span-4");
-        performanceStats.addClassName("edyra-dashboard-span-12");
-        performanceStats.addClassName("dashboard-span-12");
-        communicationStats.addClassName("edyra-dashboard-span-4");
-        communicationStats.addClassName("dashboard-span-4");
-        operationalLists.addClassName("edyra-dashboard-span-8");
-        operationalLists.addClassName("dashboard-span-8");
+
+        // --- Row 6: operational lists (full width) ------------------------
+        operationalLists.addClassName("edyra-dashboard-span-12");
+        operationalLists.addClassName("dashboard-span-12");
 
         overviewStats.setWidthFull();
         academicStats.setWidthFull();
@@ -104,8 +115,13 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         this.addClassName("edyra-dashboard-statistics-panel-this-d1441a9");
         this.addClassName("dashboard-root");
 
-        dashboardGrid.add(welcomePanel, overviewStats, academicStats, enrollmentStatusChart,
-                resourceStats, geographicStats, performanceStats, communicationStats, operationalLists);
+        dashboardGrid.add(
+                welcomePanel,
+                overviewStats, communicationStats,
+                academicStats, enrollmentStatusChart,
+                performanceStats,
+                resourceStats, geographicStats,
+                operationalLists);
         add(dashboardGrid);
         loadStatistics();
     }

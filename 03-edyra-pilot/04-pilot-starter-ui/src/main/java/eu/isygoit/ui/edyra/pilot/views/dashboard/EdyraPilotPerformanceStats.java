@@ -52,7 +52,6 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
         trendChartContainer.addClassName("dashboard-chart-container");
 
         targetComparisonContainer.addClassName(
-
                 "edyra-dashboard-performance-stats-target-comparison-container-b238b6d");
         targetComparisonContainer.addClassName("dashboard-target-panel");
         HorizontalLayout performanceDetails = new HorizontalLayout(
@@ -106,7 +105,7 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
 
         Chart chart = new Chart(ChartType.SPLINE);
         chart.setWidthFull();
-        chart.setHeight("320px");
+        chart.setHeight("260px");
         chart.addClassName("dashboard-chart");
         chart.getElement().setAttribute("aria-label", I18n.t("performance.trend.title"));
 
@@ -202,7 +201,7 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
     }
 
     private VerticalLayout comparisonColumn(String label, double value, String unit,
-                                           double scale, String theme) {
+                                            double scale, String theme) {
         VerticalLayout column = new VerticalLayout();
         column.setWidth("50%");
         column.setPadding(false);

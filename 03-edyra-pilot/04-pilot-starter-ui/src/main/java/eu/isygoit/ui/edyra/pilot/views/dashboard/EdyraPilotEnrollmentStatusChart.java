@@ -65,7 +65,7 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
 
         Chart chart = new Chart(ChartType.PIE);
         chart.setWidthFull();
-        chart.setHeight("300px");
+        chart.setHeight("240px");
         chart.addClassName("dashboard-chart");
         chart.getElement().setAttribute("aria-label", I18n.t("edyra.pilot.dashboard.enrollment.mix.title"));
 

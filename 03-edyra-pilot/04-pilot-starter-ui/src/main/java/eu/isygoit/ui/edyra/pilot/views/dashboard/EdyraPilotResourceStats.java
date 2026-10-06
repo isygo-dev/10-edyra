@@ -73,7 +73,7 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
 
         Chart chart = new Chart(ChartType.COLUMN);
         chart.setWidthFull();
-        chart.setHeight("320px");
+        chart.setHeight("260px");
         chart.addClassName("dashboard-chart");
         chart.getElement().setAttribute("aria-label", I18n.t("edyra.pilot.stats.budget.trend.title"));
 
