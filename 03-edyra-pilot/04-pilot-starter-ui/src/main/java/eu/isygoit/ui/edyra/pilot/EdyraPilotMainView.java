@@ -39,18 +39,20 @@ public class EdyraPilotMainView extends ManagementVerticalView implements HasDyn
         addClassName("management-view");
 
         add(buildShortcutsBar());
-        add(buildHeader());
+        //add(buildHeader());
 
         statsPanel = new EdyraPilotStatisticsPanel(ui, dashboardStatsService);
         add(statsPanel);
     }
 
+    /*
     private H2 buildHeader() {
         H2 title = new H2(I18n.t("edyra.pilot.dashboard.title"));
         title.addClassName(LumoUtility.FontSize.XXLARGE);
         title.addClassName("edyra-pilot-dashboard-title");
         return title;
     }
+     */
 
     private DashboardShortcutsBar buildShortcutsBar() {
         return new DashboardShortcutsBar(

@@ -9,7 +9,6 @@ import com.vaadin.flow.component.charts.model.Legend;
 import com.vaadin.flow.component.charts.model.PlotOptionsPie;
 import com.vaadin.flow.component.charts.model.Tooltip;
 import com.vaadin.flow.component.charts.model.style.Color;
-import com.vaadin.flow.component.charts.model.style.SolidColor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -24,11 +23,11 @@ import java.util.List;
 public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
 
     private static final List<Color> CHART_COLORS = List.of(
-            new SolidColor("var(--lumo-warning-text-color)"),
-            new SolidColor("var(--lumo-success-text-color)"),
-            new SolidColor("var(--lumo-primary-text-color)"),
-            new SolidColor("var(--lumo-error-text-color)"),
-            new SolidColor("var(--lumo-info-text-color)"));
+            EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-warning-text-color)"),
+            EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-success-text-color)"),
+            EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-primary-text-color)"),
+            EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-error-text-color)"),
+            EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-info-text-color)"));
 
     private final DashboardStatsServiceApi dashboardStatsService;
     private final Div chartContainer = new Div();
@@ -73,8 +72,8 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
         Configuration configuration = chart.getConfiguration();
         configuration.setLegend(new Legend(false));
         Tooltip tooltip = new Tooltip();
-        tooltip.setBackgroundColor(new SolidColor("var(--lumo-base-color)"));
-        tooltip.setBorderColor(new SolidColor("var(--lumo-contrast-20pct)"));
+        tooltip.setBackgroundColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-base-color)"));
+        tooltip.setBorderColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-20pct)"));
         tooltip.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-body-text-color)"));
         configuration.setTooltip(tooltip);
         PlotOptionsPie pieOptions = new PlotOptionsPie();

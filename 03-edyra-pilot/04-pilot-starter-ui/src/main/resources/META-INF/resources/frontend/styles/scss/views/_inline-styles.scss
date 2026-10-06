@@ -902,45 +902,11 @@
   padding: 16px;
 }
 
-.edyra-dashboard-welcome-panel-this-60e4bc7 {
-  border-left: 4px solid var(--dashboard-accent, var(--lumo-primary-color));
-  flex-wrap: wrap;
-}
-
-.edyra-dashboard-welcome-panel-welcome-copy-bcae089 {
-  flex: 1 1 260px;
-  min-width: 0;
-}
-
-.edyra-dashboard-welcome-panel-title-af92f08 {
-  margin: 0;
-  color: var(--lumo-header-text-color);
-}
-
-.edyra-dashboard-welcome-panel-subtitle-5018f25 {
-  color: var(--lumo-secondary-text-color);
-}
-
-.edyra-dashboard-welcome-panel-highlights-8e85398 {
-  flex: 2 1 420px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.edyra-dashboard-welcome-panel-metric-f4787ef {
-  flex: 1 1 120px;
-  min-width: 0;
-}
-
-.edyra-dashboard-welcome-panel-caption-93e325f {
-  font-size: var(--lumo-font-size-xs);
-  color: var(--lumo-secondary-text-color);
-}
-
-.edyra-dashboard-welcome-panel-value-6e3b976 {
-  font-size: var(--lumo-font-size-xl);
-  font-weight: 700;
-}
+// Welcome-panel layout, typography and color are now fully owned by the
+// `.edyra-dashboard-welcome*` BEM rules in _dashboard.scss (this component no
+// longer carries any shared `dashboard-welcome`/`dashboard-metric` classes),
+// so the per-element hash classes below (still present in the Java markup
+// as DOM hooks) no longer need their own CSS.
 
 .edyra-strategic-administration-panels-general-settings-panel-hero-c532085 {
   padding: 22px;

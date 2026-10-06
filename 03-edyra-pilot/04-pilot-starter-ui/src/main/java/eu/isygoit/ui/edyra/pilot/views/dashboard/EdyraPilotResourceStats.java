@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.charts.Chart;
 import com.vaadin.flow.component.charts.model.*;
-import com.vaadin.flow.component.charts.model.style.SolidColor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -87,8 +86,8 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
         AxisTitle xTitle = new AxisTitle(I18n.t("edyra.pilot.stats.budget.trend.year"));
         xTitle.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
         xAxis.setTitle(xTitle);
-        xAxis.setLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
-        xAxis.setTickColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        xAxis.setLineColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
+        xAxis.setTickColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
         Labels xLabels = new Labels();
         xLabels.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
         xAxis.setLabels(xLabels);
@@ -98,9 +97,9 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
         AxisTitle yTitle = new AxisTitle("EUR");
         yTitle.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
         yAxis.setTitle(yTitle);
-        yAxis.setLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
-        yAxis.setTickColor(new SolidColor("var(--lumo-contrast-10pct)"));
-        yAxis.setGridLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        yAxis.setLineColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
+        yAxis.setTickColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
+        yAxis.setGridLineColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
         Labels yLabels = new Labels();
         yLabels.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
         yAxis.setLabels(yLabels);
@@ -110,11 +109,11 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
         DataSeries actualSeries = new DataSeries(I18n.t("edyra.pilot.stats.budget.actual"));
         trends.forEach(trend -> {
             DataSeriesItem planned = new DataSeriesItem(trend.getYear(), trend.getPlannedAmount().doubleValue());
-            planned.setColor(new SolidColor("var(--lumo-info-color)"));
+            planned.setColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-info-color)"));
             plannedSeries.add(planned);
 
             DataSeriesItem actual = new DataSeriesItem(trend.getYear(), trend.getActualAmount().doubleValue());
-            actual.setColor(new SolidColor("var(--lumo-warning-text-color)"));
+            actual.setColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-warning-text-color)"));
             actualSeries.add(actual);
         });
         configuration.addSeries(plannedSeries);
@@ -122,8 +121,8 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
 
         Tooltip tooltip = new Tooltip();
         tooltip.setShared(true);
-        tooltip.setBackgroundColor(new SolidColor("var(--lumo-base-color)"));
-        tooltip.setBorderColor(new SolidColor("var(--lumo-contrast-20pct)"));
+        tooltip.setBackgroundColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-base-color)"));
+        tooltip.setBorderColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-20pct)"));
         tooltip.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-body-text-color)"));
         configuration.setTooltip(tooltip);
         budgetChartContainer.add(chart);

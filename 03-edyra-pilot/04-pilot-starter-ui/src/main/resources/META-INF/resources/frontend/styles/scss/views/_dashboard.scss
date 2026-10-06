@@ -116,62 +116,131 @@
   }
 }
 
+// The welcome panel used to also carry the shared theme's `dashboard-welcome`/
+// `dashboard-welcome__*`/`dashboard-metric` BEM classes (see
+// EdyraPilotWelcomePanel.java). The shared stylesheet lays those out as its
+// own grid (a fixed two-column grid for the root, a 3-column grid with
+// 76px-min-height cells and dividers for the metrics), which fought this
+// component's own layout and produced a tall card with a large empty gap.
+// This component no longer carries those shared classes at all (removed in
+// Java), so it owns its layout outright — no `!important` overrides needed.
 .edyra-dashboard-welcome {
   position: relative;
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 14px 20px;
+  gap: 16px;
+  padding: 12px 20px;
   overflow: hidden;
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-left: 4px solid var(--dashboard-accent, var(--lumo-primary-color));
+  border-radius: var(--lumo-border-radius-l);
+  box-shadow: var(--lumo-box-shadow-xs);
   background: linear-gradient(
     135deg,
     var(--dashboard-accent-tint, var(--lumo-primary-color-10pct)) 0%,
     var(--lumo-base-color) 65%
   );
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    box-shadow: var(--lumo-box-shadow-m);
+    transform: translateY(-1px);
+  }
 
   &::after {
     content: "";
     position: absolute;
-    inset-block-start: -55%;
+    inset-block-start: -70%;
     inset-inline-end: -8%;
-    width: 160px;
-    height: 160px;
+    width: 90px;
+    height: 90px;
     border-radius: 50%;
     background: var(--dashboard-accent, var(--lumo-primary-color));
     opacity: 0.08;
     pointer-events: none;
   }
+}
+
+.edyra-dashboard-welcome__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+  position: relative;
 
   h2 {
-    font-size: clamp(1.25rem, 1.6vw, 1.5rem);
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-
-  .edyra-dashboard-welcome__copy,
-  .edyra-dashboard-welcome__highlights,
-  .edyra-dashboard-welcome__metric {
-    min-width: 0;
-    position: relative;
-  }
-
-  .edyra-dashboard-welcome__copy,
-  .edyra-dashboard-welcome__highlights {
-    max-width: 100%;
-  }
-
-  .edyra-dashboard-welcome__metric span {
+    margin: 0;
+    font-size: clamp(1rem, 1.1vw, 1.15rem);
+    line-height: 1.15;
     overflow-wrap: anywhere;
   }
 }
 
-// The shared per-module theme (wams-starter-ui's surfaces.css) applies its
-// own padding here via `clamp(1rem, 2.4vw, 1.75rem)`, which can grow past
-// 24px on wide screens and made the hero feel oversized. Match its exact
-// selector specificity plus the `dashboard-welcome` class already present
-// on this element so the compact spacing always wins, regardless of
-// stylesheet load order.
-vaadin-app-layout.wams-module-edyra-pilot .edyra-dashboard-welcome.dashboard-welcome {
-  padding: 14px 20px;
+// Subtitle (plain Span, identified by its hash class — see
+// EdyraPilotWelcomePanel.java).
+.edyra-dashboard-welcome-panel-subtitle-5018f25 {
+  margin: 0;
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-xs);
+  line-height: 1.2;
+}
+
+.edyra-dashboard-welcome__highlights {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 20px;
+  flex: 2 1 320px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.edyra-dashboard-welcome__metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  flex: 1 1 100px;
+  min-width: 0;
+  position: relative;
+
+  span {
+    overflow-wrap: anywhere;
+  }
+}
+
+// Caption/value (plain Spans, identified by hash classes — see
+// EdyraPilotWelcomePanel.java).
+.edyra-dashboard-welcome-panel-caption-93e325f {
+  margin: 0;
+  font-size: var(--lumo-font-size-xs);
+  line-height: 1.1;
+  color: var(--lumo-secondary-text-color);
+}
+
+.edyra-dashboard-welcome-panel-value-6e3b976 {
+  margin: 0;
+  font-size: var(--lumo-font-size-l);
+  line-height: 1.15;
+  font-weight: 700;
+  color: var(--lumo-header-text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.edyra-dashboard-welcome__metric + .edyra-dashboard-welcome__metric {
+  border-inline-start: 1px solid var(--lumo-contrast-10pct);
+  padding-inline-start: 20px;
+}
+
+// Attendance progress bar: a thin track so the one metric with an extra
+// child doesn't force the whole row taller than the other two.
+.edyra-dashboard-welcome-panel-attendance-progress {
+  width: 100%;
+  height: 4px;
+  margin-block-start: 2px;
 }
 
 .edyra-dashboard-location-map {
@@ -245,9 +314,12 @@ vaadin-app-layout.wams-module-edyra-pilot .edyra-dashboard-welcome.dashboard-wel
     gap: 12px;
   }
 
-  .edyra-dashboard-welcome,
-  vaadin-app-layout.wams-module-edyra-pilot .edyra-dashboard-welcome.dashboard-welcome {
-    padding: 12px 16px;
+  .edyra-dashboard-welcome {
+    padding: 10px 14px;
+  }
+
+  .edyra-dashboard-welcome__metric + .edyra-dashboard-welcome__metric {
+    padding-inline-start: 12px;
   }
 
   .edyra-dashboard-location-list {

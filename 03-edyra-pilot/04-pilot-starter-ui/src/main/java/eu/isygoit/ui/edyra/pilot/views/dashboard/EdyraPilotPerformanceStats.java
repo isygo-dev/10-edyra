@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.charts.Chart;
 import com.vaadin.flow.component.charts.model.*;
-import com.vaadin.flow.component.charts.model.style.SolidColor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -120,8 +119,8 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
         AxisTitle xTitle = new AxisTitle(I18n.t("performance.trend.year"));
         xTitle.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
         xAxis.setTitle(xTitle);
-        xAxis.setLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
-        xAxis.setTickColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        xAxis.setLineColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
+        xAxis.setTickColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
         Labels xLabels = new Labels();
         xLabels.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
         xAxis.setLabels(xLabels);
@@ -131,9 +130,9 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
         AxisTitle yTitle = new AxisTitle(I18n.t("performance.trend.score"));
         yTitle.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
         yAxis.setTitle(yTitle);
-        yAxis.setLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
-        yAxis.setTickColor(new SolidColor("var(--lumo-contrast-10pct)"));
-        yAxis.setGridLineColor(new SolidColor("var(--lumo-contrast-10pct)"));
+        yAxis.setLineColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
+        yAxis.setTickColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
+        yAxis.setGridLineColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
         Labels yLabels = new Labels();
         yLabels.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
         yAxis.setLabels(yLabels);
@@ -143,11 +142,11 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
         DataSeries benchmarkSeries = new DataSeries(I18n.t("performance.trend.benchmark"));
         trends.forEach(trend -> {
             DataSeriesItem average = new DataSeriesItem(trend.getYear(), trend.getAverageGrade());
-            average.setColor(new SolidColor("var(--lumo-warning-text-color)"));
+            average.setColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-warning-text-color)"));
             averageSeries.add(average);
 
             DataSeriesItem benchmark = new DataSeriesItem(trend.getYear(), trend.getBenchmark());
-            benchmark.setColor(new SolidColor("var(--lumo-contrast-40pct)"));
+            benchmark.setColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-40pct)"));
             benchmarkSeries.add(benchmark);
         });
         configuration.addSeries(averageSeries);
@@ -155,8 +154,8 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
 
         Tooltip tooltip = new Tooltip();
         tooltip.setShared(true);
-        tooltip.setBackgroundColor(new SolidColor("var(--lumo-base-color)"));
-        tooltip.setBorderColor(new SolidColor("var(--lumo-contrast-20pct)"));
+        tooltip.setBackgroundColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-base-color)"));
+        tooltip.setBorderColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-20pct)"));
         tooltip.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-body-text-color)"));
         configuration.setTooltip(tooltip);
         trendChartContainer.add(chart);
