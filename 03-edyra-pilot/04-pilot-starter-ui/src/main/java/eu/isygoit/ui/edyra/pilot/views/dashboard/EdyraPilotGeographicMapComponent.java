@@ -28,8 +28,9 @@ import java.util.Locale;
  *   <li>{@link Presentation#DASHBOARD} — compact embed for the dashboard grid:
  *       heading + subtitle + summary + list + map stacked vertically.</li>
  *   <li>{@link Presentation#FULL_PAGE} — hero layout for the dedicated page:
- *       a single-line summary bar above a full-height map with a scrollable
- *       locality sidebar on the right.</li>
+ *       a single-line summary bar above a full-height body. The map fills the
+ *       remaining width and the locality list sits in a fixed-width sidebar
+ *       of exactly the same height.</li>
  * </ul>
  */
 public class EdyraPilotGeographicMapComponent extends VerticalLayout {
@@ -102,22 +103,25 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         summaryBar.setSpacing(true);
         summaryBar.addClassName("student-location-map-page__summary-bar");
 
-        // Scrollable locality sidebar
-        H4 sidebarTitle = new H4(I18n.t("edyra.pilot.dashboard.locations.title"));
-        sidebarTitle.addClassName("student-location-map-page__sidebar-title");
+        // Locality list section — same HEIGHT as the map
+        H4 listTitle = new H4(I18n.t("edyra.pilot.dashboard.locations.title"));
+        listTitle.addClassName("student-location-map-page__list-title");
 
-        VerticalLayout sidebar = new VerticalLayout(sidebarTitle, locationList);
-        sidebar.setPadding(false);
-        sidebar.setSpacing(false);
-        sidebar.addClassName("student-location-map-page__sidebar");
-        sidebar.setHeightFull();
+        VerticalLayout listSection = new VerticalLayout(listTitle, locationList);
+        listSection.setPadding(false);
+        listSection.setSpacing(false);
+        listSection.addClassName("student-location-map-page__list");
+        listSection.setHeightFull();
 
-        // Body: map (flexible) + sidebar (fixed 320px)
-        HorizontalLayout body = new HorizontalLayout(mapContainer, sidebar);
+        // Body: map + locality list, both stretched to the same height
+        HorizontalLayout body = new HorizontalLayout(mapContainer, listSection);
         body.setWidthFull();
+        body.setHeightFull();
         body.setSpacing(false);
+        body.setAlignItems(FlexComponent.Alignment.STRETCH);
         body.addClassName("student-location-map-page__body");
-        body.expand(mapContainer);
+        body.setFlexGrow(1, mapContainer);   // map eats remaining width
+        body.setFlexGrow(0, listSection);    // sidebar keeps its fixed width
 
         add(summaryBar, loadingBar, body);
         expand(body);
@@ -197,8 +201,8 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
 
         locations.forEach(location -> locationList.add(buildLocationRow(location, totalStudents)));
 
-        // The full-page sidebar is always fully expanded (it scrolls);
-        // only the dashboard embed uses the "view all" toggle.
+        // The full-page sidebar is always fully expanded; only the dashboard
+        // embed uses the "view all" toggle.
         if (presentation == Presentation.FULL_PAGE) {
             viewAllButton.setVisible(false);
             return;

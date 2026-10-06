@@ -28,7 +28,9 @@ import java.util.concurrent.CompletionException;
 /**
  * Full-page student location map.
  * <p>
+ * Layout: a fixed page header (back / title+subtitle / refresh) followed by
  * {@link EdyraPilotGeographicMapComponent} in {@code FULL_PAGE} presentation
+ * mode, which occupies all remaining vertical space.
  */
 @Slf4j
 @UIScope
@@ -36,10 +38,13 @@ import java.util.concurrent.CompletionException;
 @PermitAll
 public class StudentLocationMapView extends VerticalLayout implements HasDynamicTitle {
 
+    private static final String DASHBOARD_ROUTE = "edyra-pilot/dashboard";
+
     private final DashboardStatsServiceApi dashboardStatsService;
     private final EdyraPilotGeographicMapComponent mapComponent =
             new EdyraPilotGeographicMapComponent(
                     EdyraPilotGeographicMapComponent.Presentation.FULL_PAGE);
+    private final Button refreshButton = new Button(VaadinIcon.REFRESH.create());
 
     @Autowired
     public StudentLocationMapView(DashboardStatsServiceApi dashboardStatsService) {
@@ -52,6 +57,13 @@ public class StudentLocationMapView extends VerticalLayout implements HasDynamic
         add(buildHeader(), mapComponent);
         expand(mapComponent);
 
+        refreshButton.addClickListener(event -> {
+            UI ui = getUI().orElse(null);
+            if (ui != null) {
+                loadLocations(ui);
+            }
+        });
+
         addAttachListener(event -> loadLocations(event.getUI()));
     }
 
@@ -61,6 +73,13 @@ public class StudentLocationMapView extends VerticalLayout implements HasDynamic
     }
 
     private HorizontalLayout buildHeader() {
+        Button backButton = new Button(VaadinIcon.ARROW_LEFT.create());
+        backButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
+        backButton.addClassName("student-location-map-view__back");
+        backButton.getElement().setAttribute("aria-label", I18n.t("common.action.back"));
+        backButton.getElement().setAttribute("title", I18n.t("common.action.back"));
+        backButton.addClickListener(e ->
+                getUI().ifPresent(ui -> ui.navigate(DASHBOARD_ROUTE)));
 
         VerticalLayout copy = new VerticalLayout();
         copy.setPadding(false);
@@ -73,7 +92,12 @@ public class StudentLocationMapView extends VerticalLayout implements HasDynamic
         subtitle.addClassName("student-location-map-view__subtitle");
         copy.add(title, subtitle);
 
-        HorizontalLayout header = new HorizontalLayout(copy);
+        refreshButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_ICON);
+        refreshButton.addClassName("student-location-map-view__refresh");
+        refreshButton.getElement().setAttribute("aria-label", I18n.t("common.action.refresh"));
+        refreshButton.getElement().setAttribute("title", I18n.t("common.action.refresh"));
+
+        HorizontalLayout header = new HorizontalLayout(backButton, copy, refreshButton);
         header.setWidthFull();
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.setSpacing(true);
@@ -84,9 +108,11 @@ public class StudentLocationMapView extends VerticalLayout implements HasDynamic
 
     private void loadLocations(UI ui) {
         mapComponent.setLoading(true);
+        refreshButton.setEnabled(false);
         CompletableFuture.supplyAsync(dashboardStatsService::getGeographicStats)
                 .whenComplete((stats, failure) -> ui.access(() -> {
                     mapComponent.setLoading(false);
+                    refreshButton.setEnabled(true);
                     if (failure != null) {
                         Throwable cause =
                                 failure instanceof CompletionException && failure.getCause() != null
