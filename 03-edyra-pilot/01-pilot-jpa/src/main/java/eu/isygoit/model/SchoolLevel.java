@@ -23,8 +23,12 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_SCHOOL_LEVEL,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_SCHOOL_LEVEL_TENANT_CODE,
-                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+        uniqueConstraints = {
+                @UniqueConstraint(name = SchemaUcConstantName.UC_SCHOOL_LEVEL_TENANT_CODE,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_SCHOOL_LEVEL_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        },
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_SCHOOL_LEVEL_TENANT,
                         columnList = SchemaColumnConstantName.C_TENANT),
@@ -110,7 +114,8 @@ public class SchoolLevel extends AuditableEntity<Long>
     // ---------------------------------------------------------------------
 
     @Builder.Default
-    @ColumnDefault("ENABLED")
+    @ColumnDefault("'ENABLED'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
     private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 

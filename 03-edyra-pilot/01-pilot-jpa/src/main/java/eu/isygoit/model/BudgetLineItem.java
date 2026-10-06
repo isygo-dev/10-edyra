@@ -25,6 +25,9 @@ import java.util.List;
 @Entity
 @Table(
         name = SchemaTableConstantName.T_BUDGET_LINE_ITEM,
+        uniqueConstraints = @UniqueConstraint(
+                name = SchemaUcConstantName.UC_BUDGET_LINE_ITEM_CODE,
+                columnNames = SchemaColumnConstantName.C_CODE),
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_LINE_ITEM_BUDGET,
                         columnList = SchemaColumnConstantName.C_BUDGET),

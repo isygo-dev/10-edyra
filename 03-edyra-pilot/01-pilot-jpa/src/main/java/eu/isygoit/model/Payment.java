@@ -21,6 +21,8 @@ import java.time.LocalDate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_PAYMENT,
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_PAYMENT_CODE,
+                columnNames = SchemaColumnConstantName.C_CODE),
         indexes = @Index(name = SchemaIndexConstantName.IDX_PAYMENT_ENROLLMENT, columnList = SchemaColumnConstantName.C_ENROLLMENT))
 public class Payment extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 

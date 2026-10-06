@@ -61,7 +61,7 @@ public class CalendarEvent extends AuditableEntity<Long> implements ITenantAssig
     private LocalDateTime endTime;
 
     @Builder.Default
-    @ColumnDefault("false")
+    @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_ALL_DAY, nullable = false)
     private Boolean allDay = false;
 

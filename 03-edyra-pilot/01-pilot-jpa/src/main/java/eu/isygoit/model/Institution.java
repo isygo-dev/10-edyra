@@ -32,8 +32,12 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_INSTITUTION,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_INSTITUTION_TENANT,
-                columnNames = {SchemaColumnConstantName.C_TENANT}))
+        uniqueConstraints = {
+                @UniqueConstraint(name = SchemaUcConstantName.UC_INSTITUTION_TENANT,
+                        columnNames = {SchemaColumnConstantName.C_TENANT}),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_INSTITUTION_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        })
 @SecondaryTable(name = SchemaTableConstantName.T_INSTITUTION_FILE,
         pkJoinColumns = @PrimaryKeyJoinColumn(name = SchemaColumnConstantName.C_ID,
                 referencedColumnName = SchemaColumnConstantName.C_ID
@@ -66,7 +70,8 @@ public class Institution extends AuditableEntity<Long>
     private String code;
 
     @Builder.Default
-    @ColumnDefault("ENABLED")
+    @ColumnDefault("'ENABLED'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
     private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 

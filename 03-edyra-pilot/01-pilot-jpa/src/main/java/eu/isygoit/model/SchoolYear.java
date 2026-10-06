@@ -73,7 +73,8 @@ public class SchoolYear extends AuditableEntity<Long> implements
     private LocalDate endDate;
 
     @Builder.Default
-    @ColumnDefault("ENABLED")
+    @ColumnDefault("'ENABLED'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
     private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 

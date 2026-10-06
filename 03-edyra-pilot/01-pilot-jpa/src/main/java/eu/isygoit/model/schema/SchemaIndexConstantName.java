@@ -144,14 +144,14 @@ public interface SchemaIndexConstantName {
     String IDX_STUDENT_TENANT = "IDX_STUDENT_TENANT";
     String IDX_STUDENT_CODE = "IDX_STUDENT_CODE";
     String IDX_STUDENT_CATEGORY = "IDX_STUDENT_CATEGORY";
-    String IDX_STUDENT_ACTIVE = "IDX_STUDENT_ACTIVE";
+    String IDX_STUDENT_STATUS = "IDX_STUDENT_STATUS";
 
     /* ================================================================
      * Parent
      * ================================================================ */
     String IDX_PARENT_TENANT = "IDX_PARENT_TENANT";
     String IDX_PARENT_CODE = "IDX_PARENT_CODE";
-    String IDX_PARENT_ACTIVE = "IDX_PARENT_ACTIVE";
+    String IDX_PARENT_STATUS = "IDX_PARENT_STATUS";
 
     /* ================================================================
      * StudentParentLink

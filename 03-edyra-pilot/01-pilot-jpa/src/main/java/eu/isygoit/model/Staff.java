@@ -36,13 +36,18 @@ import java.util.List;
 @Entity
 @Table(
         name = SchemaTableConstantName.T_STAFF,
-        uniqueConstraints = @UniqueConstraint(
-                name = SchemaUcConstantName.UC_STAFF_TENANT_CODE,
-                columnNames = {
-                        SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_CODE
-                }
-        ),
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_STAFF_TENANT_CODE,
+                        columnNames = {
+                                SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_CODE
+                        }
+                ),
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_STAFF_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        },
         indexes = @Index(
                 name = SchemaIndexConstantName.IDX_STAFF_TENANT,
                 columnList = SchemaColumnConstantName.C_TENANT

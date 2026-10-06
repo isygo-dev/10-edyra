@@ -2,7 +2,10 @@ package eu.isygoit.controller;
 
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
@@ -13,13 +16,14 @@ import java.util.List;
 /**
  * Fake REST controller for dashboard statistics.
  * <p>
- * Active only under the {@code test} profile. Every endpoint returns
  * hardcoded sample data with no dependency on the persistence layer,
  * {@code MockStore} or any other service bean.
  */
 @Slf4j
 @RestController
-public class DashboardStatsMockController implements DashboardStatsServiceApi {
+@Tag(name = "Dashboard Stats", description = "Endpoints exposing aggregated dashboard statistics")
+@RequestMapping(path = "/api/v1/private/dashboard/stats", produces = MediaType.APPLICATION_JSON_VALUE)
+public class DashboardStatsController implements DashboardStatsServiceApi {
 
     @Override
     public DashboardStatsDto getDashboardStats() {

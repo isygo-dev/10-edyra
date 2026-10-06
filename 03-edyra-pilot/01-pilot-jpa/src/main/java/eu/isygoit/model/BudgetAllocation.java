@@ -24,14 +24,19 @@ import java.util.List;
 @Entity
 @Table(
         name = SchemaTableConstantName.T_BUDGET_ALLOCATION,
-        uniqueConstraints = @UniqueConstraint(
-                name = SchemaUcConstantName.UC_ALLOCATION_BUDGET_TYPE_TARGET,
-                columnNames = {
-                        SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_BUDGET,
-                        SchemaColumnConstantName.C_ALLOCATION_TYPE,
-                        SchemaColumnConstantName.C_TARGET
-                }),
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_ALLOCATION_BUDGET_TYPE_TARGET,
+                        columnNames = {
+                                SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_BUDGET,
+                                SchemaColumnConstantName.C_ALLOCATION_TYPE,
+                                SchemaColumnConstantName.C_TARGET
+                        }),
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_BUDGET_ALLOCATION_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        },
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_ALLOCATION_BUDGET,
                         columnList = SchemaColumnConstantName.C_BUDGET),

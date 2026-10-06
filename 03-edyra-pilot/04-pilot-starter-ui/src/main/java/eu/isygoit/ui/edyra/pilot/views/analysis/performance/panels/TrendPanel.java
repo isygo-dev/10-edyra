@@ -1,17 +1,25 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
-import com.vaadin.flow.component.charts.Chart;
-import com.vaadin.flow.component.charts.model.*;
+import com.storedobject.chart.Data;
+import com.storedobject.chart.DataType;
+import com.storedobject.chart.LineChart;
+import com.storedobject.chart.RectangularCoordinate;
+import com.storedobject.chart.SOChart;
+import com.storedobject.chart.Tooltip;
+import com.storedobject.chart.XAxis;
+import com.storedobject.chart.YAxis;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.edyra.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.dashboard.EdyraPilotDashboardStyles;
 
 import java.util.Map;
 
@@ -57,6 +65,7 @@ public class TrendPanel extends VerticalLayout {
 
         chartContainer.setWidthFull();
         chartContainer.addClassName("edyra-analysis-performance-panels-trend-panel-chart-container-7f148d2");
+        chartContainer.addClassName("trend-chart-modern");
 
         add(toolbar, loadingBar, chartContainer);
         refresh();
@@ -72,17 +81,17 @@ public class TrendPanel extends VerticalLayout {
             var benchByYear = service.getBenchmarkByYear(cls, subject);
 
             chartContainer.removeAll();
+            H4 chartTitle = new H4(I18n.t("performance.trend.title"));
+            chartTitle.addClassName("dashboard-card__title");
+            chartContainer.add(chartTitle);
 
             if (avgByYear.isEmpty()) {
-                Div empty = new Div();
-                empty.addClassName(LumoUtility.TextAlignment.CENTER);
-                empty.addClassName(LumoUtility.Padding.LARGE);
-                empty.setText(I18n.t("performance.chart.noData"));
-                chartContainer.add(empty);
+                chartContainer.add(EdyraPilotDashboardStyles.emptyState(
+                        VaadinIcon.CHART_LINE, I18n.t("performance.chart.noData")));
                 return;
             }
 
-            Chart chart = buildChart(avgByYear, benchByYear);
+            SOChart chart = buildChart(avgByYear, benchByYear);
             chartContainer.add(chart);
             if (onUpdateStats != null) onUpdateStats.run();
 
@@ -94,44 +103,46 @@ public class TrendPanel extends VerticalLayout {
         }
     }
 
-    private Chart buildChart(Map<Integer, Double> avgByYear, Map<Integer, Double> benchByYear) {
-        Chart chart = new Chart(ChartType.LINE);
+    private SOChart buildChart(Map<Integer, Double> avgByYear, Map<Integer, Double> benchByYear) {
+        SOChart chart = new SOChart();
         chart.setWidthFull();
-        chart.setHeight("400px");
+        chart.setHeight("340px");
+        chart.getDefaultTooltip().setType(Tooltip.Type.Axis);
+        EdyraPilotDashboardStyles.styleLegend(chart);
 
-        Configuration conf = chart.getConfiguration();
-        conf.setTitle(I18n.t("performance.trend.title"));
-
-        // X axis: years
-        XAxis x = new XAxis();
-        x.setTitle(I18n.t("performance.trend.year"));
-        conf.addxAxis(x);
-
-        YAxis y = new YAxis();
-        y.setTitle(I18n.t("performance.trend.score"));
-        conf.addyAxis(y);
-
-        // Average series
-        DataSeries avgSeries = new DataSeries(I18n.t("performance.trend.average"));
-        avgByYear.entrySet().stream()
+        var averageEntries = avgByYear.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
-                .forEach(e -> avgSeries.add(new DataSeriesItem(e.getKey(), e.getValue())));
-        conf.addSeries(avgSeries);
+                .toList();
+        Data years = new Data(averageEntries.stream()
+                .map(entry -> (Number) entry.getKey()).toArray(Number[]::new));
+        XAxis xAxis = new XAxis(years);
+        EdyraPilotDashboardStyles.styleAxis(xAxis, I18n.t("performance.trend.year"), false);
+        EdyraPilotDashboardStyles.crosshair(xAxis);
+        YAxis yAxis = new YAxis(DataType.NUMBER);
+        EdyraPilotDashboardStyles.styleAxis(yAxis, I18n.t("performance.trend.score"), true);
+        RectangularCoordinate coordinate = new RectangularCoordinate(xAxis, yAxis);
 
-        // Benchmark series if present
+        LineChart averageSeries = new LineChart(years, new Data(averageEntries.stream()
+                .map(Map.Entry::getValue).toArray(Double[]::new)));
+        averageSeries.setName(I18n.t("performance.trend.average"));
+        averageSeries.setSmoothness(true);
+        averageSeries.plotOn(coordinate);
+
         if (benchByYear != null && !benchByYear.isEmpty()) {
-            DataSeries benchSeries = new DataSeries(I18n.t("performance.trend.benchmark"));
-            benchByYear.entrySet().stream()
+            var benchmarkEntries = benchByYear.entrySet().stream()
                     .sorted(Map.Entry.comparingByKey())
-                    .forEach(e -> benchSeries.add(new DataSeriesItem(e.getKey(), e.getValue())));
-            conf.addSeries(benchSeries);
+                    .toList();
+            Data benchmarkYears = new Data(benchmarkEntries.stream()
+                    .map(entry -> (Number) entry.getKey()).toArray(Number[]::new));
+            LineChart benchmarkSeries = new LineChart(benchmarkYears, new Data(benchmarkEntries.stream()
+                    .map(Map.Entry::getValue).toArray(Double[]::new)));
+            benchmarkSeries.setName(I18n.t("performance.trend.benchmark"));
+            benchmarkSeries.setSmoothness(true);
+            benchmarkSeries.plotOn(coordinate);
+            chart.add(coordinate, averageSeries, benchmarkSeries);
+        } else {
+            chart.add(coordinate, averageSeries);
         }
-
-        // Tooltip
-        Tooltip tooltip = new Tooltip();
-        tooltip.setShared(true);
-        conf.setTooltip(tooltip);
-
         return chart;
     }
 

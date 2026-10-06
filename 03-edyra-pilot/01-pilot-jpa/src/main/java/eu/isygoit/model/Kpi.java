@@ -79,7 +79,8 @@ public class Kpi extends AuditableEntity<Long> implements ITenantAssignable ,
     private IEnumKpiWidgetType.Types widgetType;
 
     @Builder.Default
-    @ColumnDefault("ENABLED")
+    @ColumnDefault("'ENABLED'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
     private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 }

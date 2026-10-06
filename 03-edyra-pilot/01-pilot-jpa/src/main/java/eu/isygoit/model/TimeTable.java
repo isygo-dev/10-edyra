@@ -24,6 +24,8 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_TIME_TABLE,
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_TIME_TABLE_CODE,
+                columnNames = SchemaColumnConstantName.C_CODE),
         indexes = @Index(name = SchemaIndexConstantName.IDX_TIME_TABLE_CLASS, columnList = SchemaColumnConstantName.C_SCHOOL_CLASS))
 public class TimeTable extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
         IStatusAssignable<IEnumTimetableStatus.Types> {

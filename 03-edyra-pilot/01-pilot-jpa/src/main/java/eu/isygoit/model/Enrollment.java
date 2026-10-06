@@ -138,7 +138,7 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
     private String previousClass;
 
     @Builder.Default
-    @ColumnDefault("false")
+    @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_IS_REPEATING, nullable = false)
     private Boolean isRepeating = false;
 

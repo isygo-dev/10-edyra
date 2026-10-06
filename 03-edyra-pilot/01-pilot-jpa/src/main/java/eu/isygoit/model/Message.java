@@ -92,12 +92,12 @@ public class Message extends AuditableEntity<Long> implements ITenantAssignable 
     private List<String> targetClasses;
 
     @Builder.Default
-    @ColumnDefault("0")
+    @ColumnDefault("'0'")
     @Column(name = SchemaColumnConstantName.C_TOTAL_RECIPIENTS, nullable = false)
     private Integer totalRecipients = 0;
 
     @Builder.Default
-    @ColumnDefault("0")
+    @ColumnDefault("'0'")
     @Column(name = SchemaColumnConstantName.C_READ_COUNT, nullable = false)
     private Integer readCount = 0;
 

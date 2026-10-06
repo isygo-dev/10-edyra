@@ -25,8 +25,12 @@ import java.time.LocalDate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_RETENTION_POLICY,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_RETENTION_POLICY_TENANT_CODE,
-                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
+        uniqueConstraints = {
+                @UniqueConstraint(name = SchemaUcConstantName.UC_RETENTION_POLICY_TENANT_CODE,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_RETENTION_POLICY_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        })
 public class RetentionPolicy extends AuditableEntity<Long>
         implements ITenantAssignable,
         ICodeAssignable,
@@ -56,7 +60,7 @@ public class RetentionPolicy extends AuditableEntity<Long>
     private Integer retentionYears;
 
     @Builder.Default
-    @ColumnDefault("false")
+    @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_AUTO_PURGE, nullable = false)
     private Boolean autoPurge = false;
 
@@ -69,7 +73,8 @@ public class RetentionPolicy extends AuditableEntity<Long>
     private LocalDate effectiveDate;
 
     @Builder.Default
-    @ColumnDefault("ENABLED")
+    @ColumnDefault("'ENABLED'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
     private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 }

@@ -8,22 +8,26 @@ import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.charts.model.style.SolidColor;
-import com.vaadin.flow.component.charts.model.style.Style;
+import com.storedobject.chart.Axis;
+import com.storedobject.chart.BarChart;
+import com.storedobject.chart.Color;
+import com.storedobject.chart.Font;
+import com.storedobject.chart.TextStyle;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 
 import java.util.Map;
 
-final class EdyraPilotDashboardStyles {
+public final class EdyraPilotDashboardStyles {
 
-    // Vaadin Charts (Highcharts) renders series/axis colors into SVG via its
-    // own JS layer, not through the page's CSS cascade — a `var(--lumo-*)`
-    // string handed to it is not reliably resolved the way it would be in a
-    // plain CSS property, which left chart series uncolored. This maps the
-    // small set of Lumo tokens the dashboard charts use to the shared theme's
-    // actual light-mode hex values (themes/isygo/styles.css :root) so chart
-    // colors render regardless of the charting library's CSS-variable
-    // support. Unknown tokens pass through unchanged.
+    /**
+     * Fallback chart height for the initial paint, before the shared theme's
+     * {@code --dashboard-chart-height} responsive custom property (which wins
+     * via {@code !important} on {@code .dashboard-chart}) takes over.
+     */
+    public static final String DEFAULT_CHART_HEIGHT = "300px";
+
+    // SO Charts renders colors in the chart canvas, so resolve the Lumo
+    // tokens used by the dashboard to the corresponding theme colors.
     private static final Map<String, String> CHART_COLOR_FALLBACK = Map.ofEntries(
             Map.entry("var(--lumo-primary-text-color)", "#4f46e5"),
             Map.entry("var(--lumo-success-text-color)", "#047857"),
@@ -44,12 +48,10 @@ final class EdyraPilotDashboardStyles {
 
     /**
      * Resolves a {@code var(--lumo-*)} token to its literal hex color for use
-     * in Vaadin Charts (Highcharts) series/axis/tooltip colors, which are
-     * rendered via JS/SVG rather than the CSS cascade. Falls back to the
-     * input string unchanged for tokens not in {@link #CHART_COLOR_FALLBACK}.
+     * in chart series and text. Unknown tokens pass through unchanged.
      */
-    static SolidColor resolveChartColor(String cssToken) {
-        return new SolidColor(CHART_COLOR_FALLBACK.getOrDefault(cssToken, cssToken));
+    static Color resolveChartColor(String cssToken) {
+        return new Color(CHART_COLOR_FALLBACK.getOrDefault(cssToken, cssToken));
     }
 
     static void applySurface(Component component) {
@@ -85,7 +87,7 @@ final class EdyraPilotDashboardStyles {
         return header;
     }
 
-    static Div emptyState(VaadinIcon icon, String message) {
+    public static Div emptyState(VaadinIcon icon, String message) {
         Icon emptyIcon = icon.create();
         emptyIcon.getElement().setAttribute("aria-hidden", "true");
         emptyIcon.addClassName("dashboard-empty__icon");
@@ -97,10 +99,72 @@ final class EdyraPilotDashboardStyles {
         return emptyState;
     }
 
-    static Style chartTextStyle(String colorToken) {
-        Style style = new Style();
+    /**
+     * Rounds the top corners of a bar/column series for a softer, more
+     * modern look (same technique already used by the profile login-activity
+     * chart).
+     */
+    public static void roundBars(BarChart series, int radius) {
+        series.getItemStyle(true).getBorder(true).setRadius(radius);
+    }
+
+    /**
+     * Adds a cross-hair pointer to an axis so hovering the chart highlights
+     * the nearest category/value — easier to read than a bare tooltip.
+     */
+    public static void crosshair(Axis axis) {
+        axis.getPointer(true).setType(Axis.PointerType.CROSS_HAIR);
+    }
+
+    /**
+     * Builds one row of a custom chart legend: a colored swatch (indexed to
+     * match the {@code .dashboard-chart-legend__swatch[data-color]} palette
+     * in the shared theme), a label, and a value. Used in place of SO
+     * Charts' own canvas-rendered legend so every dashboard chart gets the
+     * same legible, consistently styled legend.
+     */
+    public static HorizontalLayout chartLegendRow(String label, String value, int colorIndex) {
+        Div swatch = new Div();
+        swatch.addClassName("dashboard-chart-legend__swatch");
+        swatch.getElement().setAttribute("data-color", Integer.toString(colorIndex));
+        swatch.getElement().setAttribute("aria-hidden", "true");
+
+        Span name = new Span(label);
+        name.addClassName("dashboard-chart-legend__label");
+        name.getElement().setAttribute("title", label);
+        Span valueSpan = new Span(value);
+        valueSpan.addClassName("dashboard-chart-legend__value");
+
+        HorizontalLayout row = new HorizontalLayout(swatch, name, valueSpan);
+        row.setWidthFull();
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.setSpacing(true);
+        row.addClassName("dashboard-chart-legend__row");
+        row.expand(name);
+        return row;
+    }
+
+    static TextStyle chartTextStyle(String colorToken) {
+        TextStyle style = new TextStyle();
         style.setColor(resolveChartColor(colorToken));
-        style.setFontFamily("var(--lumo-font-family)");
+        style.setFontStyle(new Font(Font.Family.sans_serif(), Font.Size.medium()));
         return style;
+    }
+
+    public static void styleAxis(Axis axis, String title, boolean showGrid) {
+        axis.setName(title);
+        axis.setNameTextStyle(chartTextStyle("var(--lumo-secondary-text-color)"));
+        axis.getLabel(true).setColor(resolveChartColor("var(--lumo-secondary-text-color)"));
+        axis.getTicks(true).getStyle(true)
+                .setColor(resolveChartColor("var(--lumo-contrast-10pct)"));
+        if (showGrid) {
+            axis.getGridLines(true).getStyle(true)
+                    .setColor(resolveChartColor("var(--lumo-contrast-10pct)"));
+        }
+    }
+
+    public static void styleLegend(com.storedobject.chart.SOChart chart) {
+        chart.getDefaultLegend().getTextStyle(true)
+                .setColor(resolveChartColor("var(--lumo-secondary-text-color)"));
     }
 }

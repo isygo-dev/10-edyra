@@ -25,8 +25,12 @@ import java.time.LocalDate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_COMPLIANCE,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_COMPLIANCE_TENANT_CODE,
-                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
+        uniqueConstraints = {
+                @UniqueConstraint(name = SchemaUcConstantName.UC_COMPLIANCE_TENANT_CODE,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_COMPLIANCE_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        })
 public class Compliance extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
         IStatusAssignable<IEnumComplianceStatus.Types> {
 

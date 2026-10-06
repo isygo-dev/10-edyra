@@ -40,18 +40,23 @@ import java.util.List;
 @Entity
 @Table(
         name = SchemaTableConstantName.T_PARENT,
-        uniqueConstraints = @UniqueConstraint(
-                name = SchemaUcConstantName.UC_PARENT_TENANT_CODE,
-                columnNames = {
-                        SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_CODE
-                }
-        ),
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_PARENT_TENANT_CODE,
+                        columnNames = {
+                                SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_CODE
+                        }
+                ),
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_PARENT_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        },
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_PARENT_TENANT,
                         columnList = SchemaColumnConstantName.C_TENANT),
-                @Index(name = SchemaIndexConstantName.IDX_PARENT_ACTIVE,
-                        columnList = SchemaColumnConstantName.C_ACTIVE)
+                @Index(name = SchemaIndexConstantName.IDX_PARENT_STATUS,
+                        columnList = SchemaColumnConstantName.C_STATUS)
         }
 )
 @SecondaryTable(
@@ -100,7 +105,8 @@ public class Parent extends AuditableEntity<Long>
      * Soft-activation flag. {@code false} = archived parent.
      */
     @Builder.Default
-    @ColumnDefault("ENABLED")
+    @ColumnDefault("'ENABLED'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
     private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 
@@ -130,8 +136,7 @@ public class Parent extends AuditableEntity<Long>
      * Gender identity. Example: {@code MALE}, {@code FEMALE}.
      */
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_GENDER,
-            length = IEnumGender.STR_ENUM_SIZE)
+    @Column(name = SchemaColumnConstantName.C_GENDER, length = IEnumGender.STR_ENUM_SIZE)
     private IEnumGender.Types gender;
 
     /**
@@ -234,15 +239,14 @@ public class Parent extends AuditableEntity<Long>
      * Preferred language for notifications. Example: {@code FR}, {@code EN}, {@code AR}.
      */
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_PREFERRED_LANGUAGE,
-            length = IEnumLanguage.STR_ENUM_SIZE)
+    @Column(name = SchemaColumnConstantName.C_PREFERRED_LANGUAGE, length = IEnumLanguage.STR_ENUM_SIZE)
     private IEnumLanguage.Types preferredLanguage;
 
     /**
      * Whether the parent accepts email notifications.
      */
     @Builder.Default
-    @ColumnDefault("true")
+    @ColumnDefault("'true'")
     @Column(name = SchemaColumnConstantName.C_RECEIVE_EMAIL_NOTIFICATIONS)
     private Boolean receiveEmailNotifications = true;
 
@@ -250,7 +254,7 @@ public class Parent extends AuditableEntity<Long>
      * Whether the parent accepts SMS notifications.
      */
     @Builder.Default
-    @ColumnDefault("true")
+    @ColumnDefault("'true'")
     @Column(name = SchemaColumnConstantName.C_RECEIVE_SMS_NOTIFICATIONS)
     private Boolean receiveSmsNotifications = true;
 
@@ -258,7 +262,7 @@ public class Parent extends AuditableEntity<Long>
      * Whether the parent accepts push notifications in the mobile app.
      */
     @Builder.Default
-    @ColumnDefault("true")
+    @ColumnDefault("'true'")
     @Column(name = SchemaColumnConstantName.C_RECEIVE_PUSH_NOTIFICATIONS)
     private Boolean receivePushNotifications = true;
 

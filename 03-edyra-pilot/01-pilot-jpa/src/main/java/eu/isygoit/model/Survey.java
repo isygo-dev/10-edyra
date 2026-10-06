@@ -4,10 +4,7 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
-import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.model.schema.SchemaConstantSize;
-import eu.isygoit.model.schema.SchemaFkConstantName;
-import eu.isygoit.model.schema.SchemaTableConstantName;
+import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -26,7 +23,9 @@ import java.util.List;
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_SURVEY)
+@Table(name = SchemaTableConstantName.T_SURVEY,
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_SURVEY_CODE,
+                columnNames = SchemaColumnConstantName.C_CODE))
 public class Survey extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
         IStatusAssignable<IEnumSurveyStatus.Types> {
 

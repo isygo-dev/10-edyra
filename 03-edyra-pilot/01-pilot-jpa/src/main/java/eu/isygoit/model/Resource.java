@@ -31,7 +31,10 @@ import java.time.LocalDate;
                         columnNames = {
                                 SchemaColumnConstantName.C_TENANT,
                                 SchemaColumnConstantName.C_CODE
-                        })
+                        }),
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_RESOURCE_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
         },
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_RESOURCE_TENANT_CATEGORY,

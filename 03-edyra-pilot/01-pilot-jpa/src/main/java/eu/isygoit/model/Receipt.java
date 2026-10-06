@@ -55,7 +55,7 @@ public class Receipt extends AuditableEntity<Long> implements ITenantAssignable 
     private String recipientProfile;
 
     @Builder.Default
-    @ColumnDefault("false")
+    @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_READ, nullable = false)
     private Boolean read = false;
 

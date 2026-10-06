@@ -26,8 +26,12 @@ import java.time.LocalDateTime;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_INCIDENT,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_INCIDENT_TENANT_CODE,
-                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
+        uniqueConstraints = {
+                @UniqueConstraint(name = SchemaUcConstantName.UC_INCIDENT_TENANT_CODE,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_INCIDENT_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        })
 public class Incident extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
         IStatusAssignable<IEnumIncidentStatus.Types> {
 

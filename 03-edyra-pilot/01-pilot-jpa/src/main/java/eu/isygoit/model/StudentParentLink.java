@@ -136,26 +136,25 @@ public class StudentParentLink extends AuditableEntity<Long>
      * Responsibility selections — one enum per concern
      * ================================================================== */
 
-    @Enumerated(EnumType.STRING)
     @ColumnDefault("'NONE'")
-    @Column(name = SchemaColumnConstantName.C_PARENT_PRIMARY_CONTACT,
-            length = IEnumParentSelection.STR_ENUM_SIZE)
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_PARENT_PRIMARY_CONTACT, length = IEnumParentSelection.STR_ENUM_SIZE)
     private IEnumParentSelection.Types primaryContact;
 
-    @Enumerated(EnumType.STRING)
     @ColumnDefault("'NONE'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_PARENT_FINANCIAL_RESPONSIBLE,
             length = IEnumParentSelection.STR_ENUM_SIZE)
     private IEnumParentSelection.Types financialResponsible;
 
-    @Enumerated(EnumType.STRING)
     @ColumnDefault("'NONE'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_PARENT_LEGAL_GUARDIAN,
             length = IEnumParentSelection.STR_ENUM_SIZE)
     private IEnumParentSelection.Types legalGuardian;
 
-    @Enumerated(EnumType.STRING)
     @ColumnDefault("'NONE'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_PARENT_EMERGENCY_CONTACT,
             length = IEnumParentSelection.STR_ENUM_SIZE)
     private IEnumParentSelection.Types emergencyContact;

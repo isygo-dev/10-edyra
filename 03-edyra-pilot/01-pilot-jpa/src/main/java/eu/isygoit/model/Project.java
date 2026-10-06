@@ -4,10 +4,7 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
-import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.model.schema.SchemaConstantSize;
-import eu.isygoit.model.schema.SchemaFkConstantName;
-import eu.isygoit.model.schema.SchemaTableConstantName;
+import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,7 +24,9 @@ import java.util.List;
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_PROJECT)
+@Table(name = SchemaTableConstantName.T_PROJECT,
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_PROJECT_CODE,
+                columnNames = SchemaColumnConstantName.C_CODE))
 public class Project extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
         IStatusAssignable<IEnumProjectStatus.Types> {
 
@@ -67,7 +66,7 @@ public class Project extends AuditableEntity<Long> implements ITenantAssignable,
     private IEnumProjectStatus.Types status;
 
     @Builder.Default
-    @ColumnDefault("0")
+    @ColumnDefault("'0'")
     @Column(name = SchemaColumnConstantName.C_PROGRESS, nullable = false)
     private Integer progress = 0;
 

@@ -3,7 +3,6 @@ package eu.isygoit.model;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -25,10 +24,14 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_ACADEMIC_PERIOD,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_ACADEMIC_PERIOD_TENANT_CODE_YEAR,
-                columnNames = {SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_CODE,
-                        SchemaColumnConstantName.C_SCHOOL_YEAR}),
+        uniqueConstraints = {
+                @UniqueConstraint(name = SchemaUcConstantName.UC_ACADEMIC_PERIOD_TENANT_CODE_YEAR,
+                        columnNames = {SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_CODE,
+                                SchemaColumnConstantName.C_SCHOOL_YEAR}),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_ACADEMIC_PERIOD_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        },
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_ACADEMIC_PERIOD_TENANT,
                         columnList = SchemaColumnConstantName.C_TENANT),
@@ -103,7 +106,8 @@ public class AcademicPeriod extends AuditableEntity<Long>
     private SchoolYear schoolYearRef;
 
     @Builder.Default
-    @ColumnDefault("ENABLED")
+    @ColumnDefault("'ENABLED'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
     private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 

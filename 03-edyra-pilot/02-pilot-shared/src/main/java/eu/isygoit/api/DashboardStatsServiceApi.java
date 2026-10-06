@@ -17,8 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
  * The implementation ({@code DashboardStatsServiceApi} for the {@code test} profile) is responsible
  * for providing the data. This interface only describes the HTTP surface.
  */
-@Tag(name = "Dashboard Stats", description = "Endpoints exposing aggregated dashboard statistics")
-@RequestMapping(path = "/api/dashboard/stats", produces = MediaType.APPLICATION_JSON_VALUE)
 public interface DashboardStatsServiceApi {
 
     @Operation(summary = "Get the full aggregated dashboard snapshot",

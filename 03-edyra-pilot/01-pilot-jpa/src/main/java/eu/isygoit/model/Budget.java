@@ -28,9 +28,14 @@ import java.util.List;
 @Entity
 @Table(
         name = SchemaTableConstantName.T_BUDGET,
-        uniqueConstraints = @UniqueConstraint(
-                name = SchemaUcConstantName.UC_BUDGET_TENANT_CODE,
-                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_BUDGET_TENANT_CODE,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_BUDGET_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        },
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_BUDGET_TENANT_CODE,
                         columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_CODE),
@@ -126,7 +131,7 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
      * Write-side of the {@code project} link: the foreign key id.
      */
     @Column(name = SchemaColumnConstantName.C_PROJECT)
-    private Long project;
+    private String project;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_PROJECT,

@@ -270,6 +270,38 @@
   min-width: 0;
 }
 
+// Custom chart legend rows (built by EdyraPilotDashboardStyles.chartLegendRow,
+// used instead of SO Charts' own canvas legend so every dashboard chart gets
+// the same legible, theme-consistent, hoverable legend).
+.dashboard-root .dashboard-chart-legend__row {
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--lumo-contrast-5pct);
+  }
+}
+
+// Compact horizontal legend for 2-series charts (budget planned/actual,
+// performance average/benchmark) — sits under the chart instead of in a
+// tall side column, since those charts need the full width for their axis.
+.dashboard-root .dashboard-chart-legend--inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  .dashboard-chart-legend__row {
+    width: auto !important;
+    flex: 0 1 auto;
+  }
+}
+
+// Neutral "benchmark" swatch — a 6th series color the shared 5-color
+// palette doesn't define (indices 0-4 are accent/success/primary/error/info).
+.dashboard-root .dashboard-chart-legend__swatch[data-color="5"] {
+  background: var(--lumo-contrast-40pct);
+}
+
 // ---------------------------------------------------------------------------
 // Geographic map / location list (dashboard embed)
 // ---------------------------------------------------------------------------
@@ -310,14 +342,32 @@
 
 // ---------------------------------------------------------------------------
 // Performance details (trend chart + KPI targets side by side)
+//
+// This is a plain Vaadin HorizontalLayout with no explicit width split on
+// its two children, so it was previously sized by ambiguous default flex
+// behavior — the chart column could collapse narrower than its content
+// (e.g. the in-canvas chart title) actually needed, clipping it. Made this
+// an explicit, self-owned grid instead so the chart always gets a
+// guaranteed, predictable column width.
 // ---------------------------------------------------------------------------
 .edyra-dashboard-performance-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--edyra-gap);
+  width: 100%;
   min-width: 0;
 
   > * {
     min-width: 0;
     max-width: 100%;
+    width: auto;
     box-sizing: border-box;
+  }
+}
+
+@media (max-width: 1199px) {
+  .edyra-dashboard-performance-details {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

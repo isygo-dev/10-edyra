@@ -1,7 +1,6 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumStudentStatus;
@@ -39,20 +38,25 @@ import java.util.List;
 @Entity
 @Table(
         name = SchemaTableConstantName.T_STUDENT,
-        uniqueConstraints = @UniqueConstraint(
-                name = SchemaUcConstantName.UC_STUDENT_TENANT_CODE,
-                columnNames = {
-                        SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_CODE
-                }
-        ),
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_STUDENT_TENANT_CODE,
+                        columnNames = {
+                                SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_CODE
+                        }
+                ),
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_STUDENT_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        },
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_STUDENT_TENANT,
                         columnList = SchemaColumnConstantName.C_TENANT),
                 @Index(name = SchemaIndexConstantName.IDX_STUDENT_CATEGORY,
                         columnList = SchemaColumnConstantName.C_STUDENT_CATEGORY),
-                @Index(name = SchemaIndexConstantName.IDX_STUDENT_ACTIVE,
-                        columnList = SchemaColumnConstantName.C_ACTIVE)
+                @Index(name = SchemaIndexConstantName.IDX_STUDENT_STATUS,
+                        columnList = SchemaColumnConstantName.C_STATUS)
         }
 )
 @SecondaryTable(
@@ -205,7 +209,7 @@ public class Student extends AuditableEntity<Long>
     private List<IEnumLanguage.Types> languages;
 
     @Builder.Default
-    @ColumnDefault("false")
+    @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_HAS_SPECIAL_NEEDS)
     private Boolean hasSpecialNeeds = false;
 
@@ -214,7 +218,7 @@ public class Student extends AuditableEntity<Long>
     private String specialNeedsDescription;
 
     @Builder.Default
-    @ColumnDefault("false")
+    @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_HAS_SCHOLARSHIP)
     private Boolean hasScholarship = false;
 

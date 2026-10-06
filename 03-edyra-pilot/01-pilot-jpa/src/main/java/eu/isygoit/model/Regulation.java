@@ -35,16 +35,20 @@ import java.time.LocalDate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_REGULATION,
-        uniqueConstraints = @UniqueConstraint(
-                name = SchemaUcConstantName.UC_REGULATION_RESOLUTION,
-                columnNames = {
-                        SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_CATEGORY,
-                        SchemaColumnConstantName.C_KEY,
-                        SchemaColumnConstantName.C_SCOPE_TYPE,
-                        SchemaColumnConstantName.C_SCOPE_REF,
-                        SchemaColumnConstantName.C_EFFECTIVE_FROM
-                }))
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_REGULATION_RESOLUTION,
+                        columnNames = {
+                                SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_CATEGORY,
+                                SchemaColumnConstantName.C_KEY,
+                                SchemaColumnConstantName.C_SCOPE_TYPE,
+                                SchemaColumnConstantName.C_SCOPE_REF,
+                                SchemaColumnConstantName.C_EFFECTIVE_FROM
+                        }),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_REGULATION_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        })
 public class Regulation extends AuditableEntity<Long>
         implements ITenantAssignable,
         ICodeAssignable,
@@ -72,9 +76,7 @@ public class Regulation extends AuditableEntity<Long>
     // ─── Identification ────────────────────────────────────────────
 
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_CATEGORY,
-            length = IEnumRegulationCategory.STR_ENUM_SIZE,
-            nullable = false)
+    @Column(name = SchemaColumnConstantName.C_CATEGORY, length = IEnumRegulationCategory.STR_ENUM_SIZE, nullable = false)
     private IEnumRegulationCategory.Types category;
 
     @Column(name = SchemaColumnConstantName.C_KEY,
@@ -84,21 +86,18 @@ public class Regulation extends AuditableEntity<Long>
 
     // ─── Execution mode ────────────────────────────────────────────
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_MODE,
-            length = IEnumRegulationMode.STR_ENUM_SIZE,
-            nullable = false)
-    @ColumnDefault("'VALUE'")
     @Builder.Default
+    @ColumnDefault("'VALUE'")
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_MODE, length = IEnumRegulationMode.STR_ENUM_SIZE, nullable = false)
     private IEnumRegulationMode.Types mode = IEnumRegulationMode.Types.VALUE;
 
     // ─── VALUE mode (typed scalar) ─────────────────────────────────
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_VALUE_TYPE,
-            length = IEnumRegulationValueType.STR_ENUM_SIZE)
-    @ColumnDefault("'STRING'")
     @Builder.Default
+    @ColumnDefault("'STRING'")
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_VALUE_TYPE, length = IEnumRegulationValueType.STR_ENUM_SIZE)
     private IEnumRegulationValueType.Types valueType = IEnumRegulationValueType.Types.STRING;
 
     @Lob
@@ -169,7 +168,8 @@ public class Regulation extends AuditableEntity<Long>
     private String description;
 
     @Builder.Default
-    @ColumnDefault("ENABLED")
+    @ColumnDefault("'ENABLED'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
     private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 }

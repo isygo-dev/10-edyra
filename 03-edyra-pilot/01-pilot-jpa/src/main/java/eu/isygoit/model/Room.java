@@ -27,8 +27,12 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_ROOM,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_ROOM_TENANT_CODE,
-                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
+        uniqueConstraints = {
+                @UniqueConstraint(name = SchemaUcConstantName.UC_ROOM_TENANT_CODE,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_ROOM_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        })
 public class Room extends AuditableEntity<Long>
         implements ITenantAssignable, ICodeAssignable ,
         IStatusAssignable<IEnumRoomStatus.Types> {
@@ -64,17 +68,17 @@ public class Room extends AuditableEntity<Long>
     private String building;
 
     @Builder.Default
-    @ColumnDefault("false")
+    @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_HAS_PROJECTOR, nullable = false)
     private Boolean hasProjector = false;
 
     @Builder.Default
-    @ColumnDefault("false")
+    @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_HAS_WHITEBOARD, nullable = false)
     private Boolean hasWhiteboard = false;
 
     @Builder.Default
-    @ColumnDefault("false")
+    @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_HAS_WIFI, nullable = false)
     private Boolean hasWiFi = false;
 

@@ -28,14 +28,19 @@ import org.hibernate.annotations.DynamicUpdate;
 @Entity
 @Table(
         name = SchemaTableConstantName.T_SCHOOL_CLASS,
-        uniqueConstraints = @UniqueConstraint(
-                name = SchemaUcConstantName.UC_SCHOOL_CLASS_TENANT_NAME_YEAR,
-                columnNames = {
-                        SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_NAME,
-                        SchemaColumnConstantName.C_SCHOOL_YEAR
-                }
-        ),
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_SCHOOL_CLASS_TENANT_NAME_YEAR,
+                        columnNames = {
+                                SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_NAME,
+                                SchemaColumnConstantName.C_SCHOOL_YEAR
+                        }
+                ),
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_SCHOOL_CLASS_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        },
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_SCHOOL_CLASS_TENANT,
                         columnList = SchemaColumnConstantName.C_TENANT),

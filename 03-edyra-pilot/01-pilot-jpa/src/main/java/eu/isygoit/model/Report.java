@@ -7,6 +7,7 @@ import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
 import eu.isygoit.model.schema.SchemaTableConstantName;
+import eu.isygoit.model.schema.SchemaUcConstantName;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -28,7 +29,9 @@ import java.util.Map;
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_REPORT)
+@Table(name = SchemaTableConstantName.T_REPORT,
+        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_REPORT_CODE,
+                columnNames = SchemaColumnConstantName.C_CODE))
 public class Report extends AuditableEntity<Long>
         implements ITenantAssignable,
         ICodeAssignable,
@@ -81,7 +84,8 @@ public class Report extends AuditableEntity<Long>
     private String lastGeneratedBy;
 
     @Builder.Default
-    @ColumnDefault("ENABLED")
+    @ColumnDefault("'ENABLED'")
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
     private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
 }

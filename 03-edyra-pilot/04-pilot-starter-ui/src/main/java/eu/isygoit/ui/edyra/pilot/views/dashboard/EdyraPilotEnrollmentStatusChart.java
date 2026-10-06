@@ -1,16 +1,12 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
-import com.vaadin.flow.component.charts.Chart;
-import com.vaadin.flow.component.charts.model.ChartType;
-import com.vaadin.flow.component.charts.model.Configuration;
-import com.vaadin.flow.component.charts.model.DataSeries;
-import com.vaadin.flow.component.charts.model.DataSeriesItem;
-import com.vaadin.flow.component.charts.model.Legend;
-import com.vaadin.flow.component.charts.model.PlotOptionsPie;
-import com.vaadin.flow.component.charts.model.Tooltip;
-import com.vaadin.flow.component.charts.model.style.Color;
+import com.storedobject.chart.AbstractColor;
+import com.storedobject.chart.CategoryData;
+import com.storedobject.chart.Data;
+import com.storedobject.chart.PieChart;
+import com.storedobject.chart.SOChart;
+import com.storedobject.chart.Tooltip;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -18,11 +14,12 @@ import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.i18n.I18n;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
 
-    private static final List<Color> CHART_COLORS = List.of(
+    private static final List<AbstractColor> CHART_COLORS = List.of(
             EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-warning-text-color)"),
             EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-success-text-color)"),
             EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-primary-text-color)"),
@@ -63,23 +60,16 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
             return;
         }
 
-        Chart chart = new Chart(ChartType.PIE);
+        SOChart chart = new SOChart();
         chart.setWidthFull();
-        chart.setHeight("240px");
+        chart.setHeight(EdyraPilotDashboardStyles.DEFAULT_CHART_HEIGHT);
         chart.addClassName("dashboard-chart");
         chart.getElement().setAttribute("aria-label", I18n.t("edyra.pilot.dashboard.enrollment.mix.title"));
+        chart.disableDefaultLegend();
+        chart.getDefaultTooltip().setType(Tooltip.Type.Item);
 
-        Configuration configuration = chart.getConfiguration();
-        configuration.setLegend(new Legend(false));
-        Tooltip tooltip = new Tooltip();
-        tooltip.setBackgroundColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-base-color)"));
-        tooltip.setBorderColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-20pct)"));
-        tooltip.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-body-text-color)"));
-        configuration.setTooltip(tooltip);
-        PlotOptionsPie pieOptions = new PlotOptionsPie();
-        pieOptions.setInnerSize("58%");
-        configuration.setPlotOptions(pieOptions);
-        DataSeries statusSeries = new DataSeries();
+        List<String> labels = new ArrayList<>();
+        List<Number> values = new ArrayList<>();
         VerticalLayout legend = new VerticalLayout();
         legend.setPadding(false);
         legend.setSpacing(false);
@@ -89,39 +79,23 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
         for (DashboardStatsDto.EnrollmentStatusCount status : stats.getEnrollmentStatusBreakdown()) {
             String label = I18n.t("enrollment.status." + status.getStatus());
             int paletteIndex = Math.min(colorIndex, CHART_COLORS.size() - 1);
-            DataSeriesItem item = new DataSeriesItem(label, status.getCount());
-            item.setColor(CHART_COLORS.get(paletteIndex));
-            statusSeries.add(item);
-            legend.add(legendRow(label, status.getCount(), paletteIndex));
+            labels.add(label);
+            values.add(status.getCount());
+            legend.add(EdyraPilotDashboardStyles.chartLegendRow(
+                    label, Long.toString(status.getCount()), paletteIndex));
             colorIndex++;
         }
-        configuration.addSeries(statusSeries);
+        PieChart statusChart = new PieChart(
+                new CategoryData(labels.toArray(String[]::new)),
+                new Data(values.toArray(Number[]::new)));
+        statusChart.setColors(CHART_COLORS.toArray(AbstractColor[]::new));
+        statusChart.setHoleRadius(com.storedobject.chart.Size.percentage(58));
+        chart.add(statusChart);
 
         HorizontalLayout chartLayout = new HorizontalLayout(chart, legend);
         chartLayout.setWidthFull();
         chartLayout.setSpacing(true);
         chartLayout.addClassName("dashboard-enrollment-layout");
         chartContainer.add(chartLayout);
-    }
-
-    private HorizontalLayout legendRow(String label, long count, int colorIndex) {
-        Div swatch = new Div();
-        swatch.addClassName("dashboard-chart-legend__swatch");
-        swatch.getElement().setAttribute("data-color", Integer.toString(colorIndex));
-        swatch.getElement().setAttribute("aria-hidden", "true");
-
-        Span name = new Span(label);
-        name.addClassName("dashboard-chart-legend__label");
-        name.getElement().setAttribute("title", label);
-        Span value = new Span(Long.toString(count));
-        value.addClassName("dashboard-chart-legend__value");
-
-        HorizontalLayout row = new HorizontalLayout(swatch, name, value);
-        row.setWidthFull();
-        row.setAlignItems(Alignment.CENTER);
-        row.setSpacing(true);
-        row.addClassName("dashboard-chart-legend__row");
-        row.expand(name);
-        return row;
     }
 }

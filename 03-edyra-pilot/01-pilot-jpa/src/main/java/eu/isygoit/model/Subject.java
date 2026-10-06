@@ -23,8 +23,12 @@ import org.hibernate.annotations.DynamicUpdate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_SUBJECT,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_SUBJECT_TENANT_CODE,
-                columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}))
+        uniqueConstraints = {
+                @UniqueConstraint(name = SchemaUcConstantName.UC_SUBJECT_TENANT_CODE,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_SUBJECT_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        })
 public class Subject extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
         IStatusAssignable<IEnumSubjectStatus.Types> {
 
@@ -54,6 +58,7 @@ public class Subject extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_COEFFICIENT)
     private Integer coefficient;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_CATEGORY, length = IEnumSubjectCategory.STR_ENUM_SIZE)
     private IEnumSubjectCategory.Types category;
 

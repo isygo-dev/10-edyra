@@ -1,8 +1,15 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
-import com.vaadin.flow.component.charts.Chart;
-import com.vaadin.flow.component.charts.model.*;
+import com.storedobject.chart.Data;
+import com.storedobject.chart.DataType;
+import com.storedobject.chart.LineChart;
+import com.storedobject.chart.RectangularCoordinate;
+import com.storedobject.chart.SOChart;
+import com.storedobject.chart.Tooltip;
+import com.storedobject.chart.XAxis;
+import com.storedobject.chart.YAxis;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -97,67 +104,69 @@ public class EdyraPilotPerformanceStats extends AbstractStatSection {
 
     private void renderPerformanceTrend(List<DashboardStatsDto.PerformanceTrend> trends) {
         trendChartContainer.removeAll();
+        H5 chartTitle = new H5(I18n.t("performance.trend.title"));
+        chartTitle.addClassName("dashboard-card__subtitle");
+        trendChartContainer.add(chartTitle);
         if (trends.isEmpty()) {
             trendChartContainer.add(EdyraPilotDashboardStyles.emptyState(
                     VaadinIcon.CHART_LINE, I18n.t("performance.chart.noData")));
             return;
         }
 
-        Chart chart = new Chart(ChartType.SPLINE);
+        SOChart chart = new SOChart();
         chart.setWidthFull();
-        chart.setHeight("260px");
+        chart.setHeight(EdyraPilotDashboardStyles.DEFAULT_CHART_HEIGHT);
         chart.addClassName("dashboard-chart");
         chart.getElement().setAttribute("aria-label", I18n.t("performance.trend.title"));
+        chart.disableDefaultLegend();
+        chart.getDefaultTooltip().setType(Tooltip.Type.Axis);
 
-        Configuration configuration = chart.getConfiguration();
-        configuration.setTitle(I18n.t("performance.trend.title"));
-        configuration.getTitle().setStyle(
-                EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-header-text-color)"));
+        Number[] years = trends.stream().map(trend -> (Number) trend.getYear()).toArray(Number[]::new);
+        Data yearData = new Data(years);
+        XAxis xAxis = new XAxis(yearData);
+        EdyraPilotDashboardStyles.styleAxis(
+                xAxis, I18n.t("performance.trend.year"), false);
+        EdyraPilotDashboardStyles.crosshair(xAxis);
+        YAxis yAxis = new YAxis(DataType.NUMBER);
+        EdyraPilotDashboardStyles.styleAxis(
+                yAxis, I18n.t("performance.trend.score"), true);
+        yAxis.setMin(0);
+        RectangularCoordinate coordinate = new RectangularCoordinate(xAxis, yAxis);
 
-        XAxis xAxis = new XAxis();
-        AxisTitle xTitle = new AxisTitle(I18n.t("performance.trend.year"));
-        xTitle.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
-        xAxis.setTitle(xTitle);
-        xAxis.setLineColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
-        xAxis.setTickColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
-        Labels xLabels = new Labels();
-        xLabels.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
-        xAxis.setLabels(xLabels);
-        configuration.addxAxis(xAxis);
+        LineChart averageSeries = new LineChart(yearData, new Data(
+                trends.stream().map(trend -> trend.getAverageGrade()).toArray(Double[]::new)));
+        averageSeries.setName(I18n.t("performance.trend.average"));
+        averageSeries.setSmoothness(true);
+        averageSeries.setColors(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-warning-text-color)"));
+        averageSeries.plotOn(coordinate);
 
-        YAxis yAxis = new YAxis();
-        AxisTitle yTitle = new AxisTitle(I18n.t("performance.trend.score"));
-        yTitle.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
-        yAxis.setTitle(yTitle);
-        yAxis.setLineColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
-        yAxis.setTickColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
-        yAxis.setGridLineColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-10pct)"));
-        Labels yLabels = new Labels();
-        yLabels.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-secondary-text-color)"));
-        yAxis.setLabels(yLabels);
-        configuration.addyAxis(yAxis);
+        LineChart benchmarkSeries = new LineChart(yearData, new Data(
+                trends.stream().map(trend -> trend.getBenchmark()).toArray(Double[]::new)));
+        benchmarkSeries.setName(I18n.t("performance.trend.benchmark"));
+        benchmarkSeries.setSmoothness(true);
+        benchmarkSeries.setColors(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-40pct)"));
+        benchmarkSeries.plotOn(coordinate);
 
-        DataSeries averageSeries = new DataSeries(I18n.t("performance.trend.average"));
-        DataSeries benchmarkSeries = new DataSeries(I18n.t("performance.trend.benchmark"));
-        trends.forEach(trend -> {
-            DataSeriesItem average = new DataSeriesItem(trend.getYear(), trend.getAverageGrade());
-            average.setColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-warning-text-color)"));
-            averageSeries.add(average);
+        chart.add(coordinate, averageSeries, benchmarkSeries);
 
-            DataSeriesItem benchmark = new DataSeriesItem(trend.getYear(), trend.getBenchmark());
-            benchmark.setColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-40pct)"));
-            benchmarkSeries.add(benchmark);
-        });
-        configuration.addSeries(averageSeries);
-        configuration.addSeries(benchmarkSeries);
+        DashboardStatsDto.PerformanceTrend latest = trends.get(trends.size() - 1);
+        VerticalLayout legend = new VerticalLayout();
+        legend.setPadding(false);
+        legend.setSpacing(false);
+        legend.addClassName("dashboard-chart-legend");
+        legend.addClassName("dashboard-chart-legend--inline");
+        legend.add(EdyraPilotDashboardStyles.chartLegendRow(
+                I18n.t("performance.trend.average"),
+                String.format(Locale.getDefault(), "%.1f", latest.getAverageGrade()), 0));
+        legend.add(EdyraPilotDashboardStyles.chartLegendRow(
+                I18n.t("performance.trend.benchmark"),
+                String.format(Locale.getDefault(), "%.1f", latest.getBenchmark()), 5));
 
-        Tooltip tooltip = new Tooltip();
-        tooltip.setShared(true);
-        tooltip.setBackgroundColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-base-color)"));
-        tooltip.setBorderColor(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-contrast-20pct)"));
-        tooltip.setStyle(EdyraPilotDashboardStyles.chartTextStyle("var(--lumo-body-text-color)"));
-        configuration.setTooltip(tooltip);
-        trendChartContainer.add(chart);
+        VerticalLayout chartWithLegend = new VerticalLayout(chart, legend);
+        chartWithLegend.setPadding(false);
+        chartWithLegend.setSpacing(true);
+        chartWithLegend.setWidthFull();
+        trendChartContainer.add(chartWithLegend);
     }
 
     private void renderKpiTargets(List<DashboardStatsDto.KpiTarget> targets) {

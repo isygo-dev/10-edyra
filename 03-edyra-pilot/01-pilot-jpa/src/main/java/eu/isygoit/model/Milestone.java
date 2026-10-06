@@ -57,7 +57,7 @@ public class Milestone extends AuditableEntity<Long> implements ITenantAssignabl
     private LocalDate dueDate;
 
     @Builder.Default
-    @ColumnDefault("false")
+    @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_COMPLETED, nullable = false)
     private Boolean completed = false;
 

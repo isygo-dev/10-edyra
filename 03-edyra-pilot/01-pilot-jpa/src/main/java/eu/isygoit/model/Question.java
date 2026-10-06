@@ -63,7 +63,7 @@ public class Question extends AuditableEntity<Long> implements ITenantAssignable
     private List<String> options;
 
     @Builder.Default
-    @ColumnDefault("true")
+    @ColumnDefault("'true'")
     @Column(name = SchemaColumnConstantName.C_REQUIRED, nullable = false)
     private Boolean required = true;
 }
