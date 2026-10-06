@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.nav;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.INavRegistry;
 
 import java.util.List;
@@ -14,6 +15,7 @@ public final class EdyraPilotNavRegistry implements INavRegistry {
 
             // ─── Gestion académique ──────────────────────────────────
             new NavTarget("edyra.pilot.nav.students", "edyra-pilot/students", VaadinIcon.USER, "edyra-pilot"),
+            new NavTarget("edyra.pilot.nav.student-location-map", "edyra-pilot/students/location-map", VaadinIcon.MAP_MARKER, "edyra-pilot"),
             new NavTarget("edyra.pilot.nav.parents", "edyra-pilot/parents", VaadinIcon.USER, "edyra-pilot"),
             new NavTarget("edyra.pilot.nav.classes", "edyra-pilot/school-classes", VaadinIcon.BOOK, "edyra-pilot"),
             new NavTarget("edyra.pilot.nav.teachers", "edyra-pilot/teachers", VaadinIcon.USER_STAR, "edyra-pilot"),
