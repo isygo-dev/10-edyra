@@ -1,12 +1,12 @@
-@import 'common.scss';
+@use 'common' as *;
 
 // Pilot-specific view decorations
-@import "views/administration";
-@import "views/settings";
-@import "views/calendar";
-@import "views/analysis";
-@import "views/dashboard";
-@import "views/inline-styles";
+@use "views/administration" as *;
+@use "views/settings" as *;
+@use "views/calendar" as *;
+@use "views/analysis" as *;
+@use "views/dashboard" as *;
+@use "views/inline-styles" as *;
 
 .management-view {
   box-sizing: border-box;

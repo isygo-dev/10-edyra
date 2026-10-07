@@ -1,12 +1,12 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
 import eu.isygoit.ui.common.filters.FilterBar;
-import eu.isygoit.edyra.mock.PerformanceMockService;
+import eu.isygoit.api.PerformanceServiceApi;
 
 public class BySubjectPanel extends BasePerformanceListPanel {
 
 
-    public BySubjectPanel(PerformanceMockService service, Runnable onUpdateStats) {
+    public BySubjectPanel(PerformanceServiceApi service, Runnable onUpdateStats) {
         super(service, onUpdateStats);
         postConstruct();
     }

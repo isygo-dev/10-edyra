@@ -5,7 +5,7 @@
 // (.settings-view, not .administration-view) and only ever applied there.
 // ═══════════════════════════════════════════════════════════════════
 
-@import "../abstracts/variables";
+@use "../abstracts/variables" as *;
 
 .settings-view {
   .settings-header {

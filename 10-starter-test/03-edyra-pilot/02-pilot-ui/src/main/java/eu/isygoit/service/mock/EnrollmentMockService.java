@@ -1,0 +1,217 @@
+package eu.isygoit.service.mock;
+
+import eu.isygoit.api.EnrollmentServiceApi;
+import eu.isygoit.dto.common.PaginatedResponseDto;
+import eu.isygoit.dto.data.*;
+import eu.isygoit.dto.data.EnrollmentMinDto;
+import eu.isygoit.enums.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@Profile("test")
+@RequiredArgsConstructor
+public class EnrollmentMockService implements EnrollmentServiceApi {
+
+    private final MockStore store;
+
+    private EnrollmentDto saveInternal(EnrollmentDto d) {
+        if (d.getStudent() == null) throw new IllegalArgumentException("student is required");
+        if (d.getId() == null) {
+            d.setId(store.getEnrollmentIdGen().getAndIncrement());
+            if (d.getStatus() == null) d.setStatus(IEnumEnrollmentStatus.Types.PROMISE);
+            if (d.getRegistrationDate() == null) d.setRegistrationDate(LocalDate.now());
+            if (d.getAssignments() == null) d.setAssignments(new ArrayList<>());
+            if (d.getPayments() == null) d.setPayments(new ArrayList<>());
+            store.getEnrollments().add(d);
+        } else {
+            EnrollmentDto existing = store.findEnrollment(d.getId())
+                    .orElseThrow(() -> new NoSuchElementException("Enrollment not found: " + d.getId()));
+            store.getEnrollments().set(store.getEnrollments().indexOf(existing), d);
+        }
+        return d;
+    }
+
+    // ===== IMappedCrudFetchApi =====
+    @Override public ResponseEntity<List<EnrollmentMinDto>> findAllList() {
+        return MockResponses.listCast(store.getEnrollments());
+    }
+
+    @Override public ResponseEntity<List<EnrollmentDto>> findAllListFull() {
+        return MockResponses.list(store.getEnrollments());
+    }
+
+    @Override public ResponseEntity<PaginatedResponseDto<EnrollmentMinDto>> findAll(Integer page, Integer size) {
+        return MockResponses.paginateCast(store.getEnrollments(), page, size);
+    }
+
+    @Override public ResponseEntity<PaginatedResponseDto<EnrollmentDto>> findAllFull(Integer page, Integer size) {
+        return MockResponses.paginate(store.getEnrollments(), page, size);
+    }
+
+    @Override public ResponseEntity<EnrollmentDto> findById(Long id) {
+        return store.findEnrollment(id).map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @Override public ResponseEntity<Long> getCount() {
+        return MockResponses.count(store.getEnrollments().size());
+    }
+
+    @Override public ResponseEntity<PaginatedResponseDto<EnrollmentDto>> findAllFilteredByCriteria(
+            String criteria, Integer page, Integer size) {
+        return MockResponses.paginate(store.getEnrollments(), page, size);
+    }
+
+    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+        return MockResponses.emptyCriteria();
+    }
+
+    // ===== IMappedCrudPersistApi =====
+    @Override public ResponseEntity<EnrollmentDto> create(EnrollmentDto object) {
+        object.setId(null);
+        return MockResponses.created(saveInternal(object));
+    }
+
+    @Override public ResponseEntity<List<EnrollmentDto>> createBatch(List<EnrollmentDto> objects) {
+        List<EnrollmentDto> created = new ArrayList<>();
+        for (EnrollmentDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        return MockResponses.created(created);
+    }
+
+    @Override public ResponseEntity<EnrollmentDto> update(Long id, EnrollmentDto object) {
+        object.setId(id);
+        return ResponseEntity.ok(saveInternal(object));
+    }
+
+    // ===== IMappedCrudDeleteApi =====
+    @Override public ResponseEntity<?> delete(Long id) {
+        store.getEnrollments().removeIf(e -> Objects.equals(e.getId(), id));
+        return MockResponses.noContent();
+    }
+
+    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+        store.getEnrollments().removeIf(e -> ids.contains(e.getId()));
+        return MockResponses.noContent();
+    }
+
+    // =====================================================================
+    // Domain helpers kept from the original mock
+    // =====================================================================
+
+    public List<EnrollmentDto> findByStudentId(Long studentId) {
+        return store.getEnrollments().stream()
+                .filter(e -> Objects.equals(e.getStudent(), studentId.toString()))
+                .collect(Collectors.toList());
+    }
+
+    public List<EnrollmentDto> findBySchoolYear(String year) {
+        return store.getEnrollments().stream()
+                .filter(e -> Objects.equals(e.getSchoolYear(), year))
+                .collect(Collectors.toList());
+    }
+
+    public List<EnrollmentDto> findByStatus(IEnumEnrollmentStatus.Types s) {
+        return store.getEnrollments().stream()
+                .filter(e -> e.getStatus() == s)
+                .collect(Collectors.toList());
+    }
+
+    public List<EnrollmentDto> findByClassId(Long classId) {
+        return store.getEnrollments().stream()
+                .filter(e -> e.getAssignments() != null && e.getAssignments().stream()
+                        .anyMatch(a -> Objects.equals(a.getSchoolClass(), String.valueOf(classId))))
+                .collect(Collectors.toList());
+    }
+
+    public EnrollmentDto updateStatus(Long id, IEnumEnrollmentStatus.Types newStatus) {
+        EnrollmentDto e = store.findEnrollment(id)
+                .orElseThrow(() -> new NoSuchElementException("Enrollment not found: " + id));
+        e.setStatus(newStatus);
+        return saveInternal(e);
+    }
+
+    public AssignmentDto addAssignment(Long enrollmentId, Long classId, LocalDate assignmentDate) {
+        EnrollmentDto e = store.findEnrollment(enrollmentId)
+                .orElseThrow(() -> new NoSuchElementException("Enrollment not found: " + enrollmentId));
+        if (e.getAssignments() == null) e.setAssignments(new ArrayList<>());
+
+        e.getAssignments().stream().filter(a -> a.getEndDate() == null).forEach(a -> {
+            a.setEndDate(assignmentDate.minusDays(1));
+            a.setStatus(IEnumAssignmentStatus.Types.TRANSFERRED);
+        });
+
+        SchoolClassDto cls = store.findSchoolClass(classId).orElse(null);
+        AssignmentDto a = AssignmentDto.builder()
+                .id(store.getAssignmentIdGen().getAndIncrement())
+                .enrollment(enrollmentId)
+                .schoolClass(cls != null ? cls.getCode() : null)
+                .schoolClassName(cls != null ? cls.getName() : "Unknown")
+                .assignmentDate(assignmentDate)
+                .status(IEnumAssignmentStatus.Types.PROVISIONAL)
+                .build();
+        e.getAssignments().add(a);
+        store.getAssignments().add(a);
+        saveInternal(e);
+        return a;
+    }
+
+    public AssignmentDto confirmAssignment(Long assignmentId) {
+        for (EnrollmentDto e : store.getEnrollments()) {
+            if (e.getAssignments() == null) continue;
+            for (AssignmentDto a : e.getAssignments()) {
+                if (Objects.equals(a.getId(), assignmentId)) {
+                    a.setStatus(IEnumAssignmentStatus.Types.DEFINITIVE);
+                    saveInternal(e);
+                    return a;
+                }
+            }
+        }
+        throw new NoSuchElementException("Assignment not found: " + assignmentId);
+    }
+
+    public void removeAssignment(Long enrollmentId, Long assignmentId) {
+        EnrollmentDto e = store.findEnrollment(enrollmentId).orElseThrow();
+        if (e.getAssignments() != null) {
+            e.getAssignments().removeIf(a -> Objects.equals(a.getId(), assignmentId));
+        }
+        saveInternal(e);
+    }
+
+    public PaymentDto addPayment(Long enrollmentId, PaymentDto payment) {
+        EnrollmentDto e = store.findEnrollment(enrollmentId).orElseThrow();
+        payment.setId(store.getPaymentIdGen().getAndIncrement());
+        payment.setEnrollment(enrollmentId);
+        if (e.getPayments() == null) e.setPayments(new ArrayList<>());
+        e.getPayments().add(payment);
+        store.getPayments().add(payment);
+
+        double total = e.getPayments().stream()
+                .mapToDouble(p -> p.getAmount() == null ? 0 : p.getAmount()).sum();
+        if (total >= 1500) {
+            e.setStatus(IEnumEnrollmentStatus.Types.PAID);
+        } else if (total > 0 && e.getStatus() != IEnumEnrollmentStatus.Types.PARTIALLY_PAID
+                && e.getStatus() != IEnumEnrollmentStatus.Types.PAID) {
+            e.setStatus(IEnumEnrollmentStatus.Types.PARTIALLY_PAID);
+        }
+        saveInternal(e);
+        return payment;
+    }
+
+    public void deletePayment(Long enrollmentId, Long paymentId) {
+        EnrollmentDto e = store.findEnrollment(enrollmentId).orElseThrow();
+        if (e.getPayments() != null) {
+            e.getPayments().removeIf(p -> Objects.equals(p.getId(), paymentId));
+        }
+        store.getPayments().removeIf(p -> Objects.equals(p.getId(), paymentId));
+        saveInternal(e);
+    }
+}

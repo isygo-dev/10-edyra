@@ -14,7 +14,6 @@ import com.vaadin.flow.component.shared.Tooltip;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
-import eu.isygoit.edyra.mock.CalendarMockService;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
@@ -27,7 +26,7 @@ import java.util.List;
 /**
  * Enhanced event card with modern design and tooltip.
  * <p>
- * Depends directly on {@link CalendarMockService} so that create/update/delete
+ * Depends directly on {@link CalendarEventServiceApi} so that create/update/delete
  * behave consistently across the calendar UI.
  */
 public class EventCard extends BaseCard<CalendarView, Void> {

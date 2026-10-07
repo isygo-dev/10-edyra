@@ -8,7 +8,6 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.edyra.mock.CalendarMockService;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;

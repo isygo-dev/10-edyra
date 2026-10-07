@@ -7,6 +7,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.dto.data.ReceiptDto;
+import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 
@@ -53,11 +54,11 @@ public class MessageDetailsDialog extends DetailsViewDialog {
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("message.field.expiryDate"),
                 dto.getExpiryDate() != null ? dto.getExpiryDate().format(DATE_FORMATTER) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("message.field.priority"),
-                I18n.t("message.priority." + lowerSafe(dto.getPriority())));
+                I18n.t("message.priority." + lowerSafe(dto.getPriority().name())));
         addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("message.field.type"),
-                I18n.t("message.type." + lowerSafe(dto.getType())));
+                I18n.t("message.type." + lowerSafe(dto.getType().name())));
         addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("message.field.status"),
-                I18n.t("message.status." + lowerSafe(dto.getStatus())));
+                I18n.t("message.status." + lowerSafe(dto.getStatus().name())));
         content.add(createSection(I18n.t("message.dialog.details.section.general"), infoGrid));
 
         // ─── Content ──────────────────────────────────────────────────────
@@ -77,7 +78,7 @@ public class MessageDetailsDialog extends DetailsViewDialog {
         content.add(createSection(I18n.t("message.dialog.details.section.targeting"), targetGrid));
 
         // ─── Read Receipts (if sent) ──────────────────────────────────────
-        if ("SENT".equalsIgnoreCase(dto.getStatus())) {
+        if (IEnumMessageStatus.Types.SENT.equals(dto.getStatus().name())) {
             Div readGrid = new Div();
             readGrid.setWidthFull();
 

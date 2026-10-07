@@ -17,7 +17,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
-import eu.isygoit.edyra.mock.PerformanceMockService;
+import eu.isygoit.api.PerformanceServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.EdyraPilotDashboardStyles;
 
@@ -25,7 +25,7 @@ import java.util.Map;
 
 public class TrendPanel extends VerticalLayout {
 
-    private final PerformanceMockService service;
+    private final PerformanceServiceApi service;
     private final Runnable onUpdateStats;
 
     private final ComboBox<String> classFilter = new ComboBox<>();
@@ -33,7 +33,7 @@ public class TrendPanel extends VerticalLayout {
     private final Div chartContainer = new Div();
     private final ProgressBar loadingBar = new ProgressBar();
 
-    public TrendPanel(PerformanceMockService service, Runnable onUpdateStats) {
+    public TrendPanel(PerformanceServiceApi service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
         setPadding(true);

@@ -6,14 +6,16 @@ import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.dto.data.MessageDto;
-import eu.isygoit.edyra.mock.MessageMockService;
+import eu.isygoit.enums.IEnumMessagePriority;
+import eu.isygoit.enums.IEnumMessageStatus;
+import eu.isygoit.enums.IEnumMessageType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,7 +23,7 @@ import java.util.Set;
 public class UpdateMessageDialog extends BaseActionDialog {
 
     private final MessageView parentView;
-    private final MessageMockService service;
+    private final MessageServiceApi service;
     private final MessageDto original;
     private final Runnable onSuccess;
 
@@ -30,15 +32,15 @@ public class UpdateMessageDialog extends BaseActionDialog {
     private TextField senderField;
     private DateTimePicker sendDatePicker;
     private DateTimePicker expiryDatePicker;
-    private ComboBox<String> priorityCombo;
-    private ComboBox<String> typeCombo;
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumMessagePriority.Types> priorityCombo;
+    private ComboBox<IEnumMessageType.Types> typeCombo;
+    private ComboBox<IEnumMessageStatus.Types> statusCombo;
     private MultiSelectComboBox<String> profilesCombo;
     private MultiSelectComboBox<String> levelsCombo;
     private MultiSelectComboBox<String> classesCombo;
 
     public UpdateMessageDialog(MessageView parentView,
-                               MessageMockService service,
+                               MessageServiceApi service,
                                MessageDto original,
                                Runnable onSuccess) {
         super(I18n.t("message.dialog.update.title", original.getTitle()), onSuccess);
@@ -72,15 +74,15 @@ public class UpdateMessageDialog extends BaseActionDialog {
         expiryDatePicker = new DateTimePicker(I18n.t("message.field.expiryDate"));
 
         priorityCombo = new ComboBox<>(I18n.t("message.field.priority"));
-        priorityCombo.setItems(service.getAvailablePriorities());
+        priorityCombo.setItems(IEnumMessagePriority.Types.values());
         priorityCombo.setRequired(true);
 
         typeCombo = new ComboBox<>(I18n.t("message.field.type"));
-        typeCombo.setItems(service.getAvailableTypes());
+        typeCombo.setItems(IEnumMessageType.Types.values());
         typeCombo.setRequired(true);
 
         statusCombo = new ComboBox<>(I18n.t("message.field.status"));
-        statusCombo.setItems(service.getAvailableStatuses());
+        statusCombo.setItems(IEnumMessageStatus.Types.values());
         statusCombo.setRequired(true);
 
         profilesCombo = new MultiSelectComboBox<>(I18n.t("message.field.targetProfiles"));

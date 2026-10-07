@@ -12,7 +12,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.component.map.LeafletMap;
+import eu.isygoit.ui.common.component.LeafletMap;
 import org.springframework.web.util.HtmlUtils;
 
 import java.text.NumberFormat;

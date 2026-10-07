@@ -1,12 +1,12 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
 import eu.isygoit.ui.common.filters.FilterBar;
-import eu.isygoit.edyra.mock.PerformanceMockService;
+import eu.isygoit.api.PerformanceServiceApi;
 
 public class ByClassPanel extends BasePerformanceListPanel {
 
 
-    public ByClassPanel(PerformanceMockService service, Runnable onUpdateStats) {
+    public ByClassPanel(PerformanceServiceApi service, Runnable onUpdateStats) {
         super(service, onUpdateStats);
         // After super, fields are initialized, so we can now call postConstruct()
         postConstruct();

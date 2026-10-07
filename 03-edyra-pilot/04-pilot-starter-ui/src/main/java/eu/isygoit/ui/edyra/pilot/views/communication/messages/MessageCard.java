@@ -13,6 +13,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.MessageMinDto;
+import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 
@@ -80,7 +81,7 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         titleSpan.addClassName("card__title-text");
 
         // Priority badge — null-safe
-        String priorityRaw = message.getPriority();
+        String priorityRaw = message.getPriority().name();
         String priorityKey = "message.priority." + lowerSafe(priorityRaw);
         Span priorityChip = buildStatusChip(I18n.t(priorityKey), priorityRaw != null ? priorityRaw : "UNKNOWN");
         priorityChip.addClassName("priority-badge");
@@ -93,7 +94,7 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         }
 
         // Status badge — null-safe
-        String statusRaw = message.getStatus();
+        String statusRaw = message.getStatus().name();
         String statusKey = "message.status." + lowerSafe(statusRaw);
         Span statusChip = buildStatusChip(I18n.t(statusKey), statusRaw != null ? statusRaw : "UNKNOWN");
         statusChip.addClassName("status-badge");
@@ -136,11 +137,11 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("message.card.sendDate"), sendDate));
 
         // Type
-        String typeKey = "message.type." + lowerSafe(message.getType());
+        String typeKey = "message.type." + lowerSafe(message.getType().name());
         bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("message.card.type"), I18n.t(typeKey)));
 
         // Read rate (only for SENT)
-        if ("SENT".equalsIgnoreCase(message.getStatus())) {
+        if (IEnumMessageStatus.Types.SENT.equals(message.getStatus())) {
             bodyContainer.add(buildReadRateRow());
         }
     }

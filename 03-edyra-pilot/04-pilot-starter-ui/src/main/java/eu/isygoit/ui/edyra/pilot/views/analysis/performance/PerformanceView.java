@@ -12,7 +12,7 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
-import eu.isygoit.edyra.mock.PerformanceMockService;
+import eu.isygoit.api.PerformanceServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -35,7 +35,7 @@ public class PerformanceView extends ManagementVerticalView implements HasDynami
         return I18n.t("performance.view.title");
     }
 
-    private final PerformanceMockService service;
+    private final PerformanceServiceApi service;
 
     private final Tabs tabs;
     private final VerticalLayout tabContent = new VerticalLayout();
@@ -51,7 +51,7 @@ public class PerformanceView extends ManagementVerticalView implements HasDynami
     private Tab trendTab;
 
     @Autowired
-    public PerformanceView(PerformanceMockService service) {
+    public PerformanceView(PerformanceServiceApi service) {
         this.service = service;
         setSizeFull();
         setPadding(true);

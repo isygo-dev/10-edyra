@@ -16,6 +16,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @Slf4j
 @Validated
 @Tag(name = "Message", description = "Endpoints for managing messages")
@@ -28,4 +30,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class MessageController
         extends MappedCrudTenantController<Long, Message, MessageMinDto, MessageDto, MessageService>
         implements MessageServiceApi {
+
+    @Override
+    public List<String> getAvailableProfiles()   { return List.of("FAMILY", "TEACHER", "STAFF"); }
+
+    @Override
+    public List<String> getAvailableLevels()     { return List.of("6A", "6B", "5D", "4C", "3A", "3B", "Seconde 1", "Terminale A"); }
+
+    @Override
+    public List<String> getAvailableClasses()    { return getAvailableLevels(); }
 }

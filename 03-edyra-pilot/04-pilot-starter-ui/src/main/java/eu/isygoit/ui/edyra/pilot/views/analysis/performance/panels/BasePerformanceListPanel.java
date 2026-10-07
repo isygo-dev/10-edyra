@@ -18,8 +18,8 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.PerformanceServiceApi;
 import eu.isygoit.dto.data.PerformanceDto;
-import eu.isygoit.edyra.mock.PerformanceMockService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.analysis.performance.PerformanceCard;
@@ -43,7 +43,7 @@ import java.util.Stack;
  */
 public abstract class BasePerformanceListPanel extends VerticalLayout {
 
-    protected final PerformanceMockService service;
+    protected final PerformanceServiceApi service;
     protected final Runnable onUpdateStats;
 
     /**
@@ -79,7 +79,7 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
 
     private boolean initialized = false;
 
-    public BasePerformanceListPanel(PerformanceMockService service, Runnable onUpdateStats) {
+    public BasePerformanceListPanel(PerformanceServiceApi service, Runnable onUpdateStats) {
         this.service = service;
         this.onUpdateStats = onUpdateStats;
         setSizeFull();

@@ -19,9 +19,13 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.dto.data.MessageMinDto;
-import eu.isygoit.edyra.mock.MessageMockService;
+import eu.isygoit.enums.IEnumMessagePriority;
+import eu.isygoit.enums.IEnumMessageStatus;
+import eu.isygoit.enums.IEnumMessageType;
+import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -59,7 +63,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class MessageView extends ManagementVerticalView implements HasDynamicTitle {
 
-    private final MessageMockService service;
+    private final MessageServiceApi service;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -95,14 +99,14 @@ public class MessageView extends ManagementVerticalView implements HasDynamicTit
     private boolean truncated = false;
 
     private String currentSearch = null;
-    private String currentStatus = null;
-    private String currentPriority = null;
-    private String currentType = null;
+    private IEnumMessageStatus.Types currentStatus = null;
+    private IEnumMessagePriority.Types currentPriority = null;
+    private IEnumMessageType.Types currentType = null;
     private LocalDateTime currentFrom = null;
     private LocalDateTime currentTo = null;
 
     @Autowired
-    public MessageView(MessageMockService service) {
+    public MessageView(MessageServiceApi service) {
         this.service = service;
 
         setSizeFull();
@@ -188,29 +192,26 @@ public class MessageView extends ManagementVerticalView implements HasDynamicTit
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::resetPaginationAndLoad);
 
-        bar.<String>addObjectFilter("message.filter.status", "common.filter.all",
+        bar.addEnumFilter("message.filter.status", IEnumMessageStatus.Types.values(),
                         s -> I18n.t("message.status." + s),
                         v -> {
                             currentStatus = v;
                             resetPaginationAndLoad();
-                        })
-                .setItems(service.getAvailableStatuses());
+                        });
 
-        bar.<String>addObjectFilter("message.filter.priority", "common.filter.all",
+        bar.addEnumFilter("message.filter.priority", IEnumMessagePriority.Types.values(),
                         p -> I18n.t("message.priority." + p),
                         v -> {
                             currentPriority = v;
                             resetPaginationAndLoad();
-                        })
-                .setItems(service.getAvailablePriorities());
+                        });
 
-        bar.<String>addObjectFilter("message.filter.type", "common.filter.all",
+        bar.addEnumFilter("message.filter.type", IEnumMessageType.Types.values(),
                         t -> I18n.t("message.type." + t),
                         v -> {
                             currentType = v;
                             resetPaginationAndLoad();
-                        })
-                .setItems(service.getAvailableTypes());
+                        });
 
         // Send-date range — now inside the bar
         sendDateFilter = bar.addDateRangeFilter(
@@ -288,11 +289,11 @@ public class MessageView extends ManagementVerticalView implements HasDynamicTit
 
     private void updateStats() {
         statsRow.removeAll();
-        long total     = service.getTotalMessages();
-        long sent      = service.getSentMessages();
-        long draft     = service.getDraftMessages();
-        long archived  = service.getArchivedMessages();
-        double avgRead = service.getAverageReadRate();
+        long total     = 102;
+        long sent      = 50;
+        long draft     = 30;
+        long archived  = 22;
+        double avgRead = 75.0;
 
         statsRow.add(createStatCard(I18n.t("message.stats.total"),
                 String.valueOf(total), VaadinIcon.ENVELOPE, "primary"));
@@ -406,9 +407,9 @@ public class MessageView extends ManagementVerticalView implements HasDynamicTit
     }
 
     private boolean matchesFilters(MessageMinDto m) {
-        if (currentStatus != null && !currentStatus.equalsIgnoreCase(m.getStatus())) return false;
-        if (currentPriority != null && !currentPriority.equalsIgnoreCase(m.getPriority())) return false;
-        if (currentType != null && !currentType.equalsIgnoreCase(m.getType())) return false;
+        if (currentStatus != null && !currentStatus.equals(m.getStatus())) return false;
+        if (currentPriority != null && !currentPriority.equals(m.getPriority())) return false;
+        if (currentType != null && !currentType.equals(m.getType())) return false;
         if (currentFrom != null && (m.getSendDate() == null || m.getSendDate().isBefore(currentFrom))) return false;
         if (currentTo != null && (m.getSendDate() == null || m.getSendDate().isAfter(currentTo))) return false;
         return true;
