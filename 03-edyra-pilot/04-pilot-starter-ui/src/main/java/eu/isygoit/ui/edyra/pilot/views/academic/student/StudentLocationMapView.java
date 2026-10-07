@@ -15,6 +15,7 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.DashboardStatsServiceApi;
+import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.EdyraPilotGeographicMapComponent;
@@ -22,7 +23,6 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
 /**
@@ -109,7 +109,7 @@ public class StudentLocationMapView extends VerticalLayout implements HasDynamic
     private void loadLocations(UI ui) {
         mapComponent.setLoading(true);
         refreshButton.setEnabled(false);
-        CompletableFuture.supplyAsync(dashboardStatsService::getGeographicStats)
+        ContextAwareAsync.supplyAsync(dashboardStatsService::getGeographicStats)
                 .whenComplete((stats, failure) -> ui.access(() -> {
                     mapComponent.setLoading(false);
                     refreshButton.setEnabled(true);

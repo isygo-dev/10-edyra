@@ -7,6 +7,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import eu.isygoit.api.DashboardStatsServiceApi;
+import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatisticsPanel;
@@ -14,7 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -182,7 +182,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
                              long generation,
                              AtomicInteger remaining) {
         loadingIndicators.get(component).setLoading(true);
-        CompletableFuture.supplyAsync(query)
+        ContextAwareAsync.supplyAsync(query)
                 .whenComplete((stats, failure) -> ui.access(() -> {
                     if (generation != loadGeneration.get()) {
                         return;
