@@ -1708,7 +1708,7 @@ public class MockStore {
                 .id(messageIdGen.getAndIncrement())
                 .title(title).content(content).sender(sender)
                 .sendDate(sendDate).expiryDate(sendDate.plusDays(30))
-                .priority(priority.name()).type(type.name()).status(status.name())
+                .priority(priority).type(type).status(status)
                 .targetProfiles(new ArrayList<>(profiles))
                 .targetLevels(new ArrayList<>(levels))
                 .targetClasses(new ArrayList<>())
