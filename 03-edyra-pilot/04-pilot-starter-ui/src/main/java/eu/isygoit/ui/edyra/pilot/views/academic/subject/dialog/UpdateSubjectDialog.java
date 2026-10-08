@@ -23,10 +23,11 @@ public class UpdateSubjectDialog extends PilotActionDialog {
 
     private TextField codeField;
     private TextField nameField;
+    private IntegerField weeklyHoursField;
     private IntegerField coefficientField;
     private ComboBox<IEnumSubjectCategory.Types> categoryCombo;
     private TextArea descriptionField;
-    private ComboBox<String> statusCombo;
+    private ComboBox<IEnumSubjectStatus.Types> statusCombo;
 
     public UpdateSubjectDialog(SubjectView parentView,
                                SubjectServiceApi service,
@@ -50,10 +51,14 @@ public class UpdateSubjectDialog extends PilotActionDialog {
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
         codeField = new TextField(I18n.t("subject.field.code"));
-        codeField.setRequired(true);
+        codeField.setReadOnly(true);
 
         nameField = new TextField(I18n.t("subject.field.name"));
         nameField.setRequired(true);
+
+        weeklyHoursField = new IntegerField("Weekly hours");
+        weeklyHoursField.setMin(0);
+        weeklyHoursField.setStepButtonsVisible(true);
 
         coefficientField = new IntegerField(I18n.t("subject.field.coefficient"));
         coefficientField.setMin(1);
@@ -71,36 +76,31 @@ public class UpdateSubjectDialog extends PilotActionDialog {
         descriptionField.setWidthFull();
 
         statusCombo = new ComboBox<>(I18n.t("subject.field.status"));
-        statusCombo.setItems(
-                IEnumSubjectStatus.Types.ACTIVE.name(),
-                IEnumSubjectStatus.Types.ARCHIVED.name());
-        statusCombo.setItemLabelGenerator(status ->
-                I18n.t("subject.status." + status));
+        statusCombo.setItems(IEnumSubjectStatus.Types.values());
+        statusCombo.setItemLabelGenerator(status -> I18n.t("subject.status." + status.name()));
         statusCombo.setRequired(true);
 
-        form.add(codeField, nameField, coefficientField, categoryCombo, descriptionField, statusCombo);
+        form.add(codeField, nameField, weeklyHoursField, coefficientField,
+                categoryCombo, statusCombo, descriptionField);
         add(form);
     }
 
     private void prefillData() {
         codeField.setValue(original.getCode() != null ? original.getCode() : "");
         nameField.setValue(original.getName() != null ? original.getName() : "");
+        if (original.getWeeklyHours() != null) weeklyHoursField.setValue(original.getWeeklyHours());
         if (original.getCoefficient() != null) {
             coefficientField.setValue(original.getCoefficient());
         }
         categoryCombo.setValue(original.getCategory());
         descriptionField.setValue(original.getDescription() != null ? original.getDescription() : "");
         if (original.getStatus() != null) {
-            statusCombo.setValue(original.getStatus().name());
+            statusCombo.setValue(original.getStatus());
         }
     }
 
     @Override
     protected boolean onOk() {
-        if (codeField.getValue() == null || codeField.getValue().isBlank()) {
-            append(I18n.t("subject.error.code.required"));
-            return false;
-        }
         if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("subject.error.name.required"));
             return false;
@@ -120,12 +120,12 @@ public class UpdateSubjectDialog extends PilotActionDialog {
 
         parentView.showLoading(true);
         try {
-            original.setCode(codeField.getValue().trim().toUpperCase());
             original.setName(nameField.getValue().trim());
+            original.setWeeklyHours(weeklyHoursField.getValue());
             original.setCoefficient(coefficientField.getValue());
             original.setCategory(categoryCombo.getValue());
             original.setDescription(descriptionField.getValue());
-            original.setStatus(IEnumSubjectStatus.Types.valueOf(statusCombo.getValue()));
+            original.setStatus(statusCombo.getValue());
 
             // IMappedCrudApi.update(Long, SubjectDto) → ResponseEntity<SubjectDto>
             var response = service.update(original.getId(), original);

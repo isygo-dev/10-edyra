@@ -22,7 +22,6 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
@@ -88,10 +87,8 @@ public class UpdateAcademicPeriodDialog extends PilotActionDialog {
 
         codeField = new TextField(I18n.t("period.field.code"));
         codeField.setRequired(true);
+        codeField.setReadOnly(true);
         codeField.setMaxLength(20);
-        codeField.setHelperText(I18n.t("period.field.code.help"));
-        codeField.setAllowedCharPattern("[A-Za-z0-9_-]");
-        codeField.setClearButtonVisible(true);
 
         typeCombo = new ComboBox<>(I18n.t("period.field.type"));
         typeCombo.setItems(IEnumAcademicPeriodType.Types.values());
@@ -225,7 +222,6 @@ public class UpdateAcademicPeriodDialog extends PilotActionDialog {
         parentView.showLoading(true);
         try {
             original.setName(nameField.getValue().trim());
-            original.setCode(codeField.getValue().trim().toUpperCase(Locale.ROOT));
             original.setType(typeCombo.getValue());
             original.setStartDate(startDatePicker.getValue());
             original.setEndDate(endDatePicker.getValue());

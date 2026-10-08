@@ -21,7 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
-import java.util.Locale;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
@@ -77,11 +76,8 @@ public class CreateAcademicPeriodDialog extends PilotActionDialog {
         nameField.setClearButtonVisible(true);
 
         codeField = new TextField(I18n.t("period.field.code"));
-        codeField.setRequired(true);
+        codeField.setReadOnly(true);
         codeField.setMaxLength(20);
-        codeField.setHelperText(I18n.t("period.field.code.help"));
-        codeField.setAllowedCharPattern("[A-Za-z0-9_-]");
-        codeField.setClearButtonVisible(true);
 
         typeCombo = new ComboBox<>(I18n.t("period.field.type"));
         typeCombo.setItems(IEnumAcademicPeriodType.Types.values());
@@ -143,8 +139,7 @@ public class CreateAcademicPeriodDialog extends PilotActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (nameField.getValue().isBlank() || codeField.getValue().isBlank()
-                || typeCombo.getValue() == null
+        if (nameField.getValue().isBlank() || typeCombo.getValue() == null
                 || startDatePicker.getValue() == null
                 || endDatePicker.getValue() == null
                 || schoolYearCombo.getValue() == null) {
@@ -160,7 +155,6 @@ public class CreateAcademicPeriodDialog extends PilotActionDialog {
         try {
             AcademicPeriodDto newPeriod = AcademicPeriodDto.builder()
                     .name(nameField.getValue().trim())
-                    .code(codeField.getValue().trim().toUpperCase(Locale.ROOT))
                     .type(typeCombo.getValue())
                     .startDate(startDatePicker.getValue())
                     .endDate(endDatePicker.getValue())

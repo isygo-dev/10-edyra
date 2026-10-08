@@ -29,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -125,7 +126,8 @@ public class BudgetDetailsViewDialog extends PilotActionDialog {
         Tab varianceTab = new Tab(I18n.t("budget.details.tab.variance"));
         Tab forecastTab = new Tab(I18n.t("budget.details.tab.forecast"));
         Tab filesTab = new Tab(I18n.t("budget.details.tab.files"));
-        tabs.add(lineTab, allocTab, varianceTab, forecastTab, filesTab);
+        Tab detailsTab = new Tab("Details");
+        tabs.add(lineTab, allocTab, varianceTab, forecastTab, filesTab, detailsTab);
 
         Div tabContent = new Div();
         tabContent.setWidthFull();
@@ -147,12 +149,78 @@ public class BudgetDetailsViewDialog extends PilotActionDialog {
                 tabContent.add(buildForecastPanel());
             } else if (event.getSelectedTab().equals(filesTab)) {
                 tabContent.add(buildFilesPanel());
+            } else if (event.getSelectedTab().equals(detailsTab)) {
+                tabContent.add(buildBudgetDetailsPanel());
             }
         });
 
         tabContent.add(lineLayout);
         content.add(tabs, tabContent);
         add(content);
+    }
+
+    private Component buildBudgetDetailsPanel() {
+        Div grid = new Div();
+        grid.addClassName("budget-details-fields");
+        addBudgetField(grid, I18n.t("budget.field.code"), budget.getCode());
+        addBudgetField(grid, I18n.t("budget.field.name"), budget.getName());
+        addBudgetField(grid, I18n.t("budget.field.category"), enumValue(budget.getCategory(), "budget.category."));
+        addBudgetField(grid, I18n.t("budget.field.status"), enumValue(budget.getStatus(), "budget.status."));
+        addBudgetField(grid, I18n.t("budget.field.year"), text(budget.getBudgetYear()));
+        addBudgetField(grid, I18n.t("budget.field.currency"), budget.getCurrency());
+        addBudgetField(grid, I18n.t("budget.field.planned"), formatMoney(budget.getPlannedAmount()));
+        addBudgetField(grid, I18n.t("budget.field.actual"), formatMoney(budget.getActualAmount()));
+        addBudgetField(grid, I18n.t("budget.field.variance"), formatMoney(budget.getVariance()));
+        addBudgetField(grid, "Execution Rate", budget.getExecutionRate() != null
+                ? budget.getExecutionRate().toPlainString() + "%" : "-");
+        addBudgetField(grid, I18n.t("budget.field.project"), budget.getProject());
+        addBudgetField(grid, I18n.t("budget.field.description"), budget.getDescription());
+        addBudgetField(grid, I18n.t("budget.field.startDate"), formatDate(budget.getStartDate()));
+        addBudgetField(grid, I18n.t("budget.field.endDate"), formatDate(budget.getEndDate()));
+        addBudgetField(grid, I18n.t("budget.field.department"), text(budget.getDepartmentId()));
+        addBudgetField(grid, I18n.t("budget.field.responsible"), text(budget.getResponsibleId()));
+        addBudgetField(grid, I18n.t("budget.field.accountCode"), budget.getAccountCode());
+        addBudgetField(grid, I18n.t("budget.field.notes"), budget.getNotes());
+        addBudgetField(grid, "Resolved Project Name", budget.getProjectName());
+        addBudgetField(grid, "Submitted By", text(budget.getSubmittedById()));
+        addBudgetField(grid, "Submitted At", text(budget.getSubmittedAt()));
+        addBudgetField(grid, "Approved By", text(budget.getApprovedById()));
+        addBudgetField(grid, "Approved At", text(budget.getApprovedAt()));
+        addBudgetField(grid, "Rejection Reason", budget.getRejectionReason());
+        addBudgetField(grid, "Line Items", text(budget.getLineItems() != null
+                ? budget.getLineItems().size() : 0));
+        addBudgetField(grid, "Allocations", text(budget.getAllocations() != null
+                ? budget.getAllocations().size() : 0));
+
+        addBudgetField(grid, "Created At", text(budget.getCreateDate()));
+        addBudgetField(grid, "Created By", budget.getCreatedBy());
+        addBudgetField(grid, "Updated At", text(budget.getUpdateDate()));
+        addBudgetField(grid, "Updated By", budget.getUpdatedBy());
+        return grid;
+    }
+
+    private void addBudgetField(Div grid, String label, String value) {
+        HorizontalLayout row = new HorizontalLayout(new Span(label), new Span(value(value)));
+        row.setWidthFull();
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.addClassName("budget-details-field");
+        grid.add(row);
+    }
+
+    private String enumValue(Enum<?> value, String prefix) {
+        return value != null ? I18n.t(prefix + value.name()) : "-";
+    }
+
+    private String formatDate(LocalDate date) {
+        return date != null ? date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "-";
+    }
+
+    private String text(Object value) {
+        return value != null ? String.valueOf(value) : "-";
+    }
+
+    private String value(String value) {
+        return value != null && !value.isBlank() ? value : "-";
     }
 
     // ==================================================================
@@ -186,7 +254,7 @@ public class BudgetDetailsViewDialog extends PilotActionDialog {
                 VaadinIcon.PLUS_CIRCLE.create());
         addLineBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addLineBtn.addClickListener(e ->
-                new CreateBudgetLineItemDialog(lineService, budget.getId(), () -> {
+                new CreateBudgetLineItemDialog(lineService, budget.getCode(), () -> {
                     refreshBudget();
                     lineGrid.setItems(loadLineItems());
                     updateSummary();
@@ -208,13 +276,13 @@ public class BudgetDetailsViewDialog extends PilotActionDialog {
             List<BudgetLineItemDto> all = response.getBody() != null
                     ? response.getBody() : new ArrayList<>();
             List<BudgetLineItemDto> filtered = all.stream()
-                    .filter(l -> Objects.equals(l.getId(), budget.getId()))
+                    .filter(l -> Objects.equals(l.getBudget(), budget.getCode()))
                     .sorted(Comparator.comparing(BudgetLineItemDto::getPosition,
                             Comparator.nullsLast(Comparator.naturalOrder())))
                     .collect(Collectors.toList());
             if (filtered.isEmpty() && !all.isEmpty()) {
-                log.warn("Budget {} — {} lines in store, none matching budgetId={}",
-                        budget.getId(), all.size(), budget.getId());
+                log.warn("Budget {} — {} lines in store, none matching budgetCode={}",
+                        budget.getId(), all.size(), budget.getCode());
             }
             return filtered;
         } catch (Exception e) {
@@ -314,7 +382,7 @@ public class BudgetDetailsViewDialog extends PilotActionDialog {
                 VaadinIcon.PLUS_CIRCLE.create());
         addAllocBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addAllocBtn.addClickListener(e ->
-                new CreateBudgetAllocationDialog(allocationService, budget.getId(), () -> {
+                new CreateBudgetAllocationDialog(allocationService, budget.getCode(), () -> {
                     allocGrid.setItems(loadAllocations());
                     updateSummary();
                 }).open());
@@ -335,11 +403,11 @@ public class BudgetDetailsViewDialog extends PilotActionDialog {
             List<BudgetAllocationDto> all = response.getBody() != null
                     ? response.getBody() : new ArrayList<>();
             List<BudgetAllocationDto> filtered = all.stream()
-                    .filter(a -> Objects.equals(a.getId(), budget.getId()))
+                    .filter(a -> Objects.equals(a.getBudget(), budget.getCode()))
                     .collect(Collectors.toList());
             if (filtered.isEmpty() && !all.isEmpty()) {
-                log.warn("Budget {} — {} allocations in store, none matching budgetId={}",
-                        budget.getId(), all.size(), budget.getId());
+                log.warn("Budget {} — {} allocations in store, none matching budgetCode={}",
+                        budget.getId(), all.size(), budget.getCode());
             }
             return filtered;
         } catch (Exception e) {

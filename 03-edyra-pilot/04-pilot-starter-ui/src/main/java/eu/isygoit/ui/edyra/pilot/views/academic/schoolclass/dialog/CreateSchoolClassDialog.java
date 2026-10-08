@@ -27,12 +27,14 @@ public class CreateSchoolClassDialog extends PilotActionDialog {
     private final SchoolYearServiceApi yearService;
     private final Runnable onSuccess;
 
+    private TextField codeField;
     private TextField nameField;
     private ComboBox<SchoolLevelMinDto> levelCombo;
     private ComboBox<SchoolYearMinDto> schoolYearCombo;
     private ComboBox<String> sectionCombo;
     private IntegerField maxStudentsField;
     private TextArea descriptionField;
+    private ComboBox<IEnumClassStatus.Types> statusCombo;
 
     public CreateSchoolClassDialog(SchoolClassView parentView,
                                    SchoolClassServiceApi service,
@@ -47,33 +49,43 @@ public class CreateSchoolClassDialog extends PilotActionDialog {
         this.onSuccess = onSuccess;
 
         setOkButtonText(I18n.t("school.class.dialog.create.button"));
-        setWidth("650px");
+        setWidth("var(--dialog-width-standard, 700px)");
+        setMaxWidth("95%");
         buildForm();
     }
 
     private void buildForm() {
         FormLayout form = new FormLayout();
-        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+        form.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("600px", 2));
+
+        codeField = new TextField(I18n.t("school.class.field.code"));
+        codeField.setReadOnly(true);
+        codeField.setWidthFull();
 
         nameField = new TextField(I18n.t("school.class.field.name"));
         nameField.setRequired(true);
+        nameField.setRequiredIndicatorVisible(true);
         nameField.setPlaceholder(I18n.t("school.class.field.name.placeholder"));
+        nameField.setWidthFull();
 
-        // Level — loaded via SchoolLevelServiceApi.findAllList()
         levelCombo = new ComboBox<>(I18n.t("school.class.field.level"));
         List<SchoolLevelMinDto> levels = levelService.findAllList().getBody();
         levelCombo.setItems(levels != null ? levels : Collections.emptyList());
         levelCombo.setItemLabelGenerator(this::levelLabel);
         levelCombo.setRequired(true);
+        levelCombo.setRequiredIndicatorVisible(true);
+        levelCombo.setWidthFull();
 
-        // School year — loaded via SchoolYearServiceApi.findAllList()
         schoolYearCombo = new ComboBox<>(I18n.t("school.class.field.school.year"));
         List<SchoolYearMinDto> years = yearService.findAllList().getBody();
         schoolYearCombo.setItems(years != null ? years : Collections.emptyList());
         schoolYearCombo.setItemLabelGenerator(this::yearLabel);
         schoolYearCombo.setRequired(true);
+        schoolYearCombo.setRequiredIndicatorVisible(true);
+        schoolYearCombo.setWidthFull();
 
-        // Default to the active school year, if any
         if (years != null) {
             years.stream()
                     .filter(y -> Boolean.TRUE.equals(y.getStatus()))
@@ -88,6 +100,7 @@ public class CreateSchoolClassDialog extends PilotActionDialog {
         sectionCombo.setAllowCustomValue(true);
         sectionCombo.addCustomValueSetListener(e -> sectionCombo.setValue(e.getDetail()));
         sectionCombo.setPlaceholder(I18n.t("school.class.field.section.placeholder"));
+        sectionCombo.setWidthFull();
 
         maxStudentsField = new IntegerField(I18n.t("school.class.field.max.students"));
         maxStudentsField.setMin(1);
@@ -95,13 +108,23 @@ public class CreateSchoolClassDialog extends PilotActionDialog {
         maxStudentsField.setValue(30);
         maxStudentsField.setStepButtonsVisible(true);
         maxStudentsField.setRequired(true);
+        maxStudentsField.setRequiredIndicatorVisible(true);
+        maxStudentsField.setWidthFull();
+
+        statusCombo = new ComboBox<>(I18n.t("school.class.field.status"));
+        statusCombo.setItems(IEnumClassStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("school.class.status." + s.name()));
+        statusCombo.setValue(IEnumClassStatus.Types.ACTIVE);
+        statusCombo.setWidthFull();
 
         descriptionField = new TextArea(I18n.t("school.class.field.description"));
         descriptionField.setMaxLength(500);
         descriptionField.setWidthFull();
+        descriptionField.setMinHeight("80px");
 
-        form.add(nameField, levelCombo, schoolYearCombo, sectionCombo,
-                maxStudentsField, descriptionField);
+        form.add(codeField, nameField, levelCombo, schoolYearCombo, sectionCombo,
+                maxStudentsField, statusCombo, descriptionField);
+        form.setColspan(descriptionField, 2);
         add(form);
     }
 
@@ -150,8 +173,11 @@ public class CreateSchoolClassDialog extends PilotActionDialog {
                     .maxStudents(maxStudentsField.getValue())
                     .description(descriptionField.getValue())
                     .studentCount(0)
-                    .status(IEnumClassStatus.Types.ACTIVE)
+                    .status(statusCombo.getValue())
                     .build();
+            if (codeField.getValue() != null && !codeField.getValue().isBlank()) {
+                newClass.setCode(codeField.getValue().trim());
+            }
 
             // IMappedCrudApi.create(SchoolClassDto) → ResponseEntity<SchoolClassDto>
             var response = service.create(newClass);

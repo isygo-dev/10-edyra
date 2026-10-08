@@ -12,6 +12,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
@@ -66,6 +67,9 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("parent.field.title"), nz(dto.getTitle()));
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("parent.field.first.name"), nz(dto.getFirstName()));
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("parent.field.last.name"), nz(dto.getLastName()));
+        addFieldToGrid(idGrid, VaadinIcon.CODE, "Code", nz(dto.getCode()));
+        addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, "Status",
+                IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus()) ? "Enabled" : "Disabled");
         eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(idGrid, VaadinIcon.USER_CARD, I18n.t("parent.field.gender"),
                 dto.getGender(), "student.gender");
         if (dto.getBirthDate() != null) {
@@ -122,6 +126,24 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
 
         /* Additional files */
         addTab(I18n.t("parent.dialog.details.section.additional.files"), buildMultiFileSection());
+
+        Div fileGrid = createDetailGrid();
+        addFieldToGrid(fileGrid, VaadinIcon.FILE_TEXT, "File name", nz(dto.getFileName()));
+        addFieldToGrid(fileGrid, VaadinIcon.FILE_TEXT_O, "Original file name", nz(dto.getOriginalFileName()));
+        addFieldToGrid(fileGrid, VaadinIcon.FOLDER, "Path", nz(dto.getPath()));
+        addFieldToGrid(fileGrid, VaadinIcon.FILE_TEXT, "Extension", nz(dto.getExtension()));
+        addFieldToGrid(fileGrid, VaadinIcon.TAG, "File type", dto.getType() == null ? "-" : dto.getType());
+        addFieldToGrid(fileGrid, VaadinIcon.TAG, "Category", dto.getCategory() == null ? "-" : dto.getCategory());
+        addTab("File metadata", createSection("File metadata", fileGrid));
+
+        Div auditGrid = createDetailGrid();
+        addFieldToGrid(auditGrid, VaadinIcon.USER, "Created by", nz(dto.getCreatedBy()));
+        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Created at",
+                dto.getCreateDate() == null ? "-" : dto.getCreateDate().toString());
+        addFieldToGrid(auditGrid, VaadinIcon.USER, "Updated by", nz(dto.getUpdatedBy()));
+        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Updated at",
+                dto.getUpdateDate() == null ? "-" : dto.getUpdateDate().toString());
+        addTab("Audit", createSection("Audit", auditGrid));
     }
 
     /* ══════════════════════════════════════════════════════════════

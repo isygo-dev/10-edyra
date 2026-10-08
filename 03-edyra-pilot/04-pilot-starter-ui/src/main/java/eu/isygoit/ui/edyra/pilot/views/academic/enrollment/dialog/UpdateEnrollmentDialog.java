@@ -26,6 +26,7 @@ public class UpdateEnrollmentDialog extends PilotActionDialog {
     private ComboBox<StudentMinDto> studentCombo;
     private ComboBox<String> schoolYearCombo;
     private DatePicker registrationDatePicker;
+    private ComboBox<eu.isygoit.enums.IEnumEnrollmentStatus.Types> statusCombo;
     private TextField contactPhone;
     private TextField contactEmail;
     private TextField address;
@@ -49,7 +50,8 @@ public class UpdateEnrollmentDialog extends PilotActionDialog {
         this.original = original;
 
         setOkButtonText(I18n.t("enrollment.dialog.update.button"));
-        setWidth("700px");
+        setWidth("var(--dialog-width-standard, 700px)");
+        setMaxWidth("95%");
 
         buildForm();
         prefillData();
@@ -57,40 +59,69 @@ public class UpdateEnrollmentDialog extends PilotActionDialog {
 
     private void buildForm() {
         FormLayout form = new FormLayout();
-        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("500px", 2));
+        form.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("600px", 2));
 
         List<StudentMinDto> students = studentService.findAllList().getBody();
         if (students == null) students = Collections.emptyList();
 
         studentCombo = new ComboBox<>(I18n.t("enrollment.field.student"));
         studentCombo.setItems(students);
-        studentCombo.setItemLabelGenerator(StudentMinDto::getFullName);
+        studentCombo.setItemLabelGenerator(student ->
+                student.getFullName() + (student.getCode() == null ? "" : " (" + student.getCode() + ")"));
         studentCombo.setRequired(true);
+        studentCombo.setRequiredIndicatorVisible(true);
+        studentCombo.setWidthFull();
 
         schoolYearCombo = new ComboBox<>(I18n.t("enrollment.field.school.year"));
         schoolYearCombo.setItems("2024-2025", "2025-2026", "2026-2027");
         schoolYearCombo.setRequired(true);
+        schoolYearCombo.setRequiredIndicatorVisible(true);
+        schoolYearCombo.setWidthFull();
 
         registrationDatePicker = new DatePicker(I18n.t("enrollment.field.registration.date"));
         registrationDatePicker.setRequired(true);
+        registrationDatePicker.setRequiredIndicatorVisible(true);
+        registrationDatePicker.setWidthFull();
+
+        statusCombo = new ComboBox<>(I18n.t("enrollment.field.status"));
+        statusCombo.setItems(eu.isygoit.enums.IEnumEnrollmentStatus.Types.values());
+        statusCombo.setItemLabelGenerator(status -> I18n.t("enrollment.status." + status.name()));
+        statusCombo.setWidthFull();
 
         contactPhone = new TextField(I18n.t("enrollment.field.contact.phone"));
+        contactPhone.setWidthFull();
+
         contactEmail = new TextField(I18n.t("enrollment.field.contact.email"));
+        contactEmail.setWidthFull();
+
         address = new TextField(I18n.t("enrollment.field.address"));
+        address.setWidthFull();
+
         emergencyContact = new TextField(I18n.t("enrollment.field.emergency.contact"));
+        emergencyContact.setWidthFull();
+
         medicalInfo = new TextField(I18n.t("enrollment.field.medical.info"));
+        medicalInfo.setWidthFull();
+
         previousSchool = new TextField(I18n.t("enrollment.field.previous.school"));
+        previousSchool.setWidthFull();
+
         previousClass = new TextField(I18n.t("enrollment.field.previous.class"));
+        previousClass.setWidthFull();
 
         isRepeatingCombo = new ComboBox<>(I18n.t("enrollment.field.is.repeating"));
         isRepeatingCombo.setItems(true, false);
+        isRepeatingCombo.setItemLabelGenerator(val -> I18n.t(val ? "common.yes" : "common.no"));
+        isRepeatingCombo.setWidthFull();
 
         notesField = new TextArea(I18n.t("enrollment.field.notes"));
         notesField.setMaxLength(500);
         notesField.setWidthFull();
+        notesField.setMinHeight("80px");
 
-        form.add(studentCombo, schoolYearCombo, registrationDatePicker,
+        form.add(studentCombo, schoolYearCombo, registrationDatePicker, statusCombo,
                 contactPhone, contactEmail, address,
                 emergencyContact, medicalInfo,
                 previousSchool, previousClass, isRepeatingCombo,
@@ -108,6 +139,7 @@ public class UpdateEnrollmentDialog extends PilotActionDialog {
         }
         schoolYearCombo.setValue(original.getSchoolYear());
         registrationDatePicker.setValue(original.getRegistrationDate());
+        statusCombo.setValue(original.getStatus());
         contactPhone.setValue(original.getContactPhone());
         contactEmail.setValue(original.getContactEmail());
         address.setValue(original.getAddress());
@@ -141,6 +173,7 @@ public class UpdateEnrollmentDialog extends PilotActionDialog {
             original.setStudentName(selected.getFullName());
             original.setSchoolYear(schoolYearCombo.getValue());
             original.setRegistrationDate(registrationDatePicker.getValue());
+            original.setStatus(statusCombo.getValue());
             original.setContactPhone(contactPhone.getValue());
             original.setContactEmail(contactEmail.getValue());
             original.setAddress(address.getValue());

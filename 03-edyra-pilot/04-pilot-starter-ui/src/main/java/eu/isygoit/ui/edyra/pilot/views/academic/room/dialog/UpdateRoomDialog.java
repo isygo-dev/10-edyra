@@ -25,6 +25,7 @@ public class UpdateRoomDialog extends PilotActionDialog {
     private TextField codeField;
     private ComboBox<IEnumRoomType.Types> typeCombo;
     private IntegerField capacityField;
+    private TextArea equipmentField;
     private TextField floorField;
     private TextField buildingField;
     private TextArea descriptionField;
@@ -58,7 +59,7 @@ public class UpdateRoomDialog extends PilotActionDialog {
         nameField.setRequired(true);
 
         codeField = new TextField(I18n.t("room.field.code"));
-        codeField.setRequired(true);
+        codeField.setReadOnly(true);
 
         // Enum-typed combos
         typeCombo = new ComboBox<>(I18n.t("room.field.type"));
@@ -72,6 +73,8 @@ public class UpdateRoomDialog extends PilotActionDialog {
         capacityField.setStepButtonsVisible(true);
         capacityField.setRequired(true);
 
+        equipmentField = new TextArea("Equipment (one item per line)");
+        equipmentField.setWidthFull();
         floorField = new TextField(I18n.t("room.field.floor"));
         buildingField = new TextField(I18n.t("room.field.building"));
         descriptionField = new TextArea(I18n.t("room.field.description"));
@@ -87,8 +90,8 @@ public class UpdateRoomDialog extends PilotActionDialog {
         statusCombo.setItemLabelGenerator(s -> I18n.t("room.status." + s.name()));
         statusCombo.setRequired(true);
 
-        form.add(nameField, codeField, typeCombo, capacityField, floorField, buildingField,
-                hasProjector, hasWhiteboard, hasWiFi, descriptionField, statusCombo);
+        form.add(nameField, codeField, typeCombo, capacityField, statusCombo, equipmentField,
+                floorField, buildingField, hasProjector, hasWhiteboard, hasWiFi, descriptionField);
         add(form);
     }
 
@@ -97,6 +100,8 @@ public class UpdateRoomDialog extends PilotActionDialog {
         codeField.setValue(original.getCode() != null ? original.getCode() : "");
         typeCombo.setValue(original.getType());
         if (original.getCapacity() != null) capacityField.setValue(original.getCapacity());
+        equipmentField.setValue(original.getEquipment() == null ? ""
+                : String.join("\n", original.getEquipment()));
         floorField.setValue(original.getFloor() != null ? original.getFloor() : "");
         buildingField.setValue(original.getBuilding() != null ? original.getBuilding() : "");
         descriptionField.setValue(original.getDescription() != null ? original.getDescription() : "");
@@ -110,10 +115,6 @@ public class UpdateRoomDialog extends PilotActionDialog {
     protected boolean onOk() {
         if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("room.error.name.required"));
-            return false;
-        }
-        if (codeField.getValue() == null || codeField.getValue().isBlank()) {
-            append(I18n.t("room.error.code.required"));
             return false;
         }
         if (capacityField.getValue() == null || capacityField.getValue() < 1) {
@@ -132,9 +133,11 @@ public class UpdateRoomDialog extends PilotActionDialog {
         parentView.showLoading(true);
         try {
             original.setName(nameField.getValue().trim());
-            original.setCode(codeField.getValue().trim().toUpperCase());
             original.setType(typeCombo.getValue());
             original.setCapacity(capacityField.getValue());
+            original.setEquipment(equipmentField.getValue() == null ? java.util.List.of()
+                    : equipmentField.getValue().lines().map(String::trim)
+                    .filter(value -> !value.isEmpty()).toList());
             original.setFloor(floorField.getValue());
             original.setBuilding(buildingField.getValue());
             original.setDescription(descriptionField.getValue());

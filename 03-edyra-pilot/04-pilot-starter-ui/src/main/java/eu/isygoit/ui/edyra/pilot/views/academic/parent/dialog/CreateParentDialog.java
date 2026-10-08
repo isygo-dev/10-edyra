@@ -24,6 +24,7 @@ import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.dto.data.ParentLinkedFileDto;
 import eu.isygoit.enums.IEnumGender;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
@@ -64,6 +65,8 @@ public class CreateParentDialog extends PilotActionDialog {
     private final Consumer<ParentDto> onCreated;      // nullable
 
     /* identity */
+    private TextField codeField;
+    private Checkbox activeCheckbox;
     private TextField titleField;
     private TextField firstNameField;
     private TextField lastNameField;
@@ -129,7 +132,7 @@ public class CreateParentDialog extends PilotActionDialog {
         this.onCreated = onCreated;
 
         setOkButtonText(I18n.t("parent.dialog.create.button"));
-        setWidth("820px");
+        setWidth("var(--dialog-width-standard, 820px)");
         setMaxWidth("95%");
         setResizable(true);
 
@@ -259,30 +262,47 @@ public class CreateParentDialog extends PilotActionDialog {
     private FormLayout buildIdentityTab() {
         FormLayout form = twoCol();
 
+        codeField = new TextField("Code");
+        codeField.setReadOnly(true);
+        codeField.setWidthFull();
+        activeCheckbox = new Checkbox("Enabled");
+        activeCheckbox.setValue(true);
+        activeCheckbox.setWidthFull();
+
         titleField = new TextField(I18n.t("parent.field.title"));
         titleField.setPlaceholder(I18n.t("parent.field.title.placeholder"));
+        titleField.setWidthFull();
 
         genderCombo = new ComboBox<>(I18n.t("parent.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
         genderCombo.setItemLabelGenerator(g -> I18n.t("student.gender." + g.name()));
+        genderCombo.setWidthFull();
 
         firstNameField = new TextField(I18n.t("parent.field.first.name"));
         firstNameField.setRequired(true);
+        firstNameField.setRequiredIndicatorVisible(true);
         firstNameField.setPlaceholder(I18n.t("parent.field.first.name.placeholder"));
         firstNameField.setClearButtonVisible(true);
+        firstNameField.setWidthFull();
 
         lastNameField = new TextField(I18n.t("parent.field.last.name"));
         lastNameField.setRequired(true);
+        lastNameField.setRequiredIndicatorVisible(true);
         lastNameField.setPlaceholder(I18n.t("parent.field.last.name.placeholder"));
         lastNameField.setClearButtonVisible(true);
+        lastNameField.setWidthFull();
 
         birthDatePicker = new DatePicker(I18n.t("parent.field.birth.date"));
         birthDatePicker.setMax(LocalDate.now());
+        birthDatePicker.setWidthFull();
 
         nationalIdField = new TextField(I18n.t("parent.field.national.id"));
+        nationalIdField.setWidthFull();
         nationalityField = new TextField(I18n.t("parent.field.nationality"));
         nationalityField.setPlaceholder(I18n.t("parent.field.nationality.placeholder"));
+        nationalityField.setWidthFull();
 
+        form.add(codeField, activeCheckbox);
         form.add(titleField, genderCombo);
         form.add(firstNameField, lastNameField);
         form.add(birthDatePicker, nationalIdField);
@@ -452,6 +472,9 @@ public class CreateParentDialog extends PilotActionDialog {
         setLoading(true);
         try {
             ParentDto newParent = ParentDto.builder()
+                    .status(activeCheckbox.getValue()
+                            ? IEnumEnabledBinaryStatus.Types.ENABLED
+                            : IEnumEnabledBinaryStatus.Types.DISABLED)
                     .title(titleField.getValue())
                     .firstName(firstNameField.getValue().trim())
                     .lastName(lastNameField.getValue().trim())
@@ -474,6 +497,9 @@ public class CreateParentDialog extends PilotActionDialog {
                     .receiveSmsNotifications(receiveSmsNotifications.getValue())
                     .receivePushNotifications(receivePushNotifications.getValue())
                     .build();
+            if (codeField.getValue() != null && !codeField.getValue().isBlank()) {
+                newParent.setCode(codeField.getValue().trim());
+            }
 
             ResponseEntity<ParentDto> createResponse = service.create(newParent);
             if (!createResponse.getStatusCode().is2xxSuccessful()

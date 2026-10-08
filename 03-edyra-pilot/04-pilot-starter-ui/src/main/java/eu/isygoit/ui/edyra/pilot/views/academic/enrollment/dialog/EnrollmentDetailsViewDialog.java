@@ -34,6 +34,8 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("enrollment.field.student"),
                 dto.getStudentName() != null ? dto.getStudentName() : "N/A");
+        addFieldToGrid(idGrid, VaadinIcon.CODE, "Student code",
+                dto.getStudent() == null ? "-" : dto.getStudent());
         addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("enrollment.field.school.year"),
                 dto.getSchoolYear() != null ? dto.getSchoolYear() : "N/A");
         if (dto.getRegistrationDate() != null) {
@@ -116,6 +118,26 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
                 }
                 assignGrid.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.detailField(
                         VaadinIcon.INSTITUTION, className, assignmentValue));
+                addFieldToGrid(assignGrid, VaadinIcon.TAG, "Enrollment",
+                        a.getEnrollment() == null ? "-" : String.valueOf(a.getEnrollment()));
+                addFieldToGrid(assignGrid, VaadinIcon.CODE, "School class code",
+                        a.getSchoolClass() == null ? "-" : a.getSchoolClass());
+                addFieldToGrid(assignGrid, VaadinIcon.USER, "School class name",
+                        a.getSchoolClassName() == null ? "-" : a.getSchoolClassName());
+                addFieldToGrid(assignGrid, VaadinIcon.CALENDAR, "Assignment date",
+                        a.getAssignmentDate() == null ? "-" : a.getAssignmentDate().format(DATE_FORMATTER));
+                addFieldToGrid(assignGrid, VaadinIcon.CALENDAR, "End date",
+                        a.getEndDate() == null ? "-" : a.getEndDate().format(DATE_FORMATTER));
+                addFieldToGrid(assignGrid, VaadinIcon.USER, "Created by",
+                        a.getCreatedBy() == null ? "-" : a.getCreatedBy());
+                addFieldToGrid(assignGrid, VaadinIcon.CALENDAR, "Created at",
+                        a.getCreateDate() == null ? "-" : a.getCreateDate().format(
+                                DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+                addFieldToGrid(assignGrid, VaadinIcon.USER, "Updated by",
+                        a.getUpdatedBy() == null ? "-" : a.getUpdatedBy());
+                addFieldToGrid(assignGrid, VaadinIcon.CALENDAR, "Updated at",
+                        a.getUpdateDate() == null ? "-" : a.getUpdateDate().format(
+                                DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
             }
             addTab(I18n.t("enrollment.dialog.details.section.assignments"),
                     createSection(I18n.t("enrollment.dialog.details.section.assignments"), assignGrid));
@@ -140,6 +162,28 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
                 }
                 paymentGrid.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.detailField(
                         VaadinIcon.CREDIT_CARD, info, paymentValue));
+                addFieldToGrid(paymentGrid, VaadinIcon.CODE, "Payment code",
+                        p.getCode() == null ? "-" : p.getCode());
+                addFieldToGrid(paymentGrid, VaadinIcon.TAG, "Enrollment",
+                        p.getEnrollment() == null ? "-" : String.valueOf(p.getEnrollment()));
+                addFieldToGrid(paymentGrid, VaadinIcon.MONEY, "Amount",
+                        p.getAmount() == null ? "-" : String.format("%.2f €", p.getAmount()));
+                addFieldToGrid(paymentGrid, VaadinIcon.CALENDAR, "Payment date",
+                        p.getPaymentDate() == null ? "-" : p.getPaymentDate().format(DATE_FORMATTER));
+                addFieldToGrid(paymentGrid, VaadinIcon.TAG, "Reference",
+                        p.getReference() == null ? "-" : p.getReference());
+                addFieldToGrid(paymentGrid, VaadinIcon.FILE_TEXT, "Notes",
+                        p.getNotes() == null ? "-" : p.getNotes());
+                addFieldToGrid(paymentGrid, VaadinIcon.USER, "Created by",
+                        p.getCreatedBy() == null ? "-" : p.getCreatedBy());
+                addFieldToGrid(paymentGrid, VaadinIcon.CALENDAR, "Created at",
+                        p.getCreateDate() == null ? "-" : p.getCreateDate().format(
+                                DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+                addFieldToGrid(paymentGrid, VaadinIcon.USER, "Updated by",
+                        p.getUpdatedBy() == null ? "-" : p.getUpdatedBy());
+                addFieldToGrid(paymentGrid, VaadinIcon.CALENDAR, "Updated at",
+                        p.getUpdateDate() == null ? "-" : p.getUpdateDate().format(
+                                DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
             }
             addFieldToGrid(paymentGrid, VaadinIcon.MONEY, I18n.t("enrollment.field.total.paid"),
                     String.format("%.2f €", total));
@@ -154,5 +198,18 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
             addTab(I18n.t("enrollment.dialog.details.section.notes"),
                     createSection(I18n.t("enrollment.dialog.details.section.notes"), notesGrid));
         }
+
+        Div auditGrid = createDetailGrid();
+        addFieldToGrid(auditGrid, VaadinIcon.USER, "Created by",
+                dto.getCreatedBy() == null ? "-" : dto.getCreatedBy());
+        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Created at",
+                dto.getCreateDate() == null ? "-" : dto.getCreateDate().format(
+                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        addFieldToGrid(auditGrid, VaadinIcon.USER, "Updated by",
+                dto.getUpdatedBy() == null ? "-" : dto.getUpdatedBy());
+        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Updated at",
+                dto.getUpdateDate() == null ? "-" : dto.getUpdateDate().format(
+                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        addTab("Audit", createSection("Audit", auditGrid));
     }
 }

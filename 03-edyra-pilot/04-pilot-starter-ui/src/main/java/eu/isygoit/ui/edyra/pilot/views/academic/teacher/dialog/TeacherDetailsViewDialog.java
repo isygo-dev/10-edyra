@@ -46,12 +46,16 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         setWidth("920px");
         setMaxWidth("95%");
         setResizable(true);
-        if (resolved.staff == null) {
-            add(new Span(I18n.t("teacher.files.no.linked.staff")));
-            return;
-        }
         TabSheet tabs = new TabSheet();
         tabs.setWidthFull();
+        tabs.add(new Tab("Teacher"), teacherTab(resolved.teacher));
+        if (resolved.staff == null) {
+            VerticalLayout content = new VerticalLayout(tabs, new Span(I18n.t("teacher.files.no.linked.staff")));
+            content.setPadding(false);
+            content.setWidthFull();
+            add(content);
+            return;
+        }
         tabs.add(new Tab(I18n.t("staff.tab.identity")), identityTab(resolved.staff));
         tabs.add(new Tab(I18n.t("staff.tab.contact")), contactTab(resolved.staff));
         tabs.add(new Tab(I18n.t("staff.tab.professional")), professionalTab(resolved.staff));
@@ -63,6 +67,29 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         content.setSpacing(true);
         content.setWidthFull();
         add(content);
+    }
+
+    private static Component teacherTab(TeacherDto teacher) {
+        FormLayout form = form();
+        if (teacher == null) {
+            form.add(new Span("Teacher details unavailable"));
+            return form;
+        }
+        form.add(field("teacher.field.code", teacher.getCode()),
+                enumField("teacher.field.status", teacher.getStatus(), "teacher.status"),
+                field("teacher.field.first.name", teacher.getFirstName()),
+                field("teacher.field.last.name", teacher.getLastName()),
+                field("teacher.field.email", teacher.getEmail()),
+                field("teacher.field.phone", teacher.getPhone()),
+                field("teacher.field.staff", teacher.getStaff()),
+                field("teacher.field.specialization", teacher.getSpecialization()),
+                field("teacher.field.qualifications", join(teacher.getQualifications())),
+                field("teacher.field.hire.date", teacher.getHireDate()));
+        form.add(field("Created by", teacher.getCreatedBy()),
+                field("Created at", teacher.getCreateDate()),
+                field("Updated by", teacher.getUpdatedBy()),
+                field("Updated at", teacher.getUpdateDate()));
+        return form;
     }
 
     private static Component staffHeader(StaffDto staff) {
@@ -263,7 +290,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
                 log.warn("Failed to reload staff {}", staff.getId(), ex);
             }
         }
-        return new Resolved(staff, staffService);
+        return new Resolved(resolvedTeacher, staff, staffService);
     }
 
     private static String fullName(StaffDto staff) {
@@ -271,6 +298,6 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
                 + (staff.getLastName() == null ? "" : staff.getLastName())).trim();
     }
 
-    private record Resolved(StaffDto staff, StaffFacadeServiceApi staffService) {
+    private record Resolved(TeacherDto teacher, StaffDto staff, StaffFacadeServiceApi staffService) {
     }
 }

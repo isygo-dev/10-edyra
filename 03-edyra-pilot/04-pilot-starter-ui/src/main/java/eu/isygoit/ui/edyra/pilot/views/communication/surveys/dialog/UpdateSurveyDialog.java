@@ -1,5 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog;
 
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
@@ -26,6 +28,7 @@ public class UpdateSurveyDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     private TextField titleField;
+    private TextField codeField;
     private TextArea descriptionField;
     private MultiSelectComboBox<String> profilesCombo;
     private DateTimePicker startDatePicker;
@@ -55,6 +58,9 @@ public class UpdateSurveyDialog extends PilotActionDialog {
         titleField = new TextField(I18n.t("survey.field.title"));
         titleField.setRequired(true);
 
+        codeField = new TextField(I18n.t("budget.field.code"));
+        codeField.setReadOnly(true);
+
         descriptionField = new TextArea(I18n.t("survey.field.description"));
 
         profilesCombo = new MultiSelectComboBox<>(I18n.t("survey.field.targetProfiles"));
@@ -73,12 +79,19 @@ public class UpdateSurveyDialog extends PilotActionDialog {
         statusCombo.setItemLabelGenerator(s -> I18n.t("survey.status." + s.name()));
         statusCombo.setRequired(true);
 
-        form.add(titleField, descriptionField, profilesCombo, startDatePicker, endDatePicker, statusCombo);
+        Button manageQuestionsButton = new Button(
+                I18n.t("survey.dialog.create.manageQuestions"),
+                event -> new ManageQuestionsDialog(original, () -> { }).open());
+        manageQuestionsButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+
+        form.add(titleField, codeField, descriptionField, profilesCombo, startDatePicker,
+                endDatePicker, statusCombo, manageQuestionsButton);
         add(form);
     }
 
     private void prefillData() {
         titleField.setValue(original.getTitle());
+        codeField.setValue(original.getCode() != null ? original.getCode() : "");
         descriptionField.setValue(original.getDescription());
         if (original.getTargetProfiles() != null) {
             profilesCombo.setValue(new ArrayList<>(original.getTargetProfiles()));

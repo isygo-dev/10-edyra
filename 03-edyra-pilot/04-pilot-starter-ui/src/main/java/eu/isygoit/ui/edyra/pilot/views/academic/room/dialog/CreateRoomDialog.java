@@ -24,12 +24,14 @@ public class CreateRoomDialog extends PilotActionDialog {
     private TextField codeField;
     private ComboBox<IEnumRoomType.Types> typeCombo;
     private IntegerField capacityField;
+    private TextArea equipmentField;
     private TextField floorField;
     private TextField buildingField;
     private TextArea descriptionField;
     private Checkbox hasProjector;
     private Checkbox hasWhiteboard;
     private Checkbox hasWiFi;
+    private ComboBox<IEnumRoomStatus.Types> statusCombo;
 
     public CreateRoomDialog(RoomView parentView,
                             RoomServiceApi service,
@@ -40,29 +42,35 @@ public class CreateRoomDialog extends PilotActionDialog {
         this.onSuccess = onSuccess;
 
         setOkButtonText(I18n.t("room.dialog.create.button"));
-        setWidth("650px");
+        setWidth("var(--dialog-width-standard, 700px)");
+        setMaxWidth("95%");
 
         buildForm();
     }
 
     private void buildForm() {
         FormLayout form = new FormLayout();
-        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+        form.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("600px", 2));
 
         nameField = new TextField(I18n.t("room.field.name"));
         nameField.setRequired(true);
+        nameField.setRequiredIndicatorVisible(true);
         nameField.setPlaceholder(I18n.t("room.field.name.placeholder"));
+        nameField.setWidthFull();
 
         codeField = new TextField(I18n.t("room.field.code"));
-        codeField.setRequired(true);
-        codeField.setPlaceholder(I18n.t("room.field.code.placeholder"));
+        codeField.setReadOnly(true);
+        codeField.setWidthFull();
 
-        // Enum-typed combo — items from IEnumRoomType.Types.values()
         typeCombo = new ComboBox<>(I18n.t("room.field.type"));
         typeCombo.setItems(IEnumRoomType.Types.values());
         typeCombo.setItemLabelGenerator(t -> I18n.t("room.type." + t.name()));
         typeCombo.setRequired(true);
+        typeCombo.setRequiredIndicatorVisible(true);
         typeCombo.setValue(IEnumRoomType.Types.CLASSROOM);
+        typeCombo.setWidthFull();
 
         capacityField = new IntegerField(I18n.t("room.field.capacity"));
         capacityField.setMin(1);
@@ -70,23 +78,47 @@ public class CreateRoomDialog extends PilotActionDialog {
         capacityField.setValue(30);
         capacityField.setStepButtonsVisible(true);
         capacityField.setRequired(true);
+        capacityField.setRequiredIndicatorVisible(true);
+        capacityField.setWidthFull();
+
+        statusCombo = new ComboBox<>(I18n.t("room.field.status"));
+        statusCombo.setItems(IEnumRoomStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("room.status." + s.name()));
+        statusCombo.setValue(IEnumRoomStatus.Types.AVAILABLE);
+        statusCombo.setWidthFull();
+
+        equipmentField = new TextArea(I18n.t("room.field.equipment"));
+        equipmentField.setPlaceholder(I18n.t("room.field.equipment.placeholder"));
+        equipmentField.setWidthFull();
+        equipmentField.setMinHeight("80px");
 
         floorField = new TextField(I18n.t("room.field.floor"));
         floorField.setPlaceholder(I18n.t("room.field.floor.placeholder"));
+        floorField.setWidthFull();
 
         buildingField = new TextField(I18n.t("room.field.building"));
         buildingField.setPlaceholder(I18n.t("room.field.building.placeholder"));
+        buildingField.setWidthFull();
 
         descriptionField = new TextArea(I18n.t("room.field.description"));
         descriptionField.setMaxLength(500);
         descriptionField.setWidthFull();
+        descriptionField.setMinHeight("80px");
 
         hasProjector = new Checkbox(I18n.t("room.field.has.projector"));
-        hasWhiteboard = new Checkbox(I18n.t("room.field.has.whiteboard"));
-        hasWiFi = new Checkbox(I18n.t("room.field.has.wifi"));
+        hasProjector.setWidthFull();
 
-        form.add(nameField, codeField, typeCombo, capacityField, floorField, buildingField,
-                hasProjector, hasWhiteboard, hasWiFi, descriptionField);
+        hasWhiteboard = new Checkbox(I18n.t("room.field.has.whiteboard"));
+        hasWhiteboard.setWidthFull();
+
+        hasWiFi = new Checkbox(I18n.t("room.field.has.wifi"));
+        hasWiFi.setWidthFull();
+
+        form.add(nameField, codeField, typeCombo, capacityField, statusCombo, equipmentField,
+                floorField, buildingField, hasProjector, hasWhiteboard, hasWiFi, descriptionField);
+
+        form.setColspan(equipmentField, 2);
+        form.setColspan(descriptionField, 2);
 
         add(form);
     }
@@ -95,10 +127,6 @@ public class CreateRoomDialog extends PilotActionDialog {
     protected boolean onOk() {
         if (nameField.getValue() == null || nameField.getValue().isBlank()) {
             append(I18n.t("room.error.name.required"));
-            return false;
-        }
-        if (codeField.getValue() == null || codeField.getValue().isBlank()) {
-            append(I18n.t("room.error.code.required"));
             return false;
         }
         if (capacityField.getValue() == null || capacityField.getValue() < 1) {
@@ -114,17 +142,22 @@ public class CreateRoomDialog extends PilotActionDialog {
         try {
             RoomDto newRoom = RoomDto.builder()
                     .name(nameField.getValue().trim())
-                    .code(codeField.getValue().trim().toUpperCase())
-                    .type(typeCombo.getValue())                    // enum
+                    .type(typeCombo.getValue())
                     .capacity(capacityField.getValue())
+                    .equipment(equipmentField.getValue() == null ? java.util.List.of()
+                            : equipmentField.getValue().lines().map(String::trim)
+                            .filter(value -> !value.isEmpty()).toList())
                     .floor(floorField.getValue())
                     .building(buildingField.getValue())
                     .description(descriptionField.getValue())
                     .hasProjector(hasProjector.getValue() != null && hasProjector.getValue())
                     .hasWhiteboard(hasWhiteboard.getValue() != null && hasWhiteboard.getValue())
                     .hasWiFi(hasWiFi.getValue() != null && hasWiFi.getValue())
-                    .status(IEnumRoomStatus.Types.AVAILABLE)      // enum
+                    .status(statusCombo.getValue())
                     .build();
+            if (codeField.getValue() != null && !codeField.getValue().isBlank()) {
+                newRoom.setCode(codeField.getValue().trim());
+            }
 
             // IMappedCrudApi.create(RoomDto) → ResponseEntity<RoomDto>
             var response = service.create(newRoom);

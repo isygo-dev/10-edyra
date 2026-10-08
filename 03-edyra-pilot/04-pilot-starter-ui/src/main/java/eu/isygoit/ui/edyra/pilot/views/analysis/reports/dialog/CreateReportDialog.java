@@ -1,5 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.reports.dialog;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.TextArea;
@@ -15,20 +18,26 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 
 public class CreateReportDialog extends PilotActionDialog {
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final TypeReference<Map<String, Object>> PARAMETERS_TYPE = new TypeReference<>() { };
 
     private final ReportView parentView;
     private final ReportServiceApi service;
     private final Runnable onSuccess;
 
     private TextField nameField;
+    private TextField codeField;
     private ComboBox<IEnumReportType.Types> typeCombo;
     private TextArea descriptionArea;
-    private TextField parametersField;
+    private TextArea parametersField;
     private ComboBox<String> scheduleCombo;
     private TextField recipientsField;
     private ComboBox<String> formatCombo;
+    private Checkbox activeCheckbox;
 
     public CreateReportDialog(ReportView parentView, ReportServiceApi service, Runnable onSuccess) {
         super(I18n.t("report.dialog.create.title"), onSuccess);
@@ -50,6 +59,9 @@ public class CreateReportDialog extends PilotActionDialog {
         nameField.setRequired(true);
         nameField.setPlaceholder(I18n.t("report.field.name.placeholder"));
 
+        codeField = new TextField(I18n.t("budget.field.code"));
+        codeField.setReadOnly(true);
+
         typeCombo = new ComboBox<>(I18n.t("report.field.type"));
         typeCombo.setItems(IEnumReportType.Types.values());
         typeCombo.setItemLabelGenerator(type ->
@@ -60,7 +72,7 @@ public class CreateReportDialog extends PilotActionDialog {
         descriptionArea = new TextArea(I18n.t("report.field.description"));
         descriptionArea.setPlaceholder(I18n.t("report.field.description.placeholder"));
 
-        parametersField = new TextField(I18n.t("report.field.parameters"));
+        parametersField = new TextArea(I18n.t("report.field.parameters"));
         parametersField.setPlaceholder(I18n.t("report.field.parameters.placeholder"));
 
         scheduleCombo = new ComboBox<>(I18n.t("report.field.schedule"));
@@ -80,8 +92,19 @@ public class CreateReportDialog extends PilotActionDialog {
         formatCombo.setValue("PDF");
         formatCombo.setRequired(true);
 
-        form.add(nameField, typeCombo, descriptionArea, parametersField, scheduleCombo, recipientsField, formatCombo);
+        activeCheckbox = new Checkbox(I18n.t("report.field.active"), true);
+
+        form.add(nameField, codeField, typeCombo, descriptionArea, parametersField, scheduleCombo,
+                recipientsField, formatCombo, activeCheckbox);
         add(form);
+    }
+
+    private Map<String, Object> parseParameters() throws Exception {
+        String value = parametersField.getValue();
+        if (value == null || value.isBlank()) {
+            return new HashMap<>();
+        }
+        return OBJECT_MAPPER.readValue(value, PARAMETERS_TYPE);
     }
 
     @Override
@@ -103,18 +126,19 @@ public class CreateReportDialog extends PilotActionDialog {
             return false;
         }
 
-        ReportDto dto = ReportDto.builder()
-                .name(nameField.getValue().trim())
-                .type(typeCombo.getValue())
-                .description(descriptionArea.getValue())
-                .parameters(Map.of("raw", parametersField.getValue()))
-                .schedule(scheduleCombo.getValue())
-                .recipients(recipientsField.getValue().isBlank() ? List.of() : Arrays.asList(recipientsField.getValue().split(",")))
-                .format(formatCombo.getValue())
-                .status(IEnumEnabledBinaryStatus.Types.ENABLED)
-                .build();
-
         try {
+            ReportDto dto = ReportDto.builder()
+                    .name(nameField.getValue().trim())
+                    .type(typeCombo.getValue())
+                    .description(descriptionArea.getValue())
+                    .parameters(parseParameters())
+                    .schedule(scheduleCombo.getValue())
+                    .recipients(recipientsField.getValue().isBlank() ? List.of() : Arrays.asList(recipientsField.getValue().split(",")))
+                    .format(formatCombo.getValue())
+                    .status(activeCheckbox.getValue()
+                            ? IEnumEnabledBinaryStatus.Types.ENABLED
+                            : IEnumEnabledBinaryStatus.Types.DISABLED)
+                    .build();
             service.create(dto);
             append(I18n.t("report.dialog.create.success"));
             return true;

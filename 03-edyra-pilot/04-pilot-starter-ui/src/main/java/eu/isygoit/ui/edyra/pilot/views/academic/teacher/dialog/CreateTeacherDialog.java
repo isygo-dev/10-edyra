@@ -4,7 +4,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
@@ -31,7 +31,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -63,7 +63,7 @@ public class CreateTeacherDialog extends PilotActionDialog {
     private TextField codeField;
     private ComboBox<IEnumTeacherStatus.Types> statusCombo;
     private TextField specializationField;
-    private DatePicker hireDatePicker;
+    private DateTimePicker hireDatePicker;
     private TextArea qualificationsField;
 
     public CreateTeacherDialog(TeacherView parentView, TeacherServiceApi service,
@@ -74,7 +74,7 @@ public class CreateTeacherDialog extends PilotActionDialog {
         this.staffService = staffService;
 
         setOkButtonText(I18n.t("teacher.dialog.create.button"));
-        setWidth("920px");
+        setWidth("var(--dialog-width-standard, 920px)");
         setMaxWidth("95%");
         setResizable(true);
 
@@ -155,17 +155,24 @@ public class CreateTeacherDialog extends PilotActionDialog {
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1),
                 new FormLayout.ResponsiveStep("600px", 2));
         codeField = new TextField(I18n.t("teacher.field.code"));
+        codeField.setReadOnly(true);
+        codeField.setWidthFull();
         statusCombo = new ComboBox<>(I18n.t("teacher.field.status"));
         statusCombo.setItems(IEnumTeacherStatus.Types.values());
         statusCombo.setItemLabelGenerator(value -> I18n.t("teacher.status." + value.name()));
         statusCombo.setValue(IEnumTeacherStatus.Types.ACTIVE);
         statusCombo.setRequired(true);
+        statusCombo.setRequiredIndicatorVisible(true);
+        statusCombo.setWidthFull();
         specializationField = new TextField(I18n.t("teacher.field.specialization"));
-        hireDatePicker = new DatePicker(I18n.t("teacher.field.hire.date"));
-        hireDatePicker.setValue(LocalDate.now());
+        specializationField.setWidthFull();
+        hireDatePicker = new DateTimePicker(I18n.t("teacher.field.hire.date"));
+        hireDatePicker.setValue(LocalDateTime.now().withSecond(0).withNano(0));
+        hireDatePicker.setWidthFull();
         qualificationsField = new TextArea(I18n.t("teacher.field.qualifications"));
         qualificationsField.setPlaceholder(I18n.t("teacher.field.qualifications.placeholder"));
         qualificationsField.setWidthFull();
+        qualificationsField.setMinHeight("80px");
         form.add(codeField, statusCombo, specializationField, hireDatePicker, qualificationsField);
         form.setColspan(qualificationsField, 2);
         return form;
@@ -250,7 +257,7 @@ public class CreateTeacherDialog extends PilotActionDialog {
                     .phone(staff.getPhone())
                     .status(statusCombo.getValue())
                     .specialization(specializationField.getValue())
-                    .hireDate(hireDatePicker.getValue() == null ? null : hireDatePicker.getValue().atStartOfDay())
+                    .hireDate(hireDatePicker.getValue())
                     .qualifications(csv(qualificationsField.getValue()))
                     .staff(staff.getCode())
                     .build();

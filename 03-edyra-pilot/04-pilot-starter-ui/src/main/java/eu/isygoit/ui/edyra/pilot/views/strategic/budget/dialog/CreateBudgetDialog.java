@@ -35,6 +35,7 @@ public class CreateBudgetDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     private TextField codeField;
+    private TextField projectField;
     private TextField nameField;
     private TextArea descriptionField;
     private ComboBox<IEnumBudgetCategory.Types> categoryCombo;
@@ -74,10 +75,12 @@ public class CreateBudgetDialog extends PilotActionDialog {
         );
 
         codeField = new TextField(I18n.t("budget.field.code"));
-        codeField.setPlaceholder(I18n.t("budget.field.code.placeholder"));
+        codeField.setReadOnly(true);
 
         nameField = new TextField(I18n.t("budget.field.name"));
         nameField.setRequired(true);
+
+        projectField = new TextField(I18n.t("budget.field.project"));
 
         descriptionField = new TextArea(I18n.t("budget.field.description"));
         descriptionField.setWidthFull();
@@ -142,6 +145,7 @@ public class CreateBudgetDialog extends PilotActionDialog {
                 .build();
 
         form.add(codeField, nameField);
+        form.add(projectField, 2);
         form.add(descriptionField, 2);
         form.add(categoryCombo, statusCombo);
         form.add(yearField, currencyField);
@@ -177,8 +181,8 @@ public class CreateBudgetDialog extends PilotActionDialog {
         parentView.showLoading(true);
         try {
             BudgetDto newBudget = BudgetDto.builder()
-                    .code(codeField.getValue())
                     .name(nameField.getValue().trim())
+                    .project(projectField.getValue())
                     .description(descriptionField.getValue())
                     .category(categoryCombo.getValue())
                     .status(statusCombo.getValue())

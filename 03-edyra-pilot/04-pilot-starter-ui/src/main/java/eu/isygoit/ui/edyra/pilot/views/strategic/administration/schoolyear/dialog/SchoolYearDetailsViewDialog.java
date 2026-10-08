@@ -32,7 +32,7 @@ public class SchoolYearDetailsViewDialog extends PilotDetailsDialog {
     public SchoolYearDetailsViewDialog(SchoolYearDto dto,
                                        SchoolYearFacadeServiceApi service) {
         super(I18n.t("school.year.dialog.details.title",
-                dto.getName() != null ? dto.getName() : "#" + dto.getId()));
+                dto.getName() != null ? dto.getName() : "-"));
         this.dto = dto;
         this.service = service;
         setWidth("700px");
@@ -46,6 +46,8 @@ public class SchoolYearDetailsViewDialog extends PilotDetailsDialog {
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("school.year.field.name"),
                 safeText(dto.getName()));
+        addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("school.level.field.code"),
+                safeText(dto.getCode()));
         addFieldToGrid(idGrid, VaadinIcon.CALENDAR_CLOCK, I18n.t("school.year.field.start"),
                 formatDate(dto.getStartDate()));
         addFieldToGrid(idGrid, VaadinIcon.CALENDAR_CLOCK, I18n.t("school.year.field.end"),
@@ -61,6 +63,15 @@ public class SchoolYearDetailsViewDialog extends PilotDetailsDialog {
                 buildActiveChip()));
         addTab(I18n.t("school.year.dialog.details.section.status"),
                 createSection(I18n.t("school.year.dialog.details.section.status"), statusGrid));
+
+        Div auditGrid = createDetailGrid();
+        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Created At",
+                dto.getCreateDate() != null ? dto.getCreateDate().toString() : "-");
+        addFieldToGrid(auditGrid, VaadinIcon.USER, "Created By", safeText(dto.getCreatedBy()));
+        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR_CLOCK, "Updated At",
+                dto.getUpdateDate() != null ? dto.getUpdateDate().toString() : "-");
+        addFieldToGrid(auditGrid, VaadinIcon.USER, "Updated By", safeText(dto.getUpdatedBy()));
+        addTab("Audit", createSection("Audit", auditGrid));
 
         // Files — read-only, delegated to the shared manager
         addTab(I18n.t("school.year.field.additional.files"),

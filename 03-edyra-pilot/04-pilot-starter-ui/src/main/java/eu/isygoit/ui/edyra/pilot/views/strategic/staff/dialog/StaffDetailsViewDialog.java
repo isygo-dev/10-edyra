@@ -21,6 +21,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
@@ -88,6 +89,10 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         return d == null ? "-" : d.format(DATE_FMT);
     }
 
+    private static String dateTime(LocalDateTime value) {
+        return value == null ? "-" : value.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    }
+
     private static String subject(SubjectDto s) {
         return s == null ? "-"
                 : (s.getCode() != null ? s.getCode()
@@ -129,6 +134,8 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
                 date(dto.getBirthDate()));
         addFieldToGrid(grid, VaadinIcon.CREDIT_CARD, I18n.t("staff.field.nationalId"),
                 nz(dto.getNationalId()));
+        addFieldToGrid(grid, VaadinIcon.PICTURE, I18n.t("staff.field.imagePath"),
+                nz(dto.getImagePath()));
         return grid;
     }
 
@@ -212,6 +219,26 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
             addTab(I18n.t("staff.dialog.details.section.primary.document"), singleFile);
         }
         addTab(I18n.t("staff.dialog.details.section.additional.files"), buildMultiFileSection());
+
+        Div metadata = createDetailGrid();
+        addFieldToGrid(metadata, VaadinIcon.FOLDER, I18n.t("staff.field.fileCategory"),
+                nz(dto.getCategory()));
+        addFieldToGrid(metadata, VaadinIcon.FILE, I18n.t("staff.field.fileName"), nz(dto.getFileName()));
+        addFieldToGrid(metadata, VaadinIcon.FILE_TEXT, I18n.t("staff.field.originalFileName"),
+                nz(dto.getOriginalFileName()));
+        addFieldToGrid(metadata, VaadinIcon.LINK, I18n.t("staff.field.path"), nz(dto.getPath()));
+        addFieldToGrid(metadata, VaadinIcon.FILE, I18n.t("staff.field.extension"), nz(dto.getExtension()));
+        addFieldToGrid(metadata, VaadinIcon.FILE, I18n.t("staff.field.type"), nz(dto.getType()));
+        addFieldToGrid(metadata, VaadinIcon.CALENDAR, I18n.t("common.audit.createdAt"),
+                dateTime(dto.getCreateDate()));
+        addFieldToGrid(metadata, VaadinIcon.USER, I18n.t("common.audit.createdBy"),
+                nz(dto.getCreatedBy()));
+        addFieldToGrid(metadata, VaadinIcon.CALENDAR_CLOCK, I18n.t("common.audit.updatedAt"),
+                dateTime(dto.getUpdateDate()));
+        addFieldToGrid(metadata, VaadinIcon.USER, I18n.t("common.audit.updatedBy"),
+                nz(dto.getUpdatedBy()));
+        String metadataTitle = I18n.t("staff.dialog.details.section.metadata");
+        addTab(metadataTitle, createSection(metadataTitle, metadata));
     }
 
     private void buildContent() {
@@ -329,6 +356,8 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
     private Div teachingGrid() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.mainSubject"), nz(dto.getMainSubject()));
+        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.mainSubjectRef"),
+                subject(dto.getMainSubjectRef()));
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.secondarySubjects"),
                 subjects(dto.getSecondarySubjects()));
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.teachingLevels"),

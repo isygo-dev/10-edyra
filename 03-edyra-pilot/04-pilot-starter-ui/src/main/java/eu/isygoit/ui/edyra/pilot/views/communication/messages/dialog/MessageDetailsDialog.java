@@ -7,7 +7,6 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.dto.data.ReceiptDto;
-import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
@@ -44,6 +43,15 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
                 dto.getSendDate() != null ? dto.getSendDate().format(DATE_FORMATTER) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("message.field.expiryDate"),
                 dto.getExpiryDate() != null ? dto.getExpiryDate().format(DATE_FORMATTER) : "-");
+        addFieldToGrid(infoGrid, VaadinIcon.USERS, "Total recipients", String.valueOf(dto.getTotalRecipients()));
+        addFieldToGrid(infoGrid, VaadinIcon.CHECK, "Read count", String.valueOf(dto.getReadCount()));
+        addFieldToGrid(infoGrid, VaadinIcon.CHART_LINE, "Read rate", String.format("%.1f%%", dto.getReadRate()));
+        addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("common.audit.createdAt"),
+                dto.getCreateDate() != null ? dto.getCreateDate().format(DATE_FORMATTER) : "-");
+        addFieldToGrid(infoGrid, VaadinIcon.USER, I18n.t("common.audit.createdBy"), nz(dto.getCreatedBy()));
+        addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("common.audit.updatedAt"),
+                dto.getUpdateDate() != null ? dto.getUpdateDate().format(DATE_FORMATTER) : "-");
+        addFieldToGrid(infoGrid, VaadinIcon.USER, I18n.t("common.audit.updatedBy"), nz(dto.getUpdatedBy()));
         eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.TAG, I18n.t("message.field.priority"),
                 dto.getPriority(), "message.priority");
         eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.TAG, I18n.t("message.field.type"),
@@ -68,11 +76,13 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
                 joinOrDash(dto.getTargetLevels()));
         addFieldToGrid(targetGrid, VaadinIcon.GROUP, I18n.t("message.field.targetClasses"),
                 joinOrDash(dto.getTargetClasses()));
+        addFieldToGrid(targetGrid, VaadinIcon.FILE, I18n.t("calendar.field.documents"),
+                joinOrDash(dto.getAttachments()));
         addTab(I18n.t("message.dialog.details.section.targeting"),
                 createSection(I18n.t("message.dialog.details.section.targeting"), targetGrid));
 
-        // ─── Read Receipts (if sent) ──────────────────────────────────────
-        if (IEnumMessageStatus.Types.SENT.equals(dto.getStatus().name())) {
+        // ─── Read Receipts ────────────────────────────────────────────────
+        {
             Div readGrid = new Div();
             readGrid.setWidthFull();
 
@@ -98,10 +108,19 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
                             : "-";
                     item.setText(statusIcon + " " + nz(receipt.getRecipientName())
                             + " (" + nz(receipt.getRecipientProfile()) + ") - "
-                            + (receipt.isRead() ? "Lu le " + readDate : "Non lu"));
+                            + I18n.t("message.field.title") + ": " + nz(dto.getTitle()) + " - "
+                            + (receipt.isRead() ? "Lu le " + readDate : "Non lu")
+                            + " - " + I18n.t("common.audit.createdAt") + ": "
+                            + (receipt.getCreateDate() != null ? receipt.getCreateDate().format(DATE_FORMATTER) : "-")
+                            + " - " + I18n.t("common.audit.createdBy") + ": " + nz(receipt.getCreatedBy())
+                            + " - " + I18n.t("common.audit.updatedAt") + ": "
+                            + (receipt.getUpdateDate() != null ? receipt.getUpdateDate().format(DATE_FORMATTER) : "-")
+                            + " - " + I18n.t("common.audit.updatedBy") + ": " + nz(receipt.getUpdatedBy()));
                     list.add(item);
                 }
                 readGrid.add(list);
+            } else {
+                readGrid.add(new Span(I18n.t("survey.dialog.details.noData")));
             }
             addTab(I18n.t("message.dialog.details.section.readReceipts"),
                     createSection(I18n.t("message.dialog.details.section.readReceipts"), readGrid));

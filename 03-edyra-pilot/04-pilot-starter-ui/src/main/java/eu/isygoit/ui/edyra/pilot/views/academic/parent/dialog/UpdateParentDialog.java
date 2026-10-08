@@ -24,6 +24,7 @@ import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.dto.data.ParentLinkedFileDto;
 import eu.isygoit.enums.IEnumGender;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
@@ -55,6 +56,8 @@ public class UpdateParentDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     /* identity */
+    private TextField codeField;
+    private Checkbox activeCheckbox;
     private TextField titleField;
     private TextField firstNameField;
     private TextField lastNameField;
@@ -241,6 +244,9 @@ public class UpdateParentDialog extends PilotActionDialog {
 
     private FormLayout buildIdentityTab() {
         FormLayout form = twoCol();
+        codeField = new TextField("Code");
+        codeField.setReadOnly(true);
+        activeCheckbox = new Checkbox("Enabled");
         titleField = new TextField(I18n.t("parent.field.title"));
         genderCombo = new ComboBox<>(I18n.t("parent.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
@@ -253,6 +259,7 @@ public class UpdateParentDialog extends PilotActionDialog {
         nationalIdField = new TextField(I18n.t("parent.field.national.id"));
         nationalityField = new TextField(I18n.t("parent.field.nationality"));
 
+        form.add(codeField, activeCheckbox);
         form.add(titleField, genderCombo);
         form.add(firstNameField, lastNameField);
         form.add(birthDatePicker, nationalIdField);
@@ -425,6 +432,8 @@ public class UpdateParentDialog extends PilotActionDialog {
     }
 
     private void prefillData() {
+        codeField.setValue(nvl(original.getCode()));
+        activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(original.getStatus()));
         titleField.setValue(nvl(original.getTitle()));
         firstNameField.setValue(nvl(original.getFirstName()));
         lastNameField.setValue(nvl(original.getLastName()));
@@ -472,6 +481,9 @@ public class UpdateParentDialog extends PilotActionDialog {
 
         parentView.showLoading(true);
         try {
+            original.setStatus(activeCheckbox.getValue()
+                    ? IEnumEnabledBinaryStatus.Types.ENABLED
+                    : IEnumEnabledBinaryStatus.Types.DISABLED);
             original.setTitle(titleField.getValue());
             original.setFirstName(firstNameField.getValue().trim());
             original.setLastName(lastNameField.getValue().trim());

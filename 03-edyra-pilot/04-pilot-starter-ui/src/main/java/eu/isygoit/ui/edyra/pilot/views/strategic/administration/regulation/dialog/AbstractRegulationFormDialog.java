@@ -35,6 +35,7 @@ public abstract class AbstractRegulationFormDialog extends PilotActionDialog {
     // ─── Identification ────────────────────────────────────────────
     protected ComboBox<IEnumRegulationCategory.Types> categoryCombo;
     protected TextField keyField;
+    protected TextField codeField;
 
     // ─── Payload ───────────────────────────────────────────────────
     protected ComboBox<IEnumRegulationMode.Types> modeCombo;
@@ -202,8 +203,12 @@ public abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         keyField.setReadOnly(readOnly);
         keyField.setWidthFull();
 
+        codeField = new TextField("Code");
+        codeField.setReadOnly(true);
+        codeField.setWidthFull();
+
         FormLayout grid = newGrid();
-        grid.add(categoryCombo, keyField);
+        grid.add(categoryCombo, keyField, codeField);
 
         return section(
                 I18n.t("regulation.section.identity"),

@@ -30,7 +30,7 @@ public class SchoolLevelDetailsViewDialog extends PilotDetailsDialog {
     public SchoolLevelDetailsViewDialog(SchoolLevelDto dto,
                                         SchoolLevelFacadeServiceApi service) {
         super(I18n.t("school.level.dialog.details.title",
-                dto.getName() != null ? dto.getName() : "#" + dto.getId()));
+                dto.getName() != null ? dto.getName() : "-"));
         this.dto = dto;
         this.service = service;
         setWidth("760px");
@@ -50,6 +50,7 @@ public class SchoolLevelDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("school.level.dialog.details.section.capacity"), buildCapacitySection());
         addTab(I18n.t("school.level.dialog.details.section.metadata"), buildMetadataSection());
         addTab(I18n.t("school.level.dialog.details.section.status"), buildStatusSection());
+        addTab("Audit", buildAuditSection());
         addTab(I18n.t("school.level.field.additional.files"), buildFileSection());
     }
 
@@ -114,6 +115,17 @@ public class SchoolLevelDetailsViewDialog extends PilotDetailsDialog {
         grid.add(createStatusField(VaadinIcon.CHECK_CIRCLE,
                 I18n.t("school.level.field.active"), buildActiveChip()));
         return createSection(I18n.t("school.level.dialog.details.section.status"), grid);
+    }
+
+    private Component buildAuditSection() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, "Created At",
+                dto.getCreateDate() != null ? dto.getCreateDate().toString() : "-");
+        addFieldToGrid(grid, VaadinIcon.USER, "Created By", safeText(dto.getCreatedBy()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, "Updated At",
+                dto.getUpdateDate() != null ? dto.getUpdateDate().toString() : "-");
+        addFieldToGrid(grid, VaadinIcon.USER, "Updated By", safeText(dto.getUpdatedBy()));
+        return createSection("Audit", grid);
     }
 
     /* ==================================================================

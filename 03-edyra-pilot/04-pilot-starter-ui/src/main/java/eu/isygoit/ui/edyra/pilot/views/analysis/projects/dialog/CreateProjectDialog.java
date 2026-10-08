@@ -14,7 +14,6 @@ import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 
 public class CreateProjectDialog extends PilotActionDialog {
 
@@ -23,12 +22,14 @@ public class CreateProjectDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     private TextField nameField;
+    private TextField codeField;
     private TextArea descriptionField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
     private NumberField budgetField;
     private ComboBox<IEnumProjectStatus.Types> statusCombo;
     private TextField responsibleField;
+    private ProjectMilestonesEditor milestonesEditor;
 
     public CreateProjectDialog(ProjectView parentView,
                                ProjectServiceApi service,
@@ -49,6 +50,9 @@ public class CreateProjectDialog extends PilotActionDialog {
         nameField = new TextField(I18n.t("project.field.name"));
         nameField.setRequired(true);
         nameField.setPlaceholder(I18n.t("project.field.name.placeholder"));
+
+        codeField = new TextField(I18n.t("budget.field.code"));
+        codeField.setReadOnly(true);
 
         descriptionField = new TextArea(I18n.t("project.field.description"));
         descriptionField.setPlaceholder(I18n.t("project.field.description.placeholder"));
@@ -76,10 +80,12 @@ public class CreateProjectDialog extends PilotActionDialog {
         responsibleField = new TextField(I18n.t("project.field.responsible"));
         responsibleField.setPlaceholder(I18n.t("project.field.responsible.placeholder"));
 
-        form.add(nameField, descriptionField, startDatePicker, endDatePicker,
+        milestonesEditor = new ProjectMilestonesEditor(java.util.List.of());
+
+        form.add(nameField, codeField, descriptionField, startDatePicker, endDatePicker,
                 budgetField, statusCombo, responsibleField);
 
-        add(form);
+        add(form, milestonesEditor);
     }
 
     @Override
@@ -117,8 +123,9 @@ public class CreateProjectDialog extends PilotActionDialog {
                     .responsible(responsibleField.getValue() != null
                             ? responsibleField.getValue().trim() : null)
                     .progress(0)
-                    .milestones(new ArrayList<>())
+                    .milestones(milestonesEditor.getMilestones())
                     .build();
+            newProject.updateProgressFromMilestones();
 
             var response = service.create(newProject);
             if (!response.getStatusCode().is2xxSuccessful()) {

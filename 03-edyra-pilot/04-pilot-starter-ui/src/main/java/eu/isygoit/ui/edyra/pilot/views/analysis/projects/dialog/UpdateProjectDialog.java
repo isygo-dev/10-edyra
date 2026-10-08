@@ -21,12 +21,14 @@ public class UpdateProjectDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     private TextField nameField;
+    private TextField codeField;
     private TextArea descriptionField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
     private NumberField budgetField;
     private ComboBox<IEnumProjectStatus.Types> statusCombo;
     private TextField responsibleField;
+    private ProjectMilestonesEditor milestonesEditor;
 
     public UpdateProjectDialog(ProjectView parentView,
                                ProjectServiceApi service,
@@ -50,6 +52,9 @@ public class UpdateProjectDialog extends PilotActionDialog {
         nameField = new TextField(I18n.t("project.field.name"));
         nameField.setRequired(true);
 
+        codeField = new TextField(I18n.t("budget.field.code"));
+        codeField.setReadOnly(true);
+
         descriptionField = new TextArea(I18n.t("project.field.description"));
 
         startDatePicker = new DatePicker(I18n.t("project.field.startDate"));
@@ -69,14 +74,17 @@ public class UpdateProjectDialog extends PilotActionDialog {
 
         responsibleField = new TextField(I18n.t("project.field.responsible"));
 
-        form.add(nameField, descriptionField, startDatePicker, endDatePicker,
+        milestonesEditor = new ProjectMilestonesEditor(original.getMilestones());
+
+        form.add(nameField, codeField, descriptionField, startDatePicker, endDatePicker,
                 budgetField, statusCombo, responsibleField);
 
-        add(form);
+        add(form, milestonesEditor);
     }
 
     private void prefillData() {
         nameField.setValue(original.getName() != null ? original.getName() : "");
+        codeField.setValue(original.getCode() != null ? original.getCode() : "");
         descriptionField.setValue(original.getDescription() != null ? original.getDescription() : "");
         startDatePicker.setValue(original.getStartDate());
         endDatePicker.setValue(original.getEndDate());
@@ -118,6 +126,8 @@ public class UpdateProjectDialog extends PilotActionDialog {
             original.setStatus(statusCombo.getValue());      // ← enum
             original.setResponsible(responsibleField.getValue() != null
                     ? responsibleField.getValue().trim() : null);
+            original.setMilestones(milestonesEditor.getMilestones());
+            original.updateProgressFromMilestones();
 
             var response = service.update(original.getId(), original);
             if (!response.getStatusCode().is2xxSuccessful()) {

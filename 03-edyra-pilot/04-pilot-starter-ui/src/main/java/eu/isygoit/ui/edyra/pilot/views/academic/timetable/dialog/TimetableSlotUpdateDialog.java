@@ -9,6 +9,7 @@ import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableView;
@@ -33,6 +34,7 @@ public class TimetableSlotUpdateDialog extends PilotActionDialog {
     private ComboBox<TeacherMinDto> teacherCombo;
     private ComboBox<RoomMinDto> roomCombo;
     private TextArea descriptionField;
+    private ComboBox<IEnumTimeSlotStatus.Types> statusCombo;
 
     public TimetableSlotUpdateDialog(TimetableView parentView,
                                      TimeTableServiceApi timetableService,
@@ -97,7 +99,13 @@ public class TimetableSlotUpdateDialog extends PilotActionDialog {
         descriptionField.setMaxLength(255);
         descriptionField.setWidthFull();
 
-        form.add(dayCombo, startTime, endTime, subjectCombo, teacherCombo, roomCombo, descriptionField);
+        statusCombo = new ComboBox<>(I18n.t("timetable.slot.field.status"));
+        statusCombo.setItems(IEnumTimeSlotStatus.Types.values());
+        statusCombo.setItemLabelGenerator(status -> I18n.t("timetable.slot.status." + status.name()));
+        statusCombo.setRequired(true);
+
+        form.add(dayCombo, startTime, endTime, subjectCombo, teacherCombo, roomCombo,
+                statusCombo, descriptionField);
         add(form);
     }
 
@@ -125,6 +133,7 @@ public class TimetableSlotUpdateDialog extends PilotActionDialog {
         selectByCode(roomCombo, originalSlot.getRoom(), RoomMinDto::getCode);
 
         descriptionField.setValue(originalSlot.getDescription() != null ? originalSlot.getDescription() : "");
+        statusCombo.setValue(originalSlot.getStatus());
     }
 
     @Override
@@ -153,6 +162,10 @@ public class TimetableSlotUpdateDialog extends PilotActionDialog {
             append(I18n.t("timetable.slot.error.room.required"));
             return false;
         }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("timetable.slot.error.status.required"));
+            return false;
+        }
 
         parentView.showLoading(true);
         try {
@@ -175,6 +188,7 @@ public class TimetableSlotUpdateDialog extends PilotActionDialog {
             originalSlot.setOwner(teacherFullName);
             originalSlot.setLocation(room.getName());
             originalSlot.setDescription(descriptionField.getValue());
+            originalSlot.setStatus(statusCombo.getValue());
 
             parentView.updateSlot(timetable.getId(), originalSlot);
             append(I18n.t("timetable.slot.update.success"));

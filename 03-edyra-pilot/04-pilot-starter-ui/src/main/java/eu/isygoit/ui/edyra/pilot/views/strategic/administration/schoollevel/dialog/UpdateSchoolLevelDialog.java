@@ -113,7 +113,6 @@ public class UpdateSchoolLevelDialog extends PilotActionDialog {
         codeField = new TextField(I18n.t("school.level.field.code"));
         codeField.setRequired(true);
         codeField.setMaxLength(20);
-        codeField.setHelperText(I18n.t("school.level.field.code.help"));
         codeField.setPattern("[A-Z0-9_-]+");
         codeField.setAllowedCharPattern("[A-Za-z0-9_-]");
         codeField.setClearButtonVisible(true);

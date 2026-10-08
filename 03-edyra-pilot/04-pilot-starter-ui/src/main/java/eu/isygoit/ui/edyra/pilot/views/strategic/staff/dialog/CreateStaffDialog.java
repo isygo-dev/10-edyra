@@ -63,7 +63,6 @@ public class CreateStaffDialog extends PilotActionDialog {
     private final StaffFacadeServiceApi service;
     private final Consumer<StaffDto> onStaffCreated;
     private final Consumer<Boolean> loadingHandler;
-    private final boolean requireCode;
 
     /* ── Identity ─────────────────────────────────────────────── */
     private TextField codeField;
@@ -136,25 +135,23 @@ public class CreateStaffDialog extends PilotActionDialog {
                              StaffFacadeServiceApi service,
                              Runnable onSuccess) {
         this(service, onSuccess, null,
-                parentView == null ? null : parentView::showLoading, false);
+                parentView == null ? null : parentView::showLoading);
     }
 
     public CreateStaffDialog(StaffFacadeServiceApi service,
                              Consumer<StaffDto> onStaffCreated,
                              Consumer<Boolean> loadingHandler) {
-        this(service, null, onStaffCreated, loadingHandler, true);
+        this(service, null, onStaffCreated, loadingHandler);
     }
 
     private CreateStaffDialog(StaffFacadeServiceApi service,
                               Runnable onSuccess,
                               Consumer<StaffDto> onStaffCreated,
-                              Consumer<Boolean> loadingHandler,
-                              boolean requireCode) {
+                              Consumer<Boolean> loadingHandler) {
         super(I18n.t("staff.dialog.create.title"), onSuccess);
         this.service = service;
         this.onStaffCreated = onStaffCreated;
         this.loadingHandler = loadingHandler;
-        this.requireCode = requireCode;
 
         setOkButtonText(I18n.t("staff.dialog.create.button"));
         setWidth("920px");
@@ -321,7 +318,7 @@ public class CreateStaffDialog extends PilotActionDialog {
 
         codeField = new TextField(I18n.t("staff.field.code"));
         codeField.setPlaceholder(I18n.t("staff.field.code.placeholder"));
-        codeField.setRequired(requireCode);
+        codeField.setReadOnly(true);
 
         titleField = new TextField(I18n.t("staff.field.title"));
         titleField.setPlaceholder(I18n.t("staff.field.title.placeholder"));
@@ -582,7 +579,6 @@ public class CreateStaffDialog extends PilotActionDialog {
         if (firstNameField.getValue().isBlank()
                 || lastNameField.getValue().isBlank()
                 || emailField.getValue().isBlank()
-                || (requireCode && codeField.getValue().isBlank())
                 || roleCombo.getValue() == null
                 || statusCombo.getValue() == null
                 || contractCombo.getValue() == null) {
@@ -593,7 +589,7 @@ public class CreateStaffDialog extends PilotActionDialog {
         if (loadingHandler != null) loadingHandler.accept(true);
         try {
             StaffDto newStaff = StaffDto.builder()
-                    .code(codeField.getValue())
+                    .code(codeField.getValue().isBlank() ? null : codeField.getValue().trim())
                     .title(titleField.getValue())
                     .firstName(firstNameField.getValue().trim())
                     .lastName(lastNameField.getValue().trim())

@@ -29,6 +29,7 @@ public class UpdateSchoolClassDialog extends PilotActionDialog {
     private final SchoolClassDto original;
     private final Runnable onSuccess;
 
+    private TextField codeField;
     private TextField nameField;
     private ComboBox<SchoolLevelMinDto> levelCombo;
     private ComboBox<SchoolYearMinDto> schoolYearCombo;
@@ -64,6 +65,9 @@ public class UpdateSchoolClassDialog extends PilotActionDialog {
     private void buildForm() {
         FormLayout form = new FormLayout();
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+
+        codeField = new TextField("Code");
+        codeField.setReadOnly(true);
 
         nameField = new TextField(I18n.t("school.class.field.name"));
         nameField.setRequired(true);
@@ -105,7 +109,7 @@ public class UpdateSchoolClassDialog extends PilotActionDialog {
                 I18n.t("school.class.status." + s.name()));
         statusCombo.setRequired(true);
 
-        form.add(nameField, levelCombo, schoolYearCombo, sectionCombo,
+        form.add(codeField, nameField, levelCombo, schoolYearCombo, sectionCombo,
                 maxStudentsField, descriptionField, statusCombo);
         add(form);
     }
@@ -132,6 +136,7 @@ public class UpdateSchoolClassDialog extends PilotActionDialog {
     }
 
     private void prefillData() {
+        codeField.setValue(nz(original.getCode()));
         nameField.setValue(nz(original.getName()));
         // Write side holds the business code; the combo item matches on that code.
         selectByCode(levelCombo, original.getSchoolLevel(), SchoolLevelMinDto::getCode);

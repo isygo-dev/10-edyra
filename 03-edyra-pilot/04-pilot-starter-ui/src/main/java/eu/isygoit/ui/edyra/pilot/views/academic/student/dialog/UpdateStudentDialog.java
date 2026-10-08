@@ -61,6 +61,7 @@ public class UpdateStudentDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     /* identity */
+    private TextField codeField;
     private TextField titleField;
     private TextField firstNameField;
     private TextField lastNameField;
@@ -306,6 +307,8 @@ public class UpdateStudentDialog extends PilotActionDialog {
                 VaadinIcon.USER_CARD);
         FormLayout form = twoCol();
 
+        codeField = new TextField("Code");
+        codeField.setReadOnly(true);
         titleField = new TextField(I18n.t("student.field.title"));
         genderCombo = new ComboBox<>(I18n.t("student.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
@@ -321,10 +324,11 @@ public class UpdateStudentDialog extends PilotActionDialog {
         nationalIdField = new TextField(I18n.t("student.field.national.id"));
         nationalityField = new TextField(I18n.t("student.field.nationality"));
 
-        form.add(titleField, genderCombo);
-        form.add(firstNameField, lastNameField);
-        form.add(birthDatePicker, birthPlaceField);
-        form.add(nationalIdField, nationalityField);
+        form.add(codeField, titleField);
+        form.add(genderCombo, firstNameField);
+        form.add(lastNameField, birthDatePicker);
+        form.add(birthPlaceField, nationalIdField);
+        form.add(nationalityField, 2);
 
         wrap.add(form);
         return wrap;
@@ -558,6 +562,7 @@ public class UpdateStudentDialog extends PilotActionDialog {
     }
 
     private void prefillData() {
+        codeField.setValue(nvl(original.getCode()));
         titleField.setValue(nvl(original.getTitle()));
         firstNameField.setValue(nvl(original.getFirstName()));
         lastNameField.setValue(nvl(original.getLastName()));

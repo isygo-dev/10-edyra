@@ -26,7 +26,7 @@ public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
     public BudgetAllocationDetailsViewDialog(BudgetAllocationDto dto,
                                              BudgetAllocationFacadeServiceApi service) {
         super(I18n.t("budget.allocation.dialog.details.title",
-                dto.getTargetName() != null ? dto.getTargetName() : "#" + dto.getId()));
+                dto.getTargetName() != null ? dto.getTargetName() : "-"));
         this.dto = dto;
         this.service = service;
         setWidth("720px");
@@ -38,11 +38,16 @@ public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
     private void buildContent() {
         addTab(I18n.t("budget.allocation.dialog.details.section.target"), buildTargetSection());
         addTab(I18n.t("budget.allocation.dialog.details.section.amounts"), buildAmountsSection());
+        addTab("Audit", buildAuditSection());
         addTab(I18n.t("budget.allocation.field.additional.files"), buildFileSection());
     }
 
     private Component buildTargetSection() {
         Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("budget.field.code"),
+                safeText(dto.getCode()));
+        addFieldToGrid(grid, VaadinIcon.BOOK, "Budget",
+                safeText(dto.getBudget()));
         eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.TASKS, I18n.t("budget.allocation.field.type"),
                 dto.getAllocationType(), "budget.allocation.type");
         addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("budget.allocation.field.targetId"),
@@ -63,6 +68,17 @@ public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("budget.allocation.field.allocatedAt"),
                 formatDate(dto.getAllocatedAt()));
         return createSection(I18n.t("budget.allocation.dialog.details.section.amounts"), grid);
+    }
+
+    private Component buildAuditSection() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, "Created At",
+                dto.getCreateDate() != null ? dto.getCreateDate().toString() : "-");
+        addFieldToGrid(grid, VaadinIcon.USER, "Created By", safeText(dto.getCreatedBy()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, "Updated At",
+                dto.getUpdateDate() != null ? dto.getUpdateDate().toString() : "-");
+        addFieldToGrid(grid, VaadinIcon.USER, "Updated By", safeText(dto.getUpdatedBy()));
+        return createSection("Audit", grid);
     }
 
     /* ==================================================================

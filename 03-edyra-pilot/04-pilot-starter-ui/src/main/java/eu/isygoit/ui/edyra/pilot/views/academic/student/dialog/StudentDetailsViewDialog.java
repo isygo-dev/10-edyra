@@ -76,6 +76,7 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
     private void buildContent() {
         /* Identity */
         Div idGrid = createDetailGrid();
+        addFieldToGrid(idGrid, VaadinIcon.CODE, "Code", nz(dto.getCode()));
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("student.field.title"), nz(dto.getTitle()));
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("student.field.first.name"), nz(dto.getFirstName()));
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("student.field.last.name"), nz(dto.getLastName()));
@@ -158,6 +159,24 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
 
         /* Additional files */
         addTab(I18n.t("student.dialog.details.section.additional.files"), buildMultiFileSection());
+
+        Div fileGrid = createDetailGrid();
+        addFieldToGrid(fileGrid, VaadinIcon.FILE_TEXT, "File name", nz(dto.getFileName()));
+        addFieldToGrid(fileGrid, VaadinIcon.FILE_TEXT_O, "Original file name", nz(dto.getOriginalFileName()));
+        addFieldToGrid(fileGrid, VaadinIcon.FOLDER, "Path", nz(dto.getPath()));
+        addFieldToGrid(fileGrid, VaadinIcon.FILE_TEXT, "Extension", nz(dto.getExtension()));
+        addFieldToGrid(fileGrid, VaadinIcon.TAG, "File type", dto.getType() == null ? "-" : dto.getType());
+        addFieldToGrid(fileGrid, VaadinIcon.TAG, "Category", dto.getCategory() == null ? "-" : dto.getCategory());
+        addTab("File metadata", createSection("File metadata", fileGrid));
+
+        Div auditGrid = createDetailGrid();
+        addFieldToGrid(auditGrid, VaadinIcon.USER, "Created by", nz(dto.getCreatedBy()));
+        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Created at",
+                dto.getCreateDate() == null ? "-" : dto.getCreateDate().toString());
+        addFieldToGrid(auditGrid, VaadinIcon.USER, "Updated by", nz(dto.getUpdatedBy()));
+        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Updated at",
+                dto.getUpdateDate() == null ? "-" : dto.getUpdateDate().toString());
+        addTab("Audit", createSection("Audit", auditGrid));
     }
 
     /* ══════════════════════════════════════════════════════════════

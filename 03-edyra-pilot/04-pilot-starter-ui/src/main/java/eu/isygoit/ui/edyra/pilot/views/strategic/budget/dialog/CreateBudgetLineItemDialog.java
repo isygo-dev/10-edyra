@@ -29,10 +29,12 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 public class CreateBudgetLineItemDialog extends PilotActionDialog {
 
     private final BudgetLineFacadeServiceApi lineService;
-    private final Long budgetId;
+    private final String budgetCode;
     private final Runnable onSuccess;
 
     private ComboBox<IEnumBudgetLineCategory.Types> categoryCombo;
+    private TextField codeField;
+    private TextField budgetField;
     private ComboBox<IEnumLineType.Types> typeCombo;
     private TextField nameField;
     private NumberField plannedAmountField;
@@ -48,11 +50,11 @@ public class CreateBudgetLineItemDialog extends PilotActionDialog {
     private AdditionalFilesManager<BudgetLineLinkedFileDto> filesManager;
 
     public CreateBudgetLineItemDialog(BudgetLineFacadeServiceApi lineService,
-                                      Long budgetId,
+                                      String budgetCode,
                                       Runnable onSuccess) {
         super(I18n.t("budget.line.dialog.create.title"), onSuccess);
         this.lineService = lineService;
-        this.budgetId = budgetId;
+        this.budgetCode = budgetCode;
         this.onSuccess = onSuccess;
 
         setOkButtonText(I18n.t("budget.line.dialog.create.button"));
@@ -71,6 +73,12 @@ public class CreateBudgetLineItemDialog extends PilotActionDialog {
 
         nameField = new TextField(I18n.t("budget.line.field.name"));
         nameField.setRequired(true);
+
+        codeField = new TextField(I18n.t("budget.field.code"));
+        codeField.setReadOnly(true);
+        budgetField = new TextField("Budget");
+        budgetField.setReadOnly(true);
+        budgetField.setValue(budgetCode != null ? budgetCode : "");
 
         typeCombo = new ComboBox<>(I18n.t("budget.line.field.type"));
         typeCombo.setItems(IEnumLineType.Types.values());
@@ -127,6 +135,7 @@ public class CreateBudgetLineItemDialog extends PilotActionDialog {
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                 .build();
 
+        form.add(codeField, budgetField);
         form.add(nameField, typeCombo);
         form.add(categoryCombo, currencyField);
         form.add(plannedAmountField, actualAmountField);
@@ -156,7 +165,7 @@ public class CreateBudgetLineItemDialog extends PilotActionDialog {
 
         try {
             BudgetLineItemDto newItem = BudgetLineItemDto.builder()
-                    .id(budgetId)
+                    .budget(budgetCode)
                     .name(nameField.getValue().trim())
                     .category(categoryCombo.getValue())
                     .type(typeCombo.getValue())

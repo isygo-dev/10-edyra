@@ -64,7 +64,7 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
     private void buildContent() {
         /* ── Identification ─────────────────────────────────────────── */
         Div idGrid = createDetailGrid();
-        addFieldToGrid(idGrid, VaadinIcon.USER_CARD, I18n.t("school.class.field.id"), value(dto.getId()));
+        addFieldToGrid(idGrid, VaadinIcon.CODE, "Code", nz(dto.getCode()));
         addFieldToGrid(idGrid, VaadinIcon.TAG, I18n.t("school.class.field.name"), nz(dto.getName()));
         addFieldToGrid(idGrid, VaadinIcon.GRID, I18n.t("school.class.field.section"), nz(dto.getSection()));
         addTab(I18n.t("school.class.dialog.details.section.identification"),
@@ -115,5 +115,16 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
             addTab(I18n.t("school.class.dialog.details.section.description"),
                     createSection(I18n.t("school.class.dialog.details.section.description"), descGrid));
         }
+
+        Div auditGrid = createDetailGrid();
+        addFieldToGrid(auditGrid, VaadinIcon.USER, "Created by", nz(dto.getCreatedBy()));
+        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Created at",
+                dto.getCreateDate() == null ? "-" : dto.getCreateDate().format(
+                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        addFieldToGrid(auditGrid, VaadinIcon.USER, "Updated by", nz(dto.getUpdatedBy()));
+        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Updated at",
+                dto.getUpdateDate() == null ? "-" : dto.getUpdateDate().format(
+                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        addTab("Audit", createSection("Audit", auditGrid));
     }
 }

@@ -51,6 +51,7 @@ public class CreateRetentionPolicyDialog extends PilotActionDialog {
         );
 
         codeField = new TextField(I18n.t("retention.field.code"));
+        codeField.setReadOnly(true);
         codeField.setPlaceholder(I18n.t("retention.policy.field.code.placeholder"));
 
         nameField = new TextField(I18n.t("retention.field.name"));

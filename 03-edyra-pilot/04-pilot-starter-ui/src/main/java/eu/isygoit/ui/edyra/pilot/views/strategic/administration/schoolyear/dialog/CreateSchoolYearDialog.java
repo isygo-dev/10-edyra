@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog;
 
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -28,8 +29,10 @@ public class CreateSchoolYearDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     private TextField nameField;
+    private TextField codeField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
+    private Checkbox activeCheckbox;
     private AdditionalFilesManager<SchoolYearLinkedFileDto> filesManager;
 
     public CreateSchoolYearDialog(SchoolYearsPanel parentView,
@@ -53,11 +56,17 @@ public class CreateSchoolYearDialog extends PilotActionDialog {
         nameField.setRequired(true);
         nameField.setPlaceholder(I18n.t("school.year.field.name.placeholder"));
 
+        codeField = new TextField(I18n.t("school.level.field.code"));
+        codeField.setReadOnly(true);
+
         startDatePicker = new DatePicker(I18n.t("school.year.field.start"));
         startDatePicker.setRequired(true);
 
         endDatePicker = new DatePicker(I18n.t("school.year.field.end"));
         endDatePicker.setRequired(true);
+
+        activeCheckbox = new Checkbox(I18n.t("school.year.field.active"));
+        activeCheckbox.setValue(false);
 
         filesManager = AdditionalFilesManager.<SchoolYearLinkedFileDto>empty()
                 .title(I18n.t("school.year.field.additional.files"))
@@ -72,7 +81,7 @@ public class CreateSchoolYearDialog extends PilotActionDialog {
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                 .build();
 
-        form.add(nameField, startDatePicker, endDatePicker, filesManager);
+        form.add(nameField, codeField, startDatePicker, endDatePicker, activeCheckbox, filesManager);
         add(form);
     }
 
@@ -97,7 +106,9 @@ public class CreateSchoolYearDialog extends PilotActionDialog {
                     .name(nameField.getValue().trim())
                     .startDate(startDatePicker.getValue())
                     .endDate(endDatePicker.getValue())
-                    .status(IEnumEnabledBinaryStatus.Types.DISABLED)
+                    .status(activeCheckbox.getValue()
+                            ? IEnumEnabledBinaryStatus.Types.ENABLED
+                            : IEnumEnabledBinaryStatus.Types.DISABLED)
                     .build();
 
             ResponseEntity<SchoolYearDto> createResponse = service.create(newYear);

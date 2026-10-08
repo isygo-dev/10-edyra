@@ -35,8 +35,9 @@ public class UpdateBudgetAllocationDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     private ComboBox<IEnumAllocationType.Types> allocationTypeCombo;
+    private TextField codeField;
+    private TextField budgetField;
     private NumberField targetIdField;
-    private TextField targetNameField;
     private NumberField allocatedAmountField;
     private NumberField percentageField;
     private DatePicker allocatedAtPicker;
@@ -64,7 +65,7 @@ public class UpdateBudgetAllocationDialog extends PilotActionDialog {
         if (dto == null) return "-";
         String name = dto.getTargetName();
         if (name != null && !name.isBlank()) return name;
-        return dto.getId() != null ? "#" + dto.getId() : "-";
+        return "-";
     }
 
     private void buildForm() {
@@ -80,13 +81,15 @@ public class UpdateBudgetAllocationDialog extends PilotActionDialog {
         allocationTypeCombo.setItemLabelGenerator(t ->
                 I18n.t("budget.allocation.type." + t.name()));
 
+        codeField = new TextField(I18n.t("budget.field.code"));
+        codeField.setReadOnly(true);
+        budgetField = new TextField("Budget");
+        budgetField.setReadOnly(true);
+
         targetIdField = new NumberField(I18n.t("budget.allocation.field.targetId"));
         targetIdField.setRequired(true);
         targetIdField.setMin(0);
         targetIdField.setStep(1);
-
-        targetNameField = new TextField(I18n.t("budget.allocation.field.targetName"));
-        targetNameField.setPlaceholder(I18n.t("budget.allocation.field.targetName.hint"));
 
         allocatedAmountField = new NumberField(I18n.t("budget.field.allocated"));
         allocatedAmountField.setMin(0.0);
@@ -121,21 +124,23 @@ public class UpdateBudgetAllocationDialog extends PilotActionDialog {
                 .onFilesChanged(original::setAdditionalFiles)
                 .build();
 
+        form.add(codeField, budgetField);
         form.add(allocationTypeCombo, targetIdField);
-        form.add(targetNameField, allocatedAtPicker);
-        form.add(allocatedAmountField, percentageField);
+        form.add(allocatedAtPicker, allocatedAmountField);
+        form.add(percentageField);
         form.add(filesManager, 2);
 
         add(form);
     }
 
     private void prefill() {
+        codeField.setValue(safe(original.getCode()));
+        budgetField.setValue(safe(original.getBudget()));
         allocationTypeCombo.setValue(original.getAllocationType());
 
         if (original.getTargetId() != null) {
             targetIdField.setValue(original.getTargetId().doubleValue());
         }
-        targetNameField.setValue(safe(original.getTargetName()));
 
         if (original.getAllocatedAmount() != null) {
             allocatedAmountField.setValue(original.getAllocatedAmount().doubleValue());
@@ -170,7 +175,6 @@ public class UpdateBudgetAllocationDialog extends PilotActionDialog {
         try {
             original.setAllocationType(allocationTypeCombo.getValue());
             original.setTargetId(targetIdField.getValue().longValue());
-            original.setTargetName(targetNameField.getValue());
             original.setAllocatedAmount(asBigDecimal(allocatedAmountField));
             original.setPercentage(asBigDecimal(percentageField));
             original.setAllocatedAt(allocatedAtPicker.getValue());

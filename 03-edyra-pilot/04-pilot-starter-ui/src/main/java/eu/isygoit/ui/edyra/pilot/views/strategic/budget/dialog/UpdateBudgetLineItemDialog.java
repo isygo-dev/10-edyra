@@ -37,6 +37,8 @@ public class UpdateBudgetLineItemDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     private ComboBox<IEnumBudgetLineCategory.Types> categoryCombo;
+    private TextField codeField;
+    private TextField budgetField;
     private ComboBox<IEnumLineType.Types> typeCombo;
     private TextField nameField;
     private NumberField plannedAmountField;
@@ -77,6 +79,11 @@ public class UpdateBudgetLineItemDialog extends PilotActionDialog {
 
         nameField = new TextField(I18n.t("budget.line.field.name"));
         nameField.setRequired(true);
+
+        codeField = new TextField(I18n.t("budget.field.code"));
+        codeField.setReadOnly(true);
+        budgetField = new TextField("Budget");
+        budgetField.setReadOnly(true);
 
         typeCombo = new ComboBox<>(I18n.t("budget.line.field.type"));
         typeCombo.setItems(IEnumLineType.Types.values());
@@ -141,6 +148,7 @@ public class UpdateBudgetLineItemDialog extends PilotActionDialog {
                 .onFilesChanged(original::setAdditionalFiles)
                 .build();
 
+        form.add(codeField, budgetField);
         form.add(nameField, typeCombo);
         form.add(categoryCombo, currencyField);
         form.add(plannedAmountField, actualAmountField);
@@ -154,6 +162,8 @@ public class UpdateBudgetLineItemDialog extends PilotActionDialog {
     }
 
     private void prefill() {
+        codeField.setValue(safe(original.getCode()));
+        budgetField.setValue(safe(original.getBudget()));
         nameField.setValue(safe(original.getName()));
         typeCombo.setValue(original.getType());
         categoryCombo.setValue(original.getCategory());

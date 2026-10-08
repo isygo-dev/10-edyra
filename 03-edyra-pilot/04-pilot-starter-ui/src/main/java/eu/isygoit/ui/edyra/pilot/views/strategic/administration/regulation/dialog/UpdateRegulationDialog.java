@@ -40,6 +40,7 @@ public class UpdateRegulationDialog extends AbstractRegulationFormDialog {
         // ─── Identity ──────────────────────────────────────────────
         categoryCombo.setValue(original.getCategory());
         keyField.setValue(nz(original.getKey()));
+        codeField.setValue(nz(original.getCode()));
         scopeTypeCombo.setValue(original.getScopeType());
 
         // Scope ref : null when TENANT → ""

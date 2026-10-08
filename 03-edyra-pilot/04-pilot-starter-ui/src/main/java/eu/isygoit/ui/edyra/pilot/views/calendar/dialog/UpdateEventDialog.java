@@ -31,6 +31,7 @@ public class UpdateEventDialog extends PilotActionDialog {
     private DateTimePicker endPicker;
     private Checkbox allDayCheckbox;
     private TextField locationField;
+    private TextField ownerField;
     private TextField colorField;
     private ComboBox<IEnumEventCategory.Types> categoryCombo;
     private ComboBox<IEnumTimeSlotStatus.Types> statusCombo;
@@ -77,6 +78,8 @@ public class UpdateEventDialog extends PilotActionDialog {
 
         locationField = new TextField(I18n.t("calendar.field.location"));
 
+        ownerField = new TextField("Owner");
+
         colorField = new TextField(I18n.t("calendar.field.color"));
         colorField.setPlaceholder(PilotUiPalette.PRIMARY);
 
@@ -103,6 +106,7 @@ public class UpdateEventDialog extends PilotActionDialog {
         form.add(descriptionField, 2);
         form.add(startPicker, endPicker);
         form.add(allDayCheckbox, locationField);
+        form.add(ownerField, 2);
         form.add(categoryCombo, statusCombo);
         form.add(colorField, 2);
         form.add(participantsField, 2);
@@ -119,6 +123,7 @@ public class UpdateEventDialog extends PilotActionDialog {
         endPicker.setValue(original.getEndTime());
         allDayCheckbox.setValue(Boolean.TRUE.equals(original.getAllDay()));
         locationField.setValue(original.getLocation() != null ? original.getLocation() : "");
+        ownerField.setValue(original.getOwner() != null ? original.getOwner() : "");
         colorField.setValue(original.getColor() != null ? original.getColor() : "");
         categoryCombo.setValue(original.getCategory());
         statusCombo.setValue(original.getStatus());
@@ -168,6 +173,7 @@ public class UpdateEventDialog extends PilotActionDialog {
             original.setEndTime(endPicker.getValue());
             original.setAllDay(allDayCheckbox.getValue() != null ? allDayCheckbox.getValue() : Boolean.FALSE);
             original.setLocation(locationField.getValue());
+            original.setOwner(ownerField.getValue());
             original.setColor(colorField.getValue());
             original.setCategory(categoryCombo.getValue());
             original.setStatus(statusCombo.getValue());

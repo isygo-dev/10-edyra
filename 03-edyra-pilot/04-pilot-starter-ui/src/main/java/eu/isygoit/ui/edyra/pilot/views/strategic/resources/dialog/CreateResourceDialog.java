@@ -70,8 +70,8 @@ public class CreateResourceDialog extends PilotActionDialog {
         );
 
         codeField = new TextField(I18n.t("resource.field.code"));
-        codeField.setRequired(true);
         codeField.setPlaceholder(I18n.t("resource.field.code.placeholder"));
+        codeField.setReadOnly(true);
 
         nameField = new TextField(I18n.t("resource.field.name"));
         nameField.setRequired(true);
@@ -161,10 +161,6 @@ public class CreateResourceDialog extends PilotActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (codeField.getValue().isBlank()) {
-            append(I18n.t("resource.error.code.required"));
-            return false;
-        }
         if (nameField.getValue().isBlank()) {
             append(I18n.t("resource.error.name.required"));
             return false;
@@ -181,7 +177,7 @@ public class CreateResourceDialog extends PilotActionDialog {
         parentView.showLoading(true);
         try {
             ResourceDto newResource = ResourceDto.builder()
-                    .code(codeField.getValue().trim())
+                    .code(codeField.getValue().isBlank() ? null : codeField.getValue().trim())
                     .name(nameField.getValue().trim())
                     .description(descriptionField.getValue())
                     .category(categoryCombo.getValue())

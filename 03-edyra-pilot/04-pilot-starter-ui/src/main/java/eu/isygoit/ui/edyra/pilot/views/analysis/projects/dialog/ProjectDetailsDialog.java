@@ -11,6 +11,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.List;
 public class ProjectDetailsDialog extends PilotDetailsDialog {
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final ProjectDto dto;
 
@@ -43,6 +45,7 @@ public class ProjectDetailsDialog extends PilotDetailsDialog {
         // ─── General Information ──────────────────────────────────────────
         Div infoGrid = createDetailGrid();
         addFieldToGrid(infoGrid, VaadinIcon.FOLDER, I18n.t("project.field.name"), nz(dto.getName()));
+        addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("budget.field.code"), nz(dto.getCode()));
         addFieldToGrid(infoGrid, VaadinIcon.USER, I18n.t("project.field.responsible"), nz(dto.getResponsible()));
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("project.field.startDate"), date(dto.getStartDate()));
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("project.field.endDate"), date(dto.getEndDate()));
@@ -50,6 +53,10 @@ public class ProjectDetailsDialog extends PilotDetailsDialog {
                 dto.getBudget() != null ? String.format("%.0f €", dto.getBudget()) : "-");
         eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.CHART_LINE, I18n.t("project.field.status"),
                 dto.getStatus(), "project.status");
+        addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("common.audit.createdAt"), dateTime(dto.getCreateDate()));
+        addFieldToGrid(infoGrid, VaadinIcon.USER, I18n.t("common.audit.createdBy"), nz(dto.getCreatedBy()));
+        addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("common.audit.updatedAt"), dateTime(dto.getUpdateDate()));
+        addFieldToGrid(infoGrid, VaadinIcon.USER, I18n.t("common.audit.updatedBy"), nz(dto.getUpdatedBy()));
         addTab(I18n.t("project.dialog.details.section.general"),
                 createSection(I18n.t("project.dialog.details.section.general"), infoGrid));
 
@@ -67,22 +74,20 @@ public class ProjectDetailsDialog extends PilotDetailsDialog {
                 createSection(I18n.t("project.dialog.details.section.progress"), progressDiv));
 
         // ─── Description ──────────────────────────────────────────────────
-        if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
-            Div descDiv = new Div();
-            descDiv.setText(dto.getDescription());
-            descDiv.addClassName("detail-description");
-            addTab(I18n.t("project.field.description"),
-                    createSection(I18n.t("project.field.description"), descDiv));
-        }
+        Div descDiv = new Div();
+        descDiv.setText(dto.getDescription() != null && !dto.getDescription().isBlank()
+                ? dto.getDescription() : "-");
+        descDiv.addClassName("detail-description");
+        addTab(I18n.t("project.field.description"),
+                createSection(I18n.t("project.field.description"), descDiv));
 
         // ─── Milestones ───────────────────────────────────────────────────
         List<MilestoneDto> milestones = dto.getMilestones() != null
                 ? dto.getMilestones() : Collections.emptyList();
-        if (!milestones.isEmpty()) {
-            Div milestonesDiv = new Div();
-            milestonesDiv.setWidthFull();
-            milestonesDiv.addClassName("milestones-list");
-            for (MilestoneDto m : milestones) {
+        Div milestonesDiv = new Div();
+        milestonesDiv.setWidthFull();
+        milestonesDiv.addClassName("milestones-list");
+        for (MilestoneDto m : milestones) {
                 Div item = new Div();
                 item.addClassName("milestone-item");
 
@@ -91,6 +96,16 @@ public class ProjectDetailsDialog extends PilotDetailsDialog {
 
                 Span name = new Span(m.getName() != null ? m.getName() : "");
                 name.addClassName("milestone-name");
+
+                if (m.getProject() != null && !m.getProject().isBlank()) {
+                    Span project = new Span(I18n.t("project.field.name") + ": " + m.getProject());
+                    project.addClassName("milestone-project");
+                    item.add(project);
+                }
+                item.add(new Span(I18n.t("common.audit.createdAt") + ": " + dateTime(m.getCreateDate())));
+                item.add(new Span(I18n.t("common.audit.createdBy") + ": " + nz(m.getCreatedBy())));
+                item.add(new Span(I18n.t("common.audit.updatedAt") + ": " + dateTime(m.getUpdateDate())));
+                item.add(new Span(I18n.t("common.audit.updatedBy") + ": " + nz(m.getUpdatedBy())));
 
                 Span due = new Span(I18n.t("project.dialog.details.milestone.due")
                         + " " + date(m.getDueDate()));
@@ -103,9 +118,15 @@ public class ProjectDetailsDialog extends PilotDetailsDialog {
                     item.add(desc);
                 }
                 milestonesDiv.add(item);
-            }
-            addTab(I18n.t("project.dialog.details.section.milestones"),
-                    createSection(I18n.t("project.dialog.details.section.milestones"), milestonesDiv));
         }
+        if (milestones.isEmpty()) {
+            milestonesDiv.setText("-");
+        }
+        addTab(I18n.t("project.dialog.details.section.milestones"),
+                createSection(I18n.t("project.dialog.details.section.milestones"), milestonesDiv));
+    }
+
+    private static String dateTime(LocalDateTime value) {
+        return value != null ? value.format(DATE_TIME_FORMATTER) : "-";
     }
 }

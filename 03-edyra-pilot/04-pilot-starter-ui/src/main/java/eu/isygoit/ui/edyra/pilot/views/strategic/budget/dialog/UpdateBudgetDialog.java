@@ -44,6 +44,7 @@ public class UpdateBudgetDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     private TextField codeField;
+    private TextField projectField;
     private TextField nameField;
     private TextArea descriptionField;
     private ComboBox<IEnumBudgetCategory.Types> categoryCombo;
@@ -92,6 +93,8 @@ public class UpdateBudgetDialog extends PilotActionDialog {
 
         nameField = new TextField(I18n.t("budget.field.name"));
         nameField.setRequired(true);
+
+        projectField = new TextField(I18n.t("budget.field.project"));
 
         descriptionField = new TextArea(I18n.t("budget.field.description"));
         descriptionField.setWidthFull();
@@ -163,6 +166,7 @@ public class UpdateBudgetDialog extends PilotActionDialog {
                 .build();
 
         form.add(codeField, nameField);
+        form.add(projectField, 2);
         form.add(descriptionField, 2);
         form.add(categoryCombo, statusCombo);
         form.add(yearField, currencyField);
@@ -179,6 +183,7 @@ public class UpdateBudgetDialog extends PilotActionDialog {
     private void prefill() {
         codeField.setValue(safe(original.getCode()));
         nameField.setValue(safe(original.getName()));
+        projectField.setValue(safe(original.getProject()));
         descriptionField.setValue(safe(original.getDescription()));
         categoryCombo.setValue(original.getCategory());
         statusCombo.setValue(original.getStatus());
@@ -228,6 +233,7 @@ public class UpdateBudgetDialog extends PilotActionDialog {
         parentView.showLoading(true);
         try {
             original.setName(nameField.getValue().trim());
+            original.setProject(projectField.getValue());
             original.setDescription(descriptionField.getValue());
             original.setStatus(statusCombo.getValue());
             original.setCurrency(currencyField.getValue());

@@ -28,23 +28,24 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 public class CreateBudgetAllocationDialog extends PilotActionDialog {
 
     private final BudgetAllocationFacadeServiceApi allocationService;
-    private final Long budgetId;
+    private final String budgetCode;
     private final Runnable onSuccess;
 
     private ComboBox<IEnumAllocationType.Types> allocationTypeCombo;
+    private TextField codeField;
+    private TextField budgetField;
     private NumberField targetIdField;
-    private TextField targetNameField;
     private NumberField allocatedAmountField;
     private NumberField percentageField;
     private DatePicker allocatedAtPicker;
     private AdditionalFilesManager<BudgetAllocationLinkedFileDto> filesManager;
 
     public CreateBudgetAllocationDialog(BudgetAllocationFacadeServiceApi allocationService,
-                                        Long budgetId,
+                                        String budgetCode,
                                         Runnable onSuccess) {
         super(I18n.t("budget.allocation.dialog.create.title"), onSuccess);
         this.allocationService = allocationService;
-        this.budgetId = budgetId;
+        this.budgetCode = budgetCode;
         this.onSuccess = onSuccess;
 
         setOkButtonText(I18n.t("budget.allocation.dialog.create.button"));
@@ -68,13 +69,16 @@ public class CreateBudgetAllocationDialog extends PilotActionDialog {
         allocationTypeCombo.setItemLabelGenerator(t ->
                 I18n.t("budget.allocation.type." + t.name()));
 
+        codeField = new TextField(I18n.t("budget.field.code"));
+        codeField.setReadOnly(true);
+        budgetField = new TextField("Budget");
+        budgetField.setReadOnly(true);
+        budgetField.setValue(budgetCode != null ? budgetCode : "");
+
         targetIdField = new NumberField(I18n.t("budget.allocation.field.targetId"));
         targetIdField.setRequired(true);
         targetIdField.setMin(0);
         targetIdField.setStep(1);
-
-        targetNameField = new TextField(I18n.t("budget.allocation.field.targetName"));
-        targetNameField.setPlaceholder(I18n.t("budget.allocation.field.targetName.hint"));
 
         allocatedAmountField = new NumberField(I18n.t("budget.field.allocated"));
         allocatedAmountField.setMin(0.0);
@@ -101,9 +105,10 @@ public class CreateBudgetAllocationDialog extends PilotActionDialog {
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                 .build();
 
+        form.add(codeField, budgetField);
         form.add(allocationTypeCombo, targetIdField);
-        form.add(targetNameField, allocatedAtPicker);
-        form.add(allocatedAmountField, percentageField);
+        form.add(allocatedAtPicker, allocatedAmountField);
+        form.add(percentageField);
         form.add(filesManager, 2);
 
         add(form);
@@ -122,10 +127,9 @@ public class CreateBudgetAllocationDialog extends PilotActionDialog {
 
         try {
             BudgetAllocationDto dto = BudgetAllocationDto.builder()
-                    .id(budgetId)
+                    .budget(budgetCode)
                     .allocationType(allocationTypeCombo.getValue())
                     .targetId(targetIdField.getValue().longValue())
-                    .targetName(targetNameField.getValue())
                     .allocatedAmount(asBigDecimal(allocatedAmountField))
                     .percentage(asBigDecimal(percentageField))
                     .allocatedAt(allocatedAtPicker.getValue())

@@ -33,6 +33,7 @@ public class CreateEventDialog extends PilotActionDialog {
     private DateTimePicker endPicker;
     private Checkbox allDayCheckbox;
     private TextField locationField;
+    private TextField ownerField;
     private TextField colorField;
     private ComboBox<IEnumEventCategory.Types> categoryCombo;
     private ComboBox<IEnumTimeSlotStatus.Types> statusCombo;
@@ -81,6 +82,8 @@ public class CreateEventDialog extends PilotActionDialog {
 
         locationField = new TextField(I18n.t("calendar.field.location"));
 
+        ownerField = new TextField("Owner");
+
         colorField = new TextField(I18n.t("calendar.field.color"));
         colorField.setPlaceholder(PilotUiPalette.PRIMARY);
         colorField.setValue(PilotUiPalette.PRIMARY);
@@ -110,6 +113,7 @@ public class CreateEventDialog extends PilotActionDialog {
         form.add(descriptionField, 2);
         form.add(startPicker, endPicker);
         form.add(allDayCheckbox, locationField);
+        form.add(ownerField, 2);
         form.add(categoryCombo, statusCombo);
         form.add(colorField, 2);
         form.add(participantsField, 2);
@@ -155,13 +159,13 @@ public class CreateEventDialog extends PilotActionDialog {
                     .endTime(endPicker.getValue())
                     .allDay(allDayCheckbox.getValue() != null ? allDayCheckbox.getValue() : Boolean.FALSE)
                     .location(locationField.getValue())
+                    .owner(ownerField.getValue())
                     .color(colorField.getValue())
                     .category(categoryCombo.getValue())
                     .status(statusCombo.getValue())
                     .participants(parseList(participantsField.getValue()))
                     .reminders(parseList(remindersField.getValue()))
                     .documents(parseList(documentsField.getValue()))
-                    .createdBy("Current User")
                     .build();
             service.create(newEvent);
             append(I18n.t("calendar.dialog.create.success"));

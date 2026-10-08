@@ -46,7 +46,7 @@ public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
                                            AcademicPeriodFacadeServiceApi service) {
         super(I18n.t("period.dialog.details.title",
                 dto != null && dto.getName() != null ? dto.getName()
-                        : (dto != null ? "#" + dto.getId() : "-")));
+                        : "-"));
         this.service = service;
         this.dto = reloadFullIfNeeded(dto, service);
         setWidth("760px");
@@ -81,6 +81,7 @@ public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("period.dialog.details.section.identification"), buildIdentificationSection());
         addTab(I18n.t("period.dialog.details.section.schedule"), buildScheduleSection());
         addTab(I18n.t("period.dialog.details.section.status"), buildStatusSection());
+        addTab("Audit", buildAuditSection());
         addTab(I18n.t("period.field.additional.files"), buildFileSection());
     }
 
@@ -117,6 +118,17 @@ public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
         grid.add(createStatusField(VaadinIcon.CHECK_CIRCLE,
                 I18n.t("period.field.active"), buildActiveChip()));
         return createSection(I18n.t("period.dialog.details.section.status"), grid);
+    }
+
+    private Component buildAuditSection() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, "Created At",
+                dto.getCreateDate() != null ? dto.getCreateDate().toString() : "-");
+        addFieldToGrid(grid, VaadinIcon.USER, "Created By", safeText(dto.getCreatedBy()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, "Updated At",
+                dto.getUpdateDate() != null ? dto.getUpdateDate().toString() : "-");
+        addFieldToGrid(grid, VaadinIcon.USER, "Updated By", safeText(dto.getUpdatedBy()));
+        return createSection("Audit", grid);
     }
 
     /* ─── Additional files ───────────────────────────────────────── */

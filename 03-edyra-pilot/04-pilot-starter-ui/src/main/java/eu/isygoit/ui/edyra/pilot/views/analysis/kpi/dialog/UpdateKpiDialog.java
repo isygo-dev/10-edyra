@@ -16,8 +16,6 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.KpiView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
-import java.time.LocalDateTime;
-
 public class UpdateKpiDialog extends PilotActionDialog {
 
     private static final String[] COMMON_UNITS = {"%", "jours", "€", "élèves", "heures"};
@@ -151,8 +149,6 @@ public class UpdateKpiDialog extends PilotActionDialog {
             original.setCalculationFrequency(frequencyCombo.getValue());
             original.setWidgetType(widgetCombo.getValue());
             original.setStatus(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED);
-            original.setLastCalculated(LocalDateTime.now());
-
             // IMappedCrudApi.update(Long, KpiDto) → ResponseEntity<KpiDto>
             var response = service.update(original.getId(), original);
             if (!response.getStatusCode().is2xxSuccessful()) {

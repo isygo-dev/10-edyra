@@ -46,6 +46,7 @@ public class CreateComplianceDialog extends PilotActionDialog {
 
         codeField = new TextField(I18n.t("compliance.field.code"));
         codeField.setPlaceholder(I18n.t("compliance.field.code.placeholder"));
+        codeField.setReadOnly(true);
 
         nameField = new TextField(I18n.t("compliance.field.name"));
         nameField.setRequired(true);

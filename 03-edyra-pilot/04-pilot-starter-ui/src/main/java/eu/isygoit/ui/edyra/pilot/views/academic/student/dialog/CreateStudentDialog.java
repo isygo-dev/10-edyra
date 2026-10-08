@@ -67,6 +67,7 @@ public class CreateStudentDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     /* identity */
+    private TextField codeField;
     private TextField titleField;
     private TextField firstNameField;
     private TextField lastNameField;
@@ -277,6 +278,8 @@ public class CreateStudentDialog extends PilotActionDialog {
                 VaadinIcon.USER_CARD);
         FormLayout form = twoCol();
 
+        codeField = new TextField("Code");
+        codeField.setReadOnly(true);
         titleField = new TextField(I18n.t("student.field.title"));
         titleField.setPlaceholder(I18n.t("student.field.title.placeholder"));
 
@@ -303,10 +306,11 @@ public class CreateStudentDialog extends PilotActionDialog {
         nationalIdField = new TextField(I18n.t("student.field.national.id"));
         nationalityField = new TextField(I18n.t("student.field.nationality"));
 
-        form.add(titleField, genderCombo);
-        form.add(firstNameField, lastNameField);
-        form.add(birthDatePicker, birthPlaceField);
-        form.add(nationalIdField, nationalityField);
+        form.add(codeField, titleField);
+        form.add(genderCombo, firstNameField);
+        form.add(lastNameField, birthDatePicker);
+        form.add(birthPlaceField, nationalIdField);
+        form.add(nationalityField, 2);
 
         wrap.add(form);
         return wrap;

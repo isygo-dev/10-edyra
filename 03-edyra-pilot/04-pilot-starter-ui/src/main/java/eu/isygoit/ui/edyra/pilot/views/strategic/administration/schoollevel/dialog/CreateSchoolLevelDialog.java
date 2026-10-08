@@ -90,12 +90,8 @@ public class CreateSchoolLevelDialog extends PilotActionDialog {
         nameField.setClearButtonVisible(true);
 
         codeField = new TextField(I18n.t("school.level.field.code"));
-        codeField.setRequired(true);
+        codeField.setReadOnly(true);
         codeField.setMaxLength(20);
-        codeField.setHelperText(I18n.t("school.level.field.code.help"));
-        codeField.setPattern("[A-Z0-9_-]+");
-        codeField.setAllowedCharPattern("[A-Za-z0-9_-]");
-        codeField.setClearButtonVisible(true);
 
         descriptionField = new TextArea(I18n.t("school.level.field.description"));
         descriptionField.setMaxLength(2000);
@@ -209,7 +205,7 @@ public class CreateSchoolLevelDialog extends PilotActionDialog {
 
     @Override
     protected boolean onOk() {
-        if (nameField.getValue().isBlank() || codeField.getValue().isBlank()
+        if (nameField.getValue().isBlank()
                 || cycleCombo.getValue() == null || orderField.getValue() == null) {
             append(I18n.t("school.level.error.fields.required"));
             return false;
@@ -224,7 +220,6 @@ public class CreateSchoolLevelDialog extends PilotActionDialog {
         try {
             SchoolLevelDto newLevel = SchoolLevelDto.builder()
                     .name(nameField.getValue().trim())
-                    .code(codeField.getValue().trim().toUpperCase(Locale.ROOT))
                     .description(descriptionField.getValue() != null
                             && !descriptionField.getValue().isBlank()
                             ? descriptionField.getValue().trim() : null)

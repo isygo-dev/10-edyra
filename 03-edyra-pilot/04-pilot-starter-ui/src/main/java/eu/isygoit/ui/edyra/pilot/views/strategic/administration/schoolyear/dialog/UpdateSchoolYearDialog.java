@@ -31,6 +31,7 @@ public class UpdateSchoolYearDialog extends PilotActionDialog {
     private final Runnable onSuccess;
 
     private TextField nameField;
+    private TextField codeField;
     private DatePicker startDatePicker;
     private DatePicker endDatePicker;
     private Checkbox activeCheckbox;
@@ -59,6 +60,9 @@ public class UpdateSchoolYearDialog extends PilotActionDialog {
 
         nameField = new TextField(I18n.t("school.year.field.name"));
         nameField.setRequired(true);
+
+        codeField = new TextField(I18n.t("school.level.field.code"));
+        codeField.setReadOnly(true);
 
         startDatePicker = new DatePicker(I18n.t("school.year.field.start"));
         startDatePicker.setRequired(true);
@@ -90,7 +94,7 @@ public class UpdateSchoolYearDialog extends PilotActionDialog {
                 .onFilesChanged(original::setAdditionalFiles)
                 .build();
 
-        form.add(nameField, startDatePicker, endDatePicker, activeCheckbox, filesManager);
+        form.add(nameField, codeField, startDatePicker, endDatePicker, activeCheckbox, filesManager);
         add(form);
     }
 
@@ -102,6 +106,7 @@ public class UpdateSchoolYearDialog extends PilotActionDialog {
 
     private void prefill() {
         nameField.setValue(original.getName());
+        codeField.setValue(original.getCode() != null ? original.getCode() : "");
         startDatePicker.setValue(original.getStartDate());
         endDatePicker.setValue(original.getEndDate());
         activeCheckbox.setValue(original.getStatus() != null && IEnumEnabledBinaryStatus.Types.ENABLED.equals(original.getStatus()));

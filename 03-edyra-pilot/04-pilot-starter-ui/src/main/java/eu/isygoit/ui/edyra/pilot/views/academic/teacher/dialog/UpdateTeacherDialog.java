@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
@@ -21,7 +21,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 
@@ -40,7 +40,7 @@ public class UpdateTeacherDialog extends PilotActionDialog {
     private TextField codeField;
     private ComboBox<IEnumTeacherStatus.Types> statusCombo;
     private TextField specializationField;
-    private DatePicker hireDatePicker;
+    private DateTimePicker hireDatePicker;
     private TextArea qualificationsField;
 
     public UpdateTeacherDialog(TeacherView parentView, TeacherServiceApi service,
@@ -78,6 +78,7 @@ public class UpdateTeacherDialog extends PilotActionDialog {
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1),
                 new FormLayout.ResponsiveStep("600px", 2));
         codeField = new TextField(I18n.t("teacher.field.code"));
+        codeField.setReadOnly(true);
         codeField.setValue(nvl(original.getCode()));
         statusCombo = new ComboBox<>(I18n.t("teacher.field.status"));
         statusCombo.setItems(IEnumTeacherStatus.Types.values());
@@ -86,8 +87,8 @@ public class UpdateTeacherDialog extends PilotActionDialog {
         statusCombo.setRequired(true);
         specializationField = new TextField(I18n.t("teacher.field.specialization"));
         specializationField.setValue(nvl(original.getSpecialization()));
-        hireDatePicker = new DatePicker(I18n.t("teacher.field.hire.date"));
-        if (original.getHireDate() != null) hireDatePicker.setValue(original.getHireDate().toLocalDate());
+        hireDatePicker = new DateTimePicker(I18n.t("teacher.field.hire.date"));
+        hireDatePicker.setValue(original.getHireDate());
         qualificationsField = new TextArea(I18n.t("teacher.field.qualifications"));
         qualificationsField.setPlaceholder(I18n.t("teacher.field.qualifications.placeholder"));
         qualificationsField.setValue(join(original.getQualifications()));
@@ -160,11 +161,10 @@ public class UpdateTeacherDialog extends PilotActionDialog {
             original.setLastName(updatedStaff.getLastName());
             original.setEmail(updatedStaff.getEmail());
             original.setPhone(updatedStaff.getPhone());
-            original.setCode(codeField.getValue());
             original.setStatus(statusCombo.getValue());
             original.setSpecialization(specializationField.getValue());
-            LocalDate hireDate = hireDatePicker.getValue();
-            original.setHireDate(hireDate == null ? null : hireDate.atStartOfDay());
+            LocalDateTime hireDate = hireDatePicker.getValue();
+            original.setHireDate(hireDate);
             original.setQualifications(csv(qualificationsField.getValue()));
             ResponseEntity<TeacherDto> response = service.update(original.getId(), original);
             if (!response.getStatusCode().is2xxSuccessful()) {

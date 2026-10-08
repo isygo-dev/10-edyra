@@ -37,6 +37,7 @@ public class CreateMessageDialog extends PilotActionDialog {
     private MultiSelectComboBox<String> profilesCombo;
     private MultiSelectComboBox<String> levelsCombo;
     private MultiSelectComboBox<String> classesCombo;
+    private TextArea attachmentsField;
 
     public CreateMessageDialog(MessageView parentView,
                                MessageServiceApi service,
@@ -104,8 +105,13 @@ public class CreateMessageDialog extends PilotActionDialog {
         classesCombo.setPlaceholder(I18n.t("message.field.targetClasses.placeholder"));
         classesCombo.setWidthFull();
 
+        attachmentsField = new TextArea(I18n.t("calendar.field.documents"));
+        attachmentsField.setPlaceholder(I18n.t("calendar.field.documents.placeholder"));
+        attachmentsField.setWidthFull();
+
         form.add(titleField, contentField, senderField, sendDatePicker, expiryDatePicker,
-                priorityCombo, typeCombo, statusCombo, profilesCombo, levelsCombo, classesCombo);
+                priorityCombo, typeCombo, statusCombo, profilesCombo, levelsCombo, classesCombo,
+                attachmentsField);
 
         add(form);
     }
@@ -113,6 +119,16 @@ public class CreateMessageDialog extends PilotActionDialog {
     /* Null-safe conversion of a MultiSelectComboBox value (Set) to List */
     private static List<String> toList(Set<String> values) {
         return values == null ? new ArrayList<>() : new ArrayList<>(values);
+    }
+
+    private static List<String> parseList(String value) {
+        if (value == null || value.isBlank()) {
+            return new ArrayList<>();
+        }
+        return java.util.Arrays.stream(value.split("[,\\r\\n]"))
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .toList();
     }
 
     @Override
@@ -156,6 +172,7 @@ public class CreateMessageDialog extends PilotActionDialog {
                     .targetProfiles(toList(profilesCombo.getValue()))
                     .targetLevels(toList(levelsCombo.getValue()))
                     .targetClasses(toList(classesCombo.getValue()))
+                    .attachments(parseList(attachmentsField.getValue()))
                     .totalRecipients(0)
                     .readCount(0)
                     .receipts(new ArrayList<>())

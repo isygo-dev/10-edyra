@@ -34,6 +34,7 @@ public class TimetableSlotCreateDialog extends PilotActionDialog {
     private ComboBox<TeacherMinDto> teacherCombo;
     private ComboBox<RoomMinDto> roomCombo;
     private TextArea descriptionField;
+    private ComboBox<IEnumTimeSlotStatus.Types> statusCombo;
 
     public TimetableSlotCreateDialog(TimetableView parentView,
                                      TimeTableServiceApi timetableService,
@@ -106,7 +107,14 @@ public class TimetableSlotCreateDialog extends PilotActionDialog {
         descriptionField.setMaxLength(255);
         descriptionField.setWidthFull();
 
-        form.add(dayCombo, startTime, endTime, subjectCombo, teacherCombo, roomCombo, descriptionField);
+        statusCombo = new ComboBox<>(I18n.t("timetable.slot.field.status"));
+        statusCombo.setItems(IEnumTimeSlotStatus.Types.values());
+        statusCombo.setItemLabelGenerator(status -> I18n.t("timetable.slot.status." + status.name()));
+        statusCombo.setValue(IEnumTimeSlotStatus.Types.SCHEDULED);
+        statusCombo.setRequired(true);
+
+        form.add(dayCombo, startTime, endTime, subjectCombo, teacherCombo, roomCombo,
+                statusCombo, descriptionField);
         add(form);
     }
 
@@ -163,7 +171,7 @@ public class TimetableSlotCreateDialog extends PilotActionDialog {
                     .owner(teacherFullName)
                     .location(room.getName())
                     .description(descriptionField.getValue())
-                    .status(IEnumTimeSlotStatus.Types.SCHEDULED)
+                    .status(statusCombo.getValue())
                     .build();
 
             // addSlot is a helper on the view that delegates to timetableService.update(...)

@@ -26,7 +26,7 @@ public class BudgetLineItemDetailsViewDialog extends PilotDetailsDialog {
     public BudgetLineItemDetailsViewDialog(BudgetLineItemDto dto,
                                            BudgetLineFacadeServiceApi service) {
         super(I18n.t("budget.line.dialog.details.title",
-                dto.getName() != null ? dto.getName() : "#" + dto.getId()));
+                dto.getName() != null ? dto.getName() : "-"));
         this.dto = dto;
         this.service = service;
         setWidth("760px");
@@ -41,19 +41,16 @@ public class BudgetLineItemDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("budget.line.dialog.details.section.lifecycle"), buildLifecycleSection());
         addTab(I18n.t("budget.line.dialog.details.section.assignment"), buildAssignmentSection());
 
-        if (dto.getNotes() != null && !dto.getNotes().isBlank()) {
-            Div notesGrid = createDetailGrid();
-            addFieldToGrid(notesGrid, VaadinIcon.COMMENT,
-                    I18n.t("budget.line.field.notes"), dto.getNotes());
-            addTab(I18n.t("budget.line.dialog.details.section.notes"),
-                    createSection(I18n.t("budget.line.dialog.details.section.notes"), notesGrid));
-        }
-
+        addTab(I18n.t("budget.line.dialog.details.section.notes"), buildNotesSection());
+        addTab("Audit", buildAuditSection());
         addTab(I18n.t("budget.line.field.additional.files"), buildFileSection());
     }
 
     private Component buildIdentificationSection() {
         Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("budget.field.code"),
+                safeText(dto.getCode()));
+        addFieldToGrid(grid, VaadinIcon.BOOK, "Budget", safeText(dto.getBudget()));
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("budget.line.field.name"),
                 safeText(dto.getName()));
         eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.TASKS, I18n.t("budget.line.field.type"),
@@ -71,10 +68,6 @@ public class BudgetLineItemDetailsViewDialog extends PilotDetailsDialog {
                 formatMoney(dto.getPlannedAmount()));
         addFieldToGrid(grid, VaadinIcon.MONEY, I18n.t("budget.field.actual"),
                 formatMoney(dto.getActualAmount()));
-        BigDecimal p = dto.getPlannedAmount() != null ? dto.getPlannedAmount() : BigDecimal.ZERO;
-        BigDecimal a = dto.getActualAmount() != null ? dto.getActualAmount() : BigDecimal.ZERO;
-        addFieldToGrid(grid, VaadinIcon.CHART_LINE, I18n.t("budget.field.variance"),
-                formatMoney(p.subtract(a)));
         addFieldToGrid(grid, VaadinIcon.COINS, I18n.t("budget.field.currency"),
                 safeText(dto.getCurrency()));
         return createSection(I18n.t("budget.line.dialog.details.section.financial"), grid);
@@ -93,15 +86,29 @@ public class BudgetLineItemDetailsViewDialog extends PilotDetailsDialog {
 
     private Component buildAssignmentSection() {
         Div grid = createDetailGrid();
-        if (dto.getAssignedToId() != null) {
-            addFieldToGrid(grid, VaadinIcon.USER, I18n.t("budget.line.field.assignedTo"),
-                    "#" + dto.getAssignedToId());
-        }
-        if (dto.getResourceId() != null) {
-            addFieldToGrid(grid, VaadinIcon.CUBE, I18n.t("budget.line.field.resource"),
-                    "#" + dto.getResourceId());
-        }
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("budget.line.field.assignedTo"),
+                dto.getAssignedToId() != null ? "#" + dto.getAssignedToId() : "-");
+        addFieldToGrid(grid, VaadinIcon.CUBE, I18n.t("budget.line.field.resource"),
+                dto.getResourceId() != null ? "#" + dto.getResourceId() : "-");
         return createSection(I18n.t("budget.line.dialog.details.section.assignment"), grid);
+    }
+
+    private Component buildNotesSection() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.COMMENT, I18n.t("budget.line.field.notes"),
+                safeText(dto.getNotes()));
+        return createSection(I18n.t("budget.line.dialog.details.section.notes"), grid);
+    }
+
+    private Component buildAuditSection() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, "Created At",
+                dto.getCreateDate() != null ? dto.getCreateDate().toString() : "-");
+        addFieldToGrid(grid, VaadinIcon.USER, "Created By", safeText(dto.getCreatedBy()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, "Updated At",
+                dto.getUpdateDate() != null ? dto.getUpdateDate().toString() : "-");
+        addFieldToGrid(grid, VaadinIcon.USER, "Updated By", safeText(dto.getUpdatedBy()));
+        return createSection("Audit", grid);
     }
 
     /* ==================================================================

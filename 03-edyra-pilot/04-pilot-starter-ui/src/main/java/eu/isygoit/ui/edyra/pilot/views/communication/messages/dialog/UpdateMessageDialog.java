@@ -38,6 +38,7 @@ public class UpdateMessageDialog extends PilotActionDialog {
     private MultiSelectComboBox<String> profilesCombo;
     private MultiSelectComboBox<String> levelsCombo;
     private MultiSelectComboBox<String> classesCombo;
+    private TextArea attachmentsField;
 
     public UpdateMessageDialog(MessageView parentView,
                                MessageServiceApi service,
@@ -100,8 +101,13 @@ public class UpdateMessageDialog extends PilotActionDialog {
         classesCombo.setPlaceholder(I18n.t("message.field.targetClasses.placeholder"));
         classesCombo.setWidthFull();
 
+        attachmentsField = new TextArea(I18n.t("calendar.field.documents"));
+        attachmentsField.setPlaceholder(I18n.t("calendar.field.documents.placeholder"));
+        attachmentsField.setWidthFull();
+
         form.add(titleField, contentField, senderField, sendDatePicker, expiryDatePicker,
-                priorityCombo, typeCombo, statusCombo, profilesCombo, levelsCombo, classesCombo);
+                priorityCombo, typeCombo, statusCombo, profilesCombo, levelsCombo, classesCombo,
+                attachmentsField);
 
         add(form);
     }
@@ -113,6 +119,16 @@ public class UpdateMessageDialog extends PilotActionDialog {
 
     private static Set<String> toSet(List<String> values) {
         return values == null ? new HashSet<>() : new HashSet<>(values);
+    }
+
+    private static List<String> parseList(String value) {
+        if (value == null || value.isBlank()) {
+            return new ArrayList<>();
+        }
+        return java.util.Arrays.stream(value.split("[,\\r\\n]"))
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .toList();
     }
 
     private void prefillData() {
@@ -127,6 +143,8 @@ public class UpdateMessageDialog extends PilotActionDialog {
         profilesCombo.setValue(toSet(original.getTargetProfiles()));
         levelsCombo.setValue(toSet(original.getTargetLevels()));
         classesCombo.setValue(toSet(original.getTargetClasses()));
+        attachmentsField.setValue(original.getAttachments() == null
+                ? "" : String.join(", ", original.getAttachments()));
     }
 
     @Override
@@ -169,6 +187,7 @@ public class UpdateMessageDialog extends PilotActionDialog {
             original.setTargetProfiles(toList(profilesCombo.getValue()));
             original.setTargetLevels(toList(levelsCombo.getValue()));
             original.setTargetClasses(toList(classesCombo.getValue()));
+            original.setAttachments(parseList(attachmentsField.getValue()));
 
             service.create(original);
             append(I18n.t("message.dialog.update.success"));

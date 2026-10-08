@@ -52,6 +52,7 @@ public class UpdateIncidentDialog extends PilotActionDialog {
         );
 
         codeField = new TextField(I18n.t("incident.field.code"));
+        codeField.setReadOnly(true);
         titleField = new TextField(I18n.t("incident.field.title"));
         titleField.setRequired(true);
         descriptionField = new TextArea(I18n.t("incident.field.description"));

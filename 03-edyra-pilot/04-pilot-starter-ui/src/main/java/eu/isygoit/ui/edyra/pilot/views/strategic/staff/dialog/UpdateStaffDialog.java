@@ -337,6 +337,7 @@ public class UpdateStaffDialog extends PilotActionDialog {
     private FormLayout buildIdentityTab() {
         FormLayout form = twoCol();
         codeField = new TextField(I18n.t("staff.field.code"));
+        codeField.setReadOnly(true);
         titleField = new TextField(I18n.t("staff.field.title"));
         firstNameField = new TextField(I18n.t("staff.field.firstName"));
         firstNameField.setRequired(true);

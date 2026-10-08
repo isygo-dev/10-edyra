@@ -35,6 +35,7 @@ public class CreateSurveyDialog extends PilotActionDialog {
     private final SurveyDto surveyDto;
 
     private TextField titleField;
+    private TextField codeField;
     private TextArea descriptionField;
     private MultiSelectComboBox<String> profilesCombo;
     private DateTimePicker startDatePicker;
@@ -73,6 +74,9 @@ public class CreateSurveyDialog extends PilotActionDialog {
         titleField.setPlaceholder(I18n.t("survey.field.title.placeholder"));
         titleField.setWidthFull();
 
+        codeField = new TextField(I18n.t("budget.field.code"));
+        codeField.setReadOnly(true);
+
         descriptionField = new TextArea(I18n.t("survey.field.description"));
         descriptionField.setPlaceholder(I18n.t("survey.field.description.placeholder"));
         descriptionField.setHeight("80px");
@@ -97,7 +101,7 @@ public class CreateSurveyDialog extends PilotActionDialog {
         bottomRow.setWidthFull();
         bottomRow.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
 
-        form.add(titleField, descriptionField, profilesCombo, startDatePicker, endDatePicker, statusCombo, bottomRow);
+        form.add(titleField, codeField, descriptionField, profilesCombo, startDatePicker, endDatePicker, statusCombo, bottomRow);
         add(form);
     }
 

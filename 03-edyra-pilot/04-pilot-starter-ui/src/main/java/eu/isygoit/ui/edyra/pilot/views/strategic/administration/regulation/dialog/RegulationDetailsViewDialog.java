@@ -76,29 +76,23 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
                         VaadinIcon.CROSSHAIRS,
                         buildScopeGrid()));
 
-        if (isValueMode()) {
-            addTab(I18n.t("regulation.section.value"),
-                    buildSection(
-                            I18n.t("regulation.section.value"),
-                            VaadinIcon.TEXT_LABEL,
-                            buildValueGrid()));
-        }
+        addTab(I18n.t("regulation.section.value"),
+                buildSection(
+                        I18n.t("regulation.section.value"),
+                        VaadinIcon.TEXT_LABEL,
+                        buildValueGrid()));
+        addTab(I18n.t("regulation.section.script"),
+                buildSection(
+                        I18n.t("regulation.section.script"),
+                        VaadinIcon.CODE,
+                        buildScriptGrid()));
 
-        if (isScriptMode()) {
-            addTab(I18n.t("regulation.section.script"),
-                    buildSection(
-                            I18n.t("regulation.section.script"),
-                            VaadinIcon.CODE,
-                            buildScriptGrid()));
-        }
-
-        if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
-            addTab(I18n.t("regulation.section.description"),
-                    buildSection(
-                            I18n.t("regulation.section.description"),
-                            VaadinIcon.FILE_TEXT,
-                            buildDescriptionGrid()));
-        }
+        addTab(I18n.t("regulation.section.description"),
+                buildSection(
+                        I18n.t("regulation.section.description"),
+                        VaadinIcon.FILE_TEXT,
+                        buildDescriptionGrid()));
+        addTab("Audit", buildAuditSection());
     }
 
     // ==================================================================
@@ -201,9 +195,8 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
 
     private Component buildIdentificationGrid() {
         Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.HASH,
-                I18n.t("regulation.field.id"),
-                dto.getId() != null ? String.valueOf(dto.getId()) : "—");
+        addFieldToGrid(grid, VaadinIcon.CODE,
+                "Code", safeText(dto.getCode()));
         addFieldToGrid(grid, VaadinIcon.KEY,
                 I18n.t("regulation.field.key"),
                 safeText(dto.getKey()));
@@ -323,8 +316,19 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.FILE_TEXT,
                 I18n.t("regulation.field.description"),
-                dto.getDescription());
+                safeText(dto.getDescription()));
         return grid;
+    }
+
+    private Component buildAuditSection() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, "Created At",
+                dto.getCreateDate() != null ? dto.getCreateDate().toString() : "—");
+        addFieldToGrid(grid, VaadinIcon.USER, "Created By", safeText(dto.getCreatedBy()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, "Updated At",
+                dto.getUpdateDate() != null ? dto.getUpdateDate().toString() : "—");
+        addFieldToGrid(grid, VaadinIcon.USER, "Updated By", safeText(dto.getUpdatedBy()));
+        return buildSection("Audit", VaadinIcon.CALENDAR_CLOCK, grid);
     }
 
     private Component buildCodeBlock(String content, String variantClass) {

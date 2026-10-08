@@ -16,8 +16,6 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.KpiView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
-import java.time.LocalDateTime;
-
 public class CreateKpiDialog extends PilotActionDialog {
 
     /** Local copy so the dialog doesn't need to reach into the view. */
@@ -144,7 +142,6 @@ public class CreateKpiDialog extends PilotActionDialog {
                     .calculationFrequency(frequencyCombo.getValue())
                     .widgetType(widgetCombo.getValue())
                     .status(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED)
-                    .lastCalculated(LocalDateTime.now())
                     .build();
 
             // IMappedCrudApi.create(KpiDto) → ResponseEntity<KpiDto>

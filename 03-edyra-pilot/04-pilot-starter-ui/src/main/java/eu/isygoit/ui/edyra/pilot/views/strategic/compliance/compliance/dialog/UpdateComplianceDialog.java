@@ -48,6 +48,7 @@ public class UpdateComplianceDialog extends PilotActionDialog {
         );
 
         codeField = new TextField(I18n.t("compliance.field.code"));
+        codeField.setReadOnly(true);
         nameField = new TextField(I18n.t("compliance.field.name"));
         nameField.setRequired(true);
         descriptionField = new TextArea(I18n.t("compliance.field.description"));

@@ -55,6 +55,7 @@ public class CreateIncidentDialog extends PilotActionDialog {
 
         codeField = new TextField(I18n.t("incident.field.code"));
         codeField.setPlaceholder(I18n.t("incident.field.code.placeholder"));
+        codeField.setReadOnly(true);
 
         titleField = new TextField(I18n.t("incident.field.title"));
         titleField.setRequired(true);

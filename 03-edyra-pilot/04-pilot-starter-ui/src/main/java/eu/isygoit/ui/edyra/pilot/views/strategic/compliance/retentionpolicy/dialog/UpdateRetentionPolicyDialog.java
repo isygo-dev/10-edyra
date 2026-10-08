@@ -52,6 +52,7 @@ public class UpdateRetentionPolicyDialog extends PilotActionDialog {
         );
 
         codeField = new TextField(I18n.t("retention.field.code"));
+        codeField.setReadOnly(true);
         nameField = new TextField(I18n.t("retention.field.name"));
         nameField.setRequired(true);
         dataCategoryField = new TextField(I18n.t("retention.field.dataCategory"));
