@@ -5,12 +5,12 @@ import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class TimetableSlotDeleteDialog extends PinBaseActionDialog {
+public class TimetableSlotDeleteDialog extends PilotPinActionDialog {
 
     private final TimetableView parentView;
     private final TimeTableServiceApi service;

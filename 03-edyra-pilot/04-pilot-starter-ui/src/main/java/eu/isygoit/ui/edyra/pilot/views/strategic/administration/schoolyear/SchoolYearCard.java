@@ -114,7 +114,8 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
     }
 
     private Span buildActiveChip(String label, boolean active) {
-        return buildStatusChip(label, active ? "ACTIVE" : "INACTIVE");
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                label, active ? "ACTIVE" : "INACTIVE");
     }
 
     @Override

@@ -8,14 +8,14 @@ import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.api.ReportServiceApi;
 import eu.isygoit.enums.IEnumReportType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.reports.ReportView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-public class UpdateReportDialog extends BaseActionDialog {
+public class UpdateReportDialog extends PilotActionDialog {
 
     private final ReportView parentView;
     private final ReportServiceApi service;

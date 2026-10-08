@@ -20,8 +20,8 @@ import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolLevelsPanel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -47,7 +47,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class UpdateSchoolLevelDialog extends BaseActionDialog {
+public class UpdateSchoolLevelDialog extends PilotActionDialog {
 
     private static final List<String> GRADE_OPTIONS = Arrays.asList(
             "PS", "MS", "GS",

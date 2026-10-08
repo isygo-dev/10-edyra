@@ -14,15 +14,15 @@ import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Locale;
 
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
+public class SchoolLevelDetailsViewDialog extends PilotDetailsDialog {
 
     private final SchoolLevelDto dto;
     private final SchoolLevelFacadeServiceApi service;
@@ -44,20 +44,13 @@ public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
      * ================================================================== */
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
-        content.add(buildIdentificationSection());
-        content.add(buildClassificationSection());
-        content.add(buildAgeRangeSection());
-        content.add(buildCapacitySection());
-        content.add(buildMetadataSection());
-        content.add(buildStatusSection());
-        content.add(buildFileSection());
-
-        add(content);
+        addTab(I18n.t("school.level.dialog.details.section.identification"), buildIdentificationSection());
+        addTab(I18n.t("school.level.dialog.details.section.classification"), buildClassificationSection());
+        addTab(I18n.t("school.level.dialog.details.section.ageRange"), buildAgeRangeSection());
+        addTab(I18n.t("school.level.dialog.details.section.capacity"), buildCapacitySection());
+        addTab(I18n.t("school.level.dialog.details.section.metadata"), buildMetadataSection());
+        addTab(I18n.t("school.level.dialog.details.section.status"), buildStatusSection());
+        addTab(I18n.t("school.level.field.additional.files"), buildFileSection());
     }
 
     private Component buildIdentificationSection() {
@@ -73,8 +66,15 @@ public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
 
     private Component buildClassificationSection() {
         Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.SITEMAP, I18n.t("school.level.field.cycle"),
-                translateCycle());
+        IEnumSchoolCycle.Types cycle = dto.getCycle();
+        HorizontalLayout cycleValue = new HorizontalLayout(
+                cycle == null
+                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN")
+                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(cycle, "school.cycle"),
+                new Span(cycle == null ? "" : "(" + cycle.ageRange() + ")"));
+        cycleValue.setAlignItems(FlexComponent.Alignment.CENTER);
+        cycleValue.setSpacing(true);
+        addComponentField(grid, VaadinIcon.SITEMAP, I18n.t("school.level.field.cycle"), cycleValue);
         addFieldToGrid(grid, VaadinIcon.SORT, I18n.t("school.level.field.order"),
                 dto.getOrderIndex() != null ? String.valueOf(dto.getOrderIndex()) : "-");
         return createSection(I18n.t("school.level.dialog.details.section.classification"), grid);
@@ -180,11 +180,8 @@ public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
     private Span buildActiveChip() {
         boolean active = IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus());
         String label = active ? I18n.t("school.level.active") : I18n.t("school.level.inactive");
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
-        return chip;
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                label, active ? "ACTIVE" : "INACTIVE");
     }
 
     private HorizontalLayout createStatusField(VaadinIcon icon, String label,
@@ -231,13 +228,6 @@ public class SchoolLevelDetailsViewDialog extends DetailsViewDialog {
 
     private String safeText(String value) {
         return value != null && !value.isBlank() ? value : "-";
-    }
-
-    private String translateCycle() {
-        IEnumSchoolCycle.Types cycle = dto.getCycle();
-        if (cycle == null) return "-";
-        String cycleKey = "school.cycle." + cycle.name();
-        return I18n.t(cycleKey) + " (" + cycle.ageRange() + ")";
     }
 
     private VaadinIcon iconFromName(String name) {

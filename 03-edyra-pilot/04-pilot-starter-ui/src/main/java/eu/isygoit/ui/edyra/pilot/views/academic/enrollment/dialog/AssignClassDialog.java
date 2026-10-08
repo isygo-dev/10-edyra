@@ -10,15 +10,15 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.SchoolClassMinDto;
 import eu.isygoit.enums.IEnumAssignmentStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class AssignClassDialog extends BaseActionDialog {
+public class AssignClassDialog extends PilotActionDialog {
 
     private final EnrollmentView parentView;
     private final EnrollmentServiceApi enrollmentService;

@@ -50,9 +50,9 @@ public class ReportCard extends BaseCard<ReportView, Void> {
         Span titleSpan = buildTitleSpan(report.getName(), report.getName());
 
         // Badge de statut (actif/inactif) – même style que Student
-        String statusKey = report.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? "ACTIF" : "INACTIF";
         String statusLabel = report.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? I18n.t("report.status.active") : I18n.t("report.status.inactive");
-        Span statusChip = buildStatusChip(statusLabel, statusKey);
+        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                statusLabel, report.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? "ACTIVE" : "INACTIVE");
 
         left.add(titleSpan, statusChip);
         return left;
@@ -83,7 +83,8 @@ public class ReportCard extends BaseCard<ReportView, Void> {
         // Type
         bodyContainer.add(createIconRow(VaadinIcon.TEXT_LABEL, I18n.t("report.field.type"),
                 report.getType() != null
-                        ? I18n.t("report.type." + report.getType().name()) : "-"));
+                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(report.getType(), "report.type")
+                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN")));
 
         // Programmation
         bodyContainer.add(createIconRow(VaadinIcon.CLOCK, I18n.t("report.field.schedule"),
@@ -97,6 +98,10 @@ public class ReportCard extends BaseCard<ReportView, Void> {
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
+        return createIconRow(icon, label, new Span(value != null ? value : ""));
+    }
+
+    private HorizontalLayout createIconRow(VaadinIcon icon, String label, Component value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
@@ -111,12 +116,11 @@ public class ReportCard extends BaseCard<ReportView, Void> {
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value);
-        valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("card__row-value");
+        value.addClassName(LumoUtility.FontSize.XSMALL);
+        value.addClassName("card__row-value");
 
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
+        row.add(iconComponent, labelSpan, value);
+        row.expand(value);
         return row;
     }
 

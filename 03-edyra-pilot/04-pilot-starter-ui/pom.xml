@@ -103,7 +103,7 @@
         <dependency>
             <groupId>eu.isygo-it.services</groupId>
             <artifactId>wams-starter-ui</artifactId>
-            <version>WC-1.0.260928-T1052</version>
+            <version>WC-1.0.261007-T1703</version>
         </dependency>
 
         <dependency>

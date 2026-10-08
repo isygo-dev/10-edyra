@@ -15,9 +15,9 @@ import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class StaffDetailsViewDialog extends DetailsViewDialog {
+public class StaffDetailsViewDialog extends PilotDetailsDialog {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -123,8 +123,8 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.title"), nz(dto.getTitle()));
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.firstName"), nz(dto.getFirstName()));
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.lastName"), nz(dto.getLastName()));
-        addFieldToGrid(grid, VaadinIcon.USER_CARD, I18n.t("staff.field.gender"),
-                dto.getGender() != null ? I18n.t("staff.gender." + dto.getGender().name()) : "-");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.USER_CARD, I18n.t("staff.field.gender"),
+                dto.getGender(), "staff.gender");
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("staff.field.birthDate"),
                 date(dto.getBirthDate()));
         addFieldToGrid(grid, VaadinIcon.CREDIT_CARD, I18n.t("staff.field.nationalId"),
@@ -149,10 +149,10 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
 
     private Div professionalGrid() {
         Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.GROUP, I18n.t("staff.field.role"),
-                dto.getRole() != null ? I18n.t("staff.role." + dto.getRole().name()) : "-");
-        addFieldToGrid(grid, VaadinIcon.CHECK_CIRCLE, I18n.t("staff.field.status"),
-                dto.getStatus() != null ? I18n.t("staff.status." + dto.getStatus().name()) : "-");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.GROUP, I18n.t("staff.field.role"),
+                dto.getRole(), "staff.role");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.CHECK_CIRCLE, I18n.t("staff.field.status"),
+                dto.getStatus(), "staff.status");
         addFieldToGrid(grid, VaadinIcon.ARCHIVE, I18n.t("staff.field.staffCategory"), nz(dto.getStaffCategory()));
         addFieldToGrid(grid, VaadinIcon.BRIEFCASE, I18n.t("staff.field.jobTitle"), nz(dto.getJobTitle()));
         addFieldToGrid(grid, VaadinIcon.STAR, I18n.t("staff.field.grade"), nz(dto.getGrade()));
@@ -169,10 +169,10 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("staff.field.contractStartDate"), date(dto.getContractStartDate()));
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("staff.field.contractEndDate"), date(dto.getContractEndDate()));
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("staff.field.probationEndDate"), date(dto.getProbationEndDate()));
-        addFieldToGrid(grid, VaadinIcon.FILE, I18n.t("staff.field.contractType"),
-                dto.getContractType() != null ? I18n.t("staff.contract." + dto.getContractType().name()) : "-");
-        addFieldToGrid(grid, VaadinIcon.CLOCK, I18n.t("staff.field.workload"),
-                dto.getWorkload() != null ? I18n.t("staff.workload." + dto.getWorkload().name()) : "-");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.FILE, I18n.t("staff.field.contractType"),
+                dto.getContractType(), "staff.contract");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.CLOCK, I18n.t("staff.field.workload"),
+                dto.getWorkload(), "staff.workload");
         addFieldToGrid(grid, VaadinIcon.CLOCK, I18n.t("staff.field.weeklyHours"),
                 dto.getWeeklyHours() != null ? String.format("%.1f h/w", dto.getWeeklyHours()) : "-");
         addFieldToGrid(grid, VaadinIcon.BAN, I18n.t("staff.field.fte"),
@@ -183,13 +183,6 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         return grid;
     }
 
-    private static <E extends Enum<E>> String joinEnum(List<E> list) {
-        if (list == null || list.isEmpty()) return "-";
-        return list.stream()
-                .map(language -> I18n.t("language." + language.name()))
-                .collect(Collectors.joining(", "));
-    }
-
     /* ==================================================================
      * Formatting helpers
      * ================================================================== */
@@ -198,29 +191,31 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
         return list == null || list.isEmpty() ? "-" : String.join(", ", list);
     }
 
-    public VerticalLayout buildStaffContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-        content.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-content-a65a7e9");
-
-        content.add(buildHeroSection());
-        content.add(createSection(I18n.t("staff.dialog.details.section.identity"), identityGrid()));
-        content.add(createSection(I18n.t("staff.dialog.details.section.contact"), contactGrid()));
-        content.add(createSection(I18n.t("staff.dialog.details.section.professional"), professionalGrid()));
-        content.add(createSection(I18n.t("staff.dialog.details.section.contract"), contractGrid()));
-        content.add(createSection(I18n.t("staff.dialog.details.section.teaching"), teachingGrid()));
+    private void buildStaffContent() {
+        VerticalLayout identity = new VerticalLayout(
+                buildHeroSection(),
+                createSection(I18n.t("staff.dialog.details.section.identity"), identityGrid()));
+        identity.setPadding(false);
+        identity.setSpacing(true);
+        addTab(I18n.t("staff.dialog.details.section.identity"), identity);
+        addTab(I18n.t("staff.dialog.details.section.contact"),
+                createSection(I18n.t("staff.dialog.details.section.contact"), contactGrid()));
+        addTab(I18n.t("staff.dialog.details.section.professional"),
+                createSection(I18n.t("staff.dialog.details.section.professional"), professionalGrid()));
+        addTab(I18n.t("staff.dialog.details.section.contract"),
+                createSection(I18n.t("staff.dialog.details.section.contract"), contractGrid()));
+        addTab(I18n.t("staff.dialog.details.section.teaching"),
+                createSection(I18n.t("staff.dialog.details.section.teaching"), teachingGrid()));
 
         Component singleFile = buildSingleFileSection();
-        if (singleFile != null) content.add(singleFile);
-
-        content.add(buildMultiFileSection());
-        return content;
+        if (singleFile != null) {
+            addTab(I18n.t("staff.dialog.details.section.primary.document"), singleFile);
+        }
+        addTab(I18n.t("staff.dialog.details.section.additional.files"), buildMultiFileSection());
     }
 
     private void buildContent() {
-        add(buildStaffContent());
+        buildStaffContent();
     }
 
     private Component buildHeroSection() {
@@ -267,16 +262,10 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
             chips.add(codeChip);
         }
         if (dto.getRole() != null) {
-            Span roleChip = new Span(I18n.t("staff.role." + dto.getRole().name()));
-            roleChip.addClassName("status-chip");
-            roleChip.addClassName("status-chip--info");
-            chips.add(roleChip);
+            chips.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(dto.getRole(), "staff.role"));
         }
         if (dto.getStatus() != null) {
-            Span statusChip = new Span(I18n.t("staff.status." + dto.getStatus().name()));
-            statusChip.addClassName("status-chip");
-            statusChip.addClassName("status-chip--" + dto.getStatus().name().toLowerCase());
-            chips.add(statusChip);
+            chips.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(dto.getStatus(), "staff.status"));
         }
 
         Span email = new Span(dto.getEmail() != null ? dto.getEmail() : "");
@@ -344,8 +333,16 @@ public class StaffDetailsViewDialog extends DetailsViewDialog {
                 subjects(dto.getSecondarySubjects()));
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.teachingLevels"),
                 levels(dto.getTeachingLevels()));
-        addFieldToGrid(grid, VaadinIcon.FLAG, I18n.t("staff.field.languages"),
-                joinEnum(dto.getLanguages()));
+        HorizontalLayout languageTags = new HorizontalLayout();
+        languageTags.setSpacing(true);
+        if (dto.getLanguages() != null && !dto.getLanguages().isEmpty()) {
+            dto.getLanguages().forEach(language -> languageTags.add(
+                    eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(language, "language")));
+        } else {
+            languageTags.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN"));
+        }
+        grid.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.detailField(
+                VaadinIcon.FLAG, I18n.t("staff.field.languages"), languageTags));
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.certifications"),
                 joinStrings(dto.getCertifications()));
         addFieldToGrid(grid, VaadinIcon.TOOLS, I18n.t("staff.field.skills"),

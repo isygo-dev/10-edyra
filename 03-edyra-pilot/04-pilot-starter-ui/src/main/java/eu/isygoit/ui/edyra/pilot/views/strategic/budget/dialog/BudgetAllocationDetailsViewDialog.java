@@ -8,8 +8,8 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
@@ -18,7 +18,7 @@ import java.time.format.DateTimeFormatter;
 
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class BudgetAllocationDetailsViewDialog extends DetailsViewDialog {
+public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
 
     private final BudgetAllocationDto dto;
     private final BudgetAllocationFacadeServiceApi service;
@@ -36,24 +36,15 @@ public class BudgetAllocationDetailsViewDialog extends DetailsViewDialog {
     }
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
-        content.add(buildTargetSection());
-        content.add(buildAmountsSection());
-        content.add(buildFileSection());
-
-        add(content);
+        addTab(I18n.t("budget.allocation.dialog.details.section.target"), buildTargetSection());
+        addTab(I18n.t("budget.allocation.dialog.details.section.amounts"), buildAmountsSection());
+        addTab(I18n.t("budget.allocation.field.additional.files"), buildFileSection());
     }
 
     private Component buildTargetSection() {
         Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.TASKS, I18n.t("budget.allocation.field.type"),
-                dto.getAllocationType() != null
-                        ? I18n.t("budget.allocation.type." + dto.getAllocationType().name())
-                        : "-");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.TASKS, I18n.t("budget.allocation.field.type"),
+                dto.getAllocationType(), "budget.allocation.type");
         addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("budget.allocation.field.targetId"),
                 dto.getTargetId() != null ? "#" + dto.getTargetId() : "-");
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("budget.allocation.field.targetName"),

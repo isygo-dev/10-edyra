@@ -10,10 +10,10 @@ import eu.isygoit.api.ProjectServiceApi;
 import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
-public class UpdateProjectDialog extends BaseActionDialog {
+public class UpdateProjectDialog extends PilotActionDialog {
 
     private final ProjectView parentView;
     private final ProjectServiceApi service;

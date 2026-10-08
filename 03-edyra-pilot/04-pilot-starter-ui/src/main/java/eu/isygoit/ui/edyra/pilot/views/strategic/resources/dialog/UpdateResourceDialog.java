@@ -11,7 +11,7 @@ import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.resources.ResourcesView;
 
 import java.math.BigDecimal;
@@ -23,7 +23,7 @@ import java.math.BigDecimal;
  * {@code null} sur les champs texte. Tous les {@code setValue(...)} sur un
  * champ String passent par {@link #safe(String)}.</p>
  */
-public class UpdateResourceDialog extends BaseActionDialog {
+public class UpdateResourceDialog extends PilotActionDialog {
 
     private final ResourcesView parentView;
     private final ResourceServiceApi service;

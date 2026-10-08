@@ -4,12 +4,12 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.SurveyServiceApi;
 import eu.isygoit.dto.data.SurveyMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteSurveyDialog extends PinBaseActionDialog {
+public class DeleteSurveyDialog extends PilotPinActionDialog {
 
     private final SurveyView parentView;
     private final SurveyServiceApi service;

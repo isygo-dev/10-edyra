@@ -50,10 +50,6 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         return s == null || s.isBlank() ? "-" : s;
     }
 
-    private static String lowerSafe(String s) {
-        return s == null ? "" : s.toLowerCase();
-    }
-
     /**
      * Mirrors {@code MessageDto.getReadRate()}, which is not available on the min DTO.
      */
@@ -81,22 +77,13 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         titleSpan.addClassName("card__title-text");
 
         // Priority badge — null-safe
-        String priorityRaw = message.getPriority().name();
-        String priorityKey = "message.priority." + lowerSafe(priorityRaw);
-        Span priorityChip = buildStatusChip(I18n.t(priorityKey), priorityRaw != null ? priorityRaw : "UNKNOWN");
+        Span priorityChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                message.getPriority(), "message.priority");
         priorityChip.addClassName("priority-badge");
-        if ("HIGH".equalsIgnoreCase(priorityRaw)) {
-            priorityChip.getElement().getThemeList().add("badge error");
-        } else if ("MEDIUM".equalsIgnoreCase(priorityRaw)) {
-            priorityChip.getElement().getThemeList().add("badge warning");
-        } else {
-            priorityChip.getElement().getThemeList().add("badge contrast");
-        }
 
         // Status badge — null-safe
-        String statusRaw = message.getStatus().name();
-        String statusKey = "message.status." + lowerSafe(statusRaw);
-        Span statusChip = buildStatusChip(I18n.t(statusKey), statusRaw != null ? statusRaw : "UNKNOWN");
+        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                message.getStatus(), "message.status");
         statusChip.addClassName("status-badge");
 
         header.add(msgIcon, titleSpan, priorityChip, statusChip);
@@ -137,8 +124,9 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("message.card.sendDate"), sendDate));
 
         // Type
-        String typeKey = "message.type." + lowerSafe(message.getType().name());
-        bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("message.card.type"), I18n.t(typeKey)));
+        bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("message.card.type"),
+                eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                        message.getType(), "message.type")));
 
         // Read rate (only for SENT)
         if (IEnumMessageStatus.Types.SENT.equals(message.getStatus())) {
@@ -178,6 +166,10 @@ public class MessageCard extends BaseCard<MessageView, Void> {
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
+        return createIconRow(icon, label, new Span(value != null ? value : ""));
+    }
+
+    private HorizontalLayout createIconRow(VaadinIcon icon, String label, Component value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
@@ -192,12 +184,11 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value != null ? value : "");
-        valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("card__row-value");
+        value.addClassName(LumoUtility.FontSize.XSMALL);
+        value.addClassName("card__row-value");
 
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
+        row.add(iconComponent, labelSpan, value);
+        row.expand(value);
         return row;
     }
 

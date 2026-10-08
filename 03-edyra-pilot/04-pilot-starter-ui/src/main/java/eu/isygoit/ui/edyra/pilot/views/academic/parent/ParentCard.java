@@ -74,10 +74,7 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
         if (status == null) {
             return null;
         }
-        String label = translate("parent.status." + status.name(), status);
-        Span chip = buildStatusChip(label, ChipColor.fromEnabledStatus(status.name()));
-        chip.getElement().setAttribute("title", label);
-        return chip;
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(status, "parent.status");
     }
 
     /* ══════════════════════════════════════════════════════════════

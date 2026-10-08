@@ -41,10 +41,6 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         initCard();
     }
 
-    private static String enumLabel(Enum<?> e) {
-        return e == null ? null : I18n.enumLabel(e);
-    }
-
     private static String safeText(String value) {
         return value != null && !value.isBlank() ? value : "-";
     }
@@ -64,9 +60,10 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         Span keySpan = buildTitleSpan(safeText(regulation.getKey()), regulation.getKey());
         keySpan.addClassName("card__title");
 
-        Span categorySpan = new Span(safeText(
-                enumLabel(regulation.getCategory())));
-        categorySpan.addClassName("edyra-strategic-administration-regulation-regulation-card-category-span-93e325f");
+        Span categorySpan = regulation.getCategory() != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                        regulation.getCategory(), "regulation.category")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
         Span modeChip = buildModeChip(regulation);
 
@@ -104,13 +101,16 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         bodyContainer.add(createInfoRow(
                 VaadinIcon.TEXT_LABEL,
                 I18n.t("regulation.field.valueType"),
-                safeText(enumLabel(regulation.getValueType()))));
+                regulation.getValueType() != null
+                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                                regulation.getValueType(), "regulation.valueType")
+                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN")));
 
         // Scope (TYPE + optional ref)
         bodyContainer.add(createInfoRow(
                 VaadinIcon.CROSSHAIRS,
                 I18n.t("regulation.field.scope"),
-                buildScopeLabel()));
+                buildScopeValue()));
 
         // Effective window
         bodyContainer.add(createInfoRow(
@@ -118,30 +118,31 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
                 I18n.t("regulation.field.effective"),
                 buildEffectiveLabel()));
 
-        // Description
-        bodyContainer.add(createInfoRow(
-                VaadinIcon.COMMENT,
-                I18n.t("regulation.field.description"),
-                regulation.getDescription() != null && !regulation.getDescription().isBlank()
-                        ? regulation.getDescription()
-                        : "-"));
     }
 
     private Span buildModeChip(RegulationMinDto r) {
-        String modeName = r.getMode() != null ? r.getMode().name() : "UNKNOWN";
-        return buildStatusChip(
-                r.getMode() != null ? I18n.enumLabel(r.getMode()) : modeName,
-                modeName);
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                r.getMode(), "regulation.mode");
     }
 
     private Span buildActiveChip(String label, boolean active) {
-        return buildStatusChip(label, active ? "ACTIVE" : "INACTIVE");
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                label, active ? "ACTIVE" : "INACTIVE");
     }
 
-    private String buildScopeLabel() {
-        String type = safeText(enumLabel(regulation.getScopeType()));
+    private Component buildScopeValue() {
+        Span type = regulation.getScopeType() != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                        regulation.getScopeType(), "regulation.scopeType")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
         String ref = regulation.getScopeRef();
-        return (ref != null && !ref.isBlank()) ? type + " · " + ref : type;
+        if (ref == null || ref.isBlank()) {
+            return type;
+        }
+        HorizontalLayout scope = new HorizontalLayout(type, new Span("· " + ref));
+        scope.setAlignItems(FlexComponent.Alignment.CENTER);
+        scope.setSpacing(true);
+        return scope;
     }
 
     private String buildEffectiveLabel() {
@@ -156,6 +157,10 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
     }
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
+        return createInfoRow(icon, label, new Span(safeText(value)));
+    }
+
+    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, Component value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
@@ -167,11 +172,10 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         Span labelSpan = new Span(label + ":");
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(safeText(value));
-        valueSpan.addClassName("card__row-value");
+        value.addClassName("card__row-value");
 
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
+        row.add(iconComponent, labelSpan, value);
+        row.expand(value);
         return row;
     }
 

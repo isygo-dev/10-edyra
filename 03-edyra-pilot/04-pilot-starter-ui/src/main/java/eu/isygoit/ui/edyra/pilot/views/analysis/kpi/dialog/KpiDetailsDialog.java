@@ -6,11 +6,11 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.KpiDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
 import java.time.format.DateTimeFormatter;
 
-public class KpiDetailsDialog extends DetailsViewDialog {
+public class KpiDetailsDialog extends PilotDetailsDialog {
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -30,22 +30,13 @@ public class KpiDetailsDialog extends DetailsViewDialog {
         return s == null || s.isBlank() ? "-" : s;
     }
 
-    private static String lowerSafe(String s) {
-        return s == null ? "" : s.toLowerCase();
-    }
-
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
         String unit = dto.getUnit() != null ? dto.getUnit() : "";
 
         Div infoGrid = createDetailGrid();
         addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("kpi.field.name"), nz(dto.getName()));
-        addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("kpi.field.category"),
-                I18n.t("kpi.category." + lowerSafe(dto.getCategory().name())));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.TAG, I18n.t("kpi.field.category"),
+                dto.getCategory(), "kpi.category");
         addFieldToGrid(infoGrid, VaadinIcon.CHART_LINE, I18n.t("kpi.field.unit"), nz(dto.getUnit()));
         addFieldToGrid(infoGrid, VaadinIcon.CHART_LINE, I18n.t("kpi.field.currentValue"),
                 dto.getCurrentValue() + " " + unit);
@@ -53,27 +44,26 @@ public class KpiDetailsDialog extends DetailsViewDialog {
                 dto.getTargetValue() + " " + unit);
         addFieldToGrid(infoGrid, VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("kpi.field.alertThreshold"),
                 dto.getAlertThreshold() + " " + unit);
-        addFieldToGrid(infoGrid, VaadinIcon.CLOCK, I18n.t("kpi.field.frequency"),
-                dto.getCalculationFrequency() != null
-                        ? I18n.t("kpi.frequency." + dto.getCalculationFrequency().name())
-                        : "-");
-        addFieldToGrid(infoGrid, VaadinIcon.REPLY, I18n.t("kpi.field.active"),
-                dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no"));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.CLOCK, I18n.t("kpi.field.frequency"),
+                dto.getCalculationFrequency(), "kpi.frequency");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addTagDetailField(infoGrid, VaadinIcon.REPLY, I18n.t("kpi.field.active"),
+                eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                        dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED
+                                ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no"),
+                        dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? "ACTIVE" : "INACTIVE"));
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("kpi.field.lastCalculated"),
                 dto.getLastCalculated() != null ? dto.getLastCalculated().format(FORMATTER) : "-");
-        addFieldToGrid(infoGrid, VaadinIcon.CHART, I18n.t("kpi.field.widgetType"),
-                dto.getWidgetType() != null
-                        ? I18n.t("kpi.widget." + dto.getWidgetType().name())
-                        : "-");
-        content.add(createSection(I18n.t("kpi.dialog.details.section.general"), infoGrid));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.CHART, I18n.t("kpi.field.widgetType"),
+                dto.getWidgetType(), "kpi.widget");
+        addTab(I18n.t("kpi.dialog.details.section.general"),
+                createSection(I18n.t("kpi.dialog.details.section.general"), infoGrid));
 
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
             Div descDiv = new Div();
             descDiv.setText(dto.getDescription());
             descDiv.addClassName("detail-description");
-            content.add(createSection(I18n.t("kpi.field.description"), descDiv));
+            addTab(I18n.t("kpi.field.description"),
+                    createSection(I18n.t("kpi.field.description"), descDiv));
         }
-
-        add(content);
     }
 }

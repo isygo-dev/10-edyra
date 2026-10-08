@@ -51,11 +51,6 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         return d == null ? "-" : d.format(DATE_FMT);
     }
 
-    /** Enum-aware status label — null-safe. */
-    private static String statusLabel(IEnumProjectStatus.Types s) {
-        return s == null ? "-" : I18n.t("project.status." + s.name());
-    }
-
     @Override
     protected Component buildTitle() {
         HorizontalLayout header = new HorizontalLayout();
@@ -71,11 +66,9 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
 
         // Enum name → CSS token (stable, space-free); translated label → display text
         IEnumProjectStatus.Types status = project.getStatus();
-        String statusKey = status != null ? status.name() : "";
-        String statusLabel = status != null
-                ? I18n.t("project.status." + status.name())
-                : "-";
-        Span statusChip = buildStatusChip(statusLabel, statusKey);
+        Span statusChip = status != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(status, "project.status")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
         statusChip.addClassName("status-badge");
 
         header.add(projectIcon, titleSpan, statusChip);

@@ -6,11 +6,11 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
 import java.time.format.DateTimeFormatter;
 
-public class ReportDetailsDialog extends DetailsViewDialog {
+public class ReportDetailsDialog extends PilotDetailsDialog {
 
     private final ReportDto dto;
 
@@ -24,17 +24,11 @@ public class ReportDetailsDialog extends DetailsViewDialog {
     }
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
         // Section Général
         Div generalGrid = createDetailGrid();
         addFieldToGrid(generalGrid, VaadinIcon.TAG, I18n.t("report.field.name"), dto.getName());
-        addFieldToGrid(generalGrid, VaadinIcon.TEXT_LABEL, I18n.t("report.field.type"),
-                dto.getType() != null
-                        ? I18n.t("report.type." + dto.getType().name()) : "-");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(generalGrid, VaadinIcon.TEXT_LABEL, I18n.t("report.field.type"),
+                dto.getType(), "report.type");
         addFieldToGrid(generalGrid, VaadinIcon.OPEN_BOOK, I18n.t("report.field.description"), dto.getDescription());
         addFieldToGrid(generalGrid, VaadinIcon.CLOCK, I18n.t("report.field.schedule"),
                 dto.getSchedule() != null
@@ -42,19 +36,22 @@ public class ReportDetailsDialog extends DetailsViewDialog {
         addFieldToGrid(generalGrid, VaadinIcon.FILE, I18n.t("report.field.format"),
                 dto.getFormat() != null
                         ? I18n.t("report.format." + dto.getFormat()) : "-");
-        content.add(createSection(I18n.t("report.dialog.details.section.general"), generalGrid));
+        addTab(I18n.t("report.dialog.details.section.general"),
+                createSection(I18n.t("report.dialog.details.section.general"), generalGrid));
 
         // Section Paramètres
         Div paramGrid = createDetailGrid();
         String params = dto.getParameters() != null ? dto.getParameters().toString() : "-";
         addFieldToGrid(paramGrid, VaadinIcon.COGS, I18n.t("report.field.parameters"), params);
-        content.add(createSection(I18n.t("report.dialog.details.section.parameters"), paramGrid));
+        addTab(I18n.t("report.dialog.details.section.parameters"),
+                createSection(I18n.t("report.dialog.details.section.parameters"), paramGrid));
 
         // Section Destinataires
         Div recipientsGrid = createDetailGrid();
         String recipients = dto.getRecipients() != null ? String.join(", ", dto.getRecipients()) : "-";
         addFieldToGrid(recipientsGrid, VaadinIcon.ENVELOPE, I18n.t("report.field.recipients"), recipients);
-        content.add(createSection(I18n.t("report.dialog.details.section.recipients"), recipientsGrid));
+        addTab(I18n.t("report.dialog.details.section.recipients"),
+                createSection(I18n.t("report.dialog.details.section.recipients"), recipientsGrid));
 
         // Section Génération
         Div genGrid = createDetailGrid();
@@ -63,10 +60,12 @@ public class ReportDetailsDialog extends DetailsViewDialog {
                 : I18n.t("report.field.not.generated");
         addFieldToGrid(genGrid, VaadinIcon.CALENDAR, I18n.t("report.field.last.generated"), lastGen);
         addFieldToGrid(genGrid, VaadinIcon.USER, I18n.t("report.field.last.generated.by"), dto.getLastGeneratedBy() != null ? dto.getLastGeneratedBy() : "-");
-        String active = dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? I18n.t("common.yes") : I18n.t("common.no");
-        addFieldToGrid(genGrid, VaadinIcon.CHECK, I18n.t("report.field.active"), active);
-        content.add(createSection(I18n.t("report.dialog.details.section.generation"), genGrid));
-
-        add(content);
+        boolean active = dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addTagDetailField(genGrid, VaadinIcon.CHECK, I18n.t("report.field.active"),
+                eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                        active ? I18n.t("common.yes") : I18n.t("common.no"),
+                        active ? "ACTIVE" : "INACTIVE"));
+        addTab(I18n.t("report.dialog.details.section.generation"),
+                createSection(I18n.t("report.dialog.details.section.generation"), genGrid));
     }
 }

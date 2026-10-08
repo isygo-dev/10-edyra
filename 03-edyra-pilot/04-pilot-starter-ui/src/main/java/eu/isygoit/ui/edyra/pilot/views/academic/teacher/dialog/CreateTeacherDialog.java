@@ -26,8 +26,8 @@ import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -41,7 +41,7 @@ import java.util.List;
  * directly in this dialog.
  */
 @Slf4j
-public class CreateTeacherDialog extends BaseActionDialog {
+public class CreateTeacherDialog extends PilotActionDialog {
 
     private final TeacherView parentView;
     private final TeacherServiceApi service;

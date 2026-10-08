@@ -4,12 +4,12 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteSubjectDialog extends PinBaseActionDialog {
+public class DeleteSubjectDialog extends PilotPinActionDialog {
 
     private final SubjectView parentView;
     private final SubjectServiceApi service;

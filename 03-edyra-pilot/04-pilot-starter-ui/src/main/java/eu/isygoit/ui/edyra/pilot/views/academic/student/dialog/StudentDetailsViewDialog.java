@@ -17,9 +17,9 @@ import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentParentLinkDto;
 import eu.isygoit.enums.IEnumParentSelection;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.format.DateTimeFormatter;
@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class StudentDetailsViewDialog extends DetailsViewDialog {
+public class StudentDetailsViewDialog extends PilotDetailsDialog {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -69,39 +69,29 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
      * Content
      * ══════════════════════════════════════════════════════════════ */
 
-    private static <E extends Enum<E>> String joinEnum(List<E> list) {
-        if (list == null || list.isEmpty()) return "-";
-        return list.stream()
-                .map(language -> I18n.t("language." + language.name()))
-                .collect(Collectors.joining(", "));
-    }
-
     /* ══════════════════════════════════════════════════════════════
      * Hero
      * ══════════════════════════════════════════════════════════════ */
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-        content.addClassName("edyra-academic-student-dialog-student-details-view-dialog-content-a65a7e9");
-
-        content.add(buildHeroSection());
-
         /* Identity */
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("student.field.title"), nz(dto.getTitle()));
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("student.field.first.name"), nz(dto.getFirstName()));
         addFieldToGrid(idGrid, VaadinIcon.USER, I18n.t("student.field.last.name"), nz(dto.getLastName()));
-        addFieldToGrid(idGrid, VaadinIcon.USER_CARD, I18n.t("student.field.gender"),
-                dto.getGender() != null ? I18n.t("student.gender." + dto.getGender().name()) : "-");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(idGrid, VaadinIcon.USER_CARD, I18n.t("student.field.gender"),
+                dto.getGender(), "student.gender");
         addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("student.field.birth.date"),
                 dto.getBirthDate() != null ? dto.getBirthDate().format(DATE_FMT) : "-");
         addFieldToGrid(idGrid, VaadinIcon.MAP_MARKER, I18n.t("student.field.birth.place"), nz(dto.getBirthPlace()));
         addFieldToGrid(idGrid, VaadinIcon.CREDIT_CARD, I18n.t("student.field.national.id"), nz(dto.getNationalId()));
         addFieldToGrid(idGrid, VaadinIcon.FLAG, I18n.t("student.field.nationality"), nz(dto.getNationality()));
-        content.add(createSection(I18n.t("student.dialog.details.section.identity"), idGrid));
+        VerticalLayout identity = new VerticalLayout(
+                buildHeroSection(),
+                createSection(I18n.t("student.dialog.details.section.identity"), idGrid));
+        identity.setPadding(false);
+        identity.setSpacing(true);
+        addTab(I18n.t("student.dialog.details.section.identity"), identity);
 
         /* Contact */
         Div contactGrid = createDetailGrid();
@@ -111,13 +101,14 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(contactGrid, VaadinIcon.BUILDING, I18n.t("student.field.city"), nz(dto.getCity()));
         addFieldToGrid(contactGrid, VaadinIcon.MAP_MARKER, I18n.t("student.field.postal.code"), nz(dto.getPostalCode()));
         addFieldToGrid(contactGrid, VaadinIcon.FLAG, I18n.t("student.field.country"), nz(dto.getCountry()));
-        content.add(createSection(I18n.t("student.dialog.details.section.contact"), contactGrid));
+        addTab(I18n.t("student.dialog.details.section.contact"),
+                createSection(I18n.t("student.dialog.details.section.contact"), contactGrid));
 
         /* Academic */
         Div acadGrid = createDetailGrid();
         addFieldToGrid(acadGrid, VaadinIcon.ARCHIVE, I18n.t("student.field.category"), nz(dto.getStudentCategory()));
-        addFieldToGrid(acadGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("student.field.status"),
-                dto.getStatus() != null ? I18n.t("student.status." + dto.getStatus().name()) : "-");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(acadGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("student.field.status"),
+                dto.getStatus(), "student.status");
         addFieldToGrid(acadGrid, VaadinIcon.DATE_INPUT, I18n.t("student.field.enrollment.date"),
                 dto.getEnrollmentDate() != null ? dto.getEnrollmentDate().format(DATE_FMT) : "-");
         addFieldToGrid(acadGrid, VaadinIcon.TAG, I18n.t("student.field.admission.number"), nz(dto.getAdmissionNumber()));
@@ -126,15 +117,24 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(acadGrid, VaadinIcon.GRID, I18n.t("student.field.previous.class"), nz(dto.getPreviousClass()));
         addFieldToGrid(acadGrid, VaadinIcon.LEVEL_UP, I18n.t("student.field.levels"), levels(dto.getLevels()));
         addFieldToGrid(acadGrid, VaadinIcon.GRID, I18n.t("student.field.classes"), classes(dto.getClasses()));
-        content.add(createSection(I18n.t("student.dialog.details.section.academic"), acadGrid));
+        addTab(I18n.t("student.dialog.details.section.academic"),
+                createSection(I18n.t("student.dialog.details.section.academic"), acadGrid));
 
         /* Parents */
-        content.add(buildParentsSection());
+        addTab(I18n.t("student.dialog.details.section.parents"), buildParentsSection());
 
         /* Learning & medical */
         Div learnGrid = createDetailGrid();
-        addFieldToGrid(learnGrid, VaadinIcon.FLAG, I18n.t("student.field.languages"),
-                joinEnum(dto.getLanguages()));
+        HorizontalLayout languageTags = new HorizontalLayout();
+        languageTags.setSpacing(true);
+        if (dto.getLanguages() != null && !dto.getLanguages().isEmpty()) {
+            dto.getLanguages().forEach(language -> languageTags.add(
+                    eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(language, "language")));
+        } else {
+            languageTags.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN"));
+        }
+        learnGrid.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.detailField(
+                VaadinIcon.FLAG, I18n.t("student.field.languages"), languageTags));
         addFieldToGrid(learnGrid, VaadinIcon.INFO_CIRCLE, I18n.t("student.field.has.special.needs"),
                 yesNo(dto.getHasSpecialNeeds()));
         addFieldToGrid(learnGrid, VaadinIcon.NOTEBOOK, I18n.t("student.field.special.needs.description"),
@@ -147,16 +147,17 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(learnGrid, VaadinIcon.WARNING, I18n.t("student.field.allergies"), nz(dto.getAllergies()));
         addFieldToGrid(learnGrid, VaadinIcon.NOTEBOOK, I18n.t("student.field.medical.notes"), nz(dto.getMedicalNotes()));
         addFieldToGrid(learnGrid, VaadinIcon.COMMENT, I18n.t("student.field.notes"), nz(dto.getNotes()));
-        content.add(createSection(I18n.t("student.dialog.details.section.learning"), learnGrid));
+        addTab(I18n.t("student.dialog.details.section.learning"),
+                createSection(I18n.t("student.dialog.details.section.learning"), learnGrid));
 
         /* Primary document */
         Component singleFile = buildSingleFileSection();
-        if (singleFile != null) content.add(singleFile);
+        if (singleFile != null) {
+            addTab(I18n.t("student.dialog.details.section.primary.document"), singleFile);
+        }
 
         /* Additional files */
-        content.add(buildMultiFileSection());
-
-        add(content);
+        addTab(I18n.t("student.dialog.details.section.additional.files"), buildMultiFileSection());
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -210,17 +211,10 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
             chips.add(c);
         }
         if (dto.getGender() != null) {
-            Span g = new Span(I18n.t("student.gender." + dto.getGender().name()));
-            g.addClassName("status-chip");
-            g.addClassName("status-chip--" + dto.getGender().name().toLowerCase());
-            chips.add(g);
+            chips.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(dto.getGender(), "student.gender"));
         }
         if (dto.getStatus() != null) {
-            String s = dto.getStatus().name();
-            Span sc = new Span(I18n.t("student.status." + s));
-            sc.addClassName("status-chip");
-            sc.addClassName("status-chip--" + s.toLowerCase());
-            chips.add(sc);
+            chips.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(dto.getStatus(), "student.status"));
         }
 
         Span email = new Span(dto.getEmail() != null ? dto.getEmail() : "");
@@ -271,10 +265,8 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
                 I18n.t("student.parent.role.mother"), VaadinIcon.FEMALE));
 
         if (link.getSituation() != null) {
-            Span s = new Span(I18n.t("parent.situation." + link.getSituation().name()));
-            s.addClassName("status-chip");
-            s.addClassName("status-chip--info");
-            parentsRow.add(s);
+            parentsRow.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                    link.getSituation(), "parent.situation"));
         }
         card.add(parentsRow);
 
@@ -321,10 +313,8 @@ public class StudentDetailsViewDialog extends DetailsViewDialog {
     private void addSelectionChip(HorizontalLayout row, String label,
                                   IEnumParentSelection.Types value) {
         if (value == null || value == IEnumParentSelection.Types.NONE) return;
-        Span chip = new Span(label + ": " + I18n.t("parent.selection." + value.name()));
-        chip.addClassName("status-chip");
-        chip.addClassName("status-chip--info");
-        row.add(chip);
+        row.add(new Span(label + ":"));
+        row.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(value, "parent.selection"));
     }
 
     private Component buildSingleFileSection() {

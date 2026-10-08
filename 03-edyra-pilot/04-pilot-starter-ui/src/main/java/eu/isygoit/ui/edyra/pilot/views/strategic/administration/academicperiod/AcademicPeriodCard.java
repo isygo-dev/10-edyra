@@ -86,9 +86,8 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         }
 
         if (period.getType() != null) {
-            Span typeChip = new Span(translateType(period.getType()));
-            typeChip.addClassName("status-chip");
-            typeChip.addClassName("status-chip--info");
+            Span typeChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                    period.getType(), "academic.period.type");
             typeChip.getElement().setAttribute("title", I18n.t("period.field.type"));
             titleRow.add(typeChip);
         }
@@ -198,11 +197,8 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
     }
 
     private Span buildActiveChip(String label, boolean active) {
-        return buildStatusChip(label, active ? "ACTIVE" : "INACTIVE");
-    }
-
-    private String translateType(IEnumAcademicPeriodType.Types type) {
-        return I18n.t("academic.period.type." + type.name());
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                label, active ? "ACTIVE" : "INACTIVE");
     }
 
     private String safeText(String value) {

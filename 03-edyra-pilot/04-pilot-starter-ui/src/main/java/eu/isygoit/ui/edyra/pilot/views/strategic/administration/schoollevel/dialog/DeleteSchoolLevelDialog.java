@@ -4,13 +4,13 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolLevelsPanel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 @Slf4j
-public class DeleteSchoolLevelDialog extends PinBaseActionDialog {
+public class DeleteSchoolLevelDialog extends PilotPinActionDialog {
 
     private final SchoolLevelsPanel parentView;
     private final SchoolLevelFacadeServiceApi service;

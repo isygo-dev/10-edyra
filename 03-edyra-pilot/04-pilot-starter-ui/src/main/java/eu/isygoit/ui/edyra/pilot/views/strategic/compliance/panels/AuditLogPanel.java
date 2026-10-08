@@ -12,6 +12,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.api.AuditLogServiceApi;
 import eu.isygoit.dto.data.AuditLogDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.common.filters.FilterBar;
 
 import java.util.ArrayList;
@@ -85,7 +86,9 @@ public class AuditLogPanel extends VerticalLayout {
         grid.addColumn(AuditLogDto::getTarget)
                 .setHeader(I18n.t("audit.field.target"))
                 .setFlexGrow(1);
-        grid.addColumn(log -> I18n.t("audit.result." + log.getResult()))
+        grid.addComponentColumn(log -> log.getResult() != null
+                        ? PilotEnumTag.of(log.getResult(), "audit.result")
+                        : PilotEnumTag.ofLabel("-", "UNKNOWN"))
                 .setHeader(I18n.t("audit.field.result"))
                 .setWidth("100px");
         grid.addColumn(AuditLogDto::getDetails)

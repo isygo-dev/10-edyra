@@ -4,12 +4,12 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteStudentDialog extends PinBaseActionDialog {
+public class DeleteStudentDialog extends PilotPinActionDialog {
 
     private final StudentView parentView;
     private final StudentFacadeServiceApi service;

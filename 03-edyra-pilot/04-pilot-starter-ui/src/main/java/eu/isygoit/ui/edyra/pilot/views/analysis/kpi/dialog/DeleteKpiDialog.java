@@ -4,12 +4,12 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.data.KpiMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.KpiView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteKpiDialog extends PinBaseActionDialog {
+public class DeleteKpiDialog extends PilotPinActionDialog {
 
     private final KpiView parentView;
     private final KpiServiceApi service;

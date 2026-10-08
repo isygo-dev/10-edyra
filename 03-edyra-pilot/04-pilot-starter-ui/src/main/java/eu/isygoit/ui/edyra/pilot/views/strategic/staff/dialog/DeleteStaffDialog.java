@@ -4,7 +4,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.StaffView;
 import lombok.extern.slf4j.Slf4j;
 
@@ -12,7 +12,7 @@ import lombok.extern.slf4j.Slf4j;
  * Dialog for deleting a staff member with PIN confirmation.
  */
 @Slf4j
-public class DeleteStaffDialog extends PinBaseActionDialog {
+public class DeleteStaffDialog extends PilotPinActionDialog {
 
     private final StaffView parentView;
     private final StaffFacadeServiceApi service;

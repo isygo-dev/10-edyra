@@ -16,6 +16,8 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.QuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogTabs;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +57,7 @@ public class ManageQuestionsDialog extends Dialog {
         }).setHeader("").setWidth("40px").setFlexGrow(0);
 
         grid.addColumn(QuestionDto::getText).setHeader(I18n.t("survey.question.text")).setAutoWidth(true);
-        grid.addColumn(q -> I18n.t("survey.question.type." + q.getType().name()))
+        grid.addComponentColumn(q -> PilotEnumTag.of(q.getType(), "survey.question.type"))
                 .setHeader(I18n.t("survey.question.type")).setAutoWidth(true);
         grid.addColumn(q -> q.isRequired()
                         ? I18n.t("survey.question.required.yes")
@@ -92,7 +94,9 @@ public class ManageQuestionsDialog extends Dialog {
         layout.setPadding(true);
         layout.setSpacing(true);
         layout.setSizeFull();
-        add(layout);
+        var tabs = PilotDialogTabs.create();
+        PilotDialogTabs.addContent(tabs, layout, I18n.t("pilot.dialog.tab.questions"));
+        add(tabs);
     }
 
     private void onDragStart(GridDragStartEvent<QuestionDto> event) {

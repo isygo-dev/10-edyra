@@ -7,18 +7,17 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
-import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.time.LocalDateTime;
 
 /**
  * Dialog for creating a new security incident.
  */
-public class CreateIncidentDialog extends BaseActionDialog {
+public class CreateIncidentDialog extends PilotActionDialog {
 
     private final IncidentServiceApi service;
     private final Runnable onSuccess;

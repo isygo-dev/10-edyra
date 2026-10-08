@@ -9,9 +9,9 @@ import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
-public class CreateComplianceDialog extends BaseActionDialog {
+public class CreateComplianceDialog extends PilotActionDialog {
 
     private final ComplianceServiceApi service;
     private final Runnable onSuccess;

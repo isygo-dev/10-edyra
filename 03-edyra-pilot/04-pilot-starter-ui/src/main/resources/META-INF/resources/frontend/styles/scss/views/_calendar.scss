@@ -28,7 +28,7 @@
 .monthly-grid-inner {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  gap: $space-0_5;
 }
 
 .monthly-grid-cell {
@@ -106,7 +106,7 @@
   height: 16px;
   border-radius: 50%;
   border: 2px solid $color-surface;
-  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.2);
+  box-shadow: $shadow-calendar-marker;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -116,7 +116,7 @@
   font-weight: $font-weight-semibold;
   color: $color-text-muted;
   background: rgba($color-text, 0.06);
-  padding: 0 6px;
+  padding: 0 $space-1_5;
   border-radius: $radius-sm;
 }
 
@@ -162,7 +162,7 @@
   }
 
   .meta-row {
-    padding: 0.1rem 0;
+    padding: $space-chip-y 0;
     font-size: $font-size-xs;
   }
 

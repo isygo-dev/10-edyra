@@ -60,11 +60,10 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         Span titleSpan = buildTitleSpan(incident.getTitle(), incident.getTitle());
         titleSpan.addClassName("card__title");
 
-        String severityLabel = I18n.t("incident.severity." + incident.getSeverity().name());
-        Span severityChip = buildSeverityChip(severityLabel, incident.getSeverity());
-
-        String statusLabel = I18n.t("incident.status." + incident.getStatus().name());
-        Span statusChip = buildStatusChip(statusLabel, incident.getStatus().name());
+        Span severityChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                incident.getSeverity(), "incident.severity");
+        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                incident.getStatus(), "incident.status");
 
         titleRow.add(codeSpan, titleSpan, severityChip, statusChip);
         return titleRow;
@@ -98,9 +97,6 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         if (incident.getResolutionNotes() != null && !incident.getResolutionNotes().isBlank()) {
             bodyContainer.add(createInfoRow(VaadinIcon.COMMENT, I18n.t("incident.field.resolutionNotes"), incident.getResolutionNotes()));
         }
-        if (incident.getDescription() != null && !incident.getDescription().isBlank()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.FILE_TEXT, I18n.t("incident.field.description"), incident.getDescription()));
-        }
     }
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
@@ -121,15 +117,6 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
         return row;
-    }
-
-    private Span buildSeverityChip(String label, IEnumIncidentSeverity.Types severity) {
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        String modifier = severity.name().toLowerCase();
-        chip.addClassName("status-chip--severity-" + modifier);
-        return chip;
     }
 
     @Override

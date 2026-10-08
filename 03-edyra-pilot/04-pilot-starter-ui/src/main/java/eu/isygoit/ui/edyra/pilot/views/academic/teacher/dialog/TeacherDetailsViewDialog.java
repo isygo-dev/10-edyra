@@ -20,9 +20,9 @@ import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class TeacherDetailsViewDialog extends DetailsViewDialog {
+public class TeacherDetailsViewDialog extends PilotDetailsDialog {
 
     public TeacherDetailsViewDialog(TeacherDto teacher, TeacherServiceApi teacherService,
                                     StaffFacadeServiceApi staffService) {
@@ -50,7 +50,6 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
             add(new Span(I18n.t("teacher.files.no.linked.staff")));
             return;
         }
-        add(staffHeader(resolved.staff));
         TabSheet tabs = new TabSheet();
         tabs.setWidthFull();
         tabs.add(new Tab(I18n.t("staff.tab.identity")), identityTab(resolved.staff));
@@ -59,7 +58,11 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
         tabs.add(new Tab(I18n.t("staff.tab.contract")), contractTab(resolved.staff));
         tabs.add(new Tab(I18n.t("staff.tab.teaching")), teachingTab(resolved.staff));
         tabs.add(new Tab(I18n.t("staff.tab.files")), filesTab(resolved.staff, resolved.staffService));
-        add(tabs);
+        VerticalLayout content = new VerticalLayout(staffHeader(resolved.staff), tabs);
+        content.setPadding(false);
+        content.setSpacing(true);
+        content.setWidthFull();
+        add(content);
     }
 
     private static Component staffHeader(StaffDto staff) {
@@ -91,7 +94,8 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
         info.setWidthFull();
         Span name = new Span(fullName(staff));
         name.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-name-a4b1961");
-        Span role = new Span(value("staff.role.", staff.getRole()));
+        Span role = staff.getRole() == null ? new Span()
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(staff.getRole(), "staff.role");
         Span email = new Span(staff.getEmail() == null ? "" : staff.getEmail());
         email.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-email-c40a8b5");
         info.add(name, role, email);
@@ -104,7 +108,7 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
         FormLayout form = form();
         form.add(field("staff.field.code", staff.getCode()), field("staff.field.title", staff.getTitle()),
                 field("staff.field.firstName", staff.getFirstName()), field("staff.field.lastName", staff.getLastName()),
-                field("staff.field.gender", value("staff.gender.", staff.getGender())),
+                enumField("staff.field.gender", staff.getGender(), "staff.gender"),
                 field("staff.field.birthDate", staff.getBirthDate()),
                 field("staff.field.nationalId", staff.getNationalId()), field("staff.field.email", staff.getEmail()),
                 field("staff.field.phone", staff.getPhone()));
@@ -122,8 +126,8 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
 
     private static Component professionalTab(StaffDto staff) {
         FormLayout form = form();
-        form.add(field("staff.field.role", value("staff.role.", staff.getRole())),
-                field("staff.field.status", value("staff.status.", staff.getStatus())),
+        form.add(enumField("staff.field.role", staff.getRole(), "staff.role"),
+                enumField("staff.field.status", staff.getStatus(), "staff.status"),
                 field("staff.field.staffCategory", staff.getStaffCategory()), field("staff.field.jobTitle", staff.getJobTitle()),
                 field("staff.field.grade", staff.getGrade()), field("staff.field.service", staff.getService()),
                 field("staff.field.site", staff.getSite()), field("staff.field.department", staff.getDepartment()),
@@ -137,8 +141,8 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
                 field("staff.field.probationEndDate", staff.getProbationEndDate()),
                 field("staff.field.contractStartDate", staff.getContractStartDate()),
                 field("staff.field.contractEndDate", staff.getContractEndDate()),
-                field("staff.field.contractType", value("staff.contract.", staff.getContractType())),
-                field("staff.field.workload", value("staff.workload.", staff.getWorkload())),
+                enumField("staff.field.contractType", staff.getContractType(), "staff.contract"),
+                enumField("staff.field.workload", staff.getWorkload(), "staff.workload"),
                 field("staff.field.weeklyHours", staff.getWeeklyHours()), field("staff.field.fte", staff.getFte()),
                 field("staff.field.workSchedule", staff.getWorkSchedule()),
                 field("staff.field.remainingLeave", staff.getRemainingLeaveDays()));
@@ -150,7 +154,7 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
         form.add(field("staff.field.mainSubject", staff.getMainSubject()),
                 field("staff.field.secondarySubjects", subjects(staff.getSecondarySubjects())),
                 field("staff.field.teachingLevels", levels(staff.getTeachingLevels())),
-                field("staff.field.languages", values("language.", staff.getLanguages())),
+                enumTagsField("staff.field.languages", staff.getLanguages(), "language"),
                 field("staff.field.certifications", join(staff.getCertifications())),
                 field("staff.field.skills", join(staff.getSkills())),
                 field("staff.field.qualifications", staff.getQualifications()),
@@ -197,12 +201,33 @@ public class TeacherDetailsViewDialog extends DetailsViewDialog {
         return field;
     }
 
-    private static String value(String prefix, Enum<?> value) {
-        return value == null ? "" : I18n.t(prefix + value.name());
+    private static Component enumField(String key, Enum<?> value, String translationPrefix) {
+        HorizontalLayout field = new HorizontalLayout(
+                new Span(I18n.t(key) + ":"),
+                value == null ? new Span("—")
+                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(value, translationPrefix));
+        field.setWidthFull();
+        field.setAlignItems(FlexComponent.Alignment.CENTER);
+        field.setSpacing(true);
+        return field;
     }
 
-    private static String values(String prefix, List<? extends Enum<?>> values) {
-        return values == null ? "" : values.stream().map(value -> value(prefix, value)).collect(Collectors.joining(", "));
+    private static Component enumTagsField(
+            String key,
+            List<? extends Enum<?>> values,
+            String translationPrefix) {
+        HorizontalLayout field = new HorizontalLayout();
+        field.setWidthFull();
+        field.setAlignItems(FlexComponent.Alignment.CENTER);
+        field.setSpacing(true);
+        field.add(new Span(I18n.t(key) + ":"));
+        if (values != null) {
+            values.stream()
+                    .map(value -> eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                            value, translationPrefix))
+                    .forEach(field::add);
+        }
+        return field;
     }
 
     private static String subjects(List<SubjectDto> values) {

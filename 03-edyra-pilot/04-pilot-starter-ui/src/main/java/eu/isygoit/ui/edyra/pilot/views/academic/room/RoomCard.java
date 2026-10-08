@@ -64,11 +64,10 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         String displayName = nz(room.getCode()) + " - " + nz(room.getName());
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        String statusName = room.getStatus() != null ? room.getStatus().name() : "UNKNOWN";
-        String statusLabel = room.getStatus() != null
-                ? I18n.t("room.status." + room.getStatus().name())
-                : "-";
-        statusChip = buildStatusChip(statusLabel, statusName);
+        statusChip = room.getStatus() != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                        room.getStatus(), "room.status")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
         left.add(titleSpan, statusChip);
         return left;
@@ -102,10 +101,16 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("room.card.capacity"),
                 room.getCapacity() != null ? String.valueOf(room.getCapacity()) : "-"));
         bodyContainer.add(createIconRow(VaadinIcon.COGS, I18n.t("room.card.type"),
-                room.getType() != null ? I18n.t("room.type." + room.getType().name()) : "-"));
+                room.getType() != null
+                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(room.getType(), "room.type")
+                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN")));
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
+        return createIconRow(icon, label, new Span(value != null ? value : ""));
+    }
+
+    private HorizontalLayout createIconRow(VaadinIcon icon, String label, Component value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
@@ -121,13 +126,12 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value != null ? value : "");
-        valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("card__row-value");
-        valueSpan.addClassName("edyra-academic-room-room-card-value-span-35f8f43");
+        value.addClassName(LumoUtility.FontSize.XSMALL);
+        value.addClassName("card__row-value");
+        value.addClassName("edyra-academic-room-room-card-value-span-35f8f43");
 
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
+        row.add(iconComponent, labelSpan, value);
+        row.expand(value);
         return row;
     }
 

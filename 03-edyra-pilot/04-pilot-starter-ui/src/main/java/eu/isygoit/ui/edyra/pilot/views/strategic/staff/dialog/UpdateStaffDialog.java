@@ -29,10 +29,10 @@ import eu.isygoit.dto.data.StaffLinkedFileDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.StaffView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -53,7 +53,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class UpdateStaffDialog extends BaseActionDialog {
+public class UpdateStaffDialog extends PilotActionDialog {
 
     private final StaffFacadeServiceApi service;
     private final StaffDto original;

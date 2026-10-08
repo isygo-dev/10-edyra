@@ -1,0 +1,59 @@
+@use "../abstracts/variables" as *;
+
+:root {
+  --pilot-tag-success-bg: #{rgba($color-success, 0.1)};
+  --pilot-tag-success-fg: #{$color-success};
+  --pilot-tag-warning-bg: #{rgba($color-warning, 0.12)};
+  --pilot-tag-warning-fg: #{$color-warning};
+  --pilot-tag-danger-bg: #{rgba($color-danger, 0.1)};
+  --pilot-tag-danger-fg: #{$color-danger};
+  --pilot-tag-info-bg: #{$color-primary-10};
+  --pilot-tag-info-fg: #{$color-primary};
+  --pilot-tag-neutral-bg: #{$color-surface-alt};
+  --pilot-tag-neutral-fg: #{$color-text-muted};
+}
+
+.pilot-enum-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.12rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: $radius-lg;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.pilot-enum-tag--success {
+  color: var(--pilot-tag-success-fg);
+  background: var(--pilot-tag-success-bg);
+}
+
+.pilot-enum-tag--warning {
+  color: var(--pilot-tag-warning-fg);
+  background: var(--pilot-tag-warning-bg);
+}
+
+.pilot-enum-tag--danger {
+  color: var(--pilot-tag-danger-fg);
+  background: var(--pilot-tag-danger-bg);
+}
+
+.pilot-enum-tag--info {
+  color: var(--pilot-tag-info-fg);
+  background: var(--pilot-tag-info-bg);
+}
+
+.pilot-enum-tag--neutral {
+  color: var(--pilot-tag-neutral-fg);
+  background: var(--pilot-tag-neutral-bg);
+}
+
+.wams-dialog-tabs {
+  --lumo-primary-color: #{$color-primary};
+  --lumo-primary-text-color: #{$color-primary};
+  --vaadin-tabs-border-color: #{$color-border};
+}

@@ -14,6 +14,7 @@ import com.storedobject.chart.Color;
 import com.storedobject.chart.Font;
 import com.storedobject.chart.TextStyle;
 import eu.isygoit.ui.common.component.AbstractStatSection;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 
 import java.util.Map;
 
@@ -29,19 +30,19 @@ public final class EdyraPilotDashboardStyles {
     // SO Charts renders colors in the chart canvas, so resolve the Lumo
     // tokens used by the dashboard to the corresponding theme colors.
     private static final Map<String, String> CHART_COLOR_FALLBACK = Map.ofEntries(
-            Map.entry("var(--lumo-primary-text-color)", "#4f46e5"),
-            Map.entry("var(--lumo-success-text-color)", "#047857"),
-            Map.entry("var(--lumo-error-text-color)", "#b91c1c"),
-            Map.entry("var(--lumo-warning-text-color)", "#92400e"),
-            Map.entry("var(--lumo-info-text-color)", "#0369a1"),
-            Map.entry("var(--lumo-info-color)", "#0ea5e9"),
-            Map.entry("var(--lumo-header-text-color)", "#0f172a"),
-            Map.entry("var(--lumo-body-text-color)", "#0f172a"),
-            Map.entry("var(--lumo-secondary-text-color)", "#64748b"),
-            Map.entry("var(--lumo-contrast-10pct)", "#e2e8f0"),
-            Map.entry("var(--lumo-contrast-20pct)", "#cbd5e1"),
-            Map.entry("var(--lumo-contrast-40pct)", "#64748b"),
-            Map.entry("var(--lumo-base-color)", "#ffffff"));
+            Map.entry("var(--lumo-primary-text-color)", PilotUiPalette.PRIMARY),
+            Map.entry("var(--lumo-success-text-color)", PilotUiPalette.SUCCESS),
+            Map.entry("var(--lumo-error-text-color)", PilotUiPalette.DANGER),
+            Map.entry("var(--lumo-warning-text-color)", PilotUiPalette.WARNING),
+            Map.entry("var(--lumo-info-text-color)", PilotUiPalette.INFO),
+            Map.entry("var(--lumo-info-color)", PilotUiPalette.INFO),
+            Map.entry("var(--lumo-header-text-color)", PilotUiPalette.TEXT),
+            Map.entry("var(--lumo-body-text-color)", PilotUiPalette.TEXT),
+            Map.entry("var(--lumo-secondary-text-color)", PilotUiPalette.TEXT_MUTED),
+            Map.entry("var(--lumo-contrast-10pct)", PilotUiPalette.BORDER_LIGHT),
+            Map.entry("var(--lumo-contrast-20pct)", PilotUiPalette.BORDER_MEDIUM),
+            Map.entry("var(--lumo-contrast-40pct)", PilotUiPalette.CONTRAST),
+            Map.entry("var(--lumo-base-color)", PilotUiPalette.SURFACE));
 
     private EdyraPilotDashboardStyles() {
     }

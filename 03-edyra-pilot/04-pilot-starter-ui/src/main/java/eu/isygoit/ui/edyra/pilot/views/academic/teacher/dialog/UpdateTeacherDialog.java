@@ -16,8 +16,8 @@ import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -29,7 +29,7 @@ import java.util.List;
  * Edits the linked staff record and teacher record in one dialog.
  */
 @Slf4j
-public class UpdateTeacherDialog extends BaseActionDialog {
+public class UpdateTeacherDialog extends PilotActionDialog {
 
     private final TeacherView parentView;
     private final TeacherServiceApi service;

@@ -10,13 +10,13 @@ import eu.isygoit.api.SurveyServiceApi;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class UpdateSurveyDialog extends BaseActionDialog {
+public class UpdateSurveyDialog extends PilotActionDialog {
 
     private static final List<String> PROFILE_OPTIONS = List.of("FAMILY", "TEACHER", "STAFF");
 

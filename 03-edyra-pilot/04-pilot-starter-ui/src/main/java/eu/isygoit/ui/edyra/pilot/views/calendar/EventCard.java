@@ -17,7 +17,7 @@ import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 
 import java.time.format.DateTimeFormatter;
@@ -92,11 +92,8 @@ public class EventCard extends BaseCard<CalendarView, Void> {
 
         // Enum name → CSS token (space-free, stable); translated label → visible text
         IEnumTimeSlotStatus.Types status = event.getStatus();
-        String statusKey = status != null ? status.name() : "";
-        String statusLabel = status != null
-                ? I18n.t("calendar.status." + status.name())
-                : "-";
-        Span statusChip = buildStatusChip(statusLabel, statusKey);
+        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                status, "calendar.status");
 
         // Time range
         String timeStr = "-";
@@ -132,7 +129,7 @@ public class EventCard extends BaseCard<CalendarView, Void> {
 
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("calendar.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> new PinBaseActionDialog(
+        deleteBtn.addClickListener(e -> new PilotPinActionDialog(
                 I18n.t("calendar.delete.dialog.title"),
                 I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
                 onRefresh, true

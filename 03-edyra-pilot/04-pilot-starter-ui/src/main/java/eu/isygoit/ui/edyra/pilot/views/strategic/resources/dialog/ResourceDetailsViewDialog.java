@@ -5,11 +5,11 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
 import java.time.format.DateTimeFormatter;
 
-public class ResourceDetailsViewDialog extends DetailsViewDialog {
+public class ResourceDetailsViewDialog extends PilotDetailsDialog {
 
     private final ResourceDto dto;
 
@@ -35,11 +35,6 @@ public class ResourceDetailsViewDialog extends DetailsViewDialog {
     }
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
         // ── Section : identification ────────────────────────────────
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.TAG, I18n.t("resource.field.id"), String.valueOf(dto.getId()));
@@ -47,16 +42,17 @@ public class ResourceDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(idGrid, VaadinIcon.BOOK, I18n.t("resource.field.name"), safeText(dto.getName()));
 
         if (dto.getCategory() != null) {
-            addFieldToGrid(idGrid, VaadinIcon.FOLDER, I18n.t("resource.field.category"),
-                    I18n.t("resource.category." + dto.getCategory().name()));
+            eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(idGrid, VaadinIcon.FOLDER, I18n.t("resource.field.category"),
+                    dto.getCategory(), "resource.category");
         }
         addFieldToGrid(idGrid, VaadinIcon.LIST, I18n.t("resource.field.subCategory"), safeText(dto.getSubCategory()));
 
         if (dto.getStatus() != null) {
-            addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("resource.field.status"),
-                    I18n.t("resource.status." + dto.getStatus().name()));
+            eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("resource.field.status"),
+                    dto.getStatus(), "resource.status");
         }
-        content.add(createSection(I18n.t("resource.dialog.details.section.identification"), idGrid));
+        addTab(I18n.t("resource.dialog.details.section.identification"),
+                createSection(I18n.t("resource.dialog.details.section.identification"), idGrid));
 
         // ── Section : rattachement ──────────────────────────────────
         if (dto.getServiceId() != null || dto.getClassId() != null
@@ -83,7 +79,8 @@ public class ResourceDetailsViewDialog extends DetailsViewDialog {
                 addFieldToGrid(assignmentGrid, VaadinIcon.USER_HEART, I18n.t("resource.field.assignedTo"),
                         formatId(dto.getAssignedToId()));
             }
-            content.add(createSection(I18n.t("resource.dialog.details.section.assignment"), assignmentGrid));
+            addTab(I18n.t("resource.dialog.details.section.assignment"),
+                    createSection(I18n.t("resource.dialog.details.section.assignment"), assignmentGrid));
         }
 
         // ── Section : stock ─────────────────────────────────────────
@@ -97,7 +94,8 @@ public class ResourceDetailsViewDialog extends DetailsViewDialog {
                 addFieldToGrid(stockGrid, VaadinIcon.LIST_OL, I18n.t("resource.field.unit"),
                         safeText(dto.getUnit()));
             }
-            content.add(createSection(I18n.t("resource.dialog.details.section.stock"), stockGrid));
+            addTab(I18n.t("resource.dialog.details.section.stock"),
+                    createSection(I18n.t("resource.dialog.details.section.stock"), stockGrid));
         }
 
         // ── Section : cycle de vie / financier ──────────────────────
@@ -125,22 +123,23 @@ public class ResourceDetailsViewDialog extends DetailsViewDialog {
             addFieldToGrid(lifeGrid, VaadinIcon.PIN, I18n.t("resource.field.serialNumber"),
                     dto.getSerialNumber());
         }
-        content.add(createSection(I18n.t("resource.dialog.details.section.lifecycle"), lifeGrid));
+        addTab(I18n.t("resource.dialog.details.section.lifecycle"),
+                createSection(I18n.t("resource.dialog.details.section.lifecycle"), lifeGrid));
 
         // ── Section : description ───────────────────────────────────
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
             Div descGrid = createDetailGrid();
             addFieldToGrid(descGrid, VaadinIcon.FILE_TEXT, I18n.t("resource.field.description"), dto.getDescription());
-            content.add(createSection(I18n.t("resource.dialog.details.section.description"), descGrid));
+            addTab(I18n.t("resource.dialog.details.section.description"),
+                    createSection(I18n.t("resource.dialog.details.section.description"), descGrid));
         }
 
         // ── Section : notes ─────────────────────────────────────────
         if (dto.getNotes() != null && !dto.getNotes().isBlank()) {
             Div notesGrid = createDetailGrid();
             addFieldToGrid(notesGrid, VaadinIcon.COMMENT, I18n.t("resource.field.notes"), dto.getNotes());
-            content.add(createSection(I18n.t("resource.dialog.details.section.notes"), notesGrid));
+            addTab(I18n.t("resource.dialog.details.section.notes"),
+                    createSection(I18n.t("resource.dialog.details.section.notes"), notesGrid));
         }
-
-        add(content);
     }
 }

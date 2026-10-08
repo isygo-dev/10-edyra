@@ -8,7 +8,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard.ChipColor;
 import eu.isygoit.ui.common.card.ProfileCard;
 import org.springframework.util.StringUtils;
 
@@ -68,10 +67,7 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         if (status == null) {
             return null;
         }
-        String label = translate("student.status." + status.name(), status);
-        Span chip = buildStatusChip(label, ChipColor.fromStudentStatus(status.name()));
-        chip.getElement().setAttribute("title", label);
-        return chip;
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(status, "student.status");
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -100,11 +96,8 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
 
     @Override
     protected Component buildEnumTags() {
-        Span gender = buildEnumChip(
-                profile.getGender(),
-                "student.gender",
-                ChipColor.INFO,
-                "student.card.gender");
+        Span gender = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                profile.getGender(), "student.gender");
         return buildEnumTagsRow(gender);
     }
 

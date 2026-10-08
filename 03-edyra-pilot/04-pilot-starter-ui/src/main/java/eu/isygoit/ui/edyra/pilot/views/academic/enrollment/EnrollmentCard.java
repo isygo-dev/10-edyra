@@ -57,11 +57,10 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         String displayName = studentName + " (" + schoolYear + ")";
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        String statusName = enrollment.getStatus() != null ? enrollment.getStatus().name() : "UNKNOWN";
-        String statusLabel = enrollment.getStatus() != null
-                ? I18n.t("enrollment.status." + enrollment.getStatus().name())
-                : "-";
-        statusChip = buildStatusChip(statusLabel, statusName);
+        statusChip = enrollment.getStatus() != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                        enrollment.getStatus(), "enrollment.status")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
         left.add(titleSpan, statusChip);
         return left;

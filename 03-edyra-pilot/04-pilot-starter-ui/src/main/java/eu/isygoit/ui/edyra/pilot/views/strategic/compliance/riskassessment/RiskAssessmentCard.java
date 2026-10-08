@@ -61,12 +61,12 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
 
         // ✅ null-safe chips — only add them when the enum is present
         if (risk.getRiskLevel() != null) {
-            String key = risk.getRiskLevel().name();
-            titleRow.add(buildStatusChip(I18n.t("risk.level." + key), key));
+            titleRow.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                    risk.getRiskLevel(), "risk.level"));
         }
         if (risk.getStatus() != null) {
-            String key = risk.getStatus().name();
-            titleRow.add(buildStatusChip(I18n.t("risk.status." + key), key));
+            titleRow.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                    risk.getStatus(), "risk.status"));
         }
 
         return titleRow;

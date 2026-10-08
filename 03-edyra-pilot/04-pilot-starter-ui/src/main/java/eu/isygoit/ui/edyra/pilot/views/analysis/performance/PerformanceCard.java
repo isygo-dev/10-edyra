@@ -54,7 +54,7 @@ public class PerformanceCard extends BaseCard<PerformanceView, Void> {
 
         // Year chip
         String yearStr = String.valueOf(dto.getYear());
-        Span yearChip = buildStatusChip(yearStr, yearStr);
+        Span yearChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(yearStr, yearStr);
         yearChip.addClassName("badge");
         yearChip.addClassName("year-badge");
 

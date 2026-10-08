@@ -4,11 +4,11 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.RiskAssessmentServiceApi;                 // ✅ was ComplianceServiceApi
 import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteRiskAssessmentDialog extends PinBaseActionDialog {
+public class DeleteRiskAssessmentDialog extends PilotPinActionDialog {
 
     private final RiskAssessmentServiceApi service;              // ✅
     private final RiskAssessmentDto dto;

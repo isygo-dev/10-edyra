@@ -5,11 +5,11 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.PerformanceDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
 import java.text.DecimalFormat;
 
-public class PerformanceDetailsDialog extends DetailsViewDialog {
+public class PerformanceDetailsDialog extends PilotDetailsDialog {
 
     private final PerformanceDto dto;
     private final DecimalFormat df = new DecimalFormat("#0.0");
@@ -24,18 +24,14 @@ public class PerformanceDetailsDialog extends DetailsViewDialog {
     }
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
         // ─── Section Academic ──────────────────────────────────────────────
         Div academicGrid = createDetailGrid();
         addFieldToGrid(academicGrid, VaadinIcon.CHART, I18n.t("performance.dialog.avg"), df.format(dto.getAverageScore()));
         addFieldToGrid(academicGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("performance.dialog.passRate"), df.format(dto.getPassRate()) + "%");
         addFieldToGrid(academicGrid, VaadinIcon.SPLIT, I18n.t("performance.dialog.stdDev"), df.format(dto.getStandardDeviation()));
         addFieldToGrid(academicGrid, VaadinIcon.TROPHY, I18n.t("performance.dialog.rank"), "#" + dto.getRank());
-        content.add(createSection(I18n.t("performance.dialog.section.academic"), academicGrid));
+        addTab(I18n.t("performance.dialog.section.academic"),
+                createSection(I18n.t("performance.dialog.section.academic"), academicGrid));
 
         // ─── Section Context ──────────────────────────────────────────────
         Div contextGrid = createDetailGrid();
@@ -44,7 +40,8 @@ public class PerformanceDetailsDialog extends DetailsViewDialog {
                 (dto.getProgressRate() >= 0 ? "+" : "") + df.format(dto.getProgressRate()) + "%");
         addFieldToGrid(contextGrid, VaadinIcon.CALENDAR, I18n.t("performance.dialog.absenteeism"), dto.getAbsenteeismDays() + " j");
         addFieldToGrid(contextGrid, VaadinIcon.BOOKMARK, I18n.t("performance.dialog.satisfaction"), df.format(dto.getSatisfactionRate()) + "%");
-        content.add(createSection(I18n.t("performance.dialog.section.context"), contextGrid));
+        addTab(I18n.t("performance.dialog.section.context"),
+                createSection(I18n.t("performance.dialog.section.context"), contextGrid));
 
         // ─── Section Comparison ────────────────────────────────────────────
         Div compareGrid = createDetailGrid();
@@ -55,8 +52,7 @@ public class PerformanceDetailsDialog extends DetailsViewDialog {
         addFieldToGrid(compareGrid, VaadinIcon.BUILDING, I18n.t("performance.dialog.estAvg"), df.format(dto.getEstablishmentAverage()) +
                 " (" + (gapEst >= 0 ? "+" : "") + df.format(gapEst) + ")");
         addFieldToGrid(compareGrid, VaadinIcon.ARROWS, I18n.t("performance.dialog.range"), dto.getLowScore() + " – " + dto.getTopScore());
-        content.add(createSection(I18n.t("performance.dialog.section.comparison"), compareGrid));
-
-        add(content);
+        addTab(I18n.t("performance.dialog.section.comparison"),
+                createSection(I18n.t("performance.dialog.section.comparison"), compareGrid));
     }
 }

@@ -35,6 +35,8 @@ import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog.TimetableSlotCreateDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog.TimetableSlotDeleteDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog.TimetableSlotUpdateDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogTabs;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -297,15 +299,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 .withStartHour(7)
                 .withEndHour(20)
                 .withStepMinutes(30)
-                .withPalette(List.of(
-                        new String[]{"#E3F2FD", "#1976D2"},
-                        new String[]{"#F3E5F5", "#8E24AA"},
-                        new String[]{"#E8F5E9", "#2E7D32"},
-                        new String[]{"#FFF3E0", "#EF6C00"},
-                        new String[]{"#FCE4EC", "#C2185B"},
-                        new String[]{"#E0F7FA", "#00838F"},
-                        new String[]{"#FFF8E1", "#F9A825"},
-                        new String[]{"#EDE7F6", "#5E35B1"}))
+                .withPalette(PilotUiPalette.calendarEventPalette())
                 .withShowNowIndicator(true)
                 .withSlotContentPopulator((content, slot) -> {
                     HasComponents host = (HasComponents) content;
@@ -944,7 +938,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         cancelButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 
         layout.add(datePicker);
-        dialog.add(layout);
+        var tabs = PilotDialogTabs.create();
+        PilotDialogTabs.addContent(tabs, layout, I18n.t("pilot.dialog.tab.confirmation"));
+        dialog.add(tabs);
         dialog.getFooter().add(cancelButton, confirmButton);
         dialog.open();
     }

@@ -16,7 +16,7 @@ import eu.isygoit.api.SurveyServiceApi;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
 
 import java.time.LocalDateTime;
@@ -25,7 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class CreateSurveyDialog extends BaseActionDialog {
+public class CreateSurveyDialog extends PilotActionDialog {
 
     private static final List<String> PROFILE_OPTIONS = List.of("FAMILY", "TEACHER", "STAFF");
 

@@ -17,7 +17,6 @@ import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 
 import java.util.List;
-import java.util.Locale;
 
 public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
 
@@ -93,14 +92,13 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
      * constant, a neutral fallback is used so the title always keeps its layout.
      */
     private Icon buildLevelIcon() {
-        String iconName = level.getCycle() != null ? level.getCycle().name() : null;
         VaadinIcon vaadinIcon = VaadinIcon.ACADEMY_CAP;
         Icon icon = vaadinIcon.create();
         icon.addClassName("card__title-icon");
-        icon.getElement().setAttribute("title",
-                iconName != null && !iconName.isBlank()
-                        ? I18n.t("school.level.field.icon") + ": " + iconName.toLowerCase(Locale.ROOT).replace('_', ' ')
-                        : I18n.t("school.level.field.icon"));
+        String cycleLabel = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.label(
+                level.getCycle(), "school.cycle");
+        icon.getElement().setAttribute("title", I18n.t("school.level.field.icon")
+                + (level.getCycle() != null ? ": " + cycleLabel : ""));
         return icon;
     }
 
@@ -164,17 +162,19 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
     /**
      * Compact cycle label: {@code "Compulsory — Middle school (11–15)"}.
      */
-    private String buildCompactCycleLabel() {
+    private Component buildCompactCycleLabel() {
         IEnumSchoolCycle.Types cycle = level.getCycle();
-        if (cycle == null) return "-";
-
-        String groupKey = "school.cycle.group." + cycle.group().name();
-        String cycleKey = "school.cycle." + cycle.name();
-
-        String groupLabel = I18n.t(groupKey);
-        String cycleLabel = I18n.t(cycleKey);
-
-        return groupLabel + " — " + cycleLabel + " (" + cycle.ageRange() + ")";
+        if (cycle == null) {
+            return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
+        }
+        HorizontalLayout values = new HorizontalLayout(
+                eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                        cycle.group(), "school.cycle.group"),
+                eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(cycle, "school.cycle"),
+                new Span("(" + cycle.ageRange() + ")"));
+        values.setAlignItems(FlexComponent.Alignment.CENTER);
+        values.setSpacing(true);
+        return values;
     }
 
     // ------------------------------------------------------------------
@@ -182,6 +182,10 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
     // ------------------------------------------------------------------
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
+        return createInfoRow(icon, label, new Span(value));
+    }
+
+    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, Component value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
@@ -193,17 +197,16 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         Span labelSpan = new Span(label + ":");
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value);
-        valueSpan.addClassName("card__row-value");
-        valueSpan.getElement().setAttribute("title", value);
+        value.addClassName("card__row-value");
 
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
+        row.add(iconComponent, labelSpan, value);
+        row.expand(value);
         return row;
     }
 
     private Span buildActiveChip(String label, boolean active) {
-        return buildStatusChip(label, active ? "ACTIVE" : "INACTIVE");
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                label, active ? "ACTIVE" : "INACTIVE");
     }
 
     @Override

@@ -10,13 +10,13 @@ import eu.isygoit.api.ProjectServiceApi;
 import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 
-public class CreateProjectDialog extends BaseActionDialog {
+public class CreateProjectDialog extends PilotActionDialog {
 
     private final ProjectView parentView;
     private final ProjectServiceApi service;

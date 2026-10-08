@@ -10,11 +10,11 @@ import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectCategoryLabels;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
-public class UpdateSubjectDialog extends BaseActionDialog {
+public class UpdateSubjectDialog extends PilotActionDialog {
 
     private final SubjectView parentView;
     private final SubjectServiceApi service;

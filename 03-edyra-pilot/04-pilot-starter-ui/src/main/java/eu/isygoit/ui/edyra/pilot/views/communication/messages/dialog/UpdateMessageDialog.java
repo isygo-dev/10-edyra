@@ -12,7 +12,7 @@ import eu.isygoit.enums.IEnumMessagePriority;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.enums.IEnumMessageType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 
 import java.util.ArrayList;
@@ -20,7 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class UpdateMessageDialog extends BaseActionDialog {
+public class UpdateMessageDialog extends PilotActionDialog {
 
     private final MessageView parentView;
     private final MessageServiceApi service;

@@ -20,20 +20,17 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.component.upload.receivers.MultiFileMemoryBuffer;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.dto.data.ParentLinkedFileDto;
 import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.ParentView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
@@ -59,7 +56,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class CreateParentDialog extends BaseActionDialog {
+public class CreateParentDialog extends PilotActionDialog {
 
     private final ParentView parentView;              // nullable
     private final ParentFacadeServiceApi service;

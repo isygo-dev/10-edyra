@@ -29,12 +29,12 @@ $chip-inactive-bg: rgba($color-danger, 0.1);
 $chip-inactive-fg: $color-danger;
 $chip-value-bg: $color-primary-10;
 $chip-value-fg: $color-primary;
-$chip-script-bg: #f3f0fd;
-$chip-script-fg: #6e5dc6;
-$chip-value-type-bg: #e9f2ff;
-$chip-value-type-fg: #0055cc;
-$chip-scope-bg: #fff7d6;
-$chip-scope-fg: #a54800;
+$chip-script-bg: $color-script-tint;
+$chip-script-fg: $color-script;
+$chip-value-type-bg: $color-value-type-tint;
+$chip-value-type-fg: $color-info;
+$chip-scope-bg: $color-scope-tint;
+$chip-scope-fg: $color-warning;
 
 // ═══════════════════════════════════════════════════════════════════
 // VIEW CHROME — header · stats · tabs
@@ -144,7 +144,7 @@ $chip-scope-fg: #a54800;
       &__icon {
         width: 2.1rem;
         height: 2.1rem;
-        border-radius: 0.65rem;
+        border-radius: $radius-regulation;
       }
 
       &__value {
@@ -253,7 +253,7 @@ $chip-scope-fg: #a54800;
 .administration-view .toolbar-add-btn {
   border-radius: $radius-sm;
   background: var(--admin-accent-gradient);
-  color: #fff;
+  color: $color-surface;
   box-shadow: 0 2px 8px rgba($color-primary, 0.28);
   transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
   cursor: pointer;
@@ -319,7 +319,7 @@ $chip-scope-fg: #a54800;
     box-sizing: content-box;
     width: 1.05rem;
     height: 1.05rem;
-    padding: 0.55rem;
+    padding: $space-compact-y-comfortable;
     border-radius: $radius-sm;
     background: linear-gradient(135deg, rgba($color-primary, 0.16), rgba($color-info, 0.14));
     color: $color-primary;
@@ -363,7 +363,7 @@ $chip-scope-fg: #a54800;
     }
 
     &__icon {
-      padding: 0.45rem;
+      padding: $space-compact-y;
     }
   }
 }
@@ -510,8 +510,8 @@ $chip-scope-fg: #a54800;
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 10px;
+    gap: $space-1;
+    padding: $space-0_5 $space-2_5;
     border-radius: $radius-sm;
     font-size: var(--lumo-font-size-xs);
     font-weight: 600;
@@ -602,14 +602,14 @@ $chip-scope-fg: #a54800;
 
 .regulation-details__code--value {
   // Fallback
-  background: #f5f8ff;
-  background: color-mix(in srgb, #3b82f6 6%, var(--lumo-contrast-5pct));
+  background: $color-value-code-fallback;
+  background: color-mix(in srgb, $color-value-code-accent 6%, var(--lumo-contrast-5pct));
 }
 
 .regulation-details__code--script {
   // Fallback
-  background: #f8f5ff;
-  background: color-mix(in srgb, #a855f7 6%, var(--lumo-contrast-5pct));
+  background: $color-script-code-fallback;
+  background: color-mix(in srgb, $color-script-code-accent 6%, var(--lumo-contrast-5pct));
 }
 
 // ─── Copyable hash row ────────────────────────────────────────────

@@ -10,14 +10,14 @@ import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.time.LocalDate;
 
 /**
  * Dialog for creating a new risk assessment.
  */
-public class CreateRiskAssessmentDialog extends BaseActionDialog {
+public class CreateRiskAssessmentDialog extends PilotActionDialog {
 
     private final RiskAssessmentServiceApi service;
     private final Runnable onSuccess;
@@ -30,7 +30,7 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
     private DatePicker reviewDatePicker;
     private TextArea mitigationPlanField;
     private TextField responsibleField;
-    private TextField statusField;
+    private ComboBox<IEnumRiskAssessmentStatus.Types> statusCombo;
     private TextArea notesField;
 
     public CreateRiskAssessmentDialog(RiskAssessmentServiceApi service, Runnable onSuccess) {
@@ -78,9 +78,10 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
 
         responsibleField = new TextField(I18n.t("risk.field.responsible"));
 
-        statusField = new TextField(I18n.t("risk.field.status"));
-        statusField.setValue("OPEN");
-        statusField.setPlaceholder(I18n.t("risk.assessment.field.status.placeholder"));
+        statusCombo = new ComboBox<>(I18n.t("risk.field.status"));
+        statusCombo.setItems(IEnumRiskAssessmentStatus.Types.values());
+        statusCombo.setValue(IEnumRiskAssessmentStatus.Types.OPEN);
+        statusCombo.setItemLabelGenerator(status -> I18n.t("risk.status." + status.name()));
 
         notesField = new TextArea(I18n.t("risk.field.notes"));
         notesField.setWidthFull();
@@ -90,7 +91,7 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
         form.add(descriptionField, 2);
         form.add(assessmentDatePicker, reviewDatePicker);
         form.add(mitigationPlanField, 2);
-        form.add(responsibleField, statusField);
+        form.add(responsibleField, statusCombo);
         form.add(notesField, 2);
 
         add(form);
@@ -125,7 +126,9 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
                     .reviewDate(reviewDatePicker.getValue())
                     .mitigationPlan(mitigationPlanField.getValue())
                     .responsible(responsibleField.getValue())
-                    .status(parseStatus(statusField.getValue()))
+                    .status(statusCombo.getValue() != null
+                            ? statusCombo.getValue()
+                            : IEnumRiskAssessmentStatus.Types.OPEN)
                     .notes(notesField.getValue())
                     .build();
             service.create(dto);
@@ -137,13 +140,4 @@ public class CreateRiskAssessmentDialog extends BaseActionDialog {
         }
     }
 
-    /** Safe parse — falls back to OPEN when the free-text field is invalid/empty. */
-    private IEnumRiskAssessmentStatus.Types parseStatus(String raw) {
-        if (raw == null || raw.isBlank()) return IEnumRiskAssessmentStatus.Types.OPEN;
-        try {
-            return IEnumRiskAssessmentStatus.Types.valueOf(raw.trim().toUpperCase());
-        } catch (IllegalArgumentException ex) {
-            return IEnumRiskAssessmentStatus.Types.OPEN;
-        }
-    }
 }

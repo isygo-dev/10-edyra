@@ -4,12 +4,12 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.dto.data.MessageMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteMessageDialog extends PinBaseActionDialog {
+public class DeleteMessageDialog extends PilotPinActionDialog {
 
     private final MessageView parentView;
     private final MessageServiceApi service;

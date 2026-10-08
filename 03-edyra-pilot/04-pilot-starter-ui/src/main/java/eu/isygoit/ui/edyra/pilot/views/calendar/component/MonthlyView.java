@@ -5,10 +5,11 @@ import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import eu.isygoit.ui.common.time.MonthlyTableGrid;
 import eu.isygoit.ui.common.time.MonthlyTableGridConfig;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -43,12 +44,12 @@ public class MonthlyView extends VerticalLayout {
                 .withEndTimeExtractor(e -> e.getEndTime() != null
                         ? e.getEndTime().toLocalTime() : LocalTime.MIDNIGHT)
                 .withTitleExtractor(e -> e.getTitle() != null ? e.getTitle() : "")
-                .withColorExtractor(e -> "#1976D2")
+                .withColorExtractor(e -> PilotUiPalette.PRIMARY)
                 .withDescriptionExtractor(e -> "")
                 .withOnDayClick(onDayClick)
                 .withOnEventClick(this::openUpdate)
                 .withOnEventEdit(this::openUpdate)
-                .withOnEventDelete(event -> new PinBaseActionDialog(
+                .withOnEventDelete(event -> new PilotPinActionDialog(
                         I18n.t("calendar.delete.dialog.title"),
                         I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
                         onRefresh, true

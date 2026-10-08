@@ -13,8 +13,8 @@ import eu.isygoit.dto.data.BudgetLinkedFileDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.budget.BudgetView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +28,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class CreateBudgetDialog extends BaseActionDialog {
+public class CreateBudgetDialog extends PilotActionDialog {
 
     private final BudgetView parentView;
     private final BudgetFacadeServiceApi service;

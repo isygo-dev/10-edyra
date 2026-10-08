@@ -43,10 +43,6 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         return s == null || s.isBlank() ? "-" : s;
     }
 
-    private static String lowerSafe(String s) {
-        return s == null ? "" : s.toLowerCase();
-    }
-
     @Override
     protected Component buildTitle() {
         HorizontalLayout header = new HorizontalLayout();
@@ -61,18 +57,9 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         titleSpan.addClassName("card__title-text");
 
         // Status chip — status is a String, null-safe
-        String statusRaw = kpi.getStatus().name();
-        String statusKey = "kpi.status." + lowerSafe(statusRaw);
-        String statusLabel = I18n.t(statusKey);
-        Span statusChip = buildStatusChip(statusLabel, statusRaw != null ? statusRaw : "UNKNOWN");
+        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                kpi.getStatus(), "kpi.status");
         statusChip.addClassName("status-badge");
-        if ("OK".equalsIgnoreCase(statusRaw)) {
-            statusChip.getElement().getThemeList().add("badge success");
-        } else if ("WARNING".equalsIgnoreCase(statusRaw)) {
-            statusChip.getElement().getThemeList().add("badge warning");
-        } else {
-            statusChip.getElement().getThemeList().add("badge error");
-        }
 
         header.add(kpiIcon, titleSpan, statusChip);
         return header;
@@ -100,8 +87,8 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         String unit = kpi.getUnit() != null ? kpi.getUnit() : "";
 
         // Category — String, null-safe
-        String categoryKey = "kpi.category." + lowerSafe(kpi.getCategory().name());
-        bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("kpi.card.category"), I18n.t(categoryKey)));
+        bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("kpi.card.category"),
+                eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(kpi.getCategory(), "kpi.category")));
 
         // Current value with unit
         bodyContainer.add(createIconRow(VaadinIcon.CHART_LINE, I18n.t("kpi.card.currentValue"),
@@ -119,7 +106,10 @@ public class KpiCard extends BaseCard<KpiView, Void> {
 
         // Active
         bodyContainer.add(createIconRow(VaadinIcon.OPTION, I18n.t("kpi.card.active"),
-                kpi.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no")));
+                eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                        kpi.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED
+                                ? I18n.t("kpi.active.yes") : I18n.t("kpi.active.no"),
+                        kpi.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? "ACTIVE" : "INACTIVE")));
     }
 
     private HorizontalLayout createProgressRow(double progress) {
@@ -151,6 +141,10 @@ public class KpiCard extends BaseCard<KpiView, Void> {
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
+        return createIconRow(icon, label, new Span(value != null ? value : ""));
+    }
+
+    private HorizontalLayout createIconRow(VaadinIcon icon, String label, Component value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
@@ -165,12 +159,11 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value != null ? value : "");
-        valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("card__row-value");
+        value.addClassName(LumoUtility.FontSize.XSMALL);
+        value.addClassName("card__row-value");
 
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
+        row.add(iconComponent, labelSpan, value);
+        row.expand(value);
         return row;
     }
 

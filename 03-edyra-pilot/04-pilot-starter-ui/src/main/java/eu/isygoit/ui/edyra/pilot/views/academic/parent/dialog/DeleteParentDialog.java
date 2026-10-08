@@ -4,15 +4,15 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.ParentView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * Dialog for deleting a parent with PIN confirmation.
  */
 @Slf4j
-public class DeleteParentDialog extends PinBaseActionDialog {
+public class DeleteParentDialog extends PilotPinActionDialog {
 
     private final ParentView parentView;
     private final ParentFacadeServiceApi service;

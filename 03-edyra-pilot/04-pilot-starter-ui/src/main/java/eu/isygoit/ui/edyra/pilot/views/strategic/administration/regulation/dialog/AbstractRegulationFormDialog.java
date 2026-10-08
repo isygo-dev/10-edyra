@@ -17,7 +17,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.RegulationsPanel;
 
 /**
@@ -27,7 +27,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.Regulatio
  * switch, and a runtime-resizable script editor. Subclasses only supply the
  * title, the identity read-only flag, and the persistence logic.
  */
-public abstract class AbstractRegulationFormDialog extends BaseActionDialog {
+public abstract class AbstractRegulationFormDialog extends PilotActionDialog {
 
     protected final RegulationsPanel parentView;
     protected final RegulationServiceApi service;

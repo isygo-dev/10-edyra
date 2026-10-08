@@ -4,12 +4,12 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.ReportServiceApi;
 import eu.isygoit.dto.data.ReportMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.reports.ReportView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteReportDialog extends PinBaseActionDialog {
+public class DeleteReportDialog extends PilotPinActionDialog {
 
     private final ReportView parentView;
     private final ReportServiceApi service;

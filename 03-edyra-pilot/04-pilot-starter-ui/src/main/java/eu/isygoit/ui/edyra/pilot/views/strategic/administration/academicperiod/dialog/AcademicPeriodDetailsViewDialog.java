@@ -11,11 +11,10 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
-import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
@@ -35,7 +34,7 @@ import java.time.format.DateTimeFormatter;
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
+public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
 
     private static final DateTimeFormatter DATE_FORMATTER =
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -79,17 +78,10 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
     }
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
-        content.add(buildIdentificationSection());
-        content.add(buildScheduleSection());
-        content.add(buildStatusSection());
-        content.add(buildFileSection());
-
-        add(content);
+        addTab(I18n.t("period.dialog.details.section.identification"), buildIdentificationSection());
+        addTab(I18n.t("period.dialog.details.section.schedule"), buildScheduleSection());
+        addTab(I18n.t("period.dialog.details.section.status"), buildStatusSection());
+        addTab(I18n.t("period.field.additional.files"), buildFileSection());
     }
 
     /* ─── Identification ─────────────────────────────────────────── */
@@ -100,8 +92,8 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
                 safeText(dto.getName()));
         addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("period.field.code"),
                 safeText(dto.getCode()));
-        addFieldToGrid(grid, VaadinIcon.TASKS, I18n.t("period.field.type"),
-                translateType());
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.TASKS, I18n.t("period.field.type"),
+                dto.getType(), "academic.period.type");
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("period.field.schoolYear"),
                 safeText(dto.getSchoolYear()));
         return createSection(I18n.t("period.dialog.details.section.identification"), grid);
@@ -144,11 +136,8 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
     private Span buildActiveChip() {
         boolean active = dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
         String label = active ? I18n.t("common.active") : I18n.t("common.inactive");
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
-        return chip;
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                label, active ? "ACTIVE" : "INACTIVE");
     }
 
     private HorizontalLayout createStatusField(VaadinIcon icon, String label,
@@ -176,9 +165,4 @@ public class AcademicPeriodDetailsViewDialog extends DetailsViewDialog {
         return value != null ? value.format(DATE_FORMATTER) : "-";
     }
 
-    private String translateType() {
-        IEnumAcademicPeriodType.Types type = dto.getType();
-        if (type == null) return "-";
-        return I18n.t("academic.period.type." + type.name());
-    }
 }

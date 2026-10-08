@@ -11,7 +11,8 @@ import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -20,7 +21,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class CreateEventDialog extends BaseActionDialog {
+public class CreateEventDialog extends PilotActionDialog {
 
     private final CalendarEventServiceApi service;
     private final LocalDate defaultDate;
@@ -81,8 +82,8 @@ public class CreateEventDialog extends BaseActionDialog {
         locationField = new TextField(I18n.t("calendar.field.location"));
 
         colorField = new TextField(I18n.t("calendar.field.color"));
-        colorField.setPlaceholder("#1976D2");
-        colorField.setValue("#1976D2");
+        colorField.setPlaceholder(PilotUiPalette.PRIMARY);
+        colorField.setValue(PilotUiPalette.PRIMARY);
 
         categoryCombo = new ComboBox<>(I18n.t("calendar.field.category"));
         categoryCombo.setItems(IEnumEventCategory.Types.values());

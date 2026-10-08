@@ -51,8 +51,8 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         codeSpan.addClassName("resource-code");
         codeSpan.addClassName("edyra-strategic-resources-resource-card-code-span-93e325f");
 
-        String statusLabel = I18n.t("resource.status." + resource.getStatus().name());
-        Span statusChip = buildStatusChip(statusLabel, resource.getStatus().name());
+        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                resource.getStatus(), "resource.status");
 
         titleRow.add(nameSpan, codeSpan, statusChip);
         return titleRow;
@@ -76,8 +76,9 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
 
         // Catégorie
         if (resource.getCategory() != null) {
-            String categoryLabel = I18n.t("resource.category." + resource.getCategory().name());
-            bodyContainer.add(createInfoRow(VaadinIcon.TAG, I18n.t("resource.field.category"), categoryLabel));
+            bodyContainer.add(createInfoRow(VaadinIcon.TAG, I18n.t("resource.field.category"),
+                    eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                            resource.getCategory(), "resource.category")));
         }
 
         // Sous-catégorie
@@ -104,6 +105,10 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
     }
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
+        return createInfoRow(icon, label, new Span(value));
+    }
+
+    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, Component value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
@@ -115,11 +120,10 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         Span labelSpan = new Span(label + ":");
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value);
-        valueSpan.addClassName("card__row-value");
+        value.addClassName("card__row-value");
 
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
+        row.add(iconComponent, labelSpan, value);
+        row.expand(value);
         return row;
     }
 

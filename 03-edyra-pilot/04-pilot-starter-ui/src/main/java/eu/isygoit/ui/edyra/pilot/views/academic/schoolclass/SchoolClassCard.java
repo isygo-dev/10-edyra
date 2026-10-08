@@ -66,12 +66,10 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         String displayName = nz(schoolClass.getName()) + " (" + levelName + ")";
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        String statusName = schoolClass.getStatus() != null
-                ? schoolClass.getStatus().name() : "UNKNOWN";
-        String statusLabel = schoolClass.getStatus() != null
-                ? I18n.t("school.class.status." + schoolClass.getStatus().name())
-                : "-";
-        statusChip = buildStatusChip(statusLabel, statusName);
+        statusChip = schoolClass.getStatus() != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                        schoolClass.getStatus(), "school.class.status")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
         left.add(titleSpan, statusChip);
         return left;

@@ -4,12 +4,12 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.dto.data.RoomMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteRoomDialog extends PinBaseActionDialog {
+public class DeleteRoomDialog extends PilotPinActionDialog {
 
     private final RoomView parentView;
     private final RoomServiceApi service;

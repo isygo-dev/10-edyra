@@ -4,11 +4,11 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteBudgetAllocationDialog extends PinBaseActionDialog {
+public class DeleteBudgetAllocationDialog extends PilotPinActionDialog {
 
     private final BudgetAllocationFacadeServiceApi allocationService;
     private final BudgetAllocationDto allocation;

@@ -13,15 +13,15 @@ import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.format.DateTimeFormatter;
 
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
+public class SchoolYearDetailsViewDialog extends PilotDetailsDialog {
 
     private static final DateTimeFormatter DATE_FORMATTER =
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -42,11 +42,6 @@ public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
     }
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
         // Identification
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("school.year.field.name"),
@@ -55,8 +50,8 @@ public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
                 formatDate(dto.getStartDate()));
         addFieldToGrid(idGrid, VaadinIcon.CALENDAR_CLOCK, I18n.t("school.year.field.end"),
                 formatDate(dto.getEndDate()));
-        content.add(createSection(I18n.t("school.year.dialog.details.section.identification"),
-                idGrid));
+        addTab(I18n.t("school.year.dialog.details.section.identification"),
+                createSection(I18n.t("school.year.dialog.details.section.identification"), idGrid));
 
         // Status
         Div statusGrid = createDetailGrid();
@@ -64,29 +59,25 @@ public class SchoolYearDetailsViewDialog extends DetailsViewDialog {
                 VaadinIcon.CHECK_CIRCLE,
                 I18n.t("school.year.field.active"),
                 buildActiveChip()));
-        content.add(createSection(I18n.t("school.year.dialog.details.section.status"),
-                statusGrid));
+        addTab(I18n.t("school.year.dialog.details.section.status"),
+                createSection(I18n.t("school.year.dialog.details.section.status"), statusGrid));
 
         // Files — read-only, delegated to the shared manager
-        content.add(AdditionalFilesManager.from(dto.getAdditionalFiles())
+        addTab(I18n.t("school.year.field.additional.files"),
+                AdditionalFilesManager.from(dto.getAdditionalFiles())
                 .title(I18n.t("school.year.field.additional.files"))
                 .emptyMessage(I18n.t("school.year.dialog.details.files.empty"))
                 .readOnly(true)
                 .downloader((fileId, version) ->
                         service.download(dto.getId(), fileId, version))
                 .build());
-
-        add(content);
     }
 
     private Span buildActiveChip() {
         boolean active = IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus());
         String label = active ? I18n.t("school.year.active") : I18n.t("school.year.inactive");
-        Span chip = new Span(label);
-        chip.getElement().setAttribute("title", label);
-        chip.addClassName("status-chip");
-        chip.addClassName(active ? "status-chip--active" : "status-chip--inactive");
-        return chip;
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                label, active ? "ACTIVE" : "INACTIVE");
     }
 
     private HorizontalLayout createStatusField(VaadinIcon icon, String label,

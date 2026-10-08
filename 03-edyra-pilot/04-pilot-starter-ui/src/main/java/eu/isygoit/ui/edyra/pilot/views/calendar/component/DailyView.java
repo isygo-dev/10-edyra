@@ -6,11 +6,12 @@ import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import eu.isygoit.ui.common.time.DailyTableGrid;
 import eu.isygoit.ui.common.time.DailyTableGridConfig;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.CreateEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -48,7 +49,7 @@ public class DailyView extends VerticalLayout {
                 // ---- actions ----
                 .withOnEventClick(this::openUpdate)
                 .withOnEventEdit(this::openUpdate)
-                .withOnEventDelete(event -> new PinBaseActionDialog(
+                .withOnEventDelete(event -> new PilotPinActionDialog(
                         I18n.t("calendar.delete.dialog.title"),
                         I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
                         onRefresh, true
@@ -98,16 +99,7 @@ public class DailyView extends VerticalLayout {
                 .withEndHour(21)
                 .withStepMinutes(30)
                 .withShowNowIndicator(true)
-                .withPalette(List.of(
-                        new String[]{"#E3F2FD", "#1976D2"},
-                        new String[]{"#F3E5F5", "#8E24AA"},
-                        new String[]{"#E8F5E9", "#2E7D32"},
-                        new String[]{"#FFF3E0", "#EF6C00"},
-                        new String[]{"#FCE4EC", "#C2185B"},
-                        new String[]{"#E0F7FA", "#00838F"},
-                        new String[]{"#FFF8E1", "#F9A825"},
-                        new String[]{"#EDE7F6", "#5E35B1"}
-                ))
+                .withPalette(PilotUiPalette.calendarEventPalette())
                 .build();
 
         dailyGrid = new DailyTableGrid<>(config);

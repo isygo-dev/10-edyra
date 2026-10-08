@@ -9,13 +9,13 @@ import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.dto.data.ReceiptDto;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 
-public class MessageDetailsDialog extends DetailsViewDialog {
+public class MessageDetailsDialog extends PilotDetailsDialog {
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -35,16 +35,7 @@ public class MessageDetailsDialog extends DetailsViewDialog {
         return s == null || s.isBlank() ? "-" : s;
     }
 
-    private static String lowerSafe(String s) {
-        return s == null ? "" : s.toLowerCase();
-    }
-
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
         // ─── General Information ──────────────────────────────────────────
         Div infoGrid = createDetailGrid();
         addFieldToGrid(infoGrid, VaadinIcon.TEXT_INPUT, I18n.t("message.field.title"), nz(dto.getTitle()));
@@ -53,19 +44,21 @@ public class MessageDetailsDialog extends DetailsViewDialog {
                 dto.getSendDate() != null ? dto.getSendDate().format(DATE_FORMATTER) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("message.field.expiryDate"),
                 dto.getExpiryDate() != null ? dto.getExpiryDate().format(DATE_FORMATTER) : "-");
-        addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("message.field.priority"),
-                I18n.t("message.priority." + lowerSafe(dto.getPriority().name())));
-        addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("message.field.type"),
-                I18n.t("message.type." + lowerSafe(dto.getType().name())));
-        addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("message.field.status"),
-                I18n.t("message.status." + lowerSafe(dto.getStatus().name())));
-        content.add(createSection(I18n.t("message.dialog.details.section.general"), infoGrid));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.TAG, I18n.t("message.field.priority"),
+                dto.getPriority(), "message.priority");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.TAG, I18n.t("message.field.type"),
+                dto.getType(), "message.type");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.TAG, I18n.t("message.field.status"),
+                dto.getStatus(), "message.status");
+        addTab(I18n.t("message.dialog.details.section.general"),
+                createSection(I18n.t("message.dialog.details.section.general"), infoGrid));
 
         // ─── Content ──────────────────────────────────────────────────────
         Div contentDiv = new Div();
         contentDiv.setText(dto.getContent() != null ? dto.getContent() : "");
         contentDiv.addClassName("detail-content");
-        content.add(createSection(I18n.t("message.field.content"), contentDiv));
+        addTab(I18n.t("message.field.content"),
+                createSection(I18n.t("message.field.content"), contentDiv));
 
         // ─── Targeting ────────────────────────────────────────────────────
         Div targetGrid = createDetailGrid();
@@ -75,7 +68,8 @@ public class MessageDetailsDialog extends DetailsViewDialog {
                 joinOrDash(dto.getTargetLevels()));
         addFieldToGrid(targetGrid, VaadinIcon.GROUP, I18n.t("message.field.targetClasses"),
                 joinOrDash(dto.getTargetClasses()));
-        content.add(createSection(I18n.t("message.dialog.details.section.targeting"), targetGrid));
+        addTab(I18n.t("message.dialog.details.section.targeting"),
+                createSection(I18n.t("message.dialog.details.section.targeting"), targetGrid));
 
         // ─── Read Receipts (if sent) ──────────────────────────────────────
         if (IEnumMessageStatus.Types.SENT.equals(dto.getStatus().name())) {
@@ -109,10 +103,9 @@ public class MessageDetailsDialog extends DetailsViewDialog {
                 }
                 readGrid.add(list);
             }
-            content.add(createSection(I18n.t("message.dialog.details.section.readReceipts"), readGrid));
+            addTab(I18n.t("message.dialog.details.section.readReceipts"),
+                    createSection(I18n.t("message.dialog.details.section.readReceipts"), readGrid));
         }
-
-        add(content);
     }
 
     private String joinOrDash(List<String> list) {

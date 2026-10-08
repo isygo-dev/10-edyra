@@ -15,6 +15,7 @@ import eu.isygoit.dto.data.QuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumQuestionType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogTabs;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -74,6 +75,7 @@ public class QuestionEditDialog extends Dialog {
 
         typeCombo = new ComboBox<>(I18n.t("survey.question.type"));
         typeCombo.setItems(IEnumQuestionType.Types.values());
+        typeCombo.setItemLabelGenerator(type -> I18n.t("survey.question.type." + type.name()));
         typeCombo.addValueChangeListener(e -> updateOptionsVisibility());
 
         optionsArea = new TextArea(I18n.t("survey.question.options"));
@@ -84,7 +86,9 @@ public class QuestionEditDialog extends Dialog {
         requiredCheckbox = new Checkbox(I18n.t("survey.question.required"));
 
         form.add(textField, typeCombo, optionsArea, requiredCheckbox);
-        add(form);
+        var tabs = PilotDialogTabs.create();
+        PilotDialogTabs.addContent(tabs, form, I18n.t("pilot.dialog.tab.general"));
+        add(tabs);
     }
 
     private void bindFields() {

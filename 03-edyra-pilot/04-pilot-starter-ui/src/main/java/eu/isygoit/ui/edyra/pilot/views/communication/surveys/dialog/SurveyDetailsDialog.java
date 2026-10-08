@@ -9,11 +9,11 @@ import eu.isygoit.dto.data.QuestionDto;                 // ✅ added
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumQuestionType;             // ✅ for enum comparison
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
 import java.time.format.DateTimeFormatter;
 
-public class SurveyDetailsDialog extends DetailsViewDialog {
+public class SurveyDetailsDialog extends PilotDetailsDialog {
 
     private final SurveyDto dto;
     private final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -28,11 +28,6 @@ public class SurveyDetailsDialog extends DetailsViewDialog {
     }
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
         // ─── General Information ──────────────────────────────────────────
         Div infoGrid = createDetailGrid();
         addFieldToGrid(infoGrid, VaadinIcon.TEXT_INPUT, I18n.t("survey.field.title"), dto.getTitle());
@@ -44,11 +39,12 @@ public class SurveyDetailsDialog extends DetailsViewDialog {
                 dto.getStartDate().format(dateFormatter));
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("survey.field.endDate"),
                 dto.getEndDate().format(dateFormatter));
-        addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("survey.field.status"),
-                I18n.t("survey.status." + dto.getStatus().name()));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.TAG, I18n.t("survey.field.status"),
+                dto.getStatus(), "survey.status");
         addFieldToGrid(infoGrid, VaadinIcon.USERS, I18n.t("survey.field.responses"),
                 String.valueOf(dto.getTotalResponses()));
-        content.add(createSection(I18n.t("survey.dialog.details.section.general"), infoGrid));
+        addTab(I18n.t("survey.dialog.details.section.general"),
+                createSection(I18n.t("survey.dialog.details.section.general"), infoGrid));
 
         // ─── Questions and Results ────────────────────────────────────────
         if (dto.getQuestions() != null && !dto.getQuestions().isEmpty()) {
@@ -77,10 +73,9 @@ public class SurveyDetailsDialog extends DetailsViewDialog {
                 }
                 questionsDiv.add(qBlock);
             }
-            content.add(createSection(I18n.t("survey.dialog.details.section.questions"), questionsDiv));
+            addTab(I18n.t("survey.dialog.details.section.questions"),
+                    createSection(I18n.t("survey.dialog.details.section.questions"), questionsDiv));
         }
-
-        add(content);
     }
 
     private Div buildResultDisplay(SurveyDto.QuestionResultDto result) {

@@ -93,10 +93,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
         if (status == null) {
             return null;
         }
-        String label = translate("teacher.status." + status.name(), status);
-        Span chip = buildStatusChip(label, ChipColor.fromTeacherStatus(status.name()));
-        chip.getElement().setAttribute("title", label);
-        return chip;
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(status, "teacher.status");
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -148,23 +145,12 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
             return null;
         }
 
-        Span role = buildEnumChip(
-                ref.getRole(),
-                "staff.role",
-                ChipColor.SUCCESS,
-                "staff.field.role");
+        Span role = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(ref.getRole(), "staff.role");
 
-        Span contractType = buildEnumChip(
-                ref.getContractType(),
-                "staff.contractType",
-                ChipColor.WARNING,
-                "staff.field.contractType");
+        Span contractType = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                ref.getContractType(), "staff.contractType");
 
-        Span gender = buildEnumChip(
-                ref.getGender(),
-                "staff.gender",
-                ChipColor.INFO,
-                "staff.field.gender");
+        Span gender = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(ref.getGender(), "staff.gender");
 
         return buildEnumTagsRow(role, contractType, gender);
     }

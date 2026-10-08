@@ -8,14 +8,14 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.dto.data.MilestoneDto;
 import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 
-public class ProjectDetailsDialog extends DetailsViewDialog {
+public class ProjectDetailsDialog extends PilotDetailsDialog {
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -39,17 +39,7 @@ public class ProjectDetailsDialog extends DetailsViewDialog {
         return d == null ? "-" : d.format(FORMATTER);
     }
 
-    /** Enum-aware status label — null-safe. */
-    private static String statusLabel(eu.isygoit.enums.IEnumProjectStatus.Types s) {
-        return s == null ? "-" : I18n.t("project.status." + s.name());
-    }
-
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
         // ─── General Information ──────────────────────────────────────────
         Div infoGrid = createDetailGrid();
         addFieldToGrid(infoGrid, VaadinIcon.FOLDER, I18n.t("project.field.name"), nz(dto.getName()));
@@ -58,9 +48,10 @@ public class ProjectDetailsDialog extends DetailsViewDialog {
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("project.field.endDate"), date(dto.getEndDate()));
         addFieldToGrid(infoGrid, VaadinIcon.MONEY, I18n.t("project.field.budget"),
                 dto.getBudget() != null ? String.format("%.0f €", dto.getBudget()) : "-");
-        addFieldToGrid(infoGrid, VaadinIcon.CHART_LINE, I18n.t("project.field.status"),
-                statusLabel(dto.getStatus()));
-        content.add(createSection(I18n.t("project.dialog.details.section.general"), infoGrid));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.CHART_LINE, I18n.t("project.field.status"),
+                dto.getStatus(), "project.status");
+        addTab(I18n.t("project.dialog.details.section.general"),
+                createSection(I18n.t("project.dialog.details.section.general"), infoGrid));
 
         // ─── Progress ──────────────────────────────────────────────────────
         Div progressDiv = new Div();
@@ -72,14 +63,16 @@ public class ProjectDetailsDialog extends DetailsViewDialog {
         Span progressText = new Span(progress + "%");
         progressText.addClassName("progress-text");
         progressDiv.add(bar, progressText);
-        content.add(createSection(I18n.t("project.dialog.details.section.progress"), progressDiv));
+        addTab(I18n.t("project.dialog.details.section.progress"),
+                createSection(I18n.t("project.dialog.details.section.progress"), progressDiv));
 
         // ─── Description ──────────────────────────────────────────────────
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
             Div descDiv = new Div();
             descDiv.setText(dto.getDescription());
             descDiv.addClassName("detail-description");
-            content.add(createSection(I18n.t("project.field.description"), descDiv));
+            addTab(I18n.t("project.field.description"),
+                    createSection(I18n.t("project.field.description"), descDiv));
         }
 
         // ─── Milestones ───────────────────────────────────────────────────
@@ -111,9 +104,8 @@ public class ProjectDetailsDialog extends DetailsViewDialog {
                 }
                 milestonesDiv.add(item);
             }
-            content.add(createSection(I18n.t("project.dialog.details.section.milestones"), milestonesDiv));
+            addTab(I18n.t("project.dialog.details.section.milestones"),
+                    createSection(I18n.t("project.dialog.details.section.milestones"), milestonesDiv));
         }
-
-        add(content);
     }
 }

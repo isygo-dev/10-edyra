@@ -10,9 +10,9 @@ import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
-public class UpdateRetentionPolicyDialog extends BaseActionDialog {
+public class UpdateRetentionPolicyDialog extends PilotActionDialog {
 
     private final RetentionPolicyServiceApi service;
     private final RetentionPolicyDto original;

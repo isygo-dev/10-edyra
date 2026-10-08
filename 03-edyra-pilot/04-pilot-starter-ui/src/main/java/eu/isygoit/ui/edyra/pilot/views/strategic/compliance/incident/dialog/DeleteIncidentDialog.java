@@ -3,13 +3,12 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog;
 import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
-import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteIncidentDialog extends PinBaseActionDialog {
+public class DeleteIncidentDialog extends PilotPinActionDialog {
 
     private final IncidentServiceApi service;
     private final IncidentDto dto;

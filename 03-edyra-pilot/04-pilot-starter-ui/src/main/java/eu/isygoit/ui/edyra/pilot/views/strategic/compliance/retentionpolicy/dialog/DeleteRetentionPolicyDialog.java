@@ -4,11 +4,11 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteRetentionPolicyDialog extends PinBaseActionDialog {
+public class DeleteRetentionPolicyDialog extends PilotPinActionDialog {
 
     private final RetentionPolicyServiceApi service;
     private final RetentionPolicyDto dto;

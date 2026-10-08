@@ -8,8 +8,8 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.BudgetLineFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
@@ -18,7 +18,7 @@ import java.time.format.DateTimeFormatter;
 
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class BudgetLineItemDetailsViewDialog extends DetailsViewDialog {
+public class BudgetLineItemDetailsViewDialog extends PilotDetailsDialog {
 
     private final BudgetLineItemDto dto;
     private final BudgetLineFacadeServiceApi service;
@@ -36,38 +36,30 @@ public class BudgetLineItemDetailsViewDialog extends DetailsViewDialog {
     }
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
-        content.add(buildIdentificationSection());
-        content.add(buildFinancialSection());
-        content.add(buildLifecycleSection());
-        content.add(buildAssignmentSection());
+        addTab(I18n.t("budget.line.dialog.details.section.identification"), buildIdentificationSection());
+        addTab(I18n.t("budget.line.dialog.details.section.financial"), buildFinancialSection());
+        addTab(I18n.t("budget.line.dialog.details.section.lifecycle"), buildLifecycleSection());
+        addTab(I18n.t("budget.line.dialog.details.section.assignment"), buildAssignmentSection());
 
         if (dto.getNotes() != null && !dto.getNotes().isBlank()) {
             Div notesGrid = createDetailGrid();
             addFieldToGrid(notesGrid, VaadinIcon.COMMENT,
                     I18n.t("budget.line.field.notes"), dto.getNotes());
-            content.add(createSection(I18n.t("budget.line.dialog.details.section.notes"),
-                    notesGrid));
+            addTab(I18n.t("budget.line.dialog.details.section.notes"),
+                    createSection(I18n.t("budget.line.dialog.details.section.notes"), notesGrid));
         }
 
-        content.add(buildFileSection());
-
-        add(content);
+        addTab(I18n.t("budget.line.field.additional.files"), buildFileSection());
     }
 
     private Component buildIdentificationSection() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("budget.line.field.name"),
                 safeText(dto.getName()));
-        addFieldToGrid(grid, VaadinIcon.TASKS, I18n.t("budget.line.field.type"),
-                dto.getType() != null ? I18n.t("budget.line.type." + dto.getType().name()) : "-");
-        addFieldToGrid(grid, VaadinIcon.FOLDER, I18n.t("budget.line.field.category"),
-                dto.getCategory() != null
-                        ? I18n.t("budget.lineCategory." + dto.getCategory().name()) : "-");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.TASKS, I18n.t("budget.line.field.type"),
+                dto.getType(), "budget.line.type");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.FOLDER, I18n.t("budget.line.field.category"),
+                dto.getCategory(), "budget.lineCategory");
         addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("budget.line.field.position"),
                 dto.getPosition() != null ? String.valueOf(dto.getPosition()) : "-");
         return createSection(I18n.t("budget.line.dialog.details.section.identification"), grid);

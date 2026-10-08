@@ -11,9 +11,9 @@ import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -21,7 +21,7 @@ import java.time.LocalTime;
 import java.util.Collections;
 import java.util.List;
 
-public class TimetableSlotCreateDialog extends BaseActionDialog {
+public class TimetableSlotCreateDialog extends PilotActionDialog {
 
     private final TimetableView parentView;
     private final TimeTableServiceApi timetableService;
@@ -67,6 +67,7 @@ public class TimetableSlotCreateDialog extends BaseActionDialog {
 
         dayCombo = new ComboBox<>(I18n.t("timetable.slot.field.day"));
         dayCombo.setItems(DayOfWeek.values());
+        dayCombo.setItemLabelGenerator(day -> I18n.t("timetable.day." + day.name()));
         dayCombo.setRequired(true);
 
         startTime = new TimePicker(I18n.t("timetable.slot.field.start.time"));

@@ -135,7 +135,8 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
     }
 
     private Span buildActiveChip(String label, boolean active) {
-        return buildStatusChip(label, active ? "ACTIVE" : "INACTIVE");
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                label, active ? "ACTIVE" : "INACTIVE");
     }
 
     private static String nvl(String s) {

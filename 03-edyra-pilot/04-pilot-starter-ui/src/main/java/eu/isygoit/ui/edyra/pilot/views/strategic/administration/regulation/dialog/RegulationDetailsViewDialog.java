@@ -17,7 +17,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -26,7 +26,7 @@ import java.time.format.DateTimeFormatter;
  * Read-only view of a regulation — hero card, sectioned details,
  * and dedicated code blocks for VALUE / SCRIPT payloads.
  */
-public class RegulationDetailsViewDialog extends DetailsViewDialog {
+public class RegulationDetailsViewDialog extends PilotDetailsDialog {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
@@ -53,55 +53,52 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
     // Hero — key, active chip, category / mode / scope chips
     // ==================================================================
 
-    private static String enumLabel(Enum<?> e) {
-        return e == null ? "—" : I18n.enumLabel(e);
-    }
-
     private static String safeText(String value) {
         return value != null && !value.isBlank() ? value : "—";
     }
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(false);
-        content.setSpacing(true);
-        content.setWidthFull();
-        content.addClassName("regulation-details");
+        VerticalLayout identity = new VerticalLayout(
+                buildHero(),
+                buildSection(
+                        I18n.t("regulation.section.identity"),
+                        VaadinIcon.INFO_CIRCLE,
+                        buildIdentificationGrid()));
+        identity.setPadding(false);
+        identity.setSpacing(true);
+        identity.setWidthFull();
+        identity.addClassName("regulation-details");
+        addTab(I18n.t("regulation.section.identity"), identity);
 
-        content.add(buildHero());
-
-        content.add(buildSection(
-                I18n.t("regulation.section.identity"),
-                VaadinIcon.INFO_CIRCLE,
-                buildIdentificationGrid()));
-
-        content.add(buildSection(
-                I18n.t("regulation.section.scope"),
-                VaadinIcon.CROSSHAIRS,
-                buildScopeGrid()));
+        addTab(I18n.t("regulation.section.scope"),
+                buildSection(
+                        I18n.t("regulation.section.scope"),
+                        VaadinIcon.CROSSHAIRS,
+                        buildScopeGrid()));
 
         if (isValueMode()) {
-            content.add(buildSection(
-                    I18n.t("regulation.section.value"),
-                    VaadinIcon.TEXT_LABEL,
-                    buildValueGrid()));
+            addTab(I18n.t("regulation.section.value"),
+                    buildSection(
+                            I18n.t("regulation.section.value"),
+                            VaadinIcon.TEXT_LABEL,
+                            buildValueGrid()));
         }
 
         if (isScriptMode()) {
-            content.add(buildSection(
-                    I18n.t("regulation.section.script"),
-                    VaadinIcon.CODE,
-                    buildScriptGrid()));
+            addTab(I18n.t("regulation.section.script"),
+                    buildSection(
+                            I18n.t("regulation.section.script"),
+                            VaadinIcon.CODE,
+                            buildScriptGrid()));
         }
 
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
-            content.add(buildSection(
-                    I18n.t("regulation.section.description"),
-                    VaadinIcon.FILE_TEXT,
-                    buildDescriptionGrid()));
+            addTab(I18n.t("regulation.section.description"),
+                    buildSection(
+                            I18n.t("regulation.section.description"),
+                            VaadinIcon.FILE_TEXT,
+                            buildDescriptionGrid()));
         }
-
-        add(content);
     }
 
     // ==================================================================
@@ -130,30 +127,31 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
                 "edyra-strategic-administration-regulation-dialog-regulation-details-view-dialog-chip-row-f0298ab");
 
         if (dto.getCategory() != null) {
-            chipRow.add(buildChip(VaadinIcon.TAG,
-                    enumLabel(dto.getCategory()), "chip--neutral"));
+            chipRow.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                    dto.getCategory(), "regulation.category"));
         }
         if (dto.getMode() != null) {
-            boolean script = isScriptMode();
-            chipRow.add(buildChip(
-                    script ? VaadinIcon.CODE : VaadinIcon.TEXT_LABEL,
-                    enumLabel(dto.getMode()),
-                    script ? "chip--script" : "chip--value"));
+            chipRow.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                    dto.getMode(), "regulation.mode"));
         }
         if (isValueMode() && dto.getValueType() != null) {
-            chipRow.add(buildChip(VaadinIcon.CODE,
-                    enumLabel(dto.getValueType()), "chip--value-type"));
+            chipRow.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                    dto.getValueType(), "regulation.valueType"));
         }
         if (isScriptMode() && dto.getScriptLanguage() != null) {
-            chipRow.add(buildChip(VaadinIcon.FILE_CODE,
-                    enumLabel(dto.getScriptLanguage()), "chip--script"));
+            chipRow.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                    dto.getScriptLanguage(), "regulation.scriptLanguage"));
         }
         if (dto.getScopeType() != null) {
-            String label = enumLabel(dto.getScopeType());
+            HorizontalLayout scopeTag = new HorizontalLayout();
+            scopeTag.setAlignItems(FlexComponent.Alignment.CENTER);
+            scopeTag.setSpacing(true);
+            scopeTag.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                    dto.getScopeType(), "regulation.scopeType"));
             if (dto.getScopeRef() != null && !dto.getScopeRef().isBlank()) {
-                label += " · " + dto.getScopeRef();
+                scopeTag.add(new Span("· " + dto.getScopeRef()));
             }
-            chipRow.add(buildChip(VaadinIcon.CROSSHAIRS, label, "chip--scope"));
+            chipRow.add(scopeTag);
         }
 
         hero.add(headerRow, chipRow);
@@ -166,26 +164,9 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
 
     private Span buildActiveChip() {
         boolean active = dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
-        Span chip = new Span(active ? I18n.t("common.active") : I18n.t("common.inactive"));
-        chip.addClassName("chip");
-        chip.addClassName(active ? "chip--active" : "chip--inactive");
-        return chip;
-    }
-
-    // ==================================================================
-    // Scope & versioning
-    // ==================================================================
-
-    private Span buildChip(VaadinIcon icon, String label, String variantClass) {
-        Icon ic = icon.create();
-        ic.setSize("12px");
-        ic.addClassName("chip__icon");
-
-        Span span = new Span();
-        span.addClassName("chip");
-        span.addClassName(variantClass);
-        span.getElement().appendChild(ic.getElement(), new Span(label).getElement());
-        return span;
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                active ? I18n.t("common.active") : I18n.t("common.inactive"),
+                active ? "ACTIVE" : "INACTIVE");
     }
 
     // ==================================================================
@@ -226,20 +207,17 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         addFieldToGrid(grid, VaadinIcon.KEY,
                 I18n.t("regulation.field.key"),
                 safeText(dto.getKey()));
-        addFieldToGrid(grid, VaadinIcon.TAG,
-                I18n.t("regulation.field.category"),
-                enumLabel(dto.getCategory()));
-        addFieldToGrid(grid, VaadinIcon.COG,
-                I18n.t("regulation.field.mode"),
-                enumLabel(dto.getMode()));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.TAG,
+                I18n.t("regulation.field.category"), dto.getCategory(), null);
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.COG,
+                I18n.t("regulation.field.mode"), dto.getMode(), null);
         return grid;
     }
 
     private Component buildScopeGrid() {
         Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.CROSSHAIRS,
-                I18n.t("regulation.field.scopeType"),
-                enumLabel(dto.getScopeType()));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(grid, VaadinIcon.CROSSHAIRS,
+                I18n.t("regulation.field.scopeType"), dto.getScopeType(), null);
         addFieldToGrid(grid, VaadinIcon.LOCATION_ARROW,
                 I18n.t("regulation.field.scopeRef"),
                 safeText(dto.getScopeRef()));
@@ -263,9 +241,8 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         layout.setWidthFull();
 
         Div meta = createDetailGrid();
-        addFieldToGrid(meta, VaadinIcon.TEXT_LABEL,
-                I18n.t("regulation.field.valueType"),
-                enumLabel(dto.getValueType()));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(meta, VaadinIcon.TEXT_LABEL,
+                I18n.t("regulation.field.valueType"), dto.getValueType(), null);
         layout.add(meta);
 
         layout.add(buildCodeBlock(dto.getValue(), "regulation-details__code--value"));
@@ -283,9 +260,8 @@ public class RegulationDetailsViewDialog extends DetailsViewDialog {
         layout.setWidthFull();
 
         Div meta = createDetailGrid();
-        addFieldToGrid(meta, VaadinIcon.FILE_CODE,
-                I18n.t("regulation.field.scriptLanguage"),
-                enumLabel(dto.getScriptLanguage()));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(meta, VaadinIcon.FILE_CODE,
+                I18n.t("regulation.field.scriptLanguage"), dto.getScriptLanguage(), null);
         addFieldToGrid(meta, VaadinIcon.SIGN_IN,
                 I18n.t("regulation.field.inputType"),
                 safeText(dto.getInputType()));

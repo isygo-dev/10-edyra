@@ -4,12 +4,12 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.dto.data.RegulationMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.RegulationsPanel;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class DeleteRegulationDialog extends PinBaseActionDialog {
+public class DeleteRegulationDialog extends PilotPinActionDialog {
 
     private final RegulationsPanel parentView;
     private final RegulationServiceApi service;

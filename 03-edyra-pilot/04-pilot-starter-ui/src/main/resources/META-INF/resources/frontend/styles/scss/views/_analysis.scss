@@ -1,4 +1,5 @@
 // _analysis.scss – version moderne
+@use "../abstracts/variables" as *;
 
 .performance-view {
   padding: var(--lumo-space-l);
@@ -142,14 +143,14 @@
         background: var(--lumo-contrast-10pct);
         color: var(--lumo-secondary-text-color);
         font-size: var(--lumo-font-size-xs);
-        padding: 0.1rem 0.6rem;
+        padding: $space-chip-y $space-chip-x;
         border-radius: var(--lumo-border-radius-m);
         font-weight: 600;
       }
 
       .performance-badge {
         font-size: var(--lumo-font-size-xs);
-        padding: 0.1rem 0.6rem;
+        padding: $space-chip-y $space-chip-x;
         border-radius: var(--lumo-border-radius-m);
         font-weight: 600;
         text-transform: uppercase;
@@ -165,7 +166,7 @@
 
       .stat-chip {
         background: var(--lumo-contrast-5pct);
-        padding: 0.2rem 0.8rem;
+        padding: $space-chip-y-comfortable $space-chip-x-comfortable;
         border-radius: var(--lumo-border-radius-m);
         border: 1px solid var(--lumo-contrast-10pct);
         display: inline-flex;
@@ -315,7 +316,7 @@
       align-items: flex-end;
       justify-content: space-around;
       height: 220px;
-      gap: 1.5rem;
+      gap: $space-6;
       padding: 0.5rem 0;
       border-bottom: 2px solid var(--lumo-contrast-10pct);
 
@@ -393,7 +394,7 @@
     }
     .bars-container-modern {
       height: 160px !important;
-      gap: 1rem;
+      gap: $space-4;
     }
   }
 

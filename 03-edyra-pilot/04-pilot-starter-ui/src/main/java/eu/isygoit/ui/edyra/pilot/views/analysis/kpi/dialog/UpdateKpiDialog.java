@@ -13,12 +13,12 @@ import eu.isygoit.enums.IEnumKpiCategory;
 import eu.isygoit.enums.IEnumKpiFrequency;
 import eu.isygoit.enums.IEnumKpiWidgetType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.KpiView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.time.LocalDateTime;
 
-public class UpdateKpiDialog extends BaseActionDialog {
+public class UpdateKpiDialog extends PilotActionDialog {
 
     private static final String[] COMMON_UNITS = {"%", "jours", "€", "élèves", "heures"};
 

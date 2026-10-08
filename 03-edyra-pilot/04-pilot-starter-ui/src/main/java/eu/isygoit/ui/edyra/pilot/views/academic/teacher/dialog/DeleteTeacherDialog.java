@@ -4,8 +4,8 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -14,7 +14,7 @@ import lombok.extern.slf4j.Slf4j;
  * Only the teacher entity is deleted — the backing staff record is kept.
  */
 @Slf4j
-public class DeleteTeacherDialog extends PinBaseActionDialog {
+public class DeleteTeacherDialog extends PilotPinActionDialog {
 
     private final TeacherView parentView;
     private final TeacherServiceApi service;

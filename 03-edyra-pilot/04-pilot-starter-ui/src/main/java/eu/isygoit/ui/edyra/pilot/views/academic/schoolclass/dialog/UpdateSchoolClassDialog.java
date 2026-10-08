@@ -13,14 +13,14 @@ import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 
-public class UpdateSchoolClassDialog extends BaseActionDialog {
+public class UpdateSchoolClassDialog extends PilotActionDialog {
 
     private final SchoolClassView parentView;
     private final SchoolClassServiceApi service;

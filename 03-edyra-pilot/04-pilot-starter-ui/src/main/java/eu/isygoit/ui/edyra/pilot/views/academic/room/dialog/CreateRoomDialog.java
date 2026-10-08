@@ -11,10 +11,10 @@ import eu.isygoit.dto.data.RoomDto;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
-public class CreateRoomDialog extends BaseActionDialog {
+public class CreateRoomDialog extends PilotActionDialog {
 
     private final RoomView parentView;
     private final RoomServiceApi service;

@@ -4,7 +4,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.BudgetLineFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -14,7 +14,7 @@ import lombok.extern.slf4j.Slf4j;
  * les totaux du budget parent côté service.</p>
  */
 @Slf4j
-public class DeleteBudgetLineItemDialog extends PinBaseActionDialog {
+public class DeleteBudgetLineItemDialog extends PilotPinActionDialog {
 
     private final BudgetLineFacadeServiceApi lineService;
     private final BudgetLineItemDto lineItem;

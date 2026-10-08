@@ -5,9 +5,9 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.RoomDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 
-public class RoomDetailsViewDialog extends DetailsViewDialog {
+public class RoomDetailsViewDialog extends PilotDetailsDialog {
 
     private final RoomDto dto;
 
@@ -30,26 +30,21 @@ public class RoomDetailsViewDialog extends DetailsViewDialog {
     }
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
-
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.TAG, I18n.t("room.field.id"),
                 dto.getId() != null ? String.valueOf(dto.getId()) : "-");
         addFieldToGrid(idGrid, VaadinIcon.BUILDING, I18n.t("room.field.name"), nz(dto.getName()));
         addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("room.field.code"), nz(dto.getCode()));
-        addFieldToGrid(idGrid, VaadinIcon.COGS, I18n.t("room.field.type"),
-                dto.getType() != null ? I18n.t("room.type." + dto.getType().name()) : "-");
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(idGrid, VaadinIcon.COGS, I18n.t("room.field.type"),
+                dto.getType(), "room.type");
         addFieldToGrid(idGrid, VaadinIcon.USERS, I18n.t("room.field.capacity"),
                 dto.getCapacity() != null ? String.valueOf(dto.getCapacity()) : "-");
         addFieldToGrid(idGrid, VaadinIcon.FLAG_O, I18n.t("room.field.floor"), nz(dto.getFloor()));
         addFieldToGrid(idGrid, VaadinIcon.BUILDING, I18n.t("room.field.building"), nz(dto.getBuilding()));
-        addFieldToGrid(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("room.field.status"),
-                dto.getStatus() != null
-                        ? I18n.t("room.status." + dto.getStatus().name()) : "-");
-        content.add(createSection(I18n.t("room.dialog.details.section.identification"), idGrid));
+        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("room.field.status"),
+                dto.getStatus(), "room.status");
+        addTab(I18n.t("room.dialog.details.section.identification"),
+                createSection(I18n.t("room.dialog.details.section.identification"), idGrid));
 
         Div equipGrid = createDetailGrid();
         addFieldToGrid(equipGrid, VaadinIcon.LIGHTBULB, I18n.t("room.field.has.projector"),
@@ -58,15 +53,15 @@ public class RoomDetailsViewDialog extends DetailsViewDialog {
                 yesNo(dto.getHasWhiteboard()));
         addFieldToGrid(equipGrid, VaadinIcon.CONNECT_O, I18n.t("room.field.has.wifi"),
                 yesNo(dto.getHasWiFi()));
-        content.add(createSection(I18n.t("room.dialog.details.section.equipment"), equipGrid));
+        addTab(I18n.t("room.dialog.details.section.equipment"),
+                createSection(I18n.t("room.dialog.details.section.equipment"), equipGrid));
 
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
             Div descGrid = createDetailGrid();
             addFieldToGrid(descGrid, VaadinIcon.FILE_TEXT, I18n.t("room.field.description"),
                     dto.getDescription());
-            content.add(createSection(I18n.t("room.dialog.details.section.description"), descGrid));
+            addTab(I18n.t("room.dialog.details.section.description"),
+                    createSection(I18n.t("room.dialog.details.section.description"), descGrid));
         }
-
-        add(content);
     }
 }

@@ -8,7 +8,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard.ChipColor;
 import eu.isygoit.ui.common.card.ProfileCard;
 import org.springframework.util.StringUtils;
 
@@ -68,10 +67,7 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         if (status == null) {
             return null;
         }
-        String label = translate("staff.status." + status.name(), status);
-        Span chip = buildStatusChip(label, ChipColor.fromStaffStatus(status.name()));
-        chip.getElement().setAttribute("title", label);
-        return chip;
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(status, "staff.status");
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -93,23 +89,13 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
 
     @Override
     protected Component buildEnumTags() {
-        Span gender = buildEnumChip(
-                profile.getGender(),
-                "staff.gender",
-                ChipColor.INFO,
-                "staff.field.gender");
+        Span gender = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                profile.getGender(), "staff.gender");
 
-        Span contractType = buildEnumChip(
-                profile.getContractType(),
-                "staff.contractType",
-                ChipColor.WARNING,
-                "staff.field.contractType");
+        Span contractType = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                profile.getContractType(), "staff.contractType");
 
-        Span role = buildEnumChip(
-                profile.getRole(),
-                "staff.role",
-                ChipColor.SUCCESS,
-                "staff.field.role");
+        Span role = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(profile.getRole(), "staff.role");
 
         return buildEnumTagsRow(gender, contractType, role);
     }

@@ -4,13 +4,13 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.PinBaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.AcademicPeriodsPanel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 @Slf4j
-public class DeleteAcademicPeriodDialog extends PinBaseActionDialog {
+public class DeleteAcademicPeriodDialog extends PilotPinActionDialog {
 
     private final AcademicPeriodsPanel parentView;
     private final AcademicPeriodFacadeServiceApi service;

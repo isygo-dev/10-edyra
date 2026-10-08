@@ -62,6 +62,7 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
                     onGroupChanged();
                 });
         groupFilter.setItems(IEnumSchoolCycle.Group.values());
+        groupFilter.setItemLabelGenerator(this::translateGroup);
 
         cycleFilter = bar.addObjectFilter(
                 "school.level.filter.cycle", "school.level.filter.cycle.all",

@@ -1,17 +1,19 @@
+@use "../abstracts/variables" as *;
+
 .edyra-academic-enrollment-enrollment-card-value-span-35f8f43 {
   color: var(--lumo-primary-text-color);
 }
 
 .edyra-academic-parent-dialog-create-parent-dialog-root-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-parent-dialog-create-parent-dialog-section-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-academic-parent-dialog-create-parent-dialog-avatar-wrap-fcc5251 {
@@ -25,7 +27,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-academic-parent-dialog-create-parent-dialog-avatar-placeholder-icon-1a38f4e {
@@ -37,29 +39,29 @@
 }
 
 .edyra-academic-parent-dialog-create-parent-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-academic-parent-dialog-create-parent-dialog-title-dd5d684 {
   font-weight: 600;
-  font-size: 15px;
+  font-size: $font-size-body-compact;
 }
 
 .edyra-academic-parent-dialog-create-parent-dialog-help-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-parent-dialog-create-parent-dialog-wrap-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-parent-dialog-create-parent-dialog-wrap-cbe8902 {
-  padding: 16px;
-  border-radius: 12px;
+  padding: $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-academic-parent-dialog-create-parent-dialog-ic-c457bbe {
@@ -68,21 +70,21 @@
 
 .edyra-academic-parent-dialog-create-parent-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-content-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-hero-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-avatar-wrap-45ba542 {
@@ -96,7 +98,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-img-1e5126a {
@@ -108,29 +110,29 @@
 }
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-name-a4b1961 {
-  font-size: 22px;
+  font-size: $font-size-display-compact;
   font-weight: 600;
 }
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-chips-c48d1da {
-  gap: 8px;
+  gap: $space-2;
 }
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-email-c40a8b5 {
-  font-size: 13px;
+  font-size: $font-size-compact;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-wrap-3937e57 {
-  padding: 14px 16px;
-  border-radius: 12px;
+  padding: $space-3_5 $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-ic-c457bbe {
@@ -139,21 +141,21 @@
 
 .edyra-academic-parent-dialog-parent-details-view-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
 
 .edyra-academic-parent-dialog-update-parent-dialog-root-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-parent-dialog-update-parent-dialog-section-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-academic-parent-dialog-update-parent-dialog-avatar-wrap-fcc5251 {
@@ -167,7 +169,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-academic-parent-dialog-update-parent-dialog-avatar-placeholder-icon-1a38f4e {
@@ -179,29 +181,29 @@
 }
 
 .edyra-academic-parent-dialog-update-parent-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-academic-parent-dialog-update-parent-dialog-title-dd5d684 {
   font-weight: 600;
-  font-size: 15px;
+  font-size: $font-size-body-compact;
 }
 
 .edyra-academic-parent-dialog-update-parent-dialog-help-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-parent-dialog-update-parent-dialog-wrap-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-parent-dialog-update-parent-dialog-wrap-cbe8902 {
-  padding: 16px;
-  border-radius: 12px;
+  padding: $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-academic-parent-dialog-update-parent-dialog-ic-c457bbe {
@@ -210,7 +212,7 @@
 
 .edyra-academic-parent-dialog-update-parent-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
@@ -224,15 +226,15 @@
 }
 
 .edyra-academic-student-dialog-create-student-dialog-root-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-student-dialog-create-student-dialog-section-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-academic-student-dialog-create-student-dialog-avatar-wrap-fcc5251 {
@@ -246,7 +248,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-academic-student-dialog-create-student-dialog-avatar-placeholder-icon-1a38f4e {
@@ -258,29 +260,29 @@
 }
 
 .edyra-academic-student-dialog-create-student-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-academic-student-dialog-create-student-dialog-title-dd5d684 {
   font-weight: 600;
-  font-size: 15px;
+  font-size: $font-size-body-compact;
 }
 
 .edyra-academic-student-dialog-create-student-dialog-help-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-student-dialog-create-student-dialog-wrap-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-student-dialog-create-student-dialog-wrap-cbe8902 {
-  padding: 16px;
-  border-radius: 12px;
+  padding: $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-academic-student-dialog-create-student-dialog-ic-c457bbe {
@@ -289,21 +291,21 @@
 
 .edyra-academic-student-dialog-create-student-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-content-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-hero-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-avatar-wrap-45ba542 {
@@ -317,7 +319,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-img-1e5126a {
@@ -329,63 +331,63 @@
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-name-a4b1961 {
-  font-size: 22px;
+  font-size: $font-size-display-compact;
   font-weight: 600;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-chips-c48d1da {
-  gap: 8px;
+  gap: $space-2;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-email-c40a8b5 {
-  font-size: 13px;
+  font-size: $font-size-compact;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-empty-95461e8 {
   color: var(--lumo-secondary-text-color);
-  font-size: 13px;
+  font-size: $font-size-compact;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-card-3b67c39 {
-  padding: 14px;
-  border-radius: 12px;
+  padding: $space-3_5;
+  border-radius: $radius-panel;
   background: var(--lumo-contrast-5pct);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 8px;
+  gap: $space-2;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-parents-row-19ec2ee {
-  gap: 8px;
+  gap: $space-2;
   flex-wrap: wrap;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-resp-row-19ec2ee {
-  gap: 8px;
+  gap: $space-2;
   flex-wrap: wrap;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-notes-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-chip-8533c32 {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: $space-1;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-wrap-3937e57 {
-  padding: 14px 16px;
-  border-radius: 12px;
+  padding: $space-3_5 $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-academic-student-dialog-student-details-view-dialog-ic-c457bbe {
@@ -394,56 +396,56 @@
 
 .edyra-academic-student-dialog-student-details-view-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
 
 .edyra-academic-student-dialog-student-parents-editor-this-698bf0d {
-  gap: 12px;
+  gap: $space-3;
 }
 
 .edyra-academic-student-dialog-student-parents-editor-list-container-698bf0d {
-  gap: 12px;
+  gap: $space-3;
 }
 
 .edyra-academic-student-dialog-student-parents-editor-empty-3cd4739 {
-  padding: 14px;
-  border-radius: 10px;
+  padding: $space-3_5;
+  border-radius: $radius-control;
   border: 1px dashed var(--lumo-contrast-20pct);
   color: var(--lumo-secondary-text-color);
-  font-size: 13px;
+  font-size: $font-size-compact;
   text-align: center;
 }
 
 .edyra-academic-student-dialog-student-parents-editor-this-73a8bec {
-  padding: 14px;
-  border-radius: 12px;
+  padding: $space-3_5;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-academic-student-dialog-student-parents-editor-title-8df24bd {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
 }
 
 .edyra-academic-student-dialog-student-parents-editor-hint-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-student-dialog-update-student-dialog-root-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-student-dialog-update-student-dialog-section-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-academic-student-dialog-update-student-dialog-avatar-wrap-fcc5251 {
@@ -457,7 +459,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-academic-student-dialog-update-student-dialog-avatar-placeholder-icon-1a38f4e {
@@ -469,29 +471,29 @@
 }
 
 .edyra-academic-student-dialog-update-student-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-academic-student-dialog-update-student-dialog-title-dd5d684 {
   font-weight: 600;
-  font-size: 15px;
+  font-size: $font-size-body-compact;
 }
 
 .edyra-academic-student-dialog-update-student-dialog-help-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-student-dialog-update-student-dialog-wrap-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-student-dialog-update-student-dialog-wrap-cbe8902 {
-  padding: 16px;
-  border-radius: 12px;
+  padding: $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-academic-student-dialog-update-student-dialog-ic-c457bbe {
@@ -500,7 +502,7 @@
 
 .edyra-academic-student-dialog-update-student-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
@@ -510,15 +512,15 @@
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-root-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-section-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-avatar-wrap-fcc5251 {
@@ -532,7 +534,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-avatar-placeholder-icon-1a38f4e {
@@ -544,34 +546,34 @@
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-title-dd5d684 {
   font-weight: 600;
-  font-size: 15px;
+  font-size: $font-size-body-compact;
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-help-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-wrap-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-note-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-wrap-cbe8902 {
-  padding: 16px;
-  border-radius: 12px;
+  padding: $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-ic-c457bbe {
@@ -580,21 +582,21 @@
 
 .edyra-academic-teacher-dialog-create-teacher-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-content-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-hero-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-avatar-wrap-45ba542 {
@@ -608,7 +610,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-img-1e5126a {
@@ -620,29 +622,29 @@
 }
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-name-a4b1961 {
-  font-size: 22px;
+  font-size: $font-size-display-compact;
   font-weight: 600;
 }
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-chips-c48d1da {
-  gap: 8px;
+  gap: $space-2;
 }
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-email-c40a8b5 {
-  font-size: 13px;
+  font-size: $font-size-compact;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-wrap-3937e57 {
-  padding: 14px 16px;
-  border-radius: 12px;
+  padding: $space-3_5 $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-ic-c457bbe {
@@ -651,21 +653,21 @@
 
 .edyra-academic-teacher-dialog-teacher-details-view-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-root-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-section-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-avatar-wrap-fcc5251 {
@@ -679,7 +681,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-avatar-placeholder-icon-1a38f4e {
@@ -691,34 +693,34 @@
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-title-dd5d684 {
   font-weight: 600;
-  font-size: 15px;
+  font-size: $font-size-body-compact;
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-help-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-wrap-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-msg-95461e8 {
   color: var(--lumo-secondary-text-color);
-  font-size: 13px;
+  font-size: $font-size-compact;
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-wrap-cbe8902 {
-  padding: 16px;
-  border-radius: 12px;
+  padding: $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-ic-c457bbe {
@@ -727,7 +729,7 @@
 
 .edyra-academic-teacher-dialog-update-teacher-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
@@ -899,7 +901,7 @@
 
 .edyra-dashboard-statistics-panel-this-d1441a9 {
   background-color: var(--lumo-contrast-5pct);
-  padding: 16px;
+  padding: $space-4;
 }
 
 // Welcome-panel layout, typography and color are now fully owned by the
@@ -909,19 +911,19 @@
 // as DOM hooks) no longer need their own CSS.
 
 .edyra-strategic-administration-panels-general-settings-panel-hero-c532085 {
-  padding: 22px;
-  border-radius: 16px;
+  padding: $space-5_5;
+  border-radius: $radius-feature;
   background: linear-gradient(135deg, var(--lumo-primary-color-10pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: $space-5_5;
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-logo-wrap-4017f91 {
   width: 120px;
   height: 120px;
-  border-radius: 18px;
+  border-radius: $radius-hero-xl;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -929,7 +931,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  box-shadow: $shadow-raised;
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-logo-placeholder-icon-1a38f4e {
@@ -941,29 +943,29 @@
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-title-ad40111 {
   font-weight: 600;
-  font-size: 16px;
+  font-size: $font-size-md;
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-help-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-content-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-wrap-cbe8902 {
-  padding: 16px;
-  border-radius: 12px;
+  padding: $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-ic-c457bbe {
@@ -972,32 +974,32 @@
 
 .edyra-strategic-administration-panels-general-settings-panel-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-section-8942a90 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  gap: $space-3_5;
+  box-shadow: $shadow-subtle;
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-header-601003c {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-icon-chip-12b1db2 {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: $radius-card;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1007,7 +1009,7 @@
 }
 
 .edyra-strategic-administration-panels-general-settings-panel-title-b6c82d9 {
-  font-size: 15px;
+  font-size: $font-size-body-compact;
   font-weight: 600;
 }
 
@@ -1050,15 +1052,15 @@
 }
 
 .edyra-strategic-staff-dialog-create-staff-dialog-root-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-strategic-staff-dialog-create-staff-dialog-section-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-strategic-staff-dialog-create-staff-dialog-avatar-wrap-fcc5251 {
@@ -1072,7 +1074,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-strategic-staff-dialog-create-staff-dialog-avatar-placeholder-icon-1a38f4e {
@@ -1084,29 +1086,29 @@
 }
 
 .edyra-strategic-staff-dialog-create-staff-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-strategic-staff-dialog-create-staff-dialog-title-dd5d684 {
   font-weight: 600;
-  font-size: 15px;
+  font-size: $font-size-body-compact;
 }
 
 .edyra-strategic-staff-dialog-create-staff-dialog-help-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-strategic-staff-dialog-create-staff-dialog-wrap-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-strategic-staff-dialog-create-staff-dialog-wrap-cbe8902 {
-  padding: 16px;
-  border-radius: 12px;
+  padding: $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-strategic-staff-dialog-create-staff-dialog-ic-c457bbe {
@@ -1115,21 +1117,21 @@
 
 .edyra-strategic-staff-dialog-create-staff-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-content-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-hero-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-avatar-wrap-45ba542 {
@@ -1143,7 +1145,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-img-1e5126a {
@@ -1155,29 +1157,29 @@
 }
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-name-a4b1961 {
-  font-size: 22px;
+  font-size: $font-size-display-compact;
   font-weight: 600;
 }
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-chips-c48d1da {
-  gap: 8px;
+  gap: $space-2;
 }
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-email-c40a8b5 {
-  font-size: 13px;
+  font-size: $font-size-compact;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-wrap-3937e57 {
-  padding: 14px 16px;
-  border-radius: 12px;
+  padding: $space-3_5 $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-ic-c457bbe {
@@ -1186,21 +1188,21 @@
 
 .edyra-strategic-staff-dialog-staff-details-view-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }
 
 .edyra-strategic-staff-dialog-update-staff-dialog-root-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-strategic-staff-dialog-update-staff-dialog-section-aeb8375 {
-  padding: 18px;
-  border-radius: 14px;
+  padding: $space-4_5;
+  border-radius: $radius-hero;
   background: linear-gradient(135deg, var(--lumo-primary-color-5pct), var(--lumo-contrast-5pct));
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 20px;
+  gap: $space-5;
 }
 
 .edyra-strategic-staff-dialog-update-staff-dialog-avatar-wrap-fcc5251 {
@@ -1214,7 +1216,7 @@
   flex-shrink: 0;
   background: var(--lumo-base-color);
   border: 3px solid var(--lumo-primary-color-50pct);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  box-shadow: $shadow-avatar;
 }
 
 .edyra-strategic-staff-dialog-update-staff-dialog-avatar-placeholder-icon-1a38f4e {
@@ -1226,29 +1228,29 @@
 }
 
 .edyra-strategic-staff-dialog-update-staff-dialog-info-abaad5e {
-  gap: 6px;
+  gap: $space-1_5;
 }
 
 .edyra-strategic-staff-dialog-update-staff-dialog-title-dd5d684 {
   font-weight: 600;
-  font-size: 15px;
+  font-size: $font-size-body-compact;
 }
 
 .edyra-strategic-staff-dialog-update-staff-dialog-help-7964932 {
-  font-size: 12px;
+  font-size: $font-size-xs;
   color: var(--lumo-secondary-text-color);
 }
 
 .edyra-strategic-staff-dialog-update-staff-dialog-wrap-a65a7e9 {
-  gap: 18px;
+  gap: $space-4_5;
 }
 
 .edyra-strategic-staff-dialog-update-staff-dialog-wrap-cbe8902 {
-  padding: 16px;
-  border-radius: 12px;
+  padding: $space-4;
+  border-radius: $radius-panel;
   background: var(--lumo-base-color);
   border: 1px solid var(--lumo-contrast-10pct);
-  gap: 10px;
+  gap: $space-2_5;
 }
 
 .edyra-strategic-staff-dialog-update-staff-dialog-ic-c457bbe {
@@ -1257,7 +1259,7 @@
 
 .edyra-strategic-staff-dialog-update-staff-dialog-title-59a595b {
   font-weight: 600;
-  font-size: 14px;
+  font-size: $font-size-sm;
   display: inline-flex;
   align-items: center;
 }

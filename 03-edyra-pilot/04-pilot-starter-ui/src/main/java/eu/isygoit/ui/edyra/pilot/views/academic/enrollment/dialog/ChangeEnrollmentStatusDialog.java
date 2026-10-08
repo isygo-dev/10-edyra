@@ -6,14 +6,14 @@ import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class ChangeEnrollmentStatusDialog extends BaseActionDialog {
+public class ChangeEnrollmentStatusDialog extends PilotActionDialog {
 
     private final EnrollmentView parentView;
     private final EnrollmentServiceApi enrollmentService;

@@ -10,14 +10,14 @@ import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 
 import java.time.LocalDate;
 
 /**
  * Dialog for creating a new retention policy.
  */
-public class CreateRetentionPolicyDialog extends BaseActionDialog {
+public class CreateRetentionPolicyDialog extends PilotActionDialog {
 
     private final RetentionPolicyServiceApi service;
     private final Runnable onSuccess;

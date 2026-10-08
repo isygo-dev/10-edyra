@@ -66,11 +66,10 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
 
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        String statusName = subject.getStatus() != null ? subject.getStatus().name() : "UNKNOWN";
-        String statusLabel = subject.getStatus() != null
-                ? I18n.t("subject.status." + subject.getStatus().name())
-                : "-";
-        statusChip = buildStatusChip(statusLabel, statusName);
+        statusChip = subject.getStatus() != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                        subject.getStatus(), "subject.status")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
         left.add(titleSpan, statusChip);
         return left;
@@ -106,12 +105,19 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("subject.card.code"), nz(subject.getCode())));
         bodyContainer.add(createIconRow(VaadinIcon.CHART, I18n.t("subject.card.coefficient"),
                 subject.getCoefficient() != null ? String.valueOf(subject.getCoefficient()) : "-"));
-        String category = SubjectCategoryLabels.label(subject.getCategory());
-        bodyContainer.add(createIconRow(VaadinIcon.FOLDER, I18n.t("subject.card.category"), category));
+        bodyContainer.add(createIconRow(VaadinIcon.FOLDER, I18n.t("subject.card.category"),
+                subject.getCategory() != null
+                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+                                SubjectCategoryLabels.label(subject.getCategory()), subject.getCategory().name())
+                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN")));
 
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
+        return createIconRow(icon, label, new Span(value != null ? value : ""));
+    }
+
+    private HorizontalLayout createIconRow(VaadinIcon icon, String label, Component value) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
@@ -127,13 +133,12 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         labelSpan.addClassName(LumoUtility.FontSize.XSMALL);
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value != null ? value : "");
-        valueSpan.addClassName(LumoUtility.FontSize.XSMALL);
-        valueSpan.addClassName("card__row-value");
-        valueSpan.addClassName("edyra-academic-subject-subject-card-value-span-35f8f43");
+        value.addClassName(LumoUtility.FontSize.XSMALL);
+        value.addClassName("card__row-value");
+        value.addClassName("edyra-academic-subject-subject-card-value-span-35f8f43");
 
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
+        row.add(iconComponent, labelSpan, value);
+        row.expand(value);
         return row;
     }
 

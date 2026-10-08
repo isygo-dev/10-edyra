@@ -23,8 +23,8 @@ import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
@@ -55,7 +55,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class BudgetDetailsViewDialog extends BaseActionDialog {
+public class BudgetDetailsViewDialog extends PilotActionDialog {
 
     // ==================================================================
     // Collaborators
@@ -232,15 +232,17 @@ public class BudgetDetailsViewDialog extends BaseActionDialog {
                 .setHeader(I18n.t("budget.field.name"))
                 .setFlexGrow(1);
 
-        grid.addColumn(item -> item.getCategory() != null
-                        ? I18n.t("budget.lineCategory." + item.getCategory().name())
-                        : "-")
+        grid.addComponentColumn(item -> item.getCategory() != null
+                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                                item.getCategory(), "budget.lineCategory")
+                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN"))
                 .setHeader(I18n.t("budget.field.category"))
                 .setWidth("160px");
 
-        grid.addColumn(item -> item.getType() != null
-                        ? I18n.t("budget.line.type." + item.getType().name())
-                        : "-")
+        grid.addComponentColumn(item -> item.getType() != null
+                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                                item.getType(), "budget.line.type")
+                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN"))
                 .setHeader(I18n.t("budget.field.type"))
                 .setWidth("100px");
 
@@ -351,9 +353,10 @@ public class BudgetDetailsViewDialog extends BaseActionDialog {
         grid.setItems(loadAllocations());
         grid.setWidthFull();
 
-        grid.addColumn(a -> a.getAllocationType() != null
-                        ? I18n.t("budget.allocation.type." + a.getAllocationType().name())
-                        : "-")
+        grid.addComponentColumn(a -> a.getAllocationType() != null
+                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                                a.getAllocationType(), "budget.allocation.type")
+                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN"))
                 .setHeader(I18n.t("budget.allocation.field.type"))
                 .setWidth("110px");
 
@@ -457,11 +460,14 @@ public class BudgetDetailsViewDialog extends BaseActionDialog {
             layout.add(new H4(I18n.t("budget.variance.by.category")));
             byCat.forEach((cat, vals) -> {
                 BigDecimal v = vals[0].subtract(vals[1]);
-                Span line = new Span(
-                        I18n.t("budget.lineCategory." + cat.name()) + " — "
+                HorizontalLayout line = new HorizontalLayout(
+                        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(cat, "budget.lineCategory"),
+                        new Span("— "
                                 + I18n.t("budget.field.planned") + " " + formatMoney(vals[0]) + ", "
                                 + I18n.t("budget.field.actual") + " " + formatMoney(vals[1]) + ", "
-                                + I18n.t("budget.field.variance") + " " + formatMoney(v));
+                                + I18n.t("budget.field.variance") + " " + formatMoney(v)));
+                line.setAlignItems(FlexComponent.Alignment.CENTER);
+                line.setSpacing(true);
                 line.addClassName("edyra-strategic-budget-dialog-budget-details-view-dialog-line-6bd0759");
                 layout.add(line);
             });
