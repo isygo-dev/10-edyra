@@ -2,133 +2,95 @@ package eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.dnd.GridDragEndEvent;
-import com.vaadin.flow.component.grid.dnd.GridDragStartEvent;
-import com.vaadin.flow.component.grid.dnd.GridDropEvent;
-import com.vaadin.flow.component.grid.dnd.GridDropLocation;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.QuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
+import eu.isygoit.ui.common.component.RowCard;
+import eu.isygoit.ui.common.component.RowCardList;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogTabs;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class ManageQuestionsDialog extends Dialog {
+/**
+ * Question manager of a survey. Questions are added, edited, removed and
+ * re-ordered in place on the given {@link SurveyDto}; {@code onUpdate} runs
+ * after every change. Viewer-style footer: Close is the only action (OK),
+ * Cancel stays disabled because changes are applied immediately.
+ */
+public class ManageQuestionsDialog extends PilotActionDialog {
 
     private final SurveyDto survey;
     private final Runnable onUpdate;
-    private final Grid<QuestionDto> grid;
-    private QuestionDto draggedItem;
+    private final RowCardList<QuestionDto> list;
 
     public ManageQuestionsDialog(SurveyDto survey, Runnable onUpdate) {
+        super(I18n.t("survey.manageQuestions.title", survey.getTitle()));
         this.survey = survey;
         this.onUpdate = onUpdate;
 
-        setHeaderTitle(I18n.t("survey.manageQuestions.title", survey.getTitle()));
-        setWidth("800px");
-        setMaxWidth("95%");
-        setResizable(true);
+        setOkButtonText(I18n.t("survey.manageQuestions.close"));
+        enableCancelButton(false);
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
 
         if (survey.getQuestions() == null) {
             survey.setQuestions(new ArrayList<>());
         }
 
-        grid = new Grid<>(QuestionDto.class, false);
-        grid.setItems(new ArrayList<>(survey.getQuestions()));
-
-        grid.setRowsDraggable(true);
-        grid.addDragStartListener(this::onDragStart);
-        grid.addDragEndListener(this::onDragEnd);
-        grid.addDropListener(this::onDrop);
-
-        grid.addColumn(q -> {
-            Span dragHandle = new Span(VaadinIcon.LINES.create());
-            dragHandle.addClassName("drag-handle");
-            return dragHandle;
-        }).setHeader("").setWidth("40px").setFlexGrow(0);
-
-        grid.addColumn(QuestionDto::getText).setHeader(I18n.t("survey.question.text")).setAutoWidth(true);
-        grid.addComponentColumn(q -> PilotEnumTag.of(q.getType(), "survey.question.type"))
-                .setHeader(I18n.t("survey.question.type")).setAutoWidth(true);
-        grid.addColumn(q -> q.isRequired()
-                        ? I18n.t("survey.question.required.yes")
-                        : I18n.t("survey.question.required.no"))
-                .setHeader(I18n.t("survey.question.required")).setAutoWidth(true);
-
-        grid.addComponentColumn(q -> {
-            Button editBtn = new Button(VaadinIcon.EDIT.create());
-            editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-            editBtn.addClickListener(e -> openEditDialog(q));
-
-            Button deleteBtn = new Button(VaadinIcon.TRASH.create());
-            deleteBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
-            deleteBtn.addClickListener(e -> {
-                survey.getQuestions().remove(q);
-                refreshGrid();
-                notifyUpdate();
-            });
-            return new HorizontalLayout(editBtn, deleteBtn);
-        }).setHeader(I18n.t("survey.question.actions")).setWidth("120px").setFlexGrow(0);
+        list = new RowCardList<QuestionDto>()
+                .emptyText(I18n.t("common.empty.title"))
+                .cardFactory(this::buildQuestionCard)
+                .items(new ArrayList<>(survey.getQuestions()));
 
         Button addBtn = new Button(I18n.t("survey.question.add"), VaadinIcon.PLUS.create());
         addBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addBtn.addClickListener(e -> openEditDialog(null));
 
-        Button closeBtn = new Button(I18n.t("survey.manageQuestions.close"), e -> close());
-        closeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("pilot.dialog.tab.questions"), VaadinIcon.QUESTION_CIRCLE);
+        section.add(list, addBtn);
 
-        HorizontalLayout toolbar = new HorizontalLayout(addBtn, closeBtn);
-        toolbar.setWidthFull();
-        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-
-        VerticalLayout layout = new VerticalLayout(grid, toolbar);
-        layout.setPadding(true);
-        layout.setSpacing(true);
-        layout.setSizeFull();
-        var tabs = PilotDialogTabs.create();
-        PilotDialogTabs.addContent(tabs, layout, I18n.t("pilot.dialog.tab.questions"));
-        add(tabs);
+        VerticalLayout root = PilotDialogLayout.stack();
+        root.add(section);
+        add(root);
     }
 
-    private void onDragStart(GridDragStartEvent<QuestionDto> event) {
-        draggedItem = event.getDraggedItems().get(0);
-    }
-
-    private void onDragEnd(GridDragEndEvent<QuestionDto> event) {
-        draggedItem = null;
-    }
-
-    private void onDrop(GridDropEvent<QuestionDto> event) {
-        if (draggedItem == null) return;
-        QuestionDto target = event.getDropTargetItem().orElse(null);
-        if (target == null) return;
-
-        List<QuestionDto> items = new ArrayList<>(survey.getQuestions());
-        int fromIndex = items.indexOf(draggedItem);
-        int toIndex = items.indexOf(target);
-        if (fromIndex == -1 || toIndex == -1 || fromIndex == toIndex) return;
-
-        if (event.getDropLocation() == GridDropLocation.BELOW && fromIndex < toIndex) {
-            toIndex = toIndex + 1;
-        } else if (event.getDropLocation() == GridDropLocation.ABOVE && fromIndex > toIndex) {
-            toIndex = toIndex - 1;
+    private RowCard buildQuestionCard(QuestionDto q) {
+        List<QuestionDto> questions = survey.getQuestions();
+        int index = questions.indexOf(q);
+        RowCard card = RowCard.create()
+                .title(q.getText())
+                .tag(PilotEnumTag.of(q.getType(), "survey.question.type"))
+                .fact(I18n.t("survey.question.required"), q.isRequired()
+                        ? I18n.t("survey.question.required.yes")
+                        : I18n.t("survey.question.required.no"));
+        if (index > 0) {
+            card.action(VaadinIcon.ARROW_UP, I18n.t("survey.question.move.up"), () -> moveQuestion(q, -1));
         }
+        if (index >= 0 && index < questions.size() - 1) {
+            card.action(VaadinIcon.ARROW_DOWN, I18n.t("survey.question.move.down"), () -> moveQuestion(q, 1));
+        }
+        return card
+                .action(VaadinIcon.EDIT, I18n.t("survey.question.edit.existing"), () -> openEditDialog(q))
+                .dangerAction(VaadinIcon.TRASH, I18n.t("survey.question.delete"), () -> {
+                    survey.getQuestions().remove(q);
+                    refreshGrid();
+                    notifyUpdate();
+                });
+    }
+
+    private void moveQuestion(QuestionDto question, int offset) {
+        List<QuestionDto> items = new ArrayList<>(survey.getQuestions());
+        int fromIndex = items.indexOf(question);
+        int toIndex = fromIndex + offset;
+        if (fromIndex == -1 || toIndex < 0 || toIndex >= items.size()) return;
 
         items.remove(fromIndex);
-        if (toIndex >= items.size()) {
-            items.add(draggedItem);
-        } else {
-            items.add(toIndex, draggedItem);
-        }
+        items.add(toIndex, question);
 
         survey.setQuestions(items);
         refreshGrid();
@@ -144,11 +106,17 @@ public class ManageQuestionsDialog extends Dialog {
     }
 
     private void refreshGrid() {
-        grid.setItems(new ArrayList<>(survey.getQuestions()));
-        grid.getDataProvider().refreshAll();
+        list.setItems(new ArrayList<>(survey.getQuestions()));
     }
 
     private void notifyUpdate() {
         if (onUpdate != null) onUpdate.run();
+    }
+
+    @Override
+    protected boolean onOk() {
+        // Changes are already applied: OK only closes the dialog.
+        append(I18n.t("survey.manageQuestions.done"));
+        return true;
     }
 }

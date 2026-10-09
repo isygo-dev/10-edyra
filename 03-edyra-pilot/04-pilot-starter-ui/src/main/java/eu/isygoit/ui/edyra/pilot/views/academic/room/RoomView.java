@@ -42,7 +42,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * EDYRA PILOT — Gestion des salles.
+ * EDYRA Pilot — Gestion des salles.
  */
 @Slf4j
 @UIScope

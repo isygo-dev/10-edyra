@@ -1,45 +1,23 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog;
 
-import com.vaadin.flow.component.button.ButtonVariant;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
-import lombok.extern.slf4j.Slf4j;
+import eu.isygoit.ui.common.dialog.DeleteActionDialog;
 
-@Slf4j
-public class DeleteIncidentDialog extends PilotPinActionDialog {
+public class DeleteIncidentDialog extends DeleteActionDialog {
 
-    private final IncidentServiceApi service;
-    private final IncidentDto dto;
-
-    public DeleteIncidentDialog(
-            IncidentServiceApi service, IncidentDto dto, Runnable onSuccess) {
-        super(I18n.t("incident.dialog.delete.title"),
-                I18n.t("incident.dialog.delete.confirmation", dto.getTitle()),
-                onSuccess, true);
-        this.service = service;
-        this.dto = dto;
-
-        setOkButtonText(I18n.t("incident.dialog.delete.button"));
-        addThemeVariantsOkButton(ButtonVariant.LUMO_ERROR);
-        setWidth("500px");
-    }
-
-    @Override
-    protected boolean onOk() {
-        if (!validatePin()) {
-            append(I18n.t("incident.dialog.delete.invalid.code"));
-            return false;
-        }
-        try {
-            service.delete(dto.getId());
-            append(I18n.t("incident.dialog.delete.success"));
-            return true;
-        } catch (Exception e) {
-            log.error("Error deleting incident {}", dto.getId(), e);
-            append(I18n.t("incident.dialog.delete.error", e.getMessage()));
-            return false;
-        }
+    public DeleteIncidentDialog(IncidentServiceApi service, IncidentDto dto, Runnable onSuccess) {
+        super(new DeleteActionDialog.Texts(
+                        I18n.t("incident.dialog.delete.title"),
+                        I18n.t("incident.dialog.delete.confirmation", dto.getTitle()),
+                        I18n.t("incident.dialog.delete.button"),
+                        I18n.t("incident.dialog.delete.invalid.code"),
+                        I18n.t("incident.dialog.delete.success"),
+                        detail -> I18n.t("incident.dialog.delete.error", detail)),
+                () -> service.delete(dto.getId()),
+                onSuccess,
+                null,
+                null);
     }
 }

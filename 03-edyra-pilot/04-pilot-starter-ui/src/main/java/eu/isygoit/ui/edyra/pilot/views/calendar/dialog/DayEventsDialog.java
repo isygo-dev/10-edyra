@@ -12,6 +12,7 @@ import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.calendar.EventCard;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -39,12 +40,11 @@ public class DayEventsDialog extends PilotActionDialog {
         this.events = events != null ? events : Collections.emptyList();
         this.onRefresh = onRefresh;
 
+        // Viewer dialog: Close is the only meaningful action, Cancel stays disabled.
         setOkButtonText(I18n.t("common.close"));
         enableOkButton(true);
         enableCancelButton(false);
-        setWidth("600px");
-        setMaxWidth("95%");
-        setResizable(true);
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
         buildContent();
     }
 

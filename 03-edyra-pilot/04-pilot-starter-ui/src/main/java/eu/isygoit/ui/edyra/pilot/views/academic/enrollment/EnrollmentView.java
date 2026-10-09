@@ -21,6 +21,7 @@ import com.vaadin.flow.spring.annotation.UIScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.EnrollmentMinDto;
@@ -48,6 +49,7 @@ public class EnrollmentView extends ManagementVerticalView implements HasDynamic
     private final EnrollmentServiceApi enrollmentService;
     private final StudentServiceApi studentService;
     private final SchoolClassServiceApi schoolClassServiceApi;
+    private final SchoolYearServiceApi schoolYearService;
 
     private final Div cardsContainer = new Div();
     private final TextField searchField = new TextField();
@@ -81,10 +83,12 @@ public class EnrollmentView extends ManagementVerticalView implements HasDynamic
     @Autowired
     public EnrollmentView(EnrollmentServiceApi enrollmentService,
                           StudentServiceApi studentService,
-                          SchoolClassServiceApi schoolClassServiceApi) {
+                          SchoolClassServiceApi schoolClassServiceApi,
+                          SchoolYearServiceApi schoolYearService) {
         this.enrollmentService = enrollmentService;
         this.studentService = studentService;
         this.schoolClassServiceApi = schoolClassServiceApi;
+        this.schoolYearService = schoolYearService;
 
         setSizeFull();
         setPadding(false);
@@ -340,7 +344,7 @@ public class EnrollmentView extends ManagementVerticalView implements HasDynamic
     }
 
     private void openCreateDialog() {
-        new CreateEnrollmentDialog(this, enrollmentService, studentService,
+        new CreateEnrollmentDialog(this, enrollmentService, studentService, schoolYearService,
                 this::resetPaginationAndLoad).open();
     }
 
@@ -357,7 +361,7 @@ public class EnrollmentView extends ManagementVerticalView implements HasDynamic
     }
 
     public void openUpdateDialog(EnrollmentMinDto dto) {
-        new UpdateEnrollmentDialog(this, enrollmentService, studentService,
+        new UpdateEnrollmentDialog(this, enrollmentService, studentService, schoolYearService,
                 fetchFull(dto), this::resetPaginationAndLoad).open();
     }
 

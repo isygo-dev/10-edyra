@@ -1,290 +1,42 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog;
 
-import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.dependency.CssImport;
-import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.textfield.IntegerField;
-import com.vaadin.flow.component.textfield.TextArea;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.renderer.ComponentRenderer;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
-import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
-import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.component.HexColorPicker;
-import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolLevelsPanel;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
-
-import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
-
-@Slf4j
-@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class CreateSchoolLevelDialog extends PilotActionDialog {
-
-    private static final List<String> GRADE_OPTIONS = Arrays.asList(
-            "PS", "MS", "GS",
-            "CP", "CE1", "CE2", "CM1", "CM2",
-            "6ème", "5ème", "4ème", "3ème",
-            "2nde", "1ère", "Terminale"
-    );
-
-    private static final List<VaadinIcon> ICON_OPTIONS = Arrays.stream(VaadinIcon.values()).toList();
-
-    private final SchoolLevelsPanel parentView;
-    private final SchoolLevelFacadeServiceApi service;
-
-    private TextField nameField;
-    private TextField codeField;
-    private TextArea descriptionField;
-    private ComboBox<IEnumSchoolCycle.Types> cycleCombo;
-    private IntegerField orderField;
-    private IntegerField minAgeField;
-    private IntegerField maxAgeField;
-    private ComboBox<String> startGradeCombo;
-    private ComboBox<String> endGradeCombo;
-    private IntegerField capacityField;
-    private HexColorPicker colorCodeField;
-    private ComboBox<VaadinIcon> iconCombo;
-    private Checkbox activeCheckbox;
-    private AdditionalFilesManager<SchoolLevelLinkedFileDto> filesManager;
+/**
+ * Create dialog for {@link SchoolLevelDto}. The form itself lives in
+ * {@link AbstractSchoolLevelFormDialog}; this class only creates the level.
+ */
+public class CreateSchoolLevelDialog extends AbstractSchoolLevelFormDialog {
 
     public CreateSchoolLevelDialog(SchoolLevelsPanel parentView,
                                    SchoolLevelFacadeServiceApi service,
                                    Runnable onSuccess) {
-        super(I18n.t("school.level.dialog.create.title"), onSuccess);
-        this.parentView = parentView;
-        this.service = service;
-
+        super(I18n.t("school.level.dialog.create.title"), onSuccess,
+                "school.level.dialog.create", true, parentView, service);
         setOkButtonText(I18n.t("school.level.dialog.create.button"));
-        setWidth("700px");
+
         buildForm();
-    }
-
-    /* ==================================================================
-     * Form
-     * ================================================================== */
-
-    private void buildForm() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
-
-        /* ----- Identification ----- */
-        nameField = new TextField(I18n.t("school.level.field.name"));
-        nameField.setRequired(true);
-        nameField.setMaxLength(100);
-        nameField.setClearButtonVisible(true);
-
-        codeField = new TextField(I18n.t("school.level.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setMaxLength(20);
-
-        descriptionField = new TextArea(I18n.t("school.level.field.description"));
-        descriptionField.setMaxLength(2000);
-        descriptionField.setMinHeight("80px");
-        descriptionField.setMaxHeight("200px");
-
-        /* ----- Classification ----- */
-        cycleCombo = new ComboBox<>(I18n.t("school.level.field.cycle"));
-        cycleCombo.setItems(IEnumSchoolCycle.Types.values());
-        cycleCombo.setItemLabelGenerator(this::translateCycle);
-        cycleCombo.setRequired(true);
-        cycleCombo.setClearButtonVisible(true);
-
-        orderField = new IntegerField(I18n.t("school.level.field.order"));
-        orderField.setRequired(true);
-        orderField.setMin(0);
-        orderField.setMax(999);
-        orderField.setStep(1);
-        orderField.setStepButtonsVisible(true);
-        orderField.setHelperText(I18n.t("school.level.field.order.help"));
-
-        /* ----- Age range ----- */
-        minAgeField = new IntegerField(I18n.t("school.level.field.minAge"));
-        minAgeField.setMin(0);
-        minAgeField.setMax(120);
-        minAgeField.setStep(1);
-        minAgeField.setStepButtonsVisible(true);
-
-        maxAgeField = new IntegerField(I18n.t("school.level.field.maxAge"));
-        maxAgeField.setMin(0);
-        maxAgeField.setMax(120);
-        maxAgeField.setStep(1);
-        maxAgeField.setStepButtonsVisible(true);
-
-        cycleCombo.addValueChangeListener(event -> {
-            IEnumSchoolCycle.Types cycle = event.getValue();
-            if (cycle == null) return;
-            minAgeField.setValue(cycle.minAge());
-            maxAgeField.setValue(cycle.maxAge());
-            minAgeField.setHelperText(cycle.ageRange());
-        });
-
-        /* ----- Grade range ----- */
-        startGradeCombo = new ComboBox<>(I18n.t("school.level.field.startGrade"));
-        startGradeCombo.setItems(GRADE_OPTIONS);
-        startGradeCombo.setClearButtonVisible(true);
-        startGradeCombo.setAllowCustomValue(true);
-
-        endGradeCombo = new ComboBox<>(I18n.t("school.level.field.endGrade"));
-        endGradeCombo.setItems(GRADE_OPTIONS);
-        endGradeCombo.setClearButtonVisible(true);
-        endGradeCombo.setAllowCustomValue(true);
-
-        /* ----- Capacity & metadata ----- */
-        capacityField = new IntegerField(I18n.t("school.level.field.capacity"));
-        capacityField.setMin(0);
-        capacityField.setMax(10000);
-        capacityField.setStep(1);
-        capacityField.setStepButtonsVisible(true);
-
-        colorCodeField = new HexColorPicker(I18n.t("school.level.field.colorCode"));
-        colorCodeField.setHelperText(I18n.t("school.level.field.colorCode.help"));
-
-        iconCombo = new ComboBox<>(I18n.t("school.level.field.icon"));
-        iconCombo.setItems(ICON_OPTIONS);
-        iconCombo.setItemLabelGenerator(icon -> icon.name().toLowerCase(Locale.ROOT).replace('_', ' '));
-        iconCombo.setClearButtonVisible(true);
-        iconCombo.setRenderer(new ComponentRenderer<>(icon -> {
-            Icon preview = icon.create();
-            preview.addClassName("icon-preview");
-            Span label = new Span(icon.name().toLowerCase(Locale.ROOT).replace('_', ' '));
-            HorizontalLayout row = new HorizontalLayout(preview, label);
-            row.setAlignItems(FlexComponent.Alignment.CENTER);
-            row.setSpacing(true);
-            return row;
-        }));
-
-        activeCheckbox = new Checkbox(I18n.t("school.level.field.active"));
         activeCheckbox.setValue(true);
-
-        /* ----- Staged file upload ----- */
-        filesManager = AdditionalFilesManager.<SchoolLevelLinkedFileDto>empty()
-                .title(I18n.t("school.level.field.additional.files"))
-                .dropLabel(I18n.t("school.level.upload.drop.label"))
-                .staging(true)
-                .maxFileSize(20 * 1024 * 1024)
-                .acceptedMimeTypes(
-                        "application/pdf", "image/*",
-                        "application/msword",
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                        "application/vnd.ms-excel",
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                .build();
-
-        form.add(nameField, codeField, descriptionField, cycleCombo, orderField,
-                minAgeField, maxAgeField, startGradeCombo, endGradeCombo,
-                capacityField, colorCodeField, iconCombo, activeCheckbox,
-                filesManager);
-        add(form);
     }
-
-    private String translateCycle(IEnumSchoolCycle.Types cycle) {
-        String groupKey = "school.cycle.group." + cycle.group().name();
-        String cycleKey = "school.cycle." + cycle.name();
-        return I18n.t(groupKey) + " — " + I18n.t(cycleKey) + " (" + cycle.ageRange() + ")";
-    }
-
-    /* ==================================================================
-     * Save
-     * ================================================================== */
 
     @Override
-    protected boolean onOk() {
-        if (nameField.getValue().isBlank()
-                || cycleCombo.getValue() == null || orderField.getValue() == null) {
-            append(I18n.t("school.level.error.fields.required"));
-            return false;
+    SchoolLevelDto target() {
+        return new SchoolLevelDto();
+    }
+
+    @Override
+    Long persist(SchoolLevelDto dto) {
+        ResponseEntity<SchoolLevelDto> response = service.create(dto);
+        if (!response.getStatusCode().is2xxSuccessful()
+                || response.getBody() == null
+                || response.getBody().getId() == null) {
+            append(I18n.t("school.level.dialog.create.error", "HTTP " + response.getStatusCode()));
+            return null;
         }
-        if (minAgeField.getValue() != null && maxAgeField.getValue() != null
-                && minAgeField.getValue() > maxAgeField.getValue()) {
-            append(I18n.t("school.level.error.age.range"));
-            return false;
-        }
-
-        parentView.showLoading(true);
-        try {
-            SchoolLevelDto newLevel = SchoolLevelDto.builder()
-                    .name(nameField.getValue().trim())
-                    .description(descriptionField.getValue() != null
-                            && !descriptionField.getValue().isBlank()
-                            ? descriptionField.getValue().trim() : null)
-                    .cycle(cycleCombo.getValue())
-                    .orderIndex(orderField.getValue())
-                    .minAge(minAgeField.getValue())
-                    .maxAge(maxAgeField.getValue())
-                    .startGrade(startGradeCombo.getValue())
-                    .endGrade(endGradeCombo.getValue())
-                    .capacity(capacityField.getValue())
-                    .colorCode(colorCodeField.getValue())
-                    .icon(iconCombo.getValue() != null ? iconCombo.getValue().name() : null)
-                    .status(activeCheckbox.getValue() ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED)
-                    .build();
-
-            ResponseEntity<SchoolLevelDto> createResponse = service.create(newLevel);
-            if (!createResponse.getStatusCode().is2xxSuccessful()
-                    || createResponse.getBody() == null
-                    || createResponse.getBody().getId() == null) {
-                append(I18n.t("school.level.dialog.create.error",
-                        "HTTP " + createResponse.getStatusCode()));
-                return false;
-            }
-
-            Long createdId = createResponse.getBody().getId();
-
-            if (!filesManager.hasPendingFiles()) {
-                append(I18n.t("school.level.dialog.create.success"));
-                return true;
-            }
-
-            int uploaded = 0;
-            int failed = 0;
-            for (PendingFile pending : filesManager.getPendingFiles()) {
-                try {
-                    ResponseEntity<List<SchoolLevelLinkedFileDto>> uploadResp =
-                            service.uploadAdditionalFile(createdId, pending.toMultipartFile());
-                    if (uploadResp.getStatusCode().is2xxSuccessful()
-                            && uploadResp.getBody() != null) {
-                        uploaded += uploadResp.getBody().size();
-                    } else {
-                        failed++;
-                        append(I18n.t("school.level.upload.error", uploadResp.getStatusCode()));
-                    }
-                } catch (Exception ex) {
-                    failed++;
-                    log.error("Failed to upload file {}", pending.name, ex);
-                    append(I18n.t("school.level.upload.error", ex.getMessage()));
-                }
-            }
-            filesManager.clearPendingFiles();
-
-            if (failed == 0) {
-                append(I18n.t("school.level.dialog.create.success.with.files", uploaded));
-            } else {
-                append(I18n.t("school.level.dialog.create.success.but.upload.failed", failed));
-            }
-            return true;
-
-        } catch (Exception e) {
-            log.error("Error creating school level", e);
-            append(I18n.t("school.level.dialog.create.error", e.getMessage()));
-            return false;
-        } finally {
-            parentView.showLoading(false);
-        }
+        return response.getBody().getId();
     }
 }

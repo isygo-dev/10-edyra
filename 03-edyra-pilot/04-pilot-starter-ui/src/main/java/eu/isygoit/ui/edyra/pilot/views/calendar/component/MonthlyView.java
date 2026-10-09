@@ -5,7 +5,7 @@ import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.DeleteEventDialog;
 import eu.isygoit.ui.common.time.MonthlyTableGrid;
 import eu.isygoit.ui.common.time.MonthlyTableGridConfig;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
@@ -49,27 +49,7 @@ public class MonthlyView extends VerticalLayout {
                 .withOnDayClick(onDayClick)
                 .withOnEventClick(this::openUpdate)
                 .withOnEventEdit(this::openUpdate)
-                .withOnEventDelete(event -> new PilotPinActionDialog(
-                        I18n.t("calendar.delete.dialog.title"),
-                        I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
-                        onRefresh, true
-                ) {
-                    @Override
-                    protected boolean onOk() {
-                        if (!validatePin()) {
-                            append(I18n.t("calendar.delete.dialog.invalid.code"));
-                            return false;
-                        }
-                        try {
-                            service.delete(event.getId());   // inherited from IMappedCrudApi
-                            append(I18n.t("calendar.delete.dialog.success"));
-                            return true;
-                        } catch (Exception ex) {
-                            append(I18n.t("calendar.delete.dialog.error", ex.getMessage()));
-                            return false;
-                        }
-                    }
-                }.open())
+                .withOnEventDelete(event -> new DeleteEventDialog(service, event, onRefresh).open())
                 .build();
 
         grid = new MonthlyTableGrid<>(config);

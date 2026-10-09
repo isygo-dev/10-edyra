@@ -8,11 +8,16 @@ import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Changes the {@code status} of an enrollment to one of the transitions allowed from the current
+ * status (single plain form).
+ */
 public class ChangeEnrollmentStatusDialog extends PilotActionDialog {
 
     private final EnrollmentView parentView;
@@ -32,14 +37,13 @@ public class ChangeEnrollmentStatusDialog extends PilotActionDialog {
         this.enrollment = enrollment;
 
         setOkButtonText(I18n.t("enrollment.dialog.change.status.button"));
-        setWidth("450px");
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_S);
 
         buildForm();
     }
 
     private void buildForm() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+        FormLayout form = PilotDialogLayout.responsiveForm();
 
         List<IEnumEnrollmentStatus.Types> possible = getPossibleStatuses(enrollment.getStatus());
 

@@ -1,0 +1,232 @@
+package eu.isygoit.ui.edyra.pilot.views.academic.room.dialog;
+
+import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.RoomServiceApi;
+import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.enums.IEnumRoomStatus;
+import eu.isygoit.enums.IEnumRoomType;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+
+import java.util.List;
+
+/**
+ * Shared form of the room create/update dialogs: every editable {@link RoomDto}
+ * field is declared here once. {@code id} is never shown and {@code code} is
+ * always read-only (assigned by the server). Subclasses only decide how the DTO
+ * is persisted.
+ *
+ * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
+ */
+abstract class AbstractRoomFormDialog extends PilotActionDialog {
+
+    final RoomView parentView;
+    final RoomServiceApi service;
+    private final String messagePrefix;
+
+    TextField codeField;
+    TextField nameField;
+    ComboBox<IEnumRoomType.Types> typeCombo;
+    IntegerField capacityField;
+    ComboBox<IEnumRoomStatus.Types> statusCombo;
+    TextField floorField;
+    TextField buildingField;
+    TextArea equipmentField;
+    Checkbox hasProjector;
+    Checkbox hasWhiteboard;
+    Checkbox hasWiFi;
+    TextArea descriptionField;
+
+    AbstractRoomFormDialog(String title,
+                           Runnable onSuccess,
+                           String messagePrefix,
+                           RoomView parentView,
+                           RoomServiceApi service) {
+        super(title, onSuccess);
+        this.messagePrefix = messagePrefix;
+        this.parentView = parentView;
+        this.service = service;
+    }
+
+    /** The DTO that receives the form values on save. */
+    abstract RoomDto target();
+
+    /** Persists the DTO; returns false after appending an error message. */
+    abstract boolean persist(RoomDto dto);
+
+    final void buildForm() {
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
+
+        VerticalLayout root = PilotDialogLayout.stack();
+        root.add(buildIdentitySection(), buildLocationSection(), buildEquipmentSection());
+        add(root);
+    }
+
+    private VerticalLayout buildIdentitySection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("room.dialog.details.section.identification"), VaadinIcon.BUILDING);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        nameField = new TextField(I18n.t("room.field.name"));
+        nameField.setRequired(true);
+        nameField.setRequiredIndicatorVisible(true);
+        nameField.setPlaceholder(I18n.t("room.field.name.placeholder"));
+        nameField.setWidthFull();
+
+        codeField = new TextField(I18n.t("room.field.code"));
+        codeField.setReadOnly(true);
+        codeField.setWidthFull();
+
+        typeCombo = new ComboBox<>(I18n.t("room.field.type"));
+        typeCombo.setItems(IEnumRoomType.Types.values());
+        typeCombo.setItemLabelGenerator(t -> I18n.t("room.type." + t.name()));
+        typeCombo.setRequired(true);
+        typeCombo.setRequiredIndicatorVisible(true);
+        typeCombo.setWidthFull();
+
+        capacityField = new IntegerField(I18n.t("room.field.capacity"));
+        capacityField.setMin(1);
+        capacityField.setMax(300);
+        capacityField.setStepButtonsVisible(true);
+        capacityField.setRequired(true);
+        capacityField.setRequiredIndicatorVisible(true);
+        capacityField.setWidthFull();
+
+        statusCombo = new ComboBox<>(I18n.t("room.field.status"));
+        statusCombo.setItems(IEnumRoomStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("room.status." + s.name()));
+        statusCombo.setRequired(true);
+        statusCombo.setRequiredIndicatorVisible(true);
+        statusCombo.setWidthFull();
+
+        descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("room.field.description")));
+        descriptionField.setMaxLength(500);
+
+        form.add(nameField, codeField, typeCombo, capacityField, statusCombo, descriptionField);
+        form.setColspan(descriptionField, 2);
+        section.add(form);
+        return section;
+    }
+
+    private VerticalLayout buildLocationSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("room.dialog.section.location"), VaadinIcon.MAP_MARKER);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        floorField = new TextField(I18n.t("room.field.floor"));
+        floorField.setPlaceholder(I18n.t("room.field.floor.placeholder"));
+        floorField.setWidthFull();
+
+        buildingField = new TextField(I18n.t("room.field.building"));
+        buildingField.setPlaceholder(I18n.t("room.field.building.placeholder"));
+        buildingField.setWidthFull();
+
+        form.add(floorField, buildingField);
+        section.add(form);
+        return section;
+    }
+
+    private VerticalLayout buildEquipmentSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("room.dialog.details.section.equipment"), VaadinIcon.TOOLS);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        equipmentField = PilotDialogLayout.tall(new TextArea(I18n.t("room.field.equipment")));
+        equipmentField.setPlaceholder(I18n.t("room.field.equipment.placeholder"));
+
+        hasProjector = new Checkbox(I18n.t("room.field.has.projector"));
+        hasWhiteboard = new Checkbox(I18n.t("room.field.has.whiteboard"));
+        hasWiFi = new Checkbox(I18n.t("room.field.has.wifi"));
+
+        form.add(equipmentField, hasProjector, hasWhiteboard, hasWiFi);
+        form.setColspan(equipmentField, 2);
+        section.add(form);
+        return section;
+    }
+
+    /** Fills the form from an existing room. */
+    final void fillFrom(RoomDto dto) {
+        nameField.setValue(dto.getName() != null ? dto.getName() : "");
+        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
+        typeCombo.setValue(dto.getType());
+        capacityField.setValue(dto.getCapacity());
+        statusCombo.setValue(dto.getStatus());
+        floorField.setValue(dto.getFloor() != null ? dto.getFloor() : "");
+        buildingField.setValue(dto.getBuilding() != null ? dto.getBuilding() : "");
+        equipmentField.setValue(dto.getEquipment() == null ? "" : String.join("\n", dto.getEquipment()));
+        hasProjector.setValue(Boolean.TRUE.equals(dto.getHasProjector()));
+        hasWhiteboard.setValue(Boolean.TRUE.equals(dto.getHasWhiteboard()));
+        hasWiFi.setValue(Boolean.TRUE.equals(dto.getHasWiFi()));
+        descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
+    }
+
+    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    private void applyTo(RoomDto dto) {
+        dto.setName(nameField.getValue().trim());
+        dto.setType(typeCombo.getValue());
+        dto.setCapacity(capacityField.getValue());
+        dto.setStatus(statusCombo.getValue());
+        dto.setFloor(floorField.getValue());
+        dto.setBuilding(buildingField.getValue());
+        List<String> equipment = equipmentField.getValue() == null ? List.of()
+                : equipmentField.getValue().lines().map(String::trim)
+                .filter(value -> !value.isEmpty()).toList();
+        dto.setEquipment(equipment);
+        dto.setHasProjector(hasProjector.getValue() != null && hasProjector.getValue());
+        dto.setHasWhiteboard(hasWhiteboard.getValue() != null && hasWhiteboard.getValue());
+        dto.setHasWiFi(hasWiFi.getValue() != null && hasWiFi.getValue());
+        dto.setDescription(descriptionField.getValue());
+    }
+
+    private boolean isValid() {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
+            append(I18n.t("room.error.name.required"));
+            return false;
+        }
+        if (capacityField.getValue() == null || capacityField.getValue() < 1) {
+            append(I18n.t("room.error.capacity.required"));
+            return false;
+        }
+        if (typeCombo.getValue() == null) {
+            append(I18n.t("room.error.type.required"));
+            return false;
+        }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("room.error.status.required"));
+            return false;
+        }
+        return true;
+    }
+
+    @Override
+    protected final boolean onOk() {
+        if (!isValid()) {
+            return false;
+        }
+
+        parentView.showLoading(true);
+        try {
+            RoomDto dto = target();
+            applyTo(dto);
+            if (!persist(dto)) {
+                return false;
+            }
+            append(I18n.t(messagePrefix + ".success"));
+            return true;
+        } catch (Exception e) {
+            append(I18n.t(messagePrefix + ".error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+}

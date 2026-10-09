@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * EDYRA PILOT — Gestion des parents.
+ * EDYRA Pilot — Gestion des parents.
  */
 @Slf4j
 @UIScope

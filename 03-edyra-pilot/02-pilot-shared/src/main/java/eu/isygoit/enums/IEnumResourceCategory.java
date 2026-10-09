@@ -4,7 +4,7 @@ package eu.isygoit.enums;
  * Resource category enumeration.
  *
  * <p>Chaque valeur est accompagnée d'exemples représentatifs permettant
- * d'orienter le choix lors de la saisie d'une ressource dans EDYRA PILOT.</p>
+ * d'orienter le choix lors de la saisie d'une ressource dans EDYRA Pilot.</p>
  */
 public interface IEnumResourceCategory {
 

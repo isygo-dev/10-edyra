@@ -43,7 +43,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * EDYRA PILOT — Gestion des enseignants.
+ * EDYRA Pilot — Gestion des enseignants.
  * <p>
  * A teacher is always backed by a staff record, and the full staff data is
  * available through {@link TeacherDto#getStaffRef()}. The cards and dialogs

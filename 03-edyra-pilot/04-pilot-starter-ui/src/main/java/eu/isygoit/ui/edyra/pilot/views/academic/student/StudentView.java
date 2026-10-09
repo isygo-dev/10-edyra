@@ -21,6 +21,8 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.ParentFacadeServiceApi;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentMinDto;
@@ -41,7 +43,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * EDYRA PILOT — Gestion des étudiants.
+ * EDYRA Pilot — Gestion des étudiants.
  */
 @Slf4j
 @UIScope
@@ -51,6 +53,8 @@ public class StudentView extends ManagementVerticalView implements HasDynamicTit
 
     private final StudentFacadeServiceApi service;
     private final ParentFacadeServiceApi parentService;
+    private final SchoolLevelServiceApi levelService;
+    private final SchoolClassServiceApi classService;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -66,9 +70,13 @@ public class StudentView extends ManagementVerticalView implements HasDynamicTit
 
     @Autowired
     public StudentView(StudentFacadeServiceApi service,
-                       ParentFacadeServiceApi parentService) {
+                       ParentFacadeServiceApi parentService,
+                       SchoolLevelServiceApi levelService,
+                       SchoolClassServiceApi classService) {
         this.service = service;
         this.parentService = parentService;
+        this.levelService = levelService;
+        this.classService = classService;
 
         setSizeFull();
         setPadding(false);
@@ -214,7 +222,7 @@ public class StudentView extends ManagementVerticalView implements HasDynamicTit
     }
 
     private void openCreateDialog() {
-        new CreateStudentDialog(this, service, parentService, this::loadStudents).open();
+        new CreateStudentDialog(this, service, parentService, levelService, classService, this::loadStudents).open();
     }
 
     public void deleteStudent(StudentMinDto dto) {
@@ -226,7 +234,7 @@ public class StudentView extends ManagementVerticalView implements HasDynamicTit
     }
 
     public void openUpdateDialog(StudentMinDto dto) {
-        new UpdateStudentDialog(this, service, parentService, fetchFull(dto), this::loadStudents).open();
+        new UpdateStudentDialog(this, service, parentService, levelService, classService, fetchFull(dto), this::loadStudents).open();
     }
 
     private StudentDto fetchFull(StudentMinDto dto) {

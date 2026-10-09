@@ -93,7 +93,7 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
                 profile.getGender(), "staff.gender");
 
         Span contractType = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                profile.getContractType(), "staff.contractType");
+                profile.getContractType(), "staff.contract");
 
         Span role = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(profile.getRole(), "staff.role");
 

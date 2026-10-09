@@ -60,9 +60,9 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         Span titleSpan = buildTitleSpan(incident.getTitle(), incident.getTitle());
         titleSpan.addClassName("card__title");
 
-        Span severityChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+        Span severityChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 incident.getSeverity(), "incident.severity");
-        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 incident.getStatus(), "incident.status");
 
         titleRow.add(codeSpan, titleSpan, severityChip, statusChip);

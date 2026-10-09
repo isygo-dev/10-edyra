@@ -1,101 +1,44 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
-import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.datetimepicker.DateTimePicker;
-import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.tabs.Tab;
-import com.vaadin.flow.component.tabs.TabSheet;
-import com.vaadin.flow.component.textfield.TextArea;
-import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.dto.data.TeacherDto;
-import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.List;
 
 /**
- * Edits the linked staff record and teacher record in one dialog.
+ * Edits the linked staff record and teacher record in one dialog. The form
+ * itself lives in {@link AbstractTeacherFormDialog}; this class loads the linked
+ * staff and saves staff then teacher.
  */
 @Slf4j
-public class UpdateTeacherDialog extends PilotActionDialog {
+public class UpdateTeacherDialog extends AbstractTeacherFormDialog {
 
-    private final TeacherView parentView;
-    private final TeacherServiceApi service;
-    private final StaffFacadeServiceApi staffService;
     private final TeacherDto original;
     private StaffDto staff;
-    private TeacherStaffEditor staffEditor;
-    private TextField codeField;
-    private ComboBox<IEnumTeacherStatus.Types> statusCombo;
-    private TextField specializationField;
-    private DateTimePicker hireDatePicker;
-    private TextArea qualificationsField;
+    private boolean staffSaved;
 
     public UpdateTeacherDialog(TeacherView parentView, TeacherServiceApi service,
                                StaffFacadeServiceApi staffService, TeacherDto original, Runnable onSuccess) {
-        super(I18n.t("teacher.dialog.update.title", original.getFirstName() + " " + original.getLastName()), onSuccess);
-        this.parentView = parentView;
-        this.service = service;
-        this.staffService = staffService;
+        super(I18n.t("teacher.dialog.update.title", original.getFirstName() + " " + original.getLastName()),
+                onSuccess, parentView, service, staffService);
         this.original = original;
-
         setOkButtonText(I18n.t("teacher.dialog.update.button"));
-        setWidth("920px");
-        setMaxWidth("95%");
-        setResizable(true);
 
         staff = loadStaff();
-        staffEditor = new TeacherStaffEditor(staff, true, staffService);
-        VerticalLayout root = new VerticalLayout(staffEditor.buildProfileSection(), buildTabs());
-        root.setPadding(false);
-        root.setSpacing(true);
-        root.setWidthFull();
-        add(root);
+        buildForm(new TeacherStaffEditor(staff, true, staffService), null);
+        fillTeacher(original);
     }
 
-    private Component buildTabs() {
-        TabSheet tabs = new TabSheet();
-        tabs.setWidthFull();
-        tabs.add(new Tab(I18n.t("teacher.tab.details")), buildTeacherFields());
-        tabs.add(new Tab(I18n.t("teacher.tab.staff")), staffEditor.buildTabs());
-        return tabs;
-    }
-
-    private Component buildTeacherFields() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("600px", 2));
-        codeField = new TextField(I18n.t("teacher.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setValue(nvl(original.getCode()));
-        statusCombo = new ComboBox<>(I18n.t("teacher.field.status"));
-        statusCombo.setItems(IEnumTeacherStatus.Types.values());
-        statusCombo.setItemLabelGenerator(value -> I18n.t("teacher.status." + value.name()));
-        statusCombo.setValue(original.getStatus());
-        statusCombo.setRequired(true);
-        specializationField = new TextField(I18n.t("teacher.field.specialization"));
-        specializationField.setValue(nvl(original.getSpecialization()));
-        hireDatePicker = new DateTimePicker(I18n.t("teacher.field.hire.date"));
-        hireDatePicker.setValue(original.getHireDate());
-        qualificationsField = new TextArea(I18n.t("teacher.field.qualifications"));
-        qualificationsField.setPlaceholder(I18n.t("teacher.field.qualifications.placeholder"));
-        qualificationsField.setValue(join(original.getQualifications()));
-        qualificationsField.setWidthFull();
-        form.add(codeField, statusCombo, specializationField, hireDatePicker, qualificationsField);
-        form.setColspan(qualificationsField, 2);
-        return form;
+    @Override
+    TeacherDto target() {
+        return original;
     }
 
     private StaffDto loadStaff() {
@@ -131,73 +74,46 @@ public class UpdateTeacherDialog extends PilotActionDialog {
     }
 
     @Override
-    protected boolean onOk() {
-        if (!staffEditor.isValid() || statusCombo.getValue() == null) {
+    boolean persist() {
+        if (!staffEditor.isValid()) {
             append(I18n.t("teacher.error.required.fields"));
             return false;
         }
-        parentView.showLoading(true);
-        boolean staffSaved = false;
-        try {
-            StaffDto editedStaff = staffEditor.applyTo(
-                    staff == null ? StaffDto.builder().build() : staff);
-            boolean creatingStaff = editedStaff.getId() == null;
-            ResponseEntity<StaffDto> staffResponse = creatingStaff
-                    ? staffService.create(editedStaff)
-                    : staffService.update(editedStaff.getId(), editedStaff);
-            if (!staffResponse.getStatusCode().is2xxSuccessful() || staffResponse.getBody() == null) {
-                append(I18n.t(creatingStaff
-                                ? "staff.dialog.create.error" : "staff.dialog.update.error",
-                        "HTTP " + staffResponse.getStatusCode()));
-                return false;
-            }
-            StaffDto updatedStaff = staffResponse.getBody();
-            staff = updatedStaff;
-            staffSaved = true;
-            staffEditor.savePendingFiles(updatedStaff.getId());
-            original.setStaffRef(updatedStaff);
-            original.setStaff(updatedStaff.getCode());
-            original.setFirstName(updatedStaff.getFirstName());
-            original.setLastName(updatedStaff.getLastName());
-            original.setEmail(updatedStaff.getEmail());
-            original.setPhone(updatedStaff.getPhone());
-            original.setStatus(statusCombo.getValue());
-            original.setSpecialization(specializationField.getValue());
-            LocalDateTime hireDate = hireDatePicker.getValue();
-            original.setHireDate(hireDate);
-            original.setQualifications(csv(qualificationsField.getValue()));
-            ResponseEntity<TeacherDto> response = service.update(original.getId(), original);
-            if (!response.getStatusCode().is2xxSuccessful()) {
-                append(I18n.t(staffSaved
-                                ? "teacher.dialog.update.partial.error"
-                                : "teacher.dialog.update.error",
-                        "HTTP " + response.getStatusCode()));
-                return false;
-            }
-            append(I18n.t("teacher.dialog.update.success"));
-            return true;
-        } catch (Exception ex) {
-            log.error("Error updating teacher", ex);
-            append(I18n.t(staffSaved
-                            ? "teacher.dialog.update.partial.error"
-                            : "teacher.dialog.update.error",
-                    ex.getMessage()));
+
+        staffSaved = false;
+        StaffDto editedStaff = staffEditor.applyTo(staff == null ? StaffDto.builder().build() : staff);
+        boolean creatingStaff = editedStaff.getId() == null;
+        ResponseEntity<StaffDto> staffResponse = creatingStaff
+                ? staffService.create(editedStaff)
+                : staffService.update(editedStaff.getId(), editedStaff);
+        if (!staffResponse.getStatusCode().is2xxSuccessful() || staffResponse.getBody() == null) {
+            append(I18n.t(creatingStaff ? "staff.dialog.create.error" : "staff.dialog.update.error",
+                    "HTTP " + staffResponse.getStatusCode()));
             return false;
-        } finally {
-            parentView.showLoading(false);
         }
+        StaffDto updatedStaff = staffResponse.getBody();
+        staff = updatedStaff;
+        staffSaved = true;
+        staffEditor.savePendingFiles(updatedStaff.getId());
+
+        TeacherDto teacher = target();
+        teacher.setStaffRef(updatedStaff);
+        applyStaffLink(teacher, updatedStaff);
+        applyTeacher(teacher);
+
+        ResponseEntity<TeacherDto> response = service.update(teacher.getId(), teacher);
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            append(I18n.t("teacher.dialog.update.partial.error", "HTTP " + response.getStatusCode()));
+            return false;
+        }
+        append(I18n.t("teacher.dialog.update.success"));
+        return true;
     }
 
-    private static String nvl(String value) {
-        return value == null ? "" : value;
-    }
-
-    private static String join(List<String> values) {
-        return values == null ? "" : String.join(", ", values);
-    }
-
-    private static List<String> csv(String value) {
-        if (value == null || value.isBlank()) return List.of();
-        return Arrays.stream(value.split(",")).map(String::trim).filter(item -> !item.isEmpty()).toList();
+    @Override
+    void onPersistError(Exception ex) {
+        log.error("Error updating teacher", ex);
+        append(I18n.t(staffSaved ? "teacher.dialog.update.partial.error" : "teacher.dialog.update.error",
+                ex.getMessage()));
     }
 }

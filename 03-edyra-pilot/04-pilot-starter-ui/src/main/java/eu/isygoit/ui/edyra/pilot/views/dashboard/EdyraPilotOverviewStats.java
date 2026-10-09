@@ -16,7 +16,7 @@ import java.text.NumberFormat;
 import java.util.Locale;
 
 /**
- * Overview statistics section for EDYRA PILOT dashboard.
+ * Overview statistics section for EDYRA Pilot dashboard.
  * Displays: total students, total teachers, total classes, attendance rate.
  */
 public class EdyraPilotOverviewStats extends AbstractStatSection {

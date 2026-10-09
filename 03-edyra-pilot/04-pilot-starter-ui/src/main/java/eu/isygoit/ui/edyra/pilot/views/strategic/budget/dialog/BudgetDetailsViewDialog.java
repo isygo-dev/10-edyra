@@ -4,16 +4,13 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.CssImport;
-import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.tabs.Tab;
-import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.NumberField;
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.api.BudgetFacadeServiceApi;
@@ -23,44 +20,44 @@ import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.RowCard;
+import eu.isygoit.ui.common.component.RowCardList;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Détail d'un budget.
+ * Read-only view of a {@link BudgetDto}: every DTO field except {@code id}
+ * (never displayed) is shown, grouped in tabs. {@code code} is read-only.
  *
- * <p>Utilise les trois facades Budget / BudgetLine / BudgetAllocation
- * — il n'y a pas de méthode « sub-resource » sur {@code BudgetFacadeService}.
- * Les variances et prévisions sont calculées côté client à partir des
- * données du DTO, sans appel à un service dédié.</p>
+ * <p>Uses the three facades Budget / BudgetLine / BudgetAllocation: lines and
+ * allocations are listed with the actions view / edit / delete and an add
+ * button, variances and forecast are computed client side from the DTO.
  *
- * <p>Onglets :</p>
- * <ul>
- *     <li><b>Lignes</b> — grille des lignes, actions Voir / Modifier / Supprimer,
- *         bouton Ajouter</li>
- *     <li><b>Allocations</b> — grille des allocations, mêmes actions</li>
- *     <li><b>Variance</b> — analyse prévu / réalisé par catégorie</li>
- *     <li><b>Prévision</b> — simulation d'impact d'un taux de croissance</li>
- *     <li><b>Pièces jointes</b> — fichiers du budget, gérés par
- *         {@link AdditionalFilesManager} en lecture seule (téléchargement
- *         uniquement)</li>
- * </ul>
+ * <p>Tabs: details (general, financial, workflow), lines, allocations,
+ * variance, forecast, attachments, audit.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public class BudgetDetailsViewDialog extends PilotActionDialog {
+public class BudgetDetailsViewDialog extends PilotDetailsDialog {
 
-    // ==================================================================
-    // Collaborators
-    // ==================================================================
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final double DEFAULT_GROWTH_RATE = 0.05;
 
     private final BudgetFacadeServiceApi budgetService;
     private final BudgetLineFacadeServiceApi lineService;
@@ -69,204 +66,180 @@ public class BudgetDetailsViewDialog extends PilotActionDialog {
     private final BudgetDto budget;
     private final Runnable onRefresh;
 
-    // ==================================================================
-    // UI state
-    // ==================================================================
+    private final VerticalLayout detailsHost = PilotDialogLayout.stack();
+    private final VerticalLayout varianceHost = PilotDialogLayout.stack();
+    private final VerticalLayout filesHost = PilotDialogLayout.stack();
+    private final Map<String, Runnable> refreshByTab = new HashMap<>();
 
-    private Div summary;
-    private Grid<BudgetLineItemDto> lineGrid;
-    private Grid<BudgetAllocationDto> allocGrid;
-    private VerticalLayout lineLayout;
-    private VerticalLayout allocLayout;
-
-    // ==================================================================
-    // Lifecycle
-    // ==================================================================
+    private RowCardList<BudgetLineItemDto> lineList;
+    private RowCardList<BudgetAllocationDto> allocList;
 
     public BudgetDetailsViewDialog(BudgetFacadeServiceApi budgetService,
                                    BudgetLineFacadeServiceApi lineService,
                                    BudgetAllocationFacadeServiceApi allocationService,
                                    BudgetDto budget,
                                    Runnable onRefresh) {
-        super(I18n.t("budget.details.title",
-                budget.getCode() + " - " + budget.getName()), null);
+        super(I18n.t("budget.details.title", budget.getCode() + " - " + budget.getName()));
         this.budgetService = budgetService;
         this.lineService = lineService;
         this.allocationService = allocationService;
         this.budget = budget;
         this.onRefresh = onRefresh;
 
-        setWidth("1000px");
-        setMaxWidth("95%");
-        setResizable(true);
-        enableOkButton(false);
-        setCancelButtonText(I18n.t("common.close"));
-
+        applyWidth(PilotDialogLayout.WIDTH_L);
         buildContent();
     }
 
-    // ==================================================================
-    // Content
-    // ==================================================================
+    /* ══════════════════════════════════════════════════════════════
+     * Content
+     * ══════════════════════════════════════════════════════════════ */
 
     private void buildContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(true);
-        content.setSpacing(true);
-        content.setWidthFull();
+        renderDetails();
+        addRefreshableTab(I18n.t("pilot.dialog.tab.details"), detailsHost, this::renderDetails);
 
-        summary = new Div();
-        summary.addClassName("budget-details-summary");
-        updateSummary();
-        content.add(summary);
+        addRefreshableTab(I18n.t("budget.details.tab.lines"), buildLineTab(),
+                () -> lineList.setItems(loadLineItems()));
+        addRefreshableTab(I18n.t("budget.details.tab.allocations"), buildAllocationTab(),
+                () -> allocList.setItems(loadAllocations()));
 
-        Tabs tabs = new Tabs();
-        Tab lineTab = new Tab(I18n.t("budget.details.tab.lines"));
-        Tab allocTab = new Tab(I18n.t("budget.details.tab.allocations"));
-        Tab varianceTab = new Tab(I18n.t("budget.details.tab.variance"));
-        Tab forecastTab = new Tab(I18n.t("budget.details.tab.forecast"));
-        Tab filesTab = new Tab(I18n.t("budget.details.tab.files"));
-        Tab detailsTab = new Tab("Details");
-        tabs.add(lineTab, allocTab, varianceTab, forecastTab, filesTab, detailsTab);
+        renderVariance();
+        addRefreshableTab(I18n.t("budget.details.tab.variance"), varianceHost, this::renderVariance);
 
-        Div tabContent = new Div();
-        tabContent.setWidthFull();
+        addTab(I18n.t("budget.details.tab.forecast"), buildForecastPanel());
 
-        lineLayout = buildLineTab();
-        allocLayout = buildAllocationTab();
+        renderFiles();
+        addRefreshableTab(I18n.t("budget.details.tab.files"), filesHost, this::renderFiles);
 
-        tabs.addSelectedChangeListener(event -> {
-            tabContent.removeAll();
-            if (event.getSelectedTab().equals(lineTab)) {
-                lineGrid.setItems(loadLineItems());
-                tabContent.add(lineLayout);
-            } else if (event.getSelectedTab().equals(allocTab)) {
-                allocGrid.setItems(loadAllocations());
-                tabContent.add(allocLayout);
-            } else if (event.getSelectedTab().equals(varianceTab)) {
-                tabContent.add(buildVariancePanel());
-            } else if (event.getSelectedTab().equals(forecastTab)) {
-                tabContent.add(buildForecastPanel());
-            } else if (event.getSelectedTab().equals(filesTab)) {
-                tabContent.add(buildFilesPanel());
-            } else if (event.getSelectedTab().equals(detailsTab)) {
-                tabContent.add(buildBudgetDetailsPanel());
-            }
-        });
+        addAuditTab(budget.getCreatedBy(), budget.getCreateDate(), budget.getUpdatedBy(), budget.getUpdateDate());
 
-        tabContent.add(lineLayout);
-        content.add(tabs, tabContent);
-        add(content);
+        getChildren()
+                .filter(TabSheet.class::isInstance)
+                .map(TabSheet.class::cast)
+                .findFirst()
+                .ifPresent(sheet -> sheet.addSelectedChangeListener(event -> {
+                    Runnable refresh = refreshByTab.get(event.getSelectedTab().getLabel());
+                    if (refresh != null) {
+                        refresh.run();
+                    }
+                }));
     }
 
-    private Component buildBudgetDetailsPanel() {
-        Div grid = new Div();
-        grid.addClassName("budget-details-fields");
-        addBudgetField(grid, I18n.t("budget.field.code"), budget.getCode());
-        addBudgetField(grid, I18n.t("budget.field.name"), budget.getName());
-        addBudgetField(grid, I18n.t("budget.field.category"), enumValue(budget.getCategory(), "budget.category."));
-        addBudgetField(grid, I18n.t("budget.field.status"), enumValue(budget.getStatus(), "budget.status."));
-        addBudgetField(grid, I18n.t("budget.field.year"), text(budget.getBudgetYear()));
-        addBudgetField(grid, I18n.t("budget.field.currency"), budget.getCurrency());
-        addBudgetField(grid, I18n.t("budget.field.planned"), formatMoney(budget.getPlannedAmount()));
-        addBudgetField(grid, I18n.t("budget.field.actual"), formatMoney(budget.getActualAmount()));
-        addBudgetField(grid, I18n.t("budget.field.variance"), formatMoney(budget.getVariance()));
-        addBudgetField(grid, "Execution Rate", budget.getExecutionRate() != null
-                ? budget.getExecutionRate().toPlainString() + "%" : "-");
-        addBudgetField(grid, I18n.t("budget.field.project"), budget.getProject());
-        addBudgetField(grid, I18n.t("budget.field.description"), budget.getDescription());
-        addBudgetField(grid, I18n.t("budget.field.startDate"), formatDate(budget.getStartDate()));
-        addBudgetField(grid, I18n.t("budget.field.endDate"), formatDate(budget.getEndDate()));
-        addBudgetField(grid, I18n.t("budget.field.department"), text(budget.getDepartmentId()));
-        addBudgetField(grid, I18n.t("budget.field.responsible"), text(budget.getResponsibleId()));
-        addBudgetField(grid, I18n.t("budget.field.accountCode"), budget.getAccountCode());
-        addBudgetField(grid, I18n.t("budget.field.notes"), budget.getNotes());
-        addBudgetField(grid, "Resolved Project Name", budget.getProjectName());
-        addBudgetField(grid, "Submitted By", text(budget.getSubmittedById()));
-        addBudgetField(grid, "Submitted At", text(budget.getSubmittedAt()));
-        addBudgetField(grid, "Approved By", text(budget.getApprovedById()));
-        addBudgetField(grid, "Approved At", text(budget.getApprovedAt()));
-        addBudgetField(grid, "Rejection Reason", budget.getRejectionReason());
-        addBudgetField(grid, "Line Items", text(budget.getLineItems() != null
-                ? budget.getLineItems().size() : 0));
-        addBudgetField(grid, "Allocations", text(budget.getAllocations() != null
-                ? budget.getAllocations().size() : 0));
+    /** Adds a tab whose content is rebuilt every time the tab is selected. */
+    private void addRefreshableTab(String label, Component content, Runnable refresh) {
+        addTab(label, content);
+        refreshByTab.put(label, refresh);
+    }
 
-        addBudgetField(grid, "Created At", text(budget.getCreateDate()));
-        addBudgetField(grid, "Created By", budget.getCreatedBy());
-        addBudgetField(grid, "Updated At", text(budget.getUpdateDate()));
-        addBudgetField(grid, "Updated By", budget.getUpdatedBy());
+    /* ══════════════════════════════════════════════════════════════
+     * Details — every BudgetDto field
+     * ══════════════════════════════════════════════════════════════ */
+
+    private void renderDetails() {
+        detailsHost.removeAll();
+        detailsHost.add(
+                createSection(I18n.t("pilot.dialog.tab.general"), generalGrid()),
+                createSection(I18n.t("budget.tab.financial"), financialGrid()),
+                createSection(I18n.t("budget.details.section.workflow"), workflowGrid()));
+    }
+
+    private Div generalGrid() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("budget.field.code"), dash(budget.getCode()));
+        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("budget.field.name"), dash(budget.getName()));
+        PilotEnumTag.addDetailField(grid, VaadinIcon.FOLDER, I18n.t("budget.field.category"),
+                budget.getCategory(), "budget.category");
+        PilotEnumTag.addDetailField(grid, VaadinIcon.CHECK_CIRCLE, I18n.t("budget.field.status"),
+                budget.getStatus(), "budget.status");
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("budget.field.year"), dash(budget.getBudgetYear()));
+        addFieldToGrid(grid, VaadinIcon.BRIEFCASE, I18n.t("budget.field.project"), dash(budget.getProject()));
+        addFieldToGrid(grid, VaadinIcon.BRIEFCASE, I18n.t("budget.field.projectName"), dash(budget.getProjectName()));
+        addFieldToGrid(grid, VaadinIcon.OFFICE, I18n.t("budget.field.department"), dash(budget.getDepartmentId()));
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("budget.field.responsible"), dash(budget.getResponsibleId()));
+        addFieldToGrid(grid, VaadinIcon.LIST, I18n.t("budget.field.lineItems"),
+                String.valueOf(budget.getLineItems() != null ? budget.getLineItems().size() : 0));
+        addFieldToGrid(grid, VaadinIcon.PIE_CHART, I18n.t("budget.details.allocations"),
+                String.valueOf(budget.getAllocations() != null ? budget.getAllocations().size() : 0));
+        addFieldToGrid(grid, VaadinIcon.FILE_TEXT, I18n.t("budget.field.description"), dash(budget.getDescription()));
+        addFieldToGrid(grid, VaadinIcon.COMMENT, I18n.t("budget.field.notes"), dash(budget.getNotes()));
         return grid;
     }
 
-    private void addBudgetField(Div grid, String label, String value) {
-        HorizontalLayout row = new HorizontalLayout(new Span(label), new Span(value(value)));
-        row.setWidthFull();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.addClassName("budget-details-field");
-        grid.add(row);
+    private Div financialGrid() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.COINS, I18n.t("budget.field.currency"), dash(budget.getCurrency()));
+        addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("budget.field.accountCode"), dash(budget.getAccountCode()));
+        addFieldToGrid(grid, VaadinIcon.WALLET, I18n.t("budget.field.planned"), formatMoney(budget.getPlannedAmount()));
+        addFieldToGrid(grid, VaadinIcon.MONEY, I18n.t("budget.field.actual"), formatMoney(budget.getActualAmount()));
+        addFieldToGrid(grid, VaadinIcon.SCALE, I18n.t("budget.field.variance"), formatMoney(budget.getVariance()));
+        addFieldToGrid(grid, VaadinIcon.CHART, I18n.t("budget.field.executionRate"),
+                budget.getExecutionRate() != null
+                        ? budget.getExecutionRate().setScale(1, RoundingMode.HALF_UP).toPlainString() + "%"
+                        : "-");
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("budget.field.startDate"), date(budget.getStartDate()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("budget.field.endDate"), date(budget.getEndDate()));
+        return grid;
     }
 
-    private String enumValue(Enum<?> value, String prefix) {
-        return value != null ? I18n.t(prefix + value.name()) : "-";
+    private Div workflowGrid() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("budget.field.submittedBy"), dash(budget.getSubmittedById()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, I18n.t("budget.field.submittedAt"),
+                dash(budget.getSubmittedAt()));
+        addFieldToGrid(grid, VaadinIcon.USER_CHECK, I18n.t("budget.field.approvedBy"), dash(budget.getApprovedById()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, I18n.t("budget.field.approvedAt"),
+                dash(budget.getApprovedAt()));
+        addFieldToGrid(grid, VaadinIcon.COMMENT, I18n.t("budget.field.rejectionReason"),
+                dash(budget.getRejectionReason()));
+        return grid;
     }
 
-    private String formatDate(LocalDate date) {
-        return date != null ? date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "-";
-    }
-
-    private String text(Object value) {
-        return value != null ? String.valueOf(value) : "-";
-    }
-
-    private String value(String value) {
-        return value != null && !value.isBlank() ? value : "-";
-    }
-
-    // ==================================================================
-    // Pièces jointes — onglet dédié (lecture seule)
-    // ==================================================================
+    /* ══════════════════════════════════════════════════════════════
+     * Attachments — read-only (download only)
+     * ══════════════════════════════════════════════════════════════ */
 
     /**
-     * Additional files live in their own tab. The manager is rebuilt on
-     * every tab activation so it always reflects the freshest
-     * {@code budget.getAdditionalFiles()} (which may have been updated
-     * after a download / sub-dialog refresh).
+     * The manager is rebuilt on every tab activation so it always reflects the
+     * freshest {@code budget.getAdditionalFiles()}.
      */
-    private Component buildFilesPanel() {
-        return AdditionalFilesManager.from(budget.getAdditionalFiles())
+    private void renderFiles() {
+        filesHost.removeAll();
+        filesHost.add(AdditionalFilesManager.from(budget.getAdditionalFiles())
                 .title(I18n.t("budget.field.additional.files"))
                 .emptyMessage(I18n.t("budget.details.files.empty"))
                 .readOnly(true)
-                .downloader((fileId, version) ->
-                        budgetService.download(budget.getId(), fileId, version))
-                .build();
+                .downloader((fileId, version) -> budgetService.download(budget.getId(), fileId, version))
+                .build());
     }
 
-    // ==================================================================
-    // Lignes — onglet + grille + actions
-    // ==================================================================
+    /* ══════════════════════════════════════════════════════════════
+     * Lines — grid + actions
+     * ══════════════════════════════════════════════════════════════ */
 
-    private VerticalLayout buildLineTab() {
-        lineGrid = buildLineItemsGrid();
+    private Component buildLineTab() {
+        lineList = buildLineItemsList();
 
-        Button addLineBtn = new Button(I18n.t("budget.line.add.button"),
-                VaadinIcon.PLUS_CIRCLE.create());
+        Button addLineBtn = new Button(I18n.t("budget.line.add.button"), VaadinIcon.PLUS_CIRCLE.create());
         addLineBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addLineBtn.addClickListener(e ->
-                new CreateBudgetLineItemDialog(lineService, budget.getCode(), () -> {
-                    refreshBudget();
-                    lineGrid.setItems(loadLineItems());
-                    updateSummary();
-                }).open());
+                new CreateBudgetLineItemDialog(lineService, budget.getCode(), this::onLinesChanged).open());
 
-        HorizontalLayout header = new HorizontalLayout(addLineBtn);
+        return gridTab(addLineBtn, lineList);
+    }
+
+    private void onLinesChanged() {
+        refreshBudget();
+        lineList.setItems(loadLineItems());
+        renderDetails();
+    }
+
+    private static VerticalLayout gridTab(Button addButton, Component grid) {
+        HorizontalLayout header = new HorizontalLayout(addButton);
         header.setWidthFull();
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
 
-        VerticalLayout layout = new VerticalLayout(header, lineGrid);
-        layout.setPadding(false);
-        layout.setSpacing(true);
+        VerticalLayout layout = PilotDialogLayout.stack();
+        layout.add(header, grid);
         return layout;
     }
 
@@ -291,110 +264,51 @@ public class BudgetDetailsViewDialog extends PilotActionDialog {
         }
     }
 
-    private Grid<BudgetLineItemDto> buildLineItemsGrid() {
-        Grid<BudgetLineItemDto> grid = new Grid<>();
-        grid.setItems(loadLineItems());
-        grid.setWidthFull();
-
-        grid.addColumn(BudgetLineItemDto::getName)
-                .setHeader(I18n.t("budget.field.name"))
-                .setFlexGrow(1);
-
-        grid.addComponentColumn(item -> item.getCategory() != null
-                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                                item.getCategory(), "budget.lineCategory")
-                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN"))
-                .setHeader(I18n.t("budget.field.category"))
-                .setWidth("160px");
-
-        grid.addComponentColumn(item -> item.getType() != null
-                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                                item.getType(), "budget.line.type")
-                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN"))
-                .setHeader(I18n.t("budget.field.type"))
-                .setWidth("100px");
-
-        grid.addColumn(item -> formatMoney(item.getPlannedAmount()))
-                .setHeader(I18n.t("budget.field.planned"))
-                .setWidth("130px");
-
-        grid.addColumn(item -> formatMoney(item.getActualAmount()))
-                .setHeader(I18n.t("budget.field.actual"))
-                .setWidth("130px");
-
-        grid.addColumn(item -> {
-            BigDecimal p = item.getPlannedAmount() != null
-                    ? item.getPlannedAmount() : BigDecimal.ZERO;
-            BigDecimal a = item.getActualAmount() != null
-                    ? item.getActualAmount() : BigDecimal.ZERO;
-            return formatMoney(p.subtract(a));
-        }).setHeader(I18n.t("budget.field.variance")).setWidth("130px");
-
-        grid.addComponentColumn(this::buildLineActions)
-                .setHeader(I18n.t("common.actions"))
-                .setWidth("130px");
-
-        return grid;
+    private RowCardList<BudgetLineItemDto> buildLineItemsList() {
+        return new RowCardList<BudgetLineItemDto>()
+                .emptyText(I18n.t("common.empty.title"))
+                .cardFactory(this::buildLineCard)
+                .items(loadLineItems());
     }
 
-    private HorizontalLayout buildLineActions(BudgetLineItemDto item) {
-        Button viewBtn = new Button(VaadinIcon.EYE.create());
-        viewBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        viewBtn.setTooltipText(I18n.t("budget.line.details.tooltip"));
-        viewBtn.addClickListener(e ->
-                new BudgetLineItemDetailsViewDialog(item, lineService).open());
-
-        Button editBtn = new Button(VaadinIcon.EDIT.create());
-        editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        editBtn.setTooltipText(I18n.t("budget.line.edit.tooltip"));
-        editBtn.addClickListener(e ->
-                new UpdateBudgetLineItemDialog(lineService, item, () -> {
-                    refreshBudget();
-                    lineGrid.setItems(loadLineItems());
-                    updateSummary();
-                }).open());
-
-        Button deleteBtn = new Button(VaadinIcon.TRASH.create());
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
-        deleteBtn.setTooltipText(I18n.t("budget.line.delete.tooltip"));
-        deleteBtn.addClickListener(e ->
-                new DeleteBudgetLineItemDialog(lineService, item, () -> {
-                    refreshBudget();
-                    lineGrid.setItems(loadLineItems());
-                    updateSummary();
-                }).open());
-
-        HorizontalLayout actions = new HorizontalLayout(viewBtn, editBtn, deleteBtn);
-        actions.setSpacing(false);
-        actions.setPadding(false);
-        actions.setAlignItems(FlexComponent.Alignment.CENTER);
-        return actions;
+    private RowCard buildLineCard(BudgetLineItemDto item) {
+        BigDecimal planned = item.getPlannedAmount() != null ? item.getPlannedAmount() : BigDecimal.ZERO;
+        BigDecimal actual = item.getActualAmount() != null ? item.getActualAmount() : BigDecimal.ZERO;
+        return RowCard.create()
+                .title(item.getName())
+                .tag(item.getCategory() != null
+                        ? PilotEnumTag.of(item.getCategory(), "budget.lineCategory") : null)
+                .tag(item.getType() != null
+                        ? PilotEnumTag.of(item.getType(), "budget.line.type") : null)
+                .figure(I18n.t("budget.field.planned"), formatMoney(item.getPlannedAmount()))
+                .figure(I18n.t("budget.field.actual"), formatMoney(item.getActualAmount()))
+                .figure(I18n.t("budget.field.variance"), formatMoney(planned.subtract(actual)))
+                .action(VaadinIcon.EYE, I18n.t("budget.line.details.tooltip"),
+                        () -> new BudgetLineItemDetailsViewDialog(item, lineService).open())
+                .action(VaadinIcon.EDIT, I18n.t("budget.line.edit.tooltip"),
+                        () -> new UpdateBudgetLineItemDialog(lineService, item, this::onLinesChanged).open())
+                .dangerAction(VaadinIcon.TRASH, I18n.t("budget.line.delete.tooltip"),
+                        () -> new DeleteBudgetLineItemDialog(lineService, item, this::onLinesChanged).open());
     }
+    /* ══════════════════════════════════════════════════════════════
+     * Allocations — grid + actions
+     * ══════════════════════════════════════════════════════════════ */
 
-    // ==================================================================
-    // Allocations — onglet + grille + actions
-    // ==================================================================
+    private Component buildAllocationTab() {
+        allocList = buildAllocationsList();
 
-    private VerticalLayout buildAllocationTab() {
-        allocGrid = buildAllocationsGrid();
-
-        Button addAllocBtn = new Button(I18n.t("budget.allocation.add.button"),
-                VaadinIcon.PLUS_CIRCLE.create());
+        Button addAllocBtn = new Button(I18n.t("budget.allocation.add.button"), VaadinIcon.PLUS_CIRCLE.create());
         addAllocBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addAllocBtn.addClickListener(e ->
-                new CreateBudgetAllocationDialog(allocationService, budget.getCode(), () -> {
-                    allocGrid.setItems(loadAllocations());
-                    updateSummary();
-                }).open());
+                new CreateBudgetAllocationDialog(allocationService, budget.getCode(),
+                        this::onAllocationsChanged).open());
 
-        HorizontalLayout header = new HorizontalLayout(addAllocBtn);
-        header.setWidthFull();
-        header.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+        return gridTab(addAllocBtn, allocList);
+    }
 
-        VerticalLayout layout = new VerticalLayout(header, allocGrid);
-        layout.setPadding(false);
-        layout.setSpacing(true);
-        return layout;
+    private void onAllocationsChanged() {
+        allocList.setItems(loadAllocations());
+        renderDetails();
     }
 
     private List<BudgetAllocationDto> loadAllocations() {
@@ -416,193 +330,126 @@ public class BudgetDetailsViewDialog extends PilotActionDialog {
         }
     }
 
-    private Grid<BudgetAllocationDto> buildAllocationsGrid() {
-        Grid<BudgetAllocationDto> grid = new Grid<>();
-        grid.setItems(loadAllocations());
-        grid.setWidthFull();
-
-        grid.addComponentColumn(a -> a.getAllocationType() != null
-                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                                a.getAllocationType(), "budget.allocation.type")
-                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN"))
-                .setHeader(I18n.t("budget.allocation.field.type"))
-                .setWidth("110px");
-
-        grid.addColumn(BudgetAllocationDto::getTargetName)
-                .setHeader(I18n.t("budget.allocation.field.target"))
-                .setFlexGrow(1);
-
-        grid.addColumn(item -> formatMoney(item.getAllocatedAmount()))
-                .setHeader(I18n.t("budget.field.allocated"))
-                .setWidth("150px");
-
-        grid.addColumn(item -> item.getPercentage() != null
-                        ? item.getPercentage().setScale(1, RoundingMode.HALF_UP) + "%"
-                        : "-")
-                .setHeader(I18n.t("budget.field.percentage"))
-                .setWidth("110px");
-
-        grid.addColumn(item -> item.getAllocatedAt() != null
-                        ? item.getAllocatedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                        : "-")
-                .setHeader(I18n.t("budget.allocation.field.allocatedAt"))
-                .setWidth("120px");
-
-        grid.addComponentColumn(this::buildAllocationActions)
-                .setHeader(I18n.t("common.actions"))
-                .setWidth("130px");
-
-        return grid;
+    private RowCardList<BudgetAllocationDto> buildAllocationsList() {
+        return new RowCardList<BudgetAllocationDto>()
+                .emptyText(I18n.t("common.empty.title"))
+                .cardFactory(this::buildAllocationCard)
+                .items(loadAllocations());
     }
 
-    private HorizontalLayout buildAllocationActions(BudgetAllocationDto item) {
-        Button viewBtn = new Button(VaadinIcon.EYE.create());
-        viewBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        viewBtn.setTooltipText(I18n.t("budget.allocation.details.tooltip"));
-        viewBtn.addClickListener(e ->
-                new BudgetAllocationDetailsViewDialog(item, allocationService).open());
-
-        Button editBtn = new Button(VaadinIcon.EDIT.create());
-        editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        editBtn.setTooltipText(I18n.t("budget.allocation.edit.tooltip"));
-        editBtn.addClickListener(e ->
-                new UpdateBudgetAllocationDialog(allocationService, item, () -> {
-                    allocGrid.setItems(loadAllocations());
-                    updateSummary();
-                }).open());
-
-        Button deleteBtn = new Button(VaadinIcon.TRASH.create());
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
-        deleteBtn.setTooltipText(I18n.t("budget.allocation.delete.tooltip"));
-        deleteBtn.addClickListener(e ->
-                new DeleteBudgetAllocationDialog(allocationService, item, () -> {
-                    allocGrid.setItems(loadAllocations());
-                    updateSummary();
-                }).open());
-
-        HorizontalLayout actions = new HorizontalLayout(viewBtn, editBtn, deleteBtn);
-        actions.setSpacing(false);
-        actions.setPadding(false);
-        actions.setAlignItems(FlexComponent.Alignment.CENTER);
-        return actions;
+    private RowCard buildAllocationCard(BudgetAllocationDto item) {
+        String percentage = item.getPercentage() != null
+                ? item.getPercentage().setScale(1, RoundingMode.HALF_UP) + "%"
+                : "-";
+        return RowCard.create()
+                .title(item.getTargetName())
+                .tag(item.getAllocationType() != null
+                        ? PilotEnumTag.of(item.getAllocationType(), "budget.allocation.type") : null)
+                .fact(I18n.t("budget.allocation.field.allocatedAt"), date(item.getAllocatedAt()))
+                .figure(I18n.t("budget.field.allocated"), formatMoney(item.getAllocatedAmount()))
+                .figure(I18n.t("budget.field.percentage"), percentage)
+                .action(VaadinIcon.EYE, I18n.t("budget.allocation.details.tooltip"),
+                        () -> new BudgetAllocationDetailsViewDialog(item, allocationService).open())
+                .action(VaadinIcon.EDIT, I18n.t("budget.allocation.edit.tooltip"),
+                        () -> new UpdateBudgetAllocationDialog(allocationService, item,
+                                this::onAllocationsChanged).open())
+                .dangerAction(VaadinIcon.TRASH, I18n.t("budget.allocation.delete.tooltip"),
+                        () -> new DeleteBudgetAllocationDialog(allocationService, item,
+                                this::onAllocationsChanged).open());
     }
+    /* ══════════════════════════════════════════════════════════════
+     * Variance — computed client side
+     * ══════════════════════════════════════════════════════════════ */
 
-    // ==================================================================
-    // Variance — calculée côté client
-    // ==================================================================
+    private void renderVariance() {
+        varianceHost.removeAll();
 
-    private Div buildVariancePanel() {
-        Div panel = new Div();
-        panel.addClassName("budget-variance-panel");
-
-        VerticalLayout layout = new VerticalLayout();
-        layout.setPadding(false);
-        layout.setSpacing(true);
-        layout.add(new H4(I18n.t("budget.variance.summary")));
-
-        BigDecimal planned = budget.getPlannedAmount() != null
-                ? budget.getPlannedAmount() : BigDecimal.ZERO;
-        BigDecimal actual = budget.getActualAmount() != null
-                ? budget.getActualAmount() : BigDecimal.ZERO;
+        BigDecimal planned = budget.getPlannedAmount() != null ? budget.getPlannedAmount() : BigDecimal.ZERO;
+        BigDecimal actual = budget.getActualAmount() != null ? budget.getActualAmount() : BigDecimal.ZERO;
         BigDecimal variance = planned.subtract(actual);
 
-        layout.add(new Span(I18n.t("budget.field.planned") + ": " + formatMoney(planned)));
-        layout.add(new Span(I18n.t("budget.field.actual") + ": " + formatMoney(actual)));
+        VerticalLayout summary = PilotDialogLayout.section(I18n.t("budget.variance.summary"), VaadinIcon.SCALE);
+        summary.add(new Span(I18n.t("budget.field.planned") + ": " + formatMoney(planned)));
+        summary.add(new Span(I18n.t("budget.field.actual") + ": " + formatMoney(actual)));
 
         Span varianceSpan = new Span(I18n.t("budget.field.variance") + ": " + formatMoney(variance));
-        varianceSpan.addClassName(variance.signum() >= 0
-                ? "budget-variance-positive"
-                : "budget-variance-negative");
-        layout.add(varianceSpan);
+        varianceSpan.addClassName(variance.signum() >= 0 ? "budget-variance-positive" : "budget-variance-negative");
+        summary.add(varianceSpan);
+        varianceHost.add(summary);
 
-        // Breakdown par catégorie de ligne
-        Map<IEnumBudgetLineCategory.Types, BigDecimal[]> byCat = new LinkedHashMap<>();
-        for (BudgetLineItemDto l : loadLineItems()) {
-            if (l.getCategory() == null) continue;
-            BigDecimal[] bucket = byCat.computeIfAbsent(l.getCategory(),
+        Map<IEnumBudgetLineCategory.Types, BigDecimal[]> byCategory = new LinkedHashMap<>();
+        for (BudgetLineItemDto line : loadLineItems()) {
+            if (line.getCategory() == null) continue;
+            BigDecimal[] bucket = byCategory.computeIfAbsent(line.getCategory(),
                     k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
-            if (l.getPlannedAmount() != null) bucket[0] = bucket[0].add(l.getPlannedAmount());
-            if (l.getActualAmount() != null) bucket[1] = bucket[1].add(l.getActualAmount());
+            if (line.getPlannedAmount() != null) bucket[0] = bucket[0].add(line.getPlannedAmount());
+            if (line.getActualAmount() != null) bucket[1] = bucket[1].add(line.getActualAmount());
         }
-        if (!byCat.isEmpty()) {
-            layout.add(new H4(I18n.t("budget.variance.by.category")));
-            byCat.forEach((cat, vals) -> {
-                BigDecimal v = vals[0].subtract(vals[1]);
-                HorizontalLayout line = new HorizontalLayout(
-                        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(cat, "budget.lineCategory"),
-                        new Span("— "
-                                + I18n.t("budget.field.planned") + " " + formatMoney(vals[0]) + ", "
-                                + I18n.t("budget.field.actual") + " " + formatMoney(vals[1]) + ", "
-                                + I18n.t("budget.field.variance") + " " + formatMoney(v)));
-                line.setAlignItems(FlexComponent.Alignment.CENTER);
-                line.setSpacing(true);
-                line.addClassName("edyra-strategic-budget-dialog-budget-details-view-dialog-line-6bd0759");
-                layout.add(line);
+        if (!byCategory.isEmpty()) {
+            VerticalLayout breakdown = PilotDialogLayout.section(
+                    I18n.t("budget.variance.by.category"), VaadinIcon.PIE_CHART);
+            byCategory.forEach((category, values) -> {
+                HorizontalLayout row = new HorizontalLayout(
+                        PilotEnumTag.of(category, "budget.lineCategory"),
+                        new Span(I18n.t("budget.field.planned") + " " + formatMoney(values[0]) + ", "
+                                + I18n.t("budget.field.actual") + " " + formatMoney(values[1]) + ", "
+                                + I18n.t("budget.field.variance") + " " + formatMoney(values[0].subtract(values[1]))));
+                row.setAlignItems(FlexComponent.Alignment.CENTER);
+                row.setSpacing(true);
+                breakdown.add(row);
             });
+            varianceHost.add(breakdown);
         }
-
-        panel.add(layout);
-        return panel;
     }
 
-    // ==================================================================
-    // Prévision — calculée côté client
-    // ==================================================================
+    /* ══════════════════════════════════════════════════════════════
+     * Forecast — simulation computed client side
+     * ══════════════════════════════════════════════════════════════ */
 
-    private Div buildForecastPanel() {
-        Div panel = new Div();
-        panel.addClassName("budget-forecast-panel");
-
-        VerticalLayout layout = new VerticalLayout();
-        layout.setPadding(false);
-        layout.setSpacing(true);
-        layout.add(new H4(I18n.t("budget.forecast.title")));
+    private Component buildForecastPanel() {
+        VerticalLayout section = PilotDialogLayout.section(I18n.t("budget.forecast.title"), VaadinIcon.CALC);
 
         NumberField growthField = new NumberField(I18n.t("budget.field.growthRate"));
         growthField.setMin(0.0);
         growthField.setMax(1.0);
         growthField.setStep(0.05);
-        growthField.setValue(0.05);
-        growthField.setWidth("200px");
+        growthField.setValue(DEFAULT_GROWTH_RATE);
 
-        Button simulateBtn = new Button(I18n.t("budget.forecast.simulate"),
-                VaadinIcon.CALC.create());
+        Button simulateBtn = new Button(I18n.t("budget.forecast.simulate"), VaadinIcon.CALC.create());
         simulateBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
-        Div resultDiv = new Div();
-        resultDiv.setWidthFull();
+        VerticalLayout result = new VerticalLayout();
+        result.setPadding(false);
+        result.setSpacing(false);
+        result.setWidthFull();
 
         simulateBtn.addClickListener(e -> {
             double rate = growthField.getValue() != null ? growthField.getValue() : 0.0;
             BigDecimal factor = BigDecimal.valueOf(1 + rate);
 
-            BigDecimal planned = budget.getPlannedAmount() != null
-                    ? budget.getPlannedAmount() : BigDecimal.ZERO;
-            BigDecimal actual = budget.getActualAmount() != null
-                    ? budget.getActualAmount() : BigDecimal.ZERO;
-            BigDecimal fp = planned.multiply(factor).setScale(2, RoundingMode.HALF_UP);
-            BigDecimal fa = actual.multiply(factor).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal planned = budget.getPlannedAmount() != null ? budget.getPlannedAmount() : BigDecimal.ZERO;
+            BigDecimal actual = budget.getActualAmount() != null ? budget.getActualAmount() : BigDecimal.ZERO;
+            BigDecimal forecastPlanned = planned.multiply(factor).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal forecastActual = actual.multiply(factor).setScale(2, RoundingMode.HALF_UP);
 
-            StringBuilder sb = new StringBuilder();
-            sb.append(I18n.t("budget.field.planned")).append(": ").append(formatMoney(fp)).append("<br>");
-            sb.append(I18n.t("budget.field.actual")).append(": ").append(formatMoney(fa)).append("<br>");
-            sb.append(I18n.t("budget.field.variance")).append(": ")
-                    .append(formatMoney(fp.subtract(fa))).append("<br>");
-            resultDiv.getElement().setProperty("innerHTML", sb.toString());
+            result.removeAll();
+            result.add(new Span(I18n.t("budget.field.planned") + ": " + formatMoney(forecastPlanned)));
+            result.add(new Span(I18n.t("budget.field.actual") + ": " + formatMoney(forecastActual)));
+            result.add(new Span(I18n.t("budget.field.variance") + ": "
+                    + formatMoney(forecastPlanned.subtract(forecastActual))));
         });
 
         HorizontalLayout controls = new HorizontalLayout(growthField, simulateBtn);
         controls.setAlignItems(FlexComponent.Alignment.END);
         controls.setSpacing(true);
 
-        layout.add(controls, resultDiv);
-        panel.add(layout);
-        return panel;
+        section.add(controls, result);
+        return section;
     }
 
-    // ==================================================================
-    // Refresh / Summary
-    // ==================================================================
+    /* ══════════════════════════════════════════════════════════════
+     * Refresh
+     * ══════════════════════════════════════════════════════════════ */
 
     private void refreshBudget() {
         var response = budgetService.findById(budget.getId());
@@ -619,44 +466,19 @@ public class BudgetDetailsViewDialog extends PilotActionDialog {
         if (onRefresh != null) onRefresh.run();
     }
 
-    private void updateSummary() {
-        summary.removeAll();
-        summary.add(new Span(I18n.t("budget.field.planned")
-                + ": " + formatMoney(budget.getPlannedAmount())));
-        summary.add(new Span(" | "));
-        summary.add(new Span(I18n.t("budget.field.actual")
-                + ": " + formatMoney(budget.getActualAmount())));
-        summary.add(new Span(" | "));
-        summary.add(new Span(I18n.t("budget.field.executionRate") + ": "
-                + (budget.getExecutionRate() != null
-                ? budget.getExecutionRate().setScale(1, RoundingMode.HALF_UP) + "%"
-                : "0.0%")));
-        summary.add(new Span(" | "));
-        int nbLines = budget.getLineItems() != null ? budget.getLineItems().size() : 0;
-        summary.add(new Span(I18n.t("budget.field.lineItems") + ": " + nbLines));
-        summary.add(new Span(" | "));
-        int nbAllocs = budget.getAllocations() != null ? budget.getAllocations().size() : 0;
-        summary.add(new Span(I18n.t("budget.details.allocations") + ": " + nbAllocs));
-        summary.add(new Span(" | "));
-        int nbFiles = budget.getAdditionalFiles() != null ? budget.getAdditionalFiles().size() : 0;
-        summary.add(new Span(I18n.t("budget.details.files") + ": " + nbFiles));
-    }
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
 
-    // ==================================================================
-    // Helpers
-    // ==================================================================
+    private static String date(LocalDate value) {
+        return value == null ? "-" : value.format(DATE_FMT);
+    }
 
     private String formatMoney(BigDecimal amount) {
         if (amount == null) return "-";
-        String currency = budget.getCurrency() != null && !budget.getCurrency().isBlank()
-                ? budget.getCurrency()
-                : "EUR";
-        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString() + " " + currency;
-    }
-
-    @Override
-    protected boolean onOk() {
-        // Details dialog is read-only; the OK button is disabled in the constructor.
-        return true;
+        String formatted = amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
+        return budget.getCurrency() != null && !budget.getCurrency().isBlank()
+                ? formatted + " " + budget.getCurrency()
+                : formatted;
     }
 }

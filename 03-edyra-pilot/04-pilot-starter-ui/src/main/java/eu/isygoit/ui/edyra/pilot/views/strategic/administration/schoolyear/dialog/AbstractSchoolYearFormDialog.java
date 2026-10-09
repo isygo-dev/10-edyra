@@ -1,0 +1,238 @@
+package eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog;
+
+import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.dependency.CssImport;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SchoolYearFacadeServiceApi;
+import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
+import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.SchoolYearsPanel;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+
+import java.util.List;
+
+import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
+
+/**
+ * Shared form of the school year create/update dialogs: every editable
+ * {@link SchoolYearDto} field is declared here once. {@code id} is never shown
+ * and {@code code} is always read-only (assigned by the server).
+ * Attachments use {@link AdditionalFilesManager} in <b>staging mode</b>: new
+ * files are queued locally and flushed once the school year is saved.
+ * Subclasses only decide how the DTO is persisted.
+ *
+ * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
+ * once their own fields are assigned.
+ */
+@Slf4j
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
+abstract class AbstractSchoolYearFormDialog extends PilotActionDialog {
+
+    final SchoolYearsPanel parentView;
+    final SchoolYearFacadeServiceApi service;
+    private final String messagePrefix;
+    private final boolean creating;
+
+    TextField nameField;
+    TextField codeField;
+    DatePicker startDatePicker;
+    DatePicker endDatePicker;
+    Checkbox activeCheckbox;
+    AdditionalFilesManager<SchoolYearLinkedFileDto> filesManager;
+
+    AbstractSchoolYearFormDialog(String title,
+                                 Runnable onSuccess,
+                                 String messagePrefix,
+                                 boolean creating,
+                                 SchoolYearsPanel parentView,
+                                 SchoolYearFacadeServiceApi service) {
+        super(title, onSuccess);
+        this.messagePrefix = messagePrefix;
+        this.creating = creating;
+        this.parentView = parentView;
+        this.service = service;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Hooks
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** The DTO that receives the form values on save. */
+    abstract SchoolYearDto target();
+
+    /** Persists the DTO; returns the stored school year id, or null after appending an error. */
+    abstract Long persist(SchoolYearDto dto);
+
+    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    AdditionalFilesManager<SchoolYearLinkedFileDto> customizeFiles(
+            AdditionalFilesManager<SchoolYearLinkedFileDto> manager) {
+        return manager;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
+
+    final void buildForm() {
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
+
+        VerticalLayout root = PilotDialogLayout.stack();
+        root.add(buildIdentificationSection(), buildFilesSection());
+        add(root);
+    }
+
+    private VerticalLayout buildIdentificationSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("school.year.dialog.details.section.identification"), VaadinIcon.CALENDAR);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        nameField = new TextField(I18n.t("school.year.field.name"));
+        nameField.setRequired(true);
+        nameField.setPlaceholder(I18n.t("school.year.field.name.placeholder"));
+
+        codeField = new TextField(I18n.t("school.year.field.code"));
+        codeField.setReadOnly(true);
+
+        startDatePicker = new DatePicker(I18n.t("school.year.field.start"));
+        startDatePicker.setRequired(true);
+
+        endDatePicker = new DatePicker(I18n.t("school.year.field.end"));
+        endDatePicker.setRequired(true);
+
+        activeCheckbox = new Checkbox(I18n.t("school.year.field.active"));
+
+        form.add(nameField, codeField, startDatePicker, endDatePicker, activeCheckbox);
+        section.add(form);
+        return section;
+    }
+
+    private VerticalLayout buildFilesSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("school.year.field.additional.files"), VaadinIcon.FILE);
+
+        filesManager = customizeFiles(AdditionalFilesManager.<SchoolYearLinkedFileDto>empty()
+                .dropLabel(I18n.t("school.year.upload.drop.label"))
+                .staging(true)
+                .maxFileSize(PilotUploads.MAX_FILE_BYTES)
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .build();
+
+        section.add(filesManager);
+        return section;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** Fills the form from an existing school year (update flow). */
+    final void fillFrom(SchoolYearDto dto) {
+        nameField.setValue(dto.getName() != null ? dto.getName() : "");
+        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
+        startDatePicker.setValue(dto.getStartDate());
+        endDatePicker.setValue(dto.getEndDate());
+        activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus()));
+    }
+
+    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    private void applyTo(SchoolYearDto dto) {
+        dto.setName(nameField.getValue().trim());
+        dto.setStartDate(startDatePicker.getValue());
+        dto.setEndDate(endDatePicker.getValue());
+        dto.setStatus(activeCheckbox.getValue()
+                ? IEnumEnabledBinaryStatus.Types.ENABLED
+                : IEnumEnabledBinaryStatus.Types.DISABLED);
+    }
+
+    private boolean isValid() {
+        if (nameField.getValue().isBlank()) {
+            append(I18n.t("school.year.error.name.required"));
+            return false;
+        }
+        if (startDatePicker.getValue() == null || endDatePicker.getValue() == null) {
+            append(I18n.t("school.year.error.dates.required"));
+            return false;
+        }
+        if (endDatePicker.getValue().isBefore(startDatePicker.getValue())) {
+            append(I18n.t("school.year.error.end.before.start"));
+            return false;
+        }
+        return true;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
+
+    @Override
+    protected final boolean onOk() {
+        if (!isValid()) {
+            return false;
+        }
+
+        parentView.showLoading(true);
+        try {
+            SchoolYearDto dto = target();
+            applyTo(dto);
+
+            Long yearId = persist(dto);
+            if (yearId == null) {
+                return false;
+            }
+
+            uploadPendingFiles(yearId);
+            return true;
+        } catch (Exception e) {
+            log.error("Error saving school year", e);
+            append(I18n.t(messagePrefix + ".error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+
+    /** Flushes the queued attachments and appends the matching success message. */
+    private void uploadPendingFiles(Long yearId) {
+        int uploaded = 0;
+        int failed = 0;
+        for (PendingFile pending : filesManager.getPendingFiles()) {
+            try {
+                ResponseEntity<List<SchoolYearLinkedFileDto>> response =
+                        service.uploadAdditionalFile(yearId, pending.toMultipartFile());
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    for (SchoolYearLinkedFileDto file : response.getBody()) {
+                        filesManager.addFile(file);
+                    }
+                    uploaded += response.getBody().size();
+                } else {
+                    failed++;
+                    append(I18n.t("school.year.upload.error", response.getStatusCode()));
+                }
+            } catch (Exception ex) {
+                failed++;
+                log.error("Failed to upload file {}", pending.name, ex);
+                append(I18n.t("school.year.upload.error", ex.getMessage()));
+            }
+        }
+        filesManager.clearPendingFiles();
+
+        if (creating && failed > 0) {
+            append(I18n.t(messagePrefix + ".success.but.upload.failed", failed));
+        } else if (uploaded > 0) {
+            append(I18n.t(messagePrefix + ".success.with.files", uploaded));
+        } else {
+            append(I18n.t(messagePrefix + ".success"));
+        }
+    }
+}

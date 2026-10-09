@@ -5,223 +5,182 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H4;
-import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.RegulationServiceApi;
-import eu.isygoit.enums.*;
+import eu.isygoit.dto.data.RegulationDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumRegulationCategory;
+import eu.isygoit.enums.IEnumRegulationMode;
+import eu.isygoit.enums.IEnumRegulationScopeType;
+import eu.isygoit.enums.IEnumRegulationValueType;
+import eu.isygoit.enums.IEnumScriptLanguage;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.RegulationsPanel;
 
 /**
- * Shared form dialog for creating or updating a regulation.
- * <p>
- * Provides a consistent sectioned layout, a dynamic VALUE / SCRIPT payload
- * switch, and a runtime-resizable script editor. Subclasses only supply the
- * title, the identity read-only flag, and the persistence logic.
+ * Shared form of the regulation create/update dialogs: every editable
+ * {@link RegulationDto} field is declared here once, in three tabs
+ * (identification &amp; metadata, payload, scope &amp; versioning). {@code id}
+ * is never shown, {@code code} is always read-only (assigned by the server) and
+ * {@code scriptHash} is server-computed (shown in the details dialog only).
+ *
+ * <p>The payload section switches between the VALUE and SCRIPT groups with the
+ * mode. When {@code identityReadOnly} is set (update), {@code category},
+ * {@code key} and {@code scopeType} are immutable: they are rendered read-only
+ * and never written back to the DTO. Subclasses only decide how the DTO is
+ * persisted.
+ *
+ * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
+ * once their own fields are assigned.
  */
-public abstract class AbstractRegulationFormDialog extends PilotActionDialog {
+abstract class AbstractRegulationFormDialog extends PilotActionDialog {
 
-    protected final RegulationsPanel parentView;
-    protected final RegulationServiceApi service;
+    /** Initial and minimum heights of the resizable payload editors. */
+    private static final String VALUE_HEIGHT = "7.5rem";
+    private static final String VALUE_MIN_HEIGHT = "5rem";
+    private static final String SCRIPT_HEIGHT = "13.75rem";
+    private static final String SCRIPT_MIN_HEIGHT = "7.5rem";
 
-    // ─── Identification ────────────────────────────────────────────
-    protected ComboBox<IEnumRegulationCategory.Types> categoryCombo;
-    protected TextField keyField;
-    protected TextField codeField;
+    final RegulationsPanel parentView;
+    final RegulationServiceApi service;
+    private final String messagePrefix;
+    private final boolean identityReadOnly;
 
-    // ─── Payload ───────────────────────────────────────────────────
-    protected ComboBox<IEnumRegulationMode.Types> modeCombo;
+    /* identification */
+    ComboBox<IEnumRegulationCategory.Types> categoryCombo;
+    TextField keyField;
+    TextField codeField;
 
-    // VALUE payload
-    protected ComboBox<IEnumRegulationValueType.Types> valueTypeCombo;
-    protected TextArea valueField;
+    /* payload */
+    ComboBox<IEnumRegulationMode.Types> modeCombo;
+    ComboBox<IEnumRegulationValueType.Types> valueTypeCombo;
+    TextArea valueField;
+    ComboBox<IEnumScriptLanguage.Types> scriptLanguageCombo;
+    TextArea scriptField;
+    TextField inputTypeField;
+    TextField outputTypeField;
+    FormLayout valueGroup;
+    FormLayout scriptGroup;
 
-    // SCRIPT payload
-    protected ComboBox<IEnumScriptLanguage.Types> scriptLanguageCombo;
-    protected TextArea scriptField;
-    protected TextField inputTypeField;
-    protected TextField outputTypeField;
+    /* scope & versioning */
+    ComboBox<IEnumRegulationScopeType.Types> scopeTypeCombo;
+    TextField scopeRefField;
+    DatePicker effectiveFromPicker;
+    DatePicker effectiveToPicker;
 
-    // Dynamic groups
-    protected Div valueGroup;
-    protected Div scriptGroup;
+    /* metadata */
+    TextField descriptionField;
+    Checkbox activeCheckbox;
 
-    // ─── Scope & versioning ────────────────────────────────────────
-    protected ComboBox<IEnumRegulationScopeType.Types> scopeTypeCombo;
-    protected TextField scopeRefField;
-    protected DatePicker effectiveFromPicker;
-    protected DatePicker effectiveToPicker;
-
-    // ─── Metadata ──────────────────────────────────────────────────
-    protected TextField descriptionField;
-    protected Checkbox activeCheckbox;
-
-    // ==================================================================
-    // Constructor
-    // ==================================================================
-
-    protected AbstractRegulationFormDialog(String title,
-                                           RegulationsPanel parentView,
-                                           RegulationServiceApi service,
-                                           Runnable onSuccess,
-                                           boolean identityReadOnly) {
+    AbstractRegulationFormDialog(String title,
+                                 Runnable onSuccess,
+                                 String messagePrefix,
+                                 boolean identityReadOnly,
+                                 RegulationsPanel parentView,
+                                 RegulationServiceApi service) {
         super(title, onSuccess);
+        this.messagePrefix = messagePrefix;
+        this.identityReadOnly = identityReadOnly;
         this.parentView = parentView;
         this.service = service;
-
-        setWidth("840px");
-        setMaxWidth("95%");
-        buildForm(identityReadOnly);
     }
 
-    // ==================================================================
-    // Form construction
-    // ==================================================================
+    /* ══════════════════════════════════════════════════════════════
+     * Hooks
+     * ══════════════════════════════════════════════════════════════ */
 
-    private static FormLayout newGrid() {
-        FormLayout grid = new FormLayout();
-        grid.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("640px", 2)
-        );
-        grid.setWidthFull();
-        grid.addClassName("regulation-form__grid");
-        return grid;
-    }
+    /** The DTO that receives the form values on save. */
+    abstract RegulationDto target();
 
-    // ─── Section: Identification ───────────────────────────────────
+    /** Persists the DTO; returns false after appending an error message. */
+    abstract boolean persist(RegulationDto dto);
 
-    private static Div section(String title, VaadinIcon icon, Component body) {
-        Div section = new Div();
-        section.addClassName("regulation-form__section");
-        section.setWidthFull();
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
 
-        HorizontalLayout header = new HorizontalLayout();
-        header.setAlignItems(FlexComponent.Alignment.CENTER);
-        header.setSpacing(true);
-        header.addClassName("regulation-form__section-header");
+    final void buildForm() {
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
 
-        Icon ic = icon.create();
-        ic.setSize("16px");
-        ic.addClassName("regulation-form__section-icon");
-
-        H4 titleComp = new H4(title);
-        titleComp.addClassName(LumoUtility.Margin.NONE);
-        titleComp.addClassName("regulation-form__section-title");
-
-        header.add(ic, titleComp);
-        section.add(header, body);
-        return section;
-    }
-
-    // ─── Section: Payload (VALUE + SCRIPT, dynamic) ────────────────
-
-    /**
-     * Enables vertical resize on the native {@code <textarea>} inside the
-     * Vaadin web component so the user can drag the bottom-right handle at
-     * runtime. Initial and minimum heights are applied via CSS.
-     */
-    private static void makeResizable(TextArea field, String initialHeight, String minHeight) {
-        field.setHeight(initialHeight);
-        field.setMinHeight(minHeight);
-        field.getElement().executeJs(
-                "const root = this;" +
-                        "const ta = root.shadowRoot && root.shadowRoot.querySelector('textarea')" +
-                        "         ? root.shadowRoot.querySelector('textarea')" +
-                        "         : root.querySelector('textarea');" +
-                        "if (ta) {" +
-                        "  ta.style.resize = 'vertical';" +
-                        "  ta.style.overflow = 'auto';" +
-                        "  ta.style.minHeight = '" + minHeight + "';" +
-                        "}"
-        );
-    }
-
-    // ─── Section: Scope & versioning ───────────────────────────────
-
-    /**
-     * Null → empty string. Required by Vaadin {@code TextField.setValue}.
-     */
-    protected static String nz(String s) {
-        return s == null ? "" : s;
-    }
-
-    // ─── Section: Metadata ─────────────────────────────────────────
-
-    /**
-     * Blank → null. Used before writing into the DTO.
-     */
-    protected static String trim(String s) {
-        return (s == null || s.isBlank()) ? null : s.trim();
-    }
-
-    // ==================================================================
-    // Section & grid builders
-    // ==================================================================
-
-    protected static boolean isBlank(String s) {
-        return s == null || s.isBlank();
-    }
-
-    private void buildForm(boolean identityReadOnly) {
-        Div root = new Div();
-        root.addClassName("regulation-form");
-        root.setWidthFull();
-
-        root.add(buildIdentificationSection(identityReadOnly));
-        root.add(buildPayloadSection());
-        root.add(buildScopeSection(identityReadOnly));
-        root.add(buildMetadataSection());
-
+        VerticalLayout root = PilotDialogLayout.stack();
+        root.add(buildTabs());
         add(root);
     }
 
-    // ==================================================================
-    // Runtime-resizable TextArea
-    // ==================================================================
+    private Component buildTabs() {
+        TabSheet tabs = new TabSheet();
+        tabs.setWidthFull();
+        tabs.add(new Tab(I18n.t("regulation.section.identity")), buildIdentificationTab());
+        tabs.add(new Tab(I18n.t("regulation.section.payload")), buildPayloadSection());
+        tabs.add(new Tab(I18n.t("regulation.section.scope")), buildScopeSection());
+        return tabs;
+    }
 
-    private Component buildIdentificationSection(boolean readOnly) {
+    private Component buildIdentificationTab() {
+        VerticalLayout tab = PilotDialogLayout.stack();
+        tab.add(buildIdentitySection(), buildMetadataSection());
+        return tab;
+    }
+
+    private VerticalLayout buildIdentitySection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("regulation.section.identity"), VaadinIcon.INFO_CIRCLE);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
         categoryCombo = new ComboBox<>(I18n.t("regulation.field.category"));
         categoryCombo.setItems(IEnumRegulationCategory.Types.values());
         categoryCombo.setItemLabelGenerator(I18n::enumLabel);
         categoryCombo.setRequired(true);
-        categoryCombo.setReadOnly(readOnly);
+        categoryCombo.setReadOnly(identityReadOnly);
         categoryCombo.setWidthFull();
 
         keyField = new TextField(I18n.t("regulation.field.key"));
         keyField.setRequired(true);
         keyField.setPlaceholder("grading.passing-grade");
         keyField.setHelperText(I18n.t("regulation.field.key.helper"));
-        keyField.setReadOnly(readOnly);
+        keyField.setReadOnly(identityReadOnly);
         keyField.setWidthFull();
 
-        codeField = new TextField("Code");
+        codeField = new TextField(I18n.t("regulation.field.code"));
         codeField.setReadOnly(true);
         codeField.setWidthFull();
 
-        FormLayout grid = newGrid();
-        grid.add(categoryCombo, keyField, codeField);
-
-        return section(
-                I18n.t("regulation.section.identity"),
-                VaadinIcon.INFO_CIRCLE,
-                grid);
+        form.add(categoryCombo, keyField, codeField);
+        section.add(form);
+        return section;
     }
 
-    // ==================================================================
-    // Mode switch
-    // ==================================================================
+    private VerticalLayout buildMetadataSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("regulation.section.metadata"), VaadinIcon.FILE_TEXT);
+        FormLayout form = PilotDialogLayout.responsiveForm();
 
-    private Component buildPayloadSection() {
-        // ── Mode selector (drives the whole section) ──────────────
+        descriptionField = new TextField(I18n.t("regulation.field.description"));
+        descriptionField.setWidthFull();
+
+        activeCheckbox = new Checkbox(I18n.t("regulation.field.active"));
+        activeCheckbox.setValue(true);
+        activeCheckbox.setHelperText(I18n.t("regulation.field.active.helper"));
+
+        form.add(descriptionField, activeCheckbox);
+        form.setColspan(descriptionField, 2);
+        form.setColspan(activeCheckbox, 2);
+        section.add(form);
+        return section;
+    }
+
+    private VerticalLayout buildPayloadSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("regulation.section.payload"), VaadinIcon.EDIT);
+
+        /* Mode selector: drives the whole section. */
         modeCombo = new ComboBox<>(I18n.t("regulation.field.mode"));
         modeCombo.setItems(IEnumRegulationMode.Types.values());
         modeCombo.setItemLabelGenerator(I18n::enumLabel);
@@ -230,41 +189,34 @@ public abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         modeCombo.setWidthFull();
         modeCombo.setHelperText(I18n.t("regulation.field.mode.helper"));
 
-        // ── VALUE group ────────────────────────────────────────────
+        /* VALUE group. */
         valueTypeCombo = new ComboBox<>(I18n.t("regulation.field.valueType"));
         valueTypeCombo.setItems(IEnumRegulationValueType.Types.values());
         valueTypeCombo.setItemLabelGenerator(I18n::enumLabel);
         valueTypeCombo.setValue(IEnumRegulationValueType.Types.STRING);
         valueTypeCombo.setWidthFull();
 
-        valueField = new TextArea(I18n.t("regulation.field.value"));
-        valueField.setWidthFull();
+        valueField = PilotDialogLayout.tall(new TextArea(I18n.t("regulation.field.value")));
         valueField.setRequired(true);
         valueField.addClassName("regulation-form__code");
-        makeResizable(valueField, "120px", "80px");
+        makeResizable(valueField, VALUE_HEIGHT, VALUE_MIN_HEIGHT);
 
-        FormLayout valueGrid = newGrid();
-        valueGrid.add(valueTypeCombo);
-        valueGrid.setColspan(valueTypeCombo, 2);
-        valueGrid.add(valueField);
-        valueGrid.setColspan(valueField, 2);
+        valueGroup = PilotDialogLayout.responsiveForm();
+        valueGroup.add(valueTypeCombo, valueField);
+        valueGroup.setColspan(valueTypeCombo, 2);
+        valueGroup.setColspan(valueField, 2);
 
-        valueGroup = new Div(valueGrid);
-        valueGroup.addClassName("regulation-form__payload-group");
-        valueGroup.setWidthFull();
-
-        // ── SCRIPT group ───────────────────────────────────────────
+        /* SCRIPT group. */
         scriptLanguageCombo = new ComboBox<>(I18n.t("regulation.field.scriptLanguage"));
         scriptLanguageCombo.setItems(IEnumScriptLanguage.Types.values());
         scriptLanguageCombo.setItemLabelGenerator(I18n::enumLabel);
         scriptLanguageCombo.setValue(IEnumScriptLanguage.Types.SPEL);
         scriptLanguageCombo.setWidthFull();
 
-        scriptField = new TextArea(I18n.t("regulation.field.script"));
-        scriptField.setWidthFull();
+        scriptField = PilotDialogLayout.tall(new TextArea(I18n.t("regulation.field.script")));
         scriptField.addClassName("regulation-form__code");
         scriptField.setHelperText(I18n.t("regulation.field.script.helper"));
-        makeResizable(scriptField, "220px", "120px");
+        makeResizable(scriptField, SCRIPT_HEIGHT, SCRIPT_MIN_HEIGHT);
 
         inputTypeField = new TextField(I18n.t("regulation.field.inputType"));
         inputTypeField.setPlaceholder("com.edyra.rules.absence.AbsenceInput");
@@ -274,43 +226,29 @@ public abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         outputTypeField.setPlaceholder("com.edyra.rules.absence.AbsenceOutput");
         outputTypeField.setWidthFull();
 
-        FormLayout scriptGrid = newGrid();
-        scriptGrid.add(scriptLanguageCombo);
-        scriptGrid.setColspan(scriptLanguageCombo, 2);
-        scriptGrid.add(scriptField);
-        scriptGrid.setColspan(scriptField, 2);
-        scriptGrid.add(inputTypeField, outputTypeField);
-
-        scriptGroup = new Div(scriptGrid);
-        scriptGroup.addClassName("regulation-form__payload-group");
-        scriptGroup.setWidthFull();
+        scriptGroup = PilotDialogLayout.responsiveForm();
+        scriptGroup.add(scriptLanguageCombo, scriptField, inputTypeField, outputTypeField);
+        scriptGroup.setColspan(scriptLanguageCombo, 2);
+        scriptGroup.setColspan(scriptField, 2);
         scriptGroup.setVisible(false);
 
-        // ── Wire mode → visibility ─────────────────────────────────
         modeCombo.addValueChangeListener(e -> toggleMode(e.getValue()));
 
-        // ── Assemble ───────────────────────────────────────────────
-        Div body = new Div(modeCombo, valueGroup, scriptGroup);
-        body.addClassName("regulation-form__payload-body");
-        body.setWidthFull();
-
-        return section(
-                I18n.t("regulation.section.payload"),
-                VaadinIcon.EDIT,
-                body);
+        section.add(modeCombo, valueGroup, scriptGroup);
+        return section;
     }
 
-    // ==================================================================
-    // Helpers
-    // ==================================================================
+    private VerticalLayout buildScopeSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("regulation.section.scope"), VaadinIcon.CROSSHAIRS);
+        FormLayout form = PilotDialogLayout.responsiveForm();
 
-    private Component buildScopeSection(boolean scopeTypeReadOnly) {
         scopeTypeCombo = new ComboBox<>(I18n.t("regulation.field.scopeType"));
         scopeTypeCombo.setItems(IEnumRegulationScopeType.Types.values());
         scopeTypeCombo.setItemLabelGenerator(I18n::enumLabel);
         scopeTypeCombo.setValue(IEnumRegulationScopeType.Types.TENANT);
         scopeTypeCombo.setRequired(true);
-        scopeTypeCombo.setReadOnly(scopeTypeReadOnly);
+        scopeTypeCombo.setReadOnly(identityReadOnly);
         scopeTypeCombo.setWidthFull();
         scopeTypeCombo.setHelperText(I18n.t("regulation.field.scopeType.helper"));
         scopeTypeCombo.addValueChangeListener(e -> {
@@ -334,41 +272,176 @@ public abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         effectiveToPicker.setWidthFull();
         effectiveToPicker.setHelperText(I18n.t("regulation.field.effectiveTo.helper"));
 
-        FormLayout grid = newGrid();
-        grid.add(scopeTypeCombo, scopeRefField);
-        grid.add(effectiveFromPicker, effectiveToPicker);
-
-        return section(
-                I18n.t("regulation.section.scope"),
-                VaadinIcon.CROSSHAIRS,
-                grid);
+        form.add(scopeTypeCombo, scopeRefField, effectiveFromPicker, effectiveToPicker);
+        section.add(form);
+        return section;
     }
 
-    private Component buildMetadataSection() {
-        descriptionField = new TextField(I18n.t("regulation.field.description"));
-        descriptionField.setWidthFull();
-
-        activeCheckbox = new Checkbox(I18n.t("regulation.field.active"));
-        activeCheckbox.setValue(true);
-        activeCheckbox.setHelperText(I18n.t("regulation.field.active.helper"));
-
-        FormLayout grid = newGrid();
-        grid.add(descriptionField);
-        grid.setColspan(descriptionField, 2);
-        grid.add(activeCheckbox);
-        grid.setColspan(activeCheckbox, 2);
-
-        return section(
-                I18n.t("regulation.section.metadata"),
-                VaadinIcon.FILE_TEXT,
-                grid);
+    /**
+     * Enables vertical resize on the native {@code <textarea>} inside the Vaadin
+     * web component so the user can drag the bottom-right handle at runtime.
+     * Heights are rem constants.
+     */
+    private static void makeResizable(TextArea field, String initialHeight, String minHeight) {
+        field.setHeight(initialHeight);
+        field.setMinHeight(minHeight);
+        field.getElement().executeJs(
+                "const root = this;"
+                        + "const ta = root.shadowRoot && root.shadowRoot.querySelector('textarea')"
+                        + "         ? root.shadowRoot.querySelector('textarea')"
+                        + "         : root.querySelector('textarea');"
+                        + "if (ta) {"
+                        + "  ta.style.resize = 'vertical';"
+                        + "  ta.style.overflow = 'auto';"
+                        + "  ta.style.minHeight = '" + minHeight + "';"
+                        + "}");
     }
 
-    protected void toggleMode(IEnumRegulationMode.Types mode) {
+    /** Shows the VALUE or SCRIPT group and moves the required marker with it. */
+    private void toggleMode(IEnumRegulationMode.Types mode) {
         boolean script = mode == IEnumRegulationMode.Types.SCRIPT;
         valueGroup.setVisible(!script);
         scriptGroup.setVisible(script);
         valueField.setRequired(!script);
         scriptField.setRequired(script);
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** Fills the form from an existing regulation (update flow). */
+    final void fillFrom(RegulationDto dto) {
+        categoryCombo.setValue(dto.getCategory());
+        keyField.setValue(nz(dto.getKey()));
+        codeField.setValue(nz(dto.getCode()));
+        scopeTypeCombo.setValue(dto.getScopeType());
+
+        // Scope ref is null for TENANT: the field stays disabled and empty.
+        scopeRefField.setValue(nz(dto.getScopeRef()));
+        scopeRefField.setEnabled(dto.getScopeType() != IEnumRegulationScopeType.Types.TENANT);
+
+        modeCombo.setValue(dto.getMode() != null ? dto.getMode() : IEnumRegulationMode.Types.VALUE);
+
+        valueTypeCombo.setValue(dto.getValueType());
+        valueField.setValue(nz(dto.getValue()));
+
+        scriptLanguageCombo.setValue(dto.getScriptLanguage());
+        scriptField.setValue(nz(dto.getScript()));
+        inputTypeField.setValue(nz(dto.getInputType()));
+        outputTypeField.setValue(nz(dto.getOutputType()));
+
+        effectiveFromPicker.setValue(dto.getEffectiveFrom());
+        effectiveToPicker.setValue(dto.getEffectiveTo());
+
+        descriptionField.setValue(nz(dto.getDescription()));
+        activeCheckbox.setValue(dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
+
+        toggleMode(modeCombo.getValue());
+    }
+
+    /**
+     * Copies the form values into the DTO. {@code id}, {@code code} and
+     * {@code scriptHash} are left untouched; the immutable identity fields are
+     * only written on create.
+     */
+    private void applyTo(RegulationDto dto) {
+        boolean script = modeCombo.getValue() == IEnumRegulationMode.Types.SCRIPT;
+
+        if (!identityReadOnly) {
+            dto.setCategory(categoryCombo.getValue());
+            dto.setKey(keyField.getValue().trim());
+            dto.setScopeType(scopeTypeCombo.getValue());
+        }
+
+        dto.setMode(modeCombo.getValue());
+        dto.setValueType(script ? null : valueTypeCombo.getValue());
+        dto.setValue(script ? null : trim(valueField.getValue()));
+        dto.setScriptLanguage(script ? scriptLanguageCombo.getValue() : null);
+        dto.setScript(script ? scriptField.getValue() : null);
+        dto.setInputType(script ? trim(inputTypeField.getValue()) : null);
+        dto.setOutputType(script ? trim(outputTypeField.getValue()) : null);
+
+        // The scope reference must be null when the scope is TENANT.
+        dto.setScopeRef(dto.getScopeType() == IEnumRegulationScopeType.Types.TENANT
+                ? null
+                : trim(scopeRefField.getValue()));
+        dto.setEffectiveFrom(effectiveFromPicker.getValue());
+        dto.setEffectiveTo(effectiveToPicker.getValue());
+
+        dto.setDescription(trim(descriptionField.getValue()));
+        dto.setStatus(activeCheckbox.getValue()
+                ? IEnumEnabledBinaryStatus.Types.ENABLED
+                : IEnumEnabledBinaryStatus.Types.DISABLED);
+    }
+
+    private boolean isValid() {
+        if (modeCombo.getValue() == null
+                || (!identityReadOnly
+                && (categoryCombo.getValue() == null
+                || isBlank(keyField.getValue())
+                || scopeTypeCombo.getValue() == null))) {
+            append(I18n.t("regulation.error.fields.required"));
+            return false;
+        }
+
+        boolean script = modeCombo.getValue() == IEnumRegulationMode.Types.SCRIPT;
+
+        if (!script && isBlank(valueField.getValue())) {
+            append(I18n.t("regulation.error.value.required"));
+            return false;
+        }
+        if (script && (isBlank(scriptField.getValue())
+                || isBlank(inputTypeField.getValue())
+                || isBlank(outputTypeField.getValue()))) {
+            append(I18n.t("regulation.error.script.required"));
+            return false;
+        }
+        return true;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
+
+    @Override
+    protected final boolean onOk() {
+        if (!isValid()) {
+            return false;
+        }
+
+        parentView.showLoading(true);
+        try {
+            RegulationDto dto = target();
+            applyTo(dto);
+            if (!persist(dto)) {
+                return false;
+            }
+            append(I18n.t(messagePrefix + ".success"));
+            return true;
+        } catch (Exception e) {
+            append(I18n.t(messagePrefix + ".error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** Null to empty string (required by {@code TextField.setValue}). */
+    private static String nz(String s) {
+        return s == null ? "" : s;
+    }
+
+    /** Blank to null, otherwise trimmed. Used before writing into the DTO. */
+    private static String trim(String s) {
+        return (s == null || s.isBlank()) ? null : s.trim();
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 }

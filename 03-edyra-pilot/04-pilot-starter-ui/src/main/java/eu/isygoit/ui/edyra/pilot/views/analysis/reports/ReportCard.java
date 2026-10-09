@@ -88,13 +88,13 @@ public class ReportCard extends BaseCard<ReportView, Void> {
 
         // Programmation
         bodyContainer.add(createIconRow(VaadinIcon.CLOCK, I18n.t("report.field.schedule"),
-                I18n.t("report.schedule."
-                        + (report.getSchedule() != null ? report.getSchedule() : "NONE"))));
+                eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofValue(
+                        report.getSchedule() != null ? report.getSchedule() : "NONE", "report.schedule")));
 
         // Format
         bodyContainer.add(createIconRow(VaadinIcon.FILE, I18n.t("report.field.format"),
-                report.getFormat() != null
-                        ? I18n.t("report.format." + report.getFormat()) : "-"));
+                eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofValue(
+                        report.getFormat(), "report.format")));
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {

@@ -46,7 +46,7 @@ import java.util.Stack;
 import java.util.stream.Collectors;
 
 /**
- * EDYRA PILOT — Messages.
+ * EDYRA Pilot — Messages.
  *
  * <p>Structure alignée sur {@code ResourcesView} :
  * <ul>

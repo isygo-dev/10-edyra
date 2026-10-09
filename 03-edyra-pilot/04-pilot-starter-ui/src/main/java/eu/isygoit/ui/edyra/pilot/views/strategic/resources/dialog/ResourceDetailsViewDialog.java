@@ -2,51 +2,48 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.resources.dialog;
 
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.LocalDateTime;
 
+/**
+ * Read-only view of a {@link ResourceDto}: every DTO field except {@code id}
+ * (never displayed) is shown. {@code code} is read-only.
+ */
 public class ResourceDetailsViewDialog extends PilotDetailsDialog {
+
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final ResourceDto dto;
 
     public ResourceDetailsViewDialog(ResourceDto dto) {
-        super(I18n.t("resource.dialog.details.title", safeText(dto.getName())));
+        super(I18n.t("resource.dialog.details.title", dash(dto.getName())));
         this.dto = dto;
-        setWidth("760px");
-        setMaxWidth("90%");
-        setResizable(true);
+        applyWidth(PilotDialogLayout.WIDTH_M);
         buildContent();
     }
 
-    private static String safeText(String value) {
-        return value != null && !value.isBlank() ? value : "-";
+    private static String date(LocalDate value) {
+        return value == null ? "-" : value.format(DATE_FMT);
     }
 
-    private String formatDate(java.time.LocalDate value) {
-        return value == null ? "-" : value.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-    }
-
-    private String formatDateTime(LocalDateTime value) {
-        return value == null ? "-" : value.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
-    }
-
-    private String formatId(Long id) {
+    private static String formatId(Long id) {
         return id == null ? "-" : "#" + id;
     }
 
     private void buildContent() {
         Div idGrid = createDetailGrid();
-        addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("resource.field.code"), safeText(dto.getCode()));
-        addFieldToGrid(idGrid, VaadinIcon.BOOK, I18n.t("resource.field.name"), safeText(dto.getName()));
-        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(idGrid, VaadinIcon.FOLDER,
+        addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("resource.field.code"), dash(dto.getCode()));
+        addFieldToGrid(idGrid, VaadinIcon.BOOK, I18n.t("resource.field.name"), dash(dto.getName()));
+        PilotEnumTag.addDetailField(idGrid, VaadinIcon.FOLDER,
                 I18n.t("resource.field.category"), dto.getCategory(), "resource.category");
-        addFieldToGrid(idGrid, VaadinIcon.LIST, I18n.t("resource.field.subCategory"), safeText(dto.getSubCategory()));
-        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(idGrid, VaadinIcon.CHECK_CIRCLE,
+        addFieldToGrid(idGrid, VaadinIcon.LIST, I18n.t("resource.field.subCategory"), dash(dto.getSubCategory()));
+        PilotEnumTag.addDetailField(idGrid, VaadinIcon.CHECK_CIRCLE,
                 I18n.t("resource.field.status"), dto.getStatus(), "resource.status");
         addTab(I18n.t("resource.dialog.details.section.identification"),
                 createSection(I18n.t("resource.dialog.details.section.identification"), idGrid));
@@ -66,51 +63,37 @@ public class ResourceDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("resource.dialog.details.section.assignment"), assignmentGrid));
 
         Div stockGrid = createDetailGrid();
-        addFieldToGrid(stockGrid, VaadinIcon.PACKAGE, I18n.t("resource.field.quantity"),
-                dto.getQuantity() == null ? "-" : String.valueOf(dto.getQuantity()));
-        addFieldToGrid(stockGrid, VaadinIcon.LIST_OL, I18n.t("resource.field.unit"),
-                safeText(dto.getUnit()));
+        addFieldToGrid(stockGrid, VaadinIcon.PACKAGE, I18n.t("resource.field.quantity"), dash(dto.getQuantity()));
+        addFieldToGrid(stockGrid, VaadinIcon.LIST_OL, I18n.t("resource.field.unit"), dash(dto.getUnit()));
         addTab(I18n.t("resource.dialog.details.section.stock"),
                 createSection(I18n.t("resource.dialog.details.section.stock"), stockGrid));
 
         Div lifeGrid = createDetailGrid();
         addFieldToGrid(lifeGrid, VaadinIcon.CALENDAR, I18n.t("resource.field.acquisitionDate"),
-                formatDate(dto.getAcquisitionDate()));
+                date(dto.getAcquisitionDate()));
         addFieldToGrid(lifeGrid, VaadinIcon.TIMER, I18n.t("resource.field.lifetimeYears"),
-                dto.getLifetimeYears() == null ? "-" : dto.getLifetimeYears() + " an(s)");
+                dash(dto.getLifetimeYears()));
         addFieldToGrid(lifeGrid, VaadinIcon.MONEY, I18n.t("resource.field.purchaseCost"),
                 dto.getPurchaseCost() == null ? "-" : dto.getPurchaseCost().toPlainString());
-        addFieldToGrid(lifeGrid, VaadinIcon.COINS, I18n.t("resource.field.currency"),
-                safeText(dto.getCurrency()));
+        addFieldToGrid(lifeGrid, VaadinIcon.COINS, I18n.t("resource.field.currency"), dash(dto.getCurrency()));
         addFieldToGrid(lifeGrid, VaadinIcon.TRUCK, I18n.t("resource.field.supplier"),
                 formatId(dto.getSupplierId()));
         addFieldToGrid(lifeGrid, VaadinIcon.PIN, I18n.t("resource.field.serialNumber"),
-                safeText(dto.getSerialNumber()));
+                dash(dto.getSerialNumber()));
         addTab(I18n.t("resource.dialog.details.section.lifecycle"),
                 createSection(I18n.t("resource.dialog.details.section.lifecycle"), lifeGrid));
 
         Div descGrid = createDetailGrid();
         addFieldToGrid(descGrid, VaadinIcon.FILE_TEXT, I18n.t("resource.field.description"),
-                safeText(dto.getDescription()));
+                dash(dto.getDescription()));
         addTab(I18n.t("resource.dialog.details.section.description"),
                 createSection(I18n.t("resource.dialog.details.section.description"), descGrid));
 
         Div notesGrid = createDetailGrid();
-        addFieldToGrid(notesGrid, VaadinIcon.COMMENT, I18n.t("resource.field.notes"),
-                safeText(dto.getNotes()));
+        addFieldToGrid(notesGrid, VaadinIcon.COMMENT, I18n.t("resource.field.notes"), dash(dto.getNotes()));
         addTab(I18n.t("resource.dialog.details.section.notes"),
                 createSection(I18n.t("resource.dialog.details.section.notes"), notesGrid));
 
-        Div auditGrid = createDetailGrid();
-        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, I18n.t("common.audit.createdAt"),
-                formatDateTime(dto.getCreateDate()));
-        addFieldToGrid(auditGrid, VaadinIcon.USER, I18n.t("common.audit.createdBy"),
-                safeText(dto.getCreatedBy()));
-        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR_CLOCK, I18n.t("common.audit.updatedAt"),
-                formatDateTime(dto.getUpdateDate()));
-        addFieldToGrid(auditGrid, VaadinIcon.USER, I18n.t("common.audit.updatedBy"),
-                safeText(dto.getUpdatedBy()));
-        String auditTitle = I18n.t("common.details.section.audit");
-        addTab(auditTitle, createSection(auditTitle, auditGrid));
+        addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
 }

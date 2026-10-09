@@ -46,7 +46,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * EDYRA PILOT — Gestion des classes.
+ * EDYRA Pilot — Gestion des classes.
  */
 @Slf4j
 @UIScope

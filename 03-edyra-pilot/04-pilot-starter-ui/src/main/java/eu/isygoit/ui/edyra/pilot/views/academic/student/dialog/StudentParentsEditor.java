@@ -19,6 +19,7 @@ import eu.isygoit.enums.IEnumParentSituation;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.CreateParentDialog;
 import lombok.extern.slf4j.Slf4j;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,12 +56,12 @@ public class StudentParentsEditor extends VerticalLayout {
         setPadding(false);
         setSpacing(true);
         setWidthFull();
-        this.addClassName("edyra-academic-student-dialog-student-parents-editor-this-698bf0d");
+        this.addClassName("wams-dlg-list");
 
         listContainer.setPadding(false);
         listContainer.setSpacing(true);
         listContainer.setWidthFull();
-        listContainer.addClassName("edyra-academic-student-dialog-student-parents-editor-list-container-698bf0d");
+        listContainer.addClassName("wams-dlg-list");
 
         Button addBtn = new Button(I18n.t("student.parents.add"), new Icon(VaadinIcon.PLUS));
         addBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
@@ -189,7 +190,7 @@ public class StudentParentsEditor extends VerticalLayout {
         if (units.isEmpty()) {
             Div empty = new Div();
             empty.addClassName("parents-editor__empty");
-            empty.addClassName("edyra-academic-student-dialog-student-parents-editor-empty-3cd4739");
+            empty.addClassName("wams-dlg-empty--boxed");
             empty.setText(I18n.t("student.parents.empty"));
             listContainer.add(empty);
         }
@@ -238,11 +239,11 @@ public class StudentParentsEditor extends VerticalLayout {
             setPadding(false);
             setSpacing(true);
             setWidthFull();
-            this.addClassName("edyra-academic-student-dialog-student-parents-editor-this-73a8bec");
+            this.addClassName("wams-dlg-section");
 
             /* Header */
             Span title = new Span(I18n.t("student.parents.unit"));
-            title.addClassName("edyra-academic-student-dialog-student-parents-editor-title-8df24bd");
+            title.addClassName("wams-dlg-section__title");
 
             Button removeBtn = new Button(VaadinIcon.TRASH.create());
             removeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ERROR);
@@ -256,7 +257,7 @@ public class StudentParentsEditor extends VerticalLayout {
 
             /* Hint */
             Span hint = new Span(I18n.t("student.parents.select.hint"));
-            hint.addClassName("edyra-academic-student-dialog-student-parents-editor-hint-7964932");
+            hint.addClassName("wams-dlg-help");
 
             /* Father slot */
             fatherCombo = new ComboBox<>(I18n.t("student.parents.father"));
@@ -325,7 +326,7 @@ public class StudentParentsEditor extends VerticalLayout {
             FormLayout form = new FormLayout();
             form.setResponsiveSteps(
                     new FormLayout.ResponsiveStep("0", 1),
-                    new FormLayout.ResponsiveStep("600px", 2));
+                    new FormLayout.ResponsiveStep(PilotDialogLayout.TWO_COLUMNS_FROM, 2));
             form.setWidthFull();
             form.add(situationCombo, primaryCombo);
             form.add(financialCombo, guardianCombo);

@@ -12,12 +12,19 @@ import eu.isygoit.enums.IEnumAssignmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Assigns an enrollment to a class (single plain form). Edited assignment fields: {@code schoolClass}
+ * (business code, {@code schoolClassName} derived from the picked class) and {@code assignmentDate}.
+ * {@code id} is never displayed; {@code enrollment} comes from the enrollment, {@code status} is
+ * PROVISIONAL and {@code endDate} stays empty (active) by business rule; audit fields are server-managed.
+ */
 public class AssignClassDialog extends PilotActionDialog {
 
     private final EnrollmentView parentView;
@@ -41,14 +48,13 @@ public class AssignClassDialog extends PilotActionDialog {
         this.enrollment = enrollment;
 
         setOkButtonText(I18n.t("enrollment.dialog.assign.class.button"));
-        setWidth("500px");
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_S);
 
         buildForm();
     }
 
     private void buildForm() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+        FormLayout form = PilotDialogLayout.responsiveForm();
 
         // IMappedCrudApi.findAllList() → ResponseEntity<List<SchoolClassMinDto>>
         List<SchoolClassMinDto> classes = schoolClassServiceApi.findAllList().getBody();

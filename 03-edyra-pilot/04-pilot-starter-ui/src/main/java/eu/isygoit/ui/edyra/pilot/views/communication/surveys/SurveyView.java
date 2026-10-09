@@ -38,7 +38,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * EDYRA PILOT — Enquêtes.
+ * EDYRA Pilot — Enquêtes.
  *
  * <p>Structure alignée sur {@code ResourcesView} :
  * <ul>

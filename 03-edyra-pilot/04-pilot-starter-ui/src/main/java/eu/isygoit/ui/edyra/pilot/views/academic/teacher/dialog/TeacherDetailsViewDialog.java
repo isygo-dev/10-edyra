@@ -2,17 +2,11 @@ package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.dependency.CssImport;
-import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.tabs.Tab;
-import com.vaadin.flow.component.tabs.TabSheet;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
@@ -22,252 +16,255 @@ import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAccessor;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Read-only teacher and linked staff details, without composing a staff dialog.
+ * Read-only view of a {@link TeacherDto} and its linked {@link StaffDto}: every
+ * field except the {@code id}s (never displayed) is shown, grouped in tabs. The
+ * teacher audit is shown in the audit tab.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class TeacherDetailsViewDialog extends PilotDetailsDialog {
 
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+    private final TeacherDto teacher;
+    private final StaffDto staff;
+    private final StaffFacadeServiceApi staffService;
+
     public TeacherDetailsViewDialog(TeacherDto teacher, TeacherServiceApi teacherService,
                                     StaffFacadeServiceApi staffService) {
-        this(resolve(teacher, teacherService, staffService));
+        this(resolve(teacher, teacherService, staffService), staffService);
     }
 
-    private TeacherDetailsViewDialog(Resolved resolved) {
-        super(I18n.t("staff.dialog.details.title",
-                resolved.staff == null ? "" : fullName(resolved.staff)));
-        setWidth("920px");
-        setMaxWidth("95%");
-        setResizable(true);
-        TabSheet tabs = new TabSheet();
-        tabs.setWidthFull();
-        tabs.add(new Tab("Teacher"), teacherTab(resolved.teacher));
-        if (resolved.staff == null) {
-            VerticalLayout content = new VerticalLayout(tabs, new Span(I18n.t("teacher.files.no.linked.staff")));
-            content.setPadding(false);
-            content.setWidthFull();
-            add(content);
+    private TeacherDetailsViewDialog(Resolved resolved, StaffFacadeServiceApi staffService) {
+        super(I18n.t("teacher.dialog.details.title", fullName(resolved.teacher, resolved.staff)));
+        this.teacher = resolved.teacher;
+        this.staff = resolved.staff;
+        this.staffService = staffService;
+
+        applyWidth(PilotDialogLayout.WIDTH_L);
+        buildContent();
+    }
+
+    /* ------------------------------------------------------------------
+     * Content
+     * ------------------------------------------------------------------ */
+
+    private void buildContent() {
+        addTeacherTab();
+        if (staff != null) {
+            addStaffIdentityTab();
+            addStaffContactTab();
+            addStaffProfessionalTab();
+            addStaffContractTab();
+            addStaffTeachingTab();
+            addTab(I18n.t("teacher.tab.files"), buildFilesSection());
+        }
+        if (teacher != null) {
+            addAuditTab(teacher.getCreatedBy(), teacher.getCreateDate(),
+                    teacher.getUpdatedBy(), teacher.getUpdateDate());
+        }
+    }
+
+    private void addTeacherTab() {
+        VerticalLayout content = PilotDialogLayout.stack();
+        if (teacher == null) {
+            content.add(PilotDialogLayout.help(I18n.t("teacher.dialog.details.unavailable")));
+            addTab(I18n.t("teacher.tab.teacher"), content);
             return;
         }
-        tabs.add(new Tab(I18n.t("staff.tab.identity")), identityTab(resolved.staff));
-        tabs.add(new Tab(I18n.t("staff.tab.contact")), contactTab(resolved.staff));
-        tabs.add(new Tab(I18n.t("staff.tab.professional")), professionalTab(resolved.staff));
-        tabs.add(new Tab(I18n.t("staff.tab.contract")), contractTab(resolved.staff));
-        tabs.add(new Tab(I18n.t("staff.tab.teaching")), teachingTab(resolved.staff));
-        tabs.add(new Tab(I18n.t("staff.tab.files")), filesTab(resolved.staff, resolved.staffService));
-        VerticalLayout content = new VerticalLayout(staffHeader(resolved.staff), tabs);
-        content.setPadding(false);
-        content.setSpacing(true);
-        content.setWidthFull();
-        add(content);
-    }
 
-    private static Component teacherTab(TeacherDto teacher) {
-        FormLayout form = form();
-        if (teacher == null) {
-            form.add(new Span("Teacher details unavailable"));
-            return form;
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("teacher.field.code"), dash(teacher.getCode()));
+        PilotEnumTag.addDetailField(grid, VaadinIcon.CHECK_CIRCLE, I18n.t("teacher.field.status"),
+                teacher.getStatus(), "teacher.status");
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("teacher.field.first.name"), dash(teacher.getFirstName()));
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("teacher.field.last.name"), dash(teacher.getLastName()));
+        addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("teacher.field.email"), dash(teacher.getEmail()));
+        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("teacher.field.phone"), dash(teacher.getPhone()));
+        addFieldToGrid(grid, VaadinIcon.CONNECT, I18n.t("teacher.field.staff"), dash(teacher.getStaff()));
+        addFieldToGrid(grid, VaadinIcon.ACADEMY_CAP, I18n.t("teacher.field.specialization"),
+                dash(teacher.getSpecialization()));
+        addFieldToGrid(grid, VaadinIcon.DIPLOMA, I18n.t("teacher.field.qualifications"),
+                join(teacher.getQualifications()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("teacher.field.hire.date"),
+                dateTime(teacher.getHireDate()));
+
+        content.add(buildHero(), createSection(I18n.t("teacher.section.teacher"), grid));
+        if (staff == null) {
+            content.add(PilotDialogLayout.help(I18n.t("teacher.files.no.linked.staff")));
         }
-        form.add(field("teacher.field.code", teacher.getCode()),
-                enumField("teacher.field.status", teacher.getStatus(), "teacher.status"),
-                field("teacher.field.first.name", teacher.getFirstName()),
-                field("teacher.field.last.name", teacher.getLastName()),
-                field("teacher.field.email", teacher.getEmail()),
-                field("teacher.field.phone", teacher.getPhone()),
-                field("teacher.field.staff", teacher.getStaff()),
-                field("teacher.field.specialization", teacher.getSpecialization()),
-                field("teacher.field.qualifications", join(teacher.getQualifications())),
-                field("teacher.field.hire.date", teacher.getHireDate()));
-        form.add(field("Created by", teacher.getCreatedBy()),
-                field("Created at", teacher.getCreateDate()),
-                field("Updated by", teacher.getUpdatedBy()),
-                field("Updated at", teacher.getUpdateDate()));
-        return form;
+        addTab(I18n.t("teacher.tab.teacher"), content);
     }
 
-    private static Component staffHeader(StaffDto staff) {
-        HorizontalLayout header = new HorizontalLayout();
-        header.setWidthFull();
-        header.setAlignItems(FlexComponent.Alignment.CENTER);
-        header.setSpacing(true);
-        header.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-hero-aeb8375");
+    private void addStaffIdentityTab() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("staff.field.code"), dash(staff.getCode()));
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.title"), dash(staff.getTitle()));
+        PilotEnumTag.addDetailField(grid, VaadinIcon.USER_CARD, I18n.t("staff.field.gender"),
+                staff.getGender(), "staff.gender");
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.firstName"), dash(staff.getFirstName()));
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.lastName"), dash(staff.getLastName()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("staff.field.birthDate"), date(staff.getBirthDate()));
+        addFieldToGrid(grid, VaadinIcon.CREDIT_CARD, I18n.t("staff.field.nationalId"), dash(staff.getNationalId()));
+        addTab(I18n.t("teacher.tab.identity"), createSection(I18n.t("teacher.tab.identity"), grid));
+    }
 
-        Div avatar = new Div();
-        avatar.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-avatar-wrap-45ba542");
-        if (staff.getImagePath() != null && !staff.getImagePath().isBlank()) {
-            Image image = new Image(staff.getImagePath(), "");
-            image.setWidth("100%");
-            image.setHeight("100%");
-            image.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-img-1e5126a");
-            avatar.add(image);
+    private void addStaffContactTab() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("staff.field.email"), dash(staff.getEmail()));
+        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("staff.field.phone"), dash(staff.getPhone()));
+        addFieldToGrid(grid, VaadinIcon.HOME, I18n.t("staff.field.address"), dash(staff.getAddress()));
+        addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("staff.field.city"), dash(staff.getCity()));
+        addFieldToGrid(grid, VaadinIcon.MAP_MARKER, I18n.t("staff.field.postalCode"), dash(staff.getPostalCode()));
+        addFieldToGrid(grid, VaadinIcon.FLAG, I18n.t("staff.field.country"), dash(staff.getCountry()));
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.emergencyContactName"),
+                dash(staff.getEmergencyContactName()));
+        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("staff.field.emergencyContactPhone"),
+                dash(staff.getEmergencyContactPhone()));
+        addTab(I18n.t("teacher.tab.contact"), createSection(I18n.t("teacher.tab.contact"), grid));
+    }
+
+    private void addStaffProfessionalTab() {
+        Div grid = createDetailGrid();
+        PilotEnumTag.addDetailField(grid, VaadinIcon.USER_STAR, I18n.t("staff.field.role"),
+                staff.getRole(), "staff.role");
+        PilotEnumTag.addDetailField(grid, VaadinIcon.CHECK_CIRCLE, I18n.t("staff.field.status"),
+                staff.getStatus(), "staff.status");
+        addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("staff.field.staffCategory"), dash(staff.getStaffCategory()));
+        addFieldToGrid(grid, VaadinIcon.BRIEFCASE, I18n.t("staff.field.jobTitle"), dash(staff.getJobTitle()));
+        addFieldToGrid(grid, VaadinIcon.STAR, I18n.t("staff.field.grade"), dash(staff.getGrade()));
+        addFieldToGrid(grid, VaadinIcon.COG, I18n.t("staff.field.service"), dash(staff.getService()));
+        addFieldToGrid(grid, VaadinIcon.MAP_MARKER, I18n.t("staff.field.site"), dash(staff.getSite()));
+        addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("staff.field.department"), dash(staff.getDepartment()));
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.managerId"), dash(staff.getManagerId()));
+        addTab(I18n.t("teacher.tab.professional"), createSection(I18n.t("teacher.tab.professional"), grid));
+    }
+
+    private void addStaffContractTab() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("staff.field.hireDate"), date(staff.getHireDate()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("staff.field.probationEndDate"),
+                date(staff.getProbationEndDate()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("staff.field.contractStartDate"),
+                date(staff.getContractStartDate()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("staff.field.contractEndDate"),
+                date(staff.getContractEndDate()));
+        PilotEnumTag.addDetailField(grid, VaadinIcon.FILE_TEXT, I18n.t("staff.field.contractType"),
+                staff.getContractType(), "staff.contract");
+        PilotEnumTag.addDetailField(grid, VaadinIcon.TIME_FORWARD, I18n.t("staff.field.workload"),
+                staff.getWorkload(), "staff.workload");
+        addFieldToGrid(grid, VaadinIcon.CLOCK, I18n.t("staff.field.weeklyHours"), dash(staff.getWeeklyHours()));
+        addFieldToGrid(grid, VaadinIcon.PIE_CHART, I18n.t("staff.field.fte"), dash(staff.getFte()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_CLOCK, I18n.t("staff.field.workSchedule"),
+                dash(staff.getWorkSchedule()));
+        addFieldToGrid(grid, VaadinIcon.CALENDAR_USER, I18n.t("staff.field.remainingLeave"),
+                dash(staff.getRemainingLeaveDays()));
+        addTab(I18n.t("teacher.tab.contract"), createSection(I18n.t("teacher.tab.contract"), grid));
+    }
+
+    private void addStaffTeachingTab() {
+        Div grid = createDetailGrid();
+        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.mainSubject"), dash(staff.getMainSubject()));
+        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.secondarySubjects"),
+                subjects(staff.getSecondarySubjects()));
+        addFieldToGrid(grid, VaadinIcon.LEVEL_UP, I18n.t("staff.field.teachingLevels"),
+                levels(staff.getTeachingLevels()));
+
+        HorizontalLayout languageTags = new HorizontalLayout();
+        languageTags.setSpacing(true);
+        if (staff.getLanguages() != null && !staff.getLanguages().isEmpty()) {
+            staff.getLanguages().forEach(language -> languageTags.add(PilotEnumTag.of(language, "language")));
         } else {
-            Icon placeholder = VaadinIcon.USER.create();
-            placeholder.setSize("48px");
-            placeholder.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-icon-1a38f4e");
-            avatar.add(placeholder);
+            languageTags.add(PilotEnumTag.ofLabel("-", "UNKNOWN"));
+        }
+        grid.add(PilotEnumTag.detailField(VaadinIcon.FLAG, I18n.t("staff.field.languages"), languageTags));
+
+        addFieldToGrid(grid, VaadinIcon.DIPLOMA, I18n.t("staff.field.certifications"),
+                join(staff.getCertifications()));
+        addFieldToGrid(grid, VaadinIcon.LIGHTBULB, I18n.t("staff.field.skills"), join(staff.getSkills()));
+        addFieldToGrid(grid, VaadinIcon.DIPLOMA, I18n.t("staff.field.qualifications"),
+                dash(staff.getQualifications()));
+        addFieldToGrid(grid, VaadinIcon.ACADEMY_CAP, I18n.t("staff.field.trainings"), join(staff.getTrainings()));
+        addFieldToGrid(grid, VaadinIcon.COMMENT, I18n.t("staff.field.notes"), dash(staff.getNotes()));
+        addTab(I18n.t("teacher.tab.teaching"), createSection(I18n.t("teacher.tab.teaching"), grid));
+    }
+
+    /* ------------------------------------------------------------------
+     * Hero
+     * ------------------------------------------------------------------ */
+
+    private Component buildHero() {
+        String name = fullName(teacher, staff);
+
+        List<Component> chips = new ArrayList<>();
+        if (teacher.getCode() != null && !teacher.getCode().isBlank()) {
+            Span codeChip = new Span(teacher.getCode());
+            codeChip.addClassName("status-chip");
+            codeChip.addClassName("status-chip--neutral");
+            chips.add(codeChip);
+        }
+        if (teacher.getStatus() != null) {
+            chips.add(PilotEnumTag.of(teacher.getStatus(), "teacher.status"));
+        }
+        if (staff != null && staff.getRole() != null) {
+            chips.add(PilotEnumTag.of(staff.getRole(), "staff.role"));
         }
 
-        VerticalLayout info = new VerticalLayout();
-        info.setPadding(false);
-        info.setSpacing(false);
-        info.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-info-abaad5e");
-        info.setWidthFull();
-        Span name = new Span(fullName(staff));
-        name.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-name-a4b1961");
-        Span role = staff.getRole() == null ? new Span()
-                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(staff.getRole(), "staff.role");
-        Span email = new Span(staff.getEmail() == null ? "" : staff.getEmail());
-        email.addClassName("edyra-strategic-staff-dialog-staff-details-view-dialog-email-c40a8b5");
-        info.add(name, role, email);
-        header.add(avatar, info);
-        header.expand(info);
-        return header;
+        String email = teacher.getEmail() != null ? teacher.getEmail() : staff == null ? null : staff.getEmail();
+        return new DetailHero(staff == null ? null : staff.getImagePath(), name, email,
+                chips.toArray(Component[]::new));
     }
 
-    private static Component identityTab(StaffDto staff) {
-        FormLayout form = form();
-        form.add(field("staff.field.code", staff.getCode()), field("staff.field.title", staff.getTitle()),
-                field("staff.field.firstName", staff.getFirstName()), field("staff.field.lastName", staff.getLastName()),
-                enumField("staff.field.gender", staff.getGender(), "staff.gender"),
-                field("staff.field.birthDate", staff.getBirthDate()),
-                field("staff.field.nationalId", staff.getNationalId()), field("staff.field.email", staff.getEmail()),
-                field("staff.field.phone", staff.getPhone()));
-        return form;
-    }
+    /* ------------------------------------------------------------------
+     * Files (staff)
+     * ------------------------------------------------------------------ */
 
-    private static Component contactTab(StaffDto staff) {
-        FormLayout form = form();
-        form.add(field("staff.field.address", staff.getAddress()), field("staff.field.city", staff.getCity()),
-                field("staff.field.postalCode", staff.getPostalCode()), field("staff.field.country", staff.getCountry()),
-                field("staff.field.emergencyContactName", staff.getEmergencyContactName()),
-                field("staff.field.emergencyContactPhone", staff.getEmergencyContactPhone()));
-        return form;
-    }
-
-    private static Component professionalTab(StaffDto staff) {
-        FormLayout form = form();
-        form.add(enumField("staff.field.role", staff.getRole(), "staff.role"),
-                enumField("staff.field.status", staff.getStatus(), "staff.status"),
-                field("staff.field.staffCategory", staff.getStaffCategory()), field("staff.field.jobTitle", staff.getJobTitle()),
-                field("staff.field.grade", staff.getGrade()), field("staff.field.service", staff.getService()),
-                field("staff.field.site", staff.getSite()), field("staff.field.department", staff.getDepartment()),
-                field("staff.field.managerId", staff.getManagerId()));
-        return form;
-    }
-
-    private static Component contractTab(StaffDto staff) {
-        FormLayout form = form();
-        form.add(field("staff.field.hireDate", staff.getHireDate()),
-                field("staff.field.probationEndDate", staff.getProbationEndDate()),
-                field("staff.field.contractStartDate", staff.getContractStartDate()),
-                field("staff.field.contractEndDate", staff.getContractEndDate()),
-                enumField("staff.field.contractType", staff.getContractType(), "staff.contract"),
-                enumField("staff.field.workload", staff.getWorkload(), "staff.workload"),
-                field("staff.field.weeklyHours", staff.getWeeklyHours()), field("staff.field.fte", staff.getFte()),
-                field("staff.field.workSchedule", staff.getWorkSchedule()),
-                field("staff.field.remainingLeave", staff.getRemainingLeaveDays()));
-        return form;
-    }
-
-    private static Component teachingTab(StaffDto staff) {
-        FormLayout form = form();
-        form.add(field("staff.field.mainSubject", staff.getMainSubject()),
-                field("staff.field.secondarySubjects", subjects(staff.getSecondarySubjects())),
-                field("staff.field.teachingLevels", levels(staff.getTeachingLevels())),
-                enumTagsField("staff.field.languages", staff.getLanguages(), "language"),
-                field("staff.field.certifications", join(staff.getCertifications())),
-                field("staff.field.skills", join(staff.getSkills())),
-                field("staff.field.qualifications", staff.getQualifications()),
-                field("staff.field.trainings", join(staff.getTrainings())),
-                field("staff.field.notes", staff.getNotes()));
-        return form;
-    }
-
-    private static Component filesTab(StaffDto staff, StaffFacadeServiceApi service) {
-        VerticalLayout layout = new VerticalLayout();
-        layout.setPadding(false);
-        layout.setSpacing(true);
-        layout.setWidthFull();
+    private Component buildFilesSection() {
+        VerticalLayout tab = PilotDialogLayout.stack();
 
         String primaryName = staff.getOriginalFileName();
         if (primaryName != null && !primaryName.isBlank()) {
+            VerticalLayout primary = PilotDialogLayout.section(
+                    I18n.t("staff.field.primary.document"), VaadinIcon.FILE_TEXT_O);
             OneFilesManager primaryFile = OneFilesManager.create()
                     .readOnly(true)
-                    .downloader((fileId, version) -> service.downloadFile(staff.getId(), null))
+                    .downloader((fileId, version) -> staffService.downloadFile(staff.getId(), null))
                     .build();
             primaryFile.setFile(primaryName, staff.getType(), staff.getId());
-            layout.add(primaryFile);
+            primary.add(primaryFile);
+            tab.add(primary);
         }
 
+        VerticalLayout multi = PilotDialogLayout.section(
+                I18n.t("staff.field.additional.files"), VaadinIcon.FILE);
         AdditionalFilesManager<?> additionalFiles = AdditionalFilesManager.from(staff.getAdditionalFiles())
                 .emptyMessage(I18n.t("staff.dialog.details.files.empty"))
                 .readOnly(true)
-                .downloader((fileId, version) -> service.download(staff.getId(), fileId, version))
+                .downloader((fileId, version) -> staffService.download(staff.getId(), fileId, version))
                 .build();
-        layout.add(additionalFiles);
-        return layout;
+        multi.add(additionalFiles);
+        tab.add(multi);
+        return tab;
     }
 
-    private static FormLayout form() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("700px", 2));
-        return form;
-    }
-
-    private static Span field(String key, Object value) {
-        Span field = new Span(I18n.t(key) + ": " + (value == null ? "" : value));
-        field.setWidthFull();
-        return field;
-    }
-
-    private static Component enumField(String key, Enum<?> value, String translationPrefix) {
-        HorizontalLayout field = new HorizontalLayout(
-                new Span(I18n.t(key) + ":"),
-                value == null ? new Span("—")
-                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(value, translationPrefix));
-        field.setWidthFull();
-        field.setAlignItems(FlexComponent.Alignment.CENTER);
-        field.setSpacing(true);
-        return field;
-    }
-
-    private static Component enumTagsField(
-            String key,
-            List<? extends Enum<?>> values,
-            String translationPrefix) {
-        HorizontalLayout field = new HorizontalLayout();
-        field.setWidthFull();
-        field.setAlignItems(FlexComponent.Alignment.CENTER);
-        field.setSpacing(true);
-        field.add(new Span(I18n.t(key) + ":"));
-        if (values != null) {
-            values.stream()
-                    .map(value -> eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                            value, translationPrefix))
-                    .forEach(field::add);
-        }
-        return field;
-    }
-
-    private static String subjects(List<SubjectDto> values) {
-        return values == null ? "" : values.stream().map(SubjectDto::getCode).collect(Collectors.joining(", "));
-    }
-
-    private static String levels(List<SchoolLevelDto> values) {
-        return values == null ? "" : values.stream().map(SchoolLevelDto::getCode).collect(Collectors.joining(", "));
-    }
-
-    private static String join(List<String> values) {
-        return values == null ? "" : String.join(", ", values);
-    }
+    /* ------------------------------------------------------------------
+     * Data loading
+     * ------------------------------------------------------------------ */
 
     private static Resolved resolve(TeacherDto teacher, TeacherServiceApi teacherService,
                                     StaffFacadeServiceApi staffService) {
@@ -276,28 +273,65 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
                 && teacher.getId() != null && teacherService != null) {
             try {
                 var response = teacherService.findById(teacher.getId());
-                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) resolvedTeacher = response.getBody();
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    resolvedTeacher = response.getBody();
+                }
             } catch (Exception ex) {
                 log.warn("Failed to reload teacher {}", teacher.getId(), ex);
             }
         }
-        StaffDto staff = resolvedTeacher == null ? null : resolvedTeacher.getStaffRef();
-        if (staff != null && staff.getId() != null && staffService != null) {
+        StaffDto resolvedStaff = resolvedTeacher == null ? null : resolvedTeacher.getStaffRef();
+        if (resolvedStaff != null && resolvedStaff.getId() != null && staffService != null) {
             try {
-                var response = staffService.findById(staff.getId());
-                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) staff = response.getBody();
+                var response = staffService.findById(resolvedStaff.getId());
+                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    resolvedStaff = response.getBody();
+                }
             } catch (Exception ex) {
-                log.warn("Failed to reload staff {}", staff.getId(), ex);
+                log.warn("Failed to reload staff {}", resolvedStaff.getId(), ex);
             }
         }
-        return new Resolved(resolvedTeacher, staff, staffService);
+        return new Resolved(resolvedTeacher, resolvedStaff);
     }
 
-    private static String fullName(StaffDto staff) {
-        return ((staff.getFirstName() == null ? "" : staff.getFirstName()) + " "
-                + (staff.getLastName() == null ? "" : staff.getLastName())).trim();
+    /* ------------------------------------------------------------------
+     * Helpers
+     * ------------------------------------------------------------------ */
+
+    private static String fullName(TeacherDto teacher, StaffDto staff) {
+        String first = teacher != null ? teacher.getFirstName() : null;
+        String last = teacher != null ? teacher.getLastName() : null;
+        if (first == null && last == null && staff != null) {
+            first = staff.getFirstName();
+            last = staff.getLastName();
+        }
+        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
     }
 
-    private record Resolved(TeacherDto teacher, StaffDto staff, StaffFacadeServiceApi staffService) {
+    private static String date(java.time.LocalDate value) {
+        return value == null ? "-" : value.format(DATE_FMT);
+    }
+
+    private static String dateTime(TemporalAccessor value) {
+        return value == null ? "-" : DATE_TIME_FMT.format(value);
+    }
+
+    private static String subjects(List<SubjectDto> values) {
+        if (values == null || values.isEmpty()) return "-";
+        return values.stream().map(SubjectDto::getCode).filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
+    }
+
+    private static String levels(List<SchoolLevelDto> values) {
+        if (values == null || values.isEmpty()) return "-";
+        return values.stream().map(SchoolLevelDto::getCode).filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
+    }
+
+    private static String join(List<String> values) {
+        return values == null || values.isEmpty() ? "-" : String.join(", ", values);
+    }
+
+    private record Resolved(TeacherDto teacher, StaffDto staff) {
     }
 }

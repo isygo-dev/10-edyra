@@ -1,31 +1,37 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog;
 
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
+import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.binder.Validator;
 import eu.isygoit.dto.data.QuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumQuestionType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogTabs;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
-public class QuestionEditDialog extends Dialog {
+/**
+ * Create / edit form of one {@link QuestionDto}. {@code id} is never shown
+ * ({@code id} of a new question is generated as before), {@code survey} is the
+ * link to the parent survey and is not editable. The question is applied to the
+ * survey in memory; the caller decides when the survey itself is persisted.
+ */
+public class QuestionEditDialog extends PilotActionDialog {
 
     private final QuestionDto question;
     private final SurveyDto survey;
-    private final Runnable onSave;
 
     private final Binder<QuestionDto> binder = new Binder<>();
     private TextField textField;
@@ -34,8 +40,8 @@ public class QuestionEditDialog extends Dialog {
     private Checkbox requiredCheckbox;
 
     public QuestionEditDialog(QuestionDto existing, SurveyDto survey, Runnable onSave) {
+        super(I18n.t(existing == null ? "survey.question.edit.new" : "survey.question.edit.existing"), onSave);
         this.survey = survey;
-        this.onSave = onSave;
 
         if (existing == null) {
             this.question = QuestionDto.builder()
@@ -45,50 +51,53 @@ public class QuestionEditDialog extends Dialog {
                     .options(new ArrayList<>())
                     .required(true)
                     .build();
-            setHeaderTitle(I18n.t("survey.question.edit.new"));
         } else {
             this.question = existing;
-            setHeaderTitle(I18n.t("survey.question.edit.existing"));
         }
 
-        setWidth("550px");
-        setMaxWidth("90%");
+        setOkButtonText(I18n.t("survey.question.edit.save"));
+        setCancelButtonText(I18n.t("survey.question.edit.cancel"));
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_S);
 
         buildForm();
         bindFields();
-
-        Button saveBtn = new Button(I18n.t("survey.question.edit.save"), e -> save());
-        saveBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        Button cancelBtn = new Button(I18n.t("survey.question.edit.cancel"), e -> close());
-        cancelBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-
-        getFooter().add(cancelBtn, saveBtn);
     }
 
     private void buildForm() {
-        FormLayout form = new FormLayout();
-        form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("pilot.dialog.tab.general"), VaadinIcon.QUESTION_CIRCLE);
+        FormLayout form = PilotDialogLayout.responsiveForm();
 
         textField = new TextField(I18n.t("survey.question.text"));
         textField.setPlaceholder(I18n.t("survey.question.text.placeholder"));
+        textField.setRequiredIndicatorVisible(true);
         textField.setWidthFull();
 
         typeCombo = new ComboBox<>(I18n.t("survey.question.type"));
         typeCombo.setItems(IEnumQuestionType.Types.values());
         typeCombo.setItemLabelGenerator(type -> I18n.t("survey.question.type." + type.name()));
+        typeCombo.setRequiredIndicatorVisible(true);
+        typeCombo.setWidthFull();
         typeCombo.addValueChangeListener(e -> updateOptionsVisibility());
-
-        optionsArea = new TextArea(I18n.t("survey.question.options"));
-        optionsArea.setPlaceholder(I18n.t("survey.question.options.placeholder"));
-        optionsArea.setWidthFull();
-        optionsArea.setVisible(false);
 
         requiredCheckbox = new Checkbox(I18n.t("survey.question.required"));
 
-        form.add(textField, typeCombo, optionsArea, requiredCheckbox);
-        var tabs = PilotDialogTabs.create();
-        PilotDialogTabs.addContent(tabs, form, I18n.t("pilot.dialog.tab.general"));
-        add(tabs);
+        optionsArea = PilotDialogLayout.tall(new TextArea(I18n.t("survey.question.options")));
+        optionsArea.setPlaceholder(I18n.t("survey.question.options.placeholder"));
+        optionsArea.setVisible(false);
+
+        form.add(textField, typeCombo, requiredCheckbox, optionsArea);
+        form.setColspan(textField, 2);
+        form.setColspan(optionsArea, 2);
+        section.add(form);
+
+        VerticalLayout root = PilotDialogLayout.stack();
+        root.add(section);
+        add(root);
+    }
+
+    private boolean isChoice() {
+        return typeCombo.getValue() == IEnumQuestionType.Types.CHOICE;
     }
 
     private void bindFields() {
@@ -102,7 +111,7 @@ public class QuestionEditDialog extends Dialog {
 
         binder.forField(optionsArea)
                 .withValidator((Validator<String>) (value, context) -> {
-                    if ("CHOICE".equals(typeCombo.getValue())) {
+                    if (isChoice()) {
                         if (value == null || value.trim().isEmpty()) {
                             return ValidationResult.error(I18n.t("survey.question.error.options.required"));
                         }
@@ -138,17 +147,22 @@ public class QuestionEditDialog extends Dialog {
     }
 
     private void updateOptionsVisibility() {
-        optionsArea.setVisible("CHOICE".equals(typeCombo.getValue()));
+        optionsArea.setVisible(isChoice());
     }
 
-    private void save() {
-        if (binder.writeBeanIfValid(question)) {
-            // If new, add to survey
-            if (!survey.getQuestions().contains(question)) {
-                survey.getQuestions().add(question);
-            }
-            close();
-            if (onSave != null) onSave.run();
+    @Override
+    protected boolean onOk() {
+        try {
+            binder.writeBean(question);
+        } catch (ValidationException e) {
+            e.getFieldValidationErrors().forEach(status -> status.getMessage().ifPresent(this::append));
+            return false;
         }
+        // If new, add to survey
+        if (!survey.getQuestions().contains(question)) {
+            survey.getQuestions().add(question);
+        }
+        append(I18n.t("survey.question.edit.saved"));
+        return true;
     }
 }

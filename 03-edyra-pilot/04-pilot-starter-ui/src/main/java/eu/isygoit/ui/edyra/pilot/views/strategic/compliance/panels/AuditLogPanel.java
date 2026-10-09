@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.panels;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -12,6 +11,8 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.api.AuditLogServiceApi;
 import eu.isygoit.dto.data.AuditLogDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.RowCard;
+import eu.isygoit.ui.common.component.RowCardList;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.common.filters.FilterBar;
 
@@ -22,7 +23,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Panel displaying audit logs in a grid, with a filter bar for the
+ * Panel displaying audit logs as cards, with a filter bar for the
  * three commonly-filtered dimensions: user, action, and target.
  * <p>
  * Filter options are derived from the fetched logs (distinct, non-blank,
@@ -34,7 +35,7 @@ import java.util.stream.Stream;
 public class AuditLogPanel extends VerticalLayout {
 
     private final AuditLogServiceApi service;
-    private final Grid<AuditLogDto> grid = new Grid<>();
+    private final RowCardList<AuditLogDto> list = new RowCardList<>();
     private final TextField searchField = new TextField();
     private final ProgressBar loadingBar = new ProgressBar();
 
@@ -70,32 +71,11 @@ public class AuditLogPanel extends VerticalLayout {
         loadingBar.addClassName("panel__loading");
         add(loadingBar);
 
-        grid.setWidthFull();
-        grid.setHeight("500px");
-        grid.addClassName("admin-grid");
-        grid.addColumn(AuditLogDto::getTimestamp)
-                .setHeader(I18n.t("audit.field.timestamp"))
-                .setWidth("180px")
-                .setSortable(true);
-        grid.addColumn(AuditLogDto::getUserName)
-                .setHeader(I18n.t("audit.field.user"))
-                .setWidth("150px");
-        grid.addColumn(AuditLogDto::getAction)
-                .setHeader(I18n.t("audit.field.action"))
-                .setWidth("180px");
-        grid.addColumn(AuditLogDto::getTarget)
-                .setHeader(I18n.t("audit.field.target"))
-                .setFlexGrow(1);
-        grid.addComponentColumn(log -> log.getResult() != null
-                        ? PilotEnumTag.of(log.getResult(), "audit.result")
-                        : PilotEnumTag.ofLabel("-", "UNKNOWN"))
-                .setHeader(I18n.t("audit.field.result"))
-                .setWidth("100px");
-        grid.addColumn(AuditLogDto::getDetails)
-                .setHeader(I18n.t("audit.field.details"))
-                .setFlexGrow(1);
+        list.setWidthFull();
+        list.emptyText(I18n.t("common.empty.title"));
+        list.cardFactory(this::buildLogCard);
 
-        add(grid);
+        add(list);
 
         refresh();
     }
@@ -168,6 +148,18 @@ public class AuditLogPanel extends VerticalLayout {
         return bar;
     }
 
+    private RowCard buildLogCard(AuditLogDto log) {
+        return RowCard.create()
+                .title(log.getTimestamp() == null ? null : String.valueOf(log.getTimestamp()))
+                .tag(log.getResult() != null
+                        ? PilotEnumTag.of(log.getResult(), "audit.result")
+                        : PilotEnumTag.ofLabel("-", "UNKNOWN"))
+                .fact(I18n.t("audit.field.user"), log.getUserName())
+                .fact(I18n.t("audit.field.action"), log.getAction())
+                .fact(I18n.t("audit.field.target"), log.getTarget())
+                .fact(I18n.t("audit.field.details"), log.getDetails());
+    }
+
     public void refresh() {
         showLoading(true);
         try {
@@ -229,14 +221,12 @@ public class AuditLogPanel extends VerticalLayout {
                         || contains(log.getDetails(), lower))
                 .collect(Collectors.toList());
 
-        grid.setItems(filtered);
+        list.setItems(filtered);
     }
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
-        // Disable the grid while loading — the audit grid has no
-        // .is-loading class to dim it, so disabling is the equivalent
-        // signal, and it prevents sorting / clicking mid-fetch.
-        grid.setEnabled(!show);
+        // Disable the list while loading, which prevents clicking mid-fetch.
+        list.getElement().setEnabled(!show);
     }
 }

@@ -1,0 +1,593 @@
+package eu.isygoit.ui.edyra.pilot.views.academic.student.dialog;
+
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.dependency.CssImport;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.TabSheet;
+import com.vaadin.flow.component.textfield.EmailField;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.ParentFacadeServiceApi;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.StudentFacadeServiceApi;
+import eu.isygoit.dto.data.SchoolClassMinDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.dto.data.StudentLinkedFileDto;
+import eu.isygoit.enums.IEnumGender;
+import eu.isygoit.enums.IEnumLanguage;
+import eu.isygoit.enums.IEnumStudentStatus;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
+import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.List;
+
+import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
+
+/**
+ * Shared form of the student create/update dialogs: every {@link StudentDto}
+ * field is edited here once, in six tabs (identity, contact, academic, parents,
+ * learning &amp; medical, files). {@code id} is never shown and {@code code} is
+ * always read-only. Subclasses only decide how the DTO is persisted.
+ *
+ * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
+ * once their own fields are assigned.
+ */
+@Slf4j
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
+abstract class AbstractStudentFormDialog extends PilotActionDialog {
+
+    final StudentView parentView;
+    final StudentFacadeServiceApi service;
+    private final ParentFacadeServiceApi parentService;
+    private final SchoolLevelServiceApi levelService;
+    private final SchoolClassServiceApi classService;
+    private final String messagePrefix;
+
+    /* identity */
+    TextField codeField;
+    TextField titleField;
+    TextField firstNameField;
+    TextField lastNameField;
+    ComboBox<IEnumGender.Types> genderCombo;
+    DatePicker birthDatePicker;
+    TextField birthPlaceField;
+    TextField nationalIdField;
+    TextField nationalityField;
+
+    /* contact */
+    EmailField emailField;
+    TextField phoneField;
+    TextField addressField;
+    TextField cityField;
+    TextField postalCodeField;
+    TextField countryField;
+
+    /* academic */
+    ComboBox<String> categoryCombo;
+    DatePicker enrollmentDatePicker;
+    TextField admissionNumberField;
+    TextField registrationNumberField;
+    TextField previousSchoolField;
+    TextField previousClassField;
+    ComboBox<IEnumStudentStatus.Types> statusCombo;
+    MultiSelectComboBox<SchoolLevelMinDto> levelPicker;
+    MultiSelectComboBox<SchoolClassMinDto> classPicker;
+
+    /* parents */
+    StudentParentsEditor parentsEditor;
+
+    /* learning & medical */
+    MultiSelectComboBox<IEnumLanguage.Types> languagesCombo;
+    Checkbox hasSpecialNeedsCheck;
+    TextArea specialNeedsDescriptionArea;
+    Checkbox hasScholarshipCheck;
+    TextField scholarshipReferenceField;
+    TextField bloodTypeField;
+    TextField allergiesField;
+    TextArea medicalNotesArea;
+    TextArea notesArea;
+
+    /* files */
+    ProfilePhotoSection photoSection;
+    OneFilesManager singleFileManager;
+    AdditionalFilesManager<StudentLinkedFileDto> filesManager;
+
+    AbstractStudentFormDialog(String title,
+                              Runnable onSuccess,
+                              String messagePrefix,
+                              StudentView parentView,
+                              StudentFacadeServiceApi service,
+                              ParentFacadeServiceApi parentService,
+                              SchoolLevelServiceApi levelService,
+                              SchoolClassServiceApi classService) {
+        super(title, onSuccess);
+        this.messagePrefix = messagePrefix;
+        this.parentView = parentView;
+        this.service = service;
+        this.parentService = parentService;
+        this.levelService = levelService;
+        this.classService = classService;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Hooks
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** I18n key of the "upload / change photo" button. */
+    abstract String photoButtonKey();
+
+    /** I18n key of the drop label of the primary document upload. */
+    abstract String singleFileDropKey();
+
+    /** The DTO that receives the form values on save. */
+    abstract StudentDto target();
+
+    /** Persists the DTO; returns the stored student id, or null after appending an error. */
+    abstract Long persist(StudentDto dto);
+
+    /** Lets the subclass add download support to the primary document upload. */
+    OneFilesManager customizeSingleFile(OneFilesManager manager) {
+        return manager;
+    }
+
+    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    AdditionalFilesManager<StudentLinkedFileDto> customizeMultiFile(
+            AdditionalFilesManager<StudentLinkedFileDto> manager) {
+        return manager;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
+
+    final void buildForm() {
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
+
+        photoSection = new ProfilePhotoSection(
+                I18n.t("student.field.profile.image"),
+                I18n.t("student.field.profile.image.help"),
+                I18n.t(photoButtonKey()),
+                I18n.t("student.field.image.remove"));
+
+        VerticalLayout root = PilotDialogLayout.stack();
+        root.add(photoSection, buildTabs());
+        add(root);
+    }
+
+    private Component buildTabs() {
+        TabSheet tabs = new TabSheet();
+        tabs.setWidthFull();
+        tabs.add(new Tab(I18n.t("student.tab.identity")), buildIdentityTab());
+        tabs.add(new Tab(I18n.t("student.tab.contact")), buildContactTab());
+        tabs.add(new Tab(I18n.t("student.tab.academic")), buildAcademicTab());
+        tabs.add(new Tab(I18n.t("student.tab.parents")), buildParentsTab());
+        tabs.add(new Tab(I18n.t("student.tab.learning")), buildLearningTab());
+        tabs.add(new Tab(I18n.t("student.tab.files")), buildFilesTab());
+        return tabs;
+    }
+
+    private Component buildIdentityTab() {
+        VerticalLayout section = PilotDialogLayout.section(I18n.t("student.section.identity"), VaadinIcon.USER_CARD);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        codeField = new TextField(I18n.t("student.field.code"));
+        codeField.setReadOnly(true);
+
+        titleField = new TextField(I18n.t("student.field.title"));
+        titleField.setPlaceholder(I18n.t("student.field.title.placeholder"));
+
+        genderCombo = new ComboBox<>(I18n.t("student.field.gender"));
+        genderCombo.setItems(IEnumGender.Types.values());
+        genderCombo.setItemLabelGenerator(g -> I18n.t("student.gender." + g.name()));
+
+        firstNameField = requiredText("student.field.first.name", "student.field.first.name.placeholder");
+        lastNameField = requiredText("student.field.last.name", "student.field.last.name.placeholder");
+
+        birthDatePicker = new DatePicker(I18n.t("student.field.birth.date"));
+        birthDatePicker.setMax(LocalDate.now());
+
+        birthPlaceField = new TextField(I18n.t("student.field.birth.place"));
+        birthPlaceField.setPlaceholder(I18n.t("student.field.birth.place.placeholder"));
+
+        nationalIdField = new TextField(I18n.t("student.field.national.id"));
+        nationalityField = new TextField(I18n.t("student.field.nationality"));
+
+        form.add(codeField, titleField);
+        form.add(genderCombo, firstNameField);
+        form.add(lastNameField, birthDatePicker);
+        form.add(birthPlaceField, nationalIdField);
+        form.add(nationalityField, 2);
+
+        section.add(form);
+        return section;
+    }
+
+    private Component buildContactTab() {
+        VerticalLayout section = PilotDialogLayout.section(I18n.t("student.section.contact"), VaadinIcon.PHONE);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        emailField = new EmailField(I18n.t("student.field.email"));
+        emailField.setRequired(true);
+        emailField.setPlaceholder(I18n.t("student.field.email.placeholder"));
+
+        phoneField = new TextField(I18n.t("student.field.phone"));
+        phoneField.setPlaceholder(I18n.t("student.field.phone.placeholder"));
+
+        addressField = new TextField(I18n.t("student.field.address"));
+        cityField = new TextField(I18n.t("student.field.city"));
+        postalCodeField = new TextField(I18n.t("student.field.postal.code"));
+        countryField = new TextField(I18n.t("student.field.country"));
+
+        form.add(emailField, phoneField);
+        form.add(addressField, 2);
+        form.add(cityField, postalCodeField);
+        form.add(countryField, 2);
+
+        section.add(form);
+        return section;
+    }
+
+    private Component buildAcademicTab() {
+        VerticalLayout section = PilotDialogLayout.section(I18n.t("student.section.academic"), VaadinIcon.ACADEMY_CAP);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        categoryCombo = StudentAcademicPickers.categoryCombo();
+
+        statusCombo = new ComboBox<>(I18n.t("student.field.status"));
+        statusCombo.setItems(IEnumStudentStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("student.status." + s.name()));
+        statusCombo.setRequired(true);
+
+        enrollmentDatePicker = new DatePicker(I18n.t("student.field.enrollment.date"));
+        enrollmentDatePicker.setRequired(true);
+
+        admissionNumberField = new TextField(I18n.t("student.field.admission.number"));
+        admissionNumberField.setPlaceholder(I18n.t("student.field.admission.number.placeholder"));
+
+        registrationNumberField = new TextField(I18n.t("student.field.registration.number"));
+        registrationNumberField.setPlaceholder(I18n.t("student.field.registration.number.placeholder"));
+
+        previousSchoolField = new TextField(I18n.t("student.field.previous.school"));
+        previousSchoolField.setPlaceholder(I18n.t("student.field.previous.school.placeholder"));
+
+        previousClassField = new TextField(I18n.t("student.field.previous.class"));
+        previousClassField.setPlaceholder(I18n.t("student.field.previous.class.placeholder"));
+
+        levelPicker = StudentAcademicPickers.levelPicker(levelService);
+        classPicker = StudentAcademicPickers.classPicker(classService);
+
+        form.add(categoryCombo, statusCombo);
+        form.add(enrollmentDatePicker, admissionNumberField);
+        form.add(registrationNumberField, previousSchoolField);
+        form.add(previousClassField, 2);
+        form.add(levelPicker, 2);
+        form.add(classPicker, 2);
+
+        section.add(form);
+        return section;
+    }
+
+    private Component buildParentsTab() {
+        VerticalLayout section = PilotDialogLayout.section(I18n.t("student.section.parents"), VaadinIcon.USER_HEART);
+        parentsEditor = new StudentParentsEditor(parentService);
+        section.add(PilotDialogLayout.help(I18n.t("student.parents.help")), parentsEditor);
+        return section;
+    }
+
+    private Component buildLearningTab() {
+        VerticalLayout section = PilotDialogLayout.section(I18n.t("student.section.learning.medical"), VaadinIcon.HEART);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        languagesCombo = new MultiSelectComboBox<>(I18n.t("student.field.languages"));
+        languagesCombo.setItems(IEnumLanguage.Types.values());
+        languagesCombo.setItemLabelGenerator(l -> I18n.t("language." + l.name()));
+        languagesCombo.setWidthFull();
+
+        bloodTypeField = new TextField(I18n.t("student.field.blood.type"));
+        bloodTypeField.setPlaceholder(I18n.t("student.field.blood.type.placeholder"));
+
+        allergiesField = new TextField(I18n.t("student.field.allergies"));
+        allergiesField.setPlaceholder(I18n.t("student.field.allergies.placeholder"));
+
+        hasSpecialNeedsCheck = new Checkbox(I18n.t("student.field.has.special.needs"));
+        specialNeedsDescriptionArea = PilotDialogLayout.tall(
+                new TextArea(I18n.t("student.field.special.needs.description")));
+
+        hasScholarshipCheck = new Checkbox(I18n.t("student.field.has.scholarship"));
+        scholarshipReferenceField = new TextField(I18n.t("student.field.scholarship.reference"));
+
+        medicalNotesArea = PilotDialogLayout.tall(new TextArea(I18n.t("student.field.medical.notes")));
+        notesArea = PilotDialogLayout.tall(new TextArea(I18n.t("student.field.notes")));
+
+        form.add(languagesCombo, 2);
+        form.add(hasSpecialNeedsCheck, bloodTypeField);
+        form.add(specialNeedsDescriptionArea, 2);
+        form.add(hasScholarshipCheck, scholarshipReferenceField);
+        form.add(allergiesField, 2);
+        form.add(medicalNotesArea, 2);
+        form.add(notesArea, 2);
+
+        section.add(form);
+        return section;
+    }
+
+    private Component buildFilesTab() {
+        VerticalLayout tab = PilotDialogLayout.stack();
+        tab.add(buildSingleFileSection(), buildMultiFileSection());
+        return tab;
+    }
+
+    private Component buildSingleFileSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("student.field.primary.document"), VaadinIcon.FILE_TEXT_O);
+
+        singleFileManager = customizeSingleFile(OneFilesManager.create()
+                .dropLabel(I18n.t(singleFileDropKey()))
+                .staging(true)
+                .maxFileSize(PilotUploads.MAX_FILE_BYTES)
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .build();
+
+        section.add(PilotDialogLayout.help(I18n.t("student.field.primary.document.help")), singleFileManager);
+        return section;
+    }
+
+    private Component buildMultiFileSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("student.field.additional.files"), VaadinIcon.FILE);
+
+        filesManager = customizeMultiFile(AdditionalFilesManager.<StudentLinkedFileDto>empty()
+                .dropLabel(I18n.t("student.upload.drop.multi"))
+                .staging(true)
+                .maxFileSize(PilotUploads.MAX_FILE_BYTES)
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .build();
+
+        section.add(PilotDialogLayout.help(I18n.t("student.field.additional.files.help")), filesManager);
+        return section;
+    }
+
+    private static TextField requiredText(String labelKey, String placeholderKey) {
+        TextField field = new TextField(I18n.t(labelKey));
+        field.setRequired(true);
+        field.setPlaceholder(I18n.t(placeholderKey));
+        field.setClearButtonVisible(true);
+        return field;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** Fills every field from the DTO (update flow). */
+    final void fillFrom(StudentDto dto) {
+        codeField.setValue(nvl(dto.getCode()));
+        titleField.setValue(nvl(dto.getTitle()));
+        firstNameField.setValue(nvl(dto.getFirstName()));
+        lastNameField.setValue(nvl(dto.getLastName()));
+        genderCombo.setValue(dto.getGender());
+        birthDatePicker.setValue(dto.getBirthDate());
+        birthPlaceField.setValue(nvl(dto.getBirthPlace()));
+        nationalIdField.setValue(nvl(dto.getNationalId()));
+        nationalityField.setValue(nvl(dto.getNationality()));
+
+        emailField.setValue(nvl(dto.getEmail()));
+        phoneField.setValue(nvl(dto.getPhone()));
+        addressField.setValue(nvl(dto.getAddress()));
+        cityField.setValue(nvl(dto.getCity()));
+        postalCodeField.setValue(nvl(dto.getPostalCode()));
+        countryField.setValue(nvl(dto.getCountry()));
+
+        StudentAcademicPickers.selectCategory(categoryCombo, dto.getStudentCategory());
+        statusCombo.setValue(dto.getStatus());
+        enrollmentDatePicker.setValue(dto.getEnrollmentDate());
+        admissionNumberField.setValue(nvl(dto.getAdmissionNumber()));
+        registrationNumberField.setValue(nvl(dto.getRegistrationNumber()));
+        previousSchoolField.setValue(nvl(dto.getPreviousSchool()));
+        previousClassField.setValue(nvl(dto.getPreviousClass()));
+        StudentAcademicPickers.selectLevels(levelPicker, dto.getLevels());
+        StudentAcademicPickers.selectClasses(classPicker, dto.getClasses());
+
+        parentsEditor.setValue(dto.getParents());
+
+        languagesCombo.setValue(dto.getLanguages() == null
+                ? new HashSet<>()
+                : new HashSet<>(dto.getLanguages()));
+        hasSpecialNeedsCheck.setValue(Boolean.TRUE.equals(dto.getHasSpecialNeeds()));
+        specialNeedsDescriptionArea.setValue(nvl(dto.getSpecialNeedsDescription()));
+        hasScholarshipCheck.setValue(Boolean.TRUE.equals(dto.getHasScholarship()));
+        scholarshipReferenceField.setValue(nvl(dto.getScholarshipReference()));
+        bloodTypeField.setValue(nvl(dto.getBloodType()));
+        allergiesField.setValue(nvl(dto.getAllergies()));
+        medicalNotesArea.setValue(nvl(dto.getMedicalNotes()));
+        notesArea.setValue(nvl(dto.getNotes()));
+
+        photoSection.showExisting(dto.getImagePath());
+    }
+
+    /** Copies every field into the DTO. {@code id} and {@code code} are left untouched. */
+    private void applyTo(StudentDto dto) {
+        dto.setTitle(titleField.getValue());
+        dto.setFirstName(firstNameField.getValue().trim());
+        dto.setLastName(lastNameField.getValue().trim());
+        dto.setGender(genderCombo.getValue());
+        dto.setBirthDate(birthDatePicker.getValue());
+        dto.setBirthPlace(birthPlaceField.getValue());
+        dto.setNationalId(nationalIdField.getValue());
+        dto.setNationality(nationalityField.getValue());
+
+        dto.setEmail(emailField.getValue().trim());
+        dto.setPhone(phoneField.getValue());
+        dto.setAddress(addressField.getValue());
+        dto.setCity(cityField.getValue());
+        dto.setPostalCode(postalCodeField.getValue());
+        dto.setCountry(countryField.getValue());
+
+        dto.setStudentCategory(categoryCombo.getValue());
+        dto.setStatus(statusCombo.getValue());
+        dto.setEnrollmentDate(enrollmentDatePicker.getValue());
+        dto.setAdmissionNumber(admissionNumberField.getValue());
+        dto.setRegistrationNumber(registrationNumberField.getValue());
+        dto.setPreviousSchool(previousSchoolField.getValue());
+        dto.setPreviousClass(previousClassField.getValue());
+        dto.setLevels(StudentAcademicPickers.toLevelDtos(levelPicker.getSelectedItems()));
+        dto.setClasses(StudentAcademicPickers.toClassDtos(classPicker.getSelectedItems()));
+
+        dto.setParents(parentsEditor.getValue());
+
+        dto.setLanguages(languagesCombo.getValue() == null
+                ? List.of() : List.copyOf(languagesCombo.getValue()));
+        dto.setHasSpecialNeeds(hasSpecialNeedsCheck.getValue());
+        dto.setSpecialNeedsDescription(specialNeedsDescriptionArea.getValue());
+        dto.setHasScholarship(hasScholarshipCheck.getValue());
+        dto.setScholarshipReference(scholarshipReferenceField.getValue());
+        dto.setBloodType(bloodTypeField.getValue());
+        dto.setAllergies(allergiesField.getValue());
+        dto.setMedicalNotes(medicalNotesArea.getValue());
+        dto.setNotes(notesArea.getValue());
+    }
+
+    private boolean isValid() {
+        if (firstNameField.getValue().isBlank()) {
+            append(I18n.t("student.error.first.name.required"));
+            return false;
+        }
+        if (lastNameField.getValue().isBlank()) {
+            append(I18n.t("student.error.last.name.required"));
+            return false;
+        }
+        if (emailField.getValue().isBlank()) {
+            append(I18n.t("student.error.email.required"));
+            return false;
+        }
+        if (enrollmentDatePicker.getValue() == null) {
+            append(I18n.t("student.error.enrollment.date.required"));
+            return false;
+        }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("student.error.status.required"));
+            return false;
+        }
+        return true;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
+
+    @Override
+    protected final boolean onOk() {
+        if (!isValid()) {
+            return false;
+        }
+
+        parentView.showLoading(true);
+        try {
+            StudentDto dto = target();
+            applyTo(dto);
+
+            Long studentId = persist(dto);
+            if (studentId == null) {
+                return false;
+            }
+
+            int failures = uploadAttachments(studentId);
+            if (failures == 0) {
+                append(I18n.t(messagePrefix + ".success"));
+            } else {
+                append(I18n.t(messagePrefix + ".success.with.warnings", failures));
+            }
+            return true;
+        } catch (Exception e) {
+            log.error("Error saving student", e);
+            append(I18n.t(messagePrefix + ".error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+
+    /** Uploads photo, primary document and attachments; returns the number of failures. */
+    private int uploadAttachments(Long studentId) {
+        int failures = 0;
+
+        if (photoSection.getSelectedFile() != null) {
+            try {
+                ResponseEntity<StudentDto> response =
+                        service.uploadImage(studentId, photoSection.getSelectedFile());
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    failures++;
+                    append(I18n.t("student.image.upload.error", "HTTP " + response.getStatusCode()));
+                }
+            } catch (Exception ex) {
+                failures++;
+                log.error("Image upload failed for student {}", studentId, ex);
+                append(I18n.t("student.image.upload.error", ex.getMessage()));
+            }
+        }
+
+        if (singleFileManager.isMarkedForDeletion() && singleFileManager.getPendingFile() == null) {
+            try {
+                service.deleteFile(studentId);
+            } catch (Exception ex) {
+                failures++;
+                log.error("Single file delete failed for student {}", studentId, ex);
+                append(I18n.t("student.file.delete.error", ex.getMessage()));
+            }
+        }
+        if (singleFileManager.getPendingFile() != null) {
+            try {
+                ResponseEntity<StudentDto> response = service.uploadFile(
+                        studentId, singleFileManager.getPendingFile().toMultipartFile());
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    failures++;
+                    append(I18n.t("student.file.upload.error", "HTTP " + response.getStatusCode()));
+                }
+            } catch (Exception ex) {
+                failures++;
+                log.error("Single file upload failed for student {}", studentId, ex);
+                append(I18n.t("student.file.upload.error", ex.getMessage()));
+            }
+        }
+
+        for (PendingFile pending : filesManager.getPendingFiles()) {
+            try {
+                ResponseEntity<List<StudentLinkedFileDto>> response =
+                        service.uploadAdditionalFile(studentId, pending.toMultipartFile());
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    failures++;
+                    append(I18n.t("student.upload.error", response.getStatusCode()));
+                }
+            } catch (Exception ex) {
+                failures++;
+                log.error("Multi-file upload failed for student {}", studentId, ex);
+                append(I18n.t("student.upload.error", ex.getMessage()));
+            }
+        }
+        filesManager.clearPendingFiles();
+        return failures;
+    }
+
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+}

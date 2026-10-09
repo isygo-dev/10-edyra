@@ -17,7 +17,7 @@ import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.DeleteEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 
 import java.time.format.DateTimeFormatter;
@@ -129,27 +129,7 @@ public class EventCard extends BaseCard<CalendarView, Void> {
 
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("calendar.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> new PilotPinActionDialog(
-                I18n.t("calendar.delete.dialog.title"),
-                I18n.t("calendar.delete.dialog.confirmation", event.getTitle()),
-                onRefresh, true
-        ) {
-            @Override
-            protected boolean onOk() {
-                if (!validatePin()) {
-                    append(I18n.t("calendar.delete.dialog.invalid.code"));
-                    return false;
-                }
-                try {
-                    service.delete(event.getId());
-                    append(I18n.t("calendar.delete.dialog.success"));
-                    return true;
-                } catch (Exception ex) {
-                    append(I18n.t("calendar.delete.dialog.error", ex.getMessage()));
-                    return false;
-                }
-            }
-        }.open());
+        deleteBtn.addClickListener(e -> new DeleteEventDialog(service, event, onRefresh).open());
 
         return List.of(editBtn, deleteBtn);
     }

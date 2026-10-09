@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog;
 
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -10,22 +10,25 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.MilestoneDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Editable list of the milestones of a project. {@code id}, {@code project}
+ * and audit fields of {@link MilestoneDto} are not editable here: they are
+ * kept untouched on existing milestones.
+ */
 final class ProjectMilestonesEditor extends VerticalLayout {
 
-    private final VerticalLayout rowsLayout = new VerticalLayout();
+    private final VerticalLayout rowsLayout = PilotDialogLayout.stack();
     private final List<MilestoneRow> rows = new ArrayList<>();
 
     ProjectMilestonesEditor(List<MilestoneDto> milestones) {
         setPadding(false);
         setSpacing(true);
         setWidthFull();
-        rowsLayout.setPadding(false);
-        rowsLayout.setSpacing(true);
-        rowsLayout.setWidthFull();
         add(rowsLayout);
 
         if (milestones != null) {
@@ -33,7 +36,7 @@ final class ProjectMilestonesEditor extends VerticalLayout {
         }
 
         Button addButton = new Button(
-                I18n.t("project.dialog.details.section.milestones"),
+                I18n.t("project.dialog.milestone.add"),
                 VaadinIcon.PLUS.create());
         addButton.addClickListener(event -> addMilestone(new MilestoneDto()));
         add(addButton);
@@ -64,7 +67,7 @@ final class ProjectMilestonesEditor extends VerticalLayout {
         private final DatePicker dueDate = new DatePicker(I18n.t("project.dialog.details.milestone.due"));
         private final Checkbox completed = new Checkbox(I18n.t("project.card.milestones.done"));
         private final TextArea description = new TextArea(I18n.t("project.field.description"));
-        private final FormLayout layout = new FormLayout();
+        private final FormLayout layout = PilotDialogLayout.responsiveForm();
 
         private MilestoneRow(MilestoneDto milestone) {
             this.milestone = milestone;
@@ -72,15 +75,18 @@ final class ProjectMilestonesEditor extends VerticalLayout {
             dueDate.setValue(milestone.getDueDate());
             completed.setValue(milestone.isCompleted());
             description.setValue(milestone.getDescription() != null ? milestone.getDescription() : "");
-            layout.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
-            layout.add(name, dueDate, completed, description);
+            name.setWidthFull();
+            dueDate.setWidthFull();
+            PilotDialogLayout.tall(description);
 
             Button removeButton = new Button(VaadinIcon.TRASH.create());
             removeButton.addClickListener(event -> {
                 rows.remove(this);
                 rowsLayout.remove(layout);
             });
-            layout.add(removeButton);
+
+            layout.add(name, dueDate, completed, description, removeButton);
+            layout.setColspan(description, 2);
             layout.addClassName("project-milestone-editor-row");
         }
     }

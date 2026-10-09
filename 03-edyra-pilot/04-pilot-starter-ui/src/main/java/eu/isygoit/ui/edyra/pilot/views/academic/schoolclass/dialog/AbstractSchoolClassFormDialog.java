@@ -1,0 +1,247 @@
+package eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.dialog;
+
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
+import eu.isygoit.enums.IEnumClassStatus;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * Shared form of the school class create/update dialogs: every editable
+ * {@link SchoolClassDto} field is declared here once, in a single plain form.
+ * {@code id} is never shown, {@code code} is always read-only (assigned by the
+ * server) and {@code studentCount} / the level and year references are
+ * server-managed (shown in the details dialog only). Subclasses only decide how
+ * the DTO is persisted.
+ *
+ * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
+ */
+abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
+
+    final SchoolClassView parentView;
+    final SchoolClassServiceApi service;
+    private final SchoolLevelServiceApi levelService;
+    private final SchoolYearServiceApi yearService;
+    private final String messagePrefix;
+
+    TextField codeField;
+    TextField nameField;
+    ComboBox<SchoolLevelMinDto> levelCombo;
+    ComboBox<SchoolYearMinDto> schoolYearCombo;
+    ComboBox<String> sectionCombo;
+    IntegerField maxStudentsField;
+    ComboBox<IEnumClassStatus.Types> statusCombo;
+    TextArea descriptionField;
+
+    /** School years offered by {@link #schoolYearCombo} (empty when the lookup returned nothing). */
+    List<SchoolYearMinDto> years = Collections.emptyList();
+
+    AbstractSchoolClassFormDialog(String title,
+                                  Runnable onSuccess,
+                                  String messagePrefix,
+                                  SchoolClassView parentView,
+                                  SchoolClassServiceApi service,
+                                  SchoolLevelServiceApi levelService,
+                                  SchoolYearServiceApi yearService) {
+        super(title, onSuccess);
+        this.messagePrefix = messagePrefix;
+        this.parentView = parentView;
+        this.service = service;
+        this.levelService = levelService;
+        this.yearService = yearService;
+    }
+
+    /** The DTO that receives the form values on save. */
+    abstract SchoolClassDto target();
+
+    /** Persists the DTO; returns false after appending an error message. */
+    abstract boolean persist(SchoolClassDto dto);
+
+    final void buildForm() {
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        codeField = new TextField(I18n.t("school.class.field.code"));
+        codeField.setReadOnly(true);
+        codeField.setWidthFull();
+
+        nameField = new TextField(I18n.t("school.class.field.name"));
+        nameField.setRequired(true);
+        nameField.setRequiredIndicatorVisible(true);
+        nameField.setPlaceholder(I18n.t("school.class.field.name.placeholder"));
+        nameField.setWidthFull();
+
+        // Level - loaded via SchoolLevelServiceApi.findAllList()
+        levelCombo = new ComboBox<>(I18n.t("school.class.field.level"));
+        List<SchoolLevelMinDto> levels = levelService.findAllList().getBody();
+        levelCombo.setItems(levels != null ? levels : Collections.emptyList());
+        levelCombo.setItemLabelGenerator(this::levelLabel);
+        levelCombo.setRequired(true);
+        levelCombo.setRequiredIndicatorVisible(true);
+        levelCombo.setWidthFull();
+
+        // School year - loaded via SchoolYearServiceApi.findAllList()
+        schoolYearCombo = new ComboBox<>(I18n.t("school.class.field.school.year"));
+        List<SchoolYearMinDto> loadedYears = yearService.findAllList().getBody();
+        years = loadedYears != null ? loadedYears : Collections.emptyList();
+        schoolYearCombo.setItems(years);
+        schoolYearCombo.setItemLabelGenerator(this::yearLabel);
+        schoolYearCombo.setRequired(true);
+        schoolYearCombo.setRequiredIndicatorVisible(true);
+        schoolYearCombo.setWidthFull();
+
+        sectionCombo = new ComboBox<>(I18n.t("school.class.field.section"));
+        sectionCombo.setItems("Générale", "Technologique", "Professionnelle",
+                "Sportive", "Bilingue", "Internationale");
+        sectionCombo.setItemLabelGenerator(this::sectionLabel);
+        sectionCombo.setAllowCustomValue(true);
+        sectionCombo.addCustomValueSetListener(e -> sectionCombo.setValue(e.getDetail()));
+        sectionCombo.setPlaceholder(I18n.t("school.class.field.section.placeholder"));
+        sectionCombo.setWidthFull();
+
+        maxStudentsField = new IntegerField(I18n.t("school.class.field.max.students"));
+        maxStudentsField.setMin(1);
+        maxStudentsField.setMax(45);
+        maxStudentsField.setStepButtonsVisible(true);
+        maxStudentsField.setRequired(true);
+        maxStudentsField.setRequiredIndicatorVisible(true);
+        maxStudentsField.setWidthFull();
+
+        statusCombo = new ComboBox<>(I18n.t("school.class.field.status"));
+        statusCombo.setItems(IEnumClassStatus.Types.values());
+        statusCombo.setItemLabelGenerator(s -> I18n.t("school.class.status." + s.name()));
+        statusCombo.setRequired(true);
+        statusCombo.setRequiredIndicatorVisible(true);
+        statusCombo.setWidthFull();
+
+        descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("school.class.field.description")));
+        descriptionField.setMaxLength(500);
+
+        form.add(codeField, nameField, levelCombo, schoolYearCombo, sectionCombo,
+                maxStudentsField, statusCombo, descriptionField);
+        form.setColspan(descriptionField, 2);
+        add(form);
+    }
+
+    /** Fills the form from an existing class. */
+    final void fillFrom(SchoolClassDto dto) {
+        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
+        nameField.setValue(dto.getName() != null ? dto.getName() : "");
+        // Write side holds the business code; the combo item matches on that code.
+        selectByCode(levelCombo, dto.getSchoolLevel(), SchoolLevelMinDto::getCode);
+        selectByCode(schoolYearCombo, dto.getSchoolYear(), SchoolYearMinDto::getCode);
+        sectionCombo.setValue(dto.getSection());
+        maxStudentsField.setValue(dto.getMaxStudents());
+        statusCombo.setValue(dto.getStatus());
+        descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
+    }
+
+    /** Select the combo item whose business code matches the write-side code. */
+    private <T> void selectByCode(ComboBox<T> combo, String code, Function<T, String> codeExtractor) {
+        if (code == null) return;
+        combo.getListDataView().getItems()
+                .filter(item -> code.equals(codeExtractor.apply(item)))
+                .findFirst()
+                .ifPresent(combo::setValue);
+    }
+
+    /** Copies the form values into the DTO ({@code id}, {@code code} and {@code studentCount} are left untouched). */
+    private void applyTo(SchoolClassDto dto) {
+        dto.setName(nameField.getValue().trim());
+        // write-side business codes - required for persistence
+        dto.setSchoolLevel(levelCombo.getValue().getCode());
+        dto.setSchoolYear(schoolYearCombo.getValue().getCode());
+        dto.setSection(sectionCombo.getValue());
+        dto.setMaxStudents(maxStudentsField.getValue());
+        dto.setStatus(statusCombo.getValue());
+        dto.setDescription(descriptionField.getValue());
+    }
+
+    private boolean isValid() {
+        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
+            append(I18n.t("school.class.error.name.required"));
+            return false;
+        }
+        if (levelCombo.getValue() == null) {
+            append(I18n.t("school.class.error.level.required"));
+            return false;
+        }
+        if (schoolYearCombo.getValue() == null) {
+            append(I18n.t("school.class.error.school.year.required"));
+            return false;
+        }
+        if (maxStudentsField.getValue() == null || maxStudentsField.getValue() < 1) {
+            append(I18n.t("school.class.error.max.students.required"));
+            return false;
+        }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("school.class.error.status.required"));
+            return false;
+        }
+        return true;
+    }
+
+    @Override
+    protected final boolean onOk() {
+        if (!isValid()) {
+            return false;
+        }
+
+        parentView.showLoading(true);
+        try {
+            SchoolClassDto dto = target();
+            applyTo(dto);
+            if (!persist(dto)) {
+                return false;
+            }
+            append(I18n.t(messagePrefix + ".success"));
+            return true;
+        } catch (Exception e) {
+            append(I18n.t(messagePrefix + ".error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+
+    private String sectionLabel(String section) {
+        return switch (section) {
+            case "Générale" -> I18n.t("school.class.section.GENERAL");
+            case "Technologique" -> I18n.t("school.class.section.TECHNOLOGICAL");
+            case "Professionnelle" -> I18n.t("school.class.section.VOCATIONAL");
+            case "Sportive" -> I18n.t("school.class.section.SPORTS");
+            case "Bilingue" -> I18n.t("school.class.section.BILINGUAL");
+            case "Internationale" -> I18n.t("school.class.section.INTERNATIONAL");
+            default -> section;
+        };
+    }
+
+    private String levelLabel(SchoolLevelMinDto level) {
+        if (level == null) return "";
+        String name = level.getName() != null ? level.getName() : "";
+        String code = level.getCode() != null ? level.getCode() : "";
+        return code.isBlank() ? name : name + " (" + code + ")";
+    }
+
+    private String yearLabel(SchoolYearMinDto year) {
+        if (year == null) return "";
+        String name = year.getName() != null ? year.getName() : "";
+        String code = year.getCode() != null ? year.getCode() : "";
+        return name.isBlank() ? code : name + " (" + code + ")";
+    }
+}

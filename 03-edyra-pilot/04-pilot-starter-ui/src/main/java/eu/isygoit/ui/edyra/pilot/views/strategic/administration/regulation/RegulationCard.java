@@ -121,7 +121,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
     }
 
     private Span buildModeChip(RegulationMinDto r) {
-        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 r.getMode(), "regulation.mode");
     }
 

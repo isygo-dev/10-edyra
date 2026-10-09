@@ -49,7 +49,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * EDYRA PILOT — Emplois du temps.
+ * EDYRA Pilot — Emplois du temps.
  *
  * <p>Structure alignée sur {@code ResourcesView} :
  * <ul>

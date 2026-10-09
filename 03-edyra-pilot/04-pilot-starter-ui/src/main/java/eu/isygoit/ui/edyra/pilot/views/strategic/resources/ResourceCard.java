@@ -51,7 +51,7 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         codeSpan.addClassName("resource-code");
         codeSpan.addClassName("edyra-strategic-resources-resource-card-code-span-93e325f");
 
-        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 resource.getStatus(), "resource.status");
 
         titleRow.add(nameSpan, codeSpan, statusChip);

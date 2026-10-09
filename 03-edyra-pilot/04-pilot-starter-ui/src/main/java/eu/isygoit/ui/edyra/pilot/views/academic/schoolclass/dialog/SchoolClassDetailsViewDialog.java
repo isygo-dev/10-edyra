@@ -2,7 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.dialog;
 
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolYearDto;
@@ -21,9 +22,7 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
         super(I18n.t("school.class.dialog.details.title",
                 dto.getName() != null ? dto.getName() : ""));
         this.dto = dto;
-        setWidth("700px");
-        setMaxWidth("90%");
-        setResizable(true);
+        applyWidth(PilotDialogLayout.WIDTH_M);
         buildContent();
     }
 
@@ -64,7 +63,7 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
     private void buildContent() {
         /* ── Identification ─────────────────────────────────────────── */
         Div idGrid = createDetailGrid();
-        addFieldToGrid(idGrid, VaadinIcon.CODE, "Code", nz(dto.getCode()));
+        addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("school.class.field.code"), nz(dto.getCode()));
         addFieldToGrid(idGrid, VaadinIcon.TAG, I18n.t("school.class.field.name"), nz(dto.getName()));
         addFieldToGrid(idGrid, VaadinIcon.GRID, I18n.t("school.class.field.section"), nz(dto.getSection()));
         addTab(I18n.t("school.class.dialog.details.section.identification"),
@@ -75,7 +74,7 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
         Div levelGrid = createDetailGrid();
         addFieldToGrid(levelGrid, VaadinIcon.LEVEL_UP, I18n.t("school.class.field.level"), levelLabel(dto));
         if (lvl != null) {
-            eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(levelGrid, VaadinIcon.FLAG, I18n.t("school.class.field.level.cycle"),
+            PilotEnumTag.addDetailField(levelGrid, VaadinIcon.FLAG, I18n.t("school.class.field.level.cycle"),
                     lvl.getCycle(), "school.cycle");
         }
         addTab(I18n.t("school.class.dialog.details.section.level"),
@@ -90,8 +89,8 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(yearGrid, VaadinIcon.CALENDAR, I18n.t("school.class.field.school.year.end"),
                 year != null && year.getEndDate() != null ? year.getEndDate().format(DATE_FMT) : "-");
         boolean schoolYearActive = year != null && Boolean.TRUE.equals(year.getStatus());
-        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addTagDetailField(yearGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("school.class.field.school.year.active"),
-                eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
+        PilotEnumTag.addTagDetailField(yearGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("school.class.field.school.year.active"),
+                PilotEnumTag.ofLabel(
                         schoolYearActive ? I18n.t("common.yes") : I18n.t("common.no"),
                         schoolYearActive ? "ACTIVE" : "INACTIVE"));
         addTab(I18n.t("school.class.dialog.details.section.school.year"),
@@ -102,7 +101,7 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(orgGrid, VaadinIcon.USERS, I18n.t("school.class.field.max.students"), value(dto.getMaxStudents()));
         addFieldToGrid(orgGrid, VaadinIcon.USERS, I18n.t("school.class.field.student.count"),
                 dto.getStudentCount() != null ? String.valueOf(dto.getStudentCount()) : "0");
-        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(orgGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("school.class.field.status"),
+        PilotEnumTag.addDetailField(orgGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("school.class.field.status"),
                 dto.getStatus(), "school.class.status");
         addTab(I18n.t("school.class.dialog.details.section.organization"),
                 createSection(I18n.t("school.class.dialog.details.section.organization"), orgGrid));
@@ -116,15 +115,6 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
                     createSection(I18n.t("school.class.dialog.details.section.description"), descGrid));
         }
 
-        Div auditGrid = createDetailGrid();
-        addFieldToGrid(auditGrid, VaadinIcon.USER, "Created by", nz(dto.getCreatedBy()));
-        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Created at",
-                dto.getCreateDate() == null ? "-" : dto.getCreateDate().format(
-                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
-        addFieldToGrid(auditGrid, VaadinIcon.USER, "Updated by", nz(dto.getUpdatedBy()));
-        addFieldToGrid(auditGrid, VaadinIcon.CALENDAR, "Updated at",
-                dto.getUpdateDate() == null ? "-" : dto.getUpdateDate().format(
-                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
-        addTab("Audit", createSection("Audit", auditGrid));
+        addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
 }

@@ -19,7 +19,9 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
+import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
+import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.i18n.I18n;
@@ -50,6 +52,8 @@ public class StaffView extends ManagementVerticalView implements HasDynamicTitle
     }
 
     private final StaffFacadeServiceApi service;
+    private final SchoolLevelServiceApi levelService;
+    private final SubjectServiceApi subjectService;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div cardsContainer = new Div();
@@ -63,8 +67,12 @@ public class StaffView extends ManagementVerticalView implements HasDynamicTitle
     private List<StaffMinDto> currentStaff = new ArrayList<>();
 
     @Autowired
-    public StaffView(StaffFacadeServiceApi service) {
+    public StaffView(StaffFacadeServiceApi service,
+                     SchoolLevelServiceApi levelService,
+                     SubjectServiceApi subjectService) {
         this.service = service;
+        this.levelService = levelService;
+        this.subjectService = subjectService;
 
         setSizeFull();
         setPadding(false);
@@ -121,7 +129,7 @@ public class StaffView extends ManagementVerticalView implements HasDynamicTitle
         refreshBtn.addClickListener(e -> loadStaff());
 
         createBtn.addClassName("toolbar-add-btn");
-        createBtn.addClickListener(e -> new CreateStaffDialog(this, service, this::loadStaff).open());
+        createBtn.addClickListener(e -> new CreateStaffDialog(this, service, levelService, subjectService, this::loadStaff).open());
 
         HorizontalLayout actions = new HorizontalLayout(refreshBtn, createBtn);
         actions.setSpacing(false);
@@ -229,7 +237,7 @@ public class StaffView extends ManagementVerticalView implements HasDynamicTitle
     }
 
     public void openUpdateDialog(StaffMinDto dto) {
-        new UpdateStaffDialog(this, service, fetchFull(dto), this::loadStaff).open();
+        new UpdateStaffDialog(this, service, levelService, subjectService, fetchFull(dto), this::loadStaff).open();
     }
 
     public void openDetailsDialog(StaffMinDto dto) {

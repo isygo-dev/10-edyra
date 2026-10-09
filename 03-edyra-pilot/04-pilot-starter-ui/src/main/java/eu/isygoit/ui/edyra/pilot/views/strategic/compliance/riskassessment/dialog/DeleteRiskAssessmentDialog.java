@@ -1,46 +1,23 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.dialog;
 
-import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.api.RiskAssessmentServiceApi;                 // ✅ was ComplianceServiceApi
+import eu.isygoit.api.RiskAssessmentServiceApi;
 import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotPinActionDialog;
-import lombok.extern.slf4j.Slf4j;
+import eu.isygoit.ui.common.dialog.DeleteActionDialog;
 
-@Slf4j
-public class DeleteRiskAssessmentDialog extends PilotPinActionDialog {
+public class DeleteRiskAssessmentDialog extends DeleteActionDialog {
 
-    private final RiskAssessmentServiceApi service;              // ✅
-    private final RiskAssessmentDto dto;
-
-    public DeleteRiskAssessmentDialog(RiskAssessmentServiceApi service,   // ✅
-                                      RiskAssessmentDto dto,
-                                      Runnable onSuccess) {
-        super(I18n.t("risk.dialog.delete.title"),
-                I18n.t("risk.dialog.delete.confirmation", dto.getName()),
-                onSuccess, true);
-        this.service = service;
-        this.dto = dto;
-
-        setOkButtonText(I18n.t("risk.dialog.delete.button"));
-        addThemeVariantsOkButton(ButtonVariant.LUMO_ERROR);
-        setWidth("500px");
-    }
-
-    @Override
-    protected boolean onOk() {
-        if (!validatePin()) {
-            append(I18n.t("risk.dialog.delete.invalid.code"));
-            return false;
-        }
-        try {
-            service.delete(dto.getId());        // ✅ now resolves
-            append(I18n.t("risk.dialog.delete.success"));
-            return true;
-        } catch (Exception e) {
-            log.error("Error deleting risk assessment {}", dto.getId(), e);
-            append(I18n.t("risk.dialog.delete.error", e.getMessage()));
-            return false;
-        }
+    public DeleteRiskAssessmentDialog(RiskAssessmentServiceApi service, RiskAssessmentDto dto, Runnable onSuccess) {
+        super(new DeleteActionDialog.Texts(
+                        I18n.t("risk.dialog.delete.title"),
+                        I18n.t("risk.dialog.delete.confirmation", dto.getName()),
+                        I18n.t("risk.dialog.delete.button"),
+                        I18n.t("risk.dialog.delete.invalid.code"),
+                        I18n.t("risk.dialog.delete.success"),
+                        detail -> I18n.t("risk.dialog.delete.error", detail)),
+                () -> service.delete(dto.getId()),
+                onSuccess,
+                null,
+                null);
     }
 }

@@ -3,19 +3,25 @@ package eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
-import eu.isygoit.dto.data.QuestionDto;                 // ✅ added
+import eu.isygoit.dto.data.QuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
-import eu.isygoit.enums.IEnumQuestionType;             // ✅ for enum comparison
+import eu.isygoit.enums.IEnumQuestionType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Read-only view of a {@link SurveyDto}: every DTO field except {@code id}
+ * (never displayed) is shown, including its questions and results. {@code code}
+ * is read-only; audit fields live in their own tab.
+ */
 public class SurveyDetailsDialog extends PilotDetailsDialog {
 
     private final SurveyDto dto;
@@ -24,19 +30,17 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
     public SurveyDetailsDialog(SurveyDto dto) {
         super(I18n.t("survey.dialog.details.title", dto.getTitle()));
         this.dto = dto;
-        setWidth("750px");
-        setMaxWidth("90%");
-        setResizable(true);
+        applyWidth(PilotDialogLayout.WIDTH_M);
         buildContent();
     }
 
     private void buildContent() {
         // ─── General Information ──────────────────────────────────────────
         Div infoGrid = createDetailGrid();
-        addFieldToGrid(infoGrid, VaadinIcon.TEXT_INPUT, I18n.t("survey.field.title"), dto.getTitle());
-        addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("budget.field.code"), dto.getCode());
+        addFieldToGrid(infoGrid, VaadinIcon.TEXT_INPUT, I18n.t("survey.field.title"), dash(dto.getTitle()));
+        addFieldToGrid(infoGrid, VaadinIcon.TAG, I18n.t("survey.field.code"), dash(dto.getCode()));
         addFieldToGrid(infoGrid, VaadinIcon.TEXT_LABEL, I18n.t("survey.field.description"),
-                dto.getDescription() != null ? dto.getDescription() : "-");
+                dash(dto.getDescription()));
         addFieldToGrid(infoGrid, VaadinIcon.USERS, I18n.t("survey.field.targetProfiles"),
                 dto.getTargetProfiles() != null && !dto.getTargetProfiles().isEmpty()
                         ? String.join(", ", dto.getTargetProfiles()) : "-");
@@ -44,16 +48,10 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
                 dto.getStartDate() != null ? dto.getStartDate().format(dateFormatter) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("survey.field.endDate"),
                 dto.getEndDate() != null ? dto.getEndDate().format(dateFormatter) : "-");
-        eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.addDetailField(infoGrid, VaadinIcon.TAG, I18n.t("survey.field.status"),
+        PilotEnumTag.addDetailField(infoGrid, VaadinIcon.TAG, I18n.t("survey.field.status"),
                 dto.getStatus(), "survey.status");
         addFieldToGrid(infoGrid, VaadinIcon.USERS, I18n.t("survey.field.responses"),
-                String.valueOf(dto.getTotalResponses()));
-        addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("common.audit.createdAt"),
-                dto.getCreateDate() != null ? dto.getCreateDate().format(dateFormatter) : "-");
-        addFieldToGrid(infoGrid, VaadinIcon.USER, I18n.t("common.audit.createdBy"), dto.getCreatedBy());
-        addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("common.audit.updatedAt"),
-                dto.getUpdateDate() != null ? dto.getUpdateDate().format(dateFormatter) : "-");
-        addFieldToGrid(infoGrid, VaadinIcon.USER, I18n.t("common.audit.updatedBy"), dto.getUpdatedBy());
+                dash(dto.getTotalResponses()));
         addTab(I18n.t("survey.dialog.details.section.general"),
                 createSection(I18n.t("survey.dialog.details.section.general"), infoGrid));
 
@@ -74,12 +72,12 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
                 Span qText = new Span(q.getText() != null ? q.getText() : "-");
                 qText.addClassName("question-text");
                 qBlock.add(qText);
-                qBlock.add(new Span(I18n.t("survey.question.type") + ": "
-                        + (q.getType() != null ? I18n.t("survey.question.type." + q.getType().name()) : "-")));
+                qBlock.add(new Span(new Span(I18n.t("survey.question.type") + ": "),
+                        PilotEnumTag.ofOrUnknown(q.getType(), "survey.question.type")));
                 qBlock.add(new Span(I18n.t("survey.question.required") + ": "
                         + (q.isRequired() ? I18n.t("survey.question.required.yes")
                         : I18n.t("survey.question.required.no"))));
-                qBlock.add(new Span("Survey: "
+                qBlock.add(new Span(I18n.t("survey.question.survey") + ": "
                         + (q.getSurvey() != null && !q.getSurvey().isBlank() ? q.getSurvey() : dto.getTitle())));
                 qBlock.add(new Span(I18n.t("survey.question.options") + ": "
                         + (q.getOptions() != null && !q.getOptions().isEmpty()
@@ -126,6 +124,8 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
             addTab(I18n.t("survey.dialog.details.section.questions"),
                     createSection(I18n.t("survey.dialog.details.section.questions"), questionsDiv));
         }
+
+        addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
 
     private Div buildResultDisplay(SurveyDto.QuestionResultDto result) {
@@ -133,8 +133,8 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
         wrapper.addClassName("result-wrapper");
 
         IEnumQuestionType.Types type = result.getType();       // ✅ enum, not String
-        wrapper.add(new Span(I18n.t("survey.question.type") + ": "
-                + (type != null ? I18n.t("survey.question.type." + type.name()) : "-")));
+        wrapper.add(new Span(new Span(I18n.t("survey.question.type") + ": "),
+                PilotEnumTag.ofOrUnknown(type, "survey.question.type")));
         wrapper.add(new Span(I18n.t("survey.field.responses") + ": " + result.getResponseCount()));
 
         if (type == IEnumQuestionType.Types.RATING) {          // ✅ enum comparison
@@ -156,7 +156,7 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
                     label.addClassName("dist-label");
                     ProgressBar bar = new ProgressBar();
                     bar.setValue((double) dist.getCount() / maxCount);
-                    bar.setWidth("100%");
+                    bar.setWidthFull();
                     Span count = new Span(String.valueOf(dist.getCount()));
                     count.addClassName("dist-count");
                     row.add(label, bar, count);

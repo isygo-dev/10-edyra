@@ -54,7 +54,7 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         yearSpan.addClassName("resource-code");
         yearSpan.addClassName("edyra-strategic-budget-budget-card-year-span-93e325f");
 
-        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 budget.getStatus(), "budget.status");
 
         titleRow.add(nameSpan, yearSpan, statusChip);

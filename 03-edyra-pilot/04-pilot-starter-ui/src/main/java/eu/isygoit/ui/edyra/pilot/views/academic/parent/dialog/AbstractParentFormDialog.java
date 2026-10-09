@@ -1,0 +1,515 @@
+package eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog;
+
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.dependency.CssImport;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.TabSheet;
+import com.vaadin.flow.component.textfield.EmailField;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.ParentFacadeServiceApi;
+import eu.isygoit.dto.data.ParentDto;
+import eu.isygoit.dto.data.ParentLinkedFileDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumGender;
+import eu.isygoit.enums.IEnumLanguage;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.academic.parent.ParentView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
+import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
+
+/**
+ * Shared form of the parent create/update dialogs: every {@link ParentDto}
+ * field is edited here once, in four tabs (identity, contact, professional &amp;
+ * access, files). {@code id} is never shown and {@code code} is always
+ * read-only. Subclasses only decide how the DTO is persisted.
+ *
+ * <p>The host {@code parentView} may be {@code null} (dialog opened from another
+ * dialog, e.g. the student parents editor): loading is then not reported.
+ *
+ * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
+ * once their own fields are assigned.
+ */
+@Slf4j
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
+abstract class AbstractParentFormDialog extends PilotActionDialog {
+
+    final ParentFacadeServiceApi service;
+    private final ParentView parentView; // nullable
+    private final String messagePrefix;
+
+    /* identity */
+    TextField codeField;
+    Checkbox activeCheckbox;
+    TextField titleField;
+    TextField firstNameField;
+    TextField lastNameField;
+    ComboBox<IEnumGender.Types> genderCombo;
+    DatePicker birthDatePicker;
+    TextField nationalIdField;
+    TextField nationalityField;
+
+    /* contact */
+    EmailField emailField;
+    TextField phoneField;
+    TextField phoneAltField;
+    TextField addressField;
+    TextField cityField;
+    TextField postalCodeField;
+    TextField countryField;
+
+    /* professional & access */
+    TextField occupationField;
+    TextField employerField;
+    ComboBox<IEnumLanguage.Types> preferredLanguageCombo;
+    TextField accountCodeField;
+    Checkbox receiveEmailNotifications;
+    Checkbox receiveSmsNotifications;
+    Checkbox receivePushNotifications;
+
+    /* files */
+    ProfilePhotoSection photoSection;
+    OneFilesManager singleFileManager;
+    AdditionalFilesManager<ParentLinkedFileDto> filesManager;
+
+    AbstractParentFormDialog(String title,
+                             Runnable onSuccess,
+                             String messagePrefix,
+                             ParentView parentView,
+                             ParentFacadeServiceApi service) {
+        super(title, onSuccess);
+        this.messagePrefix = messagePrefix;
+        this.parentView = parentView;
+        this.service = service;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Hooks
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** I18n key of the "upload / change photo" button. */
+    abstract String photoButtonKey();
+
+    /** I18n key of the drop label of the primary document upload. */
+    abstract String singleFileDropKey();
+
+    /** The DTO that receives the form values on save. */
+    abstract ParentDto target();
+
+    /** Persists the DTO; returns the stored parent id, or null after appending an error. */
+    abstract Long persist(ParentDto dto);
+
+    /** Lets the subclass add download support to the primary document upload. */
+    OneFilesManager customizeSingleFile(OneFilesManager manager) {
+        return manager;
+    }
+
+    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    AdditionalFilesManager<ParentLinkedFileDto> customizeMultiFile(
+            AdditionalFilesManager<ParentLinkedFileDto> manager) {
+        return manager;
+    }
+
+    /** Called with the server response after the photo has been uploaded. */
+    void onImageUploaded(ParentDto stored) {
+    }
+
+    /** Called with the server response after the primary document has been uploaded. */
+    void onFileUploaded(ParentDto stored) {
+    }
+
+    /** Called once the parent and its attachments have been processed, before the success message. */
+    void afterSave() {
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
+
+    final void buildForm() {
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
+
+        photoSection = new ProfilePhotoSection(
+                I18n.t("parent.field.profile.image"),
+                I18n.t("parent.field.profile.image.help"),
+                I18n.t(photoButtonKey()),
+                I18n.t("parent.field.image.remove"));
+
+        VerticalLayout root = PilotDialogLayout.stack();
+        root.add(photoSection, buildTabs());
+        add(root);
+    }
+
+    private Component buildTabs() {
+        TabSheet tabs = new TabSheet();
+        tabs.setWidthFull();
+        tabs.add(new Tab(I18n.t("parent.tab.identity")), buildIdentityTab());
+        tabs.add(new Tab(I18n.t("parent.tab.contact")), buildContactTab());
+        tabs.add(new Tab(I18n.t("parent.tab.professional")), buildProfessionalTab());
+        tabs.add(new Tab(I18n.t("parent.tab.files")), buildFilesTab());
+        return tabs;
+    }
+
+    private Component buildIdentityTab() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("parent.dialog.details.section.identity"), VaadinIcon.USER_CARD);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        codeField = new TextField(I18n.t("parent.field.code"));
+        codeField.setReadOnly(true);
+
+        activeCheckbox = new Checkbox(I18n.t("parent.status.enabled"));
+
+        titleField = new TextField(I18n.t("parent.field.title"));
+        titleField.setPlaceholder(I18n.t("parent.field.title.placeholder"));
+
+        genderCombo = new ComboBox<>(I18n.t("parent.field.gender"));
+        genderCombo.setItems(IEnumGender.Types.values());
+        genderCombo.setItemLabelGenerator(g -> I18n.t("student.gender." + g.name()));
+
+        firstNameField = requiredText("parent.field.first.name", "parent.field.first.name.placeholder");
+        lastNameField = requiredText("parent.field.last.name", "parent.field.last.name.placeholder");
+
+        birthDatePicker = new DatePicker(I18n.t("parent.field.birth.date"));
+        birthDatePicker.setMax(LocalDate.now());
+
+        nationalIdField = new TextField(I18n.t("parent.field.national.id"));
+
+        nationalityField = new TextField(I18n.t("parent.field.nationality"));
+        nationalityField.setPlaceholder(I18n.t("parent.field.nationality.placeholder"));
+
+        form.add(codeField, activeCheckbox);
+        form.add(titleField, genderCombo);
+        form.add(firstNameField, lastNameField);
+        form.add(birthDatePicker, nationalIdField);
+        form.add(nationalityField, 2);
+
+        section.add(form);
+        return section;
+    }
+
+    private Component buildContactTab() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("parent.dialog.details.section.contact"), VaadinIcon.PHONE);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        emailField = new EmailField(I18n.t("parent.field.email"));
+        emailField.setRequired(true);
+        emailField.setPlaceholder(I18n.t("parent.field.email.placeholder"));
+
+        phoneField = new TextField(I18n.t("parent.field.phone"));
+        phoneField.setPlaceholder(I18n.t("parent.field.phone.placeholder"));
+
+        phoneAltField = new TextField(I18n.t("parent.field.phone.alt"));
+        phoneAltField.setPlaceholder(I18n.t("parent.field.phone.placeholder"));
+
+        addressField = new TextField(I18n.t("parent.field.address"));
+        cityField = new TextField(I18n.t("parent.field.city"));
+        postalCodeField = new TextField(I18n.t("parent.field.postal.code"));
+        countryField = new TextField(I18n.t("parent.field.country"));
+
+        form.add(emailField, phoneField);
+        form.add(phoneAltField, 2);
+        form.add(addressField, 2);
+        form.add(cityField, postalCodeField);
+        form.add(countryField, 2);
+
+        section.add(form);
+        return section;
+    }
+
+    private Component buildProfessionalTab() {
+        VerticalLayout tab = PilotDialogLayout.stack();
+
+        VerticalLayout professional = PilotDialogLayout.section(
+                I18n.t("parent.dialog.details.section.professional"), VaadinIcon.BRIEFCASE);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        occupationField = new TextField(I18n.t("parent.field.occupation"));
+        occupationField.setPlaceholder(I18n.t("parent.field.occupation.placeholder"));
+
+        employerField = new TextField(I18n.t("parent.field.employer"));
+        employerField.setPlaceholder(I18n.t("parent.field.employer.placeholder"));
+
+        preferredLanguageCombo = new ComboBox<>(I18n.t("parent.field.preferred.language"));
+        preferredLanguageCombo.setItems(IEnumLanguage.Types.values());
+        preferredLanguageCombo.setItemLabelGenerator(l -> I18n.t("language." + l.name()));
+
+        accountCodeField = new TextField(I18n.t("parent.field.account.code"));
+        accountCodeField.setPlaceholder(I18n.t("parent.field.account.code.placeholder"));
+        accountCodeField.setHelperText(I18n.t("parent.field.account.code.help"));
+
+        form.add(occupationField, employerField);
+        form.add(preferredLanguageCombo, accountCodeField);
+        professional.add(form);
+
+        VerticalLayout notifications = PilotDialogLayout.section(
+                I18n.t("parent.dialog.details.section.notifications"), VaadinIcon.BELL);
+        FormLayout notifyForm = PilotDialogLayout.responsiveForm();
+
+        receiveEmailNotifications = new Checkbox(I18n.t("parent.field.notify.email"));
+        receiveSmsNotifications = new Checkbox(I18n.t("parent.field.notify.sms"));
+        receivePushNotifications = new Checkbox(I18n.t("parent.field.notify.push"));
+
+        notifyForm.add(receiveEmailNotifications, receiveSmsNotifications);
+        notifyForm.add(receivePushNotifications, 2);
+        notifications.add(notifyForm);
+
+        tab.add(professional, notifications);
+        return tab;
+    }
+
+    private Component buildFilesTab() {
+        VerticalLayout tab = PilotDialogLayout.stack();
+        tab.add(buildSingleFileSection(), buildMultiFileSection());
+        return tab;
+    }
+
+    private Component buildSingleFileSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("parent.field.primary.document"), VaadinIcon.FILE_TEXT_O);
+
+        singleFileManager = customizeSingleFile(OneFilesManager.create()
+                .dropLabel(I18n.t(singleFileDropKey()))
+                .staging(true)
+                .maxFileSize(PilotUploads.MAX_FILE_BYTES)
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .build();
+
+        section.add(PilotDialogLayout.help(I18n.t("parent.field.primary.document.help")), singleFileManager);
+        return section;
+    }
+
+    private Component buildMultiFileSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("parent.field.additional.files"), VaadinIcon.FILE);
+
+        filesManager = customizeMultiFile(AdditionalFilesManager.<ParentLinkedFileDto>empty()
+                .dropLabel(I18n.t("parent.upload.drop.multi"))
+                .staging(true)
+                .maxFileSize(PilotUploads.MAX_FILE_BYTES)
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .build();
+
+        section.add(PilotDialogLayout.help(I18n.t("parent.field.additional.files.help")), filesManager);
+        return section;
+    }
+
+    private static TextField requiredText(String labelKey, String placeholderKey) {
+        TextField field = new TextField(I18n.t(labelKey));
+        field.setRequired(true);
+        field.setPlaceholder(I18n.t(placeholderKey));
+        field.setClearButtonVisible(true);
+        return field;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** Fills every field from the DTO (update flow). */
+    final void fillFrom(ParentDto dto) {
+        codeField.setValue(nvl(dto.getCode()));
+        activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus()));
+        titleField.setValue(nvl(dto.getTitle()));
+        firstNameField.setValue(nvl(dto.getFirstName()));
+        lastNameField.setValue(nvl(dto.getLastName()));
+        genderCombo.setValue(dto.getGender());
+        birthDatePicker.setValue(dto.getBirthDate());
+        nationalIdField.setValue(nvl(dto.getNationalId()));
+        nationalityField.setValue(nvl(dto.getNationality()));
+
+        emailField.setValue(nvl(dto.getEmail()));
+        phoneField.setValue(nvl(dto.getPhone()));
+        phoneAltField.setValue(nvl(dto.getPhoneAlt()));
+        addressField.setValue(nvl(dto.getAddress()));
+        cityField.setValue(nvl(dto.getCity()));
+        postalCodeField.setValue(nvl(dto.getPostalCode()));
+        countryField.setValue(nvl(dto.getCountry()));
+
+        occupationField.setValue(nvl(dto.getOccupation()));
+        employerField.setValue(nvl(dto.getEmployer()));
+        preferredLanguageCombo.setValue(dto.getPreferredLanguage());
+        accountCodeField.setValue(nvl(dto.getAccountCode()));
+        receiveEmailNotifications.setValue(Boolean.TRUE.equals(dto.getReceiveEmailNotifications()));
+        receiveSmsNotifications.setValue(Boolean.TRUE.equals(dto.getReceiveSmsNotifications()));
+        receivePushNotifications.setValue(Boolean.TRUE.equals(dto.getReceivePushNotifications()));
+
+        photoSection.showExisting(dto.getImagePath());
+    }
+
+    /** Copies every field into the DTO. {@code id} and {@code code} are left untouched. */
+    private void applyTo(ParentDto dto) {
+        dto.setStatus(activeCheckbox.getValue()
+                ? IEnumEnabledBinaryStatus.Types.ENABLED
+                : IEnumEnabledBinaryStatus.Types.DISABLED);
+        dto.setTitle(titleField.getValue());
+        dto.setFirstName(firstNameField.getValue().trim());
+        dto.setLastName(lastNameField.getValue().trim());
+        dto.setGender(genderCombo.getValue());
+        dto.setBirthDate(birthDatePicker.getValue());
+        dto.setNationalId(nationalIdField.getValue());
+        dto.setNationality(nationalityField.getValue());
+
+        dto.setEmail(emailField.getValue().trim());
+        dto.setPhone(phoneField.getValue());
+        dto.setPhoneAlt(phoneAltField.getValue());
+        dto.setAddress(addressField.getValue());
+        dto.setCity(cityField.getValue());
+        dto.setPostalCode(postalCodeField.getValue());
+        dto.setCountry(countryField.getValue());
+
+        dto.setOccupation(occupationField.getValue());
+        dto.setEmployer(employerField.getValue());
+        dto.setPreferredLanguage(preferredLanguageCombo.getValue());
+        dto.setAccountCode(accountCodeField.getValue());
+        dto.setReceiveEmailNotifications(receiveEmailNotifications.getValue());
+        dto.setReceiveSmsNotifications(receiveSmsNotifications.getValue());
+        dto.setReceivePushNotifications(receivePushNotifications.getValue());
+    }
+
+    private boolean isValid() {
+        if (firstNameField.getValue().isBlank()) {
+            append(I18n.t("parent.error.first.name.required"));
+            return false;
+        }
+        if (lastNameField.getValue().isBlank()) {
+            append(I18n.t("parent.error.last.name.required"));
+            return false;
+        }
+        if (emailField.getValue().isBlank()) {
+            append(I18n.t("parent.error.email.required"));
+            return false;
+        }
+        return true;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** Null-safe wrapper around the host view's loading indicator. */
+    private void setLoading(boolean show) {
+        if (parentView != null) {
+            parentView.showLoading(show);
+        }
+    }
+
+    @Override
+    protected final boolean onOk() {
+        if (!isValid()) {
+            return false;
+        }
+
+        setLoading(true);
+        try {
+            ParentDto dto = target();
+            applyTo(dto);
+
+            Long parentId = persist(dto);
+            if (parentId == null) {
+                return false;
+            }
+
+            int failures = uploadAttachments(parentId);
+            afterSave();
+            if (failures == 0) {
+                append(I18n.t(messagePrefix + ".success"));
+            } else {
+                append(I18n.t(messagePrefix + ".success.with.warnings", failures));
+            }
+            return true;
+        } catch (Exception e) {
+            log.error("Error saving parent", e);
+            append(I18n.t(messagePrefix + ".error", e.getMessage()));
+            return false;
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    /** Uploads photo, primary document and attachments; returns the number of failures. */
+    private int uploadAttachments(Long parentId) {
+        int failures = 0;
+
+        if (photoSection.getSelectedFile() != null) {
+            try {
+                ResponseEntity<ParentDto> response =
+                        service.uploadImage(parentId, photoSection.getSelectedFile());
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    failures++;
+                    append(I18n.t("parent.image.upload.error", "HTTP " + response.getStatusCode()));
+                } else if (response.getBody() != null) {
+                    onImageUploaded(response.getBody());
+                }
+            } catch (Exception ex) {
+                failures++;
+                log.error("Image upload failed for parent {}", parentId, ex);
+                append(I18n.t("parent.image.upload.error", ex.getMessage()));
+            }
+        }
+
+        if (singleFileManager.isMarkedForDeletion() && singleFileManager.getPendingFile() == null) {
+            try {
+                service.deleteFile(parentId);
+            } catch (Exception ex) {
+                failures++;
+                log.error("Single file delete failed for parent {}", parentId, ex);
+                append(I18n.t("parent.file.delete.error", ex.getMessage()));
+            }
+        }
+        if (singleFileManager.getPendingFile() != null) {
+            try {
+                ResponseEntity<ParentDto> response = service.uploadFile(
+                        parentId, singleFileManager.getPendingFile().toMultipartFile());
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    failures++;
+                    append(I18n.t("parent.file.upload.error", "HTTP " + response.getStatusCode()));
+                } else if (response.getBody() != null) {
+                    onFileUploaded(response.getBody());
+                }
+            } catch (Exception ex) {
+                failures++;
+                log.error("Single file upload failed for parent {}", parentId, ex);
+                append(I18n.t("parent.file.upload.error", ex.getMessage()));
+            }
+        }
+
+        for (PendingFile pending : filesManager.getPendingFiles()) {
+            try {
+                ResponseEntity<List<ParentLinkedFileDto>> response =
+                        service.uploadAdditionalFile(parentId, pending.toMultipartFile());
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    failures++;
+                    append(I18n.t("parent.upload.error", response.getStatusCode()));
+                }
+            } catch (Exception ex) {
+                failures++;
+                log.error("Multi-file upload failed for parent {}", parentId, ex);
+                append(I18n.t("parent.upload.error", ex.getMessage()));
+            }
+        }
+        filesManager.clearPendingFiles();
+        return failures;
+    }
+
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+}

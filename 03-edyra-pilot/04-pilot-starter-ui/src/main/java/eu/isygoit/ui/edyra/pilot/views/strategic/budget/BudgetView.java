@@ -45,7 +45,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * EDYRA PILOT — Budget.
+ * EDYRA Pilot — Budget.
  *
  * <p>Dépend des trois facades exposées par la couche service :
  * <ul>

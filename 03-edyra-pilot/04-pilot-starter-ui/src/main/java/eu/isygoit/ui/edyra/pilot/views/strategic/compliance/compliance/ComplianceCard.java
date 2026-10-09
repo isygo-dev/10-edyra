@@ -59,7 +59,7 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
         Span nameSpan = buildTitleSpan(compliance.getName(), compliance.getName());
         nameSpan.addClassName("card__title");
 
-        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+        Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 compliance.getStatus(), "compliance.status");
 
         titleRow.add(codeSpan, nameSpan, statusChip);

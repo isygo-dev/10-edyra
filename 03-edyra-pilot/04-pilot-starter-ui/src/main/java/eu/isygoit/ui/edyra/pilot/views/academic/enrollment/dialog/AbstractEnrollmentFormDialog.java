@@ -1,0 +1,341 @@
+package eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog;
+
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.TabSheet;
+import com.vaadin.flow.component.textfield.EmailField;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.EnrollmentServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.StudentServiceApi;
+import eu.isygoit.dto.data.EnrollmentDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
+import eu.isygoit.dto.data.StudentMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumEnrollmentStatus;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Shared form of the enrollment create/update dialogs, in three short tabs
+ * (identification, contact, previous schooling).
+ *
+ * <p>Edited {@link EnrollmentDto} fields: {@code student} (business code, with
+ * {@code studentName} derived from the picked student), {@code schoolYear} (school year
+ * code), {@code registrationDate}, {@code status}, {@code notes}, {@code contactPhone},
+ * {@code contactEmail}, {@code address}, {@code emergencyContact}, {@code medicalInfo},
+ * {@code previousSchool}, {@code previousClass} and {@code isRepeating}.
+ *
+ * <p>Not edited on purpose: {@code id} (never displayed), {@code payments} and
+ * {@code assignments} (managed by the add-payment / assign-class dialogs), audit
+ * fields (details dialog only). The enrollment has no {@code code} field.
+ *
+ * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
+ * once their own fields are assigned.
+ */
+abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
+
+    final EnrollmentView parentView;
+    final EnrollmentServiceApi enrollmentService;
+    private final StudentServiceApi studentService;
+    private final SchoolYearServiceApi schoolYearService;
+    private final String messagePrefix;
+
+    /* identification */
+    ComboBox<StudentMinDto> studentCombo;
+    ComboBox<SchoolYearMinDto> schoolYearCombo;
+    DatePicker registrationDatePicker;
+    ComboBox<IEnumEnrollmentStatus.Types> statusCombo;
+    TextArea notesField;
+
+    /* contact */
+    TextField contactPhone;
+    EmailField contactEmail;
+    TextField address;
+    TextField emergencyContact;
+    TextField medicalInfo;
+
+    /* previous schooling */
+    TextField previousSchool;
+    TextField previousClass;
+    Checkbox isRepeatingCheck;
+
+    AbstractEnrollmentFormDialog(String title,
+                                 Runnable onSuccess,
+                                 String messagePrefix,
+                                 EnrollmentView parentView,
+                                 EnrollmentServiceApi enrollmentService,
+                                 StudentServiceApi studentService,
+                                 SchoolYearServiceApi schoolYearService) {
+        super(title, onSuccess);
+        this.messagePrefix = messagePrefix;
+        this.parentView = parentView;
+        this.enrollmentService = enrollmentService;
+        this.studentService = studentService;
+        this.schoolYearService = schoolYearService;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Hooks
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** The DTO that receives the form values on save. */
+    abstract EnrollmentDto target();
+
+    /** Persists the DTO; returns false after appending an error message. */
+    abstract boolean persist(EnrollmentDto dto);
+
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
+
+    final void buildForm() {
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
+
+        TabSheet tabs = new TabSheet();
+        tabs.setWidthFull();
+        tabs.add(new Tab(I18n.t("enrollment.dialog.details.section.identification")), buildIdentificationTab());
+        tabs.add(new Tab(I18n.t("enrollment.dialog.details.section.contact")), buildContactTab());
+        tabs.add(new Tab(I18n.t("enrollment.dialog.details.section.previous")), buildPreviousTab());
+        add(tabs);
+    }
+
+    private Component buildIdentificationTab() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("enrollment.dialog.details.section.identification"), VaadinIcon.ACADEMY_CAP);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        List<StudentMinDto> students = studentService.findAllList().getBody();
+        if (students == null) students = Collections.emptyList();
+
+        studentCombo = new ComboBox<>(I18n.t("enrollment.field.student"));
+        studentCombo.setItems(students);
+        studentCombo.setItemLabelGenerator(student ->
+                student.getFullName() + (student.getCode() == null ? "" : " (" + student.getCode() + ")"));
+        studentCombo.setRequired(true);
+
+        // The stored value is the school year code (FK on the school year code)
+        List<SchoolYearMinDto> years = schoolYearService.findAllList().getBody();
+        if (years == null) years = Collections.emptyList();
+
+        schoolYearCombo = new ComboBox<>(I18n.t("enrollment.field.school.year"));
+        schoolYearCombo.setItems(new ArrayList<>(years)); // mutable: a legacy code may be added later
+        schoolYearCombo.setItemLabelGenerator(AbstractEnrollmentFormDialog::yearLabel);
+        schoolYearCombo.setRequired(true);
+
+        registrationDatePicker = new DatePicker(I18n.t("enrollment.field.registration.date"));
+        registrationDatePicker.setRequired(true);
+
+        statusCombo = new ComboBox<>(I18n.t("enrollment.field.status"));
+        statusCombo.setItems(IEnumEnrollmentStatus.Types.values());
+        statusCombo.setItemLabelGenerator(status -> I18n.t("enrollment.status." + status.name()));
+
+        notesField = PilotDialogLayout.tall(new TextArea(I18n.t("enrollment.field.notes")));
+        notesField.setMaxLength(500);
+
+        form.add(studentCombo, 2);
+        form.add(schoolYearCombo, registrationDatePicker);
+        form.add(statusCombo, 2);
+        form.add(notesField, 2);
+
+        section.add(form);
+        return section;
+    }
+
+    private Component buildContactTab() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("enrollment.dialog.details.section.contact"), VaadinIcon.PHONE);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        contactPhone = new TextField(I18n.t("enrollment.field.contact.phone"));
+        contactPhone.setPlaceholder(I18n.t("enrollment.field.contact.phone.placeholder"));
+
+        contactEmail = new EmailField(I18n.t("enrollment.field.contact.email"));
+        contactEmail.setPlaceholder(I18n.t("enrollment.field.contact.email.placeholder"));
+
+        address = new TextField(I18n.t("enrollment.field.address"));
+        emergencyContact = new TextField(I18n.t("enrollment.field.emergency.contact"));
+        medicalInfo = new TextField(I18n.t("enrollment.field.medical.info"));
+
+        form.add(contactPhone, contactEmail);
+        form.add(address, 2);
+        form.add(emergencyContact, medicalInfo);
+
+        section.add(form);
+        return section;
+    }
+
+    private Component buildPreviousTab() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("enrollment.dialog.details.section.previous"), VaadinIcon.INSTITUTION);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        previousSchool = new TextField(I18n.t("enrollment.field.previous.school"));
+        previousClass = new TextField(I18n.t("enrollment.field.previous.class"));
+        isRepeatingCheck = new Checkbox(I18n.t("enrollment.field.is.repeating"));
+
+        form.add(previousSchool, previousClass);
+        form.add(isRepeatingCheck, 2);
+
+        section.add(form);
+        return section;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** Create flow defaults: current school year, today, PROMISE status. */
+    final void applyCreateDefaults() {
+        selectDefaultSchoolYear();
+        registrationDatePicker.setValue(LocalDate.now());
+        statusCombo.setValue(IEnumEnrollmentStatus.Types.PROMISE);
+    }
+
+    /** Fills every field from the DTO (update flow). */
+    final void fillFrom(EnrollmentDto dto) {
+        if (dto.getStudent() != null) {
+            studentCombo.getListDataView().getItems()
+                    .filter(s -> dto.getStudent().equals(s.getCode()))
+                    .findFirst()
+                    .ifPresent(studentCombo::setValue);
+        }
+        selectSchoolYear(dto.getSchoolYear());
+        registrationDatePicker.setValue(dto.getRegistrationDate());
+        statusCombo.setValue(dto.getStatus());
+        notesField.setValue(nvl(dto.getNotes()));
+
+        contactPhone.setValue(nvl(dto.getContactPhone()));
+        contactEmail.setValue(nvl(dto.getContactEmail()));
+        address.setValue(nvl(dto.getAddress()));
+        emergencyContact.setValue(nvl(dto.getEmergencyContact()));
+        medicalInfo.setValue(nvl(dto.getMedicalInfo()));
+
+        previousSchool.setValue(nvl(dto.getPreviousSchool()));
+        previousClass.setValue(nvl(dto.getPreviousClass()));
+        isRepeatingCheck.setValue(Boolean.TRUE.equals(dto.getIsRepeating()));
+    }
+
+    /** Copies every field into the DTO; {@code id}, payments, assignments and audit fields are untouched. */
+    private void applyTo(EnrollmentDto dto) {
+        StudentMinDto selected = studentCombo.getValue();
+        dto.setStudent(selected.getCode());
+        dto.setStudentName(selected.getFullName());
+        dto.setSchoolYear(schoolYearCombo.getValue().getCode());
+        dto.setRegistrationDate(registrationDatePicker.getValue());
+        dto.setStatus(statusCombo.getValue());
+        dto.setNotes(notesField.getValue());
+
+        dto.setContactPhone(contactPhone.getValue());
+        dto.setContactEmail(contactEmail.getValue());
+        dto.setAddress(address.getValue());
+        dto.setEmergencyContact(emergencyContact.getValue());
+        dto.setMedicalInfo(medicalInfo.getValue());
+
+        dto.setPreviousSchool(previousSchool.getValue());
+        dto.setPreviousClass(previousClass.getValue());
+        dto.setIsRepeating(isRepeatingCheck.getValue());
+    }
+
+    private boolean isValid() {
+        if (studentCombo.getValue() == null) {
+            append(I18n.t("enrollment.error.student.required"));
+            return false;
+        }
+        if (schoolYearCombo.getValue() == null) {
+            append(I18n.t("enrollment.error.school.year.required"));
+            return false;
+        }
+        if (registrationDatePicker.getValue() == null) {
+            append(I18n.t("enrollment.error.registration.date.required"));
+            return false;
+        }
+        return true;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
+
+    @Override
+    protected final boolean onOk() {
+        if (!isValid()) {
+            return false;
+        }
+
+        parentView.showLoading(true);
+        try {
+            EnrollmentDto dto = target();
+            applyTo(dto);
+            if (!persist(dto)) {
+                return false;
+            }
+            append(I18n.t(messagePrefix + ".success"));
+            return true;
+        } catch (Exception e) {
+            append(I18n.t(messagePrefix + ".error", e.getMessage()));
+            return false;
+        } finally {
+            parentView.showLoading(false);
+        }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * School year helpers
+     * ══════════════════════════════════════════════════════════════ */
+
+    /** Pre-selects the school year covering today, else the first enabled one. */
+    private void selectDefaultSchoolYear() {
+        LocalDate today = LocalDate.now();
+        List<SchoolYearMinDto> years = schoolYearCombo.getListDataView().getItems().toList();
+        years.stream()
+                .filter(y -> y.getStartDate() != null && y.getEndDate() != null
+                        && !today.isBefore(y.getStartDate()) && !today.isAfter(y.getEndDate()))
+                .findFirst()
+                .or(() -> years.stream()
+                        .filter(y -> y.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED)
+                        .findFirst())
+                .ifPresent(schoolYearCombo::setValue);
+    }
+
+    /**
+     * Selects the school year with the given code. A stored code that is no longer in the
+     * list (legacy value) is added as an item so that saving does not lose it.
+     */
+    private void selectSchoolYear(String code) {
+        if (code == null || code.isBlank()) return;
+        SchoolYearMinDto match = schoolYearCombo.getListDataView().getItems()
+                .filter(y -> code.equals(y.getCode()))
+                .findFirst()
+                .orElse(null);
+        if (match == null) {
+            match = SchoolYearMinDto.builder().code(code).build();
+            schoolYearCombo.getListDataView().addItem(match);
+        }
+        schoolYearCombo.setValue(match);
+    }
+
+    private static String yearLabel(SchoolYearMinDto year) {
+        String name = year.getName() != null ? year.getName() : "";
+        String code = year.getCode() != null ? year.getCode() : "";
+        return name.isBlank() ? code : name + " (" + code + ")";
+    }
+
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+}

@@ -41,7 +41,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * EDYRA PILOT — Ressources.
+ * EDYRA Pilot — Ressources.
  *
  * <p>Structure alignée sur {@code SettingsView} :
  * <ul>
