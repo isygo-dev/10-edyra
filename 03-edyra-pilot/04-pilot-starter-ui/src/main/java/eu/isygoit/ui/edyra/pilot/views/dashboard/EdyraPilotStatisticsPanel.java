@@ -23,6 +23,10 @@ import java.util.function.Supplier;
 
 /**
  * Main dashboard panel combining KPI cards, charts, target comparisons, and operational lists.
+ *
+ * Layout/visual rules (grid gap, tile spans, spacing) all live in SCSS under
+ * .edyra-dashboard-grid / .dashboard-grid / .edyra-dashboard-span-* — no inline
+ * getStyle() calls here on purpose.
  */
 @Slf4j
 public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
@@ -112,7 +116,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         EdyraPilotDashboardStyles.applySurface(resourceStats);
         EdyraPilotDashboardStyles.applySurface(performanceStats);
         EdyraPilotDashboardStyles.applySurface(communicationStats);
-        this.addClassName("edyra-dashboard-statistics-panel-this-d1441a9");
+        this.addClassName("edyra-dashboard-statistics-panel");
         this.addClassName("dashboard-root");
 
         dashboardGrid.add(
@@ -128,7 +132,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
     @Override
     protected String getTitleKey() {
-        return I18n.t("edyra.pilot.stats.title");
+        return null; // I18n.t("edyra.pilot.stats.title");
     }
 
     @Override
