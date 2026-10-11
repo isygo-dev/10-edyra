@@ -10,6 +10,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.StaffDto;
@@ -22,8 +23,10 @@ import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
+import java.io.ByteArrayInputStream;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,20 +36,25 @@ import java.util.List;
  * directly in this dialog. The form itself lives in
  * {@link AbstractTeacherFormDialog}; this class handles the staff selection and
  * creates staff then teacher.
+ *
+ * <p>The avatar shown for an already-selected staff member is <b>downloaded</b>
+ * through {@link StaffFacadeServiceApi} rather than read from the DTO's static
+ * {@code imagePath}.
  */
 @Slf4j
 public class CreateTeacherDialog extends AbstractTeacherFormDialog {
 
     private final List<StaffMinDto> staffOptions = new ArrayList<>();
-
     private ComboBox<StaffMinDto> staffCombo;
     private Button createStaffButton;
     private VerticalLayout selectedStaffHolder;
     private boolean creatingStaff;
     private StaffDto createdStaff;
 
-    public CreateTeacherDialog(TeacherView parentView, TeacherServiceApi service,
-                               StaffFacadeServiceApi staffService, Runnable onSuccess) {
+    public CreateTeacherDialog(TeacherView parentView,
+                               TeacherServiceApi service,
+                               StaffFacadeServiceApi staffService,
+                               Runnable onSuccess) {
         super(I18n.t("teacher.dialog.create.title"), onSuccess, parentView, service, staffService);
         setOkButtonText(I18n.t("teacher.dialog.create.button"));
 
@@ -108,11 +116,11 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
     private void loadStaffChoices(Long selectedId) {
         try {
             ResponseEntity<List<StaffMinDto>> response = staffService.findAllList();
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 staffOptions.clear();
                 response.getBody().stream().filter(this::isTeacher).forEach(staffOptions::add);
             } else {
-                log.warn("Failed to load staff list: {}", response.getStatusCode());
+                log.warn("Failed to load staff list: {}", response == null ? "no response" : response.getStatusCode());
             }
         } catch (Exception ex) {
             log.error("Failed to load staff list", ex);
@@ -147,19 +155,17 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
     }
 
     private Component buildSelectedStaffHero(StaffMinDto selected) {
-        String image = selected.getImagePath();
         String email = selected.getEmail();
         if (selected.getId() != null) {
             try {
                 ResponseEntity<StaffDto> response = staffService.findById(selected.getId());
-                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                    image = response.getBody().getImagePath();
+                if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     if (response.getBody().getEmail() != null) {
                         email = response.getBody().getEmail();
                     }
                 }
             } catch (Exception ex) {
-                log.warn("Failed to load selected teacher staff avatar {}", selected.getId(), ex);
+                log.warn("Failed to load selected teacher staff details {}", selected.getId(), ex);
             }
         }
 
@@ -170,7 +176,31 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
             codeChip.addClassName("status-chip--neutral");
             chips.add(codeChip);
         }
-        return new DetailHero(image, fullName(selected), email, chips.toArray(Component[]::new));
+
+        return new DetailHero(downloadSelectedStaffAvatar(selected), selected.getImagePath(),
+                fullName(selected), email, chips.toArray(Component[]::new));
+    }
+
+    /**
+     * Downloads the selected staff member's avatar via {@link StaffFacadeServiceApi}.
+     * Returns {@code null} when the download yields nothing, so the hero can
+     * fall back to {@link StaffMinDto#getImagePath()}.
+     */
+    private StreamResource downloadSelectedStaffAvatar(StaffMinDto selected) {
+        if (staffService == null || selected == null || selected.getId() == null) return null;
+        try {
+            ResponseEntity<Resource> response = staffService.downloadImage(selected.getId());
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                byte[] bytes = response.getBody().getContentAsByteArray();
+                if (bytes != null && bytes.length > 0) {
+                    return new StreamResource("staff_" + selected.getId() + ".jpg",
+                            () -> new ByteArrayInputStream(bytes));
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to download avatar for selected staff {}", selected.getId(), ex);
+        }
+        return null;
     }
 
     private boolean isTeacher(StaffMinDto staff) {
@@ -200,11 +230,23 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
         applyTeacher(teacher);
         applyStaffLink(teacher, staff);
 
-        ResponseEntity<TeacherDto> response = service.create(teacher);
-        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null
+        ResponseEntity<TeacherDto> response;
+        try {
+            response = service.create(teacher);
+        } catch (Exception ex) {
+            log.error("Error creating teacher", ex);
+            discardCreatedStaff();
+            append(I18n.t("teacher.dialog.create.error", ex.getMessage()));
+            return false;
+        }
+
+        if (response == null
+                || !response.getStatusCode().is2xxSuccessful()
+                || response.getBody() == null
                 || response.getBody().getId() == null) {
             discardCreatedStaff();
-            append(I18n.t("teacher.dialog.create.error", "HTTP " + response.getStatusCode()));
+            String reason = response == null ? "no response" : "HTTP " + response.getStatusCode();
+            append(I18n.t("teacher.dialog.create.error", reason));
             return false;
         }
         createdStaff = null;
@@ -239,8 +281,11 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
                         .build();
             }
             ResponseEntity<StaffDto> response = staffService.findById(selected.getId());
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) return response.getBody();
-            append(I18n.t("staff.dialog.update.error", "HTTP " + response.getStatusCode()));
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return response.getBody();
+            }
+            append(I18n.t("staff.dialog.update.error",
+                    response == null ? "no response" : "HTTP " + response.getStatusCode()));
             return null;
         }
         if (!creatingStaff || !staffEditor.isValid()) {
@@ -253,10 +298,12 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
         ResponseEntity<StaffDto> response = creating
                 ? staffService.create(candidate)
                 : staffService.update(createdStaff.getId(), candidate);
-        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null
+        if (response == null
+                || !response.getStatusCode().is2xxSuccessful()
+                || response.getBody() == null
                 || response.getBody().getId() == null) {
             append(I18n.t(creating ? "staff.dialog.create.error" : "staff.dialog.update.error",
-                    "HTTP " + response.getStatusCode()));
+                    response == null ? "no response" : "HTTP " + response.getStatusCode()));
             return null;
         }
         createdStaff = response.getBody();
@@ -268,12 +315,14 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
         if (createdStaff == null || createdStaff.getId() == null) return true;
         try {
             ResponseEntity<?> response = staffService.delete(createdStaff.getId());
-            if (response.getStatusCode().is2xxSuccessful() || response.getStatusCode().value() == 404) {
+            if (response != null
+                    && (response.getStatusCode().is2xxSuccessful()
+                    || response.getStatusCode().value() == 404)) {
                 createdStaff = null;
                 return true;
             }
             log.error("Failed to remove unlinked staff {} after teacher creation failed: {}",
-                    createdStaff.getId(), response.getStatusCode());
+                    createdStaff.getId(), response == null ? "no response" : response.getStatusCode());
         } catch (Exception ex) {
             log.error("Failed to remove unlinked staff {} after teacher creation failed",
                     createdStaff.getId(), ex);

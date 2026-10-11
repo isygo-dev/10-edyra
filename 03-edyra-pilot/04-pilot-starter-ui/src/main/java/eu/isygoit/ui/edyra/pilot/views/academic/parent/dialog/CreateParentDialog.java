@@ -8,39 +8,17 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.function.Consumer;
 
-/**
- * Create dialog for {@link ParentDto}. The form itself lives in
- * {@link AbstractParentFormDialog}; this class only creates the parent.
- *
- * <p>Two entry points:
- * <ul>
- *   <li>from {@link ParentView} — {@code parentView} is non-null; loading is
- *       driven by the view.</li>
- *   <li>from inside another dialog (e.g. the student parents editor) —
- *       {@code parentView == null}, and the caller supplies an
- *       {@code onCreated} consumer to receive the freshly-created
- *       {@link ParentDto}.</li>
- * </ul>
- */
 public class CreateParentDialog extends AbstractParentFormDialog {
 
     private final Consumer<ParentDto> onCreated; // nullable
     private ParentDto created;
 
-    /**
-     * Legacy entry point — from {@link ParentView}.
-     */
     public CreateParentDialog(ParentView parentView,
                               ParentFacadeServiceApi service,
                               Runnable onSuccess) {
         this(parentView, service, onSuccess, null);
     }
 
-    /**
-     * Rich entry point — the {@code onCreated} consumer receives the freshly
-     * created {@link ParentDto} after a successful save (and after staged
-     * files have been flushed).
-     */
     public CreateParentDialog(ParentView parentView,
                               ParentFacadeServiceApi service,
                               Runnable onSuccess,
@@ -71,11 +49,20 @@ public class CreateParentDialog extends AbstractParentFormDialog {
 
     @Override
     Long persist(ParentDto dto) {
-        ResponseEntity<ParentDto> response = service.create(dto);
-        if (!response.getStatusCode().is2xxSuccessful()
+        ResponseEntity<ParentDto> response;
+        try {
+            response = service.create(dto);
+        } catch (Exception e) {
+            append(I18n.t("parent.dialog.create.error", "—"));
+            return null;
+        }
+
+        if (response == null
+                || !response.getStatusCode().is2xxSuccessful()
                 || response.getBody() == null
                 || response.getBody().getId() == null) {
-            append(I18n.t("parent.dialog.create.error", "HTTP " + response.getStatusCode()));
+            String reason = response == null ? "no response" : "HTTP " + response.getStatusCode();
+            append(I18n.t("parent.dialog.create.error", reason));
             return null;
         }
         created = response.getBody();
@@ -96,7 +83,6 @@ public class CreateParentDialog extends AbstractParentFormDialog {
         }
     }
 
-    /** Notifies the caller — used by the student parents editor. */
     @Override
     void afterSave() {
         if (onCreated != null && created != null) {

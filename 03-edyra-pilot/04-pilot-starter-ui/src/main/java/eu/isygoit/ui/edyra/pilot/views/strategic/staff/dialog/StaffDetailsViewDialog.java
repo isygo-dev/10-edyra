@@ -7,6 +7,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.StaffDto;
@@ -19,7 +20,10 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 
+import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -28,8 +32,9 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Read-only view of a {@link StaffDto}: every DTO field except {@code id}
- * (never displayed) is shown, grouped in tabs. {@code code} is read-only.
+ * Read-only view of a {@link StaffDto}. The hero avatar is downloaded through
+ * {@link StaffFacadeServiceApi}; the DTO's static {@code imagePath} is only used as
+ * a fallback when the download fails.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -40,7 +45,8 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
     private final StaffDto dto;
     private final StaffFacadeServiceApi service;
 
-    public StaffDetailsViewDialog(StaffDto dto, StaffFacadeServiceApi service) {
+    public StaffDetailsViewDialog(StaffDto dto,
+                                  StaffFacadeServiceApi service) {
         super(I18n.t("staff.dialog.details.title",
                 dto.getFirstName() + " " + dto.getLastName()));
         this.service = service;
@@ -55,8 +61,8 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
                 && (dto.getImagePath() == null || dto.getImagePath().isBlank());
         if (!needsReload) return dto;
         try {
-            var response = service.findById(dto.getId());
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+            ResponseEntity<StaffDto> response = service.findById(dto.getId());
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 return response.getBody();
             }
         } catch (Exception ex) {
@@ -212,8 +218,25 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
             chips.add(PilotEnumTag.of(dto.getStatus(), "staff.status"));
         }
 
-        return new DetailHero(dto.getImagePath(), fullName, dto.getEmail(),
+        return new DetailHero(downloadAvatar(), dto.getImagePath(), fullName, dto.getEmail(),
                 chips.toArray(Component[]::new));
+    }
+
+    private StreamResource downloadAvatar() {
+        if (service == null || dto == null || dto.getId() == null) return null;
+        try {
+            ResponseEntity<Resource> response = service.downloadImage(dto.getId());
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                byte[] bytes = response.getBody().getContentAsByteArray();
+                if (bytes != null && bytes.length > 0) {
+                    return new StreamResource("staff_" + dto.getId() + ".jpg",
+                            () -> new ByteArrayInputStream(bytes));
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to download avatar for staff {}", dto.getId(), e);
+        }
+        return null;
     }
 
     private static Span statusChip(Span span) {
@@ -272,9 +295,7 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
 
     private static String subjects(List<SubjectDto> list) {
         if (list == null || list.isEmpty()) return "-";
-        return list.stream()
-                .map(StaffDetailsViewDialog::subject)
-                .collect(Collectors.joining(", "));
+        return list.stream().map(StaffDetailsViewDialog::subject).collect(Collectors.joining(", "));
     }
 
     private static String levels(List<SchoolLevelDto> list) {

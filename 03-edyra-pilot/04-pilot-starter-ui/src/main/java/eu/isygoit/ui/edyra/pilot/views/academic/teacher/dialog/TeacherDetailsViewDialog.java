@@ -7,6 +7,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
@@ -21,7 +22,10 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 
+import java.io.ByteArrayInputStream;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
@@ -33,6 +37,10 @@ import java.util.stream.Collectors;
  * Read-only view of a {@link TeacherDto} and its linked {@link StaffDto}: every
  * field except the {@code id}s (never displayed) is shown, grouped in tabs. The
  * teacher audit is shown in the audit tab.
+ *
+ * <p>The hero avatar is the linked staff member's, so it is <b>downloaded</b>
+ * through {@link StaffFacadeServiceApi} (keyed by the staff id) rather than read
+ * from {@link StaffDto#getImagePath()}; the path is only used as a fallback.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -45,12 +53,14 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
     private final StaffDto staff;
     private final StaffFacadeServiceApi staffService;
 
-    public TeacherDetailsViewDialog(TeacherDto teacher, TeacherServiceApi teacherService,
+    public TeacherDetailsViewDialog(TeacherDto teacher,
+                                    TeacherServiceApi teacherService,
                                     StaffFacadeServiceApi staffService) {
         this(resolve(teacher, teacherService, staffService), staffService);
     }
 
-    private TeacherDetailsViewDialog(Resolved resolved, StaffFacadeServiceApi staffService) {
+    private TeacherDetailsViewDialog(Resolved resolved,
+                                     StaffFacadeServiceApi staffService) {
         super(I18n.t("teacher.dialog.details.title", fullName(resolved.teacher, resolved.staff)));
         this.teacher = resolved.teacher;
         this.staff = resolved.staff;
@@ -226,8 +236,30 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         }
 
         String email = teacher.getEmail() != null ? teacher.getEmail() : staff == null ? null : staff.getEmail();
-        return new DetailHero(staff == null ? null : staff.getImagePath(), name, email,
-                chips.toArray(Component[]::new));
+        return new DetailHero(downloadStaffAvatar(), staff == null ? null : staff.getImagePath(),
+                name, email, chips.toArray(Component[]::new));
+    }
+
+    /**
+     * Downloads the linked staff member's avatar. Returns {@code null} when
+     * there is no staff reference or the download fails, so the hero falls
+     * back to {@link StaffDto#getImagePath()}.
+     */
+    private StreamResource downloadStaffAvatar() {
+        if (staffService == null || staff == null || staff.getId() == null) return null;
+        try {
+            ResponseEntity<Resource> response = staffService.downloadImage(staff.getId());
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                byte[] bytes = response.getBody().getContentAsByteArray();
+                if (bytes != null && bytes.length > 0) {
+                    return new StreamResource("staff_" + staff.getId() + ".jpg",
+                            () -> new ByteArrayInputStream(bytes));
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to download avatar for teacher-linked staff {}", staff.getId(), e);
+        }
+        return null;
     }
 
     /* ------------------------------------------------------------------
@@ -272,8 +304,8 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         if (teacher != null && (teacher.getStaffRef() == null || teacher.getStaffRef().getId() == null)
                 && teacher.getId() != null && teacherService != null) {
             try {
-                var response = teacherService.findById(teacher.getId());
-                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                ResponseEntity<TeacherDto> response = teacherService.findById(teacher.getId());
+                if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     resolvedTeacher = response.getBody();
                 }
             } catch (Exception ex) {
@@ -283,8 +315,8 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         StaffDto resolvedStaff = resolvedTeacher == null ? null : resolvedTeacher.getStaffRef();
         if (resolvedStaff != null && resolvedStaff.getId() != null && staffService != null) {
             try {
-                var response = staffService.findById(resolvedStaff.getId());
-                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                ResponseEntity<StaffDto> response = staffService.findById(resolvedStaff.getId());
+                if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     resolvedStaff = response.getBody();
                 }
             } catch (Exception ex) {

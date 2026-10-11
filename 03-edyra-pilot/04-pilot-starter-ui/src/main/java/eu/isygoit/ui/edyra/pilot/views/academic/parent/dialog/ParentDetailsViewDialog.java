@@ -6,6 +6,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.i18n.I18n;
@@ -16,7 +17,10 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 
+import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -25,6 +29,10 @@ import java.util.List;
 /**
  * Read-only view of a {@link ParentDto}: every DTO field except {@code id}
  * (never displayed) is shown, grouped in tabs. {@code code} is read-only.
+ *
+ * <p>The hero avatar is <b>downloaded</b> through {@link ParentFacadeServiceApi};
+ * the DTO's static {@code imagePath} is only used as a fallback when the
+ * download fails.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -35,7 +43,8 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
     private final ParentDto dto;
     private final ParentFacadeServiceApi service;
 
-    public ParentDetailsViewDialog(ParentDto dto, ParentFacadeServiceApi service) {
+    public ParentDetailsViewDialog(ParentDto dto,
+                                   ParentFacadeServiceApi service) {
         super(I18n.t("parent.dialog.details.title",
                 dto.getFirstName() + " " + dto.getLastName()));
         this.service = service;
@@ -51,8 +60,8 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
                 && (dto.getImagePath() == null || dto.getImagePath().isBlank());
         if (!needsReload) return dto;
         try {
-            var response = service.findById(dto.getId());
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+            ResponseEntity<ParentDto> response = service.findById(dto.getId());
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 return response.getBody();
             }
         } catch (Exception ex) {
@@ -161,8 +170,25 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
             chips.add(PilotEnumTag.of(dto.getPreferredLanguage(), "language"));
         }
 
-        return new DetailHero(dto.getImagePath(), fullName, dto.getEmail(),
+        return new DetailHero(downloadAvatar(), dto.getImagePath(), fullName, dto.getEmail(),
                 chips.toArray(Component[]::new));
+    }
+
+    private StreamResource downloadAvatar() {
+        if (service == null || dto == null || dto.getId() == null) return null;
+        try {
+            ResponseEntity<Resource> response = service.downloadImage(dto.getId());
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                byte[] bytes = response.getBody().getContentAsByteArray();
+                if (bytes != null && bytes.length > 0) {
+                    return new StreamResource("parent_" + dto.getId() + ".jpg",
+                            () -> new ByteArrayInputStream(bytes));
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to download avatar for parent {}", dto.getId(), e);
+        }
+        return null;
     }
 
     private static Span codeChip(Span span) {

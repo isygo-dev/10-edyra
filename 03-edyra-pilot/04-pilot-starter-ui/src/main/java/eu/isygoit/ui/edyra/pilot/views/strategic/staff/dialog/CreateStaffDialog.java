@@ -14,10 +14,6 @@ import org.springframework.http.ResponseEntity;
 import java.time.LocalDate;
 import java.util.function.Consumer;
 
-/**
- * Create dialog for {@link StaffDto}. The form itself lives in
- * {@link AbstractStaffFormDialog}; this class only creates the staff member.
- */
 public class CreateStaffDialog extends AbstractStaffFormDialog {
 
     private static final int DEFAULT_LEAVE_DAYS = 15;
@@ -87,11 +83,20 @@ public class CreateStaffDialog extends AbstractStaffFormDialog {
 
     @Override
     Long persist(StaffDto dto) {
-        ResponseEntity<StaffDto> response = service.create(dto);
-        if (!response.getStatusCode().is2xxSuccessful()
+        ResponseEntity<StaffDto> response;
+        try {
+            response = service.create(dto);
+        } catch (Exception e) {
+            append(I18n.t("staff.dialog.create.error", "—"));
+            return null;
+        }
+
+        if (response == null
+                || !response.getStatusCode().is2xxSuccessful()
                 || response.getBody() == null
                 || response.getBody().getId() == null) {
-            append(I18n.t("staff.dialog.create.error", "HTTP " + response.getStatusCode()));
+            String reason = response == null ? "no response" : "HTTP " + response.getStatusCode();
+            append(I18n.t("staff.dialog.create.error", reason));
             return null;
         }
         created = response.getBody();
