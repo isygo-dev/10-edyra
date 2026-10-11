@@ -199,7 +199,7 @@ public class TeacherView extends ManagementVerticalView implements HasDynamicTit
             return;
         }
         for (TeacherMinDto dto : currentTeachers) {
-            cardsContainer.add(new TeacherCard(this, dto, this::loadTeachers));
+            cardsContainer.add(new TeacherCard(this, dto, staffService, this::loadTeachers));
         }
     }
 

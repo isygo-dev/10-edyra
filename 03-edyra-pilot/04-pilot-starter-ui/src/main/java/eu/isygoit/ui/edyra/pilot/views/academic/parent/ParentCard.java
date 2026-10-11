@@ -1,14 +1,16 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.parent;
 
-import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.api.ParentImageServiceApi;
 import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.ProfileCard;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
@@ -30,16 +32,21 @@ import java.util.List;
  *   email       -> header subtitle
  *   phone       -> icon row (PHONE)
  *   status      -> footer tag (ENABLED / DISABLED)
- *   imagePath   -> avatar
+ *   image       -> downloaded through ParentImageService
  *   code / id   -> intentionally not shown
  * </pre>
  */
 public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
 
+    private final ParentImageServiceApi imageService;
     private final Runnable onRefresh;
 
-    public ParentCard(ParentView parentView, ParentMinDto parent, Runnable onRefresh) {
+    public ParentCard(ParentView parentView,
+                      ParentMinDto parent,
+                      ParentImageServiceApi imageService,
+                      Runnable onRefresh) {
         super(parentView, null, parent);
+        this.imageService = imageService;
         this.onRefresh = onRefresh;
         initCard();
     }
@@ -53,9 +60,30 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
      * Profile accessors
      * ══════════════════════════════════════════════════════════════ */
 
+    /**
+     * No static path — the avatar is fetched via {@link #profileImageLoader()}.
+     */
     @Override
     protected String profileImagePath() {
-        return profile.getImagePath();
+        return null;
+    }
+
+    /**
+     * Downloads the parent avatar. Invoked by {@link ProfileCard#onCardAttach}
+     * inside {@code ui.access}, so the blocking Feign call is safe here.
+     */
+    @Override
+    protected ProfileImageLoader profileImageLoader() {
+        if (imageService == null || profile == null || profile.getId() == null) {
+            return null;
+        }
+        return () -> {
+            ResponseEntity<Resource> response = imageService.downloadImage(profile.getId());
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return response.getBody().getContentAsByteArray();
+            }
+            return null;
+        };
     }
 
     @Override
@@ -117,10 +145,8 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
-    @Override
-    protected void onCardAttach(AttachEvent event) {
-        // nothing
-    }
+    // onCardAttach is intentionally NOT overridden: ProfileCard's default
+    // implementation already triggers profileImageLoader() on attach.
 
     /* ══════════════════════════════════════════════════════════════
      * Helpers

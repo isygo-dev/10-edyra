@@ -200,7 +200,7 @@ public class StaffView extends ManagementVerticalView implements HasDynamicTitle
             return;
         }
         for (StaffMinDto dto : currentStaff) {
-            cardsContainer.add(new StaffCard(this, dto, this::loadStaff));
+            cardsContainer.add(new StaffCard(this, dto, service, this::loadStaff));
         }
     }
 

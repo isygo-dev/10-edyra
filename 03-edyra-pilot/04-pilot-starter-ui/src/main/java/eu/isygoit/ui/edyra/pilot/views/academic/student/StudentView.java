@@ -194,7 +194,7 @@ public class StudentView extends ManagementVerticalView implements HasDynamicTit
             return;
         }
         for (StudentMinDto dto : currentStudents) {
-            cardsContainer.add(new StudentCard(this, dto, this::loadStudents));
+            cardsContainer.add(new StudentCard(this, dto, service, this::loadStudents));
         }
     }
 

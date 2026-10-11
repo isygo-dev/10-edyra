@@ -1,14 +1,16 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.staff;
 
-import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.api.StaffImageServiceApi;
 import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.ProfileCard;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
@@ -23,13 +25,21 @@ import java.util.List;
  *   <li><b>Enum tags</b> — gender, contract type, role — bottom of the body.</li>
  *   <li><b>Footer</b> — status tag (left) + Details / Edit / Delete (right).</li>
  * </ul>
+ *
+ * <p>The avatar is <b>downloaded</b> through {@link StaffImageServiceApi} via
+ * {@link #profileImageLoader()} rather than being resolved from a static URL.
  */
 public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
 
+    private final StaffImageServiceApi imageService;
     private final Runnable onRefresh;
 
-    public StaffCard(StaffView parentView, StaffMinDto staff, Runnable onRefresh) {
+    public StaffCard(StaffView parentView,
+                     StaffMinDto staff,
+                     StaffImageServiceApi imageService,
+                     Runnable onRefresh) {
         super(parentView, null, staff);
+        this.imageService = imageService;
         this.onRefresh = onRefresh;
         initCard();
     }
@@ -43,9 +53,30 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
      * Profile accessors
      * ══════════════════════════════════════════════════════════════ */
 
+    /**
+     * No static path — the avatar is fetched via {@link #profileImageLoader()}.
+     */
     @Override
     protected String profileImagePath() {
-        return profile.getImagePath();
+        return null;
+    }
+
+    /**
+     * Downloads the staff avatar. Invoked by {@link ProfileCard#onCardAttach}
+     * inside {@code ui.access}, so the blocking Feign call is safe here.
+     */
+    @Override
+    protected ProfileImageLoader profileImageLoader() {
+        if (imageService == null || profile == null || profile.getId() == null) {
+            return null;
+        }
+        return () -> {
+            ResponseEntity<Resource> response = imageService.downloadImage(profile.getId());
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return response.getBody().getContentAsByteArray();
+            }
+            return null;
+        };
     }
 
     @Override
@@ -95,7 +126,8 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         Span contractType = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
                 profile.getContractType(), "staff.contract");
 
-        Span role = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(profile.getRole(), "staff.role");
+        Span role = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                profile.getRole(), "staff.role");
 
         return buildEnumTagsRow(gender, contractType, role);
     }
@@ -118,10 +150,8 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
-    @Override
-    protected void onCardAttach(AttachEvent event) {
-        // nothing
-    }
+    // onCardAttach is intentionally NOT overridden: ProfileCard's default
+    // implementation already triggers profileImageLoader() on attach.
 
     /* ══════════════════════════════════════════════════════════════
      * Helpers

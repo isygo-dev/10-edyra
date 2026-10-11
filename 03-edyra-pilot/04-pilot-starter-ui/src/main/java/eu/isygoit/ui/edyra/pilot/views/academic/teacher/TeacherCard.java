@@ -4,11 +4,14 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.api.StaffImageServiceApi;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.ProfileCard;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
@@ -18,47 +21,62 @@ import java.util.List;
  *
  * <p>Layout (inherited from {@link ProfileCard}):
  * <ul>
- *   <li><b>Header</b> — avatar (from the linked staff's {@code imagePath} when
- *       present) + (full name over email) on one line.</li>
+ *   <li><b>Header</b> — avatar (downloaded from the linked staff's image) +
+ *       (full name over email) on one line.</li>
  *   <li><b>Body</b>   — icon rows: phone, job title, service, site, hire date,
  *       qualifications (all from the linked {@link StaffDto} when available).</li>
  *   <li><b>Enum tags</b> — staff role + contract type + gender — bottom of the body.</li>
  *   <li><b>Footer</b> — teacher status tag (left) + Details / Edit / Delete (right).</li>
  * </ul>
  *
- * <p>Fields of {@link TeacherMinDto} represented:
- * <pre>
- *   firstName      -> part of full name
- *   lastName       -> part of full name
- *   email          -> header subtitle
- *   phone          -> icon row (PHONE)
- *   status         -> footer tag (ACTIVE / ON_LEAVE / RESIGNED)
- *   staffRef       -> avatar + extra body rows + enum tags
- *   code / id      -> intentionally not shown
- * </pre>
+ * <p>The teacher avatar is the linked staff member's image, so it is
+ * downloaded from {@link StaffImageServiceApi} using {@code staffRef.getId()}.
  */
 public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
 
+    private final StaffImageServiceApi staffImageService;
     private final Runnable onRefresh;
 
-    public TeacherCard(TeacherView parentView, TeacherMinDto teacher, Runnable onRefresh) {
+    public TeacherCard(TeacherView parentView,
+                       TeacherMinDto teacher,
+                       StaffImageServiceApi staffImageService,
+                       Runnable onRefresh) {
         super(parentView, null, teacher);
+        this.staffImageService = staffImageService;
         this.onRefresh = onRefresh;
         initCard();
     }
-
 
     /* ══════════════════════════════════════════════════════════════
      * Profile accessors
      * ══════════════════════════════════════════════════════════════ */
 
+    /**
+     * No static path — the avatar is downloaded from the linked staff member.
+     */
     @Override
     protected String profileImagePath() {
-        StaffDto ref = profile.getStaffRef();
-        if (ref != null && StringUtils.hasText(ref.getImagePath())) {
-            return ref.getImagePath();
-        }
         return null;
+    }
+
+    /**
+     * Downloads the linked staff member's avatar. Returns {@code null} when
+     * there is no staff reference (or the service is unavailable), in which
+     * case the base keeps the placeholder.
+     */
+    @Override
+    protected ProfileImageLoader profileImageLoader() {
+        StaffDto ref = profile != null ? profile.getStaffRef() : null;
+        if (staffImageService == null || ref == null || ref.getId() == null) {
+            return null;
+        }
+        return () -> {
+            ResponseEntity<Resource> response = staffImageService.downloadImage(ref.getId());
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return response.getBody().getContentAsByteArray();
+            }
+            return null;
+        };
     }
 
     @Override
@@ -177,6 +195,9 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
     protected String cardCssClassName() {
         return "wams-teacher-card";
     }
+
+    // onCardAttach is intentionally NOT overridden: ProfileCard's default
+    // implementation already triggers profileImageLoader() on attach.
 
     /* ══════════════════════════════════════════════════════════════
      * Helpers

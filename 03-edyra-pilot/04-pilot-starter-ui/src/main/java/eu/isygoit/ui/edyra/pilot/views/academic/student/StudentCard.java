@@ -1,14 +1,16 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.student;
 
-import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.api.StudentImageServiceApi;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.ProfileCard;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
@@ -23,13 +25,22 @@ import java.util.List;
  *   <li><b>Enum tags</b> — gender chip, bottom of the body.</li>
  *   <li><b>Footer</b> — status tag (left) + Details / Edit / Delete (right).</li>
  * </ul>
+ *
+ * <p>The avatar is <b>downloaded</b> through {@link StudentImageServiceApi} via
+ * {@link #profileImageLoader()} rather than being resolved from a static URL;
+ * the placeholder is shown until the bytes arrive.
  */
 public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
 
+    private final StudentImageServiceApi imageService;
     private final Runnable onRefresh;
 
-    public StudentCard(StudentView parentView, StudentMinDto student, Runnable onRefresh) {
+    public StudentCard(StudentView parentView,
+                       StudentMinDto student,
+                       StudentImageServiceApi imageService,
+                       Runnable onRefresh) {
         super(parentView, null, student);
+        this.imageService = imageService;
         this.onRefresh = onRefresh;
         initCard();
     }
@@ -43,9 +54,32 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
      * Profile accessors
      * ══════════════════════════════════════════════════════════════ */
 
+    /**
+     * No static path — the image is downloaded via {@link StudentImageServiceApi}
+     * (see {@link #profileImageLoader()}). Returning {@code null} makes
+     * {@link ProfileCard} render the placeholder until bytes arrive.
+     */
     @Override
     protected String profileImagePath() {
-        return profile.getImagePath();
+        return null;
+    }
+
+    /**
+     * Downloads the student's avatar. Invoked from {@link ProfileCard}'s
+     * default {@code onCardAttach}, already wrapped in {@code ui.access}.
+     */
+    @Override
+    protected ProfileImageLoader profileImageLoader() {
+        if (imageService == null || profile == null || profile.getId() == null) {
+            return null;
+        }
+        return () -> {
+            ResponseEntity<Resource> response = imageService.downloadImage(profile.getId());
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return response.getBody().getContentAsByteArray();
+            }
+            return null;
+        };
     }
 
     @Override
@@ -119,10 +153,9 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
-    @Override
-    protected void onCardAttach(AttachEvent event) {
-        // nothing
-    }
+    // NOTE: onCardAttach is intentionally NOT overridden here — ProfileCard's
+    // default implementation already invokes profileImageLoader() on attach
+    // and swaps the avatar in once the bytes are downloaded.
 
     /* ══════════════════════════════════════════════════════════════
      * Helpers

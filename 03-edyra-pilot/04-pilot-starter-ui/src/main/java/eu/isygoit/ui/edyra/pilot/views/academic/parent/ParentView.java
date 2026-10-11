@@ -181,7 +181,7 @@ public class ParentView extends ManagementVerticalView implements HasDynamicTitl
             return;
         }
         for (ParentMinDto dto : currentParents) {
-            cardsContainer.add(new ParentCard(this, dto, this::loadParents));
+            cardsContainer.add(new ParentCard(this, dto, service, this::loadParents));
         }
     }
 
