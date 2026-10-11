@@ -1,32 +1,18 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.staff;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.H4;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.progressbar.ProgressBar;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.UIScope;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
+import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
-import eu.isygoit.ui.common.view.ManagementVerticalView;
+import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.CreateStaffDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.DeleteStaffDialog;
@@ -36,35 +22,18 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
-
+/**
+ * EDYRA Pilot — Gestion du personnel (pagination côté serveur).
+ */
 @Slf4j
 @UIScope
 @Route(value = "edyra-pilot/staff", layout = EdyraPilotMainLayout.class)
 @PermitAll
-public class StaffView extends ManagementVerticalView implements HasDynamicTitle {
-
-    @Override
-    public String getPageTitle() {
-        return I18n.t("staff.view.title");
-    }
+public class StaffView extends AbstractPaginatedView<StaffMinDto> {
 
     private final StaffFacadeServiceApi service;
     private final SchoolLevelServiceApi levelService;
     private final SubjectServiceApi subjectService;
-
-    // ─── Layout ────────────────────────────────────────────────────
-    private final Div cardsContainer = new Div();
-    private final ProgressBar loadingBar = new ProgressBar();
-    private final TextField searchField = new TextField();
-    private final Button createBtn = new Button(I18n.t("staff.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
-    private final Button refreshBtn = new Button(VaadinIcon.REFRESH.create());
-
-    // ─── Data ──────────────────────────────────────────────────────
-    private List<StaffMinDto> allStaff = new ArrayList<>();
-    private List<StaffMinDto> currentStaff = new ArrayList<>();
 
     @Autowired
     public StaffView(StaffFacadeServiceApi service,
@@ -74,170 +43,93 @@ public class StaffView extends ManagementVerticalView implements HasDynamicTitle
         this.levelService = levelService;
         this.subjectService = subjectService;
 
-        setSizeFull();
-        setPadding(false);
-        setSpacing(false);
-        addClassName("management-view");
-        addClassName("administration-view");
-        addClassName("staff-view");
-
-        // ─── Header ─────────────────────────────────────────────────
-        Div headerBlock = new Div();
-        headerBlock.addClassName("administration-header");
-        H2 header = new H2(I18n.t("staff.view.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("staff.view.subtitle"));
-        subtitle.addClassName("administration-subtitle");
-        headerBlock.add(header, subtitle);
-        add(headerBlock);
-
-        // ─── Panel shell ────────────────────────────────────────────
-        VerticalLayout panel = new VerticalLayout();
-        panel.setPadding(false);
-        panel.setSpacing(false);
-        panel.setWidthFull();
-        panel.addClassName("admin-panel");
-
-        panel.add(buildToolbar());
-        panel.add(buildFilterBar());
-
-        loadingBar.setIndeterminate(true);
-        loadingBar.setVisible(false);
-        loadingBar.setWidthFull();
-        loadingBar.addClassName("panel__loading");
-        panel.add(loadingBar);
-
-        cardsContainer.setWidthFull();
-        cardsContainer.addClassName("cards-grid");
-        panel.add(cardsContainer);
-
-        add(panel);
-
-        loadStaff();
+        initPaginatedView();
     }
 
-    private Component buildToolbar() {
-        searchField.addClassName("toolbar-search");
-        searchField.setLabel(I18n.t("common.filter.search"));
-        searchField.setPlaceholder(I18n.t("staff.search.placeholder"));
-        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
-        searchField.setClearButtonVisible(true);
-        searchField.setValueChangeMode(ValueChangeMode.LAZY);
-        searchField.addValueChangeListener(e -> filterStaff());
+    // ══════════════════════════════════════════════════════════════
+    //  Contract
+    // ══════════════════════════════════════════════════════════════
 
-        refreshBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        refreshBtn.addClassName("toolbar-refresh-btn");
-        refreshBtn.addClickListener(e -> loadStaff());
-
-        createBtn.addClassName("toolbar-add-btn");
-        createBtn.addClickListener(e -> new CreateStaffDialog(this, service, levelService, subjectService, this::loadStaff).open());
-
-        HorizontalLayout actions = new HorizontalLayout(refreshBtn, createBtn);
-        actions.setSpacing(false);
-        actions.setPadding(false);
-        actions.setAlignItems(Alignment.END);
-        actions.addClassName("toolbar-actions");
-
-        HorizontalLayout toolbar = new HorizontalLayout(searchField, actions);
-        toolbar.setWidthFull();
-        toolbar.setSpacing(false);
-        toolbar.setPadding(false);
-        toolbar.setAlignItems(Alignment.END);
-        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        toolbar.addClassName("administration-toolbar");
-        return toolbar;
+    @Override
+    protected PaginatedResponseDto<StaffMinDto> fetchPage(int page, int size) {
+        var response = service.findAll(page, size);
+        return response != null ? response.getBody() : null;
     }
 
-    private Component buildFilterBar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::loadStaff);
-        return bar;
+    @Override
+    protected Component renderItem(StaffMinDto item) {
+        return new StaffCard(this, item, service, this::refresh);
     }
 
-    private void loadStaff() {
-        showLoading(true);
-        try {
-            var response = service.findAllList();
-            List<StaffMinDto> body = response != null ? response.getBody() : null;
-            allStaff = body != null ? body : new ArrayList<>();
-            filterStaff();
-        } catch (Exception e) {
-            log.error("Error loading staff", e);
-            Notification.show(I18n.t("staff.load.error", e.getMessage()),
-                            6000, Notification.Position.BOTTOM_END)
-                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
-        } finally {
-            showLoading(false);
-        }
+    @Override
+    protected boolean matchesSearch(StaffMinDto s, String search) {
+        if (search == null || search.isBlank()) return true;
+        String lower = search.toLowerCase();
+        return contains(s.getFirstName(), lower)
+                || contains(s.getLastName(), lower)
+                || contains(s.getEmail(), lower)
+                || contains(s.getCode(), lower);
     }
 
-    private void filterStaff() {
-        String search = searchField.getValue();
-
-        currentStaff = allStaff.stream()
-                .filter(s -> {
-                    if (search != null && !search.isEmpty()) {
-                        String lower = search.toLowerCase();
-                        return containsIgnoreCase(s.getFirstName(), lower)
-                                || containsIgnoreCase(s.getLastName(), lower)
-                                || containsIgnoreCase(s.getEmail(), lower)
-                                || containsIgnoreCase(s.getCode(), lower);
-                    }
-                    return true;
-                })
-                .collect(Collectors.toList());
-
-        renderCards();
-    }
-
-    private boolean containsIgnoreCase(String value, String lower) {
+    private boolean contains(String value, String lower) {
         return value != null && value.toLowerCase().contains(lower);
     }
 
-    private void renderCards() {
-        cardsContainer.removeAll();
-        if (currentStaff.isEmpty()) {
-            cardsContainer.add(buildEmptyState());
-            return;
-        }
-        for (StaffMinDto dto : currentStaff) {
-            cardsContainer.add(new StaffCard(this, dto, service, this::loadStaff));
-        }
+    @Override
+    protected void openCreateDialog() {
+        new CreateStaffDialog(this, service, levelService, subjectService, this::refresh).open();
     }
 
-    private Component buildEmptyState() {
-        Div empty = new Div();
-        empty.addClassName("panel__empty");
+    // ══════════════════════════════════════════════════════════════
+    //  Optional hooks
+    // ══════════════════════════════════════════════════════════════
 
-        Div iconWrap = new Div(VaadinIcon.USERS.create());
-        iconWrap.addClassName("panel__empty__icon");
-
-        H4 title = new H4(I18n.t("staff.empty.title"));
-        title.addClassName("panel__empty__title");
-
-        Paragraph description = new Paragraph(I18n.t("staff.empty.description"));
-        description.addClassName("panel__empty__description");
-
-        empty.add(iconWrap, title, description);
-        return empty;
+    @Override
+    protected String[] getRootCssClasses() {
+        return new String[]{"staff-view"};
     }
 
-    public void showLoading(boolean show) {
-        loadingBar.setVisible(show);
-        cardsContainer.setClassName("is-loading", show);
-        createBtn.setEnabled(!show);
-        refreshBtn.setEnabled(!show);
+    @Override
+    protected Component buildAdditionalToolbar() {
+        FilterBar bar = new FilterBar();
+        bar.setOnRefresh(this::refresh);
+        return bar;
     }
 
-    // ==================================================================
-    // Actions
-    // ==================================================================
+    // ══════════════════════════════════════════════════════════════
+    //  i18n keys
+    // ══════════════════════════════════════════════════════════════
+
+    @Override protected String getTitleKey()             { return "staff.view.title"; }
+    @Override protected String getSubtitleKey()          { return "staff.view.subtitle"; }
+    @Override protected String getCreateButtonKey()      { return "staff.create.button"; }
+    @Override protected String getSearchPlaceholderKey() { return "staff.search.placeholder"; }
+    @Override protected String getEmptyTitleKey()        { return "staff.empty.title"; }
+    @Override protected String getEmptyDescriptionKey()  { return "staff.empty.description"; }
+    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.USERS; }
+
+    @Override protected String getLoadErrorKey()         { return "staff.load.error"; }
+
+    // ══════════════════════════════════════════════════════════════
+    //  Page title
+    // ══════════════════════════════════════════════════════════════
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("staff.view.title");
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  Card action helpers
+    // ══════════════════════════════════════════════════════════════
 
     public void deleteStaff(StaffMinDto dto) {
-        new DeleteStaffDialog(this, service, dto, this::loadStaff).open();
+        new DeleteStaffDialog(this, service, dto, this::refresh).open();
     }
 
     public void openUpdateDialog(StaffMinDto dto) {
-        new UpdateStaffDialog(this, service, levelService, subjectService, fetchFull(dto), this::loadStaff).open();
+        new UpdateStaffDialog(this, service, levelService, subjectService,
+                fetchFull(dto), this::refresh).open();
     }
 
     public void openDetailsDialog(StaffMinDto dto) {
