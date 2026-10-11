@@ -50,11 +50,22 @@ public class CreateStudentDialog extends AbstractStudentFormDialog {
 
     @Override
     Long persist(StudentDto dto) {
-        ResponseEntity<StudentDto> response = service.create(dto);
-        if (!response.getStatusCode().is2xxSuccessful()
+        ResponseEntity<StudentDto> response;
+        try {
+            response = service.create(dto);
+        } catch (Exception e) {
+            append(I18n.t("student.dialog.create.error", "—"));
+            return null;
+        }
+
+        if (response == null
+                || !response.getStatusCode().is2xxSuccessful()
                 || response.getBody() == null
                 || response.getBody().getId() == null) {
-            append(I18n.t("student.dialog.create.error", "HTTP " + response.getStatusCode()));
+            String reason = response == null
+                    ? "no response"
+                    : "HTTP " + response.getStatusCode();
+            append(I18n.t("student.dialog.create.error", reason));
             return null;
         }
         return response.getBody().getId();

@@ -37,6 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 
@@ -50,6 +51,11 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
  * once their own fields are assigned.
+ *
+ * <p>The profile photo is <b>downloaded</b> through the
+ * {@link #downloadProfileImage(Long)} hook (implemented by the update dialog
+ * using the matching image service) rather than read from the DTO's static
+ * {@code imagePath}; the path is only used as a fallback.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -153,6 +159,24 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
     AdditionalFilesManager<StudentLinkedFileDto> customizeMultiFile(
             AdditionalFilesManager<StudentLinkedFileDto> manager) {
         return manager;
+    }
+
+    /**
+     * Hook for subclasses that want to <em>download</em> the profile image
+     * (rather than relying on the DTO's static {@code imagePath}). Default
+     * returns {@code null}.
+     *
+     * <p>Called from {@link #fillFrom(StudentDto)} on the UI thread, so
+     * implementations may perform blocking I/O (e.g. a Feign call). Returning
+     * {@code null} (or an empty array) makes {@link #fillFrom} fall back to
+     * {@link StudentDto#getImagePath()}.
+     *
+     * @param id the student id (never {@code null} when this method is invoked)
+     * @return raw image bytes, or {@code null}/empty to fall back to the
+     *         static path
+     */
+    protected byte[] downloadProfileImage(Long id) {
+        return null;
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -421,7 +445,7 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         medicalNotesArea.setValue(nvl(dto.getMedicalNotes()));
         notesArea.setValue(nvl(dto.getNotes()));
 
-        photoSection.showExisting(dto.getImagePath());
+        applyExistingPhoto(dto);
     }
 
     /** Copies every field into the DTO. {@code id} and {@code code} are left untouched. */
@@ -585,6 +609,53 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         }
         filesManager.clearPendingFiles();
         return failures;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Photo resolution
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Shows the existing profile photo by preferring freshly-downloaded bytes
+     * (via {@link #downloadProfileImage(Long)}) and falling back to the DTO's
+     * static {@link StudentDto#getImagePath()} when the download yields
+     * nothing.
+     */
+    private void applyExistingPhoto(StudentDto dto) {
+        String avatar = resolveAvatar(dto);
+        if (avatar != null && !avatar.isBlank()) {
+            photoSection.showExisting(avatar);
+        }
+    }
+
+    private String resolveAvatar(StudentDto dto) {
+        if (dto == null) return null;
+        if (dto.getId() != null) {
+            try {
+                byte[] bytes = downloadProfileImage(dto.getId());
+                if (bytes != null && bytes.length > 0) {
+                    return toImageDataUri(bytes);
+                }
+            } catch (Exception e) {
+                log.warn("Failed to download avatar for student {}", dto.getId(), e);
+            }
+        }
+        return dto.getImagePath();
+    }
+
+    private static String toImageDataUri(byte[] bytes) {
+        return "data:" + detectImageMime(bytes) + ";base64,"
+                + Base64.getEncoder().encodeToString(bytes);
+    }
+
+    /** Best-effort sniff of the image MIME type; defaults to JPEG. */
+    private static String detectImageMime(byte[] b) {
+        if (b.length >= 4) {
+            if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
+            if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
+            if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
+        }
+        return "image/jpeg";
     }
 
     private static String nvl(String value) {

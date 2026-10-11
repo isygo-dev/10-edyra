@@ -8,7 +8,9 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.StudentFacadeServiceApi;
+import eu.isygoit.api.StudentImageServiceApi;
 import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
@@ -23,7 +25,11 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 
+import java.io.ByteArrayInputStream;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +39,10 @@ import java.util.stream.Collectors;
 /**
  * Read-only view of a {@link StudentDto}: every DTO field except {@code id}
  * (never displayed) is shown, grouped in tabs. {@code code} is read-only.
+ *
+ * <p>The hero avatar is <b>downloaded</b> through {@link StudentImageServiceApi};
+ * the DTO's static {@code imagePath} is only used as a fallback when the
+ * download fails or the service is unavailable.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -43,7 +53,8 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
     private final StudentDto dto;
     private final StudentFacadeServiceApi service;
 
-    public StudentDetailsViewDialog(StudentDto dto, StudentFacadeServiceApi service) {
+    public StudentDetailsViewDialog(StudentDto dto,
+                                    StudentFacadeServiceApi service) {
         super(I18n.t("student.dialog.details.title",
                 dto.getFirstName() + " " + dto.getLastName()));
         this.service = service;
@@ -190,8 +201,36 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
             chips.add(PilotEnumTag.of(dto.getStatus(), "student.status"));
         }
 
-        return new DetailHero(dto.getImagePath(), fullName, dto.getEmail(),
+        // Prefer the freshly-downloaded bytes; fall back to the DTO's static
+        // path (handled inside DetailHero) when the download didn't yield one.
+        StreamResource avatar = downloadAvatar();
+
+        return new DetailHero(avatar, dto.getImagePath(), fullName, dto.getEmail(),
                 chips.toArray(Component[]::new));
+    }
+
+    /**
+     * Downloads the student avatar through {@link StudentFacadeServiceApi}.
+     * Returns {@code null} on any failure so the hero can fall back to
+     * {@link StudentDto#getImagePath()}.
+     */
+    private StreamResource downloadAvatar() {
+        if (service == null || dto == null || dto.getId() == null) {
+            return null;
+        }
+        try {
+            ResponseEntity<Resource> response = service.downloadImage(dto.getId());
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                byte[] bytes = response.getBody().getContentAsByteArray();
+                if (bytes != null && bytes.length > 0) {
+                    return new StreamResource("student_" + dto.getId() + ".jpg",
+                            () -> new ByteArrayInputStream(bytes));
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to download avatar for student {}", dto.getId(), e);
+        }
+        return null;
     }
 
     private static Span statusChip(Span span) {
@@ -321,7 +360,7 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
         return value == null ? "" : value;
     }
 
-    private static String date(java.time.LocalDate value) {
+    private static String date(LocalDate value) {
         return value == null ? "-" : value.format(DATE_FMT);
     }
 

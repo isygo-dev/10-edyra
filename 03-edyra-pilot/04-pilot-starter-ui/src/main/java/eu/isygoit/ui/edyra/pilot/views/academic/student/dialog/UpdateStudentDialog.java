@@ -1,9 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.student.dialog;
 
-import eu.isygoit.api.ParentFacadeServiceApi;
-import eu.isygoit.api.SchoolClassServiceApi;
-import eu.isygoit.api.SchoolLevelServiceApi;
-import eu.isygoit.api.StudentFacadeServiceApi;
+import eu.isygoit.api.*;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentLinkedFileDto;
 import eu.isygoit.i18n.I18n;
@@ -11,13 +8,19 @@ import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 
 /**
  * Update dialog for {@link StudentDto}. The form itself lives in
- * {@link AbstractStudentFormDialog}; this class only loads and updates the student.
+ * {@link AbstractStudentFormDialog}; this class loads and updates the student.
+ *
+ * <p>The existing profile photo is <b>downloaded</b> through
+ * {@link StudentFacadeServiceApi} (see
+ * {@link AbstractStudentFormDialog#downloadProfileImage(Long)}); the DTO's
+ * static {@code imagePath} is only used as a fallback.
  */
 @Slf4j
 public class UpdateStudentDialog extends AbstractStudentFormDialog {
@@ -55,6 +58,23 @@ public class UpdateStudentDialog extends AbstractStudentFormDialog {
         return "student.upload.drop.single.replace";
     }
 
+    /** Downloads the student avatar for {@code fillFrom(...)}. */
+    @Override
+    protected byte[] downloadProfileImage(Long id) {
+        if (service == null || id == null) return null;
+        try {
+            ResponseEntity<Resource> response = service.downloadImage(id);
+            if (response != null
+                    && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null) {
+                return response.getBody().getContentAsByteArray();
+            }
+        } catch (Exception e) {
+            log.warn("Failed to download avatar for student {}", id, e);
+        }
+        return null;
+    }
+
     @Override
     OneFilesManager customizeSingleFile(OneFilesManager manager) {
         return manager.downloader((fileId, version) -> service.downloadFile(original.getId(), null));
@@ -67,7 +87,9 @@ public class UpdateStudentDialog extends AbstractStudentFormDialog {
                 .downloader((fileId, version) -> service.download(original.getId(), fileId, version))
                 .deleter(fileId -> {
                     ResponseEntity<Boolean> response = service.deleteAdditionalFile(original.getId(), fileId);
-                    return response.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(response.getBody());
+                    return response != null
+                            && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
                 })
                 .onFilesChanged(original::setAdditionalFiles);
     }
@@ -79,9 +101,20 @@ public class UpdateStudentDialog extends AbstractStudentFormDialog {
 
     @Override
     Long persist(StudentDto dto) {
-        ResponseEntity<StudentDto> response = service.update(dto.getId(), dto);
-        if (!response.getStatusCode().is2xxSuccessful()) {
-            append(I18n.t("student.dialog.update.error", "HTTP " + response.getStatusCode()));
+        ResponseEntity<StudentDto> response;
+        try {
+            response = service.update(dto.getId(), dto);
+        } catch (Exception e) {
+            log.error("Failed to update student {}", dto.getId(), e);
+            append(I18n.t("student.dialog.update.error", "—"));
+            return null;
+        }
+
+        if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+            String reason = response == null
+                    ? "no response"
+                    : "HTTP " + response.getStatusCode();
+            append(I18n.t("student.dialog.update.error", reason));
             return null;
         }
         return dto.getId();
@@ -95,8 +128,10 @@ public class UpdateStudentDialog extends AbstractStudentFormDialog {
 
         if (needsReload) {
             try {
-                var response = service.findById(original.getId());
-                if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                ResponseEntity<StudentDto> response = service.findById(original.getId());
+                if (response != null
+                        && response.getStatusCode().is2xxSuccessful()
+                        && response.getBody() != null) {
                     source = response.getBody();
                 }
             } catch (Exception ex) {
