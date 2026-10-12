@@ -9,7 +9,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.MessageDto;
@@ -37,7 +37,7 @@ import java.time.LocalTime;
  * EDYRA Pilot — Messages (pagination côté serveur).
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/messages", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class MessageView extends AbstractPaginatedView<MessageMinDto> {

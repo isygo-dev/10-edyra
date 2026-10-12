@@ -3,7 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.student;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
@@ -36,7 +36,7 @@ import java.util.Map;
  * ({@code status}) is resolved through a per-field hint.
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/students", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class StudentView extends AbstractPaginatedView<StudentMinDto> {

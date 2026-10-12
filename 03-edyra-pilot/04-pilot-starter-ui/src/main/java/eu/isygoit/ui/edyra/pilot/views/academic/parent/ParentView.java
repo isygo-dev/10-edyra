@@ -3,7 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.parent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ParentDto;
@@ -29,7 +29,7 @@ import java.util.Map;
  * EDYRA Pilot — Gestion des parents (pagination côté serveur).
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/parents", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class ParentView extends AbstractPaginatedView<ParentMinDto> {

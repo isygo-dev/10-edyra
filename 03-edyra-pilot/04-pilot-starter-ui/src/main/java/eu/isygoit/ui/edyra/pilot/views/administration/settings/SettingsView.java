@@ -17,7 +17,7 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.SettingsServiceApi;
 import eu.isygoit.dto.data.SettingsDto;
 import eu.isygoit.i18n.I18n;
@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.Map;
 
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/settings", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class SettingsView extends ManagementVerticalView implements HasDynamicTitle {

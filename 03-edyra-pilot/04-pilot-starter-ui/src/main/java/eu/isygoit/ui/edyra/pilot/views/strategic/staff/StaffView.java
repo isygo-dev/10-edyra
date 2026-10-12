@@ -3,7 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.staff;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
@@ -31,7 +31,7 @@ import java.util.Map;
  * EDYRA Pilot — Gestion du personnel (pagination côté serveur).
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/staff", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class StaffView extends AbstractPaginatedView<StaffMinDto> {

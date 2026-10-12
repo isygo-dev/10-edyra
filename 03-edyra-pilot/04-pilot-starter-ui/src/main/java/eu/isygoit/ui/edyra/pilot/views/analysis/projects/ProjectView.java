@@ -10,7 +10,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.ProjectServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ProjectDto;
@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
  * EDYRA Pilot — Projets (pagination côté serveur).
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/projects", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class ProjectView extends AbstractPaginatedView<ProjectMinDto> {

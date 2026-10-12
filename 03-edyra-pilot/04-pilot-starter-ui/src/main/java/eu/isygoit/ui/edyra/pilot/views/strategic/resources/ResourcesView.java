@@ -3,7 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.resources;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.ResourceServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ResourceDto;
@@ -36,7 +36,7 @@ import java.util.Map;
  * per-field hints disambiguate them.
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/resources", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class ResourcesView extends AbstractPaginatedView<ResourceMinDto> {

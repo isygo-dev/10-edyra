@@ -5,7 +5,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
@@ -37,7 +37,7 @@ import java.util.UUID;
  * ACTIVE / ARCHIVED choices.
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/school-classes", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {

@@ -3,7 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.teacher;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
@@ -30,7 +30,7 @@ import java.util.Map;
  * EDYRA Pilot — Gestion des enseignants (pagination côté serveur).
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/teachers", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {

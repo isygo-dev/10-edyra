@@ -5,7 +5,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.RoomDto;
@@ -37,7 +37,7 @@ import java.util.UUID;
  * IntegerField with step buttons.
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/rooms", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class RoomView extends AbstractPaginatedView<RoomMinDto> {

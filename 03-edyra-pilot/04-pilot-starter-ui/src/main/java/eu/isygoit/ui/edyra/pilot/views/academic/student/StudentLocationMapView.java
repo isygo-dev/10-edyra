@@ -13,7 +13,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.i18n.I18n;
@@ -33,7 +33,7 @@ import java.util.concurrent.CompletionException;
  * mode, which occupies all remaining vertical space.
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/students/location-map", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class StudentLocationMapView extends VerticalLayout implements HasDynamicTitle {

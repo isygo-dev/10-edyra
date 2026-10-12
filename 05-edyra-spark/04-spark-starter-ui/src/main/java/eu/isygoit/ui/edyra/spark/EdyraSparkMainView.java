@@ -6,7 +6,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DashboardShortcutsBar;
@@ -17,7 +17,7 @@ import eu.isygoit.ui.edyra.spark.views.dashboard.EdyraSparkStatisticsPanel;
 import java.util.List;
 
 @RouteAlias(value = "edyra-spark/home", layout = EdyraSparkMainLayout.class)
-@UIScope
+@RouteScope
 @Route(value = "edyra-spark", layout = EdyraSparkMainLayout.class)
 @PageTitle("EDYRA SPARK – Tableau de bord")
 public class EdyraSparkMainView extends ManagementVerticalView {

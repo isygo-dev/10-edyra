@@ -15,7 +15,7 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
@@ -35,7 +35,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/calendar", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class CalendarView extends ManagementVerticalView implements HasDynamicTitle {

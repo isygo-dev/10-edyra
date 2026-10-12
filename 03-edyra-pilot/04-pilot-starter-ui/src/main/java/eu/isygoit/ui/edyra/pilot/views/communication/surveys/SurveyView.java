@@ -7,7 +7,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.UIScope;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.SurveyServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SurveyDto;
@@ -33,7 +33,7 @@ import java.util.Map;
  * {@code endDate} render as DateTimePickers.
  */
 @Slf4j
-@UIScope
+@RouteScope
 @Route(value = "edyra-pilot/surveys", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
