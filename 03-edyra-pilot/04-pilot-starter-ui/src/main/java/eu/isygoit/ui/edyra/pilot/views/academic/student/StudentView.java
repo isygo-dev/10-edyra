@@ -11,6 +11,7 @@ import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentMinDto;
+import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
@@ -23,6 +24,7 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -49,7 +51,7 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
         this.levelService = levelService;
         this.classService = classService;
 
-        initPaginatedView();   // ← template method
+        initPaginatedView();
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -62,12 +64,6 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
         return response != null ? response.getBody() : null;
     }
 
-    /**
-     * The backend's {@code /filter} endpoint returns the <em>full</em> DTO
-     * ({@code PaginatedResponseDto<StudentDto>}), so we widen the return type
-     * to {@code ? extends StudentMinDto}. {@link AbstractPaginatedView#loadPage}
-     * copies the content into a {@code List<StudentMinDto>} for rendering.
-     */
     @Override
     protected PaginatedResponseDto<? extends StudentMinDto> fetchFilteredPage(
             String criteria, int page, int size) {
@@ -126,7 +122,12 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
     @Override
     protected Component buildAdditionalToolbar() {
         Map<String, String> criteria = fetchCriteriaMetadata();
-        FilterBar bar = new FilterBar(criteria);
+
+        // The enum registry: tells FilterBar how to resolve the type
+        // name "Types" back to the actual IEnumStudentStatus.Types class.
+        FilterBar bar = new FilterBar(criteria, List.of(
+                IEnumStudentStatus.Types.class
+        ));
         bar.setOnApply(this::applyCriteria);
         bar.setOnClear(this::clearCriteria);
         return bar;
@@ -145,10 +146,6 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
     @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.USER; }
 
     @Override protected String getLoadErrorKey()         { return "student.view.load.error"; }
-
-    // ══════════════════════════════════════════════════════════════
-    //  Page title
-    // ══════════════════════════════════════════════════════════════
 
     @Override
     public String getPageTitle() {
