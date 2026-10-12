@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
@@ -94,9 +95,11 @@ public class Student extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_TITLE, length = 20)
     private String title;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_FIRST_NAME, nullable = false, length = 50)
     private String firstName;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_LAST_NAME, nullable = false, length = 50)
     private String lastName;
 
@@ -148,9 +151,11 @@ public class Student extends AuditableEntity<Long>
 
     /* ---- Academic record ---- */
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_STUDENT_CATEGORY, length = 50)
     private String studentCategory;
 
+    @Criteria
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_ENROLLMENT_DATE)
     private LocalDate enrollmentDate;
@@ -191,6 +196,7 @@ public class Student extends AuditableEntity<Long>
     )
     private List<SchoolClass> classes;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS,
             length = IEnumStudentStatus.STR_ENUM_SIZE, nullable = false)

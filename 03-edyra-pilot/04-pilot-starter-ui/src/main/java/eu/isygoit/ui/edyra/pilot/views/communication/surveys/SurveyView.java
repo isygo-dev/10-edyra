@@ -14,6 +14,7 @@ import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.dto.data.SurveyMinDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.DateRangeFilter;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -42,7 +43,8 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
     private LocalDateTime currentTo;
 
     // ─── Filter handle owned by the FilterBar ──────────────────────
-    private FilterBar.DateRangeFilter periodFilter;
+    // DateRangeFilter is a top-level class (see eu.isygoit.ui.common.filters).
+    private DateRangeFilter periodFilter;
 
     // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();

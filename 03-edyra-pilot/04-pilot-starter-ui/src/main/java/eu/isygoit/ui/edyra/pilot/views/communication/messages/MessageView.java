@@ -18,6 +18,7 @@ import eu.isygoit.enums.IEnumMessagePriority;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.enums.IEnumMessageType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.DateRangeFilter;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -51,7 +52,7 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     private LocalDateTime currentTo;
 
     // ─── Handles owned by the FilterBar ────────────────────────────
-    private FilterBar.DateRangeFilter sendDateFilter;
+    private DateRangeFilter sendDateFilter;
 
     // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();

@@ -23,6 +23,8 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.Map;
+
 /**
  * EDYRA Pilot — Gestion des étudiants (pagination côté serveur).
  */
@@ -58,6 +60,32 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
     protected PaginatedResponseDto<StudentMinDto> fetchPage(int page, int size) {
         var response = service.findAll(page, size);
         return response != null ? response.getBody() : null;
+    }
+
+    /**
+     * The backend's {@code /filter} endpoint returns the <em>full</em> DTO
+     * ({@code PaginatedResponseDto<StudentDto>}), so we widen the return type
+     * to {@code ? extends StudentMinDto}. {@link AbstractPaginatedView#loadPage}
+     * copies the content into a {@code List<StudentMinDto>} for rendering.
+     */
+    @Override
+    protected PaginatedResponseDto<? extends StudentMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var response = service.findAllFilteredByCriteria(criteria, page, size);
+        return response != null ? response.getBody() : null;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load student criteria metadata", e);
+        }
+        return Map.of();
     }
 
     @Override
@@ -97,8 +125,10 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
 
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        Map<String, String> criteria = fetchCriteriaMetadata();
+        FilterBar bar = new FilterBar(criteria);
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
     }
 
