@@ -29,6 +29,11 @@ import java.util.List;
  * <p>The avatar is <b>downloaded</b> through {@link StudentImageServiceApi} via
  * {@link #profileImageLoader()} rather than being resolved from a static URL;
  * the placeholder is shown until the bytes arrive.
+ *
+ * <p>The download is dispatched asynchronously by
+ * {@link ProfileCard#onCardAttach(com.vaadin.flow.component.AttachEvent)}
+ * through {@link eu.isygoit.async.ContextAwareAsync}, so the Feign call runs
+ * off the UI thread with the caller's Spring Security context propagated.
  */
 public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
 
@@ -66,7 +71,10 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
 
     /**
      * Downloads the student's avatar. Invoked from {@link ProfileCard}'s
-     * default {@code onCardAttach}, already wrapped in {@code ui.access}.
+     * default {@code onCardAttach}, which dispatches it on the
+     * {@link eu.isygoit.async.ContextAwareAsync} executor so that the
+     * authenticated Feign call runs off the UI thread with the security
+     * context propagated.
      */
     @Override
     protected ProfileImageLoader profileImageLoader() {
@@ -154,8 +162,9 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
     }
 
     // NOTE: onCardAttach is intentionally NOT overridden here — ProfileCard's
-    // default implementation already invokes profileImageLoader() on attach
-    // and swaps the avatar in once the bytes are downloaded.
+    // default implementation already dispatches profileImageLoader()
+    // asynchronously through ContextAwareAsync on attach and swaps the avatar
+    // in once the bytes are downloaded.
 
     /* ══════════════════════════════════════════════════════════════
      * Helpers
