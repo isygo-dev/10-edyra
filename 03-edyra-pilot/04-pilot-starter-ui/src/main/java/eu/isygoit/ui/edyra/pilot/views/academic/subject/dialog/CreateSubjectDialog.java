@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.subject.dialog;
 
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
@@ -20,7 +21,7 @@ public class CreateSubjectDialog extends AbstractSubjectFormDialog {
 
         buildForm();
         coefficientField.setValue(3);
-        categoryCombo.setValue(SubjectView.AVAILABLE_CATEGORIES.get(0));
+        categoryCombo.setValue(IEnumSubjectCategory.Types.values()[0]);
         statusCombo.setValue(IEnumSubjectStatus.Types.ACTIVE);
     }
 

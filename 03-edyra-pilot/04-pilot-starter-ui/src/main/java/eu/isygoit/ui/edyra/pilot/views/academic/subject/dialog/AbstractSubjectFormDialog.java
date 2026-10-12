@@ -82,7 +82,7 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
         coefficientField.setWidthFull();
 
         categoryCombo = new ComboBox<>(I18n.t("subject.field.category"));
-        categoryCombo.setItems(SubjectView.AVAILABLE_CATEGORIES);
+        categoryCombo.setItems(IEnumSubjectCategory.Types.values());
         categoryCombo.setItemLabelGenerator(SubjectCategoryLabels::label);
         categoryCombo.setRequired(true);
         categoryCombo.setRequiredIndicatorVisible(true);

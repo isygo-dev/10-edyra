@@ -25,10 +25,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
  * EDYRA Pilot — Gestion des matières (pagination côté serveur).
+ * <p>
+ * Metadata-driven filter bar. Both enum criteria ({@code category} and
+ * {@code status}) are resolved through per-field hints, so the bar shows
+ * two combos. The numeric criterion ({@code coefficient}) renders as an
+ * IntegerField with step buttons.
  */
 @Slf4j
 @UIScope
@@ -36,14 +42,7 @@ import java.util.UUID;
 @PermitAll
 public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
 
-    public static final List<IEnumSubjectCategory.Types> AVAILABLE_CATEGORIES =
-            List.of(IEnumSubjectCategory.Types.values());
-
     private final SubjectServiceApi service;
-
-    // ─── Additional filter state (page‑local) ──────────────────────
-    private IEnumSubjectCategory.Types selectedCategory;
-    private IEnumSubjectStatus.Types   selectedStatus;
 
     @Autowired
     public SubjectView(SubjectServiceApi service) {
@@ -52,13 +51,33 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  Contract
+    //  Contract — fetch / render / filter / create
     // ══════════════════════════════════════════════════════════════
 
     @Override
     protected PaginatedResponseDto<SubjectMinDto> fetchPage(int page, int size) {
         var r = service.findAll(page, size);
         return r != null ? r.getBody() : null;
+    }
+
+    @Override
+    protected PaginatedResponseDto<? extends SubjectMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var r = service.findAllFilteredByCriteria(criteria, page, size);
+        return r != null ? r.getBody() : null;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load subject criteria metadata", e);
+        }
+        return Map.of();
     }
 
     @Override
@@ -76,13 +95,6 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
                 && (contains(s.getCategory().name(), lower)
                 || contains(s.getCategory().meaning(), lower)
                 || contains(SubjectCategoryLabels.label(s.getCategory()), lower)));
-    }
-
-    @Override
-    protected boolean matchesAdditionalFilters(SubjectMinDto s) {
-        if (selectedCategory != null && s.getCategory() != selectedCategory) return false;
-        if (selectedStatus   != null && s.getStatus()   != selectedStatus)   return false;
-        return true;
     }
 
     private boolean contains(String value, String lower) {
@@ -103,21 +115,27 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
         return new String[]{"subject-view"};
     }
 
+    /**
+     * Metadata-driven filter bar.
+     * <p>
+     * Two enum criteria share the nested simple name {@code "Types"}, so
+     * per-field hints disambiguate them. The remaining criteria are
+     * {@code code}, {@code name} (both strings) and {@code coefficient}
+     * (numeric — rendered as IntegerField).
+     */
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        Map<String, String> criteria = fetchCriteriaMetadata();
 
-        bar.addEnumFilter("subject.view.filter.category",
-                IEnumSubjectCategory.Types.values(),
-                SubjectCategoryLabels::label,
-                v -> { selectedCategory = v; applyLocalFilter(); });
-
-        bar.addEnumFilter("common.filter.status",
-                IEnumSubjectStatus.Types.values(),
-                s -> I18n.t("subject.status." + s.name()),
-                v -> { selectedStatus = v; applyLocalFilter(); });
-
+        FilterBar bar = new FilterBar(
+                criteria,
+                List.of(),
+                Map.of(
+                        "category", IEnumSubjectCategory.Types.class,
+                        "status",   IEnumSubjectStatus.Types.class
+                ));
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
     }
 
@@ -141,7 +159,7 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  View‑level actions (invoked from SubjectCard)
+    //  View-level actions (invoked from SubjectCard)
     // ══════════════════════════════════════════════════════════════
 
     public void deleteSubject(SubjectMinDto dto) {

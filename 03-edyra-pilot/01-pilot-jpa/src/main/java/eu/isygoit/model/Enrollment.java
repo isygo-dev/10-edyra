@@ -1,8 +1,8 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
-import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -18,6 +18,16 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * An enrollment record linking a student to a school year.
+ * <p>
+ * Server-side filterable fields (see {@code @Criteria}) are limited to the
+ * 5 most useful for school administration: {@code student},
+ * {@code schoolYear}, {@code status}, {@code registrationDate},
+ * {@code isRepeating}.
+ * Free-text search over the remaining fields is handled client-side by
+ * {@code EnrollmentView.matchesSearch(...)}.
+ */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -30,11 +40,15 @@ import java.util.List;
                         SchemaColumnConstantName.C_STUDENT,
                         SchemaColumnConstantName.C_SCHOOL_YEAR}),
         indexes = {
-                @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_TENANT, columnList = SchemaColumnConstantName.C_TENANT),
-                @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_STUDENT, columnList = SchemaColumnConstantName.C_STUDENT),
-                @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_YEAR, columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
+                @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_TENANT,
+                        columnList = SchemaColumnConstantName.C_TENANT),
+                @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_STUDENT,
+                        columnList = SchemaColumnConstantName.C_STUDENT),
+                @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_YEAR,
+                        columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
         })
-public class Enrollment extends AuditableEntity<Long> implements ITenantAssignable ,
+public class Enrollment extends AuditableEntity<Long>
+        implements ITenantAssignable,
         IStatusAssignable<IEnumEnrollmentStatus.Types> {
 
     @Id
@@ -44,24 +58,12 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
     private Long id;
 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT,
-            updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT,
+            length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
-    // ------------------------------------------------------------------
-    // Student link — write side holds the Student business code
-    // ------------------------------------------------------------------
-
-    /**
-     * Write-side of the {@code student} link: the business code of the
-     * {@link Student}. {@code Student} implements {@code ICodeAssignable}, so
-     * the FK targets its {@code C_CODE} column.
-     * <p>
-     * Example: {@code "STD-2024-02451"}.
-     */
     @Column(name = SchemaColumnConstantName.C_STUDENT, length = SchemaConstantSize.CODE)
     private String student;
-
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_STUDENT,
@@ -71,26 +73,10 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ENROLLMENT_REF_STUDENT))
     private Student studentRef;
 
-    // ------------------------------------------------------------------
-    // School-year link — code is the write side, @ManyToOne is read-only
-    // ------------------------------------------------------------------
-
-    /**
-     * Write-side of the school year link: the school year code
-     * (e.g. {@code "SY2026"}). Set directly by the application when
-     * creating / updating an enrollment.
-     */
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_SCHOOL_YEAR, nullable = false, length = 20)
     private String schoolYear;
 
-    /**
-     * Read-only navigation to the full {@link SchoolYear} entity, mapped to
-     * the same FK column as {@link #schoolYear}.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #schoolYear}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_YEAR,
             referencedColumnName = SchemaColumnConstantName.C_CODE,
@@ -99,22 +85,22 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ENROLLMENT_REF_YEAR))
     private SchoolYear schoolYearRef;
 
-    // ------------------------------------------------------------------
-    // Enrollment details
-    // ------------------------------------------------------------------
-
+    @Criteria
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_REGISTRATION_DATE)
     private LocalDate registrationDate;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumEnrollmentStatus.STR_ENUM_SIZE, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_STATUS,
+            length = IEnumEnrollmentStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumEnrollmentStatus.Types status;
 
     @Lob
     @Column(name = SchemaColumnConstantName.C_NOTES)
     private String notes;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_CONTACT_PHONE, length = 20)
     private String contactPhone;
 
@@ -137,14 +123,15 @@ public class Enrollment extends AuditableEntity<Long> implements ITenantAssignab
     @Column(name = SchemaColumnConstantName.C_PREVIOUS_CLASS, length = 50)
     private String previousClass;
 
+    @Criteria
     @Builder.Default
     @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_IS_REPEATING, nullable = false)
     private Boolean isRepeating = false;
 
-    // ------------------------------------------------------------------
-    // Collections (unidirectionnelles)
-    // ------------------------------------------------------------------
+    /* ------------------------------------------------------------------
+     * Collections
+     * ------------------------------------------------------------------ */
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = SchemaColumnConstantName.C_ENROLLMENT,

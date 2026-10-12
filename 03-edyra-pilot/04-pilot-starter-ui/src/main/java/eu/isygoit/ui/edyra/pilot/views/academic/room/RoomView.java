@@ -24,10 +24,17 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
  * EDYRA Pilot — Gestion des salles (pagination côté serveur).
+ * <p>
+ * Metadata-driven filter bar. Two enum criteria ({@code type} and
+ * {@code status}) share the nested simple name {@code "Types"}, so
+ * per-field hints disambiguate them. {@code capacity} renders as an
+ * IntegerField with step buttons.
  */
 @Slf4j
 @UIScope
@@ -37,10 +44,6 @@ public class RoomView extends AbstractPaginatedView<RoomMinDto> {
 
     private final RoomServiceApi service;
 
-    // ─── Additional filter state (page‑local) ──────────────────────
-    private IEnumRoomType.Types currentType;
-    private IEnumRoomStatus.Types currentStatus;
-
     @Autowired
     public RoomView(RoomServiceApi service) {
         this.service = service;
@@ -48,13 +51,33 @@ public class RoomView extends AbstractPaginatedView<RoomMinDto> {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  Contract
+    //  Contract — fetch / render / filter / create
     // ══════════════════════════════════════════════════════════════
 
     @Override
     protected PaginatedResponseDto<RoomMinDto> fetchPage(int page, int size) {
         var r = service.findAll(page, size);
         return r != null ? r.getBody() : null;
+    }
+
+    @Override
+    protected PaginatedResponseDto<? extends RoomMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var r = service.findAllFilteredByCriteria(criteria, page, size);
+        return r != null ? r.getBody() : null;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load room criteria metadata", e);
+        }
+        return Map.of();
     }
 
     @Override
@@ -69,13 +92,6 @@ public class RoomView extends AbstractPaginatedView<RoomMinDto> {
         return contains(r.getName(), lower)
                 || contains(r.getCode(), lower)
                 || contains(r.getType() != null ? r.getType().name() : null, lower);
-    }
-
-    @Override
-    protected boolean matchesAdditionalFilters(RoomMinDto r) {
-        if (currentType != null && r.getType() != currentType) return false;
-        if (currentStatus != null && r.getStatus() != currentStatus) return false;
-        return true;
     }
 
     private boolean contains(String value, String lower) {
@@ -96,21 +112,27 @@ public class RoomView extends AbstractPaginatedView<RoomMinDto> {
         return new String[]{"room-view"};
     }
 
+    /**
+     * Metadata-driven filter bar.
+     * <p>
+     * Two enum criteria share the nested simple name {@code "Types"}, so
+     * per-field hints disambiguate them. {@code code} and {@code name} are
+     * plain strings (TextField); {@code capacity} is numeric
+     * (IntegerField with step buttons).
+     */
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        Map<String, String> criteria = fetchCriteriaMetadata();
 
-        bar.addEnumFilter("room.view.filter.type",
-                IEnumRoomType.Types.values(),
-                t -> I18n.t("room.type." + t.name()),
-                v -> { currentType = v; applyLocalFilter(); });
-
-        bar.addEnumFilter("room.view.filter.status",
-                IEnumRoomStatus.Types.values(),
-                s -> I18n.t("room.status." + s.name()),
-                v -> { currentStatus = v; applyLocalFilter(); });
-
+        FilterBar bar = new FilterBar(
+                criteria,
+                List.of(),
+                Map.of(
+                        "type",   IEnumRoomType.Types.class,
+                        "status", IEnumRoomStatus.Types.class
+                ));
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
     }
 
@@ -134,7 +156,7 @@ public class RoomView extends AbstractPaginatedView<RoomMinDto> {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  View‑level actions (invoked from RoomCard)
+    //  View-level actions (invoked from RoomCard)
     // ══════════════════════════════════════════════════════════════
 
     public void deleteRoom(RoomMinDto dto) {

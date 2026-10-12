@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.enums.IEnumStaffStatus;
@@ -19,6 +20,12 @@ import org.hibernate.annotations.DynamicUpdate;
  * year within a tenant.
  * <p>
  * Example: "6A" (Grade 6, section A) for the 2025-2026 school year.
+ * <p>
+ * Server-side filterable fields (see {@code @Criteria}) are limited to the
+ * 5 most useful for school administration: {@code code}, {@code name},
+ * {@code schoolLevel}, {@code schoolYear}, {@code status}.
+ * Free-text search over the remaining fields is handled client-side by
+ * {@code SchoolClassView.matchesSearch(...)}.
  */
 @Data
 @SuperBuilder
@@ -59,7 +66,6 @@ public class SchoolClass extends AuditableEntity<Long>
      * Primary key / tenancy
      * ================================================================== */
 
-    /** Surrogate identifier. Example: {@code 42L}. */
     @Id
     @SequenceGenerator(name = "school_class_seq_generator",
             sequenceName = "school_class_sequence", allocationSize = 1)
@@ -67,33 +73,34 @@ public class SchoolClass extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
 
-    /** Tenant owner. Immutable after creation. Example: {@code "greenwood-high"}. */
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
     @Column(name = SchemaColumnConstantName.C_TENANT,
             length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
+    /* ── Criteria #1 : unique identifier ─────────────────────── */
+
     //@Convert(converter = LowerCaseConverter.class)
-    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_CODE,
+            length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     /* ==================================================================
      * Identification
      * ================================================================== */
 
-    /** Display name of the class. Example: {@code "6A"}, {@code "Seconde 1"}. */
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 50)
     private String name;
 
-    /** Section / track. Example: {@code "Générale"}, {@code "Technologique"}, {@code "Sportive"}. */
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_SECTION, length = 50)
     private String section;
 
-    /** Optional free-form description. */
-    @Column(name = SchemaColumnConstantName.C_DESCRIPTION, length = SchemaConstantSize.DESCRIPTION)
+    @Column(name = SchemaColumnConstantName.C_DESCRIPTION,
+            length = SchemaConstantSize.DESCRIPTION)
     private String description;
 
-    /** Maximum capacity of the class. Example: {@code 30}. */
     @Column(name = SchemaColumnConstantName.C_MAX_STUDENTS)
     private Integer maxStudents;
 
@@ -101,13 +108,6 @@ public class SchoolClass extends AuditableEntity<Long>
      * Level — write side holds the SchoolLevel business code
      * ================================================================== */
 
-    /**
-     * Write-side of the {@code level} link: the business code of the level.
-     * {@link SchoolLevel} implements {@code ICodeAssignable}, so the FK
-     * targets its {@code C_CODE} column.
-     * <p>
-     * Example: {@code "G6"} (Grade 6).
-     */
     @Column(name = SchemaColumnConstantName.C_SCHOOL_LEVEL, length = SchemaConstantSize.CODE)
     private String schoolLevel;
 
@@ -125,25 +125,10 @@ public class SchoolClass extends AuditableEntity<Long>
      * School year — write side holds the SchoolYear business code
      * ================================================================== */
 
-    /**
-     * Write-side of the school-year link: the school year code
-     * (e.g. {@code "SY2026"}). Set directly by the application.
-     * {@link SchoolYear} implements {@code ICodeAssignable}, so the FK
-     * targets its {@code C_CODE} column.
-     */
     @Column(name = SchemaColumnConstantName.C_SCHOOL_YEAR,
             length = SchemaConstantSize.CODE, nullable = false)
     private String schoolYear;
 
-    /**
-     * Read-only navigation to the full {@link SchoolYear} entity, mapped to
-     * the same column as {@link #schoolYear} and targeting its {@code C_CODE}
-     * business key.
-     * <p>
-     * Marked {@code insertable = false, updatable = false} so Hibernate does
-     * not write the column twice — the write side is handled by
-     * {@link #schoolYear}.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = SchemaColumnConstantName.C_SCHOOL_YEAR,
@@ -158,7 +143,7 @@ public class SchoolClass extends AuditableEntity<Long>
      * Lifecycle status
      * ================================================================== */
 
-    /** Class status. Example: {@code ACTIVE}, {@code ARCHIVED}. */
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS,
             length = IEnumClassStatus.STR_ENUM_SIZE, nullable = false)

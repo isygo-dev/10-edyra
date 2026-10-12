@@ -12,8 +12,6 @@ import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolClassMinDto;
-import eu.isygoit.dto.data.SchoolLevelMinDto;
-import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -28,12 +26,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * EDYRA Pilot — Gestion des classes (pagination côté serveur).
+ * <p>
+ * Metadata-driven filter bar. The single enum criterion ({@code status})
+ * is resolved through a per-field hint, so the bar shows a combo with
+ * ACTIVE / ARCHIVED choices.
  */
 @Slf4j
 @UIScope
@@ -44,11 +45,6 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
     private final SchoolClassServiceApi service;
     private final SchoolLevelServiceApi levelService;
     private final SchoolYearServiceApi yearService;
-
-    // ─── Additional filter state (page‑local) ──────────────────────
-    private String selectedLevel;
-    private String selectedYear;
-    private IEnumClassStatus.Types selectedStatus;
 
     @Autowired
     public SchoolClassView(SchoolClassServiceApi service,
@@ -62,13 +58,33 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  Contract
+    //  Contract — fetch / render / filter / create
     // ══════════════════════════════════════════════════════════════
 
     @Override
     protected PaginatedResponseDto<SchoolClassMinDto> fetchPage(int page, int size) {
         var r = service.findAll(page, size);
         return r != null ? r.getBody() : null;
+    }
+
+    @Override
+    protected PaginatedResponseDto<? extends SchoolClassMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var r = service.findAllFilteredByCriteria(criteria, page, size);
+        return r != null ? r.getBody() : null;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load school-class criteria metadata", e);
+        }
+        return Map.of();
     }
 
     @Override
@@ -84,14 +100,6 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
                 || contains(levelDisplayName(c), lower)
                 || contains(c.getSection(), lower)
                 || contains(c.getCode(), lower);
-    }
-
-    @Override
-    protected boolean matchesAdditionalFilters(SchoolClassMinDto c) {
-        if (selectedLevel != null && !selectedLevel.equals(levelDisplayName(c))) return false;
-        if (selectedYear != null && !selectedYear.equals(yearDisplayName(c))) return false;
-        if (selectedStatus != null && c.getStatus() != selectedStatus) return false;
-        return true;
     }
 
     static String levelDisplayName(SchoolClassMinDto c) {
@@ -121,48 +129,26 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
         return new String[]{"school-class-view"};
     }
 
+    /**
+     * Metadata-driven filter bar.
+     * <p>
+     * The single enum criterion ({@code status}, of type
+     * {@code IEnumClassStatus.Types}) is resolved through a per-field hint.
+     * All other criteria ({@code code}, {@code name}, {@code schoolLevel},
+     * {@code schoolYear}) are plain strings and render as TextFields.
+     */
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        Map<String, String> criteria = fetchCriteriaMetadata();
 
-        var levelCombo = bar.addObjectFilter("school.class.view.filter.level",
-                "common.filter.all",
-                (String s) -> s,
-                v -> { selectedLevel = v; applyLocalFilter(); });
-
-        var yearCombo = bar.addObjectFilter("school.class.view.filter.school.year",
-                "common.filter.all",
-                (String s) -> s,
-                v -> { selectedYear = v; applyLocalFilter(); });
-
-        bar.addEnumFilter("common.filter.status",
-                IEnumClassStatus.Types.values(),
-                s -> I18n.t("school.class.status." + s.name()),
-                v -> { selectedStatus = v; applyLocalFilter(); });
-
-        // Populate level & year dropdowns from the backend
-        try {
-            List<SchoolLevelMinDto> levels = levelService.findAllList().getBody();
-            if (levels != null) {
-                levelCombo.setItems(levels.stream()
-                        .map(SchoolLevelMinDto::getName)
-                        .filter(Objects::nonNull)
-                        .distinct()
-                        .collect(Collectors.toList()));
-            }
-            List<SchoolYearMinDto> years = yearService.findAllList().getBody();
-            if (years != null) {
-                yearCombo.setItems(years.stream()
-                        .map(SchoolYearMinDto::getName)
-                        .filter(Objects::nonNull)
-                        .distinct()
-                        .collect(Collectors.toList()));
-            }
-        } catch (Exception e) {
-            log.warn("Could not load filter choices", e);
-        }
-
+        FilterBar bar = new FilterBar(
+                criteria,
+                List.of(),
+                Map.of(
+                        "status", IEnumClassStatus.Types.class
+                ));
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
     }
 
@@ -186,7 +172,7 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  View‑level actions (invoked from SchoolClassCard)
+    //  View-level actions (invoked from SchoolClassCard)
     // ══════════════════════════════════════════════════════════════
 
     public void deleteClass(SchoolClassMinDto dto) {

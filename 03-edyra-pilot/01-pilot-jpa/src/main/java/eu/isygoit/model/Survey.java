@@ -1,8 +1,8 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumSurveyStatus;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -17,6 +17,15 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Survey general information.
+ * <p>
+ * Server-side filterable fields (see {@code @Criteria}) are limited to the
+ * 5 most useful for survey administration: {@code code}, {@code title},
+ * {@code status}, {@code startDate}, {@code endDate}.
+ * Free-text search over the remaining fields is handled client-side by
+ * {@code SurveyView.matchesSearch(...)}.
+ */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -26,7 +35,8 @@ import java.util.List;
 @Table(name = SchemaTableConstantName.T_SURVEY,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_SURVEY_CODE,
                 columnNames = SchemaColumnConstantName.C_CODE))
-public class Survey extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+public class Survey extends AuditableEntity<Long>
+        implements ITenantAssignable, ICodeAssignable,
         IStatusAssignable<IEnumSurveyStatus.Types> {
 
     @Id
@@ -36,21 +46,27 @@ public class Survey extends AuditableEntity<Long> implements ITenantAssignable, 
     private Long id;
 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT,
+            length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
     //@Convert(converter = LowerCaseConverter.class)
-    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_CODE,
+            length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_TITLE, nullable = false, length = 200)
     private String title;
 
-    @Column(name = SchemaColumnConstantName.C_DESCRIPTION, length = SchemaConstantSize.DESCRIPTION)
+    @Column(name = SchemaColumnConstantName.C_DESCRIPTION,
+            length = SchemaConstantSize.DESCRIPTION)
     private String description;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumSurveyStatus.STR_ENUM_SIZE, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_STATUS,
+            length = IEnumSurveyStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumSurveyStatus.Types status;
 
     @ElementCollection
@@ -59,10 +75,12 @@ public class Survey extends AuditableEntity<Long> implements ITenantAssignable, 
     @Column(name = SchemaColumnConstantName.C_TARGET_PROFILE, length = 20)
     private List<String> targetProfiles;
 
+    @Criteria
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = SchemaColumnConstantName.C_START_DATE)
     private LocalDateTime startDate;
 
+    @Criteria
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = SchemaColumnConstantName.C_END_DATE)
     private LocalDateTime endDate;

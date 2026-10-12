@@ -1,9 +1,9 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
-import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -17,6 +17,15 @@ import org.hibernate.annotations.DynamicUpdate;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+/**
+ * A managed resource (equipment, furniture, consumable, book, digital asset, …).
+ * <p>
+ * Server-side filterable fields (see {@code @Criteria}) are limited to the
+ * 5 most useful for resource administration: {@code code}, {@code name},
+ * {@code category}, {@code subCategory}, {@code status}.
+ * Free-text search over the remaining fields is handled client-side by
+ * {@code ResourcesView.matchesSearch(...)}.
+ */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -47,7 +56,7 @@ import java.time.LocalDate;
                         columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_SERVICE)
         })
 public class Resource extends AuditableEntity<Long>
-        implements ITenantAssignable, ICodeAssignable ,
+        implements ITenantAssignable, ICodeAssignable,
         IStatusAssignable<IEnumResourceStatus.Types> {
 
     @Id
@@ -63,23 +72,29 @@ public class Resource extends AuditableEntity<Long>
     private String tenant;
 
     //@Convert(converter = LowerCaseConverter.class)
-    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_CODE,
+            length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
     private String name;
 
-    @Column(name = SchemaColumnConstantName.C_DESCRIPTION, length = SchemaConstantSize.DESCRIPTION)
+    @Column(name = SchemaColumnConstantName.C_DESCRIPTION,
+            length = SchemaConstantSize.DESCRIPTION)
     private String description;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_CATEGORY,
             length = IEnumResourceCategory.STR_ENUM_SIZE, nullable = false)
     private IEnumResourceCategory.Types category;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_SUB_CATEGORY, length = 100)
     private String subCategory;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS,
             length = IEnumResourceStatus.STR_ENUM_SIZE, nullable = false)
@@ -105,10 +120,12 @@ public class Resource extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_QUANTITY)
     private Integer quantity;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_UNIT, length = 20)
     private String unit;
 
     // ── Financial / lifecycle ──────────────────────────────────────────────
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_ACQUISITION_DATE)
     private LocalDate acquisitionDate;
 
@@ -125,6 +142,7 @@ public class Resource extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_SUPPLIER)
     private Long supplierId;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_SERIAL_NUMBER, length = 100)
     private String serialNumber;
 

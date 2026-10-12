@@ -14,7 +14,6 @@ import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.dto.data.SurveyMinDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.filters.DateRangeFilter;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -23,11 +22,15 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.time.LocalDateTime;
-import java.time.LocalTime;
+import java.util.List;
+import java.util.Map;
 
 /**
  * EDYRA Pilot — Enquêtes (pagination côté serveur).
+ * <p>
+ * Metadata-driven filter bar. The single enum criterion ({@code status})
+ * is resolved through a per-field hint; {@code startDate} and
+ * {@code endDate} render as DateTimePickers.
  */
 @Slf4j
 @UIScope
@@ -36,15 +39,6 @@ import java.time.LocalTime;
 public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
 
     private final SurveyServiceApi service;
-
-    // ─── Filter state ──────────────────────────────────────────────
-    private IEnumSurveyStatus.Types currentStatus;
-    private LocalDateTime currentFrom;
-    private LocalDateTime currentTo;
-
-    // ─── Filter handle owned by the FilterBar ──────────────────────
-    // DateRangeFilter is a top-level class (see eu.isygoit.ui.common.filters).
-    private DateRangeFilter periodFilter;
 
     // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();
@@ -67,6 +61,26 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
     }
 
     @Override
+    protected PaginatedResponseDto<? extends SurveyMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var r = service.findAllFilteredByCriteria(criteria, page, size);
+        return r != null ? r.getBody() : null;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load survey criteria metadata", e);
+        }
+        return Map.of();
+    }
+
+    @Override
     protected Component renderItem(SurveyMinDto item) {
         return new SurveyCard(this, item, this::refresh);
     }
@@ -76,14 +90,6 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
         return contains(s.getTitle(), lower) || contains(s.getCode(), lower);
-    }
-
-    @Override
-    protected boolean matchesAdditionalFilters(SurveyMinDto s) {
-        if (currentStatus != null && s.getStatus() != currentStatus) return false;
-        if (currentFrom != null && (s.getStartDate() == null || s.getStartDate().isBefore(currentFrom))) return false;
-        if (currentTo   != null && (s.getEndDate()   == null || s.getEndDate().isAfter(currentTo)))     return false;
-        return true;
     }
 
     private boolean contains(String value, String lower) {
@@ -120,24 +126,16 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
 
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        Map<String, String> criteria = fetchCriteriaMetadata();
 
-        bar.addEnumFilter("survey.filter.status",
-                IEnumSurveyStatus.Types.values(),
-                s -> I18n.t("survey.status." + s.name()),
-                v -> { currentStatus = v; applyLocalFilter(); });
-
-        periodFilter = bar.addDateRangeFilter(
-                "survey.filter.period",
-                "survey.filter.period.from",
-                "survey.filter.period.to",
-                (from, to) -> {
-                    currentFrom = from != null ? LocalDateTime.of(from, LocalTime.MIN) : null;
-                    currentTo   = to   != null ? LocalDateTime.of(to,   LocalTime.MAX) : null;
-                    applyLocalFilter();
-                });
-
+        FilterBar bar = new FilterBar(
+                criteria,
+                List.of(),
+                Map.of(
+                        "status", IEnumSurveyStatus.Types.class
+                ));
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
     }
 
@@ -152,11 +150,14 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
 
     private void updateStats() {
         statsRow.removeAll();
-        // NOTE: figures are page‑level — replace with a /stats endpoint for real totals.
+        // NOTE: figures are page-level — replace with a /stats endpoint for real totals.
         long total  = currentItems.size();
-        long active = currentItems.stream().filter(s -> s.getStatus() == IEnumSurveyStatus.Types.ACTIVE).count();
-        long closed = currentItems.stream().filter(s -> s.getStatus() == IEnumSurveyStatus.Types.CLOSED).count();
-        long draft  = currentItems.stream().filter(s -> s.getStatus() == IEnumSurveyStatus.Types.DRAFT).count();
+        long active = currentItems.stream()
+                .filter(s -> s.getStatus() == IEnumSurveyStatus.Types.ACTIVE).count();
+        long closed = currentItems.stream()
+                .filter(s -> s.getStatus() == IEnumSurveyStatus.Types.CLOSED).count();
+        long draft  = currentItems.stream()
+                .filter(s -> s.getStatus() == IEnumSurveyStatus.Types.DRAFT).count();
 
         statsRow.add(createStatCard(I18n.t("survey.stats.total"),
                 String.valueOf(total), VaadinIcon.CLIPBOARD, "primary"));
@@ -233,7 +234,8 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
                 try {
                     service.update(full.getId(), full);
                 } catch (Exception e) {
-                    log.error("Failed to persist survey {} after question changes", full.getId(), e);
+                    log.error("Failed to persist survey {} after question changes",
+                            full.getId(), e);
                 }
                 refresh();
             }).open();

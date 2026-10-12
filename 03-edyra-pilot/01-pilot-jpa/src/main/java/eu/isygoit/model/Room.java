@@ -1,9 +1,9 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
-import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -20,6 +20,15 @@ import org.hibernate.annotations.DynamicUpdate;
 
 import java.util.List;
 
+/**
+ * A physical room (classroom, lab, office, …) inside the school.
+ * <p>
+ * Server-side filterable fields (see {@code @Criteria}) are limited to the
+ * 5 most useful for school administration: {@code code}, {@code name},
+ * {@code type}, {@code capacity}, {@code status}.
+ * Free-text search over the remaining fields is handled client-side by
+ * {@code RoomView.matchesSearch(...)}.
+ */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -34,7 +43,7 @@ import java.util.List;
                         columnNames = SchemaColumnConstantName.C_CODE)
         })
 public class Room extends AuditableEntity<Long>
-        implements ITenantAssignable, ICodeAssignable ,
+        implements ITenantAssignable, ICodeAssignable,
         IStatusAssignable<IEnumRoomStatus.Types> {
 
     @Id
@@ -44,34 +53,43 @@ public class Room extends AuditableEntity<Long>
     private Long id;
 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT,
+            length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 100)
     private String name;
 
     //@Convert(converter = LowerCaseConverter.class)
-    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_CODE,
+            length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_TYPE, length = IEnumRoomType.STR_ENUM_SIZE, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TYPE,
+            length = IEnumRoomType.STR_ENUM_SIZE, nullable = false)
     private IEnumRoomType.Types type;
 
     @Column(name = SchemaColumnConstantName.C_CAPACITY)
     private Integer capacity;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_FLOOR, length = 50)
     private String floor;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_BUILDING, length = 100)
     private String building;
 
+    @Criteria
     @Builder.Default
     @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_HAS_PROJECTOR, nullable = false)
     private Boolean hasProjector = false;
 
+    @Criteria
     @Builder.Default
     @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_HAS_WHITEBOARD, nullable = false)
@@ -82,8 +100,10 @@ public class Room extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_HAS_WIFI, nullable = false)
     private Boolean hasWiFi = false;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumRoomStatus.STR_ENUM_SIZE, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_STATUS,
+            length = IEnumRoomStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumRoomStatus.Types status;
 
     @ElementCollection

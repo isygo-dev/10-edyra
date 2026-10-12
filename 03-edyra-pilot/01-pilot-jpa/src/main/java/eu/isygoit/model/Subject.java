@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
@@ -16,6 +17,15 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
+/**
+ * A subject taught in the school (e.g. Mathematics, History).
+ * <p>
+ * Server-side filterable fields (see {@code @Criteria}) are limited to the
+ * 5 most useful for school administration: {@code code}, {@code name},
+ * {@code category}, {@code coefficient}, {@code status}.
+ * Free-text search over the remaining fields is handled client-side by
+ * {@code SubjectView.matchesSearch(...)}.
+ */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -29,7 +39,8 @@ import org.hibernate.annotations.DynamicUpdate;
                 @UniqueConstraint(name = SchemaUcConstantName.UC_SUBJECT_CODE,
                         columnNames = SchemaColumnConstantName.C_CODE)
         })
-public class Subject extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+public class Subject extends AuditableEntity<Long>
+        implements ITenantAssignable, ICodeAssignable,
         IStatusAssignable<IEnumSubjectStatus.Types> {
 
     @Id
@@ -39,17 +50,21 @@ public class Subject extends AuditableEntity<Long> implements ITenantAssignable,
     private Long id;
 
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_TENANT,
+            length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 100)
     private String name;
 
     //@Convert(converter = LowerCaseConverter.class)
-    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_CODE,
+            length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
-    @Column(name = SchemaColumnConstantName.C_DESCRIPTION, length = SchemaConstantSize.DESCRIPTION)
+    @Column(name = SchemaColumnConstantName.C_DESCRIPTION,
+            length = SchemaConstantSize.DESCRIPTION)
     private String description;
 
     @Column(name = SchemaColumnConstantName.C_WEEKLY_HOURS)
@@ -58,11 +73,15 @@ public class Subject extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_COEFFICIENT)
     private Integer coefficient;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_CATEGORY, length = IEnumSubjectCategory.STR_ENUM_SIZE)
+    @Column(name = SchemaColumnConstantName.C_CATEGORY,
+            length = IEnumSubjectCategory.STR_ENUM_SIZE)
     private IEnumSubjectCategory.Types category;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumSubjectStatus.STR_ENUM_SIZE, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_STATUS,
+            length = IEnumSubjectStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumSubjectStatus.Types status;
 }

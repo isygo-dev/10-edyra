@@ -11,7 +11,7 @@ import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.EnrollmentMinDto;
-import eu.isygoit.dto.data.StudentMinDto;
+import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
@@ -21,8 +21,15 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * EDYRA Pilot — Gestion des inscriptions (pagination côté serveur).
+ * <p>
+ * Metadata-driven filter bar. The single enum criterion ({@code status})
+ * is resolved through a per-field hint. {@code registrationDate} renders
+ * as a DateRangeFilter; {@code isRepeating} as a Boolean combo.
  */
 @Slf4j
 @UIScope
@@ -34,11 +41,6 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     private final StudentServiceApi studentService;
     private final SchoolClassServiceApi schoolClassServiceApi;
     private final SchoolYearServiceApi schoolYearService;
-
-    // ─── Additional filter state (page‑local) ──────────────────────
-    private String currentStatus;
-    private String currentSchoolYear;
-    private String currentStudentCode;
 
     @Autowired
     public EnrollmentView(EnrollmentServiceApi enrollmentService,
@@ -64,6 +66,26 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     }
 
     @Override
+    protected PaginatedResponseDto<? extends EnrollmentMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var r = enrollmentService.findAllFilteredByCriteria(criteria, page, size);
+        return r != null ? r.getBody() : null;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = enrollmentService.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load enrollment criteria metadata", e);
+        }
+        return Map.of();
+    }
+
+    @Override
     protected Component renderItem(EnrollmentMinDto item) {
         return new EnrollmentCard(this, item, this::refresh);
     }
@@ -75,21 +97,6 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
         return contains(e.getStudentName(), lower)
                 || contains(e.getSchoolYear(), lower)
                 || contains(e.getStudent(), lower);
-    }
-
-    @Override
-    protected boolean matchesAdditionalFilters(EnrollmentMinDto e) {
-        if (currentStatus != null
-                && (e.getStatus() == null || !currentStatus.equals(e.getStatus().name()))) {
-            return false;
-        }
-        if (currentSchoolYear != null && !currentSchoolYear.equals(e.getSchoolYear())) {
-            return false;
-        }
-        if (currentStudentCode != null && !currentStudentCode.equals(e.getStudent())) {
-            return false;
-        }
-        return true;
     }
 
     private boolean contains(String value, String lower) {
@@ -111,32 +118,27 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
         return new String[]{"enrollment-view"};
     }
 
+    /**
+     * Metadata-driven filter bar.
+     * <p>
+     * {@code status} is the only enum criterion; it is resolved through a
+     * per-field hint. All other criteria are handled by the type-name
+     * switch: {@code student} and {@code schoolYear} → TextField,
+     * {@code registrationDate} → DateRangeFilter, {@code isRepeating}
+     * → Boolean combo.
+     */
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        Map<String, String> criteria = fetchCriteriaMetadata();
 
-        bar.<String>addObjectFilter("enrollment.filter.status", "common.filter.all",
-                        status -> I18n.t("enrollment.filter.status." + status),
-                        v -> { currentStatus = v; applyLocalFilter(); })
-                .setItems("PENDING", "ACTIVE", "INACTIVE", "COMPLETED", "CANCELLED");
-
-        bar.<String>addObjectFilter("enrollment.filter.schoolYear", "common.filter.all",
-                s -> s,
-                v -> { currentSchoolYear = v; applyLocalFilter(); });
-
-        try {
-            var studentsResp = studentService.findAllList();
-            if (studentsResp != null && studentsResp.getBody() != null) {
-                bar.<StudentMinDto>addObjectFilter("enrollment.filter.student", "common.filter.all",
-                                s -> s.getFirstName() + " " + s.getLastName(),
-                                v -> { currentStudentCode = v != null ? v.getCode() : null; applyLocalFilter(); })
-                        .setItems(studentsResp.getBody());
-            }
-        } catch (Exception e) {
-            log.error("Error loading filter data for FilterBar", e);
-        }
-
+        FilterBar bar = new FilterBar(
+                criteria,
+                List.of(),
+                Map.of(
+                        "status", IEnumEnrollmentStatus.Types.class
+                ));
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
     }
 

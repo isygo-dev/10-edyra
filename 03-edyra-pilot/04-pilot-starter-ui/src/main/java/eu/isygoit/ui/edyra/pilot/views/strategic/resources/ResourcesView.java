@@ -22,17 +22,18 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * EDYRA Pilot — Ressources (pagination côté serveur).
  *
- * <p>Structure alignée sur {@link eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView} :
- * <ul>
- *     <li>{@code administration-header} → titre + sous-titre</li>
- *     <li>{@code admin-panel} → toolbar + FilterBar + pagination + grille</li>
- *     <li>{@code administration-toolbar} → searchField à gauche, createButton à droite</li>
- *     <li>{@code FilterBar} → catégorie + statut (composant partagé)</li>
- *     <li>Pagination Material‑UI rounded héritée de {@link AbstractPaginatedView}</li>
- * </ul>
+ * <p>Structure alignée sur les autres vues : header, toolbar, FilterBar
+ * metadata-driven, pagination Material-UI rounded, grille de cartes.
+ *
+ * <p>Metadata-driven filter bar. Two enum criteria ({@code category} and
+ * {@code status}) share the nested simple name {@code "Types"}, so
+ * per-field hints disambiguate them.
  */
 @Slf4j
 @UIScope
@@ -42,10 +43,6 @@ public class ResourcesView extends AbstractPaginatedView<ResourceMinDto> {
 
     private final ResourceServiceApi service;
 
-    // ─── Additional filter state (page‑local) ──────────────────────
-    private IEnumResourceCategory.Types selectedCategory;
-    private IEnumResourceStatus.Types   selectedStatus;
-
     @Autowired
     public ResourcesView(ResourceServiceApi service) {
         this.service = service;
@@ -53,13 +50,33 @@ public class ResourcesView extends AbstractPaginatedView<ResourceMinDto> {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  Contract
+    //  Contract — fetch / render / filter / create
     // ══════════════════════════════════════════════════════════════
 
     @Override
     protected PaginatedResponseDto<ResourceMinDto> fetchPage(int page, int size) {
         var r = service.findAll(page, size);
         return r != null ? r.getBody() : null;
+    }
+
+    @Override
+    protected PaginatedResponseDto<? extends ResourceMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var r = service.findAllFilteredByCriteria(criteria, page, size);
+        return r != null ? r.getBody() : null;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load resource criteria metadata", e);
+        }
+        return Map.of();
     }
 
     @Override
@@ -74,13 +91,6 @@ public class ResourcesView extends AbstractPaginatedView<ResourceMinDto> {
         return contains(r.getName(), lower)
                 || contains(r.getCode(), lower)
                 || contains(r.getSubCategory(), lower);
-    }
-
-    @Override
-    protected boolean matchesAdditionalFilters(ResourceMinDto r) {
-        if (selectedCategory != null && r.getCategory() != selectedCategory) return false;
-        if (selectedStatus   != null && r.getStatus()   != selectedStatus)   return false;
-        return true;
     }
 
     private boolean contains(String value, String lower) {
@@ -101,21 +111,26 @@ public class ResourcesView extends AbstractPaginatedView<ResourceMinDto> {
         return new String[]{"resources-view"};
     }
 
+    /**
+     * Metadata-driven filter bar.
+     * <p>
+     * Two enum criteria share the nested simple name {@code "Types"}, so
+     * per-field hints disambiguate them. {@code code}, {@code name} and
+     * {@code subCategory} are plain strings (TextField).
+     */
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        Map<String, String> criteria = fetchCriteriaMetadata();
 
-        bar.addEnumFilter("resource.filter.category",
-                IEnumResourceCategory.Types.values(),
-                cat -> I18n.t("resource.category." + cat.name()),
-                v -> { selectedCategory = v; applyLocalFilter(); });
-
-        bar.addEnumFilter("resource.filter.status",
-                IEnumResourceStatus.Types.values(),
-                status -> I18n.t("resource.status." + status.name()),
-                v -> { selectedStatus = v; applyLocalFilter(); });
-
+        FilterBar bar = new FilterBar(
+                criteria,
+                List.of(),
+                Map.of(
+                        "category", IEnumResourceCategory.Types.class,
+                        "status",   IEnumResourceStatus.Types.class
+                ));
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
     }
 
