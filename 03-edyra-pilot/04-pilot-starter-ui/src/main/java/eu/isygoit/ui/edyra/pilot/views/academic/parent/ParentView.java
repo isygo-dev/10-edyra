@@ -8,6 +8,8 @@ import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.dto.data.ParentMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
@@ -19,6 +21,9 @@ import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.UpdateParentDialog
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * EDYRA Pilot — Gestion des parents (pagination côté serveur).
@@ -34,18 +39,37 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
     @Autowired
     public ParentView(ParentFacadeServiceApi service) {
         this.service = service;
-
-        initPaginatedView();   // ← template method from AbstractPaginatedView
+        initPaginatedView();
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  Contract — fetch / render / filter / create
+    //  Contract
     // ══════════════════════════════════════════════════════════════
 
     @Override
     protected PaginatedResponseDto<ParentMinDto> fetchPage(int page, int size) {
         var response = service.findAll(page, size);
         return response != null ? response.getBody() : null;
+    }
+
+    @Override
+    protected PaginatedResponseDto<? extends ParentMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var response = service.findAllFilteredByCriteria(criteria, page, size);
+        return response != null ? response.getBody() : null;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load parent criteria metadata", e);
+        }
+        return Map.of();
     }
 
     @Override
@@ -84,8 +108,17 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
 
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        Map<String, String> criteria = fetchCriteriaMetadata();
+
+        FilterBar bar = new FilterBar(
+                criteria,
+                List.of(),
+                Map.of(
+                        "status",            IEnumEnabledBinaryStatus.Types.class,
+                        "preferredLanguage", IEnumLanguage.Types.class
+                ));
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
     }
 
@@ -103,17 +136,13 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
 
     @Override protected String getLoadErrorKey()         { return "parent.view.load.error"; }
 
-    // ══════════════════════════════════════════════════════════════
-    //  Page title
-    // ══════════════════════════════════════════════════════════════
-
     @Override
     public String getPageTitle() {
         return I18n.t("parent.view.title");
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  Card action helpers (called by ParentCard)
+    //  Card action helpers
     // ══════════════════════════════════════════════════════════════
 
     public void deleteParent(ParentMinDto dto) {

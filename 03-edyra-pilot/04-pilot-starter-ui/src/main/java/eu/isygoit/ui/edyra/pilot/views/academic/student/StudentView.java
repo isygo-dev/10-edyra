@@ -29,6 +29,11 @@ import java.util.Map;
 
 /**
  * EDYRA Pilot — Gestion des étudiants (pagination côté serveur).
+ * <p>
+ * Metadata-driven filter bar: fields are read from
+ * {@code service.getAnnotatedCriteria()}, and the appropriate control is
+ * chosen per field by {@link FilterBar}. The single enum criterion
+ * ({@code status}) is resolved through a per-field hint.
  */
 @Slf4j
 @UIScope
@@ -51,11 +56,11 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
         this.levelService = levelService;
         this.classService = classService;
 
-        initPaginatedView();
+        initPaginatedView();   // ← template method
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  Contract
+    //  Contract — fetch / render / filter / create
     // ══════════════════════════════════════════════════════════════
 
     @Override
@@ -64,6 +69,12 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
         return response != null ? response.getBody() : null;
     }
 
+    /**
+     * The backend's {@code /filter} endpoint returns the <em>full</em> DTO
+     * ({@code PaginatedResponseDto<StudentDto>}), so we widen the return type
+     * to {@code ? extends StudentMinDto}. {@link AbstractPaginatedView#loadPage}
+     * copies the content into a {@code List<StudentMinDto>} for rendering.
+     */
     @Override
     protected PaginatedResponseDto<? extends StudentMinDto> fetchFilteredPage(
             String criteria, int page, int size) {
@@ -119,15 +130,26 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
         return new String[]{"student-view"};
     }
 
+    /**
+     * Metadata-driven filter bar.
+     * <p>
+     * The single enum criterion ({@code status}, of type
+     * {@code IEnumStudentStatus.Types}) is resolved through a per-field
+     * hint. The hint-based form is used here for symmetry with
+     * {@code ParentView}, where two enums share the same nested simple
+     * name {@code "Types"} and per-field hints are the only reliable
+     * disambiguation.
+     */
     @Override
     protected Component buildAdditionalToolbar() {
         Map<String, String> criteria = fetchCriteriaMetadata();
 
-        // The enum registry: tells FilterBar how to resolve the type
-        // name "Types" back to the actual IEnumStudentStatus.Types class.
-        FilterBar bar = new FilterBar(criteria, List.of(
-                IEnumStudentStatus.Types.class
-        ));
+        FilterBar bar = new FilterBar(
+                criteria,
+                List.of(),                                     // no simple-name registry
+                Map.of(                                        // per-field enum hints
+                        "status", IEnumStudentStatus.Types.class
+                ));
         bar.setOnApply(this::applyCriteria);
         bar.setOnClear(this::clearCriteria);
         return bar;
@@ -146,6 +168,10 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
     @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.USER; }
 
     @Override protected String getLoadErrorKey()         { return "student.view.load.error"; }
+
+    // ══════════════════════════════════════════════════════════════
+    //  Page title
+    // ══════════════════════════════════════════════════════════════
 
     @Override
     public String getPageTitle() {

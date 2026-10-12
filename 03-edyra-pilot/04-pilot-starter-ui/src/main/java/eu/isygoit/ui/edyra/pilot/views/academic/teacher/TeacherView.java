@@ -23,12 +23,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * EDYRA Pilot — Gestion des enseignants (pagination côté serveur).
- * <p>
- * A teacher is always backed by a staff record, and the full staff data is
- * available through {@link TeacherDto#getStaffRef()}. The cards and dialogs
- * reuse the Staff UI design (avatar, chips, tabs, files).
  */
 @Slf4j
 @UIScope
@@ -39,15 +38,11 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     private final TeacherServiceApi service;
     private final StaffFacadeServiceApi staffService;
 
-    /** Current status filter — {@code null} means "all statuses". */
-    private IEnumTeacherStatus.Types selectedStatus;
-
     @Autowired
     public TeacherView(TeacherServiceApi service, StaffFacadeServiceApi staffService) {
         this.service = service;
         this.staffService = staffService;
-
-        initPaginatedView();   // ← template method
+        initPaginatedView();
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -58,6 +53,26 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     protected PaginatedResponseDto<TeacherMinDto> fetchPage(int page, int size) {
         var response = service.findAll(page, size);
         return response != null ? response.getBody() : null;
+    }
+
+    @Override
+    protected PaginatedResponseDto<? extends TeacherMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var response = service.findAllFilteredByCriteria(criteria, page, size);
+        return response != null ? response.getBody() : null;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load teacher criteria metadata", e);
+        }
+        return Map.of();
     }
 
     @Override
@@ -73,12 +88,6 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
                 || contains(t.getLastName(), lower)
                 || contains(t.getEmail(), lower)
                 || contains(t.getCode(), lower);
-    }
-
-    /** Extra client‑side filter: teacher status. */
-    @Override
-    protected boolean matchesAdditionalFilters(TeacherMinDto t) {
-        return selectedStatus == null || t.getStatus() == selectedStatus;
     }
 
     private boolean contains(String value, String lower) {
@@ -101,18 +110,16 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
 
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        Map<String, String> criteria = fetchCriteriaMetadata();
 
-        bar.<IEnumTeacherStatus.Types>addEnumFilter(
-                "teacher.view.filter.status",
-                IEnumTeacherStatus.Types.values(),
-                s -> I18n.t("teacher.status." + s.name()),
-                v -> {
-                    selectedStatus = v;
-                    applyLocalFilter();   // re‑render current page with the new filter
-                });
-
+        FilterBar bar = new FilterBar(
+                criteria,
+                List.of(),
+                Map.of(
+                        "status", IEnumTeacherStatus.Types.class
+                ));
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
     }
 
@@ -129,10 +136,6 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.USER_STAR; }
 
     @Override protected String getLoadErrorKey()         { return "teacher.view.load.error"; }
-
-    // ══════════════════════════════════════════════════════════════
-    //  Page title
-    // ══════════════════════════════════════════════════════════════
 
     @Override
     public String getPageTitle() {

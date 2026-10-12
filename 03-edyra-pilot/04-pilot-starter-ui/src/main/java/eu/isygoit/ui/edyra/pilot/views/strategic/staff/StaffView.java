@@ -10,6 +10,8 @@ import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffMinDto;
+import eu.isygoit.enums.IEnumStaffRole;
+import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
@@ -21,6 +23,9 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.UpdateStaffDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * EDYRA Pilot — Gestion du personnel (pagination côté serveur).
@@ -42,7 +47,6 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         this.service = service;
         this.levelService = levelService;
         this.subjectService = subjectService;
-
         initPaginatedView();
     }
 
@@ -54,6 +58,26 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     protected PaginatedResponseDto<StaffMinDto> fetchPage(int page, int size) {
         var response = service.findAll(page, size);
         return response != null ? response.getBody() : null;
+    }
+
+    @Override
+    protected PaginatedResponseDto<? extends StaffMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var response = service.findAllFilteredByCriteria(criteria, page, size);
+        return response != null ? response.getBody() : null;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load staff criteria metadata", e);
+        }
+        return Map.of();
     }
 
     @Override
@@ -91,8 +115,17 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
 
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        Map<String, String> criteria = fetchCriteriaMetadata();
+
+        FilterBar bar = new FilterBar(
+                criteria,
+                List.of(),
+                Map.of(
+                        "role",   IEnumStaffRole.Types.class,
+                        "status", IEnumStaffStatus.Types.class
+                ));
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
     }
 
@@ -109,10 +142,6 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.USERS; }
 
     @Override protected String getLoadErrorKey()         { return "staff.load.error"; }
-
-    // ══════════════════════════════════════════════════════════════
-    //  Page title
-    // ══════════════════════════════════════════════════════════════
 
     @Override
     public String getPageTitle() {

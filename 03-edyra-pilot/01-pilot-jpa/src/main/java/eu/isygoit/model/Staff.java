@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.*;
 import eu.isygoit.model.jakarta.AuditableEntity;
@@ -19,14 +20,11 @@ import java.util.List;
 /**
  * Staff general information.
  * <p>
- * Single source of truth for a staff member's identity, contact, professional
- * assignment, contract, teaching profile, and branding (image + attached files).
- * Scoped per tenant — one row per staff member per tenant.
- * <p>
- * Covers all education-institution staff categories: teaching, administrative,
- * technical, support, management, research, health, counselling, library, etc.
- * <p>
- * Out of scope: platform behaviour configuration — see {@link Settings}.
+ * Server-side filterable fields (see {@code @Criteria}) are limited to the
+ * 5 most useful for school administration: {@code code}, {@code lastName},
+ * {@code role}, {@code status}, {@code department}.
+ * Free-text search over the remaining fields is handled client-side by
+ * {@code StaffView.matchesSearch(...)}.
  */
 @Data
 @SuperBuilder
@@ -80,7 +78,8 @@ public class Staff extends AuditableEntity<Long>
     private String tenant;
 
     //@Convert(converter = LowerCaseConverter.class)
-    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_CODE,
+            length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     /* ==================================================================
@@ -90,9 +89,13 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_TITLE, length = 20)
     private String title;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_FIRST_NAME, nullable = false, length = 50)
     private String firstName;
 
+    /* ── Criteria #2 : roster lookup ─────────────────────────── */
+
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_LAST_NAME, nullable = false, length = 50)
     private String lastName;
 
@@ -111,6 +114,7 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_EMAIL, length = 100)
     private String email;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_PHONE, length = 20)
     private String phone;
 
@@ -136,11 +140,17 @@ public class Staff extends AuditableEntity<Long>
      * Professional assignment
      * ================================================================== */
 
+    /* ── Criteria #3 : organisational role (enum) ────────────── */
+
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_ROLE,
             length = IEnumStaffRole.STR_ENUM_SIZE, nullable = false)
     private IEnumStaffRole.Types role;
 
+    /* ── Criteria #4 : lifecycle (enum) ──────────────────────── */
+
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS,
             length = IEnumStaffStatus.STR_ENUM_SIZE, nullable = false)
@@ -164,6 +174,9 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_MANAGER)
     private Long managerId;
 
+    /* ── Criteria #5 : organisational segment ────────────────── */
+
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_DEPARTMENT, length = 100)
     private String department;
 
@@ -213,16 +226,8 @@ public class Staff extends AuditableEntity<Long>
      * Teaching / academic profile — main subject (write + read)
      * ================================================================== */
 
-    /**
-     * Write-side of the {@code mainSubject} link: the business code of the
-     * {@link Subject}. {@code Subject} implements {@code ICodeAssignable}, so
-     * the FK targets its {@code C_CODE} column.
-     * <p>
-     * Example: {@code "MATH-G10"}.
-     */
     @Column(name = SchemaColumnConstantName.C_MAIN_SUBJECT, length = SchemaConstantSize.CODE)
     private String mainSubject;
-
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
