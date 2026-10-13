@@ -11,7 +11,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -49,63 +52,79 @@ public class MessageMockService implements MessageServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<MessageMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<MessageMinDto>> findAllList() {
         return MockResponses.listCast(store.getMessages());
     }
 
-    @Override public ResponseEntity<List<MessageDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<MessageDto>> findAllListFull() {
         return MockResponses.list(store.getMessages());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<MessageMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<MessageMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getMessages(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<MessageDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<MessageDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getMessages(), page, size);
     }
 
-    @Override public ResponseEntity<MessageDto> findById(Long id) {
+    @Override
+    public ResponseEntity<MessageDto> findById(Long id) {
         return store.findMessage(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getMessages().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<MessageDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<MessageDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getMessages(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<MessageDto> create(MessageDto object) {
+    @Override
+    public ResponseEntity<MessageDto> create(MessageDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<MessageDto>> createBatch(List<MessageDto> objects) {
+    @Override
+    public ResponseEntity<List<MessageDto>> createBatch(List<MessageDto> objects) {
         List<MessageDto> created = new ArrayList<>();
-        for (MessageDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (MessageDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<MessageDto> update(Long id, MessageDto object) {
+    @Override
+    public ResponseEntity<MessageDto> update(Long id, MessageDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getMessages().removeIf(m -> Objects.equals(m.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getMessages().removeIf(m -> ids.contains(m.getId()));
         return MockResponses.noContent();
     }
@@ -126,11 +145,17 @@ public class MessageMockService implements MessageServiceApi {
     }
 
     @Override
-    public List<String> getAvailableProfiles()   { return List.of("FAMILY", "TEACHER", "STAFF"); }
+    public List<String> getAvailableProfiles() {
+        return List.of("FAMILY", "TEACHER", "STAFF");
+    }
 
     @Override
-    public List<String> getAvailableLevels()     { return List.of("6A", "6B", "5D", "4C", "3A", "3B", "Seconde 1", "Terminale A"); }
+    public List<String> getAvailableLevels() {
+        return List.of("6A", "6B", "5D", "4C", "3A", "3B", "Seconde 1", "Terminale A");
+    }
 
     @Override
-    public List<String> getAvailableClasses()    { return getAvailableLevels(); }
+    public List<String> getAvailableClasses() {
+        return getAvailableLevels();
+    }
 }

@@ -48,7 +48,9 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
     ComboBox<IEnumClassStatus.Types> statusCombo;
     TextArea descriptionField;
 
-    /** School years offered by {@link #schoolYearCombo} (empty when the lookup returned nothing). */
+    /**
+     * School years offered by {@link #schoolYearCombo} (empty when the lookup returned nothing).
+     */
     List<SchoolYearMinDto> years = Collections.emptyList();
 
     AbstractSchoolClassFormDialog(String title,
@@ -66,10 +68,14 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
         this.yearService = yearService;
     }
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract SchoolClassDto target();
 
-    /** Persists the DTO; returns false after appending an error message. */
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
     abstract boolean persist(SchoolClassDto dto);
 
     final void buildForm() {
@@ -138,7 +144,9 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
         add(form);
     }
 
-    /** Fills the form from an existing class. */
+    /**
+     * Fills the form from an existing class.
+     */
     final void fillFrom(SchoolClassDto dto) {
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
@@ -151,7 +159,9 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
     }
 
-    /** Select the combo item whose business code matches the write-side code. */
+    /**
+     * Select the combo item whose business code matches the write-side code.
+     */
     private <T> void selectByCode(ComboBox<T> combo, String code, Function<T, String> codeExtractor) {
         if (code == null) return;
         combo.getListDataView().getItems()
@@ -160,7 +170,9 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
                 .ifPresent(combo::setValue);
     }
 
-    /** Copies the form values into the DTO ({@code id}, {@code code} and {@code studentCount} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id}, {@code code} and {@code studentCount} are left untouched).
+     */
     private void applyTo(SchoolClassDto dto) {
         dto.setName(nameField.getValue().trim());
         // write-side business codes - required for persistence

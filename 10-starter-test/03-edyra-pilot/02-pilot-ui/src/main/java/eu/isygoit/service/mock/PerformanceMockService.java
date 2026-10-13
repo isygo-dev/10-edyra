@@ -7,7 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -31,6 +32,7 @@ public class PerformanceMockService implements PerformanceServiceApi {
                         .build()))
                 .collect(Collectors.toList());
     }
+
     @Override
     public List<PerformanceDto> filter(Integer year, String className, String subject) {
         return findAll().stream()
@@ -39,18 +41,22 @@ public class PerformanceMockService implements PerformanceServiceApi {
                 .filter(d -> subject == null || subject.isEmpty() || d.getSubjectName().equals(subject))
                 .collect(Collectors.toList());
     }
+
     @Override
     public List<String> getAvailableYears() {
         return findAll().stream().map(d -> String.valueOf(d.getYear())).distinct().sorted().collect(Collectors.toList());
     }
+
     @Override
     public List<String> getAvailableClasses() {
         return findAll().stream().map(PerformanceDto::getClassName).distinct().sorted().collect(Collectors.toList());
     }
+
     @Override
     public List<String> getAvailableSubjects() {
         return findAll().stream().map(PerformanceDto::getSubjectName).distinct().sorted().collect(Collectors.toList());
     }
+
     @Override
     public Map<String, Double> getAverageByClass(Integer year, String subject) {
         return findAll().stream()
@@ -59,20 +65,66 @@ public class PerformanceMockService implements PerformanceServiceApi {
                 .collect(Collectors.groupingBy(PerformanceDto::getClassName,
                         Collectors.averagingDouble(PerformanceDto::getAverageScore)));
     }
-    @Override public int getTotalStudents() { return store.getStudents().size(); }
-    @Override public double getOverallAverage() { return findAll().stream().mapToDouble(PerformanceDto::getAverageScore).average().orElse(0); }
-    @Override public double getOverallPassRate() { return findAll().stream().mapToDouble(PerformanceDto::getPassRate).average().orElse(0); }
-    @Override public int getTotalClasses() { return store.getSchoolClasses().size(); }
-    @Override public int getTotalSubjects() { return store.getSubjects().size(); }
-    @Override public double getOverallSatisfaction() { return 82.0; }
-    @Override public double getOverallAbsenteeism() { return 6.2; }
-    @Override public String getDefaultYear() { return "2025"; }
-    @Override public Map<Integer, Double> getAverageByYear(String className, String subject) { return Map.of(2025, 12.5); }
-    @Override public Map<Integer, Double> getBenchmarkByYear(String className, String subject) { return Map.of(2025, 13.0); }
-    @Override public List<PerformanceDto> filterPaginated(Integer year, String cn, String s, int offset, int limit) {
+
+    @Override
+    public int getTotalStudents() {
+        return store.getStudents().size();
+    }
+
+    @Override
+    public double getOverallAverage() {
+        return findAll().stream().mapToDouble(PerformanceDto::getAverageScore).average().orElse(0);
+    }
+
+    @Override
+    public double getOverallPassRate() {
+        return findAll().stream().mapToDouble(PerformanceDto::getPassRate).average().orElse(0);
+    }
+
+    @Override
+    public int getTotalClasses() {
+        return store.getSchoolClasses().size();
+    }
+
+    @Override
+    public int getTotalSubjects() {
+        return store.getSubjects().size();
+    }
+
+    @Override
+    public double getOverallSatisfaction() {
+        return 82.0;
+    }
+
+    @Override
+    public double getOverallAbsenteeism() {
+        return 6.2;
+    }
+
+    @Override
+    public String getDefaultYear() {
+        return "2025";
+    }
+
+    @Override
+    public Map<Integer, Double> getAverageByYear(String className, String subject) {
+        return Map.of(2025, 12.5);
+    }
+
+    @Override
+    public Map<Integer, Double> getBenchmarkByYear(String className, String subject) {
+        return Map.of(2025, 13.0);
+    }
+
+    @Override
+    public List<PerformanceDto> filterPaginated(Integer year, String cn, String s, int offset, int limit) {
         List<PerformanceDto> all = filter(year, cn, s);
         int from = Math.min(offset, all.size()), to = Math.min(offset + limit, all.size());
         return all.subList(from, to);
     }
-    @Override public long countFiltered(Integer year, String cn, String s) { return filter(year, cn, s).size(); }
+
+    @Override
+    public long countFiltered(Integer year, String cn, String s) {
+        return filter(year, cn, s).size();
+    }
 }

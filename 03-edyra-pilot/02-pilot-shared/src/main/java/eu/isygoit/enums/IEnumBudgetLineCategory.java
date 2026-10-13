@@ -9,7 +9,9 @@ package eu.isygoit.enums;
  */
 public interface IEnumBudgetLineCategory {
 
-    /** Longest value is "TUITION_INCOME" (14 chars) — 20 gives margin. */
+    /**
+     * Longest value is "TUITION_INCOME" (14 chars) — 20 gives margin.
+     */
     int STR_ENUM_SIZE = 20;
 
     enum Types implements IEnum {

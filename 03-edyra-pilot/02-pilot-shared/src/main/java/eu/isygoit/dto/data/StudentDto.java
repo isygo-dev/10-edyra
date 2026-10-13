@@ -1,8 +1,6 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
-import eu.isygoit.enums.IEnumStudentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -139,15 +137,21 @@ public class StudentDto extends StudentMinDto {
      */
     private String bloodType;
 
-    /** Known allergies. Example: {@code "Peanuts, penicillin"}. */
+    /**
+     * Known allergies. Example: {@code "Peanuts, penicillin"}.
+     */
     private String allergies;
 
-    /** Free-form medical notes. */
+    /**
+     * Free-form medical notes.
+     */
     private String medicalNotes;
 
     /* ---- General notes ---- */
 
-    /** Free-form internal notes. */
+    /**
+     * Free-form internal notes.
+     */
     private String notes;
 
     /**

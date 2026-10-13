@@ -34,63 +34,79 @@ public class SubjectMockService implements SubjectServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<SubjectMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<SubjectMinDto>> findAllList() {
         return MockResponses.listCast(store.getSubjects());
     }
 
-    @Override public ResponseEntity<List<SubjectDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<SubjectDto>> findAllListFull() {
         return MockResponses.list(store.getSubjects());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<SubjectMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SubjectMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getSubjects(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<SubjectDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SubjectDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getSubjects(), page, size);
     }
 
-    @Override public ResponseEntity<SubjectDto> findById(Long id) {
+    @Override
+    public ResponseEntity<SubjectDto> findById(Long id) {
         return store.findSubject(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getSubjects().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<SubjectDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SubjectDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getSubjects(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<SubjectDto> create(SubjectDto object) {
+    @Override
+    public ResponseEntity<SubjectDto> create(SubjectDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<SubjectDto>> createBatch(List<SubjectDto> objects) {
+    @Override
+    public ResponseEntity<List<SubjectDto>> createBatch(List<SubjectDto> objects) {
         List<SubjectDto> created = new ArrayList<>();
-        for (SubjectDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (SubjectDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<SubjectDto> update(Long id, SubjectDto object) {
+    @Override
+    public ResponseEntity<SubjectDto> update(Long id, SubjectDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getSubjects().removeIf(s -> Objects.equals(s.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getSubjects().removeIf(s -> ids.contains(s.getId()));
         return MockResponses.noContent();
     }

@@ -46,64 +46,80 @@ public class CalendarMockService implements CalendarEventServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<CalendarEventMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<CalendarEventMinDto>> findAllList() {
         return MockResponses.listCast(raw());
     }
 
-    @Override public ResponseEntity<List<CalendarEventDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<CalendarEventDto>> findAllListFull() {
         return MockResponses.list(raw());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<CalendarEventMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<CalendarEventMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(raw(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<CalendarEventDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<CalendarEventDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(raw(), page, size);
     }
 
-    @Override public ResponseEntity<CalendarEventDto> findById(Long id) {
+    @Override
+    public ResponseEntity<CalendarEventDto> findById(Long id) {
         return store.findCalendarEvent(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getCalendarEvents().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<CalendarEventDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<CalendarEventDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(raw(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<CalendarEventDto> create(CalendarEventDto object) {
+    @Override
+    public ResponseEntity<CalendarEventDto> create(CalendarEventDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<CalendarEventDto>> createBatch(List<CalendarEventDto> objects) {
+    @Override
+    public ResponseEntity<List<CalendarEventDto>> createBatch(List<CalendarEventDto> objects) {
         List<CalendarEventDto> created = new ArrayList<>();
-        for (CalendarEventDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (CalendarEventDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<CalendarEventDto> update(Long id, CalendarEventDto object) {
+    @Override
+    public ResponseEntity<CalendarEventDto> update(Long id, CalendarEventDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getCalendarEvents().removeIf(e -> Objects.equals(e.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getCalendarEvents().removeIf(e -> ids.contains(e.getId()));
         return MockResponses.noContent();
     }

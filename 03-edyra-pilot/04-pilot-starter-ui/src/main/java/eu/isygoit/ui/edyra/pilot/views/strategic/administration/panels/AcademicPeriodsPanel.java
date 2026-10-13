@@ -92,7 +92,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     protected Map<String, Class<? extends Enum<?>>> getEnumHints() {
         return Map.of(
                 "status", IEnumEnabledBinaryStatus.Types.class,
-                "type",   IEnumAcademicPeriodType.Types.class);
+                "type", IEnumAcademicPeriodType.Types.class);
     }
 
     @Override

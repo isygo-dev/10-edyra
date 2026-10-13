@@ -11,7 +11,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -42,63 +45,79 @@ public class SurveyMockService implements SurveyServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<SurveyMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<SurveyMinDto>> findAllList() {
         return MockResponses.listCast(store.getSurveys());
     }
 
-    @Override public ResponseEntity<List<SurveyDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<SurveyDto>> findAllListFull() {
         return MockResponses.list(store.getSurveys());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<SurveyMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SurveyMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getSurveys(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<SurveyDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SurveyDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getSurveys(), page, size);
     }
 
-    @Override public ResponseEntity<SurveyDto> findById(Long id) {
+    @Override
+    public ResponseEntity<SurveyDto> findById(Long id) {
         return store.findSurvey(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getSurveys().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<SurveyDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SurveyDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getSurveys(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<SurveyDto> create(SurveyDto object) {
+    @Override
+    public ResponseEntity<SurveyDto> create(SurveyDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<SurveyDto>> createBatch(List<SurveyDto> objects) {
+    @Override
+    public ResponseEntity<List<SurveyDto>> createBatch(List<SurveyDto> objects) {
         List<SurveyDto> created = new ArrayList<>();
-        for (SurveyDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (SurveyDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<SurveyDto> update(Long id, SurveyDto object) {
+    @Override
+    public ResponseEntity<SurveyDto> update(Long id, SurveyDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getSurveys().removeIf(s -> Objects.equals(s.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getSurveys().removeIf(s -> ids.contains(s.getId()));
         return MockResponses.noContent();
     }
@@ -117,14 +136,27 @@ public class SurveyMockService implements SurveyServiceApi {
                 .collect(Collectors.toList());
     }
 
-    public long getTotalSurveys()  { return store.getSurveys().size(); }
-    public long getActiveSurveys() { return store.getSurveys().stream().filter(s -> "ACTIVE".equals(s.getStatus())).count(); }
-    public long getClosedSurveys() { return store.getSurveys().stream().filter(s -> "CLOSED".equals(s.getStatus())).count(); }
+    public long getTotalSurveys() {
+        return store.getSurveys().size();
+    }
+
+    public long getActiveSurveys() {
+        return store.getSurveys().stream().filter(s -> "ACTIVE".equals(s.getStatus())).count();
+    }
+
+    public long getClosedSurveys() {
+        return store.getSurveys().stream().filter(s -> "CLOSED".equals(s.getStatus())).count();
+    }
 
     public double getAverageResponseRate() {
         return store.getSurveys().stream().mapToInt(SurveyDto::getTotalResponses).average().orElse(0);
     }
 
-    public List<String> getAvailableStatuses() { return List.of("DRAFT", "ACTIVE", "CLOSED"); }
-    public List<String> getAvailableProfiles() { return List.of("FAMILY", "TEACHER", "STAFF"); }
+    public List<String> getAvailableStatuses() {
+        return List.of("DRAFT", "ACTIVE", "CLOSED");
+    }
+
+    public List<String> getAvailableProfiles() {
+        return List.of("FAMILY", "TEACHER", "STAFF");
+    }
 }

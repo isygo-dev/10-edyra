@@ -1,13 +1,11 @@
 package eu.isygoit.ui.edyra.pilot;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.RouteScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DashboardShortcutsBar;

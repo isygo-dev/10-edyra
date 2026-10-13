@@ -2,13 +2,17 @@ package eu.isygoit.service.mock;
 
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.*;
+import eu.isygoit.dto.data.ParentDto;
+import eu.isygoit.dto.data.ParentLinkedFileDto;
+import eu.isygoit.dto.data.ParentMinDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -23,26 +27,43 @@ public class ParentMockService implements ParentFacadeServiceApi {
 
     private final MockStore store;
 
-    @Override public ResponseEntity<List<ParentMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<ParentMinDto>> findAllList() {
         return ResponseEntity.ok(store.getParents().stream().map(this::toMin).toList());
     }
-    @Override public ResponseEntity<List<ParentDto>> findAllListFull() {
+
+    @Override
+    public ResponseEntity<List<ParentDto>> findAllListFull() {
         return ResponseEntity.ok(new ArrayList<>(store.getParents()));
     }
-    @Override public ResponseEntity<PaginatedResponseDto<ParentMinDto>> findAll(Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ParentMinDto>> findAll(Integer p, Integer s) {
         return paginate(store.getParents().stream().map(this::toMin).toList(), p, s);
     }
-    @Override public ResponseEntity<PaginatedResponseDto<ParentDto>> findAllFull(Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ParentDto>> findAllFull(Integer p, Integer s) {
         return paginate(new ArrayList<>(store.getParents()), p, s);
     }
-    @Override public ResponseEntity<ParentDto> findById(Long id) {
+
+    @Override
+    public ResponseEntity<ParentDto> findById(Long id) {
         return store.findParent(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
-    @Override public ResponseEntity<Long> getCount() { return ResponseEntity.ok((long) store.getParents().size()); }
-    @Override public ResponseEntity<PaginatedResponseDto<ParentDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<Long> getCount() {
+        return ResponseEntity.ok((long) store.getParents().size());
+    }
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ParentDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
         return paginate(new ArrayList<>(store.getParents()), p, s);
     }
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         Map<String, String> c = new LinkedHashMap<>();
         c.put("code", "String (exact)");
         c.put("active", "Boolean");
@@ -51,7 +72,9 @@ public class ParentMockService implements ParentFacadeServiceApi {
         c.put("city", "String (contains)");
         return ResponseEntity.ok(c);
     }
-    @Override public ResponseEntity<ParentDto> create(ParentDto o) {
+
+    @Override
+    public ResponseEntity<ParentDto> create(ParentDto o) {
         if (o.getId() != null && store.findParent(o.getId()).isPresent())
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         o.setId(store.getParentIdGen().getAndIncrement());
@@ -60,7 +83,9 @@ public class ParentMockService implements ParentFacadeServiceApi {
         store.getParentFiles().put(o.getId(), new HashMap<>());
         return ResponseEntity.status(HttpStatus.CREATED).body(o);
     }
-    @Override public ResponseEntity<List<ParentDto>> createBatch(List<ParentDto> objects) {
+
+    @Override
+    public ResponseEntity<List<ParentDto>> createBatch(List<ParentDto> objects) {
         if (objects == null || objects.isEmpty()) return ResponseEntity.badRequest().build();
         List<ParentDto> created = new ArrayList<>();
         for (ParentDto dto : objects) {
@@ -70,14 +95,18 @@ public class ParentMockService implements ParentFacadeServiceApi {
         return created.isEmpty() ? ResponseEntity.status(HttpStatus.CONFLICT).build()
                 : ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
-    @Override public ResponseEntity<ParentDto> update(Long id, ParentDto o) {
+
+    @Override
+    public ResponseEntity<ParentDto> update(Long id, ParentDto o) {
         Optional<ParentDto> opt = store.findParent(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         o.setId(id);
         store.getParents().set(store.getParents().indexOf(opt.get()), o);
         return ResponseEntity.ok(o);
     }
-    @Override public ResponseEntity<?> delete(Long id) {
+
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         if (store.findParent(id).isEmpty()) return ResponseEntity.notFound().build();
         store.getParents().removeIf(p -> p.getId().equals(id));
         store.getParentFiles().remove(id);
@@ -85,13 +114,21 @@ public class ParentMockService implements ParentFacadeServiceApi {
         store.getParentImage().remove(id);
         return ResponseEntity.noContent().build();
     }
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         if (ids == null || ids.isEmpty()) return ResponseEntity.badRequest().build();
         boolean any = false;
-        for (Long id : ids) if (store.findParent(id).isPresent()) { delete(id); any = true; }
+        for (Long id : ids)
+            if (store.findParent(id).isPresent()) {
+                delete(id);
+                any = true;
+            }
         return any ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
-    @Override public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
+
+    @Override
+    public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
         Optional<ParentDto> opt = store.findParent(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         Map<Long, byte[]> files = store.getParentFiles().get(p);
@@ -99,7 +136,9 @@ public class ParentMockService implements ParentFacadeServiceApi {
         opt.get().getAdditionalFiles().removeIf(x -> x.getId().equals(f));
         return ResponseEntity.ok(true);
     }
-    @Override public ResponseEntity<Resource> download(Long p, Long f, Long v) {
+
+    @Override
+    public ResponseEntity<Resource> download(Long p, Long f, Long v) {
         Optional<ParentDto> opt = store.findParent(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         Map<Long, byte[]> files = store.getParentFiles().get(p);
@@ -112,64 +151,89 @@ public class ParentMockService implements ParentFacadeServiceApi {
                 .contentType(MediaType.parseMediaType(meta.getMimetype()))
                 .body(new ByteArrayResource(files.get(f)));
     }
-    @Override public ResponseEntity<List<ParentLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
+
+    @Override
+    public ResponseEntity<List<ParentLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
         if (store.findParent(p).isEmpty()) return ResponseEntity.notFound().build();
         List<ParentLinkedFileDto> out = new ArrayList<>();
         for (MultipartFile f : files) out.add(uploadOne(p, f));
         return ResponseEntity.ok(out);
     }
-    @Override public ResponseEntity<List<ParentLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<List<ParentLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
         if (store.findParent(p).isEmpty()) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(Collections.singletonList(uploadOne(p, file)));
     }
-    @Override public ResponseEntity<Resource> downloadFile(Long id, Long version) {
+
+    @Override
+    public ResponseEntity<Resource> downloadFile(Long id, Long version) {
         byte[] c = store.getParentSingleFile().get(id);
         return c == null ? ResponseEntity.notFound().build()
                 : ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).body(new ByteArrayResource(c));
     }
-    @Override public ResponseEntity<ParentDto> uploadFile(Long id, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<ParentDto> uploadFile(Long id, MultipartFile file) {
         Optional<ParentDto> opt = store.findParent(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         try {
             store.getParentSingleFile().put(id, file.getBytes());
             opt.get().setOriginalFileName(file.getOriginalFilename());
             return ResponseEntity.ok(opt.get());
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
-    @Override public ResponseEntity<ParentDto> createWithFile(MultipartFile file, ParentDto dto) {
+
+    @Override
+    public ResponseEntity<ParentDto> createWithFile(MultipartFile file, ParentDto dto) {
         ResponseEntity<ParentDto> c = create(dto);
         if (c.getStatusCode() == HttpStatus.CREATED && c.getBody() != null) uploadFile(c.getBody().getId(), file);
         return c;
     }
-    @Override public ResponseEntity<ParentDto> updateWithFile(Long id, MultipartFile file, ParentDto dto) {
+
+    @Override
+    public ResponseEntity<ParentDto> updateWithFile(Long id, MultipartFile file, ParentDto dto) {
         ResponseEntity<ParentDto> u = update(id, dto);
         if (u.getStatusCode() == HttpStatus.OK) uploadFile(id, file);
         return u;
     }
-    @Override public ResponseEntity<Resource> downloadImage(Long id) throws IOException {
+
+    @Override
+    public ResponseEntity<Resource> downloadImage(Long id) throws IOException {
         byte[] c = store.getParentImage().get(id);
         return c == null ? ResponseEntity.notFound().build()
                 : ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).body(new ByteArrayResource(c));
     }
-    @Override public ResponseEntity<?> createWithImage(MultipartFile file, ParentDto dto) {
+
+    @Override
+    public ResponseEntity<?> createWithImage(MultipartFile file, ParentDto dto) {
         ResponseEntity<ParentDto> c = create(dto);
         if (c.getStatusCode() == HttpStatus.CREATED && c.getBody() != null) uploadImage(c.getBody().getId(), file);
         return c;
     }
-    @Override public ResponseEntity<?> updateWithImage(Long id, MultipartFile file, ParentDto dto) {
+
+    @Override
+    public ResponseEntity<?> updateWithImage(Long id, MultipartFile file, ParentDto dto) {
         ResponseEntity<ParentDto> u = update(id, dto);
         if (u.getStatusCode() == HttpStatus.OK) uploadImage(id, file);
         return u;
     }
-    @Override public ResponseEntity<ParentDto> uploadImage(Long id, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<ParentDto> uploadImage(Long id, MultipartFile file) {
         Optional<ParentDto> opt = store.findParent(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         try {
             store.getParentImage().put(id, file.getBytes());
             opt.get().setImagePath("/parents/" + id + "/image");
             return ResponseEntity.ok(opt.get());
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
+
     private ParentLinkedFileDto uploadOne(Long parentId, MultipartFile file) {
         try {
             Long fileId = store.getFileIdGen().getAndIncrement();
@@ -179,8 +243,11 @@ public class ParentMockService implements ParentFacadeServiceApi {
                     .size(file.getSize()).mimetype(file.getContentType()).version(1L).build();
             store.findParent(parentId).ifPresent(p -> p.getAdditionalFiles().add(dto));
             return dto;
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
+
     private ParentMinDto toMin(ParentDto p) {
         return ParentMinDto.builder()
                 .id(p.getId()).code(p.getCode()).status(p.getStatus())

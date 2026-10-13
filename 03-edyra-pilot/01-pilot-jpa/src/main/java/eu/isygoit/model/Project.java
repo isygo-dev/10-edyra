@@ -2,7 +2,6 @@ package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumProjectStatus;
-import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -27,7 +26,7 @@ import java.util.List;
 @Table(name = SchemaTableConstantName.T_PROJECT,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_PROJECT_CODE,
                 columnNames = SchemaColumnConstantName.C_CODE))
-public class Project extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+public class Project extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable,
         IStatusAssignable<IEnumProjectStatus.Types> {
 
     @Id

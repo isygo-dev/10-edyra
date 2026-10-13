@@ -18,8 +18,8 @@ import eu.isygoit.enums.IEnumParentSelection;
 import eu.isygoit.enums.IEnumParentSituation;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.CreateParentDialog;
-import lombok.extern.slf4j.Slf4j;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;

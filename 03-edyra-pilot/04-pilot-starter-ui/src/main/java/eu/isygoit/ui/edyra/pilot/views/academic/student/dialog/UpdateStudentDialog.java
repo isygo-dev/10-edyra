@@ -1,6 +1,9 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.student.dialog;
 
-import eu.isygoit.api.*;
+import eu.isygoit.api.ParentFacadeServiceApi;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentLinkedFileDto;
 import eu.isygoit.i18n.I18n;
@@ -58,7 +61,9 @@ public class UpdateStudentDialog extends AbstractStudentFormDialog {
         return "student.upload.drop.single.replace";
     }
 
-    /** Downloads the student avatar for {@code fillFrom(...)}. */
+    /**
+     * Downloads the student avatar for {@code fillFrom(...)}.
+     */
     @Override
     protected byte[] downloadProfileImage(Long id) {
         if (service == null || id == null) return null;
@@ -120,7 +125,9 @@ public class UpdateStudentDialog extends AbstractStudentFormDialog {
         return dto.getId();
     }
 
-    /** Attachments are not always part of the list payload: reload them when missing. */
+    /**
+     * Attachments are not always part of the list payload: reload them when missing.
+     */
     private void loadExistingFiles() {
         StudentDto source = original;
         boolean needsReload = original.getId() != null

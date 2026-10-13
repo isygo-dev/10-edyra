@@ -38,6 +38,10 @@ public class SchoolYearDetailsViewDialog extends PilotDetailsDialog {
         buildContent();
     }
 
+    private static String formatDate(LocalDate value) {
+        return value != null ? value.format(DATE_FORMATTER) : "-";
+    }
+
     private void buildContent() {
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.CALENDAR, I18n.t("school.year.field.name"), dash(dto.getName()));
@@ -71,9 +75,5 @@ public class SchoolYearDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("school.year.field.additional.files"), files);
 
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
-    }
-
-    private static String formatDate(LocalDate value) {
-        return value != null ? value.format(DATE_FORMATTER) : "-";
     }
 }

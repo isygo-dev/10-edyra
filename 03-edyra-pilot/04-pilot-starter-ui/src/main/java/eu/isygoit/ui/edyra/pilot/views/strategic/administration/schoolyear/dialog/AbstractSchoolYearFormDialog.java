@@ -68,13 +68,19 @@ abstract class AbstractSchoolYearFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract SchoolYearDto target();
 
-    /** Persists the DTO; returns the stored school year id, or null after appending an error. */
+    /**
+     * Persists the DTO; returns the stored school year id, or null after appending an error.
+     */
     abstract Long persist(SchoolYearDto dto);
 
-    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    /**
+     * Lets the subclass add download, delete and change handlers to the attachments upload.
+     */
     AdditionalFilesManager<SchoolYearLinkedFileDto> customizeFiles(
             AdditionalFilesManager<SchoolYearLinkedFileDto> manager) {
         return manager;
@@ -136,7 +142,9 @@ abstract class AbstractSchoolYearFormDialog extends PilotActionDialog {
      * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills the form from an existing school year (update flow). */
+    /**
+     * Fills the form from an existing school year (update flow).
+     */
     final void fillFrom(SchoolYearDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
@@ -145,7 +153,9 @@ abstract class AbstractSchoolYearFormDialog extends PilotActionDialog {
         activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus()));
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(SchoolYearDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setStartDate(startDatePicker.getValue());
@@ -202,7 +212,9 @@ abstract class AbstractSchoolYearFormDialog extends PilotActionDialog {
         }
     }
 
-    /** Flushes the queued attachments and appends the matching success message. */
+    /**
+     * Flushes the queued attachments and appends the matching success message.
+     */
     private void uploadPendingFiles(Long yearId) {
         int uploaded = 0;
         int failed = 0;

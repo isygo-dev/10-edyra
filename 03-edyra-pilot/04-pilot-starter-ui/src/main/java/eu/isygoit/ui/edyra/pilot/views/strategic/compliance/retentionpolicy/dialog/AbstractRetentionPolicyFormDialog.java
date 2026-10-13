@@ -46,10 +46,18 @@ abstract class AbstractRetentionPolicyFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract RetentionPolicyDto target();
 
-    /** Persists the DTO; exceptions are reported by {@link #onOk()}. */
+    /**
+     * Persists the DTO; exceptions are reported by {@link #onOk()}.
+     */
     abstract void persist(RetentionPolicyDto dto);
 
     final void buildForm() {
@@ -92,7 +100,9 @@ abstract class AbstractRetentionPolicyFormDialog extends PilotActionDialog {
         add(root);
     }
 
-    /** Fills the form from an existing policy (update flow). */
+    /**
+     * Fills the form from an existing policy (update flow).
+     */
     final void fillFrom(RetentionPolicyDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         nameField.setValue(nvl(dto.getName()));
@@ -106,7 +116,9 @@ abstract class AbstractRetentionPolicyFormDialog extends PilotActionDialog {
         notesField.setValue(nvl(dto.getNotes()));
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(RetentionPolicyDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setDataCategory(dataCategoryField.getValue().trim());
@@ -155,9 +167,5 @@ abstract class AbstractRetentionPolicyFormDialog extends PilotActionDialog {
             append(I18n.t(messagePrefix + ".error", e.getMessage()));
             return false;
         }
-    }
-
-    private static String nvl(String value) {
-        return value == null ? "" : value;
     }
 }

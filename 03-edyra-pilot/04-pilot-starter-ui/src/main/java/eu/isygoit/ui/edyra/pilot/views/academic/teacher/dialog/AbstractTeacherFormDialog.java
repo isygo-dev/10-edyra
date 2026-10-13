@@ -73,18 +73,52 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
      * Hooks
      * ------------------------------------------------------------------ */
 
-    /** The DTO that receives the form values on save. */
-    abstract TeacherDto target();
+    /**
+     * Links the teacher to its staff and copies the staff identity (first/last name, email, phone).
+     */
+    static void applyStaffLink(TeacherDto dto, StaffDto staff) {
+        dto.setStaff(staff.getCode());
+        dto.setFirstName(staff.getFirstName());
+        dto.setLastName(staff.getLastName());
+        dto.setEmail(staff.getEmail());
+        dto.setPhone(staff.getPhone());
+    }
 
-    /** Saves the staff and the teacher; returns true on success, false after appending an error. */
-    abstract boolean persist();
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
 
-    /** Reports an unexpected exception thrown by {@link #persist()}. */
-    abstract void onPersistError(Exception ex);
+    private static String join(List<String> values) {
+        return values == null ? "" : String.join(", ", values);
+    }
 
     /* ------------------------------------------------------------------
      * Layout
      * ------------------------------------------------------------------ */
+
+    private static List<String> csv(String value) {
+        if (value == null || value.isBlank()) return List.of();
+        return Arrays.stream(value.split(",")).map(String::trim).filter(item -> !item.isEmpty()).toList();
+    }
+
+    /**
+     * The DTO that receives the form values on save.
+     */
+    abstract TeacherDto target();
+
+    /* ------------------------------------------------------------------
+     * DTO <-> form
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Saves the staff and the teacher; returns true on success, false after appending an error.
+     */
+    abstract boolean persist();
+
+    /**
+     * Reports an unexpected exception thrown by {@link #persist()}.
+     */
+    abstract void onPersistError(Exception ex);
 
     /**
      * Builds the dialog content.
@@ -109,6 +143,10 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         root.add(editor.photoSection(), tabs);
         add(root);
     }
+
+    /* ------------------------------------------------------------------
+     * Save
+     * ------------------------------------------------------------------ */
 
     private Component buildTeacherTab() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -140,11 +178,9 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /* ------------------------------------------------------------------
-     * DTO <-> form
-     * ------------------------------------------------------------------ */
-
-    /** Fills the teacher fields from the DTO (update flow). */
+    /**
+     * Fills the teacher fields from the DTO (update flow).
+     */
     final void fillTeacher(TeacherDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         statusCombo.setValue(dto.getStatus());
@@ -153,26 +189,15 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         qualificationsField.setValue(join(dto.getQualifications()));
     }
 
-    /** Copies the teacher fields into the DTO. {@code id} and {@code code} are left untouched. */
+    /**
+     * Copies the teacher fields into the DTO. {@code id} and {@code code} are left untouched.
+     */
     final void applyTeacher(TeacherDto dto) {
         dto.setStatus(statusCombo.getValue());
         dto.setSpecialization(specializationField.getValue());
         dto.setHireDate(hireDatePicker.getValue());
         dto.setQualifications(csv(qualificationsField.getValue()));
     }
-
-    /** Links the teacher to its staff and copies the staff identity (first/last name, email, phone). */
-    static void applyStaffLink(TeacherDto dto, StaffDto staff) {
-        dto.setStaff(staff.getCode());
-        dto.setFirstName(staff.getFirstName());
-        dto.setLastName(staff.getLastName());
-        dto.setEmail(staff.getEmail());
-        dto.setPhone(staff.getPhone());
-    }
-
-    /* ------------------------------------------------------------------
-     * Save
-     * ------------------------------------------------------------------ */
 
     @Override
     protected final boolean onOk() {
@@ -190,18 +215,5 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         } finally {
             parentView.showLoading(false);
         }
-    }
-
-    private static String nvl(String value) {
-        return value == null ? "" : value;
-    }
-
-    private static String join(List<String> values) {
-        return values == null ? "" : String.join(", ", values);
-    }
-
-    private static List<String> csv(String value) {
-        if (value == null || value.isBlank()) return List.of();
-        return Arrays.stream(value.split(",")).map(String::trim).filter(item -> !item.isEmpty()).toList();
     }
 }

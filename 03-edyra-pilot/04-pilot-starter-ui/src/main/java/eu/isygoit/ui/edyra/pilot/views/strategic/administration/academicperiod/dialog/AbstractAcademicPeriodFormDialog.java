@@ -77,13 +77,19 @@ abstract class AbstractAcademicPeriodFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract AcademicPeriodDto target();
 
-    /** Persists the DTO; returns the stored period id, or null after appending an error. */
+    /**
+     * Persists the DTO; returns the stored period id, or null after appending an error.
+     */
     abstract Long persist(AcademicPeriodDto dto);
 
-    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    /**
+     * Lets the subclass add download, delete and change handlers to the attachments upload.
+     */
     AdditionalFilesManager<AcademicPeriodLinkedFileDto> customizeFiles(
             AdditionalFilesManager<AcademicPeriodLinkedFileDto> manager) {
         return manager;
@@ -182,7 +188,9 @@ abstract class AbstractAcademicPeriodFormDialog extends PilotActionDialog {
      * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills the form from an existing period (update flow). */
+    /**
+     * Fills the form from an existing period (update flow).
+     */
     final void fillFrom(AcademicPeriodDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
@@ -200,7 +208,9 @@ abstract class AbstractAcademicPeriodFormDialog extends PilotActionDialog {
         }
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(AcademicPeriodDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setType(typeCombo.getValue());
@@ -258,7 +268,9 @@ abstract class AbstractAcademicPeriodFormDialog extends PilotActionDialog {
         }
     }
 
-    /** Flushes the queued attachments and appends the matching success message. */
+    /**
+     * Flushes the queued attachments and appends the matching success message.
+     */
     private void uploadPendingFiles(Long periodId) {
         int uploaded = 0;
         int failed = 0;

@@ -49,10 +49,18 @@ abstract class AbstractRiskAssessmentFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract RiskAssessmentDto target();
 
-    /** Persists the DTO; exceptions are reported by {@link #onOk()}. */
+    /**
+     * Persists the DTO; exceptions are reported by {@link #onOk()}.
+     */
     abstract void persist(RiskAssessmentDto dto);
 
     final void buildForm() {
@@ -116,7 +124,9 @@ abstract class AbstractRiskAssessmentFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /** Fills the form from an existing assessment (update flow). */
+    /**
+     * Fills the form from an existing assessment (update flow).
+     */
     final void fillFrom(RiskAssessmentDto dto) {
         nameField.setValue(nvl(dto.getName()));
         riskLevelCombo.setValue(dto.getRiskLevel());
@@ -130,7 +140,9 @@ abstract class AbstractRiskAssessmentFormDialog extends PilotActionDialog {
         notesField.setValue(nvl(dto.getNotes()));
     }
 
-    /** Copies the form values into the DTO ({@code id} is left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} is left untouched).
+     */
     private void applyTo(RiskAssessmentDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setRiskLevel(riskLevelCombo.getValue());
@@ -182,9 +194,5 @@ abstract class AbstractRiskAssessmentFormDialog extends PilotActionDialog {
             append(I18n.t(messagePrefix + ".error", e.getMessage()));
             return false;
         }
-    }
-
-    private static String nvl(String value) {
-        return value == null ? "" : value;
     }
 }

@@ -209,7 +209,47 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         return end == null || !end.isBefore(LocalDate.now());
     }
 
-    /** True when the currently loaded version may be modified. */
+    /**
+     * True when the version's period has already elapsed (past endDate).
+     */
+    private static boolean isExpired(TimetableMinDto tt) {
+        return tt != null
+                && tt.getEndDate() != null
+                && tt.getEndDate().isBefore(LocalDate.now());
+    }
+
+    /**
+     * Human-readable label for the version combo.
+     * Includes an "expiré" marker for ACTIVE / DRAFT versions whose period
+     * has ended but whose status has not yet been flipped to CLOSED.
+     */
+    private static String versionLabel(TimetableMinDto tt) {
+        String range = tt.getStartDate()
+                + (tt.getEndDate() != null ? " → " + tt.getEndDate() : " (en cours)");
+        IEnumTimetableStatus.Types status = tt.getStatus();
+        if (status == null) return range;
+
+        String suffix = switch (status) {
+            case ACTIVE -> "  ✅ actif";
+            case DRAFT -> "  ✎ brouillon";
+            case CLOSED -> "  🔒 clôturé";
+            case ARCHIVED -> "  📦 archivé";
+        };
+
+        // ACTIVE / DRAFT whose window has elapsed → flag it visually.
+        if ((status == IEnumTimetableStatus.Types.ACTIVE
+                || status == IEnumTimetableStatus.Types.DRAFT)
+                && tt.getEndDate() != null
+                && tt.getEndDate().isBefore(LocalDate.now())) {
+            suffix = "  ⚠ expiré";
+        }
+
+        return range + suffix;
+    }
+
+    /**
+     * True when the currently loaded version may be modified.
+     */
     private boolean isCurrentEditable() {
         return isEditable(currentTimetable);
     }
@@ -233,42 +273,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         return currentTimetable != null
                 && currentTimetable.getStatus() == IEnumTimetableStatus.Types.ACTIVE
                 && isEditable(currentTimetable);
-    }
-
-    /** True when the version's period has already elapsed (past endDate). */
-    private static boolean isExpired(TimetableMinDto tt) {
-        return tt != null
-                && tt.getEndDate() != null
-                && tt.getEndDate().isBefore(LocalDate.now());
-    }
-
-    /**
-     * Human-readable label for the version combo.
-     * Includes an "expiré" marker for ACTIVE / DRAFT versions whose period
-     * has ended but whose status has not yet been flipped to CLOSED.
-     */
-    private static String versionLabel(TimetableMinDto tt) {
-        String range = tt.getStartDate()
-                + (tt.getEndDate() != null ? " → " + tt.getEndDate() : " (en cours)");
-        IEnumTimetableStatus.Types status = tt.getStatus();
-        if (status == null) return range;
-
-        String suffix = switch (status) {
-            case ACTIVE   -> "  ✅ actif";
-            case DRAFT    -> "  ✎ brouillon";
-            case CLOSED   -> "  🔒 clôturé";
-            case ARCHIVED -> "  📦 archivé";
-        };
-
-        // ACTIVE / DRAFT whose window has elapsed → flag it visually.
-        if ((status == IEnumTimetableStatus.Types.ACTIVE
-                || status == IEnumTimetableStatus.Types.DRAFT)
-                && tt.getEndDate() != null
-                && tt.getEndDate().isBefore(LocalDate.now())) {
-            suffix = "  ⚠ expiré";
-        }
-
-        return range + suffix;
     }
 
     /* ==================================================================

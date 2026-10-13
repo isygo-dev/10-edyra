@@ -74,7 +74,9 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
         return 0;
     }
 
-    /** Downloads the staff avatar for {@code fillFrom(...)}. */
+    /**
+     * Downloads the staff avatar for {@code fillFrom(...)}.
+     */
     @Override
     protected byte[] downloadProfileImage(Long id) {
         if (service == null || id == null) return null;
@@ -136,7 +138,9 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
         return dto.getId();
     }
 
-    /** Attachments are not always part of the list payload: reload them when missing. */
+    /**
+     * Attachments are not always part of the list payload: reload them when missing.
+     */
     private void loadExistingFiles() {
         StaffDto source = original;
         boolean needsReload = original.getId() != null

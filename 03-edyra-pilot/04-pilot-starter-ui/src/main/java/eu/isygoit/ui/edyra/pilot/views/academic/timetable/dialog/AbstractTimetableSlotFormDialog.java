@@ -7,11 +7,7 @@ import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
-import eu.isygoit.dto.data.RoomMinDto;
-import eu.isygoit.dto.data.SubjectMinDto;
-import eu.isygoit.dto.data.TeacherMinDto;
-import eu.isygoit.dto.data.TimetableDto;
-import eu.isygoit.dto.data.TimetableSlotDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
@@ -75,15 +71,44 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /** The slot that receives the form values on save. */
-    abstract TimetableSlotDto target();
+    private static String teacherFullName(TeacherMinDto teacher) {
+        String firstName = teacher.getFirstName() != null ? teacher.getFirstName() : "";
+        String lastName = teacher.getLastName() != null ? teacher.getLastName() : "";
+        return (firstName + " " + lastName).trim();
+    }
 
-    /** Persists the slot through the parent view (which updates the parent timetable). */
-    abstract void persist(TimetableSlotDto slot);
+    private static <T> List<T> safeList(List<T> list) {
+        return list != null ? list : Collections.emptyList();
+    }
 
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Selects the item of the combo's already-loaded list that has the given business code.
+     */
+    private static <T> void selectByCode(ComboBox<T> combo, String code, Function<T, String> codeExtractor) {
+        if (code == null) return;
+        combo.getListDataView().getItems()
+                .filter(item -> code.equals(codeExtractor.apply(item)))
+                .findFirst()
+                .ifPresent(combo::setValue);
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * The slot that receives the form values on save.
+     */
+    abstract TimetableSlotDto target();
+
+    /**
+     * Persists the slot through the parent view (which updates the parent timetable).
+     */
+    abstract void persist(TimetableSlotDto slot);
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
@@ -140,10 +165,12 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
+     * Save
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills every field from the slot (update flow). */
+    /**
+     * Fills every field from the slot (update flow).
+     */
     final void fillFrom(TimetableSlotDto slot) {
         dayCombo.setValue(slot.getDayOfWeek());
         startTime.setValue(slot.getStartTime());
@@ -158,7 +185,13 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         descriptionField.setValue(slot.getDescription() != null ? slot.getDescription() : "");
     }
 
-    /** Copies the form into the slot; {@code id}, {@code timetable} and audit fields are left untouched. */
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Copies the form into the slot; {@code id}, {@code timetable} and audit fields are left untouched.
+     */
     private void applyTo(TimetableSlotDto slot) {
         SubjectMinDto subject = subjectCombo.getValue();
         TeacherMinDto teacher = teacherCombo.getValue();
@@ -211,10 +244,6 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         return true;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Save
-     * ══════════════════════════════════════════════════════════════ */
-
     @Override
     protected final boolean onOk() {
         if (!isValid()) {
@@ -234,28 +263,5 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         } finally {
             parentView.showLoading(false);
         }
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String teacherFullName(TeacherMinDto teacher) {
-        String firstName = teacher.getFirstName() != null ? teacher.getFirstName() : "";
-        String lastName = teacher.getLastName() != null ? teacher.getLastName() : "";
-        return (firstName + " " + lastName).trim();
-    }
-
-    private static <T> List<T> safeList(List<T> list) {
-        return list != null ? list : Collections.emptyList();
-    }
-
-    /** Selects the item of the combo's already-loaded list that has the given business code. */
-    private static <T> void selectByCode(ComboBox<T> combo, String code, Function<T, String> codeExtractor) {
-        if (code == null) return;
-        combo.getListDataView().getItems()
-                .filter(item -> code.equals(codeExtractor.apply(item)))
-                .findFirst()
-                .ifPresent(combo::setValue);
     }
 }

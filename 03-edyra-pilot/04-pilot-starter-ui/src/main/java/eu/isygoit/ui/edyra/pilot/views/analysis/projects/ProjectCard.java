@@ -38,17 +38,17 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         initCard();
     }
 
-    @Override
-    protected String cardCssClassName() {
-        return "card";
-    }
-
     private static String nz(String s) {
         return s == null || s.isBlank() ? "-" : s;
     }
 
     private static String date(LocalDate d) {
         return d == null ? "-" : d.format(DATE_FMT);
+    }
+
+    @Override
+    protected String cardCssClassName() {
+        return "card";
     }
 
     @Override

@@ -61,6 +61,14 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
     //  Contract — fetch / render / filter / create
     // ══════════════════════════════════════════════════════════════
 
+    static String levelDisplayName(SchoolClassMinDto c) {
+        return c.getSchoolLevel() != null ? c.getSchoolLevel() : "-";
+    }
+
+    static String yearDisplayName(SchoolClassMinDto c) {
+        return c.getSchoolYear() != null ? c.getSchoolYear() : "-";
+    }
+
     @Override
     protected PaginatedResponseDto<SchoolClassMinDto> fetchPage(int page, int size) {
         var r = service.findAll(page, size);
@@ -100,14 +108,6 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
                 || contains(levelDisplayName(c), lower)
                 || contains(c.getSection(), lower)
                 || contains(c.getCode(), lower);
-    }
-
-    static String levelDisplayName(SchoolClassMinDto c) {
-        return c.getSchoolLevel() != null ? c.getSchoolLevel() : "-";
-    }
-
-    static String yearDisplayName(SchoolClassMinDto c) {
-        return c.getSchoolYear() != null ? c.getSchoolYear() : "-";
     }
 
     private boolean contains(String value, String lower) {
@@ -156,15 +156,45 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "school.class.view.title"; }
-    @Override protected String getSubtitleKey()          { return "school.class.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "school.class.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "school.class.view.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "school.class.view.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "school.class.view.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.INSTITUTION; }
+    @Override
+    protected String getTitleKey() {
+        return "school.class.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "school.class.view.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "school.class.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "school.class.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "school.class.view.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "school.class.view.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "school.class.view.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.INSTITUTION;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "school.class.view.load.error";
+    }
 
     @Override
     public String getPageTitle() {

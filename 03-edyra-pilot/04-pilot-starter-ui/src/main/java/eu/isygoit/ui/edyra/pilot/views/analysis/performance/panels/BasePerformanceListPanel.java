@@ -331,5 +331,5 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         }
     }
 
-    protected enum FilterType { CLASS, SUBJECT }
+    protected enum FilterType {CLASS, SUBJECT}
 }

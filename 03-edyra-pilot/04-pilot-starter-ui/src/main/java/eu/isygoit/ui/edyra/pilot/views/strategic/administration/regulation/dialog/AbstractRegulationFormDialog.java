@@ -13,12 +13,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.dto.data.RegulationDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
-import eu.isygoit.enums.IEnumRegulationCategory;
-import eu.isygoit.enums.IEnumRegulationMode;
-import eu.isygoit.enums.IEnumRegulationScopeType;
-import eu.isygoit.enums.IEnumRegulationValueType;
-import eu.isygoit.enums.IEnumScriptLanguage;
+import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -42,7 +37,9 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.Regulatio
  */
 abstract class AbstractRegulationFormDialog extends PilotActionDialog {
 
-    /** Initial and minimum heights of the resizable payload editors. */
+    /**
+     * Initial and minimum heights of the resizable payload editors.
+     */
     private static final String VALUE_HEIGHT = "7.5rem";
     private static final String VALUE_MIN_HEIGHT = "5rem";
     private static final String SCRIPT_HEIGHT = "13.75rem";
@@ -96,15 +93,57 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /** The DTO that receives the form values on save. */
-    abstract RegulationDto target();
+    /**
+     * Enables vertical resize on the native {@code <textarea>} inside the Vaadin
+     * web component so the user can drag the bottom-right handle at runtime.
+     * Heights are rem constants.
+     */
+    private static void makeResizable(TextArea field, String initialHeight, String minHeight) {
+        field.setHeight(initialHeight);
+        field.setMinHeight(minHeight);
+        field.getElement().executeJs(
+                "const root = this;"
+                        + "const ta = root.shadowRoot && root.shadowRoot.querySelector('textarea')"
+                        + "         ? root.shadowRoot.querySelector('textarea')"
+                        + "         : root.querySelector('textarea');"
+                        + "if (ta) {"
+                        + "  ta.style.resize = 'vertical';"
+                        + "  ta.style.overflow = 'auto';"
+                        + "  ta.style.minHeight = '" + minHeight + "';"
+                        + "}");
+    }
 
-    /** Persists the DTO; returns false after appending an error message. */
-    abstract boolean persist(RegulationDto dto);
+    /**
+     * Null to empty string (required by {@code TextField.setValue}).
+     */
+    private static String nz(String s) {
+        return s == null ? "" : s;
+    }
 
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Blank to null, otherwise trimmed. Used before writing into the DTO.
+     */
+    private static String trim(String s) {
+        return (s == null || s.isBlank()) ? null : s.trim();
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
+    }
+
+    /**
+     * The DTO that receives the form values on save.
+     */
+    abstract RegulationDto target();
+
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
+    abstract boolean persist(RegulationDto dto);
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
@@ -175,6 +214,10 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         section.add(form);
         return section;
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
 
     private VerticalLayout buildPayloadSection() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -278,26 +321,8 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
     }
 
     /**
-     * Enables vertical resize on the native {@code <textarea>} inside the Vaadin
-     * web component so the user can drag the bottom-right handle at runtime.
-     * Heights are rem constants.
+     * Shows the VALUE or SCRIPT group and moves the required marker with it.
      */
-    private static void makeResizable(TextArea field, String initialHeight, String minHeight) {
-        field.setHeight(initialHeight);
-        field.setMinHeight(minHeight);
-        field.getElement().executeJs(
-                "const root = this;"
-                        + "const ta = root.shadowRoot && root.shadowRoot.querySelector('textarea')"
-                        + "         ? root.shadowRoot.querySelector('textarea')"
-                        + "         : root.querySelector('textarea');"
-                        + "if (ta) {"
-                        + "  ta.style.resize = 'vertical';"
-                        + "  ta.style.overflow = 'auto';"
-                        + "  ta.style.minHeight = '" + minHeight + "';"
-                        + "}");
-    }
-
-    /** Shows the VALUE or SCRIPT group and moves the required marker with it. */
     private void toggleMode(IEnumRegulationMode.Types mode) {
         boolean script = mode == IEnumRegulationMode.Types.SCRIPT;
         valueGroup.setVisible(!script);
@@ -307,10 +332,12 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
+     * Save
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills the form from an existing regulation (update flow). */
+    /**
+     * Fills the form from an existing regulation (update flow).
+     */
     final void fillFrom(RegulationDto dto) {
         categoryCombo.setValue(dto.getCategory());
         keyField.setValue(nz(dto.getKey()));
@@ -339,6 +366,10 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
 
         toggleMode(modeCombo.getValue());
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
 
     /**
      * Copies the form values into the DTO. {@code id}, {@code code} and
@@ -400,10 +431,6 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         return true;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Save
-     * ══════════════════════════════════════════════════════════════ */
-
     @Override
     protected final boolean onOk() {
         if (!isValid()) {
@@ -425,23 +452,5 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         } finally {
             parentView.showLoading(false);
         }
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    /** Null to empty string (required by {@code TextField.setValue}). */
-    private static String nz(String s) {
-        return s == null ? "" : s;
-    }
-
-    /** Blank to null, otherwise trimmed. Used before writing into the DTO. */
-    private static String trim(String s) {
-        return (s == null || s.isBlank()) ? null : s.trim();
-    }
-
-    private static boolean isBlank(String s) {
-        return s == null || s.isBlank();
     }
 }

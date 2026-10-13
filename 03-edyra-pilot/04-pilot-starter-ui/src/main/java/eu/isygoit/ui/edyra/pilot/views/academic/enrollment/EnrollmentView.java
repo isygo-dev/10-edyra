@@ -146,15 +146,45 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "enrollment.view.title"; }
-    @Override protected String getSubtitleKey()          { return "enrollment.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "enrollment.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "enrollment.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "enrollment.view.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "enrollment.view.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.USERS; }
+    @Override
+    protected String getTitleKey() {
+        return "enrollment.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "enrollment.view.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "enrollment.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "enrollment.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "enrollment.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "enrollment.view.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "enrollment.view.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.USERS;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "enrollment.view.load.error";
+    }
 
     @Override
     public String getPageTitle() {

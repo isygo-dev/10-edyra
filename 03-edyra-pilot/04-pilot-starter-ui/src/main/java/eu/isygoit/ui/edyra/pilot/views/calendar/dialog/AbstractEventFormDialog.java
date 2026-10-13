@@ -58,10 +58,25 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * Null-safe CSV to list.
+     */
+    private static List<String> parseList(String value) {
+        if (value == null || value.isBlank()) return Collections.emptyList();
+        return Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract CalendarEventDto target();
 
-    /** Persists the DTO; returns false after appending an error message. */
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
     abstract boolean persist(CalendarEventDto dto);
 
     final void buildForm() {
@@ -158,16 +173,9 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /** Null-safe CSV to list. */
-    private static List<String> parseList(String value) {
-        if (value == null || value.isBlank()) return Collections.emptyList();
-        return Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(Collectors.toList());
-    }
-
-    /** Fills the form from an existing event. */
+    /**
+     * Fills the form from an existing event.
+     */
     final void fillFrom(CalendarEventDto dto) {
         titleField.setValue(dto.getTitle() != null ? dto.getTitle() : "");
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
@@ -190,7 +198,9 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         }
     }
 
-    /** Copies the form values into the DTO ({@code id} is left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} is left untouched).
+     */
     private void applyTo(CalendarEventDto dto) {
         dto.setTitle(titleField.getValue().trim());
         dto.setDescription(descriptionField.getValue());

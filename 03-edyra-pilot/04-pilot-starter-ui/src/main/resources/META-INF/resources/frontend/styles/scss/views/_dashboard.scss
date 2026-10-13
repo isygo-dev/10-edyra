@@ -40,32 +40,74 @@
   }
 }
 
-.edyra-dashboard-span-12 { grid-column: span 12; }
-.edyra-dashboard-span-8  { grid-column: span 8; }
-.edyra-dashboard-span-4  { grid-column: span 4; }
+.edyra-dashboard-span-12 {
+  grid-column: span 12;
+}
+
+.edyra-dashboard-span-8 {
+  grid-column: span 8;
+}
+
+.edyra-dashboard-span-4 {
+  grid-column: span 4;
+}
 
 // Staggered entrance as the grid populates on load / refresh
 .edyra-dashboard-grid > * {
   animation: edyra-dashboard-card-in 0.35s ease-out backwards;
 }
 
-.edyra-dashboard-grid > *:nth-child(1) { animation-delay: 0.02s; }
-.edyra-dashboard-grid > *:nth-child(2) { animation-delay: 0.05s; }
-.edyra-dashboard-grid > *:nth-child(3) { animation-delay: 0.08s; }
-.edyra-dashboard-grid > *:nth-child(4) { animation-delay: 0.11s; }
-.edyra-dashboard-grid > *:nth-child(5) { animation-delay: 0.14s; }
-.edyra-dashboard-grid > *:nth-child(6) { animation-delay: 0.17s; }
-.edyra-dashboard-grid > *:nth-child(7) { animation-delay: 0.20s; }
-.edyra-dashboard-grid > *:nth-child(8) { animation-delay: 0.23s; }
-.edyra-dashboard-grid > *:nth-child(9) { animation-delay: 0.26s; }
+.edyra-dashboard-grid > *:nth-child(1) {
+  animation-delay: 0.02s;
+}
+
+.edyra-dashboard-grid > *:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.edyra-dashboard-grid > *:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.edyra-dashboard-grid > *:nth-child(4) {
+  animation-delay: 0.11s;
+}
+
+.edyra-dashboard-grid > *:nth-child(5) {
+  animation-delay: 0.14s;
+}
+
+.edyra-dashboard-grid > *:nth-child(6) {
+  animation-delay: 0.17s;
+}
+
+.edyra-dashboard-grid > *:nth-child(7) {
+  animation-delay: 0.20s;
+}
+
+.edyra-dashboard-grid > *:nth-child(8) {
+  animation-delay: 0.23s;
+}
+
+.edyra-dashboard-grid > *:nth-child(9) {
+  animation-delay: 0.26s;
+}
 
 @keyframes edyra-dashboard-card-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .edyra-dashboard-grid > * { animation: none; }
+  .edyra-dashboard-grid > * {
+    animation: none;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -86,7 +128,9 @@
 }
 
 @keyframes edyra-dashboard-stat-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -162,12 +206,11 @@
   border-left: 4px solid var(--edyra-accent);
   border-radius: var(--edyra-radius);
   box-shadow: var(--lumo-box-shadow-xs);
-  background:
-          linear-gradient(
-                          135deg,
-                          var(--edyra-accent-tint) 0%,
-                          var(--lumo-base-color) 65%
-          );
+  background: linear-gradient(
+                  135deg,
+                  var(--edyra-accent-tint) 0%,
+                  var(--lumo-base-color) 65%
+  );
   transition: box-shadow 0.15s ease, transform 0.15s ease;
 
   &:hover {
@@ -232,7 +275,9 @@
   min-width: 0;
   position: relative;
 
-  span { overflow-wrap: anywhere; }
+  span {
+    overflow-wrap: anywhere;
+  }
 }
 
 .edyra-dashboard-welcome-panel-caption-93e325f {
@@ -400,7 +445,9 @@
 }
 
 @media (max-width: 640px) {
-  .dashboard-root { --edyra-gap: $space-2_5; }
+  .dashboard-root {
+    --edyra-gap: $space-2_5;
+  }
 
   .edyra-dashboard-welcome {
     padding: $space-2_5 $space-3_5;
@@ -448,7 +495,9 @@ vaadin-app-layout.wams-module-edyra-pilot .wams-stats-refresh {
   box-shadow: var(--lumo-box-shadow-m);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 
-  &::part(label) { display: none; }
+  &::part(label) {
+    display: none;
+  }
 
   &:hover {
     transform: translateY(-2px);
@@ -534,7 +583,9 @@ vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__ic
     }
   }
 
-  &__title { margin: 0; }
+  &__title {
+    margin: 0;
+  }
 
   &__subtitle {
     color: var(--lumo-secondary-text-color);
@@ -543,7 +594,9 @@ vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__ic
   }
 
   &__back,
-  &__refresh { flex-shrink: 0; }
+  &__refresh {
+    flex-shrink: 0;
+  }
 }
 
 .student-location-map-page {
@@ -567,12 +620,14 @@ vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__ic
     }
   }
 
-  &__loading { flex-shrink: 0; }
+  &__loading {
+    flex-shrink: 0;
+  }
 
   // Body: map (flexible) + fixed-width list, both stretched to the same height
   &__body {
     display: flex;
-    align-items: stretch;      // both children match in height
+    align-items: stretch; // both children match in height
     gap: $space-3;
     flex: 1 1 auto;
     min-height: 0;
@@ -583,7 +638,7 @@ vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__ic
     flex: 1 1 auto;
     min-width: 0;
     min-height: 420px;
-    height: auto;              // stretched by flex, not percentage
+    height: auto; // stretched by flex, not percentage
     align-self: stretch;
     border-radius: var(--lumo-border-radius-l);
     overflow: hidden;
@@ -598,7 +653,7 @@ vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__ic
     width: 340px;
     max-width: 100%;
     min-width: 0;
-    height: auto;              // stretched by flex, not percentage
+    height: auto; // stretched by flex, not percentage
     align-self: stretch;
     overflow-y: auto;
     padding: $space-3;

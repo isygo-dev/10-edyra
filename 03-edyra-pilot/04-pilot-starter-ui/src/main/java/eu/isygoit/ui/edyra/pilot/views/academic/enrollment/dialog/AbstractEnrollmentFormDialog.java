@@ -93,15 +93,29 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /** The DTO that receives the form values on save. */
-    abstract EnrollmentDto target();
+    private static String yearLabel(SchoolYearMinDto year) {
+        String name = year.getName() != null ? year.getName() : "";
+        String code = year.getCode() != null ? year.getCode() : "";
+        return name.isBlank() ? code : name + " (" + code + ")";
+    }
 
-    /** Persists the DTO; returns false after appending an error message. */
-    abstract boolean persist(EnrollmentDto dto);
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
 
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * The DTO that receives the form values on save.
+     */
+    abstract EnrollmentDto target();
+
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
+    abstract boolean persist(EnrollmentDto dto);
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
@@ -156,6 +170,10 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
         return section;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildContactTab() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("enrollment.dialog.details.section.contact"), VaadinIcon.PHONE);
@@ -195,18 +213,18 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
-     * ══════════════════════════════════════════════════════════════ */
-
-    /** Create flow defaults: current school year, today, PROMISE status. */
+    /**
+     * Create flow defaults: current school year, today, PROMISE status.
+     */
     final void applyCreateDefaults() {
         selectDefaultSchoolYear();
         registrationDatePicker.setValue(LocalDate.now());
         statusCombo.setValue(IEnumEnrollmentStatus.Types.PROMISE);
     }
 
-    /** Fills every field from the DTO (update flow). */
+    /**
+     * Fills every field from the DTO (update flow).
+     */
     final void fillFrom(EnrollmentDto dto) {
         if (dto.getStudent() != null) {
             studentCombo.getListDataView().getItems()
@@ -230,7 +248,13 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
         isRepeatingCheck.setValue(Boolean.TRUE.equals(dto.getIsRepeating()));
     }
 
-    /** Copies every field into the DTO; {@code id}, payments, assignments and audit fields are untouched. */
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Copies every field into the DTO; {@code id}, payments, assignments and audit fields are untouched.
+     */
     private void applyTo(EnrollmentDto dto) {
         StudentMinDto selected = studentCombo.getValue();
         dto.setStudent(selected.getCode());
@@ -251,6 +275,10 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
         dto.setIsRepeating(isRepeatingCheck.getValue());
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * School year helpers
+     * ══════════════════════════════════════════════════════════════ */
+
     private boolean isValid() {
         if (studentCombo.getValue() == null) {
             append(I18n.t("enrollment.error.student.required"));
@@ -266,10 +294,6 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
         }
         return true;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Save
-     * ══════════════════════════════════════════════════════════════ */
 
     @Override
     protected final boolean onOk() {
@@ -294,11 +318,9 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
         }
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * School year helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    /** Pre-selects the school year covering today, else the first enabled one. */
+    /**
+     * Pre-selects the school year covering today, else the first enabled one.
+     */
     private void selectDefaultSchoolYear() {
         LocalDate today = LocalDate.now();
         List<SchoolYearMinDto> years = schoolYearCombo.getListDataView().getItems().toList();
@@ -327,15 +349,5 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
             schoolYearCombo.getListDataView().addItem(match);
         }
         schoolYearCombo.setValue(match);
-    }
-
-    private static String yearLabel(SchoolYearMinDto year) {
-        String name = year.getName() != null ? year.getName() : "";
-        String code = year.getCode() != null ? year.getCode() : "";
-        return name.isBlank() ? code : name + " (" + code + ")";
-    }
-
-    private static String nvl(String value) {
-        return value == null ? "" : value;
     }
 }

@@ -97,7 +97,10 @@ public class ReportView extends AbstractPaginatedView<ReportMinDto> {
         bar.<IEnumReportType.Types>addEnumFilter("report.filter.type",
                 IEnumReportType.Types.values(),
                 t -> I18n.t("report.type." + t.name()),
-                v -> { currentType = v; applyLocalFilter(); });
+                v -> {
+                    currentType = v;
+                    applyLocalFilter();
+                });
 
         return bar;
     }
@@ -106,15 +109,45 @@ public class ReportView extends AbstractPaginatedView<ReportMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "report.view.title"; }
-    @Override protected String getSubtitleKey()          { return "report.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "report.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "report.view.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "report.view.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "report.view.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.FILE; }
+    @Override
+    protected String getTitleKey() {
+        return "report.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "report.view.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "report.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "report.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "report.view.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "report.view.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "report.view.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.FILE;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "report.view.load.error";
+    }
 
     @Override
     public String getPageTitle() {

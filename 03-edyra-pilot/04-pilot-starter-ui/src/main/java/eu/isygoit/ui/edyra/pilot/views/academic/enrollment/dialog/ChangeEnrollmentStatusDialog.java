@@ -57,7 +57,9 @@ public class ChangeEnrollmentStatusDialog extends PilotActionDialog {
         add(form);
     }
 
-    /** Allowed transitions from the current status — mirrors the previous client-side rules. */
+    /**
+     * Allowed transitions from the current status — mirrors the previous client-side rules.
+     */
     private List<IEnumEnrollmentStatus.Types> getPossibleStatuses(IEnumEnrollmentStatus.Types current) {
         if (current == null) return Arrays.asList(IEnumEnrollmentStatus.Types.values());
 

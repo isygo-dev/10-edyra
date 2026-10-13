@@ -14,12 +14,12 @@ import jakarta.annotation.security.PermitAll;
 @PermitAll
 public class PilotProfilePageView extends ProfilePageView implements HasDynamicTitle {
 
+    public PilotProfilePageView(ImsProfileFeignService profileService) {
+        super(profileService);
+    }
+
     @Override
     public String getPageTitle() {
         return I18n.t("edyra.pilot.nav.profile");
-    }
-
-    public PilotProfilePageView(ImsProfileFeignService profileService) {
-        super(profileService);
     }
 }

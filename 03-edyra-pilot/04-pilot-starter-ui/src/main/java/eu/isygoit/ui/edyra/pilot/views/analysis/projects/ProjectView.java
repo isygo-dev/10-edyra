@@ -49,17 +49,14 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> {
     // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
-
+    private final Button refreshButton = new Button(VaadinIcon.REFRESH.create());
     // ─── Filter state (page‑local) ─────────────────────────────────
     private IEnumProjectStatus.Types currentStatus;
     private String currentResponsible;
     private LocalDate currentFrom;
     private LocalDate currentTo;
-
     // ─── Filter handle owned by the FilterBar ──────────────────────
     private ComboBox<String> responsibleFilter;
-
-    private final Button refreshButton = new Button(VaadinIcon.REFRESH.create());
 
     @Autowired
     public ProjectView(ProjectServiceApi service) {
@@ -92,12 +89,12 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> {
 
     @Override
     protected boolean matchesAdditionalFilters(ProjectMinDto p) {
-        if (currentStatus      != null && p.getStatus() != currentStatus)                       return false;
-        if (currentResponsible != null && !currentResponsible.equals(p.getResponsible()))       return false;
-        if (currentFrom        != null && p.getStartDate() != null
-                && p.getStartDate().isBefore(currentFrom))                                       return false;
-        if (currentTo          != null && p.getEndDate() != null
-                && p.getEndDate().isAfter(currentTo))                                            return false;
+        if (currentStatus != null && p.getStatus() != currentStatus) return false;
+        if (currentResponsible != null && !currentResponsible.equals(p.getResponsible())) return false;
+        if (currentFrom != null && p.getStartDate() != null
+                && p.getStartDate().isBefore(currentFrom)) return false;
+        if (currentTo != null && p.getEndDate() != null
+                && p.getEndDate().isAfter(currentTo)) return false;
         return true;
     }
 
@@ -137,12 +134,18 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> {
         bar.<IEnumProjectStatus.Types>addEnumFilter("project.filter.status",
                 IEnumProjectStatus.Types.values(),
                 s -> I18n.t("project.status." + s.name()),
-                v -> { currentStatus = v; applyLocalFilter(); });
+                v -> {
+                    currentStatus = v;
+                    applyLocalFilter();
+                });
 
         responsibleFilter = bar.<String>addObjectFilter(
                 "project.filter.responsible", "common.filter.all",
                 s -> s,
-                v -> { currentResponsible = v; applyLocalFilter(); });
+                v -> {
+                    currentResponsible = v;
+                    applyLocalFilter();
+                });
 
         return bar;
     }
@@ -241,15 +244,45 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "project.view.title"; }
-    @Override protected String getSubtitleKey()          { return "project.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "project.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "project.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "project.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "project.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.FOLDER; }
+    @Override
+    protected String getTitleKey() {
+        return "project.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "project.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "project.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "project.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "project.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "project.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "project.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.FOLDER;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "project.load.error";
+    }
 
     @Override
     public String getPageTitle() {
@@ -272,7 +305,9 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> {
         new UpdateProjectDialog(this, service, fetchFull(dto), this::refresh).open();
     }
 
-    /** Back‑compat alias used by {@link ProjectCard}. */
+    /**
+     * Back‑compat alias used by {@link ProjectCard}.
+     */
     public void openUpdateDialog(ProjectMinDto dto) {
         updateProject(dto);
     }

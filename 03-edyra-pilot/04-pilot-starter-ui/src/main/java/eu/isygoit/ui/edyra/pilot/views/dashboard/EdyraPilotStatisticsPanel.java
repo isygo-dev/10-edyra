@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 
 /**
  * Main dashboard panel combining KPI cards, charts, target comparisons, and operational lists.
- *
+ * <p>
  * Layout/visual rules (grid gap, tile spans, spacing) all live in SCSS under
  * .edyra-dashboard-grid / .dashboard-grid / .edyra-dashboard-span-* — no inline
  * getStyle() calls here on purpose.

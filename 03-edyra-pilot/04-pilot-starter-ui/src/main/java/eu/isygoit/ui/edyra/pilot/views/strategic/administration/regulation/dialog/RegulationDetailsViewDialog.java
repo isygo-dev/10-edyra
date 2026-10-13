@@ -46,6 +46,14 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
      * Content
      * ══════════════════════════════════════════════════════════════ */
 
+    private static String formatDate(LocalDate date) {
+        return date != null ? date.format(DATE_FMT) : "-";
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Hero: key, active chip, category / mode / scope chips
+     * ══════════════════════════════════════════════════════════════ */
+
     private void buildContent() {
         VerticalLayout identity = PilotDialogLayout.stack();
         identity.add(buildHero(),
@@ -63,10 +71,6 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
 
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Hero: key, active chip, category / mode / scope chips
-     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildHero() {
         VerticalLayout hero = new VerticalLayout();
@@ -114,16 +118,16 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
         return hero;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Identification, scope, description
+     * ══════════════════════════════════════════════════════════════ */
+
     private Span buildActiveChip() {
         boolean active = dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
         return PilotEnumTag.ofLabel(
                 active ? I18n.t("common.active") : I18n.t("common.inactive"),
                 active ? "ACTIVE" : "INACTIVE");
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Identification, scope, description
-     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildIdentificationGrid() {
         Div grid = createDetailGrid();
@@ -150,16 +154,16 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
         return grid;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * VALUE / SCRIPT payloads
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildDescriptionGrid() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.FILE_TEXT,
                 I18n.t("regulation.field.description"), dash(dto.getDescription()));
         return grid;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * VALUE / SCRIPT payloads
-     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildValueBlock() {
         VerticalLayout layout = PilotDialogLayout.stack();
@@ -196,7 +200,9 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
         return layout;
     }
 
-    /** Copy row beneath the grid: label + monospace hash + copy button. */
+    /**
+     * Copy row beneath the grid: label + monospace hash + copy button.
+     */
     private Component buildCopyHashRow() {
         String hash = dto.getScriptHash();
 
@@ -224,20 +230,16 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
         return row;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildCodeBlock(String content, String variantClass) {
         Pre pre = new Pre();
         pre.addClassName("regulation-details__code");
         pre.addClassName(variantClass);
         pre.setText(content != null && !content.isBlank() ? content : "-");
         return pre;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String formatDate(LocalDate date) {
-        return date != null ? date.format(DATE_FMT) : "-";
     }
 
     private boolean isValueMode() {

@@ -11,27 +11,37 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Aggregated institutional KPIs and historical academic trend data. */
+/**
+ * Aggregated institutional KPIs and historical academic trend data.
+ */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class DashboardStatsDto {
 
-    /** Number of currently active students. */
+    /**
+     * Number of currently active students.
+     */
     private long totalStudents;
 
-    /** Number of currently active teachers. */
+    /**
+     * Number of currently active teachers.
+     */
     private long totalTeachers;
 
     private long totalClasses;
 
     private double averageSuccessRate;
 
-    /** Teacher attendance rate (percentage). */
+    /**
+     * Teacher attendance rate (percentage).
+     */
     private double attendanceRate;
 
-    /** Enrollments awaiting confirmation or payment. */
+    /**
+     * Enrollments awaiting confirmation or payment.
+     */
     private long pendingTasks;
 
     private double budgetUsedPercentage;
@@ -153,7 +163,9 @@ public class DashboardStatsDto {
         private String city;
         private String postalCode;
         private String country;
-        /** Approximate city-centre coordinates; never the student's exact address. */
+        /**
+         * Approximate city-centre coordinates; never the student's exact address.
+         */
         private Double latitude;
         private Double longitude;
         private long count;

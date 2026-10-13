@@ -38,12 +38,24 @@ public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
         buildContent();
     }
 
+    private static String date(LocalDate value) {
+        return value.format(DATE_FMT);
+    }
+
+    private static String formatAmount(BigDecimal amount) {
+        return amount == null ? "-" : amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
     private void buildContent() {
         addTab(I18n.t("budget.allocation.dialog.details.section.target"), buildTargetSection());
         addTab(I18n.t("budget.allocation.dialog.details.section.amounts"), buildAmountsSection());
         addTab(I18n.t("budget.allocation.field.additional.files"), buildFileSection());
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Additional files — delegated to AdditionalFilesManager (read-only)
+     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildTargetSection() {
         Div grid = createDetailGrid();
@@ -58,6 +70,10 @@ public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
         return createSection(I18n.t("budget.allocation.dialog.details.section.target"), grid);
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildAmountsSection() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.WALLET, I18n.t("budget.field.allocated"), formatAmount(dto.getAllocatedAmount()));
@@ -68,10 +84,6 @@ public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
         return createSection(I18n.t("budget.allocation.dialog.details.section.amounts"), grid);
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Additional files — delegated to AdditionalFilesManager (read-only)
-     * ══════════════════════════════════════════════════════════════ */
-
     private Component buildFileSection() {
         return AdditionalFilesManager.from(dto.getAdditionalFiles())
                 .title(I18n.t("budget.allocation.field.additional.files"))
@@ -79,17 +91,5 @@ public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
                 .readOnly(true)
                 .downloader((fileId, version) -> service.download(dto.getId(), fileId, version))
                 .build();
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String date(LocalDate value) {
-        return value.format(DATE_FMT);
-    }
-
-    private static String formatAmount(BigDecimal amount) {
-        return amount == null ? "-" : amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 }

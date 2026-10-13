@@ -34,13 +34,13 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         initCard();
     }
 
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     @Override
     protected String cardCssClassName() {
         return "card";
-    }
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
     }
 
     @Override

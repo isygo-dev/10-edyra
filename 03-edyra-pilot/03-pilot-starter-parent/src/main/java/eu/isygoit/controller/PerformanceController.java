@@ -34,6 +34,39 @@ public class PerformanceController implements PerformanceServiceApi {
 
     private static final List<PerformanceDto> FAKE_PERFORMANCES = createFakePerformances();
 
+    private static List<PerformanceDto> createFakePerformances() {
+        List<PerformanceDto> performances = new ArrayList<>(CLASSES.size() * SUBJECTS.size());
+        long id = 1;
+        for (String className : CLASSES) {
+            for (String subject : SUBJECTS) {
+                performances.add(PerformanceDto.builder()
+                        .id(id++)
+                        .className(className)
+                        .subjectName(subject)
+                        .year(2025)
+                        .averageScore(12.5)
+                        .passRate(85.0)
+                        .studentCount(20)
+                        .benchmark(13.0)
+                        .standardDeviation(1.8)
+                        .previousYearAverage(12.0)
+                        .absenteeismDays(4)
+                        .topScore(19)
+                        .lowScore(6)
+                        .satisfactionRate(78.0)
+                        .establishmentAverage(12.8)
+                        .rank(3)
+                        .progressRate(3.5)
+                        .build());
+            }
+        }
+        return List.copyOf(performances);
+    }
+
+    private static boolean isUnspecified(String value) {
+        return value == null || value.isEmpty();
+    }
+
     @Override
     public List<PerformanceDto> findAll() {
         log.debug("Returning fake performance records");
@@ -153,38 +186,5 @@ public class PerformanceController implements PerformanceServiceApi {
     @Override
     public Map<Integer, Double> getBenchmarkByYear(String className, String subject) {
         return Map.of(2025, 13.0);
-    }
-
-    private static List<PerformanceDto> createFakePerformances() {
-        List<PerformanceDto> performances = new ArrayList<>(CLASSES.size() * SUBJECTS.size());
-        long id = 1;
-        for (String className : CLASSES) {
-            for (String subject : SUBJECTS) {
-                performances.add(PerformanceDto.builder()
-                        .id(id++)
-                        .className(className)
-                        .subjectName(subject)
-                        .year(2025)
-                        .averageScore(12.5)
-                        .passRate(85.0)
-                        .studentCount(20)
-                        .benchmark(13.0)
-                        .standardDeviation(1.8)
-                        .previousYearAverage(12.0)
-                        .absenteeismDays(4)
-                        .topScore(19)
-                        .lowScore(6)
-                        .satisfactionRate(78.0)
-                        .establishmentAverage(12.8)
-                        .rank(3)
-                        .progressRate(3.5)
-                        .build());
-            }
-        }
-        return List.copyOf(performances);
-    }
-
-    private static boolean isUnspecified(String value) {
-        return value == null || value.isEmpty();
     }
 }

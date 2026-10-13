@@ -2,8 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.communication.messages;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H4;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -43,20 +41,17 @@ import java.time.LocalTime;
 public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
     private final MessageServiceApi service;
-
-    // ─── Filter state ──────────────────────────────────────────────
-    private IEnumMessageStatus.Types   currentStatus;
-    private IEnumMessagePriority.Types currentPriority;
-    private IEnumMessageType.Types     currentType;
-    private LocalDateTime currentFrom;
-    private LocalDateTime currentTo;
-
-    // ─── Handles owned by the FilterBar ────────────────────────────
-    private DateRangeFilter sendDateFilter;
-
     // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
+    // ─── Filter state ──────────────────────────────────────────────
+    private IEnumMessageStatus.Types currentStatus;
+    private IEnumMessagePriority.Types currentPriority;
+    private IEnumMessageType.Types currentType;
+    private LocalDateTime currentFrom;
+    private LocalDateTime currentTo;
+    // ─── Handles owned by the FilterBar ────────────────────────────
+    private DateRangeFilter sendDateFilter;
 
     @Autowired
     public MessageView(MessageServiceApi service) {
@@ -88,11 +83,11 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
     @Override
     protected boolean matchesAdditionalFilters(MessageMinDto m) {
-        if (currentStatus   != null && !currentStatus.equals(m.getStatus()))   return false;
+        if (currentStatus != null && !currentStatus.equals(m.getStatus())) return false;
         if (currentPriority != null && !currentPriority.equals(m.getPriority())) return false;
-        if (currentType     != null && !currentType.equals(m.getType()))       return false;
+        if (currentType != null && !currentType.equals(m.getType())) return false;
         if (currentFrom != null && (m.getSendDate() == null || m.getSendDate().isBefore(currentFrom))) return false;
-        if (currentTo   != null && (m.getSendDate() == null || m.getSendDate().isAfter(currentTo)))   return false;
+        if (currentTo != null && (m.getSendDate() == null || m.getSendDate().isAfter(currentTo))) return false;
         return true;
     }
 
@@ -135,15 +130,24 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
         bar.addEnumFilter("message.filter.status", IEnumMessageStatus.Types.values(),
                 s -> I18n.t("message.status." + s),
-                v -> { currentStatus = v; applyLocalFilter(); });
+                v -> {
+                    currentStatus = v;
+                    applyLocalFilter();
+                });
 
         bar.addEnumFilter("message.filter.priority", IEnumMessagePriority.Types.values(),
                 p -> I18n.t("message.priority." + p),
-                v -> { currentPriority = v; applyLocalFilter(); });
+                v -> {
+                    currentPriority = v;
+                    applyLocalFilter();
+                });
 
         bar.addEnumFilter("message.filter.type", IEnumMessageType.Types.values(),
                 t -> I18n.t("message.type." + t),
-                v -> { currentType = v; applyLocalFilter(); });
+                v -> {
+                    currentType = v;
+                    applyLocalFilter();
+                });
 
         sendDateFilter = bar.addDateRangeFilter(
                 "message.filter.period",
@@ -151,7 +155,7 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
                 "message.filter.period.to",
                 (from, to) -> {
                     currentFrom = from != null ? LocalDateTime.of(from, LocalTime.MIN) : null;
-                    currentTo   = to   != null ? LocalDateTime.of(to,   LocalTime.MAX) : null;
+                    currentTo = to != null ? LocalDateTime.of(to, LocalTime.MAX) : null;
                     applyLocalFilter();
                 });
 
@@ -171,12 +175,12 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
         statsRow.removeAll();
         // NOTE: with server‑side pagination these are page‑level figures.
         //       Replace with a dedicated /stats endpoint for real aggregates.
-        long total     = currentItems.size();
-        long sent      = currentItems.stream()
+        long total = currentItems.size();
+        long sent = currentItems.stream()
                 .filter(m -> m.getStatus() == IEnumMessageStatus.Types.SENT).count();
-        long draft     = currentItems.stream()
+        long draft = currentItems.stream()
                 .filter(m -> m.getStatus() == IEnumMessageStatus.Types.DRAFT).count();
-        long archived  = currentItems.stream()
+        long archived = currentItems.stream()
                 .filter(m -> m.getStatus() == IEnumMessageStatus.Types.ARCHIVED).count();
 
         statsRow.add(createStatCard(I18n.t("message.stats.total"),
@@ -216,15 +220,45 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "message.view.title"; }
-    @Override protected String getSubtitleKey()          { return "message.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "message.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "message.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "message.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "message.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.ENVELOPE; }
+    @Override
+    protected String getTitleKey() {
+        return "message.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "message.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "message.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "message.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "message.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "message.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "message.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.ENVELOPE;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "message.load.error";
+    }
 
     @Override
     public String getPageTitle() {

@@ -51,6 +51,10 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
      * Profile accessors
      * ══════════════════════════════════════════════════════════════ */
 
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     /**
      * No static path — the avatar is downloaded from the linked staff member.
      */
@@ -105,6 +109,10 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
         return ref != null ? ref.getEmail() : null;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Body — icon rows
+     * ══════════════════════════════════════════════════════════════ */
+
     @Override
     protected Span profileStatusTag() {
         IEnumTeacherStatus.Types status = profile.getStatus();
@@ -115,7 +123,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Body — icon rows
+     * Enum tags — from the linked StaffDto
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -153,7 +161,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Enum tags — from the linked StaffDto
+     * Actions — Details → Edit → Delete
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -173,10 +181,6 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
         return buildEnumTagsRow(role, contractType, gender);
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Actions — Details → Edit → Delete
-     * ══════════════════════════════════════════════════════════════ */
-
     @Override
     protected List<Button> buildActionButtons() {
         Button detailsBtn = createDetailsButton(I18n.t("teacher.card.view.tooltip"),
@@ -191,11 +195,6 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
-    @Override
-    protected String cardCssClassName() {
-        return "wams-teacher-card";
-    }
-
     // onCardAttach is intentionally NOT overridden: ProfileCard's default
     // implementation already triggers profileImageLoader() on attach.
 
@@ -203,7 +202,8 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
      * Helpers
      * ══════════════════════════════════════════════════════════════ */
 
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
+    @Override
+    protected String cardCssClassName() {
+        return "wams-teacher-card";
     }
 }

@@ -132,7 +132,7 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
                 List.of(),
                 Map.of(
                         "category", IEnumSubjectCategory.Types.class,
-                        "status",   IEnumSubjectStatus.Types.class
+                        "status", IEnumSubjectStatus.Types.class
                 ));
         bar.setOnApply(this::applyCriteria);
         bar.setOnClear(this::clearCriteria);
@@ -143,15 +143,45 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "subject.view.title"; }
-    @Override protected String getSubtitleKey()          { return "subject.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "subject.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "subject.view.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "subject.view.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "subject.view.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.BOOK; }
+    @Override
+    protected String getTitleKey() {
+        return "subject.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "subject.view.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "subject.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "subject.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "subject.view.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "subject.view.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "subject.view.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.BOOK;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "subject.view.load.error";
+    }
 
     @Override
     public String getPageTitle() {

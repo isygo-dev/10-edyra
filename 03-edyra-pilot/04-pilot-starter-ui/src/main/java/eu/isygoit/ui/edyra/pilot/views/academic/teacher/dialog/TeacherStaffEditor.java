@@ -18,28 +18,19 @@ import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffLinkedFileDto;
 import eu.isygoit.dto.data.SubjectDto;
-import eu.isygoit.enums.IEnumContractType;
-import eu.isygoit.enums.IEnumGender;
-import eu.isygoit.enums.IEnumLanguage;
-import eu.isygoit.enums.IEnumStaffRole;
-import eu.isygoit.enums.IEnumStaffStatus;
-import eu.isygoit.enums.IEnumWorkload;
+import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
-import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Base64;
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -129,12 +120,86 @@ final class TeacherStaffEditor {
         applyExistingPhoto(staff);
     }
 
-    /** Photo hero of the staff member (shown above the tabs). */
+    private static Tab addTab(TabSheet tabs, String labelKey, Component content) {
+        Tab tab = new Tab(I18n.t(labelKey));
+        tabs.add(tab, content);
+        return tab;
+    }
+
+    private static void requireSuccess(ResponseEntity<?> response, String errorKey) {
+        if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+            String status = response == null ? "No response" : "HTTP " + response.getStatusCode();
+            throw new IllegalStateException(I18n.t(errorKey, status));
+        }
+    }
+
+    /**
+     * Best-effort sniff of the image MIME type; defaults to JPEG.
+     */
+    private static String detectImageMime(byte[] b) {
+        if (b.length >= 4) {
+            if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
+            if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
+            if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
+        }
+        return "image/jpeg";
+    }
+
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static String join(List<String> values) {
+        return values == null ? "" : String.join(", ", values);
+    }
+
+    private static String codes(List<? extends Object> values) {
+        if (values == null || values.isEmpty()) return "";
+        return values.stream().map(value -> {
+            if (value instanceof SubjectDto subject) return subject.getCode();
+            if (value instanceof SchoolLevelDto level) return level.getCode();
+            return null;
+        }).filter(value -> value != null && !value.isBlank()).collect(Collectors.joining(", "));
+    }
+
+    /* ------------------------------------------------------------------
+     * Tabs
+     * ------------------------------------------------------------------ */
+
+    private static List<String> csv(String value) {
+        if (value == null || value.isBlank()) return List.of();
+        return Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .collect(Collectors.toList());
+    }
+
+    private static List<SubjectDto> subjects(String value) {
+        List<SubjectDto> subjects = new ArrayList<>();
+        for (String item : csv(value)) {
+            subjects.add(SubjectDto.builder().code(item).build());
+        }
+        return subjects;
+    }
+
+    private static List<SchoolLevelDto> levels(String value) {
+        List<SchoolLevelDto> levels = new ArrayList<>();
+        for (String item : csv(value)) {
+            levels.add(SchoolLevelDto.builder().code(item).build());
+        }
+        return levels;
+    }
+
+    /**
+     * Photo hero of the staff member (shown above the tabs).
+     */
     ProfilePhotoSection photoSection() {
         return photoSection;
     }
 
-    /** Appends the staff tabs to the owning tab sheet; returns them so the owner can toggle them. */
+    /**
+     * Appends the staff tabs to the owning tab sheet; returns them so the owner can toggle them.
+     */
     List<Tab> addTabsTo(TabSheet tabs) {
         List<Tab> added = new ArrayList<>();
         added.add(addTab(tabs, "teacher.tab.identity", identityTab()));
@@ -284,14 +349,8 @@ final class TeacherStaffEditor {
     }
 
     /* ------------------------------------------------------------------
-     * Tabs
+     * Photo
      * ------------------------------------------------------------------ */
-
-    private static Tab addTab(TabSheet tabs, String labelKey, Component content) {
-        Tab tab = new Tab(I18n.t(labelKey));
-        tabs.add(tab, content);
-        return tab;
-    }
 
     private Component identityTab() {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("teacher.tab.identity"), VaadinIcon.USER_CARD);
@@ -327,6 +386,10 @@ final class TeacherStaffEditor {
         section.add(form);
         return section;
     }
+
+    /* ------------------------------------------------------------------
+     * DTO -> form
+     * ------------------------------------------------------------------ */
 
     private Component contractTab() {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("teacher.tab.contract"), VaadinIcon.FILE_TEXT);
@@ -403,17 +466,6 @@ final class TeacherStaffEditor {
         return source == null ? null : source.getId();
     }
 
-    private static void requireSuccess(ResponseEntity<?> response, String errorKey) {
-        if (response == null || !response.getStatusCode().is2xxSuccessful()) {
-            String status = response == null ? "No response" : "HTTP " + response.getStatusCode();
-            throw new IllegalStateException(I18n.t(errorKey, status));
-        }
-    }
-
-    /* ------------------------------------------------------------------
-     * Photo
-     * ------------------------------------------------------------------ */
-
     /**
      * Shows the existing profile photo by preferring freshly-downloaded bytes
      * (via {@link StaffFacadeServiceApi}) and falling back to the DTO's static
@@ -446,20 +498,6 @@ final class TeacherStaffEditor {
         }
         return staff.getImagePath();
     }
-
-    /** Best-effort sniff of the image MIME type; defaults to JPEG. */
-    private static String detectImageMime(byte[] b) {
-        if (b.length >= 4) {
-            if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
-            if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
-            if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
-        }
-        return "image/jpeg";
-    }
-
-    /* ------------------------------------------------------------------
-     * DTO -> form
-     * ------------------------------------------------------------------ */
 
     private void populate(StaffDto staff) {
         if (staff == null) return;
@@ -507,46 +545,5 @@ final class TeacherStaffEditor {
         qualifications.setValue(nvl(staff.getQualifications()));
         trainings.setValue(join(staff.getTrainings()));
         notes.setValue(nvl(staff.getNotes()));
-    }
-
-    private static String nvl(String value) {
-        return value == null ? "" : value;
-    }
-
-    private static String join(List<String> values) {
-        return values == null ? "" : String.join(", ", values);
-    }
-
-    private static String codes(List<? extends Object> values) {
-        if (values == null || values.isEmpty()) return "";
-        return values.stream().map(value -> {
-            if (value instanceof SubjectDto subject) return subject.getCode();
-            if (value instanceof SchoolLevelDto level) return level.getCode();
-            return null;
-        }).filter(value -> value != null && !value.isBlank()).collect(Collectors.joining(", "));
-    }
-
-    private static List<String> csv(String value) {
-        if (value == null || value.isBlank()) return List.of();
-        return Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(item -> !item.isEmpty())
-                .collect(Collectors.toList());
-    }
-
-    private static List<SubjectDto> subjects(String value) {
-        List<SubjectDto> subjects = new ArrayList<>();
-        for (String item : csv(value)) {
-            subjects.add(SubjectDto.builder().code(item).build());
-        }
-        return subjects;
-    }
-
-    private static List<SchoolLevelDto> levels(String value) {
-        List<SchoolLevelDto> levels = new ArrayList<>();
-        for (String item : csv(value)) {
-            levels.add(SchoolLevelDto.builder().code(item).build());
-        }
-        return levels;
     }
 }

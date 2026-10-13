@@ -29,51 +29,41 @@ import org.springframework.beans.factory.annotation.Autowired;
 @PermitAll
 public class ComplianceView extends ManagementVerticalView implements HasDynamicTitle {
 
-    @Override
-    public String getPageTitle() {
-        return I18n.t("compliance.view.title");
-    }
-
     // ─── Domain APIs ─────────────────────────────────────────────────
-    private final ComplianceServiceApi      complianceService;
-    private final AuditLogServiceApi        auditLogService;
+    private final ComplianceServiceApi complianceService;
+    private final AuditLogServiceApi auditLogService;
     private final RetentionPolicyServiceApi retentionPolicyService;
-    private final RiskAssessmentServiceApi  riskAssessmentService;
-    private final IncidentServiceApi        incidentService;
-
+    private final RiskAssessmentServiceApi riskAssessmentService;
+    private final IncidentServiceApi incidentService;
     private final Tabs tabs;
     private final VerticalLayout tabContent = new VerticalLayout();
-
     // Panels
-    private final GeneralSettingsPanel  generalPanel;
-    private final ComplianceListPanel   compliancePanel;
-    private final AuditLogPanel         auditLogPanel;
-    private final RetentionPolicyPanel  retentionPolicyPanel;
-    private final RiskAssessmentPanel   riskAssessmentPanel;
-    private final IncidentPanel         incidentPanel;
-
+    private final GeneralSettingsPanel generalPanel;
+    private final ComplianceListPanel compliancePanel;
+    private final AuditLogPanel auditLogPanel;
+    private final RetentionPolicyPanel retentionPolicyPanel;
+    private final RiskAssessmentPanel riskAssessmentPanel;
+    private final IncidentPanel incidentPanel;
     // Stats
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
-
     private Tab generalTab;
     private Tab complianceTab;
     private Tab auditLogTab;
     private Tab retentionTab;
     private Tab riskTab;
     private Tab incidentTab;
-
     @Autowired
     public ComplianceView(ComplianceServiceApi complianceService,
                           AuditLogServiceApi auditLogService,
                           RetentionPolicyServiceApi retentionPolicyService,
                           RiskAssessmentServiceApi riskAssessmentService,
                           IncidentServiceApi incidentService) {
-        this.complianceService      = complianceService;
-        this.auditLogService        = auditLogService;
+        this.complianceService = complianceService;
+        this.auditLogService = auditLogService;
         this.retentionPolicyService = retentionPolicyService;
-        this.riskAssessmentService  = riskAssessmentService;
-        this.incidentService        = incidentService;
+        this.riskAssessmentService = riskAssessmentService;
+        this.incidentService = incidentService;
 
         setSizeFull();
         // Chrome, padding and responsive behaviour come from the shared
@@ -99,22 +89,22 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
         add(statsContainer);
 
         // ─── Panels — each receives its own domain API ──────────────
-        generalPanel         = new GeneralSettingsPanel();
-        compliancePanel      = new ComplianceListPanel(complianceService,       this::updateStats);
-        auditLogPanel        = new AuditLogPanel(auditLogService);
+        generalPanel = new GeneralSettingsPanel();
+        compliancePanel = new ComplianceListPanel(complianceService, this::updateStats);
+        auditLogPanel = new AuditLogPanel(auditLogService);
         retentionPolicyPanel = new RetentionPolicyPanel(retentionPolicyService, this::updateStats);
-        riskAssessmentPanel  = new RiskAssessmentPanel(riskAssessmentService,   this::updateStats);
-        incidentPanel        = new IncidentPanel(incidentService,               this::updateStats);
+        riskAssessmentPanel = new RiskAssessmentPanel(riskAssessmentService, this::updateStats);
+        incidentPanel = new IncidentPanel(incidentService, this::updateStats);
 
         // ─── Tabs ───────────────────────────────────────────────────
         tabs = new Tabs();
         tabs.addClassName("administration-tabs");
-        generalTab    = buildTab(VaadinIcon.COG,                I18n.t("compliance.tab.general"));
-        complianceTab = buildTab(VaadinIcon.SHIELD,             I18n.t("compliance.tab.compliance"));
-        auditLogTab   = buildTab(VaadinIcon.CLIPBOARD,          I18n.t("compliance.tab.audit"));
-        retentionTab  = buildTab(VaadinIcon.CALENDAR_CLOCK,     I18n.t("compliance.tab.retention"));
-        riskTab       = buildTab(VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("compliance.tab.risk"));
-        incidentTab   = buildTab(VaadinIcon.WARNING,            I18n.t("compliance.tab.incident"));
+        generalTab = buildTab(VaadinIcon.COG, I18n.t("compliance.tab.general"));
+        complianceTab = buildTab(VaadinIcon.SHIELD, I18n.t("compliance.tab.compliance"));
+        auditLogTab = buildTab(VaadinIcon.CLIPBOARD, I18n.t("compliance.tab.audit"));
+        retentionTab = buildTab(VaadinIcon.CALENDAR_CLOCK, I18n.t("compliance.tab.retention"));
+        riskTab = buildTab(VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("compliance.tab.risk"));
+        incidentTab = buildTab(VaadinIcon.WARNING, I18n.t("compliance.tab.incident"));
         tabs.add(generalTab, complianceTab, auditLogTab, retentionTab, riskTab, incidentTab);
         tabs.setSelectedTab(generalTab);
 
@@ -153,6 +143,11 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
         updateStats();
     }
 
+    @Override
+    public String getPageTitle() {
+        return I18n.t("compliance.view.title");
+    }
+
     private Tab buildTab(VaadinIcon icon, String label) {
         Icon iconComponent = icon.create();
         iconComponent.setSize("16px");
@@ -184,10 +179,10 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
 
         // ✅ Each count comes from the API that owns that domain
         int complianceCount = safe(() -> complianceService.findAllList().getBody().size());
-        int auditCount      = safe(() -> complianceService.findAllList().getBody().size());
-        int retentionCount  = safe(() -> retentionPolicyService.findAllList().getBody().size());
-        int riskCount       = safe(() -> riskAssessmentService.findAllList().getBody().size());
-        int incidentCount   = safe(() -> incidentService.findAllList().getBody().size());
+        int auditCount = safe(() -> complianceService.findAllList().getBody().size());
+        int retentionCount = safe(() -> retentionPolicyService.findAllList().getBody().size());
+        int riskCount = safe(() -> riskAssessmentService.findAllList().getBody().size());
+        int incidentCount = safe(() -> incidentService.findAllList().getBody().size());
 
         statsRow.add(createStatCard(I18n.t("compliance.stats.compliance"),
                 String.valueOf(complianceCount), VaadinIcon.SHIELD));
@@ -201,7 +196,9 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
                 String.valueOf(incidentCount), VaadinIcon.WARNING));
     }
 
-    /** Guarded count — a failing remote call shows 0 instead of breaking the view. */
+    /**
+     * Guarded count — a failing remote call shows 0 instead of breaking the view.
+     */
     private int safe(java.util.function.IntSupplier supplier) {
         try {
             return supplier.getAsInt();

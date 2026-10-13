@@ -33,13 +33,19 @@ public interface IEnumStaffStatus {
 
         /* ── Approved temporary absences ────────────────────────────── */
 
-        /** Paid annual leave. */
+        /**
+         * Paid annual leave.
+         */
         ON_LEAVE("ON_LEAVE"),
 
-        /** Long-term leave without pay (sabbatical, personal project). */
+        /**
+         * Long-term leave without pay (sabbatical, personal project).
+         */
         UNPAID_LEAVE("UNPAID_LEAVE"),
 
-        /** Sick leave, short or long term. */
+        /**
+         * Sick leave, short or long term.
+         */
         SICK_LEAVE("SICK_LEAVE"),
 
         /**
@@ -52,17 +58,23 @@ public interface IEnumStaffStatus {
          */
         PATERNITY_LEAVE("PATERNITY_LEAVE"),
 
-        /** Leave for professional development / further training. */
+        /**
+         * Leave for professional development / further training.
+         */
         TRAINING("TRAINING"),
 
         /* ── Restricted / suspended ─────────────────────────────────── */
 
-        /** Disciplinary suspension pending investigation. */
+        /**
+         * Disciplinary suspension pending investigation.
+         */
         SUSPENDED("SUSPENDED"),
 
         /* ── End of cycle ───────────────────────────────────────────── */
 
-        /** Contract ended by the employee (resignation). */
+        /**
+         * Contract ended by the employee (resignation).
+         */
         RESIGNED("RESIGNED"),
 
         /**
@@ -77,7 +89,9 @@ public interface IEnumStaffStatus {
 
         /* ── Other ──────────────────────────────────────────────────── */
 
-        /** Any other status not covered above. */
+        /**
+         * Any other status not covered above.
+         */
         OTHER("OTHER");
 
         private final String meaning;

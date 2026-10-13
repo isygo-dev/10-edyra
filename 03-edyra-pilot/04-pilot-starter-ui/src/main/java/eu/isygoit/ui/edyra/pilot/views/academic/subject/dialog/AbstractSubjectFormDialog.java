@@ -48,10 +48,14 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract SubjectDto target();
 
-    /** Persists the DTO; returns false after appending an error message. */
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
     abstract boolean persist(SubjectDto dto);
 
     final void buildForm() {
@@ -104,7 +108,9 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
         add(form);
     }
 
-    /** Fills the form from an existing subject. */
+    /**
+     * Fills the form from an existing subject.
+     */
     final void fillFrom(SubjectDto dto) {
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
@@ -115,7 +121,9 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(SubjectDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setWeeklyHours(weeklyHoursField.getValue());

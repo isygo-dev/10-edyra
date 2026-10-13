@@ -38,6 +38,14 @@ public class BudgetLineItemDetailsViewDialog extends PilotDetailsDialog {
         buildContent();
     }
 
+    private static String date(LocalDate value) {
+        return value == null ? "-" : value.format(DATE_FMT);
+    }
+
+    private static String formatId(Long id) {
+        return id == null ? "-" : "#" + id;
+    }
+
     private void buildContent() {
         addTab(I18n.t("budget.line.dialog.details.section.identification"), buildIdentificationSection());
         addTab(I18n.t("budget.line.dialog.details.section.financial"), buildFinancialSection());
@@ -81,6 +89,10 @@ public class BudgetLineItemDetailsViewDialog extends PilotDetailsDialog {
         return createSection(I18n.t("budget.line.dialog.details.section.lifecycle"), grid);
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Additional files — delegated to AdditionalFilesManager (read-only)
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildAssignmentSection() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("budget.line.field.assignedTo"), formatId(dto.getAssignedToId()));
@@ -88,15 +100,15 @@ public class BudgetLineItemDetailsViewDialog extends PilotDetailsDialog {
         return createSection(I18n.t("budget.line.dialog.details.section.assignment"), grid);
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildNotesSection() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.COMMENT, I18n.t("budget.line.field.notes"), dash(dto.getNotes()));
         return createSection(I18n.t("budget.line.dialog.details.section.notes"), grid);
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Additional files — delegated to AdditionalFilesManager (read-only)
-     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildFileSection() {
         return AdditionalFilesManager.from(dto.getAdditionalFiles())
@@ -105,18 +117,6 @@ public class BudgetLineItemDetailsViewDialog extends PilotDetailsDialog {
                 .readOnly(true)
                 .downloader((fileId, version) -> service.download(dto.getId(), fileId, version))
                 .build();
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String date(LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FMT);
-    }
-
-    private static String formatId(Long id) {
-        return id == null ? "-" : "#" + id;
     }
 
     private String formatMoney(BigDecimal amount) {

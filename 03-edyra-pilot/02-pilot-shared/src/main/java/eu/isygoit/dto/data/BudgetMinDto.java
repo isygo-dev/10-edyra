@@ -32,10 +32,14 @@ public class BudgetMinDto extends AuditableIdAssignableDto<Long> {
     private IEnumBudgetCategory.Types category;
     private IEnumBudgetStatus.Types status;
 
-    /** Année de début d'exercice (ex: 2025 pour 2025-2026). */
+    /**
+     * Année de début d'exercice (ex: 2025 pour 2025-2026).
+     */
     private Integer budgetYear;
 
-    /** Devise de référence (ISO-4217). */
+    /**
+     * Devise de référence (ISO-4217).
+     */
     private String currency;
 
     // ── Montants agrégés — utiles dès la vue liste ──────────────────
@@ -43,10 +47,14 @@ public class BudgetMinDto extends AuditableIdAssignableDto<Long> {
     private BigDecimal actualAmount;
 
     // ── KPI dérivés (calculés côté service) ─────────────────────────
-    /** actualAmount − plannedAmount. */
+    /**
+     * actualAmount − plannedAmount.
+     */
     private BigDecimal variance;
 
-    /** (actualAmount / plannedAmount) × 100 — null si plannedAmount == 0. */
+    /**
+     * (actualAmount / plannedAmount) × 100 — null si plannedAmount == 0.
+     */
     private BigDecimal executionRate;
 
     // ── Rattachement projet (affiché en colonne dans la liste) ──────

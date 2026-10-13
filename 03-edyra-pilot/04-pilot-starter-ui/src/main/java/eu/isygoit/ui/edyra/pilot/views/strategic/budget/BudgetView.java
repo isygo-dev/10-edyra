@@ -43,8 +43,8 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
 
     // ─── Filter state ──────────────────────────────────────────────
     private IEnumBudgetCategory.Types selectedCategory;
-    private IEnumBudgetStatus.Types   selectedStatus;
-    private Integer                   selectedYear;
+    private IEnumBudgetStatus.Types selectedStatus;
+    private Integer selectedYear;
 
     // ─── Filter handle owned by the FilterBar ──────────────────────
     private ComboBox<Integer> yearFilter;
@@ -86,8 +86,8 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
     @Override
     protected boolean matchesAdditionalFilters(BudgetMinDto b) {
         if (selectedCategory != null && b.getCategory() != selectedCategory) return false;
-        if (selectedStatus   != null && b.getStatus()   != selectedStatus)   return false;
-        if (selectedYear     != null && !selectedYear.equals(b.getBudgetYear())) return false;
+        if (selectedStatus != null && b.getStatus() != selectedStatus) return false;
+        if (selectedYear != null && !selectedYear.equals(b.getBudgetYear())) return false;
         return true;
     }
 
@@ -117,17 +117,26 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
         bar.<IEnumBudgetCategory.Types>addEnumFilter("budget.filter.category",
                 IEnumBudgetCategory.Types.values(),
                 cat -> I18n.t("budget.category." + cat.name()),
-                v -> { selectedCategory = v; applyLocalFilter(); });
+                v -> {
+                    selectedCategory = v;
+                    applyLocalFilter();
+                });
 
         bar.<IEnumBudgetStatus.Types>addEnumFilter("budget.filter.status",
                 IEnumBudgetStatus.Types.values(),
                 status -> I18n.t("budget.status." + status.name()),
-                v -> { selectedStatus = v; applyLocalFilter(); });
+                v -> {
+                    selectedStatus = v;
+                    applyLocalFilter();
+                });
 
         yearFilter = bar.<Integer>addObjectFilter(
                 "budget.filter.year", "budget.filter.year.all",
                 String::valueOf,
-                v -> { selectedYear = v; applyLocalFilter(); });
+                v -> {
+                    selectedYear = v;
+                    applyLocalFilter();
+                });
 
         return bar;
     }
@@ -157,15 +166,45 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "budget.view.title"; }
-    @Override protected String getSubtitleKey()          { return "budget.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "budget.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "budget.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "budget.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "budget.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.MONEY; }
+    @Override
+    protected String getTitleKey() {
+        return "budget.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "budget.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "budget.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "budget.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "budget.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "budget.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "budget.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.MONEY;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "budget.load.error";
+    }
 
     @Override
     public String getPageTitle() {

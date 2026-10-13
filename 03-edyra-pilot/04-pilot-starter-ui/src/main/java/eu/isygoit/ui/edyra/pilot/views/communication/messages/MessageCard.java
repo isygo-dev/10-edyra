@@ -37,17 +37,17 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         initCard();
     }
 
-    @Override
-    protected String cardCssClassName() {
-        return "card";
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     /* ==================================================================
      * Small formatters / null-safe helpers
      * ================================================================== */
 
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
+    @Override
+    protected String cardCssClassName() {
+        return "card";
     }
 
     /**

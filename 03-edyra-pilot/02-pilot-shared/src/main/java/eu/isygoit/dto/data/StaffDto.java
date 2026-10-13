@@ -1,6 +1,7 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.*;
+import eu.isygoit.enums.IEnumLanguage;
+import eu.isygoit.enums.IEnumWorkload;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -28,19 +29,29 @@ public class StaffDto extends StaffMinDto {
      */
     private LocalDate birthDate;
 
-    /** National ID / SSN / NIN. Example: {@code "08912345"}. */
+    /**
+     * National ID / SSN / NIN. Example: {@code "08912345"}.
+     */
     private String nationalId;
 
-    /** Street address. Example: {@code "14 rue des Oliviers"}. */
+    /**
+     * Street address. Example: {@code "14 rue des Oliviers"}.
+     */
     private String address;
 
-    /** City. Example: {@code "Tunis"}. */
+    /**
+     * City. Example: {@code "Tunis"}.
+     */
     private String city;
 
-    /** Postal / ZIP code. Example: {@code "1002"}. */
+    /**
+     * Postal / ZIP code. Example: {@code "1002"}.
+     */
     private String postalCode;
 
-    /** Country. Example: {@code "Tunisia"}. */
+    /**
+     * Country. Example: {@code "Tunisia"}.
+     */
     private String country;
 
     /**
@@ -60,7 +71,9 @@ public class StaffDto extends StaffMinDto {
      */
     private String staffCategory;
 
-    /** Precise job title. Example: {@code "Mathematics Teacher"}. */
+    /**
+     * Precise job title. Example: {@code "Mathematics Teacher"}.
+     */
     private String jobTitle;
 
     /**
@@ -105,10 +118,14 @@ public class StaffDto extends StaffMinDto {
      */
     private LocalDate contractEndDate;
 
-    /** End date of the probation period. Example: {@code 2024-12-01}. */
+    /**
+     * End date of the probation period. Example: {@code 2024-12-01}.
+     */
     private LocalDate probationEndDate;
 
-    /** Workload category. Example: {@code FULL_TIME}, {@code HALF_TIME}. */
+    /**
+     * Workload category. Example: {@code FULL_TIME}, {@code HALF_TIME}.
+     */
     private IEnumWorkload.Types workload;
 
     /**
@@ -121,7 +138,9 @@ public class StaffDto extends StaffMinDto {
      */
     private Double fte;
 
-    /** Human-readable work schedule. Example: {@code "Mon-Fri 08:00-16:00"}. */
+    /**
+     * Human-readable work schedule. Example: {@code "Mon-Fri 08:00-16:00"}.
+     */
     private String workSchedule;
 
     /**
@@ -169,16 +188,24 @@ public class StaffDto extends StaffMinDto {
      */
     private List<String> certifications;
 
-    /** Relevant skills. Example: {@code ["Curriculum design", "Python"]}. */
+    /**
+     * Relevant skills. Example: {@code ["Curriculum design", "Python"]}.
+     */
     private List<String> skills;
 
-    /** Free-form qualifications text. */
+    /**
+     * Free-form qualifications text.
+     */
     private String qualifications;
 
-    /** Continuous professional development entries. */
+    /**
+     * Continuous professional development entries.
+     */
     private List<String> trainings;
 
-    /** Free-form internal notes. */
+    /**
+     * Free-form internal notes.
+     */
     private String notes;
 
     /**

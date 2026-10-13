@@ -20,10 +20,9 @@ public class TeacherMinDto extends AuditableIdAssignableDto<Long> {
     private String email;
     private String phone;
     private IEnumTeacherStatus.Types status;
+    private StaffDto staffRef;
 
     public String getFullName() {
         return firstName + " " + lastName;
     }
-
-    private StaffDto staffRef;
 }

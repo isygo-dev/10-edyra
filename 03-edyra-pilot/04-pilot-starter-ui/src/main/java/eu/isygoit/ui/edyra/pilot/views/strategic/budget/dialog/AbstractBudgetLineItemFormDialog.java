@@ -65,7 +65,9 @@ abstract class AbstractBudgetLineItemFormDialog
         this.lineService = lineService;
     }
 
-    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    /**
+     * Lets the subclass add download, delete and change handlers to the attachments upload.
+     */
     AdditionalFilesManager<BudgetLineLinkedFileDto> customizeFiles(
             AdditionalFilesManager<BudgetLineLinkedFileDto> manager) {
         return manager;
@@ -186,7 +188,9 @@ abstract class AbstractBudgetLineItemFormDialog
      * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills every field from an existing budget line. */
+    /**
+     * Fills every field from an existing budget line.
+     */
     final void fillFrom(BudgetLineItemDto dto) {
         codeField.setValue(safe(dto.getCode()));
         budgetField.setValue(safe(dto.getBudget()));

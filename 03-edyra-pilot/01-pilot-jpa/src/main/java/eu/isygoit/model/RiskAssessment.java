@@ -3,7 +3,6 @@ package eu.isygoit.model;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
-import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -25,7 +24,7 @@ import java.time.LocalDate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_RISK_ASSESSMENT)
-public class RiskAssessment extends AuditableEntity<Long> implements ITenantAssignable ,
+public class RiskAssessment extends AuditableEntity<Long> implements ITenantAssignable,
         IStatusAssignable<IEnumRiskAssessmentStatus.Types> {
 
     @Id

@@ -2,13 +2,13 @@ package eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.dialog;
 
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.time.format.DateTimeFormatter;
 
@@ -34,7 +34,9 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
         return o == null ? "-" : String.valueOf(o);
     }
 
-    /** Read-only level name — falls back to the business code. */
+    /**
+     * Read-only level name — falls back to the business code.
+     */
     private static String levelLabel(SchoolClassDto c) {
         SchoolLevelDto lvl = c.getSchoolLevelRef();
         if (lvl != null) {
@@ -47,7 +49,9 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
         return c.getSchoolLevel() != null ? c.getSchoolLevel() : "-";
     }
 
-    /** Read-only school year name — falls back to the business code. */
+    /**
+     * Read-only school year name — falls back to the business code.
+     */
     private static String yearLabel(SchoolClassDto c) {
         SchoolYearDto y = c.getSchoolYearRef();
         if (y != null) {

@@ -127,7 +127,7 @@ public class ResourcesView extends AbstractPaginatedView<ResourceMinDto> {
                 List.of(),
                 Map.of(
                         "category", IEnumResourceCategory.Types.class,
-                        "status",   IEnumResourceStatus.Types.class
+                        "status", IEnumResourceStatus.Types.class
                 ));
         bar.setOnApply(this::applyCriteria);
         bar.setOnClear(this::clearCriteria);
@@ -138,15 +138,45 @@ public class ResourcesView extends AbstractPaginatedView<ResourceMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "resource.view.title"; }
-    @Override protected String getSubtitleKey()          { return "resource.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "resource.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "resource.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "resource.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "resource.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.CUBE; }
+    @Override
+    protected String getTitleKey() {
+        return "resource.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "resource.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "resource.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "resource.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "resource.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "resource.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "resource.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.CUBE;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "resource.load.error";
+    }
 
     @Override
     public String getPageTitle() {

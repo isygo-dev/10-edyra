@@ -45,13 +45,13 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         initCard();
     }
 
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     @Override
     protected String cardCssClassName() {
         return "card";
-    }
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
     }
 
     @Override
@@ -66,7 +66,7 @@ public class RoomCard extends BaseCard<RoomView, Void> {
 
         statusChip = room.getStatus() != null
                 ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                        room.getStatus(), "room.status")
+                room.getStatus(), "room.status")
                 : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
         left.add(titleSpan, statusChip);
@@ -168,7 +168,7 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         // Book (simulated)
         MenuItem bookItem = createMenuItem(contextMenu, VaadinIcon.CALENDAR, I18n.t("room.card.menu.book"));
         bookItem.addClickListener(e -> Notification.show(I18n.t("room.card.menu.book.notif", room.getName()),
-                5000, Notification.Position.BOTTOM_END)
+                        5000, Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_SUCCESS));
     }
 

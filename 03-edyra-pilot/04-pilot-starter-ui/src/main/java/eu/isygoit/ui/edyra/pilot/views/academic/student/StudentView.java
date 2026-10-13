@@ -159,15 +159,45 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "student.view.title"; }
-    @Override protected String getSubtitleKey()          { return "student.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "student.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "student.view.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "student.view.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "student.view.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.USER; }
+    @Override
+    protected String getTitleKey() {
+        return "student.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "student.view.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "student.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "student.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "student.view.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "student.view.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "student.view.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.USER;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "student.view.load.error";
+    }
 
     // ══════════════════════════════════════════════════════════════
     //  Page title

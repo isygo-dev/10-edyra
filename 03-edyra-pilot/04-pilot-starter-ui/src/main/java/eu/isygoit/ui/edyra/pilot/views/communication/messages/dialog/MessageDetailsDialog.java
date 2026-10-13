@@ -39,6 +39,10 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
         return value != null ? value.format(DATE_FORMATTER) : "-";
     }
 
+    private static String joinOrDash(List<String> list) {
+        return list == null || list.isEmpty() ? "-" : String.join(", ", list);
+    }
+
     private void buildContent() {
         // General information
         Div infoGrid = createDetailGrid();
@@ -121,9 +125,5 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
                 createSection(I18n.t("message.dialog.details.section.readReceipts"), readGrid));
 
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
-    }
-
-    private static String joinOrDash(List<String> list) {
-        return list == null || list.isEmpty() ? "-" : String.join(", ", list);
     }
 }

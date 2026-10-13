@@ -2,13 +2,17 @@ package eu.isygoit.service.mock;
 
 import eu.isygoit.api.InstitutionFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.*;
+import eu.isygoit.dto.data.InstitutionDto;
+import eu.isygoit.dto.data.InstitutionLinkedFileDto;
+import eu.isygoit.dto.data.InstitutionMinDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -23,26 +27,43 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
 
     private final MockStore store;
 
-    @Override public ResponseEntity<List<InstitutionMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<InstitutionMinDto>> findAllList() {
         return ResponseEntity.ok(store.getInstitutions().stream().map(this::toMin).toList());
     }
-    @Override public ResponseEntity<List<InstitutionDto>> findAllListFull() {
+
+    @Override
+    public ResponseEntity<List<InstitutionDto>> findAllListFull() {
         return ResponseEntity.ok(new ArrayList<>(store.getInstitutions()));
     }
-    @Override public ResponseEntity<PaginatedResponseDto<InstitutionMinDto>> findAll(Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<InstitutionMinDto>> findAll(Integer p, Integer s) {
         return paginate(store.getInstitutions().stream().map(this::toMin).toList(), p, s);
     }
-    @Override public ResponseEntity<PaginatedResponseDto<InstitutionDto>> findAllFull(Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<InstitutionDto>> findAllFull(Integer p, Integer s) {
         return paginate(new ArrayList<>(store.getInstitutions()), p, s);
     }
-    @Override public ResponseEntity<InstitutionDto> findById(Long id) {
+
+    @Override
+    public ResponseEntity<InstitutionDto> findById(Long id) {
         return store.findInstitution(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
-    @Override public ResponseEntity<Long> getCount() { return ResponseEntity.ok((long) store.getInstitutions().size()); }
-    @Override public ResponseEntity<PaginatedResponseDto<InstitutionDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<Long> getCount() {
+        return ResponseEntity.ok((long) store.getInstitutions().size());
+    }
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<InstitutionDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
         return paginate(new ArrayList<>(store.getInstitutions()), p, s);
     }
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         Map<String, String> c = new LinkedHashMap<>();
         c.put("code", "String (exact)");
         c.put("active", "Boolean (true/false)");
@@ -50,7 +71,9 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
         c.put("institutionProfile.country", "String (exact)");
         return ResponseEntity.ok(c);
     }
-    @Override public ResponseEntity<InstitutionDto> create(InstitutionDto o) {
+
+    @Override
+    public ResponseEntity<InstitutionDto> create(InstitutionDto o) {
         if (o.getId() != null && store.findInstitution(o.getId()).isPresent())
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         o.setId(store.getInstitutionIdGen().getAndIncrement());
@@ -59,7 +82,9 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
         store.getInstitutionFiles().put(o.getId(), new HashMap<>());
         return ResponseEntity.status(HttpStatus.CREATED).body(o);
     }
-    @Override public ResponseEntity<List<InstitutionDto>> createBatch(List<InstitutionDto> objects) {
+
+    @Override
+    public ResponseEntity<List<InstitutionDto>> createBatch(List<InstitutionDto> objects) {
         if (objects == null || objects.isEmpty()) return ResponseEntity.badRequest().build();
         List<InstitutionDto> created = new ArrayList<>();
         for (InstitutionDto dto : objects) {
@@ -69,14 +94,18 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
         return created.isEmpty() ? ResponseEntity.status(HttpStatus.CONFLICT).build()
                 : ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
-    @Override public ResponseEntity<InstitutionDto> update(Long id, InstitutionDto o) {
+
+    @Override
+    public ResponseEntity<InstitutionDto> update(Long id, InstitutionDto o) {
         Optional<InstitutionDto> opt = store.findInstitution(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         o.setId(id);
         store.getInstitutions().set(store.getInstitutions().indexOf(opt.get()), o);
         return ResponseEntity.ok(o);
     }
-    @Override public ResponseEntity<?> delete(Long id) {
+
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         if (store.findInstitution(id).isEmpty()) return ResponseEntity.notFound().build();
         store.getInstitutions().removeIf(i -> i.getId().equals(id));
         store.getInstitutionFiles().remove(id);
@@ -84,13 +113,21 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
         store.getInstitutionImage().remove(id);
         return ResponseEntity.noContent().build();
     }
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         if (ids == null || ids.isEmpty()) return ResponseEntity.badRequest().build();
         boolean any = false;
-        for (Long id : ids) if (store.findInstitution(id).isPresent()) { delete(id); any = true; }
+        for (Long id : ids)
+            if (store.findInstitution(id).isPresent()) {
+                delete(id);
+                any = true;
+            }
         return any ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
-    @Override public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
+
+    @Override
+    public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
         Optional<InstitutionDto> opt = store.findInstitution(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         Map<Long, byte[]> files = store.getInstitutionFiles().get(p);
@@ -98,7 +135,9 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
         opt.get().getAdditionalFiles().removeIf(x -> x.getId().equals(f));
         return ResponseEntity.ok(true);
     }
-    @Override public ResponseEntity<Resource> download(Long p, Long f, Long v) {
+
+    @Override
+    public ResponseEntity<Resource> download(Long p, Long f, Long v) {
         Optional<InstitutionDto> opt = store.findInstitution(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         Map<Long, byte[]> files = store.getInstitutionFiles().get(p);
@@ -111,17 +150,23 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
                 .contentType(MediaType.parseMediaType(meta.getMimetype()))
                 .body(new ByteArrayResource(files.get(f)));
     }
-    @Override public ResponseEntity<List<InstitutionLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
+
+    @Override
+    public ResponseEntity<List<InstitutionLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
         if (store.findInstitution(p).isEmpty()) return ResponseEntity.notFound().build();
         List<InstitutionLinkedFileDto> out = new ArrayList<>();
         for (MultipartFile f : files) out.add(uploadOne(p, f));
         return ResponseEntity.ok(out);
     }
-    @Override public ResponseEntity<List<InstitutionLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<List<InstitutionLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
         if (store.findInstitution(p).isEmpty()) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(Collections.singletonList(uploadOne(p, file)));
     }
-    @Override public ResponseEntity<Resource> downloadFile(Long id, Long version) {
+
+    @Override
+    public ResponseEntity<Resource> downloadFile(Long id, Long version) {
         Optional<InstitutionDto> opt = store.findInstitution(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         byte[] content = store.getInstitutionSingleFile().get(id);
@@ -131,49 +176,68 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(new ByteArrayResource(content));
     }
-    @Override public ResponseEntity<InstitutionDto> uploadFile(Long id, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<InstitutionDto> uploadFile(Long id, MultipartFile file) {
         Optional<InstitutionDto> opt = store.findInstitution(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         try {
             store.getInstitutionSingleFile().put(id, file.getBytes());
             opt.get().setOriginalFileName(file.getOriginalFilename());
             return ResponseEntity.ok(opt.get());
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
-    @Override public ResponseEntity<InstitutionDto> createWithFile(MultipartFile file, InstitutionDto dto) {
+
+    @Override
+    public ResponseEntity<InstitutionDto> createWithFile(MultipartFile file, InstitutionDto dto) {
         ResponseEntity<InstitutionDto> c = create(dto);
         if (c.getStatusCode() == HttpStatus.CREATED && c.getBody() != null) uploadFile(c.getBody().getId(), file);
         return c;
     }
-    @Override public ResponseEntity<InstitutionDto> updateWithFile(Long id, MultipartFile file, InstitutionDto dto) {
+
+    @Override
+    public ResponseEntity<InstitutionDto> updateWithFile(Long id, MultipartFile file, InstitutionDto dto) {
         ResponseEntity<InstitutionDto> u = update(id, dto);
         if (u.getStatusCode() == HttpStatus.OK) uploadFile(id, file);
         return u;
     }
-    @Override public ResponseEntity<Resource> downloadImage(Long id) throws IOException {
+
+    @Override
+    public ResponseEntity<Resource> downloadImage(Long id) throws IOException {
         byte[] content = store.getInstitutionImage().get(id);
         return content == null ? ResponseEntity.notFound().build()
                 : ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).body(new ByteArrayResource(content));
     }
-    @Override public ResponseEntity<?> createWithImage(MultipartFile file, InstitutionDto dto) {
+
+    @Override
+    public ResponseEntity<?> createWithImage(MultipartFile file, InstitutionDto dto) {
         ResponseEntity<InstitutionDto> c = create(dto);
         if (c.getStatusCode() == HttpStatus.CREATED && c.getBody() != null) uploadImage(c.getBody().getId(), file);
         return c;
     }
-    @Override public ResponseEntity<?> updateWithImage(Long id, MultipartFile file, InstitutionDto dto) {
+
+    @Override
+    public ResponseEntity<?> updateWithImage(Long id, MultipartFile file, InstitutionDto dto) {
         ResponseEntity<InstitutionDto> u = update(id, dto);
         if (u.getStatusCode() == HttpStatus.OK) uploadImage(id, file);
         return u;
     }
-    @Override public ResponseEntity<InstitutionDto> uploadImage(Long id, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<InstitutionDto> uploadImage(Long id, MultipartFile file) {
         Optional<InstitutionDto> opt = store.findInstitution(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         try {
             store.getInstitutionImage().put(id, file.getBytes());
             opt.get().setImagePath("/institutions/" + id + "/image");
             return ResponseEntity.ok(opt.get());
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
+
     private InstitutionLinkedFileDto uploadOne(Long parentId, MultipartFile file) {
         try {
             Long fileId = store.getFileIdGen().getAndIncrement();
@@ -183,14 +247,18 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
                     .size(file.getSize()).mimetype(file.getContentType()).version(1L).build();
             store.findInstitution(parentId).ifPresent(i -> i.getAdditionalFiles().add(dto));
             return dto;
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
+
     private InstitutionMinDto toMin(InstitutionDto i) {
         return InstitutionMinDto.builder()
                 .id(i.getId()).code(i.getCode()).status(i.getStatus())
                 .imagePath(i.getImagePath()).originalFileName(i.getOriginalFileName())
                 .build();
     }
+
     private <T> ResponseEntity<PaginatedResponseDto<T>> paginate(List<T> full, Integer page, Integer size) {
         int p = page != null ? page : 0, s = size != null ? size : 20;
         int total = full.size();

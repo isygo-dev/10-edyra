@@ -49,58 +49,73 @@ public class TimeTableMockService implements TimeTableServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<TimetableMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<TimetableMinDto>> findAllList() {
         return MockResponses.listCast(store.getTimetables());
     }
 
-    @Override public ResponseEntity<List<TimetableDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<TimetableDto>> findAllListFull() {
         return MockResponses.list(store.getTimetables());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<TimetableMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<TimetableMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getTimetables(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<TimetableDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<TimetableDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getTimetables(), page, size);
     }
 
-    @Override public ResponseEntity<TimetableDto> findById(Long id) {
+    @Override
+    public ResponseEntity<TimetableDto> findById(Long id) {
         return store.findTimetable(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getTimetables().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<TimetableDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<TimetableDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getTimetables(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<TimetableDto> create(TimetableDto object) {
+    @Override
+    public ResponseEntity<TimetableDto> create(TimetableDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<TimetableDto>> createBatch(List<TimetableDto> objects) {
+    @Override
+    public ResponseEntity<List<TimetableDto>> createBatch(List<TimetableDto> objects) {
         List<TimetableDto> created = new ArrayList<>();
-        for (TimetableDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (TimetableDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<TimetableDto> update(Long id, TimetableDto object) {
+    @Override
+    public ResponseEntity<TimetableDto> update(Long id, TimetableDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         // Delegate to existing cascade logic (removes orphan slots)
         store.getTimetables().removeIf(t -> Objects.equals(t.getId(), id));
         store.getTimetableSlots().removeIf(s -> s.getTimetable() != null
@@ -108,7 +123,8 @@ public class TimeTableMockService implements TimeTableServiceApi {
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         for (Long id : ids) delete(id);
         return MockResponses.noContent();
     }

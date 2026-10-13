@@ -62,7 +62,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
 
         Span categorySpan = regulation.getCategory() != null
                 ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                        regulation.getCategory(), "regulation.category")
+                regulation.getCategory(), "regulation.category")
                 : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
         Span modeChip = buildModeChip(regulation);
@@ -103,7 +103,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
                 I18n.t("regulation.field.valueType"),
                 regulation.getValueType() != null
                         ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                                regulation.getValueType(), "regulation.valueType")
+                        regulation.getValueType(), "regulation.valueType")
                         : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN")));
 
         // Scope (TYPE + optional ref)
@@ -133,7 +133,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
     private Component buildScopeValue() {
         Span type = regulation.getScopeType() != null
                 ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                        regulation.getScopeType(), "regulation.scopeType")
+                regulation.getScopeType(), "regulation.scopeType")
                 : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
         String ref = regulation.getScopeRef();
         if (ref == null || ref.isBlank()) {

@@ -44,6 +44,10 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         initCard();
     }
 
+    private static String nvl(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     @Override
     protected String cardCssClassName() {
         return "card";
@@ -137,10 +141,6 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
     private Span buildActiveChip(String label, boolean active) {
         return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
                 label, active ? "ACTIVE" : "INACTIVE");
-    }
-
-    private static String nvl(String s) {
-        return s == null || s.isBlank() ? "-" : s;
     }
 
     @Override

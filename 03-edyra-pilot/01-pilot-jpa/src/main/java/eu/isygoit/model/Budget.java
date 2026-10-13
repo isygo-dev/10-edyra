@@ -3,7 +3,6 @@ package eu.isygoit.model;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -50,7 +49,7 @@ import java.util.List;
         })
 public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
         ICodeAssignable,
-        IMultiFileEntity<BudgetLinkedFile> ,
+        IMultiFileEntity<BudgetLinkedFile>,
         IStatusAssignable<IEnumBudgetStatus.Types> {
 
     @Id
@@ -109,7 +108,9 @@ public class Budget extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_ACTUAL_AMOUNT, precision = 19, scale = 4)
     private BigDecimal actualAmount;
 
-    /** Devise de référence du budget (ISO-4217). */
+    /**
+     * Devise de référence du budget (ISO-4217).
+     */
     @ColumnDefault("'EUR'")
     @Column(name = SchemaColumnConstantName.C_CURRENCY, length = 3, nullable = false)
     private String currency;

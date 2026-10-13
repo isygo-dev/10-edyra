@@ -51,14 +51,18 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
         initCard();
     }
 
-    @Override
-    protected String cardCssClassName() {
-        return "wams-parent-card";
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     /* ══════════════════════════════════════════════════════════════
      * Profile accessors
      * ══════════════════════════════════════════════════════════════ */
+
+    @Override
+    protected String cardCssClassName() {
+        return "wams-parent-card";
+    }
 
     /**
      * No static path — the avatar is fetched via {@link #profileImageLoader()}.
@@ -96,6 +100,10 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
         return profile.getEmail();
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Body — icon row: phone only (email lives in the header)
+     * ══════════════════════════════════════════════════════════════ */
+
     @Override
     protected Span profileStatusTag() {
         IEnumEnabledBinaryStatus.Types status = profile.getStatus();
@@ -106,7 +114,8 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Body — icon row: phone only (email lives in the header)
+     * Enum tags — none for parents (no enum fields besides status,
+     * which already sits in the footer)
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -118,8 +127,7 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Enum tags — none for parents (no enum fields besides status,
-     * which already sits in the footer)
+     * Actions — Details → Edit → Delete
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -127,8 +135,11 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
         return null;
     }
 
+    // onCardAttach is intentionally NOT overridden: ProfileCard's default
+    // implementation already triggers profileImageLoader() on attach.
+
     /* ══════════════════════════════════════════════════════════════
-     * Actions — Details → Edit → Delete
+     * Helpers
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -143,16 +154,5 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
                 () -> parentView.deleteParent(profile));
 
         return List.of(detailsBtn, editBtn, deleteBtn);
-    }
-
-    // onCardAttach is intentionally NOT overridden: ProfileCard's default
-    // implementation already triggers profileImageLoader() on attach.
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
     }
 }

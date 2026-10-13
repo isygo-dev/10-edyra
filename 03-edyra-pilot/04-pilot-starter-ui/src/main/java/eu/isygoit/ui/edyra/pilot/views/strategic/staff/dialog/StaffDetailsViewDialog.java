@@ -13,9 +13,9 @@ import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
-import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
@@ -75,6 +75,43 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
      * Content
      * ══════════════════════════════════════════════════════════════ */
 
+    private static Span statusChip(Span span) {
+        span.addClassName("status-chip");
+        span.addClassName("status-chip--neutral");
+        return span;
+    }
+
+    private static String date(LocalDate value) {
+        return value == null ? "-" : value.format(DATE_FMT);
+    }
+
+    private static String subject(SubjectDto subject) {
+        if (subject == null) return "-";
+        if (subject.getCode() != null) return subject.getCode();
+        return subject.getName() != null ? subject.getName() : "-";
+    }
+
+    private static String subjects(List<SubjectDto> list) {
+        if (list == null || list.isEmpty()) return "-";
+        return list.stream().map(StaffDetailsViewDialog::subject).collect(Collectors.joining(", "));
+    }
+
+    private static String levels(List<SchoolLevelDto> list) {
+        if (list == null || list.isEmpty()) return "-";
+        return list.stream()
+                .map(l -> l.getCode() != null ? l.getCode() : l.getName())
+                .filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
+    }
+
+    private static String joinStrings(List<String> list) {
+        return list == null || list.isEmpty() ? "-" : String.join(", ", list);
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Hero
+     * ══════════════════════════════════════════════════════════════ */
+
     private void buildContent() {
         addIdentityTab();
         addContactTab();
@@ -125,6 +162,10 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("staff.dialog.details.section.contact"), grid));
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Files
+     * ══════════════════════════════════════════════════════════════ */
+
     private void addProfessionalTab() {
         Div grid = createDetailGrid();
         PilotEnumTag.addDetailField(grid, VaadinIcon.GROUP, I18n.t("staff.field.role"),
@@ -167,6 +208,10 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("staff.dialog.details.section.contract"), grid));
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Formatting helpers
+     * ══════════════════════════════════════════════════════════════ */
+
     private void addTeachingTab() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.mainSubject"), dash(dto.getMainSubject()));
@@ -196,10 +241,6 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("staff.dialog.details.section.teaching"),
                 createSection(I18n.t("staff.dialog.details.section.teaching"), grid));
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Hero
-     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildHero() {
         String fullName = (dash(dto.getFirstName()) + " " + dash(dto.getLastName())).trim();
@@ -239,16 +280,6 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         return null;
     }
 
-    private static Span statusChip(Span span) {
-        span.addClassName("status-chip");
-        span.addClassName("status-chip--neutral");
-        return span;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Files
-     * ══════════════════════════════════════════════════════════════ */
-
     private Component buildSingleFileSection() {
         String name = dto.getOriginalFileName();
         if (name == null || name.isBlank()) return null;
@@ -277,36 +308,5 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
 
         section.add(manager);
         return section;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Formatting helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String date(LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FMT);
-    }
-
-    private static String subject(SubjectDto subject) {
-        if (subject == null) return "-";
-        if (subject.getCode() != null) return subject.getCode();
-        return subject.getName() != null ? subject.getName() : "-";
-    }
-
-    private static String subjects(List<SubjectDto> list) {
-        if (list == null || list.isEmpty()) return "-";
-        return list.stream().map(StaffDetailsViewDialog::subject).collect(Collectors.joining(", "));
-    }
-
-    private static String levels(List<SchoolLevelDto> list) {
-        if (list == null || list.isEmpty()) return "-";
-        return list.stream()
-                .map(l -> l.getCode() != null ? l.getCode() : l.getName())
-                .filter(Objects::nonNull)
-                .collect(Collectors.joining(", "));
-    }
-
-    private static String joinStrings(List<String> list) {
-        return list == null || list.isEmpty() ? "-" : String.join(", ", list);
     }
 }

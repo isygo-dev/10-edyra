@@ -32,13 +32,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -94,6 +88,24 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
      * Content
      * ══════════════════════════════════════════════════════════════ */
 
+    private static VerticalLayout gridTab(Button addButton, Component grid) {
+        HorizontalLayout header = new HorizontalLayout(addButton);
+        header.setWidthFull();
+        header.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+
+        VerticalLayout layout = PilotDialogLayout.stack();
+        layout.add(header, grid);
+        return layout;
+    }
+
+    private static String date(LocalDate value) {
+        return value == null ? "-" : value.format(DATE_FMT);
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Details — every BudgetDto field
+     * ══════════════════════════════════════════════════════════════ */
+
     private void buildContent() {
         renderDetails();
         addRefreshableTab(I18n.t("pilot.dialog.tab.details"), detailsHost, this::renderDetails);
@@ -125,15 +137,13 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
                 }));
     }
 
-    /** Adds a tab whose content is rebuilt every time the tab is selected. */
+    /**
+     * Adds a tab whose content is rebuilt every time the tab is selected.
+     */
     private void addRefreshableTab(String label, Component content, Runnable refresh) {
         addTab(label, content);
         refreshByTab.put(label, refresh);
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Details — every BudgetDto field
-     * ══════════════════════════════════════════════════════════════ */
 
     private void renderDetails() {
         detailsHost.removeAll();
@@ -165,6 +175,10 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
         return grid;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Attachments — read-only (download only)
+     * ══════════════════════════════════════════════════════════════ */
+
     private Div financialGrid() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.COINS, I18n.t("budget.field.currency"), dash(budget.getCurrency()));
@@ -181,6 +195,10 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
         return grid;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Lines — grid + actions
+     * ══════════════════════════════════════════════════════════════ */
+
     private Div workflowGrid() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("budget.field.submittedBy"), dash(budget.getSubmittedById()));
@@ -193,10 +211,6 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
                 dash(budget.getRejectionReason()));
         return grid;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Attachments — read-only (download only)
-     * ══════════════════════════════════════════════════════════════ */
 
     /**
      * The manager is rebuilt on every tab activation so it always reflects the
@@ -211,10 +225,6 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
                 .downloader((fileId, version) -> budgetService.download(budget.getId(), fileId, version))
                 .build());
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Lines — grid + actions
-     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildLineTab() {
         lineList = buildLineItemsList();
@@ -231,16 +241,6 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
         refreshBudget();
         lineList.setItems(loadLineItems());
         renderDetails();
-    }
-
-    private static VerticalLayout gridTab(Button addButton, Component grid) {
-        HorizontalLayout header = new HorizontalLayout(addButton);
-        header.setWidthFull();
-        header.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
-
-        VerticalLayout layout = PilotDialogLayout.stack();
-        layout.add(header, grid);
-        return layout;
     }
 
     private List<BudgetLineItemDto> loadLineItems() {
@@ -270,6 +270,9 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
                 .cardFactory(this::buildLineCard)
                 .items(loadLineItems());
     }
+    /* ══════════════════════════════════════════════════════════════
+     * Allocations — grid + actions
+     * ══════════════════════════════════════════════════════════════ */
 
     private RowCard buildLineCard(BudgetLineItemDto item) {
         BigDecimal planned = item.getPlannedAmount() != null ? item.getPlannedAmount() : BigDecimal.ZERO;
@@ -290,9 +293,6 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
                 .dangerAction(VaadinIcon.TRASH, I18n.t("budget.line.delete.tooltip"),
                         () -> new DeleteBudgetLineItemDialog(lineService, item, this::onLinesChanged).open());
     }
-    /* ══════════════════════════════════════════════════════════════
-     * Allocations — grid + actions
-     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildAllocationTab() {
         allocList = buildAllocationsList();
@@ -336,6 +336,9 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
                 .cardFactory(this::buildAllocationCard)
                 .items(loadAllocations());
     }
+    /* ══════════════════════════════════════════════════════════════
+     * Variance — computed client side
+     * ══════════════════════════════════════════════════════════════ */
 
     private RowCard buildAllocationCard(BudgetAllocationDto item) {
         String percentage = item.getPercentage() != null
@@ -357,8 +360,9 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
                         () -> new DeleteBudgetAllocationDialog(allocationService, item,
                                 this::onAllocationsChanged).open());
     }
+
     /* ══════════════════════════════════════════════════════════════
-     * Variance — computed client side
+     * Forecast — simulation computed client side
      * ══════════════════════════════════════════════════════════════ */
 
     private void renderVariance() {
@@ -403,7 +407,7 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Forecast — simulation computed client side
+     * Refresh
      * ══════════════════════════════════════════════════════════════ */
 
     private Component buildForecastPanel() {
@@ -448,7 +452,7 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Refresh
+     * Helpers
      * ══════════════════════════════════════════════════════════════ */
 
     private void refreshBudget() {
@@ -464,14 +468,6 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
             budget.setAdditionalFiles(updated.getAdditionalFiles());
         }
         if (onRefresh != null) onRefresh.run();
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String date(LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FMT);
     }
 
     private String formatMoney(BigDecimal amount) {

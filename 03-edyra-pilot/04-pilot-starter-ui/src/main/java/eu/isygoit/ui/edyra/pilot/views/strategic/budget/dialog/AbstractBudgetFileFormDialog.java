@@ -35,7 +35,9 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileMinDto<Long>>
     private final String messagePrefix;
     private final boolean creating;
 
-    /** Staged attachments; created by the subclass form. */
+    /**
+     * Staged attachments; created by the subclass form.
+     */
     AdditionalFilesManager<F> filesManager;
 
     AbstractBudgetFileFormDialog(String title, Runnable onSuccess, String messagePrefix, boolean creating) {
@@ -48,30 +50,9 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileMinDto<Long>>
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Appends an error message and returns false when the form is invalid. */
-    abstract boolean isValid();
-
-    /** The DTO that receives the form values on save. */
-    abstract D target();
-
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
-    abstract void applyTo(D dto);
-
-    /** Persists the DTO; returns the stored id, or null after appending an error. */
-    abstract Long persist(D dto);
-
-    /** Uploads one staged attachment of the stored entity. */
-    abstract ResponseEntity<List<F>> upload(Long id, MultipartFile file);
-
-    /** Shows or hides the parent view loading indicator (no-op by default). */
-    void loading(boolean show) {
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Shared form parts
-     * ══════════════════════════════════════════════════════════════ */
-
-    /** Attachments manager preconfigured for staged uploads (not built yet). */
+    /**
+     * Attachments manager preconfigured for staged uploads (not built yet).
+     */
     static <T extends LinkedFileMinDto<Long>> AdditionalFilesManager<T> stagedFiles() {
         return AdditionalFilesManager.<T>empty()
                 .dropLabel(I18n.t("budget.upload.drop.label"))
@@ -80,16 +61,105 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileMinDto<Long>>
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES);
     }
 
-    /** Titled section holding the attachments manager. */
-    final Component filesSection(String titleKey) {
-        VerticalLayout section = PilotDialogLayout.section(I18n.t(titleKey), VaadinIcon.FILE);
-        section.add(filesManager);
-        return section;
+    /**
+     * Vaadin 24 refuses {@code null} on String-based fields: normalise to "".
+     */
+    static String safe(String value) {
+        return value != null ? value : "";
+    }
+
+    /**
+     * Whole-number field for a reference id.
+     */
+    static NumberField idField(String labelKey) {
+        NumberField field = new NumberField(I18n.t(labelKey));
+        field.setMin(0);
+        field.setStep(1);
+        return field;
+    }
+
+    /**
+     * Amount field (non negative, step 100).
+     */
+    static NumberField amountField(String labelKey) {
+        NumberField field = new NumberField(I18n.t(labelKey));
+        field.setMin(0.0);
+        field.setStep(100.0);
+        return field;
+    }
+
+    static void setNumber(NumberField field, Number value) {
+        if (value != null) {
+            field.setValue(value.doubleValue());
+        }
+    }
+
+    static Long asLong(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : v.longValue();
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Shared form parts
+     * ══════════════════════════════════════════════════════════════ */
+
+    static Integer asInteger(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : v.intValue();
+    }
+
+    static BigDecimal asBigDecimal(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : BigDecimal.valueOf(v);
     }
 
     /* ══════════════════════════════════════════════════════════════
      * Save
      * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Appends an error message and returns false when the form is invalid.
+     */
+    abstract boolean isValid();
+
+    /**
+     * The DTO that receives the form values on save.
+     */
+    abstract D target();
+
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
+    abstract void applyTo(D dto);
+
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Persists the DTO; returns the stored id, or null after appending an error.
+     */
+    abstract Long persist(D dto);
+
+    /**
+     * Uploads one staged attachment of the stored entity.
+     */
+    abstract ResponseEntity<List<F>> upload(Long id, MultipartFile file);
+
+    /**
+     * Shows or hides the parent view loading indicator (no-op by default).
+     */
+    void loading(boolean show) {
+    }
+
+    /**
+     * Titled section holding the attachments manager.
+     */
+    final Component filesSection(String titleKey) {
+        VerticalLayout section = PilotDialogLayout.section(I18n.t(titleKey), VaadinIcon.FILE);
+        section.add(filesManager);
+        return section;
+    }
 
     @Override
     protected final boolean onOk() {
@@ -119,7 +189,9 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileMinDto<Long>>
         }
     }
 
-    /** Uploads the staged attachments; returns {uploaded, failed}. */
+    /**
+     * Uploads the staged attachments; returns {uploaded, failed}.
+     */
     private int[] uploadPending(Long id) {
         int uploaded = 0;
         int failed = 0;
@@ -158,51 +230,5 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileMinDto<Long>>
             return I18n.t(messagePrefix + ".success.with.files", uploaded);
         }
         return I18n.t(messagePrefix + ".success");
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    /** Vaadin 24 refuses {@code null} on String-based fields: normalise to "". */
-    static String safe(String value) {
-        return value != null ? value : "";
-    }
-
-    /** Whole-number field for a reference id. */
-    static NumberField idField(String labelKey) {
-        NumberField field = new NumberField(I18n.t(labelKey));
-        field.setMin(0);
-        field.setStep(1);
-        return field;
-    }
-
-    /** Amount field (non negative, step 100). */
-    static NumberField amountField(String labelKey) {
-        NumberField field = new NumberField(I18n.t(labelKey));
-        field.setMin(0.0);
-        field.setStep(100.0);
-        return field;
-    }
-
-    static void setNumber(NumberField field, Number value) {
-        if (value != null) {
-            field.setValue(value.doubleValue());
-        }
-    }
-
-    static Long asLong(NumberField field) {
-        Double v = field.getValue();
-        return v == null ? null : v.longValue();
-    }
-
-    static Integer asInteger(NumberField field) {
-        Double v = field.getValue();
-        return v == null ? null : v.intValue();
-    }
-
-    static BigDecimal asBigDecimal(NumberField field) {
-        Double v = field.getValue();
-        return v == null ? null : BigDecimal.valueOf(v);
     }
 }

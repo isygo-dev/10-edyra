@@ -2,14 +2,19 @@ package eu.isygoit.service.mock;
 
 import eu.isygoit.api.BudgetFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.*;
-import eu.isygoit.enums.*;
+import eu.isygoit.dto.data.BudgetDto;
+import eu.isygoit.dto.data.BudgetLinkedFileDto;
+import eu.isygoit.dto.data.BudgetMinDto;
+import eu.isygoit.enums.IEnumBudgetCategory;
+import eu.isygoit.enums.IEnumBudgetStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -24,26 +29,43 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
 
     private final MockStore store;
 
-    @Override public ResponseEntity<List<BudgetMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<BudgetMinDto>> findAllList() {
         return ResponseEntity.ok(store.getBudgets().stream().map(this::toMin).toList());
     }
-    @Override public ResponseEntity<List<BudgetDto>> findAllListFull() {
+
+    @Override
+    public ResponseEntity<List<BudgetDto>> findAllListFull() {
         return ResponseEntity.ok(new ArrayList<>(store.getBudgets()));
     }
-    @Override public ResponseEntity<PaginatedResponseDto<BudgetMinDto>> findAll(Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<BudgetMinDto>> findAll(Integer p, Integer s) {
         return paginate(store.getBudgets().stream().map(this::toMin).toList(), p, s);
     }
-    @Override public ResponseEntity<PaginatedResponseDto<BudgetDto>> findAllFull(Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<BudgetDto>> findAllFull(Integer p, Integer s) {
         return paginate(new ArrayList<>(store.getBudgets()), p, s);
     }
-    @Override public ResponseEntity<BudgetDto> findById(Long id) {
+
+    @Override
+    public ResponseEntity<BudgetDto> findById(Long id) {
         return store.findBudget(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
-    @Override public ResponseEntity<Long> getCount() { return ResponseEntity.ok((long) store.getBudgets().size()); }
-    @Override public ResponseEntity<PaginatedResponseDto<BudgetDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<Long> getCount() {
+        return ResponseEntity.ok((long) store.getBudgets().size());
+    }
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<BudgetDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
         return paginate(new ArrayList<>(store.getBudgets()), p, s);
     }
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         Map<String, String> c = new LinkedHashMap<>();
         c.put("code", "String (exact)");
         c.put("category", "Enum " + Arrays.toString(IEnumBudgetCategory.Types.values()));
@@ -52,7 +74,9 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
         c.put("project", "String (business code)");
         return ResponseEntity.ok(c);
     }
-    @Override public ResponseEntity<BudgetDto> create(BudgetDto o) {
+
+    @Override
+    public ResponseEntity<BudgetDto> create(BudgetDto o) {
         if (o.getId() != null && store.findBudget(o.getId()).isPresent())
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         o.setId(store.getBudgetIdGen().getAndIncrement());
@@ -65,7 +89,9 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
         store.computeBudgetTotals(o);
         return ResponseEntity.status(HttpStatus.CREATED).body(o);
     }
-    @Override public ResponseEntity<List<BudgetDto>> createBatch(List<BudgetDto> objects) {
+
+    @Override
+    public ResponseEntity<List<BudgetDto>> createBatch(List<BudgetDto> objects) {
         if (objects == null || objects.isEmpty()) return ResponseEntity.badRequest().build();
         List<BudgetDto> created = new ArrayList<>();
         for (BudgetDto dto : objects) {
@@ -75,7 +101,9 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
         return created.isEmpty() ? ResponseEntity.status(HttpStatus.CONFLICT).build()
                 : ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
-    @Override public ResponseEntity<BudgetDto> update(Long id, BudgetDto o) {
+
+    @Override
+    public ResponseEntity<BudgetDto> update(Long id, BudgetDto o) {
         Optional<BudgetDto> opt = store.findBudget(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         o.setId(id);
@@ -83,7 +111,9 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
         store.getBudgets().set(store.getBudgets().indexOf(opt.get()), o);
         return ResponseEntity.ok(o);
     }
-    @Override public ResponseEntity<?> delete(Long id) {
+
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         Optional<BudgetDto> opt = store.findBudget(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         BudgetDto b = opt.get();
@@ -99,13 +129,21 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
         store.getBudgets().remove(b);
         return ResponseEntity.noContent().build();
     }
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         if (ids == null || ids.isEmpty()) return ResponseEntity.badRequest().build();
         boolean any = false;
-        for (Long id : ids) if (store.findBudget(id).isPresent()) { delete(id); any = true; }
+        for (Long id : ids)
+            if (store.findBudget(id).isPresent()) {
+                delete(id);
+                any = true;
+            }
         return any ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
-    @Override public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
+
+    @Override
+    public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
         Optional<BudgetDto> opt = store.findBudget(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         Map<Long, byte[]> files = store.getBudgetFiles().get(p);
@@ -113,7 +151,9 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
         opt.get().getAdditionalFiles().removeIf(x -> x.getId().equals(f));
         return ResponseEntity.ok(true);
     }
-    @Override public ResponseEntity<Resource> download(Long p, Long f, Long v) {
+
+    @Override
+    public ResponseEntity<Resource> download(Long p, Long f, Long v) {
         Optional<BudgetDto> opt = store.findBudget(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         Map<Long, byte[]> files = store.getBudgetFiles().get(p);
@@ -126,16 +166,21 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
                 .contentType(MediaType.parseMediaType(meta.getMimetype()))
                 .body(new ByteArrayResource(files.get(f)));
     }
-    @Override public ResponseEntity<List<BudgetLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
+
+    @Override
+    public ResponseEntity<List<BudgetLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
         if (store.findBudget(p).isEmpty()) return ResponseEntity.notFound().build();
         List<BudgetLinkedFileDto> out = new ArrayList<>();
         for (MultipartFile f : files) out.add(uploadOne(p, f));
         return ResponseEntity.ok(out);
     }
-    @Override public ResponseEntity<List<BudgetLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<List<BudgetLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
         if (store.findBudget(p).isEmpty()) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(Collections.singletonList(uploadOne(p, file)));
     }
+
     private BudgetLinkedFileDto uploadOne(Long parentId, MultipartFile file) {
         try {
             Long fileId = store.getFileIdGen().getAndIncrement();
@@ -145,8 +190,11 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
                     .size(file.getSize()).mimetype(file.getContentType()).version(1L).build();
             store.findBudget(parentId).ifPresent(b -> b.getAdditionalFiles().add(dto));
             return dto;
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
+
     private BudgetMinDto toMin(BudgetDto b) {
         return BudgetMinDto.builder()
                 .id(b.getId()).code(b.getCode()).name(b.getName())
@@ -156,6 +204,7 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
                 .variance(b.getVariance()).executionRate(b.getExecutionRate())
                 .project(b.getProject()).build();
     }
+
     private <T> ResponseEntity<PaginatedResponseDto<T>> paginate(List<T> full, Integer page, Integer size) {
         int p = page != null ? page : 0, s = size != null ? size : 20;
         int total = full.size();

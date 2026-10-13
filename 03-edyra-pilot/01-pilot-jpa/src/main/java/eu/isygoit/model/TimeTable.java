@@ -1,7 +1,6 @@
 package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
@@ -27,7 +26,7 @@ import java.util.List;
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_TIME_TABLE_CODE,
                 columnNames = SchemaColumnConstantName.C_CODE),
         indexes = @Index(name = SchemaIndexConstantName.IDX_TIME_TABLE_CLASS, columnList = SchemaColumnConstantName.C_SCHOOL_CLASS))
-public class TimeTable extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+public class TimeTable extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable,
         IStatusAssignable<IEnumTimetableStatus.Types> {
 
     @Id
@@ -52,7 +51,7 @@ public class TimeTable extends AuditableEntity<Long> implements ITenantAssignabl
      */
     @Column(name = SchemaColumnConstantName.C_SCHOOL_CLASS)
     private String schoolClass;
-    
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_CLASS,
             referencedColumnName = SchemaColumnConstantName.C_CODE,

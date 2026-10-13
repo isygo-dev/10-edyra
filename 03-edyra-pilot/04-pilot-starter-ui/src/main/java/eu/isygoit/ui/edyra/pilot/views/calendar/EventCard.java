@@ -50,18 +50,13 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         initCard();
     }
 
-    @Override
-    protected String cardCssClassName() {
-        return "card";
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     /* ==================================================================
      * Small formatters
      * ================================================================== */
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
-    }
 
     private static String statusCss(IEnumTimeSlotStatus.Types status) {
         if (status == null) return "default";
@@ -70,6 +65,11 @@ public class EventCard extends BaseCard<CalendarView, Void> {
             case CANCELLED -> "cancelled";
             case POSTPONED -> "postponed";
         };
+    }
+
+    @Override
+    protected String cardCssClassName() {
+        return "card";
     }
 
     /* ==================================================================

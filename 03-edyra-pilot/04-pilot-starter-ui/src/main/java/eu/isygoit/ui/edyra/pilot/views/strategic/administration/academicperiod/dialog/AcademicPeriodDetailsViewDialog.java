@@ -66,6 +66,10 @@ public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
         return dto;
     }
 
+    private static String formatDate(LocalDate value) {
+        return value != null ? value.format(DATE_FORMATTER) : "-";
+    }
+
     private void buildContent() {
         addTab(I18n.t("period.dialog.details.section.identification"), buildIdentificationSection());
         addTab(I18n.t("period.dialog.details.section.schedule"), buildScheduleSection());
@@ -103,7 +107,9 @@ public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
         return createSection(I18n.t("period.dialog.details.section.status"), grid);
     }
 
-    /** Additional files: download only, no upload, no delete. */
+    /**
+     * Additional files: download only, no upload, no delete.
+     */
     private Component buildFileSection() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("period.field.additional.files"), VaadinIcon.FILE);
@@ -116,9 +122,5 @@ public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
 
         section.add(manager);
         return section;
-    }
-
-    private static String formatDate(LocalDate value) {
-        return value != null ? value.format(DATE_FORMATTER) : "-";
     }
 }

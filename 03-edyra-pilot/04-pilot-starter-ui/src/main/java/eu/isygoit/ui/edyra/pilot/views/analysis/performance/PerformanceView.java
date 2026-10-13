@@ -30,26 +30,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 @PermitAll
 public class PerformanceView extends ManagementVerticalView implements HasDynamicTitle {
 
-    @Override
-    public String getPageTitle() {
-        return I18n.t("performance.view.title");
-    }
-
     private final PerformanceServiceApi service;
-
     private final Tabs tabs;
     private final VerticalLayout tabContent = new VerticalLayout();
-
     private OverviewPanel overviewPanel;
     private ByClassPanel byClassPanel;
     private BySubjectPanel bySubjectPanel;
     private TrendPanel trendPanel;
-
     private Tab overviewTab;
     private Tab byClassTab;
     private Tab bySubjectTab;
     private Tab trendTab;
-
     @Autowired
     public PerformanceView(PerformanceServiceApi service) {
         this.service = service;
@@ -121,6 +112,11 @@ public class PerformanceView extends ManagementVerticalView implements HasDynami
         });
 
         add(tabs, tabContent);
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("performance.view.title");
     }
 
     private Tab buildTab(VaadinIcon icon, String label) {

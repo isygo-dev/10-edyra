@@ -1070,7 +1070,7 @@ FOR sid IN (SELECT id FROM "edyra-pilot".t_student ORDER BY id) LOOP
                 WHEN 2 THEN 'PAID'
                 WHEN 3 THEN CASE WHEN sid % 4 = 0 THEN 'PAID' ELSE 'CONFIRMED'
 END
-                ELSE       CASE WHEN sid % 5 = 0 THEN 'PARTIALLY_PAID'
+ELSE       CASE WHEN sid % 5 = 0 THEN 'PARTIALLY_PAID'
                                 ELSE 'PRE_ENROLLED'
 END
 END;

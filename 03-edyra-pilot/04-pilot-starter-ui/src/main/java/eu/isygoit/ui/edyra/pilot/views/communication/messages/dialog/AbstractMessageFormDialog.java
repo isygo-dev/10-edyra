@@ -19,11 +19,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Shared form of the message create/update dialogs: every editable
@@ -64,10 +60,33 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    /* Null-safe conversion of a MultiSelectComboBox value (Set) to List */
+    private static List<String> toList(Set<String> values) {
+        return values == null ? new ArrayList<>() : new ArrayList<>(values);
+    }
+
+    private static Set<String> toSet(List<String> values) {
+        return values == null ? new HashSet<>() : new HashSet<>(values);
+    }
+
+    private static List<String> parseList(String value) {
+        if (value == null || value.isBlank()) {
+            return new ArrayList<>();
+        }
+        return Arrays.stream(value.split("[,\\r\\n]"))
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .toList();
+    }
+
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract MessageDto target();
 
-    /** Persists the DTO; returns false after appending an error message. */
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
     abstract boolean persist(MessageDto dto);
 
     final void buildForm() {
@@ -172,26 +191,9 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /* Null-safe conversion of a MultiSelectComboBox value (Set) to List */
-    private static List<String> toList(Set<String> values) {
-        return values == null ? new ArrayList<>() : new ArrayList<>(values);
-    }
-
-    private static Set<String> toSet(List<String> values) {
-        return values == null ? new HashSet<>() : new HashSet<>(values);
-    }
-
-    private static List<String> parseList(String value) {
-        if (value == null || value.isBlank()) {
-            return new ArrayList<>();
-        }
-        return Arrays.stream(value.split("[,\\r\\n]"))
-                .map(String::trim)
-                .filter(item -> !item.isEmpty())
-                .toList();
-    }
-
-    /** Fills the form from an existing message. */
+    /**
+     * Fills the form from an existing message.
+     */
     final void fillFrom(MessageDto dto) {
         titleField.setValue(dto.getTitle() != null ? dto.getTitle() : "");
         contentField.setValue(dto.getContent() != null ? dto.getContent() : "");
@@ -208,7 +210,9 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
                 ? "" : String.join(", ", dto.getAttachments()));
     }
 
-    /** Copies the form values into the DTO ({@code id} is left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} is left untouched).
+     */
     private void applyTo(MessageDto dto) {
         dto.setTitle(titleField.getValue().trim());
         dto.setContent(contentField.getValue());

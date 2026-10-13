@@ -1,10 +1,12 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
-import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.api.PerformanceServiceApi;
+import eu.isygoit.ui.common.filters.FilterBar;
 
 public class ByClassPanel extends BasePerformanceListPanel {
 
+
+    private String selectedClass;
 
     public ByClassPanel(PerformanceServiceApi service, Runnable onUpdateStats) {
         super(service, onUpdateStats);
@@ -21,8 +23,6 @@ public class ByClassPanel extends BasePerformanceListPanel {
                     resetPaginationAndLoad();
                 }).setItems(service.getAvailableClasses());
     }
-
-    private String selectedClass;
 
     @Override
     protected String getFilterValue() {

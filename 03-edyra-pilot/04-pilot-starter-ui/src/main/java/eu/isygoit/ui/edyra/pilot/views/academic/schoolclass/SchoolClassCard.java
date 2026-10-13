@@ -45,13 +45,13 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         initCard();
     }
 
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     @Override
     protected String cardCssClassName() {
         return "card";
-    }
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
     }
 
     @Override
@@ -68,7 +68,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
 
         statusChip = schoolClass.getStatus() != null
                 ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                        schoolClass.getStatus(), "school.class.status")
+                schoolClass.getStatus(), "school.class.status")
                 : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
         left.add(titleSpan, statusChip);

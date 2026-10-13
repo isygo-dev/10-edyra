@@ -32,11 +32,17 @@ public class MessageController
         implements MessageServiceApi {
 
     @Override
-    public List<String> getAvailableProfiles()   { return List.of("FAMILY", "TEACHER", "STAFF"); }
+    public List<String> getAvailableProfiles() {
+        return List.of("FAMILY", "TEACHER", "STAFF");
+    }
 
     @Override
-    public List<String> getAvailableLevels()     { return List.of("6A", "6B", "5D", "4C", "3A", "3B", "Seconde 1", "Terminale A"); }
+    public List<String> getAvailableLevels() {
+        return List.of("6A", "6B", "5D", "4C", "3A", "3B", "Seconde 1", "Terminale A");
+    }
 
     @Override
-    public List<String> getAvailableClasses()    { return getAvailableLevels(); }
+    public List<String> getAvailableClasses() {
+        return getAvailableLevels();
+    }
 }

@@ -1,6 +1,5 @@
 package eu.isygoit.mapper;
 
-import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.dto.data.ReceiptDto;
 import eu.isygoit.model.Receipt;
 import org.mapstruct.Mapper;

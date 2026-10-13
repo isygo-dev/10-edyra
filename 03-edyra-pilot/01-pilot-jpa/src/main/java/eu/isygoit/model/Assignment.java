@@ -2,7 +2,6 @@ package eu.isygoit.model;
 
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumAssignmentStatus;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -26,7 +25,7 @@ import java.time.LocalDate;
                 @Index(name = SchemaIndexConstantName.IDX_ASSIGNMENT_ENROLLMENT, columnList = SchemaColumnConstantName.C_ENROLLMENT),
                 @Index(name = SchemaIndexConstantName.IDX_ASSIGNMENT_CLASS, columnList = SchemaColumnConstantName.C_SCHOOL_CLASS)
         })
-public class Assignment extends AuditableEntity<Long> implements ITenantAssignable ,
+public class Assignment extends AuditableEntity<Long> implements ITenantAssignable,
         IStatusAssignable<IEnumAssignmentStatus.Types> {
 
     @Id
@@ -59,7 +58,7 @@ public class Assignment extends AuditableEntity<Long> implements ITenantAssignab
      */
     @Column(name = SchemaColumnConstantName.C_SCHOOL_CLASS)
     private String schoolClass;
-    
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_CLASS,
             referencedColumnName = SchemaColumnConstantName.C_CODE,

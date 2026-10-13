@@ -2,13 +2,17 @@ package eu.isygoit.service.mock;
 
 import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.*;
+import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.dto.data.StudentLinkedFileDto;
+import eu.isygoit.dto.data.StudentMinDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -23,32 +27,51 @@ public class StudentMockService implements StudentFacadeServiceApi {
 
     private final MockStore store;
 
-    @Override public ResponseEntity<List<StudentMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<StudentMinDto>> findAllList() {
         return ResponseEntity.ok(store.getStudents().stream().map(this::toMin).toList());
     }
-    @Override public ResponseEntity<List<StudentDto>> findAllListFull() {
+
+    @Override
+    public ResponseEntity<List<StudentDto>> findAllListFull() {
         return ResponseEntity.ok(new ArrayList<>(store.getStudents()));
     }
-    @Override public ResponseEntity<PaginatedResponseDto<StudentMinDto>> findAll(Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<StudentMinDto>> findAll(Integer p, Integer s) {
         return paginate(store.getStudents().stream().map(this::toMin).toList(), p, s);
     }
-    @Override public ResponseEntity<PaginatedResponseDto<StudentDto>> findAllFull(Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<StudentDto>> findAllFull(Integer p, Integer s) {
         return paginate(new ArrayList<>(store.getStudents()), p, s);
     }
-    @Override public ResponseEntity<StudentDto> findById(Long id) {
+
+    @Override
+    public ResponseEntity<StudentDto> findById(Long id) {
         return store.findStudent(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
-    @Override public ResponseEntity<Long> getCount() { return ResponseEntity.ok((long) store.getStudents().size()); }
-    @Override public ResponseEntity<PaginatedResponseDto<StudentDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<Long> getCount() {
+        return ResponseEntity.ok((long) store.getStudents().size());
+    }
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<StudentDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
         return paginate(new ArrayList<>(store.getStudents()), p, s);
     }
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return ResponseEntity.ok(Map.of(
                 "code", "String (exact)",
                 "status", "Enum IEnumStudentStatus",
                 "city", "String (contains)"));
     }
-    @Override public ResponseEntity<StudentDto> create(StudentDto o) {
+
+    @Override
+    public ResponseEntity<StudentDto> create(StudentDto o) {
         if (o.getId() != null && store.findStudent(o.getId()).isPresent())
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         o.setId(store.getStudentIdGen().getAndIncrement());
@@ -57,7 +80,9 @@ public class StudentMockService implements StudentFacadeServiceApi {
         store.getStudentFiles().put(o.getId(), new HashMap<>());
         return ResponseEntity.status(HttpStatus.CREATED).body(o);
     }
-    @Override public ResponseEntity<List<StudentDto>> createBatch(List<StudentDto> objects) {
+
+    @Override
+    public ResponseEntity<List<StudentDto>> createBatch(List<StudentDto> objects) {
         if (objects == null || objects.isEmpty()) return ResponseEntity.badRequest().build();
         List<StudentDto> created = new ArrayList<>();
         for (StudentDto dto : objects) {
@@ -67,14 +92,18 @@ public class StudentMockService implements StudentFacadeServiceApi {
         return created.isEmpty() ? ResponseEntity.status(HttpStatus.CONFLICT).build()
                 : ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
-    @Override public ResponseEntity<StudentDto> update(Long id, StudentDto o) {
+
+    @Override
+    public ResponseEntity<StudentDto> update(Long id, StudentDto o) {
         Optional<StudentDto> opt = store.findStudent(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         o.setId(id);
         store.getStudents().set(store.getStudents().indexOf(opt.get()), o);
         return ResponseEntity.ok(o);
     }
-    @Override public ResponseEntity<?> delete(Long id) {
+
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         if (store.findStudent(id).isEmpty()) return ResponseEntity.notFound().build();
         store.getStudents().removeIf(s -> s.getId().equals(id));
         store.getStudentFiles().remove(id);
@@ -82,13 +111,21 @@ public class StudentMockService implements StudentFacadeServiceApi {
         store.getStudentImage().remove(id);
         return ResponseEntity.noContent().build();
     }
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         if (ids == null || ids.isEmpty()) return ResponseEntity.badRequest().build();
         boolean any = false;
-        for (Long id : ids) if (store.findStudent(id).isPresent()) { delete(id); any = true; }
+        for (Long id : ids)
+            if (store.findStudent(id).isPresent()) {
+                delete(id);
+                any = true;
+            }
         return any ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
-    @Override public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
+
+    @Override
+    public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
         Optional<StudentDto> opt = store.findStudent(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         Map<Long, byte[]> files = store.getStudentFiles().get(p);
@@ -96,7 +133,9 @@ public class StudentMockService implements StudentFacadeServiceApi {
         opt.get().getAdditionalFiles().removeIf(x -> x.getId().equals(f));
         return ResponseEntity.ok(true);
     }
-    @Override public ResponseEntity<Resource> download(Long p, Long f, Long v) {
+
+    @Override
+    public ResponseEntity<Resource> download(Long p, Long f, Long v) {
         Optional<StudentDto> opt = store.findStudent(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         Map<Long, byte[]> files = store.getStudentFiles().get(p);
@@ -109,64 +148,89 @@ public class StudentMockService implements StudentFacadeServiceApi {
                 .contentType(MediaType.parseMediaType(meta.getMimetype()))
                 .body(new ByteArrayResource(files.get(f)));
     }
-    @Override public ResponseEntity<List<StudentLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
+
+    @Override
+    public ResponseEntity<List<StudentLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
         if (store.findStudent(p).isEmpty()) return ResponseEntity.notFound().build();
         List<StudentLinkedFileDto> out = new ArrayList<>();
         for (MultipartFile f : files) out.add(uploadOne(p, f));
         return ResponseEntity.ok(out);
     }
-    @Override public ResponseEntity<List<StudentLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<List<StudentLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
         if (store.findStudent(p).isEmpty()) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(Collections.singletonList(uploadOne(p, file)));
     }
-    @Override public ResponseEntity<Resource> downloadFile(Long id, Long version) {
+
+    @Override
+    public ResponseEntity<Resource> downloadFile(Long id, Long version) {
         byte[] c = store.getStudentSingleFile().get(id);
         return c == null ? ResponseEntity.notFound().build()
                 : ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).body(new ByteArrayResource(c));
     }
-    @Override public ResponseEntity<StudentDto> uploadFile(Long id, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<StudentDto> uploadFile(Long id, MultipartFile file) {
         Optional<StudentDto> opt = store.findStudent(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         try {
             store.getStudentSingleFile().put(id, file.getBytes());
             opt.get().setOriginalFileName(file.getOriginalFilename());
             return ResponseEntity.ok(opt.get());
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
-    @Override public ResponseEntity<StudentDto> createWithFile(MultipartFile file, StudentDto dto) {
+
+    @Override
+    public ResponseEntity<StudentDto> createWithFile(MultipartFile file, StudentDto dto) {
         ResponseEntity<StudentDto> c = create(dto);
         if (c.getStatusCode() == HttpStatus.CREATED && c.getBody() != null) uploadFile(c.getBody().getId(), file);
         return c;
     }
-    @Override public ResponseEntity<StudentDto> updateWithFile(Long id, MultipartFile file, StudentDto dto) {
+
+    @Override
+    public ResponseEntity<StudentDto> updateWithFile(Long id, MultipartFile file, StudentDto dto) {
         ResponseEntity<StudentDto> u = update(id, dto);
         if (u.getStatusCode() == HttpStatus.OK) uploadFile(id, file);
         return u;
     }
-    @Override public ResponseEntity<Resource> downloadImage(Long id) throws IOException {
+
+    @Override
+    public ResponseEntity<Resource> downloadImage(Long id) throws IOException {
         byte[] c = store.getStudentImage().get(id);
         return c == null ? ResponseEntity.notFound().build()
                 : ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).body(new ByteArrayResource(c));
     }
-    @Override public ResponseEntity<?> createWithImage(MultipartFile file, StudentDto dto) {
+
+    @Override
+    public ResponseEntity<?> createWithImage(MultipartFile file, StudentDto dto) {
         ResponseEntity<StudentDto> c = create(dto);
         if (c.getStatusCode() == HttpStatus.CREATED && c.getBody() != null) uploadImage(c.getBody().getId(), file);
         return c;
     }
-    @Override public ResponseEntity<?> updateWithImage(Long id, MultipartFile file, StudentDto dto) {
+
+    @Override
+    public ResponseEntity<?> updateWithImage(Long id, MultipartFile file, StudentDto dto) {
         ResponseEntity<StudentDto> u = update(id, dto);
         if (u.getStatusCode() == HttpStatus.OK) uploadImage(id, file);
         return u;
     }
-    @Override public ResponseEntity<StudentDto> uploadImage(Long id, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<StudentDto> uploadImage(Long id, MultipartFile file) {
         Optional<StudentDto> opt = store.findStudent(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         try {
             store.getStudentImage().put(id, file.getBytes());
             opt.get().setImagePath("/students/" + id + "/image");
             return ResponseEntity.ok(opt.get());
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
+
     private StudentLinkedFileDto uploadOne(Long parentId, MultipartFile file) {
         try {
             Long fileId = store.getFileIdGen().getAndIncrement();
@@ -176,8 +240,11 @@ public class StudentMockService implements StudentFacadeServiceApi {
                     .size(file.getSize()).mimetype(file.getContentType()).version(1L).build();
             store.findStudent(parentId).ifPresent(s -> s.getAdditionalFiles().add(dto));
             return dto;
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
+
     private StudentMinDto toMin(StudentDto s) {
         return StudentMinDto.builder()
                 .id(s.getId())
@@ -195,6 +262,7 @@ public class StudentMockService implements StudentFacadeServiceApi {
                 .title(s.getTitle())
                 .build();
     }
+
     private <T> ResponseEntity<PaginatedResponseDto<T>> paginate(List<T> full, Integer page, Integer size) {
         int p = page != null ? page : 0, s = size != null ? size : 20;
         int total = full.size();

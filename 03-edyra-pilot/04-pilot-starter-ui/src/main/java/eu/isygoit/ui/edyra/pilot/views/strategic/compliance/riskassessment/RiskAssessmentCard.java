@@ -43,6 +43,10 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         initCard();
     }
 
+    private static String nvl(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     @Override
     protected String cardCssClassName() {
         return "card";   // ✅ scoped
@@ -129,10 +133,6 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
         return row;
-    }
-
-    private static String nvl(String s) {
-        return s == null || s.isBlank() ? "-" : s;
     }
 
     @Override

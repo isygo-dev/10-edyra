@@ -75,13 +75,48 @@ abstract class AbstractResourceFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    private static NumberField idField(String labelKey) {
+        NumberField field = new NumberField(I18n.t(labelKey));
+        field.setMin(0);
+        field.setStep(1);
+        return field;
+    }
+
+    /**
+     * Vaadin 24 refuses {@code null} on String-based fields: normalise to "".
+     */
+    static String safe(String value) {
+        return value != null ? value : "";
+    }
+
+    private static Long asLong(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : v.longValue();
+    }
+
+    private static Integer asInteger(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : v.intValue();
+    }
+
+    private static BigDecimal asBigDecimal(NumberField field) {
+        Double v = field.getValue();
+        return v == null ? null : BigDecimal.valueOf(v);
+    }
+
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract ResourceDto target();
 
-    /** Persists the DTO. */
+    /**
+     * Persists the DTO.
+     */
     abstract void persist(ResourceDto dto);
 
-    /** Whether the category can be changed (identity of an existing resource is immutable). */
+    /**
+     * Whether the category can be changed (identity of an existing resource is immutable).
+     */
     boolean categoryEditable() {
         return true;
     }
@@ -206,14 +241,9 @@ abstract class AbstractResourceFormDialog extends PilotActionDialog {
         return section;
     }
 
-    private static NumberField idField(String labelKey) {
-        NumberField field = new NumberField(I18n.t(labelKey));
-        field.setMin(0);
-        field.setStep(1);
-        return field;
-    }
-
-    /** Fills every field from an existing resource. */
+    /**
+     * Fills every field from an existing resource.
+     */
     final void fillFrom(ResourceDto dto) {
         codeField.setValue(safe(dto.getCode()));
         nameField.setValue(safe(dto.getName()));
@@ -241,7 +271,9 @@ abstract class AbstractResourceFormDialog extends PilotActionDialog {
         notesField.setValue(safe(dto.getNotes()));
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(ResourceDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setDescription(descriptionField.getValue());
@@ -305,25 +337,5 @@ abstract class AbstractResourceFormDialog extends PilotActionDialog {
         } finally {
             parentView.showLoading(false);
         }
-    }
-
-    /** Vaadin 24 refuses {@code null} on String-based fields: normalise to "". */
-    static String safe(String value) {
-        return value != null ? value : "";
-    }
-
-    private static Long asLong(NumberField field) {
-        Double v = field.getValue();
-        return v == null ? null : v.longValue();
-    }
-
-    private static Integer asInteger(NumberField field) {
-        Double v = field.getValue();
-        return v == null ? null : v.intValue();
-    }
-
-    private static BigDecimal asBigDecimal(NumberField field) {
-        Double v = field.getValue();
-        return v == null ? null : BigDecimal.valueOf(v);
     }
 }

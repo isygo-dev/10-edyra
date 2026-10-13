@@ -2,13 +2,17 @@ package eu.isygoit.service.mock;
 
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.*;
+import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -23,32 +27,51 @@ public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
 
     private final MockStore store;
 
-    @Override public ResponseEntity<List<SchoolLevelMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<SchoolLevelMinDto>> findAllList() {
         return ResponseEntity.ok(store.getSchoolLevels().stream().map(this::toMin).toList());
     }
-    @Override public ResponseEntity<List<SchoolLevelDto>> findAllListFull() {
+
+    @Override
+    public ResponseEntity<List<SchoolLevelDto>> findAllListFull() {
         return ResponseEntity.ok(new ArrayList<>(store.getSchoolLevels()));
     }
-    @Override public ResponseEntity<PaginatedResponseDto<SchoolLevelMinDto>> findAll(Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SchoolLevelMinDto>> findAll(Integer p, Integer s) {
         return paginate(store.getSchoolLevels().stream().map(this::toMin).toList(), p, s);
     }
-    @Override public ResponseEntity<PaginatedResponseDto<SchoolLevelDto>> findAllFull(Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SchoolLevelDto>> findAllFull(Integer p, Integer s) {
         return paginate(new ArrayList<>(store.getSchoolLevels()), p, s);
     }
-    @Override public ResponseEntity<SchoolLevelDto> findById(Long id) {
+
+    @Override
+    public ResponseEntity<SchoolLevelDto> findById(Long id) {
         return store.findSchoolLevel(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
-    @Override public ResponseEntity<Long> getCount() { return ResponseEntity.ok((long) store.getSchoolLevels().size()); }
-    @Override public ResponseEntity<PaginatedResponseDto<SchoolLevelDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
+
+    @Override
+    public ResponseEntity<Long> getCount() {
+        return ResponseEntity.ok((long) store.getSchoolLevels().size());
+    }
+
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SchoolLevelDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
         return paginate(new ArrayList<>(store.getSchoolLevels()), p, s);
     }
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return ResponseEntity.ok(Map.of(
                 "code", "String (exact)",
                 "cycle", "Enum IEnumSchoolCycle",
                 "active", "Boolean"));
     }
-    @Override public ResponseEntity<SchoolLevelDto> create(SchoolLevelDto o) {
+
+    @Override
+    public ResponseEntity<SchoolLevelDto> create(SchoolLevelDto o) {
         if (o.getId() != null && store.findSchoolLevel(o.getId()).isPresent())
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         o.setId(store.getSchoolLevelIdGen().getAndIncrement());
@@ -57,7 +80,9 @@ public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
         store.getSchoolLevelFiles().put(o.getId(), new HashMap<>());
         return ResponseEntity.status(HttpStatus.CREATED).body(o);
     }
-    @Override public ResponseEntity<List<SchoolLevelDto>> createBatch(List<SchoolLevelDto> objects) {
+
+    @Override
+    public ResponseEntity<List<SchoolLevelDto>> createBatch(List<SchoolLevelDto> objects) {
         if (objects == null || objects.isEmpty()) return ResponseEntity.badRequest().build();
         List<SchoolLevelDto> created = new ArrayList<>();
         for (SchoolLevelDto dto : objects) {
@@ -67,26 +92,38 @@ public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
         return created.isEmpty() ? ResponseEntity.status(HttpStatus.CONFLICT).build()
                 : ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
-    @Override public ResponseEntity<SchoolLevelDto> update(Long id, SchoolLevelDto o) {
+
+    @Override
+    public ResponseEntity<SchoolLevelDto> update(Long id, SchoolLevelDto o) {
         Optional<SchoolLevelDto> opt = store.findSchoolLevel(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         o.setId(id);
         store.getSchoolLevels().set(store.getSchoolLevels().indexOf(opt.get()), o);
         return ResponseEntity.ok(o);
     }
-    @Override public ResponseEntity<?> delete(Long id) {
+
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         if (store.findSchoolLevel(id).isEmpty()) return ResponseEntity.notFound().build();
         store.getSchoolLevels().removeIf(l -> l.getId().equals(id));
         store.getSchoolLevelFiles().remove(id);
         return ResponseEntity.noContent().build();
     }
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         if (ids == null || ids.isEmpty()) return ResponseEntity.badRequest().build();
         boolean any = false;
-        for (Long id : ids) if (store.findSchoolLevel(id).isPresent()) { delete(id); any = true; }
+        for (Long id : ids)
+            if (store.findSchoolLevel(id).isPresent()) {
+                delete(id);
+                any = true;
+            }
         return any ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
-    @Override public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
+
+    @Override
+    public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
         Optional<SchoolLevelDto> opt = store.findSchoolLevel(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         Map<Long, byte[]> files = store.getSchoolLevelFiles().get(p);
@@ -94,7 +131,9 @@ public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
         opt.get().getAdditionalFiles().removeIf(x -> x.getId().equals(f));
         return ResponseEntity.ok(true);
     }
-    @Override public ResponseEntity<Resource> download(Long p, Long f, Long v) {
+
+    @Override
+    public ResponseEntity<Resource> download(Long p, Long f, Long v) {
         Optional<SchoolLevelDto> opt = store.findSchoolLevel(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         Map<Long, byte[]> files = store.getSchoolLevelFiles().get(p);
@@ -107,16 +146,21 @@ public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
                 .contentType(MediaType.parseMediaType(meta.getMimetype()))
                 .body(new ByteArrayResource(files.get(f)));
     }
-    @Override public ResponseEntity<List<SchoolLevelLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
+
+    @Override
+    public ResponseEntity<List<SchoolLevelLinkedFileDto>> uploadAdditionalFiles(Long p, MultipartFile[] files) {
         if (store.findSchoolLevel(p).isEmpty()) return ResponseEntity.notFound().build();
         List<SchoolLevelLinkedFileDto> out = new ArrayList<>();
         for (MultipartFile f : files) out.add(uploadOne(p, f));
         return ResponseEntity.ok(out);
     }
-    @Override public ResponseEntity<List<SchoolLevelLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
+
+    @Override
+    public ResponseEntity<List<SchoolLevelLinkedFileDto>> uploadAdditionalFile(Long p, MultipartFile file) {
         if (store.findSchoolLevel(p).isEmpty()) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(Collections.singletonList(uploadOne(p, file)));
     }
+
     private SchoolLevelLinkedFileDto uploadOne(Long parentId, MultipartFile file) {
         try {
             Long fileId = store.getFileIdGen().getAndIncrement();
@@ -126,8 +170,11 @@ public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
                     .size(file.getSize()).mimetype(file.getContentType()).version(1L).build();
             store.findSchoolLevel(parentId).ifPresent(l -> l.getAdditionalFiles().add(dto));
             return dto;
-        } catch (IOException e) { throw new RuntimeException(e); }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
+
     private SchoolLevelMinDto toMin(SchoolLevelDto l) {
         return SchoolLevelMinDto.builder()
                 .id(l.getId()).code(l.getCode()).name(l.getName())
@@ -135,6 +182,7 @@ public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
                 .status(l.getStatus())
                 .build();
     }
+
     private <T> ResponseEntity<PaginatedResponseDto<T>> paginate(List<T> full, Integer page, Integer size) {
         int p = page != null ? page : 0, s = size != null ? size : 20;
         int total = full.size();

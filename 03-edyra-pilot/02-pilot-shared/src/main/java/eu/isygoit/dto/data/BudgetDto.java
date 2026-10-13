@@ -28,7 +28,9 @@ public class BudgetDto extends BudgetMinDto {
     private String notes;
 
     // ── Projet : libellé résolu pour l'affichage ────────────────────
-    /** Nom du projet résolu côté service — lecture seule. */
+    /**
+     * Nom du projet résolu côté service — lecture seule.
+     */
     private String projectName;
 
     // ── Workflow d'approbation (detail only) ────────────────────────

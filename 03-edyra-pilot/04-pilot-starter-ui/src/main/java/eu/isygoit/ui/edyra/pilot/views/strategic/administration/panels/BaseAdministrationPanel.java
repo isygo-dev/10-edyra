@@ -53,7 +53,9 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     public List<T> currentItems = new ArrayList<>();
     protected List<T> allItems = new ArrayList<>();
 
-    /** Criteria string produced by the filter bar; {@code null} when none. */
+    /**
+     * Criteria string produced by the filter bar; {@code null} when none.
+     */
     protected String currentCriteria;
 
     protected BaseAdministrationPanel(Runnable onRefreshCallback) {
@@ -97,6 +99,21 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         add(cardsContainer);
     }
 
+    /**
+     * Concatenates a base criteria string with any number of extra
+     * criteria clauses using {@code &}. Blank/null fragments are skipped.
+     */
+    protected static String mergeCriteria(String base, String... extras) {
+        StringBuilder sb = new StringBuilder();
+        if (base != null && !base.isBlank()) sb.append(base);
+        for (String e : extras) {
+            if (e == null || e.isBlank()) continue;
+            if (sb.length() > 0) sb.append(" & ");
+            sb.append(e);
+        }
+        return sb.length() == 0 ? null : sb.toString();
+    }
+
     protected HorizontalLayout buildToolbar() {
         HorizontalLayout toolbar = new HorizontalLayout();
         toolbar.setWidthFull();
@@ -110,6 +127,10 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         return toolbar;
     }
 
+    // ==================================================================
+    // Server-side filtering
+    // ==================================================================
+
     /**
      * Hook for a {@code FilterBar}. Default: none.
      */
@@ -117,17 +138,17 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         return null;
     }
 
-    // ==================================================================
-    // Server-side filtering
-    // ==================================================================
-
-    /** Wired to {@code FilterBar.setOnApply}. */
+    /**
+     * Wired to {@code FilterBar.setOnApply}.
+     */
     protected void applyCriteria(String criteria) {
         this.currentCriteria = (criteria == null || criteria.isBlank()) ? null : criteria;
         refresh();
     }
 
-    /** Wired to {@code FilterBar.setOnClear}. */
+    /**
+     * Wired to {@code FilterBar.setOnClear}.
+     */
     protected void clearCriteria() {
         this.currentCriteria = null;
         clearExtraFilters();
@@ -187,21 +208,6 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
      */
     protected Map<String, Class<? extends Enum<?>>> getEnumHints() {
         return Map.of();
-    }
-
-    /**
-     * Concatenates a base criteria string with any number of extra
-     * criteria clauses using {@code &}. Blank/null fragments are skipped.
-     */
-    protected static String mergeCriteria(String base, String... extras) {
-        StringBuilder sb = new StringBuilder();
-        if (base != null && !base.isBlank()) sb.append(base);
-        for (String e : extras) {
-            if (e == null || e.isBlank()) continue;
-            if (sb.length() > 0) sb.append(" & ");
-            sb.append(e);
-        }
-        return sb.length() == 0 ? null : sb.toString();
     }
 
     // ==================================================================

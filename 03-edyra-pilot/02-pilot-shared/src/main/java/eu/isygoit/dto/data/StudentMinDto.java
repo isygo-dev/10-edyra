@@ -3,16 +3,12 @@ package eu.isygoit.dto.data;
 import eu.isygoit.dto.IFileUploadDto;
 import eu.isygoit.dto.IImageUploadDto;
 import eu.isygoit.dto.common.FileEntityDto;
-import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumStudentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-
-import java.util.List;
 
 /**
  * Student minimal representation — used in lists, lookups, and cross-entity

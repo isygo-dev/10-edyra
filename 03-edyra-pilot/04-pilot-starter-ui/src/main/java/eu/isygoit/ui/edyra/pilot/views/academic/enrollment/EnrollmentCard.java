@@ -59,7 +59,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
 
         statusChip = enrollment.getStatus() != null
                 ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                        enrollment.getStatus(), "enrollment.status")
+                enrollment.getStatus(), "enrollment.status")
                 : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
         left.add(titleSpan, statusChip);

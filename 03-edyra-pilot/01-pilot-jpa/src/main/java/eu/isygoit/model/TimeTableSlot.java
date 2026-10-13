@@ -30,7 +30,7 @@ import java.time.LocalTime;
                 @Index(name = SchemaIndexConstantName.IDX_SLOT_ROOM, columnList = SchemaColumnConstantName.C_ROOM)
         })
 public class TimeTableSlot extends AuditableEntity<Long>
-        implements ITenantAssignable, DayTimeSlot<LocalTime, IEnumTimeSlotStatus.Types> ,
+        implements ITenantAssignable, DayTimeSlot<LocalTime, IEnumTimeSlotStatus.Types>,
         IStatusAssignable<IEnumTimeSlotStatus.Types> {
 
     @Id

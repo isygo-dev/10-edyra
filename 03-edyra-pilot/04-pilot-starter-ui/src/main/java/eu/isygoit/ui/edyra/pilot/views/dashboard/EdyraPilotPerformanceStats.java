@@ -1,13 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
-import com.storedobject.chart.Data;
-import com.storedobject.chart.DataType;
-import com.storedobject.chart.LineChart;
-import com.storedobject.chart.RectangularCoordinate;
-import com.storedobject.chart.SOChart;
-import com.storedobject.chart.Tooltip;
-import com.storedobject.chart.XAxis;
-import com.storedobject.chart.YAxis;
+import com.storedobject.chart.*;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.html.Span;
@@ -31,13 +24,12 @@ import java.util.Locale;
 public class EdyraPilotPerformanceStats extends AbstractStatSection {
 
     private final DashboardStatsServiceApi dashboardStatsService;
-
+    private final Div trendChartContainer = new Div();
+    private final Div targetComparisonContainer = new Div();
     private StatCard avgGradeCard;
     private StatCard successRateCard;
     private StatCard projectsCard;
     private StatCard kpiCard;
-    private final Div trendChartContainer = new Div();
-    private final Div targetComparisonContainer = new Div();
 
     public EdyraPilotPerformanceStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.performance");

@@ -96,7 +96,9 @@ public interface IEnumStudentStatus {
 
         /* ── Fallback ───────────────────────────────────────────────── */
 
-        /** Any other status not covered above. */
+        /**
+         * Any other status not covered above.
+         */
         OTHER("OTHER");
 
         private final String meaning;

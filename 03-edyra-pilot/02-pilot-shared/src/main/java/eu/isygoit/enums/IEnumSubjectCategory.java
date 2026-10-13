@@ -27,11 +27,6 @@ public interface IEnumSubjectCategory {
             this.meaning = meaning;
         }
 
-        @Override
-        public String meaning() {
-            return meaning;
-        }
-
         /**
          * Accepts enum names and the former free-text values stored in the database and API.
          */
@@ -47,6 +42,11 @@ public interface IEnumSubjectCategory {
                     .findFirst()
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Unknown subject category: " + value));
+        }
+
+        @Override
+        public String meaning() {
+            return meaning;
         }
     }
 }

@@ -140,9 +140,9 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
                 .filter(student -> student.getStatus() == IEnumStudentStatus.Types.ACTIVE)
                 .filter(student -> student.getCity() != null && !student.getCity().isBlank())
                 .collect(Collectors.groupingBy(student -> new StudentLocationKey(
-                        student.getCity().trim(),
-                        student.getPostalCode() == null ? "" : student.getPostalCode().trim(),
-                        student.getCountry() == null ? "" : student.getCountry().trim()),
+                                student.getCity().trim(),
+                                student.getPostalCode() == null ? "" : student.getPostalCode().trim(),
+                                student.getCountry() == null ? "" : student.getCountry().trim()),
                         Collectors.counting()))
                 .entrySet().stream()
                 .map(entry -> {
@@ -273,12 +273,6 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
                 .findFirst().orElse(0.0);
     }
 
-    private record StudentLocationKey(String city, String postalCode, String country) {
-    }
-
-    private record Coordinates(double latitude, double longitude) {
-    }
-
     private DashboardStatsDto.PerformanceTrend toPerformanceTrend(int year, List<PerformanceDto> performances) {
         double studentCount = performances.stream().mapToInt(PerformanceDto::getStudentCount).sum();
         return DashboardStatsDto.PerformanceTrend.builder()
@@ -349,5 +343,11 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
         return performances.stream()
                 .mapToDouble(p -> value.applyAsDouble(p) * p.getStudentCount())
                 .sum() / studentCount;
+    }
+
+    private record StudentLocationKey(String city, String postalCode, String country) {
+    }
+
+    private record Coordinates(double latitude, double longitude) {
     }
 }

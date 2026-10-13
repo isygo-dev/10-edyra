@@ -114,7 +114,7 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
                 criteria,
                 List.of(),
                 Map.of(
-                        "status",            IEnumEnabledBinaryStatus.Types.class,
+                        "status", IEnumEnabledBinaryStatus.Types.class,
                         "preferredLanguage", IEnumLanguage.Types.class
                 ));
         bar.setOnApply(this::applyCriteria);
@@ -126,15 +126,45 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "parent.view.title"; }
-    @Override protected String getSubtitleKey()          { return "parent.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "parent.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "parent.view.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "parent.view.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "parent.view.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.USER; }
+    @Override
+    protected String getTitleKey() {
+        return "parent.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "parent.view.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "parent.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "parent.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "parent.view.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "parent.view.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "parent.view.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.USER;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "parent.view.load.error";
+    }
 
     @Override
     public String getPageTitle() {

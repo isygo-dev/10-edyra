@@ -71,12 +71,16 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         this.service = service;
     }
 
-    /** Whether category and year can be changed (identity of an existing budget is immutable). */
+    /**
+     * Whether category and year can be changed (identity of an existing budget is immutable).
+     */
     boolean identityEditable() {
         return true;
     }
 
-    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    /**
+     * Lets the subclass add download, delete and change handlers to the attachments upload.
+     */
     AdditionalFilesManager<BudgetLinkedFileDto> customizeFiles(AdditionalFilesManager<BudgetLinkedFileDto> manager) {
         return manager;
     }
@@ -183,7 +187,9 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
      * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills every field from an existing budget. */
+    /**
+     * Fills every field from an existing budget.
+     */
     final void fillFrom(BudgetDto dto) {
         codeField.setValue(safe(dto.getCode()));
         nameField.setValue(safe(dto.getName()));

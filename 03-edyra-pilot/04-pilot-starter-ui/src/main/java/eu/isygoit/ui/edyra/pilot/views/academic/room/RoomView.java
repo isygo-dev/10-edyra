@@ -128,7 +128,7 @@ public class RoomView extends AbstractPaginatedView<RoomMinDto> {
                 criteria,
                 List.of(),
                 Map.of(
-                        "type",   IEnumRoomType.Types.class,
+                        "type", IEnumRoomType.Types.class,
                         "status", IEnumRoomStatus.Types.class
                 ));
         bar.setOnApply(this::applyCriteria);
@@ -140,15 +140,45 @@ public class RoomView extends AbstractPaginatedView<RoomMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "room.view.title"; }
-    @Override protected String getSubtitleKey()          { return "room.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "room.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "room.view.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "room.view.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "room.view.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.BUILDING; }
+    @Override
+    protected String getTitleKey() {
+        return "room.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "room.view.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "room.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "room.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "room.view.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "room.view.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "room.view.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.BUILDING;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "room.view.load.error";
+    }
 
     @Override
     public String getPageTitle() {

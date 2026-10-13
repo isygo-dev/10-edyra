@@ -1,7 +1,6 @@
 package eu.isygoit.mapper;
 
 import eu.isygoit.dto.data.MilestoneDto;
-import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.model.Milestone;
 import org.mapstruct.Mapper;
 import org.mapstruct.NullValueCheckStrategy;

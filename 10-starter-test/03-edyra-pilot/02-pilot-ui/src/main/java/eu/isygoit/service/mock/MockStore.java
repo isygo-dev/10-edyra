@@ -12,7 +12,10 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
-import java.time.*;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
@@ -47,123 +50,123 @@ public class MockStore {
     /* ════════════════════════════════════════════════════════════════
      * Entity data anchor — deterministic across runs
      * ════════════════════════════════════════════════════════════════ */
-    public static final LocalDate     SEED_TODAY = LocalDate.of(2025, 11, 15);
-    public static final LocalDateTime SEED_NOW   = SEED_TODAY.atTime(10, 0);
+    public static final LocalDate SEED_TODAY = LocalDate.of(2025, 11, 15);
+    public static final LocalDateTime SEED_NOW = SEED_TODAY.atTime(10, 0);
 
     /* ════════════════════════════════════════════════════════════════
      * Calendar anchor — actual current month at startup (dynamic)
      * ════════════════════════════════════════════════════════════════ */
-    public static final LocalDate TODAY       = LocalDate.now();
+    public static final LocalDate TODAY = LocalDate.now();
     public static final LocalDate MONTH_START = TODAY.withDayOfMonth(1);
-    public static final LocalDate MONTH_END   = TODAY.withDayOfMonth(TODAY.lengthOfMonth());
+    public static final LocalDate MONTH_END = TODAY.withDayOfMonth(TODAY.lengthOfMonth());
 
     /* ════════════════════════════════════════════════════════════════
      * School year boundaries
      * ════════════════════════════════════════════════════════════════ */
     public static final LocalDate SY2023_START = LocalDate.of(2023, 9, 4);
-    public static final LocalDate SY2023_END   = LocalDate.of(2024, 7, 5);
+    public static final LocalDate SY2023_END = LocalDate.of(2024, 7, 5);
     public static final LocalDate SY2024_START = LocalDate.of(2024, 9, 2);
-    public static final LocalDate SY2024_END   = LocalDate.of(2025, 7, 4);
+    public static final LocalDate SY2024_END = LocalDate.of(2025, 7, 4);
     public static final LocalDate SY2025_START = LocalDate.of(2025, 9, 1);
-    public static final LocalDate SY2025_END   = LocalDate.of(2026, 7, 3);
+    public static final LocalDate SY2025_END = LocalDate.of(2026, 7, 3);
     public static final LocalDate SY2026_START = LocalDate.of(2026, 9, 1);
-    public static final LocalDate SY2026_END   = LocalDate.of(2027, 7, 2);
+    public static final LocalDate SY2026_END = LocalDate.of(2027, 7, 2);
     public static final LocalDate SY2027_START = LocalDate.of(2027, 9, 1);
-    public static final LocalDate SY2027_END   = LocalDate.of(2028, 7, 4);
+    public static final LocalDate SY2027_END = LocalDate.of(2028, 7, 4);
 
     /* ════════════════════════════════════════════════════════════════
      * Configuration
      * ════════════════════════════════════════════════════════════════ */
     private static final int STUDENTS_PER_CLASS = 20;
-    private static final int TOTAL_CLASSES      = 10;
-    private static final int TOTAL_STUDENTS     = STUDENTS_PER_CLASS * TOTAL_CLASSES;
-    private static final int TOTAL_FAMILIES     = 100;
-    private static final int TOTAL_PARENTS      = TOTAL_FAMILIES * 2;
+    private static final int TOTAL_CLASSES = 10;
+    private static final int TOTAL_STUDENTS = STUDENTS_PER_CLASS * TOTAL_CLASSES;
+    private static final int TOTAL_FAMILIES = 100;
+    private static final int TOTAL_PARENTS = TOTAL_FAMILIES * 2;
 
     private static final Random RNG = new Random(20251115L);
 
     private static final String[] FATHER_NAMES = {
-            "Mohamed","Ahmed","Karim","Hichem","Ridha","Slim","Nabil","Yassine",
-            "Anis","Sami","Tarek","Nizar","Walid","Bilel","Hatem","Mehdi",
-            "Skander","Amine","Fares","Adnen"
+            "Mohamed", "Ahmed", "Karim", "Hichem", "Ridha", "Slim", "Nabil", "Yassine",
+            "Anis", "Sami", "Tarek", "Nizar", "Walid", "Bilel", "Hatem", "Mehdi",
+            "Skander", "Amine", "Fares", "Adnen"
     };
     private static final String[] MOTHER_NAMES = {
-            "Leila","Samira","Fatma","Nadia","Ines","Amina","Sonia","Rym",
-            "Wafa","Salma","Yosra","Amel","Hanen","Emna","Sabrine","Nour",
-            "Rania","Khaoula","Mariem","Dorra"
+            "Leila", "Samira", "Fatma", "Nadia", "Ines", "Amina", "Sonia", "Rym",
+            "Wafa", "Salma", "Yosra", "Amel", "Hanen", "Emna", "Sabrine", "Nour",
+            "Rania", "Khaoula", "Mariem", "Dorra"
     };
     private static final String[] BOY_NAMES = {
-            "Youssef","Omar","Hedi","Adam","Rayan","Ali","Ilyes","Aziz",
-            "Malek","Wassim","Ayoub","Bilel","Khalil","Yahya","Zakaria",
-            "Anis","Samir","Tarek","Houssem","Aymen"
+            "Youssef", "Omar", "Hedi", "Adam", "Rayan", "Ali", "Ilyes", "Aziz",
+            "Malek", "Wassim", "Ayoub", "Bilel", "Khalil", "Yahya", "Zakaria",
+            "Anis", "Samir", "Tarek", "Houssem", "Aymen"
     };
     private static final String[] GIRL_NAMES = {
-            "Yasmine","Sarra","Ines","Lina","Maryem","Aya","Nour","Ranim",
-            "Eya","Kenza","Syrine","Hiba","Cyrine","Farah","Amira","Rania",
-            "Chaima","Salma","Lilia","Sirine"
+            "Yasmine", "Sarra", "Ines", "Lina", "Maryem", "Aya", "Nour", "Ranim",
+            "Eya", "Kenza", "Syrine", "Hiba", "Cyrine", "Farah", "Amira", "Rania",
+            "Chaima", "Salma", "Lilia", "Sirine"
     };
     private static final String[] LAST_NAMES = {
-            "Trabelsi","Ben Salah","Ben Amor","Khelifi","Gharbi","Mansouri",
-            "Ferchichi","Hamdi","Saidi","Bouhlel","Dridi","Bouazizi",
-            "Chaabane","Jlassi","Mejri","Karoui","Sassi","Zouari","Rekik","Ayari"
+            "Trabelsi", "Ben Salah", "Ben Amor", "Khelifi", "Gharbi", "Mansouri",
+            "Ferchichi", "Hamdi", "Saidi", "Bouhlel", "Dridi", "Bouazizi",
+            "Chaabane", "Jlassi", "Mejri", "Karoui", "Sassi", "Zouari", "Rekik", "Ayari"
     };
     private static final String[] CITIES = {
-            "Bordeaux","Mérignac","Pessac","Talence","Bègles","Le Bouscat"
+            "Bordeaux", "Mérignac", "Pessac", "Talence", "Bègles", "Le Bouscat"
     };
     private static final String[] OCCUPATIONS = {
-            "Ingénieur","Enseignant","Infirmier","Commerçant","Fonctionnaire",
-            "Artisan","Cadre bancaire","Développeur","Médecin","Technicien",
-            "Consultant","Chauffeur","Cuisinier","Comptable","Avocat"
+            "Ingénieur", "Enseignant", "Infirmier", "Commerçant", "Fonctionnaire",
+            "Artisan", "Cadre bancaire", "Développeur", "Médecin", "Technicien",
+            "Consultant", "Chauffeur", "Cuisinier", "Comptable", "Avocat"
     };
 
     private static final String[] ACTIVE_CLASS_CODES = {
-            "CP-A","CP-B","CE1-A","CE1-B","CE2-A","CE2-B","CM1-A","CM1-B","CM2-A","CM2-B"
+            "CP-A", "CP-B", "CE1-A", "CE1-B", "CE2-A", "CE2-B", "CM1-A", "CM1-B", "CM2-A", "CM2-B"
     };
 
     /* ════════════════════════════════════════════════════════════════
      * ID generators
      * ════════════════════════════════════════════════════════════════ */
-    final AtomicLong institutionIdGen        = new AtomicLong(1L);
+    final AtomicLong institutionIdGen = new AtomicLong(1L);
     final AtomicLong institutionProfileIdGen = new AtomicLong(1L);
-    final AtomicLong academicPeriodIdGen     = new AtomicLong(1L);
-    final AtomicLong schoolYearIdGen         = new AtomicLong(1L);
-    final AtomicLong schoolLevelIdGen        = new AtomicLong(1L);
-    final AtomicLong schoolClassIdGen        = new AtomicLong(1L);
-    final AtomicLong parentIdGen             = new AtomicLong(1L);
-    final AtomicLong studentIdGen            = new AtomicLong(1L);
-    final AtomicLong studentParentLinkIdGen  = new AtomicLong(1L);
-    final AtomicLong staffIdGen              = new AtomicLong(1L);
-    final AtomicLong subjectIdGen            = new AtomicLong(1L);
-    final AtomicLong teacherIdGen            = new AtomicLong(1L);
-    final AtomicLong roomIdGen               = new AtomicLong(1L);
-    final AtomicLong resourceIdGen           = new AtomicLong(1L);
-    final AtomicLong budgetIdGen             = new AtomicLong(1L);
-    final AtomicLong lineItemIdGen           = new AtomicLong(1L);
-    final AtomicLong allocationIdGen         = new AtomicLong(1L);
-    final AtomicLong projectIdGen            = new AtomicLong(1L);
-    final AtomicLong milestoneIdGen          = new AtomicLong(1L);
-    final AtomicLong enrollmentIdGen         = new AtomicLong(1L);
-    final AtomicLong assignmentIdGen         = new AtomicLong(1L);
-    final AtomicLong paymentIdGen            = new AtomicLong(1L);
-    final AtomicLong messageIdGen            = new AtomicLong(1L);
-    final AtomicLong receiptIdGen            = new AtomicLong(1L);
-    final AtomicLong surveyIdGen             = new AtomicLong(1L);
-    final AtomicLong questionIdGen           = new AtomicLong(1L);
-    final AtomicLong answerIdGen             = new AtomicLong(1L);
-    final AtomicLong calendarEventIdGen      = new AtomicLong(1L);
-    final AtomicLong kpiIdGen                = new AtomicLong(1L);
-    final AtomicLong complianceIdGen         = new AtomicLong(1L);
-    final AtomicLong incidentIdGen           = new AtomicLong(1L);
-    final AtomicLong retentionPolicyIdGen    = new AtomicLong(1L);
-    final AtomicLong riskAssessmentIdGen     = new AtomicLong(1L);
-    final AtomicLong reportIdGen             = new AtomicLong(1L);
-    final AtomicLong regulationIdGen         = new AtomicLong(1L);
-    final AtomicLong settingsIdGen           = new AtomicLong(1L);
-    final AtomicLong fileIdGen               = new AtomicLong(1L);
-    final AtomicLong timetableIdGen          = new AtomicLong(1L);
-    final AtomicLong timetableSlotIdGen      = new AtomicLong(1L);
-    final AtomicLong auditLogIdGen           = new AtomicLong(1L);
-    final AtomicLong performanceIdGen        = new AtomicLong(1L);
+    final AtomicLong academicPeriodIdGen = new AtomicLong(1L);
+    final AtomicLong schoolYearIdGen = new AtomicLong(1L);
+    final AtomicLong schoolLevelIdGen = new AtomicLong(1L);
+    final AtomicLong schoolClassIdGen = new AtomicLong(1L);
+    final AtomicLong parentIdGen = new AtomicLong(1L);
+    final AtomicLong studentIdGen = new AtomicLong(1L);
+    final AtomicLong studentParentLinkIdGen = new AtomicLong(1L);
+    final AtomicLong staffIdGen = new AtomicLong(1L);
+    final AtomicLong subjectIdGen = new AtomicLong(1L);
+    final AtomicLong teacherIdGen = new AtomicLong(1L);
+    final AtomicLong roomIdGen = new AtomicLong(1L);
+    final AtomicLong resourceIdGen = new AtomicLong(1L);
+    final AtomicLong budgetIdGen = new AtomicLong(1L);
+    final AtomicLong lineItemIdGen = new AtomicLong(1L);
+    final AtomicLong allocationIdGen = new AtomicLong(1L);
+    final AtomicLong projectIdGen = new AtomicLong(1L);
+    final AtomicLong milestoneIdGen = new AtomicLong(1L);
+    final AtomicLong enrollmentIdGen = new AtomicLong(1L);
+    final AtomicLong assignmentIdGen = new AtomicLong(1L);
+    final AtomicLong paymentIdGen = new AtomicLong(1L);
+    final AtomicLong messageIdGen = new AtomicLong(1L);
+    final AtomicLong receiptIdGen = new AtomicLong(1L);
+    final AtomicLong surveyIdGen = new AtomicLong(1L);
+    final AtomicLong questionIdGen = new AtomicLong(1L);
+    final AtomicLong answerIdGen = new AtomicLong(1L);
+    final AtomicLong calendarEventIdGen = new AtomicLong(1L);
+    final AtomicLong kpiIdGen = new AtomicLong(1L);
+    final AtomicLong complianceIdGen = new AtomicLong(1L);
+    final AtomicLong incidentIdGen = new AtomicLong(1L);
+    final AtomicLong retentionPolicyIdGen = new AtomicLong(1L);
+    final AtomicLong riskAssessmentIdGen = new AtomicLong(1L);
+    final AtomicLong reportIdGen = new AtomicLong(1L);
+    final AtomicLong regulationIdGen = new AtomicLong(1L);
+    final AtomicLong settingsIdGen = new AtomicLong(1L);
+    final AtomicLong fileIdGen = new AtomicLong(1L);
+    final AtomicLong timetableIdGen = new AtomicLong(1L);
+    final AtomicLong timetableSlotIdGen = new AtomicLong(1L);
+    final AtomicLong auditLogIdGen = new AtomicLong(1L);
+    final AtomicLong performanceIdGen = new AtomicLong(1L);
 
     /* ════════════════════════════════════════════════════════════════
      * Entity collections
@@ -210,37 +213,37 @@ public class MockStore {
     final List<PerformanceDto> performances = new ArrayList<>();
 
     /* ── File byte storages ─────────────────────────────────────────── */
-    final Map<Long, Map<Long, byte[]>> institutionFiles            = new HashMap<>();
-    final Map<Long, byte[]>            institutionSingleFile       = new HashMap<>();
-    final Map<Long, byte[]>            institutionImage            = new HashMap<>();
-    final Map<Long, Map<Long, byte[]>> parentFiles                 = new HashMap<>();
-    final Map<Long, byte[]>            parentSingleFile            = new HashMap<>();
-    final Map<Long, byte[]>            parentImage                 = new HashMap<>();
-    final Map<Long, Map<Long, byte[]>> staffFiles                  = new HashMap<>();
-    final Map<Long, byte[]>            staffSingleFile             = new HashMap<>();
-    final Map<Long, byte[]>            staffImage                  = new HashMap<>();
-    final Map<Long, Map<Long, byte[]>> studentFiles                = new HashMap<>();
-    final Map<Long, byte[]>            studentSingleFile           = new HashMap<>();
-    final Map<Long, byte[]>            studentImage                = new HashMap<>();
-    final Map<Long, Map<Long, byte[]>> academicPeriodFiles         = new HashMap<>();
-    final Map<Long, Map<Long, byte[]>> schoolLevelFiles            = new HashMap<>();
-    final Map<Long, Map<Long, byte[]>> schoolYearFiles             = new HashMap<>();
-    final Map<Long, Map<Long, byte[]>> budgetFiles                 = new HashMap<>();
-    final Map<Long, Map<Long, byte[]>> budgetLineFiles             = new HashMap<>();
-    final Map<Long, Map<Long, byte[]>> budgetAllocationFiles       = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> institutionFiles = new HashMap<>();
+    final Map<Long, byte[]> institutionSingleFile = new HashMap<>();
+    final Map<Long, byte[]> institutionImage = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> parentFiles = new HashMap<>();
+    final Map<Long, byte[]> parentSingleFile = new HashMap<>();
+    final Map<Long, byte[]> parentImage = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> staffFiles = new HashMap<>();
+    final Map<Long, byte[]> staffSingleFile = new HashMap<>();
+    final Map<Long, byte[]> staffImage = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> studentFiles = new HashMap<>();
+    final Map<Long, byte[]> studentSingleFile = new HashMap<>();
+    final Map<Long, byte[]> studentImage = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> academicPeriodFiles = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> schoolLevelFiles = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> schoolYearFiles = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> budgetFiles = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> budgetLineFiles = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> budgetAllocationFiles = new HashMap<>();
 
-    final Map<Long, byte[]>            academicPeriodSingleFile    = new HashMap<>();
-    final Map<Long, byte[]>            academicPeriodImage         = new HashMap<>();
-    final Map<Long, byte[]>            schoolLevelSingleFile       = new HashMap<>();
-    final Map<Long, byte[]>            schoolLevelImage            = new HashMap<>();
-    final Map<Long, byte[]>            schoolYearSingleFile        = new HashMap<>();
-    final Map<Long, byte[]>            schoolYearImage             = new HashMap<>();
-    final Map<Long, byte[]>            budgetSingleFile            = new HashMap<>();
-    final Map<Long, byte[]>            budgetImage                 = new HashMap<>();
-    final Map<Long, byte[]>            budgetLineSingleFile        = new HashMap<>();
-    final Map<Long, byte[]>            budgetLineImage             = new HashMap<>();
-    final Map<Long, byte[]>            budgetAllocationSingleFile  = new HashMap<>();
-    final Map<Long, byte[]>            budgetAllocationImage       = new HashMap<>();
+    final Map<Long, byte[]> academicPeriodSingleFile = new HashMap<>();
+    final Map<Long, byte[]> academicPeriodImage = new HashMap<>();
+    final Map<Long, byte[]> schoolLevelSingleFile = new HashMap<>();
+    final Map<Long, byte[]> schoolLevelImage = new HashMap<>();
+    final Map<Long, byte[]> schoolYearSingleFile = new HashMap<>();
+    final Map<Long, byte[]> schoolYearImage = new HashMap<>();
+    final Map<Long, byte[]> budgetSingleFile = new HashMap<>();
+    final Map<Long, byte[]> budgetImage = new HashMap<>();
+    final Map<Long, byte[]> budgetLineSingleFile = new HashMap<>();
+    final Map<Long, byte[]> budgetLineImage = new HashMap<>();
+    final Map<Long, byte[]> budgetAllocationSingleFile = new HashMap<>();
+    final Map<Long, byte[]> budgetAllocationImage = new HashMap<>();
 
     /* ════════════════════════════════════════════════════════════════
      * Bootstrap
@@ -343,10 +346,10 @@ public class MockStore {
         schoolYear("SY2026", "2026-2027", SY2026_START, SY2026_END, false);
         schoolYear("SY2027", "2027-2028", SY2027_START, SY2027_END, false);
 
-        schoolLevel("CP",  "CP",  IEnumSchoolCycle.Types.ELEMENTARY, 1, 6,  7);
-        schoolLevel("CE1", "CE1", IEnumSchoolCycle.Types.ELEMENTARY, 2, 7,  8);
-        schoolLevel("CE2", "CE2", IEnumSchoolCycle.Types.ELEMENTARY, 3, 8,  9);
-        schoolLevel("CM1", "CM1", IEnumSchoolCycle.Types.ELEMENTARY, 4, 9,  10);
+        schoolLevel("CP", "CP", IEnumSchoolCycle.Types.ELEMENTARY, 1, 6, 7);
+        schoolLevel("CE1", "CE1", IEnumSchoolCycle.Types.ELEMENTARY, 2, 7, 8);
+        schoolLevel("CE2", "CE2", IEnumSchoolCycle.Types.ELEMENTARY, 3, 8, 9);
+        schoolLevel("CM1", "CM1", IEnumSchoolCycle.Types.ELEMENTARY, 4, 9, 10);
         schoolLevel("CM2", "CM2", IEnumSchoolCycle.Types.ELEMENTARY, 5, 10, 11);
     }
 
@@ -377,18 +380,18 @@ public class MockStore {
     private String colorFor(IEnumSchoolCycle.Types cycle) {
         return switch (cycle.group()) {
             case EARLY_CHILDHOOD -> "#F59E0B";
-            case COMPULSORY      -> "#3B82F6";
-            case HIGHER          -> "#A855F7";
-            default              -> "#64748B";
+            case COMPULSORY -> "#3B82F6";
+            case HIGHER -> "#A855F7";
+            default -> "#64748B";
         };
     }
 
     private String iconFor(IEnumSchoolCycle.Types cycle) {
         return switch (cycle.group()) {
             case EARLY_CHILDHOOD -> "baby";
-            case COMPULSORY      -> "school";
-            case HIGHER          -> "graduation-cap";
-            default              -> "book";
+            case COMPULSORY -> "school";
+            case HIGHER -> "graduation-cap";
+            default -> "book";
         };
     }
 
@@ -400,36 +403,36 @@ public class MockStore {
         // SY2024
         academicPeriod("2024-P1", "P1 — Septembre / Octobre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
-                LocalDate.of(2024, 9, 2),  LocalDate.of(2024, 10, 18), false);
+                LocalDate.of(2024, 9, 2), LocalDate.of(2024, 10, 18), false);
         academicPeriod("2024-P2", "P2 — Novembre / Décembre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
                 LocalDate.of(2024, 11, 4), LocalDate.of(2024, 12, 20), false);
         academicPeriod("2024-P3", "P3 — Janvier / Février",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
-                LocalDate.of(2025, 1, 6),  LocalDate.of(2025, 2, 14), false);
+                LocalDate.of(2025, 1, 6), LocalDate.of(2025, 2, 14), false);
         academicPeriod("2024-P4", "P4 — Mars / Avril",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
-                LocalDate.of(2025, 3, 3),  LocalDate.of(2025, 4, 11), false);
+                LocalDate.of(2025, 3, 3), LocalDate.of(2025, 4, 11), false);
         academicPeriod("2024-P5", "P5 — Mai / Juin",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
-                LocalDate.of(2025, 4, 28), LocalDate.of(2025, 7, 4),  false);
+                LocalDate.of(2025, 4, 28), LocalDate.of(2025, 7, 4), false);
 
         // SY2025
         academicPeriod("2025-P1", "P1 — Septembre / Octobre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
-                LocalDate.of(2025, 9, 1),  LocalDate.of(2025, 10, 17), false);
+                LocalDate.of(2025, 9, 1), LocalDate.of(2025, 10, 17), false);
         academicPeriod("2025-P2", "P2 — Novembre / Décembre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
                 LocalDate.of(2025, 11, 3), LocalDate.of(2025, 12, 19), true);
         academicPeriod("2026-P3", "P3 — Janvier / Février",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
-                LocalDate.of(2026, 1, 5),  LocalDate.of(2026, 2, 13), false);
+                LocalDate.of(2026, 1, 5), LocalDate.of(2026, 2, 13), false);
         academicPeriod("2026-P4", "P4 — Mars / Avril",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
-                LocalDate.of(2026, 3, 2),  LocalDate.of(2026, 4, 10), false);
+                LocalDate.of(2026, 3, 2), LocalDate.of(2026, 4, 10), false);
         academicPeriod("2026-P5", "P5 — Mai / Juin",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
-                LocalDate.of(2026, 4, 27), LocalDate.of(2026, 7, 3),  false);
+                LocalDate.of(2026, 4, 27), LocalDate.of(2026, 7, 3), false);
 
         // SY2026 — planning
         academicPeriod("2026-2027-P1", "P1 — Septembre / Octobre",
@@ -442,19 +445,19 @@ public class MockStore {
         // SY2027 — planning
         academicPeriod("2027-P1", "P1 — Septembre / Octobre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
-                LocalDate.of(2027, 9, 1),  LocalDate.of(2027, 10, 15), false);
+                LocalDate.of(2027, 9, 1), LocalDate.of(2027, 10, 15), false);
         academicPeriod("2027-P2", "P2 — Novembre / Décembre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
                 LocalDate.of(2027, 11, 2), LocalDate.of(2027, 12, 17), false);
         academicPeriod("2028-P3", "P3 — Janvier / Février",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
-                LocalDate.of(2028, 1, 3),  LocalDate.of(2028, 2, 11), false);
+                LocalDate.of(2028, 1, 3), LocalDate.of(2028, 2, 11), false);
         academicPeriod("2028-P4", "P4 — Mars / Avril",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
-                LocalDate.of(2028, 2, 28), LocalDate.of(2028, 4, 7),  false);
+                LocalDate.of(2028, 2, 28), LocalDate.of(2028, 4, 7), false);
         academicPeriod("2028-P5", "P5 — Mai / Juin",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
-                LocalDate.of(2028, 4, 24), LocalDate.of(2028, 7, 4),  false);
+                LocalDate.of(2028, 4, 24), LocalDate.of(2028, 7, 4), false);
     }
 
     private void academicPeriod(String code, String name, IEnumAcademicPeriodType.Types type,
@@ -475,7 +478,7 @@ public class MockStore {
 
     private void initSchoolClasses() {
         // Historical — SY2024
-        schoolClass("CP-A-2024",  "CP A 2024",  "CP",  "SY2024", "Générale",
+        schoolClass("CP-A-2024", "CP A 2024", "CP", "SY2024", "Générale",
                 STUDENTS_PER_CLASS, STUDENTS_PER_CLASS, IEnumClassStatus.Types.ARCHIVED);
         schoolClass("CE1-A-2024", "CE1 A 2024", "CE1", "SY2024", "Générale",
                 STUDENTS_PER_CLASS, STUDENTS_PER_CLASS, IEnumClassStatus.Types.ARCHIVED);
@@ -484,11 +487,11 @@ public class MockStore {
 
         // Current — SY2025
         String[][] defs2025 = {
-                {"CP-A","CP A","CP"}, {"CP-B","CP B","CP"},
-                {"CE1-A","CE1 A","CE1"}, {"CE1-B","CE1 B","CE1"},
-                {"CE2-A","CE2 A","CE2"}, {"CE2-B","CE2 B","CE2"},
-                {"CM1-A","CM1 A","CM1"}, {"CM1-B","CM1 B","CM1"},
-                {"CM2-A","CM2 A","CM2"}, {"CM2-B","CM2 B","CM2"},
+                {"CP-A", "CP A", "CP"}, {"CP-B", "CP B", "CP"},
+                {"CE1-A", "CE1 A", "CE1"}, {"CE1-B", "CE1 B", "CE1"},
+                {"CE2-A", "CE2 A", "CE2"}, {"CE2-B", "CE2 B", "CE2"},
+                {"CM1-A", "CM1 A", "CM1"}, {"CM1-B", "CM1 B", "CM1"},
+                {"CM2-A", "CM2 A", "CM2"}, {"CM2-B", "CM2 B", "CM2"},
         };
         for (String[] d : defs2025) {
             schoolClass(d[0], d[1], d[2], "SY2025", "Générale",
@@ -497,11 +500,11 @@ public class MockStore {
 
         // Upcoming — SY2027 (planning)
         String[][] defs2027 = {
-                {"CP-A-2027","CP A 2027","CP"},   {"CP-B-2027","CP B 2027","CP"},
-                {"CE1-A-2027","CE1 A 2027","CE1"}, {"CE1-B-2027","CE1 B 2027","CE1"},
-                {"CE2-A-2027","CE2 A 2027","CE2"}, {"CE2-B-2027","CE2 B 2027","CE2"},
-                {"CM1-A-2027","CM1 A 2027","CM1"}, {"CM1-B-2027","CM1 B 2027","CM1"},
-                {"CM2-A-2027","CM2 A 2027","CM2"}, {"CM2-B-2027","CM2 B 2027","CM2"},
+                {"CP-A-2027", "CP A 2027", "CP"}, {"CP-B-2027", "CP B 2027", "CP"},
+                {"CE1-A-2027", "CE1 A 2027", "CE1"}, {"CE1-B-2027", "CE1 B 2027", "CE1"},
+                {"CE2-A-2027", "CE2 A 2027", "CE2"}, {"CE2-B-2027", "CE2 B 2027", "CE2"},
+                {"CM1-A-2027", "CM1 A 2027", "CM1"}, {"CM1-B-2027", "CM1 B 2027", "CM1"},
+                {"CM2-A-2027", "CM2 A 2027", "CM2"}, {"CM2-B-2027", "CM2 B 2027", "CM2"},
         };
         for (String[] d : defs2027) {
             schoolClass(d[0], d[1], d[2], "SY2027", "Générale",
@@ -529,21 +532,21 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initSubjectsAndTeachers() {
-        subject("FRAN",  "Français",                     5, IEnumSubjectCategory.Types.FUNDAMENTALS, 10);
-        subject("MATHS", "Mathématiques",                5, IEnumSubjectCategory.Types.FUNDAMENTALS,  5);
-        subject("SCIV",  "Questionner le monde",         2, IEnumSubjectCategory.Types.SCIENTIFIC,    3);
-        subject("HIST",  "Histoire-Géographie",          2, IEnumSubjectCategory.Types.HUMANITIES,    3);
-        subject("EMC",   "Enseignement moral et civique",1, IEnumSubjectCategory.Types.HUMANITIES,    1);
-        subject("ANG",   "Anglais",                      2, IEnumSubjectCategory.Types.LANGUAGES,     2);
-        subject("EPS",   "Éducation physique et sportive",1,IEnumSubjectCategory.Types.SPORT,          3);
-        subject("ARTS",  "Arts plastiques",              1, IEnumSubjectCategory.Types.ARTISTIC,      1);
-        subject("MUS",   "Éducation musicale",           1, IEnumSubjectCategory.Types.ARTISTIC,      1);
-        subject("INFO",  "Informatique",                 1, IEnumSubjectCategory.Types.TECHNOLOGICAL, 1);
+        subject("FRAN", "Français", 5, IEnumSubjectCategory.Types.FUNDAMENTALS, 10);
+        subject("MATHS", "Mathématiques", 5, IEnumSubjectCategory.Types.FUNDAMENTALS, 5);
+        subject("SCIV", "Questionner le monde", 2, IEnumSubjectCategory.Types.SCIENTIFIC, 3);
+        subject("HIST", "Histoire-Géographie", 2, IEnumSubjectCategory.Types.HUMANITIES, 3);
+        subject("EMC", "Enseignement moral et civique", 1, IEnumSubjectCategory.Types.HUMANITIES, 1);
+        subject("ANG", "Anglais", 2, IEnumSubjectCategory.Types.LANGUAGES, 2);
+        subject("EPS", "Éducation physique et sportive", 1, IEnumSubjectCategory.Types.SPORT, 3);
+        subject("ARTS", "Arts plastiques", 1, IEnumSubjectCategory.Types.ARTISTIC, 1);
+        subject("MUS", "Éducation musicale", 1, IEnumSubjectCategory.Types.ARTISTIC, 1);
+        subject("INFO", "Informatique", 1, IEnumSubjectCategory.Types.TECHNOLOGICAL, 1);
 
         for (int i = 0; i < ACTIVE_CLASS_CODES.length; i++) {
             boolean female = (i % 2 == 0);
             String firstName = female ? MOTHER_NAMES[i] : FATHER_NAMES[i];
-            String lastName  = LAST_NAMES[i];
+            String lastName = LAST_NAMES[i];
             String level = ACTIVE_CLASS_CODES[i].substring(0, ACTIVE_CLASS_CODES[i].indexOf('-'));
             teacher("TCH-" + String.format("%05d", 100 + i + 1),
                     firstName, lastName,
@@ -561,42 +564,42 @@ public class MockStore {
 
         specialistTeacher("TCH-00201", "Alice", "Ricard",
                 IEnumGender.Types.FEMALE, "anglais@jules-ferry.edu",
-                "Anglais", "ANG", List.of("CP","CE1","CE2","CM1","CM2"), 2015,
+                "Anglais", "ANG", List.of("CP", "CE1", "CE2", "CM1", "CM2"), 2015,
                 List.of("Master LLCER Anglais", "CAP P.E."),
                 List.of("Pédagogie actionnelle"),
                 List.of("Cambridge CELTA (2016)"),
                 List.of("Immersion linguistique UK (2018)"));
         specialistTeacher("TCH-00202", "David", "Mercier",
                 IEnumGender.Types.MALE, "anglais2@jules-ferry.edu",
-                "Anglais", "ANG", List.of("CE1","CE2","CM1","CM2"), 2018,
+                "Anglais", "ANG", List.of("CE1", "CE2", "CM1", "CM2"), 2018,
                 List.of("Licence LLCER Anglais"),
                 List.of("Théâtre en anglais"),
                 List.of("TEFL (2019)"),
                 List.of("Formation numérique 2024"));
         specialistTeacher("TCH-00203", "Nora", "Trabelsi",
                 IEnumGender.Types.FEMALE, "eps@jules-ferry.edu",
-                "EPS", "EPS", List.of("CP","CE1","CE2","CM1","CM2"), 2016,
+                "EPS", "EPS", List.of("CP", "CE1", "CE2", "CM1", "CM2"), 2016,
                 List.of("Licence STAPS", "CAP P.E."),
                 List.of("Natation", "Athlétisme"),
                 List.of("BNSSA (2015)"),
                 List.of("Sécurité piscine (2021)"));
         specialistTeacher("TCH-00204", "Marc", "Lefevre",
                 IEnumGender.Types.MALE, "arts@jules-ferry.edu",
-                "Arts", "ARTS", List.of("CP","CE1","CE2"), 2019,
+                "Arts", "ARTS", List.of("CP", "CE1", "CE2"), 2019,
                 List.of("DNSEP Arts plastiques"),
                 List.of("Sérigraphie", "Illustration"),
                 List.of("AFPS (2020)"),
                 List.of("Formation numérique 2023"));
         specialistTeacher("TCH-00205", "Julie", "Roussel",
                 IEnumGender.Types.FEMALE, "musique@jules-ferry.edu",
-                "Musique", "MUS", List.of("CP","CE1","CE2"), 2020,
+                "Musique", "MUS", List.of("CP", "CE1", "CE2"), 2020,
                 List.of("DEM Musique"),
                 List.of("Direction de chœur"),
                 List.of("Certification musicale (2018)"),
                 List.of("Formation numérique 2024"));
         specialistTeacher("TCH-00206", "Hakim", "Ben Ali",
                 IEnumGender.Types.MALE, "sciences@jules-ferry.edu",
-                "Sciences", "SCIV", List.of("CE2","CM1","CM2"), 2021,
+                "Sciences", "SCIV", List.of("CE2", "CM1", "CM2"), 2021,
                 List.of("Master Sciences de la vie"),
                 List.of("Expérimentation en classe"),
                 List.of("SST (2022)"),
@@ -708,51 +711,51 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initStaff() {
-        staff("STF-00001", "Amina",  "Ben Salah", IEnumGender.Types.FEMALE,
+        staff("STF-00001", "Amina", "Ben Salah", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.MANAGEMENT, IEnumStaffStatus.Types.ACTIVE,
                 "MANAGEMENT", "Directrice", "A1", "Direction", null,
                 LocalDate.of(2008, 9, 1), null);
-        staff("STF-00002", "Hatem",  "Khelifi",   IEnumGender.Types.MALE,
+        staff("STF-00002", "Hatem", "Khelifi", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.MANAGEMENT, IEnumStaffStatus.Types.ACTIVE,
                 "MANAGEMENT", "Directeur adjoint", "A2", "Direction", "MATHS",
                 LocalDate.of(2012, 9, 1), 1L);
-        staff("STF-00003", "Slim",   "Hamdi",     IEnumGender.Types.MALE,
+        staff("STF-00003", "Slim", "Hamdi", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.ADMINISTRATIVE, IEnumStaffStatus.Types.ACTIVE,
                 "ADMINISTRATIVE", "Secrétaire", "B1", "Scolarité", null,
                 LocalDate.of(2015, 9, 1), 2L);
-        staff("STF-00004", "Nadia",  "Saidi",     IEnumGender.Types.FEMALE,
+        staff("STF-00004", "Nadia", "Saidi", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.ADMINISTRATIVE, IEnumStaffStatus.Types.ACTIVE,
                 "ADMINISTRATIVE", "Comptable", "B2", "Comptabilité", null,
                 LocalDate.of(2016, 9, 1), 2L);
-        staff("STF-00005", "Anis",   "Ferchichi", IEnumGender.Types.MALE,
+        staff("STF-00005", "Anis", "Ferchichi", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.TECHNICAL, IEnumStaffStatus.Types.ACTIVE,
                 "TECHNICAL", "Technicien informatique", "C1", "DSI", "INFO",
                 LocalDate.of(2018, 9, 1), 2L);
-        staff("STF-00006", "Fatma",  "Bouhlel",   IEnumGender.Types.FEMALE,
+        staff("STF-00006", "Fatma", "Bouhlel", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.HEALTH, IEnumStaffStatus.Types.ACTIVE,
                 "HEALTH", "Infirmière scolaire", "C2", "Infirmerie", null,
                 LocalDate.of(2014, 9, 1), 1L);
-        staff("STF-00007", "Wafa",   "Dridi",     IEnumGender.Types.FEMALE,
+        staff("STF-00007", "Wafa", "Dridi", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.COUNSELLING, IEnumStaffStatus.Types.ACTIVE,
                 "COUNSELLING", "Psychologue scolaire", "A2", "Vie scolaire", null,
                 LocalDate.of(2019, 9, 1), 1L);
-        staff("STF-00008", "Chiraz", "Ben Amor",  IEnumGender.Types.FEMALE,
+        staff("STF-00008", "Chiraz", "Ben Amor", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.LIBRARY, IEnumStaffStatus.Types.ACTIVE,
                 "LIBRARY", "Bibliothécaire", "C2", "Bibliothèque", null,
                 LocalDate.of(2013, 9, 1), 1L);
-        staff("STF-00009", "Rachid", "Gharbi",    IEnumGender.Types.MALE,
+        staff("STF-00009", "Rachid", "Gharbi", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.SUPPORT, IEnumStaffStatus.Types.ACTIVE,
                 "SUPPORT", "AESH (accompagnant)", "C1", "Vie scolaire", null,
                 LocalDate.of(2020, 9, 1), 7L);
-        staff("STF-00010", "Sonia",  "Mansouri",  IEnumGender.Types.FEMALE,
+        staff("STF-00010", "Sonia", "Mansouri", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.SUPPORT, IEnumStaffStatus.Types.ACTIVE,
                 "SUPPORT", "ATSEM", "C1", "Maternelle", null,
                 LocalDate.of(2017, 9, 1), 3L);
-        staff("STF-00011", "Mounir", "Zouari",    IEnumGender.Types.MALE,
+        staff("STF-00011", "Mounir", "Zouari", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.SERVICE, IEnumStaffStatus.Types.ACTIVE,
                 "SERVICE", "Gardien", "D1", "Sécurité", null,
                 LocalDate.of(2011, 9, 1), 3L);
-        staff("STF-00012", "Naima",  "Chaabane",  IEnumGender.Types.FEMALE,
+        staff("STF-00012", "Naima", "Chaabane", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.SERVICE, IEnumStaffStatus.Types.ACTIVE,
                 "SERVICE", "Agent d'entretien", "D1", "Entretien", null,
                 LocalDate.of(2019, 9, 1), 3L);
@@ -908,7 +911,7 @@ public class MockStore {
         List<ParentDto> mothers = new ArrayList<>(TOTAL_FAMILIES);
 
         for (int i = 0; i < TOTAL_FAMILIES; i++) {
-            String lastName    = LAST_NAMES[i % LAST_NAMES.length];
+            String lastName = LAST_NAMES[i % LAST_NAMES.length];
             String fatherFirst = FATHER_NAMES[i % FATHER_NAMES.length];
             String motherFirst = MOTHER_NAMES[i % MOTHER_NAMES.length];
             String city = pickCity(i);
@@ -961,7 +964,7 @@ public class MockStore {
     }
 
     private int birthYearForLevel(String classCode) {
-        if (classCode.startsWith("CP"))  return 2019;
+        if (classCode.startsWith("CP")) return 2019;
         if (classCode.startsWith("CE1")) return 2018;
         if (classCode.startsWith("CE2")) return 2017;
         if (classCode.startsWith("CM1")) return 2016;
@@ -969,17 +972,19 @@ public class MockStore {
         return 2019;
     }
 
-    private String pickCity(int i)   { return CITIES[i % CITIES.length]; }
+    private String pickCity(int i) {
+        return CITIES[i % CITIES.length];
+    }
 
     private String pickPostal(String city) {
         return switch (city) {
-            case "Bordeaux"   -> "33000";
-            case "Mérignac"   -> "33700";
-            case "Pessac"     -> "33600";
-            case "Talence"    -> "33400";
-            case "Bègles"     -> "33130";
+            case "Bordeaux" -> "33000";
+            case "Mérignac" -> "33700";
+            case "Pessac" -> "33600";
+            case "Talence" -> "33400";
+            case "Bègles" -> "33130";
             case "Le Bouscat" -> "33110";
-            default           -> "33000";
+            default -> "33000";
         };
     }
 
@@ -1074,7 +1079,7 @@ public class MockStore {
     }
 
     private String pickBloodType(long idx) {
-        String[] types = {"A+","A-","B+","B-","AB+","AB-","O+","O-"};
+        String[] types = {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"};
         return types[(int) (idx % types.length)];
     }
 
@@ -1113,40 +1118,40 @@ public class MockStore {
                 LocalDate.of(2025, 9, 1), LocalDate.of(2026, 6, 30),
                 28000, IEnumProjectStatus.Types.IN_PROGRESS, 55, "Mme Ben Salah");
         milestone(p1, "Étude technique", LocalDate.of(2025, 10, 15), true, "Plans validés");
-        milestone(p1, "Achat mobilier",  LocalDate.of(2025, 12, 10), false, "Commande à passer");
-        milestone(p1, "Travaux",         LocalDate.of(2026, 3, 15),  false, "Démarrage en janvier");
-        milestone(p1, "Réception",       LocalDate.of(2026, 6, 20),  false, "Inspection finale");
+        milestone(p1, "Achat mobilier", LocalDate.of(2025, 12, 10), false, "Commande à passer");
+        milestone(p1, "Travaux", LocalDate.of(2026, 3, 15), false, "Démarrage en janvier");
+        milestone(p1, "Réception", LocalDate.of(2026, 6, 20), false, "Inspection finale");
 
         ProjectDto p2 = project("PRJ-2026-001", "Équipement numérique",
                 "Déploiement de tablettes et formation des enseignants",
                 LocalDate.of(2026, 1, 10), LocalDate.of(2026, 12, 20),
                 22000, IEnumProjectStatus.Types.PLANNED, 10, "M. Khelifi");
         milestone(p2, "Achat matériel", LocalDate.of(2026, 2, 15), false, "Budget validé");
-        milestone(p2, "Formation",      LocalDate.of(2026, 4, 1),  false, "2 sessions");
-        milestone(p2, "Déploiement",    LocalDate.of(2026, 9, 1),  false, "Toutes les classes");
+        milestone(p2, "Formation", LocalDate.of(2026, 4, 1), false, "2 sessions");
+        milestone(p2, "Déploiement", LocalDate.of(2026, 9, 1), false, "Toutes les classes");
 
         ProjectDto p3 = project("PRJ-2025-002", "Jardin pédagogique",
                 "Création d'un potager pédagogique avec les élèves",
                 LocalDate.of(2025, 4, 1), LocalDate.of(2025, 11, 30),
                 4500, IEnumProjectStatus.Types.COMPLETED, 100, "Mme Dridi");
-        milestone(p3, "Préparation terrain", LocalDate.of(2025, 5, 1),  true, "Terrain retourné");
-        milestone(p3, "Plantations",         LocalDate.of(2025, 6, 15), true, "Légumes plantés");
-        milestone(p3, "Récolte",             LocalDate.of(2025, 10, 1), true, "Exposition aux parents");
+        milestone(p3, "Préparation terrain", LocalDate.of(2025, 5, 1), true, "Terrain retourné");
+        milestone(p3, "Plantations", LocalDate.of(2025, 6, 15), true, "Légumes plantés");
+        milestone(p3, "Récolte", LocalDate.of(2025, 10, 1), true, "Exposition aux parents");
 
         ProjectDto p4 = project("PRJ-2026-002", "Cantine — circuit court",
                 "Adhésion à un réseau d'approvisionnement local",
                 LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31),
                 8000, IEnumProjectStatus.Types.PLANNED, 0, "Mme Ben Salah");
         milestone(p4, "Sélection fournisseurs", LocalDate.of(2026, 3, 1), false, "3 fournisseurs minimum");
-        milestone(p4, "Communication parents",  LocalDate.of(2026, 5, 1), false, "Réunion d'information");
+        milestone(p4, "Communication parents", LocalDate.of(2026, 5, 1), false, "Réunion d'information");
 
         ProjectDto p5 = project("PRJ-2027-001", "Plan numérique 2027-2028",
                 "Renouvellement du parc informatique et déploiement d'outils IA pédagogiques",
                 LocalDate.of(2027, 1, 10), LocalDate.of(2028, 12, 20),
                 45000, IEnumProjectStatus.Types.PLANNED, 0, "M. Ferchichi");
-        milestone(p5, "Audit du parc existant",     LocalDate.of(2027, 3, 1), false, "Inventaire complet");
-        milestone(p5, "Appel d'offres",             LocalDate.of(2027, 5, 15), false, "3 fournisseurs minimum");
-        milestone(p5, "Déploiement pilote",         LocalDate.of(2027, 11, 1), false, "2 classes pilotes");
+        milestone(p5, "Audit du parc existant", LocalDate.of(2027, 3, 1), false, "Inventaire complet");
+        milestone(p5, "Appel d'offres", LocalDate.of(2027, 5, 15), false, "3 fournisseurs minimum");
+        milestone(p5, "Déploiement pilote", LocalDate.of(2027, 11, 1), false, "2 classes pilotes");
         milestone(p5, "Généralisation + formation", LocalDate.of(2028, 9, 1), false, "Toutes les classes");
     }
 
@@ -1184,15 +1189,15 @@ public class MockStore {
                 IEnumBudgetCategory.Types.OPERATING, IEnumBudgetStatus.Types.ACTIVE,
                 2025, LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31),
                 null, "Budget principal de l'exercice");
-        line(b1, IEnumBudgetLineCategory.Types.SALARY,         "Salaires enseignants",    IEnumLineType.Types.EXPENSE, "900000", "450000");
-        line(b1, IEnumBudgetLineCategory.Types.SALARY,         "Salaires administratifs", IEnumLineType.Types.EXPENSE, "180000", "95000");
-        line(b1, IEnumBudgetLineCategory.Types.EQUIPMENT,      "Matériel pédagogique",    IEnumLineType.Types.EXPENSE,  "35000",  "18000");
-        line(b1, IEnumBudgetLineCategory.Types.UTILITIES,      "Électricité / chauffage", IEnumLineType.Types.EXPENSE,  "28000",  "14000");
-        line(b1, IEnumBudgetLineCategory.Types.SUPPLIES,       "Fournitures scolaires",   IEnumLineType.Types.EXPENSE,  "15000",   "8000");
-        line(b1, IEnumBudgetLineCategory.Types.SUBSIDY_INCOME, "Subventions État",        IEnumLineType.Types.REVENUE, "180000", "120000");
-        allocation(b1, IEnumAllocationType.Types.CLASS,   "CP-A",  "Classe CP A",     "20000.00", "8.00");
-        allocation(b1, IEnumAllocationType.Types.CLASS,   "CM2-A", "Classe CM2 A",    "25000.00", "10.00");
-        allocation(b1, IEnumAllocationType.Types.STUDENT, "BIB-01","Bibliothèque",    "8000.00",  "3.20");
+        line(b1, IEnumBudgetLineCategory.Types.SALARY, "Salaires enseignants", IEnumLineType.Types.EXPENSE, "900000", "450000");
+        line(b1, IEnumBudgetLineCategory.Types.SALARY, "Salaires administratifs", IEnumLineType.Types.EXPENSE, "180000", "95000");
+        line(b1, IEnumBudgetLineCategory.Types.EQUIPMENT, "Matériel pédagogique", IEnumLineType.Types.EXPENSE, "35000", "18000");
+        line(b1, IEnumBudgetLineCategory.Types.UTILITIES, "Électricité / chauffage", IEnumLineType.Types.EXPENSE, "28000", "14000");
+        line(b1, IEnumBudgetLineCategory.Types.SUPPLIES, "Fournitures scolaires", IEnumLineType.Types.EXPENSE, "15000", "8000");
+        line(b1, IEnumBudgetLineCategory.Types.SUBSIDY_INCOME, "Subventions État", IEnumLineType.Types.REVENUE, "180000", "120000");
+        allocation(b1, IEnumAllocationType.Types.CLASS, "CP-A", "Classe CP A", "20000.00", "8.00");
+        allocation(b1, IEnumAllocationType.Types.CLASS, "CM2-A", "Classe CM2 A", "25000.00", "10.00");
+        allocation(b1, IEnumAllocationType.Types.STUDENT, "BIB-01", "Bibliothèque", "8000.00", "3.20");
         computeBudgetTotals(b1);
 
         BudgetDto b2 = budget("BUD-2025-002", "Budget pédagogique 2025",
@@ -1200,8 +1205,8 @@ public class MockStore {
                 IEnumBudgetCategory.Types.PROJECT, IEnumBudgetStatus.Types.ACTIVE,
                 2025, LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31),
                 "PRJ-2025-002", "Sorties et activités");
-        line(b2, IEnumBudgetLineCategory.Types.SUPPLIES,       "Fournitures de classe",    IEnumLineType.Types.EXPENSE, "12000", "7000");
-        line(b2, IEnumBudgetLineCategory.Types.EQUIPMENT,      "Matériel de sport",        IEnumLineType.Types.EXPENSE,  "8000", "4000");
+        line(b2, IEnumBudgetLineCategory.Types.SUPPLIES, "Fournitures de classe", IEnumLineType.Types.EXPENSE, "12000", "7000");
+        line(b2, IEnumBudgetLineCategory.Types.EQUIPMENT, "Matériel de sport", IEnumLineType.Types.EXPENSE, "8000", "4000");
         line(b2, IEnumBudgetLineCategory.Types.SUBSIDY_INCOME, "Subventions collectivité", IEnumLineType.Types.REVENUE, "10000", "7000");
         computeBudgetTotals(b2);
 
@@ -1210,9 +1215,9 @@ public class MockStore {
                 IEnumBudgetCategory.Types.OPERATING, IEnumBudgetStatus.Types.DRAFT,
                 2026, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31),
                 null, "En préparation");
-        line(b3, IEnumBudgetLineCategory.Types.SALARY,    "Salaires enseignants",    IEnumLineType.Types.EXPENSE, "920000", "0");
-        line(b3, IEnumBudgetLineCategory.Types.SALARY,    "Salaires administratifs", IEnumLineType.Types.EXPENSE, "185000", "0");
-        line(b3, IEnumBudgetLineCategory.Types.EQUIPMENT, "Matériel pédagogique",    IEnumLineType.Types.EXPENSE,  "38000", "0");
+        line(b3, IEnumBudgetLineCategory.Types.SALARY, "Salaires enseignants", IEnumLineType.Types.EXPENSE, "920000", "0");
+        line(b3, IEnumBudgetLineCategory.Types.SALARY, "Salaires administratifs", IEnumLineType.Types.EXPENSE, "185000", "0");
+        line(b3, IEnumBudgetLineCategory.Types.EQUIPMENT, "Matériel pédagogique", IEnumLineType.Types.EXPENSE, "38000", "0");
         computeBudgetTotals(b3);
 
         BudgetDto b4 = budget("BUD-2024-001", "Budget fonctionnement 2024",
@@ -1220,9 +1225,9 @@ public class MockStore {
                 IEnumBudgetCategory.Types.OPERATING, IEnumBudgetStatus.Types.CLOSED,
                 2024, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 12, 31),
                 null, "Clôturé");
-        line(b4, IEnumBudgetLineCategory.Types.SALARY,    "Salaires enseignants",    IEnumLineType.Types.EXPENSE, "870000", "865000");
-        line(b4, IEnumBudgetLineCategory.Types.SALARY,    "Salaires administratifs", IEnumLineType.Types.EXPENSE, "175000", "172000");
-        line(b4, IEnumBudgetLineCategory.Types.EQUIPMENT, "Matériel pédagogique",    IEnumLineType.Types.EXPENSE,  "32000",  "31500");
+        line(b4, IEnumBudgetLineCategory.Types.SALARY, "Salaires enseignants", IEnumLineType.Types.EXPENSE, "870000", "865000");
+        line(b4, IEnumBudgetLineCategory.Types.SALARY, "Salaires administratifs", IEnumLineType.Types.EXPENSE, "175000", "172000");
+        line(b4, IEnumBudgetLineCategory.Types.EQUIPMENT, "Matériel pédagogique", IEnumLineType.Types.EXPENSE, "32000", "31500");
         computeBudgetTotals(b4);
 
         BudgetDto b5 = budget("BUD-2027-001", "Budget prévisionnel 2027",
@@ -1230,9 +1235,9 @@ public class MockStore {
                 IEnumBudgetCategory.Types.OPERATING, IEnumBudgetStatus.Types.DRAFT,
                 2027, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31),
                 "PRJ-2027-001", "En préparation");
-        line(b5, IEnumBudgetLineCategory.Types.SALARY,    "Salaires enseignants",    IEnumLineType.Types.EXPENSE, "940000", "0");
-        line(b5, IEnumBudgetLineCategory.Types.SALARY,    "Salaires administratifs", IEnumLineType.Types.EXPENSE, "190000", "0");
-        line(b5, IEnumBudgetLineCategory.Types.EQUIPMENT, "Matériel pédagogique",    IEnumLineType.Types.EXPENSE,  "45000", "0");
+        line(b5, IEnumBudgetLineCategory.Types.SALARY, "Salaires enseignants", IEnumLineType.Types.EXPENSE, "940000", "0");
+        line(b5, IEnumBudgetLineCategory.Types.SALARY, "Salaires administratifs", IEnumLineType.Types.EXPENSE, "190000", "0");
+        line(b5, IEnumBudgetLineCategory.Types.EQUIPMENT, "Matériel pédagogique", IEnumLineType.Types.EXPENSE, "45000", "0");
         computeBudgetTotals(b5);
     }
 
@@ -1400,9 +1405,8 @@ public class MockStore {
                         LocalDate.of(dto.getRegistrationDate().getYear(), 10, 15),
                         "Solde"));
             }
-            case PARTIALLY_PAID ->
-                    dto.getPayments().add(payment(dto, tuition * 0.4,
-                            regDate.plusDays(30), "Acompte partiel"));
+            case PARTIALLY_PAID -> dto.getPayments().add(payment(dto, tuition * 0.4,
+                    regDate.plusDays(30), "Acompte partiel"));
             default -> { /* no payment */ }
         }
         return dto;
@@ -1435,45 +1439,45 @@ public class MockStore {
 
     private void initTimetables() {
         String[][] weekTemplate = {
-                {"MONDAY",   "08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
-                {"MONDAY",   "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
-                {"MONDAY",   "13:30", "14:30", "ANG",   "TCH-00201", "INFO-01", "SCHEDULED"},
-                {"MONDAY",   "14:45", "15:45", "EPS",   "TCH-00203", "GYM-01", "SCHEDULED"},
-                {"TUESDAY",  "08:30", "10:00", "MATHS", null, null, "SCHEDULED"},
-                {"TUESDAY",  "10:15", "11:45", "FRAN",  null, null, "SCHEDULED"},
-                {"TUESDAY",  "13:30", "14:30", "SCIV",  "TCH-00206", null, "SCHEDULED"},
-                {"TUESDAY",  "14:45", "15:45", "ARTS",  "TCH-00204", "SALLE-101", "SCHEDULED"},
-                {"WEDNESDAY","08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
-                {"WEDNESDAY","10:15", "11:15", "MUS",   "TCH-00205", "SALLE-101", "SCHEDULED"},
+                {"MONDAY", "08:30", "10:00", "FRAN", null, null, "SCHEDULED"},
+                {"MONDAY", "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
+                {"MONDAY", "13:30", "14:30", "ANG", "TCH-00201", "INFO-01", "SCHEDULED"},
+                {"MONDAY", "14:45", "15:45", "EPS", "TCH-00203", "GYM-01", "SCHEDULED"},
+                {"TUESDAY", "08:30", "10:00", "MATHS", null, null, "SCHEDULED"},
+                {"TUESDAY", "10:15", "11:45", "FRAN", null, null, "SCHEDULED"},
+                {"TUESDAY", "13:30", "14:30", "SCIV", "TCH-00206", null, "SCHEDULED"},
+                {"TUESDAY", "14:45", "15:45", "ARTS", "TCH-00204", "SALLE-101", "SCHEDULED"},
+                {"WEDNESDAY", "08:30", "10:00", "FRAN", null, null, "SCHEDULED"},
+                {"WEDNESDAY", "10:15", "11:15", "MUS", "TCH-00205", "SALLE-101", "SCHEDULED"},
                 {"THURSDAY", "08:30", "10:00", "MATHS", null, null, "SCHEDULED"},
-                {"THURSDAY", "10:15", "11:45", "HIST",  null, null, "SCHEDULED"},
-                {"THURSDAY", "13:30", "14:30", "EMC",   null, null, "SCHEDULED"},
-                {"THURSDAY", "14:45", "15:45", "ANG",   "TCH-00202", "INFO-01", "SCHEDULED"},
-                {"FRIDAY",   "08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
-                {"FRIDAY",   "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
-                {"FRIDAY",   "13:30", "14:30", "SCIV",  "TCH-00206", null, "SCHEDULED"},
-                {"FRIDAY",   "14:45", "15:45", "EPS",   "TCH-00203", "GYM-01", "SCHEDULED"},
+                {"THURSDAY", "10:15", "11:45", "HIST", null, null, "SCHEDULED"},
+                {"THURSDAY", "13:30", "14:30", "EMC", null, null, "SCHEDULED"},
+                {"THURSDAY", "14:45", "15:45", "ANG", "TCH-00202", "INFO-01", "SCHEDULED"},
+                {"FRIDAY", "08:30", "10:00", "FRAN", null, null, "SCHEDULED"},
+                {"FRIDAY", "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
+                {"FRIDAY", "13:30", "14:30", "SCIV", "TCH-00206", null, "SCHEDULED"},
+                {"FRIDAY", "14:45", "15:45", "EPS", "TCH-00203", "GYM-01", "SCHEDULED"},
         };
 
         String[][] variantTemplate = {
-                {"MONDAY",   "08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
-                {"MONDAY",   "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
-                {"MONDAY",   "13:30", "14:30", "ANG",   "TCH-00201", "INFO-01", "SCHEDULED"},
-                {"MONDAY",   "14:45", "15:45", "EPS",   "TCH-00203", "GYM-01", "SCHEDULED"},
-                {"TUESDAY",  "08:30", "10:00", "MATHS", null, null, "SCHEDULED"},
-                {"TUESDAY",  "10:15", "11:45", "FRAN",  null, null, "SCHEDULED"},
-                {"TUESDAY",  "13:30", "14:30", "SCIV",  "TCH-00206", null, "POSTPONED"},
-                {"TUESDAY",  "14:45", "15:45", "ARTS",  "TCH-00204", "SALLE-101", "SCHEDULED"},
-                {"WEDNESDAY","08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
-                {"WEDNESDAY","10:15", "11:15", "MUS",   "TCH-00205", "SALLE-101", "SCHEDULED"},
+                {"MONDAY", "08:30", "10:00", "FRAN", null, null, "SCHEDULED"},
+                {"MONDAY", "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
+                {"MONDAY", "13:30", "14:30", "ANG", "TCH-00201", "INFO-01", "SCHEDULED"},
+                {"MONDAY", "14:45", "15:45", "EPS", "TCH-00203", "GYM-01", "SCHEDULED"},
+                {"TUESDAY", "08:30", "10:00", "MATHS", null, null, "SCHEDULED"},
+                {"TUESDAY", "10:15", "11:45", "FRAN", null, null, "SCHEDULED"},
+                {"TUESDAY", "13:30", "14:30", "SCIV", "TCH-00206", null, "POSTPONED"},
+                {"TUESDAY", "14:45", "15:45", "ARTS", "TCH-00204", "SALLE-101", "SCHEDULED"},
+                {"WEDNESDAY", "08:30", "10:00", "FRAN", null, null, "SCHEDULED"},
+                {"WEDNESDAY", "10:15", "11:15", "MUS", "TCH-00205", "SALLE-101", "SCHEDULED"},
                 {"THURSDAY", "08:30", "10:00", "MATHS", null, null, "SCHEDULED"},
-                {"THURSDAY", "10:15", "11:45", "HIST",  null, null, "POSTPONED"},
-                {"THURSDAY", "13:30", "14:30", "EMC",   null, null, "SCHEDULED"},
-                {"THURSDAY", "14:45", "15:45", "ANG",   "TCH-00202", "INFO-01", "SCHEDULED"},
-                {"FRIDAY",   "08:30", "10:00", "FRAN",  null, null, "SCHEDULED"},
-                {"FRIDAY",   "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
-                {"FRIDAY",   "13:30", "14:30", "SCIV",  "TCH-00206", null, "SCHEDULED"},
-                {"FRIDAY",   "14:45", "15:45", "EPS",   "TCH-00203", "GYM-01", "SCHEDULED"},
+                {"THURSDAY", "10:15", "11:45", "HIST", null, null, "POSTPONED"},
+                {"THURSDAY", "13:30", "14:30", "EMC", null, null, "SCHEDULED"},
+                {"THURSDAY", "14:45", "15:45", "ANG", "TCH-00202", "INFO-01", "SCHEDULED"},
+                {"FRIDAY", "08:30", "10:00", "FRAN", null, null, "SCHEDULED"},
+                {"FRIDAY", "10:15", "11:45", "MATHS", null, null, "SCHEDULED"},
+                {"FRIDAY", "13:30", "14:30", "SCIV", "TCH-00206", null, "SCHEDULED"},
+                {"FRIDAY", "14:45", "15:45", "EPS", "TCH-00203", "GYM-01", "SCHEDULED"},
         };
 
         // 1. SY2025 — current timetables for all 10 active classes
@@ -1561,10 +1565,10 @@ public class MockStore {
         for (String[] t : template) {
             DayOfWeek dow = DayOfWeek.valueOf(t[0]);
             LocalTime start = LocalTime.parse(t[1]);
-            LocalTime end   = LocalTime.parse(t[2]);
+            LocalTime end = LocalTime.parse(t[2]);
             String subjectCode = t[3];
             String teacherCode = t[4] != null ? t[4] : classTeacherCode;
-            String roomCode    = t[5] != null ? t[5] : ("SALLE-" + (100 + defaultRoomIdx));
+            String roomCode = t[5] != null ? t[5] : ("SALLE-" + (100 + defaultRoomIdx));
             IEnumTimeSlotStatus.Types slotStatus = IEnumTimeSlotStatus.Types.valueOf(t[6]);
 
             TimetableSlotDto slot = TimetableSlotDto.builder()
@@ -1591,13 +1595,13 @@ public class MockStore {
                 "La réunion annuelle aura lieu le 15 mars à 18h. Merci de confirmer.",
                 "Direction", IEnumMessagePriority.Types.HIGH,
                 IEnumMessageType.Types.ANNOUNCEMENT, IEnumMessageStatus.Types.SENT,
-                List.of("FAMILY","TEACHER"), List.of("CP","CM2"),
+                List.of("FAMILY", "TEACHER"), List.of("CP", "CM2"),
                 SEED_NOW.minusDays(5), 200, 130);
         message("Fermeture exceptionnelle",
                 "L'école sera fermée le 2 mai en raison d'une journée pédagogique.",
                 "Vie scolaire", IEnumMessagePriority.Types.MEDIUM,
                 IEnumMessageType.Types.ALERT, IEnumMessageStatus.Types.SENT,
-                List.of("TEACHER","STAFF","FAMILY"), List.of(),
+                List.of("TEACHER", "STAFF", "FAMILY"), List.of(),
                 SEED_NOW.minusDays(3), 240, 180);
         message("Campagne de vaccination",
                 "Une campagne de vaccination est organisée le 20 novembre.",
@@ -1615,25 +1619,25 @@ public class MockStore {
                 "N'oubliez pas l'autorisation signée pour la sortie du 30 novembre.",
                 "Vie scolaire", IEnumMessagePriority.Types.HIGH,
                 IEnumMessageType.Types.ALERT, IEnumMessageStatus.Types.SENT,
-                List.of("FAMILY"), List.of("CM1-A","CM1-B"),
+                List.of("FAMILY"), List.of("CM1-A", "CM1-B"),
                 SEED_NOW.minusHours(30), 40, 22);
         message("Sortie au musée",
                 "Sortie pédagogique pour les CM2 au musée d'Aquitaine.",
                 "Vie scolaire", IEnumMessagePriority.Types.MEDIUM,
                 IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.DRAFT,
-                List.of("FAMILY"), List.of("CM2-A","CM2-B"),
+                List.of("FAMILY"), List.of("CM2-A", "CM2-B"),
                 SEED_NOW.minusHours(6), 0, 0);
         message("Alerte météo",
                 "Alerte orange vent — pas de sortie en extérieur demain.",
                 "Direction", IEnumMessagePriority.Types.HIGH,
                 IEnumMessageType.Types.ALERT, IEnumMessageStatus.Types.DRAFT,
-                List.of("TEACHER","STAFF"), List.of(),
+                List.of("TEACHER", "STAFF"), List.of(),
                 SEED_NOW.minusHours(2), 0, 0);
         message("Vœux de fin d'année",
                 "Bonne fin d'année à toutes les familles et bonnes vacances !",
                 "Direction", IEnumMessagePriority.Types.LOW,
                 IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.ARCHIVED,
-                List.of("FAMILY","TEACHER","STAFF"), List.of(),
+                List.of("FAMILY", "TEACHER", "STAFF"), List.of(),
                 SEED_NOW.minusDays(300), 240, 220);
         message("Conseils de classe du 2e trimestre",
                 "Les conseils de classe se tiendront la semaine du 10 mars.",
@@ -1651,13 +1655,13 @@ public class MockStore {
                 "Le menu de la semaine est disponible sur le portail.",
                 "Restauration", IEnumMessagePriority.Types.LOW,
                 IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.SENT,
-                List.of("FAMILY","STAFF"), List.of(),
+                List.of("FAMILY", "STAFF"), List.of(),
                 SEED_NOW.minusHours(48), 220, 145);
         message("Grève nationale — service minimum",
                 "En raison du mouvement social, le service minimum sera assuré.",
                 "Direction", IEnumMessagePriority.Types.HIGH,
                 IEnumMessageType.Types.ALERT, IEnumMessageStatus.Types.SENT,
-                List.of("FAMILY","TEACHER","STAFF"), List.of(),
+                List.of("FAMILY", "TEACHER", "STAFF"), List.of(),
                 SEED_NOW.minusDays(4), 240, 210);
         message("Remise des livrets",
                 "Les livrets du premier bimestre seront remis le 12 décembre.",
@@ -1683,7 +1687,7 @@ public class MockStore {
                 "Le calendrier officiel 2027-2028 est disponible sur le portail.",
                 "Direction", IEnumMessagePriority.Types.LOW,
                 IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.DRAFT,
-                List.of("FAMILY","TEACHER","STAFF"), List.of(),
+                List.of("FAMILY", "TEACHER", "STAFF"), List.of(),
                 SEED_NOW.minusHours(8), 0, 0);
         message("Projet cantine — circuit court 2028",
                 "Présentation du projet cantine circuit court pour 2028.",
@@ -1695,7 +1699,7 @@ public class MockStore {
                 "Réunion de préparation de l'année scolaire 2027-2028.",
                 "Direction", IEnumMessagePriority.Types.MEDIUM,
                 IEnumMessageType.Types.ANNOUNCEMENT, IEnumMessageStatus.Types.SENT,
-                List.of("TEACHER","STAFF"), List.of(),
+                List.of("TEACHER", "STAFF"), List.of(),
                 SEED_NOW.minusDays(4), 35, 20);
     }
 
@@ -1740,7 +1744,7 @@ public class MockStore {
         SurveyDto s1 = survey("SRV-2026-001", "Climat scolaire 2025-2026",
                 "Enquête annuelle sur le climat scolaire",
                 IEnumSurveyStatus.Types.ACTIVE,
-                List.of("FAMILY","TEACHER","STAFF"),
+                List.of("FAMILY", "TEACHER", "STAFF"),
                 SEED_NOW.minusDays(10), SEED_NOW.plusDays(20));
         QuestionDto s1q1 = question(s1,
                 "Notez la qualité des relations entre élèves.",
@@ -1757,7 +1761,7 @@ public class MockStore {
         QuestionDto s1q5 = question(s1,
                 "Quel est le principal point à améliorer ?",
                 IEnumQuestionType.Types.CHOICE, true,
-                List.of("Relations","Infrastructures","Communication","Restauration","Autre"));
+                List.of("Relations", "Infrastructures", "Communication", "Restauration", "Autre"));
         for (int i = 1; i <= 24; i++) {
             String resp = (i % 3 == 0) ? "TEACHER" : ((i % 3 == 1) ? "FAMILY" : "STAFF");
             answer(s1q1.getId(), resp, 3 + (i % 3), null);
@@ -1781,13 +1785,13 @@ public class MockStore {
                 IEnumQuestionType.Types.RATING, true, null);
         QuestionDto s2q2 = question(s2, "Quel service devrait être amélioré ?",
                 IEnumQuestionType.Types.CHOICE, true,
-                List.of("Restauration","Accueil","Infirmerie","Autre"));
+                List.of("Restauration", "Accueil", "Infirmerie", "Autre"));
         QuestionDto s2q3 = question(s2, "Recommanderiez-vous l'école ?",
                 IEnumQuestionType.Types.CHOICE, true, null);
         for (int i = 1; i <= 40; i++) {
             answer(s2q1.getId(), "FAMILY", 3 + (i % 3), null);
             answer(s2q2.getId(), "FAMILY", 0,
-                    List.of("Restauration","Accueil","Infirmerie","Autre").get(i % 4));
+                    List.of("Restauration", "Accueil", "Infirmerie", "Autre").get(i % 4));
             answer(s2q3.getId(), "FAMILY", 0, i % 8 == 0 ? "false" : "true");
         }
 
@@ -1809,7 +1813,7 @@ public class MockStore {
         SurveyDto s4 = survey("SRV-2026-003", "Bien-être au travail (enseignants)",
                 "Enquête interne sur la qualité de vie au travail",
                 IEnumSurveyStatus.Types.ACTIVE,
-                List.of("TEACHER","STAFF"),
+                List.of("TEACHER", "STAFF"),
                 SEED_NOW.minusDays(5), SEED_NOW.plusDays(15));
         QuestionDto s4q1 = question(s4, "Notez votre charge de travail.",
                 IEnumQuestionType.Types.RATING, true, null);
@@ -1831,7 +1835,7 @@ public class MockStore {
                 SEED_NOW.plusDays(30), SEED_NOW.plusDays(60));
         question(s5, "Quel est votre souhait pour l'année prochaine ?",
                 IEnumQuestionType.Types.CHOICE, true,
-                List.of("Maintien de la classe","Changement de niveau","Autre"));
+                List.of("Maintien de la classe", "Changement de niveau", "Autre"));
         question(s5, "Autres remarques ?",
                 IEnumQuestionType.Types.TEXT, false, null);
 
@@ -1856,7 +1860,7 @@ public class MockStore {
         QuestionDto s7q1 = question(s7,
                 "Souhaitez-vous inscrire votre enfant en CP pour 2027 ?",
                 IEnumQuestionType.Types.CHOICE, true,
-                List.of("Oui","Non","Peut-être"));
+                List.of("Oui", "Non", "Peut-être"));
         QuestionDto s7q2 = question(s7,
                 "Notez votre satisfaction globale (prévisionnelle).",
                 IEnumQuestionType.Types.RATING, false, null);
@@ -1865,7 +1869,7 @@ public class MockStore {
                 IEnumQuestionType.Types.TEXT, false, null);
         for (int i = 1; i <= 20; i++) {
             answer(s7q1.getId(), "FAMILY", 0,
-                    List.of("Oui","Non","Peut-être").get(i % 3));
+                    List.of("Oui", "Non", "Peut-être").get(i % 3));
             if (i % 2 == 0) answer(s7q2.getId(), "FAMILY", 3 + (i % 3), null);
             if (i % 5 == 0) answer(s7q3.getId(), "FAMILY", 0,
                     "Plus d'activités périscolaires");
@@ -1935,7 +1939,7 @@ public class MockStore {
                 "Salle CM2-A", "#C2185B",
                 IEnumEventCategory.Types.EXAM,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("familles-cm2@jules-ferry.fr","prof.9@jules-ferry.edu"),
+                List.of("familles-cm2@jules-ferry.fr", "prof.9@jules-ferry.edu"),
                 List.of("Rappel 3 jours avant"),
                 List.of());
         event("Évaluation P2 — Français (CM1)",
@@ -1962,7 +1966,7 @@ public class MockStore {
                 "Parc bordelais", "#43A047",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("familles@jules-ferry.fr","prof.3@jules-ferry.edu"),
+                List.of("familles@jules-ferry.fr", "prof.3@jules-ferry.edu"),
                 List.of(),
                 List.of("/documents/cross-resultats.pdf"));
         event("Conseil de classe CP-A",
@@ -1971,7 +1975,7 @@ public class MockStore {
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("prof.1@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("prof.1@jules-ferry.edu", "direction@jules-ferry.fr"),
                 List.of(),
                 List.of("/documents/ordre-du-jour-cp-a.pdf"));
 
@@ -1982,7 +1986,7 @@ public class MockStore {
                 "Salle des maîtres", "#37474F",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("direction@jules-ferry.fr","parents@jules-ferry.fr"),
+                List.of("direction@jules-ferry.fr", "parents@jules-ferry.fr"),
                 List.of("Rappel 1 semaine avant"),
                 List.of("/documents/conseil-ecole-odj.pdf"));
 
@@ -2002,7 +2006,7 @@ public class MockStore {
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("prof.2@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("prof.2@jules-ferry.edu", "direction@jules-ferry.fr"),
                 List.of("Rappel 1 jour avant"),
                 List.of());
         event("Piscine — cycle natation CM1",
@@ -2011,7 +2015,7 @@ public class MockStore {
                 "Piscine municipale", "#0288D1",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("prof.3@jules-ferry.edu","familles-cm1@jules-ferry.fr"),
+                List.of("prof.3@jules-ferry.edu", "familles-cm1@jules-ferry.fr"),
                 List.of("Rappel la veille"),
                 List.of());
         event("Réunion parents CE1",
@@ -2038,7 +2042,7 @@ public class MockStore {
                 "Gymnase", "#D32F2F",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("familles@jules-ferry.fr","enseignants@jules-ferry.edu"),
+                List.of("familles@jules-ferry.fr", "enseignants@jules-ferry.edu"),
                 List.of("Rappel 1 semaine avant"),
                 List.of("/documents/concert-noel-programme.pdf"));
         event("Sortie au musée d'Aquitaine",
@@ -2047,8 +2051,8 @@ public class MockStore {
                 "Musée d'Aquitaine", "#F9A825",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("familles@jules-ferry.fr","prof.7@jules-ferry.edu"),
-                List.of("Rappel 1 semaine avant","Rappel la veille"),
+                List.of("familles@jules-ferry.fr", "prof.7@jules-ferry.edu"),
+                List.of("Rappel 1 semaine avant", "Rappel la veille"),
                 List.of("/documents/sortie-musee-autorisation.pdf"));
 
         // ── NEXT WEEK (TODAY+8 .. TODAY+14) ────────────────────────────
@@ -2065,7 +2069,7 @@ public class MockStore {
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("prof.3@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("prof.3@jules-ferry.edu", "direction@jules-ferry.fr"),
                 List.of("Rappel 1 jour avant"),
                 List.of());
         event("Conseil de discipline",
@@ -2120,7 +2124,7 @@ public class MockStore {
                 IEnumEventCategory.Types.PARENT_MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 List.of("familles-cm2@jules-ferry.fr"),
-                List.of("Rappel 1 semaine avant","Rappel 1 jour avant"),
+                List.of("Rappel 1 semaine avant", "Rappel 1 jour avant"),
                 List.of("/documents/reunion-cm2-college.pdf"));
         event("Atelier théâtre",
                 "Atelier théâtre pour les CM2",
@@ -2137,7 +2141,7 @@ public class MockStore {
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("prof.5@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("prof.5@jules-ferry.edu", "direction@jules-ferry.fr"),
                 List.of("Rappel 1 jour avant"),
                 List.of());
         event("Formation secourisme PSC1",
@@ -2202,7 +2206,7 @@ public class MockStore {
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("prof.7@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("prof.7@jules-ferry.edu", "direction@jules-ferry.fr"),
                 List.of("Rappel 1 jour avant"),
                 List.of());
         event("Conseil de classe CM2-A",
@@ -2211,7 +2215,7 @@ public class MockStore {
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("prof.9@jules-ferry.edu","direction@jules-ferry.fr"),
+                List.of("prof.9@jules-ferry.edu", "direction@jules-ferry.fr"),
                 List.of("Rappel 1 jour avant"),
                 List.of());
         event("Remise des prix",
@@ -2229,7 +2233,7 @@ public class MockStore {
                 "Salle des maîtres", "#37474F",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of("direction@jules-ferry.fr","parents@jules-ferry.fr"),
+                List.of("direction@jules-ferry.fr", "parents@jules-ferry.fr"),
                 List.of("Rappel 1 semaine avant"),
                 List.of());
         event("Pré-inscriptions rentrée prochaine",
@@ -2485,7 +2489,7 @@ public class MockStore {
                 .description("Résultats du premier bimestre")
                 .format("PDF").schedule("MONTHLY").status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .parameters(Map.of("dateFrom", "2025-09-01", "dateTo", "2025-10-17"))
-                .recipients(List.of("direction@jules-ferry.fr","adjoint@jules-ferry.fr"))
+                .recipients(List.of("direction@jules-ferry.fr", "adjoint@jules-ferry.fr"))
                 .lastGeneratedAt(SEED_NOW.minusDays(28)).lastGeneratedBy("admin").build());
         reports.add(ReportDto.builder()
                 .id(reportIdGen.getAndIncrement()).code("RPT-2025-002")
@@ -2591,34 +2595,34 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initAuditLogs() {
-        auditLog("u.dir",     "Mme Ben Salah",  "VIEW_STUDENT_DATA", "Student: STU-00001",
+        auditLog("u.dir", "Mme Ben Salah", "VIEW_STUDENT_DATA", "Student: STU-00001",
                 IEnumAuditResult.Types.SUCCESS, "Consultation fiche élève",
                 "10.0.0.12", SEED_NOW.minusDays(1).minusHours(2));
-        auditLog("u.dir",     "Mme Ben Salah",  "EXPORT_REPORT", "Report: RPT-2025-001",
+        auditLog("u.dir", "Mme Ben Salah", "EXPORT_REPORT", "Report: RPT-2025-001",
                 IEnumAuditResult.Types.SUCCESS, "Export PDF bilan P1",
                 "10.0.0.12", SEED_NOW.minusDays(2).minusHours(5));
-        auditLog("u.admin",   "Slim Hamdi",     "UPDATE_ENROLLMENT", "Enrollment: 42",
+        auditLog("u.admin", "Slim Hamdi", "UPDATE_ENROLLMENT", "Enrollment: 42",
                 IEnumAuditResult.Types.SUCCESS, "Mise à jour statut inscription",
                 "10.0.0.15", SEED_NOW.minusDays(4));
-        auditLog("u.tech",    "Anis Ferchichi", "VIEW_AUDIT_LOG", "AuditLog",
+        auditLog("u.tech", "Anis Ferchichi", "VIEW_AUDIT_LOG", "AuditLog",
                 IEnumAuditResult.Types.SUCCESS, "Consultation journaux",
                 "10.0.0.20", SEED_NOW.minusDays(7));
-        auditLog("u.unknown", "Inconnu",        "LOGIN", "Account: unknown",
+        auditLog("u.unknown", "Inconnu", "LOGIN", "Account: unknown",
                 IEnumAuditResult.Types.FAILURE, "Mot de passe incorrect",
                 "203.0.113.7", SEED_NOW.minusDays(9));
-        auditLog("u.health",  "Fatma Bouhlel",  "VIEW_MEDICAL_DATA", "Student: STU-00005",
+        auditLog("u.health", "Fatma Bouhlel", "VIEW_MEDICAL_DATA", "Student: STU-00005",
                 IEnumAuditResult.Types.SUCCESS, "Consultation dossier médical",
                 "10.0.0.31", SEED_NOW.minusDays(12));
-        auditLog("u.finance", "Nadia Saidi",    "EXPORT_REPORT", "Report: RPT-2025-002",
+        auditLog("u.finance", "Nadia Saidi", "EXPORT_REPORT", "Report: RPT-2025-002",
                 IEnumAuditResult.Types.SUCCESS, "Export financier annuel",
                 "10.0.0.18", SEED_NOW.minusDays(15));
-        auditLog("u.dir",     "Mme Ben Salah",  "DELETE_MESSAGE", "Message: 3",
+        auditLog("u.dir", "Mme Ben Salah", "DELETE_MESSAGE", "Message: 3",
                 IEnumAuditResult.Types.FAILURE, "Suppression refusée (déjà envoyé)",
                 "10.0.0.12", SEED_NOW.minusDays(21));
-        auditLog("u.health",  "Fatma Bouhlel",  "UPDATE_MEDICAL_PAI", "Student: STU-00042",
+        auditLog("u.health", "Fatma Bouhlel", "UPDATE_MEDICAL_PAI", "Student: STU-00042",
                 IEnumAuditResult.Types.SUCCESS, "Mise à jour du PAI (allergie)",
                 "10.0.0.31", SEED_NOW.minusDays(3).minusHours(8));
-        auditLog("u.tech",    "Anis Ferchichi", "BACKUP_RUN", "System",
+        auditLog("u.tech", "Anis Ferchichi", "BACKUP_RUN", "System",
                 IEnumAuditResult.Types.SUCCESS, "Sauvegarde quotidienne effectuée",
                 "10.0.0.20", SEED_NOW.minusDays(1).minusHours(6));
     }
@@ -2640,7 +2644,7 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initPerformances() {
-        String[] subjectCodes = {"FRAN","MATHS","SCIV","HIST","ANG"};
+        String[] subjectCodes = {"FRAN", "MATHS", "SCIV", "HIST", "ANG"};
 
         for (SchoolClassDto cls : schoolClasses) {
             if (!cls.getCode().endsWith("-2027")
@@ -2669,14 +2673,14 @@ public class MockStore {
     private void addPerformance(String className, String subjectName, int year) {
         boolean planning = (year >= 2027);
 
-        double avg    = planning ? 11.5 + RNG.nextDouble() * 4.0
+        double avg = planning ? 11.5 + RNG.nextDouble() * 4.0
                 : 12.0 + RNG.nextDouble() * 6.0;
-        double pass   = planning ? 70.0 + RNG.nextDouble() * 15.0
+        double pass = planning ? 70.0 + RNG.nextDouble() * 15.0
                 : 75.0 + RNG.nextDouble() * 20.0;
-        double bench  = 12.0 + RNG.nextDouble() * 4.0;
-        double prev   = avg - 0.3 + RNG.nextDouble() * 0.6;
-        double estab  = 13.5 + RNG.nextDouble() * 2.0;
-        double prog   = (avg - prev) / prev * 100.0;
+        double bench = 12.0 + RNG.nextDouble() * 4.0;
+        double prev = avg - 0.3 + RNG.nextDouble() * 0.6;
+        double estab = 13.5 + RNG.nextDouble() * 2.0;
+        double prog = (avg - prev) / prev * 100.0;
         double satisf = 70.0 + RNG.nextDouble() * 25.0;
 
         performances.add(PerformanceDto.builder()
@@ -2698,7 +2702,9 @@ public class MockStore {
                 .build());
     }
 
-    private double round2(double v) { return Math.round(v * 100.0) / 100.0; }
+    private double round2(double v) {
+        return Math.round(v * 100.0) / 100.0;
+    }
 
     /* ════════════════════════════════════════════════════════════════
      * RESOLVE REFERENCES
@@ -2717,7 +2723,10 @@ public class MockStore {
         }
 
         for (TeacherDto t : teachers) {
-            if (t.getStaffRef() != null) { teacherStaffRefs++; continue; }
+            if (t.getStaffRef() != null) {
+                teacherStaffRefs++;
+                continue;
+            }
             staff.stream()
                     .filter(s -> s.getCode().equals(t.getStaff()))
                     .findFirst()
@@ -2913,43 +2922,43 @@ public class MockStore {
 
     private void seedAllFiles() {
         seedMulti(institutionFiles, institutions, new String[][]{
-                {"Résolution budgétaire.pdf","application/pdf","Résolution du conseil d'école"},
-                {"Présentation CA.pptx","application/vnd.openxmlformats-officedocument.presentationml.presentation","Slide 1 — Contexte\nSlide 2 — Hypothèses"},
-                {"Rapport financier.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Poste;Prévu;Réalisé\nSalaires;900000;450000"},
+                {"Résolution budgétaire.pdf", "application/pdf", "Résolution du conseil d'école"},
+                {"Présentation CA.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "Slide 1 — Contexte\nSlide 2 — Hypothèses"},
+                {"Rapport financier.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Poste;Prévu;Réalisé\nSalaires;900000;450000"},
         });
         seedMulti(parentFiles, parents, new String[][]{
-                {"CIN.pdf","application/pdf","Copie de la carte d'identité"},
-                {"Justificatif domicile.pdf","application/pdf","Facture EDF"},
+                {"CIN.pdf", "application/pdf", "Copie de la carte d'identité"},
+                {"Justificatif domicile.pdf", "application/pdf", "Facture EDF"},
         });
         seedMulti(staffFiles, staff, new String[][]{
-                {"Contrat_travail.pdf","application/pdf","Contrat de travail signé"},
-                {"Diplome_Master.pdf","application/pdf","Diplôme de Master MEEF"},
-                {"Certification.pdf","application/pdf","Certification professionnelle"},
+                {"Contrat_travail.pdf", "application/pdf", "Contrat de travail signé"},
+                {"Diplome_Master.pdf", "application/pdf", "Diplôme de Master MEEF"},
+                {"Certification.pdf", "application/pdf", "Certification professionnelle"},
         });
         seedMulti(studentFiles, students, new String[][]{
-                {"Fiche_inscription.pdf","application/pdf","Fiche d'inscription signée"},
-                {"Certificat_medical.pdf","application/pdf","Certificat médical d'aptitude"},
-                {"Photo_identite.jpg","image/jpeg","(binaire simulé)"},
+                {"Fiche_inscription.pdf", "application/pdf", "Fiche d'inscription signée"},
+                {"Certificat_medical.pdf", "application/pdf", "Certificat médical d'aptitude"},
+                {"Photo_identite.jpg", "image/jpeg", "(binaire simulé)"},
         });
         seedMulti(academicPeriodFiles, academicPeriods, new String[][]{
-                {"Calendrier_scolaire.pdf","application/pdf","Calendrier officiel"},
+                {"Calendrier_scolaire.pdf", "application/pdf", "Calendrier officiel"},
         });
         seedMulti(schoolLevelFiles, schoolLevels, new String[][]{
-                {"Programme_pedagogique.pdf","application/pdf","Programme officiel"},
+                {"Programme_pedagogique.pdf", "application/pdf", "Programme officiel"},
         });
         seedMulti(schoolYearFiles, schoolYears, new String[][]{
-                {"Note_rentree.pdf","application/pdf","Note de service pour la rentrée"},
+                {"Note_rentree.pdf", "application/pdf", "Note de service pour la rentrée"},
         });
         seedMulti(budgetFiles, budgets, new String[][]{
-                {"Résolution_budget.pdf","application/pdf","Résolution approuvant le budget"},
-                {"Annexe_budget.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Poste;Prévu;Réalisé"},
+                {"Résolution_budget.pdf", "application/pdf", "Résolution approuvant le budget"},
+                {"Annexe_budget.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Poste;Prévu;Réalisé"},
         });
         seedMulti(budgetLineFiles, budgetLineItems, new String[][]{
-                {"Facture_fournisseur.pdf","application/pdf","Facture n°2025-0123"},
-                {"Bon_commande.pdf","application/pdf","BC n°2025-0456"},
+                {"Facture_fournisseur.pdf", "application/pdf", "Facture n°2025-0123"},
+                {"Bon_commande.pdf", "application/pdf", "BC n°2025-0456"},
         });
         seedMulti(budgetAllocationFiles, budgetAllocations, new String[][]{
-                {"Decision_allocation.pdf","application/pdf","Décision formelle d'allocation"},
+                {"Decision_allocation.pdf", "application/pdf", "Décision formelle d'allocation"},
         });
 
         seedSingle(institutionSingleFile, institutions,
@@ -3306,60 +3315,176 @@ public class MockStore {
     /* ════════════════════════════════════════════════════════════════
      * LOOKUP HELPERS
      * ════════════════════════════════════════════════════════════════ */
-    public Optional<InstitutionDto> findInstitution(Long id)         { return institutions.stream().filter(i -> i.getId().equals(id)).findFirst(); }
-    public Optional<StudentDto> findStudent(Long id)                 { return students.stream().filter(s -> s.getId().equals(id)).findFirst(); }
-    public Optional<StudentDto> findStudentByCode(String code)       { return students.stream().filter(s -> s.getCode().equals(code)).findFirst(); }
-    public Optional<StaffDto> findStaff(Long id)                     { return staff.stream().filter(s -> s.getId().equals(id)).findFirst(); }
-    public Optional<StaffDto> findStaffByCode(String code)           { return staff.stream().filter(s -> s.getCode().equals(code)).findFirst(); }
-    public Optional<TeacherDto> findTeacherByStaffCode(String code)  { return teachers.stream().filter(t -> code.equals(t.getStaff())).findFirst(); }
-    public Optional<ParentDto> findParent(Long id)                   { return parents.stream().filter(p -> p.getId().equals(id)).findFirst(); }
-    public Optional<BudgetDto> findBudget(Long id)                   { return budgets.stream().filter(b -> b.getId().equals(id)).findFirst(); }
-    public Optional<BudgetDto> findBudgetByCode(String code)         { return budgets.stream().filter(b -> b.getCode().equals(code)).findFirst(); }
-    public Optional<BudgetLineItemDto> findLineItem(Long id)         { return budgetLineItems.stream().filter(l -> l.getId().equals(id)).findFirst(); }
-    public Optional<BudgetAllocationDto> findAllocation(Long id)     { return budgetAllocations.stream().filter(a -> a.getId().equals(id)).findFirst(); }
-    public Optional<ProjectDto> findProject(Long id)                 { return projects.stream().filter(p -> p.getId().equals(id)).findFirst(); }
-    public Optional<EnrollmentDto> findEnrollment(Long id)           { return enrollments.stream().filter(e -> e.getId().equals(id)).findFirst(); }
-    public Optional<AcademicPeriodDto> findAcademicPeriod(Long id)  { return academicPeriods.stream().filter(a -> a.getId().equals(id)).findFirst(); }
-    public Optional<SchoolLevelDto> findSchoolLevel(Long id)         { return schoolLevels.stream().filter(s -> s.getId().equals(id)).findFirst(); }
-    public Optional<SchoolYearDto> findSchoolYear(Long id)           { return schoolYears.stream().filter(s -> s.getId().equals(id)).findFirst(); }
-    public Optional<SchoolClassDto> findSchoolClass(Long id)         { return schoolClasses.stream().filter(s -> s.getId().equals(id)).findFirst(); }
-    public Optional<RoomDto> findRoom(Long id)                       { return rooms.stream().filter(r -> r.getId().equals(id)).findFirst(); }
-    public Optional<SubjectDto> findSubject(Long id)                 { return subjects.stream().filter(s -> s.getId().equals(id)).findFirst(); }
-    public Optional<SubjectDto> findSubjectByCode(String code)       { return subjects.stream().filter(s -> s.getCode().equals(code)).findFirst(); }
-    public Optional<TeacherDto> findTeacher(Long id)                 { return teachers.stream().filter(t -> t.getId().equals(id)).findFirst(); }
-    public Optional<MessageDto> findMessage(Long id)                 { return messages.stream().filter(m -> m.getId().equals(id)).findFirst(); }
-    public Optional<SurveyDto> findSurvey(Long id)                   { return surveys.stream().filter(s -> s.getId().equals(id)).findFirst(); }
-    public Optional<KpiDto> findKpi(Long id)                         { return kpis.stream().filter(k -> k.getId().equals(id)).findFirst(); }
-    public Optional<ComplianceDto> findCompliance(Long id)           { return compliances.stream().filter(c -> c.getId().equals(id)).findFirst(); }
-    public Optional<IncidentDto> findIncident(Long id)               { return incidents.stream().filter(i -> i.getId().equals(id)).findFirst(); }
-    public Optional<RetentionPolicyDto> findRetentionPolicy(Long id) { return retentionPolicies.stream().filter(r -> r.getId().equals(id)).findFirst(); }
-    public Optional<RiskAssessmentDto> findRiskAssessment(Long id)   { return riskAssessments.stream().filter(r -> r.getId().equals(id)).findFirst(); }
-    public Optional<ReportDto> findReport(Long id)                   { return reports.stream().filter(r -> r.getId().equals(id)).findFirst(); }
-    public Optional<RegulationDto> findRegulation(Long id)           { return regulations.stream().filter(r -> r.getId().equals(id)).findFirst(); }
-    public Optional<SettingsDto> findSettings(Long id)               { return settings.stream().filter(s -> s.getId().equals(id)).findFirst(); }
-    public Optional<CalendarEventDto> findCalendarEvent(Long id)     { return calendarEvents.stream().filter(c -> c.getId().equals(id)).findFirst(); }
-    public Optional<ResourceDto> findResource(Long id)               { return resources.stream().filter(r -> r.getId().equals(id)).findFirst(); }
-    public Optional<TimetableDto> findTimetable(Long id)             { return timetables.stream().filter(t -> t.getId().equals(id)).findFirst(); }
-    public Optional<TimetableDto> findTimetableByClass(String cls)   { return timetables.stream().filter(t -> cls.equals(t.getSchoolClass())).findFirst(); }
-    public Optional<TimetableSlotDto> findTimetableSlot(Long id)     { return timetableSlots.stream().filter(s -> s.getId().equals(id)).findFirst(); }
-    public Optional<AuditLogDto> findAuditLog(Long id)               { return auditLogs.stream().filter(a -> a.getId().equals(id)).findFirst(); }
-    public Optional<PerformanceDto> findPerformance(Long id)         { return performances.stream().filter(p -> p.getId().equals(id)).findFirst(); }
+    public Optional<InstitutionDto> findInstitution(Long id) {
+        return institutions.stream().filter(i -> i.getId().equals(id)).findFirst();
+    }
+
+    public Optional<StudentDto> findStudent(Long id) {
+        return students.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<StudentDto> findStudentByCode(String code) {
+        return students.stream().filter(s -> s.getCode().equals(code)).findFirst();
+    }
+
+    public Optional<StaffDto> findStaff(Long id) {
+        return staff.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<StaffDto> findStaffByCode(String code) {
+        return staff.stream().filter(s -> s.getCode().equals(code)).findFirst();
+    }
+
+    public Optional<TeacherDto> findTeacherByStaffCode(String code) {
+        return teachers.stream().filter(t -> code.equals(t.getStaff())).findFirst();
+    }
+
+    public Optional<ParentDto> findParent(Long id) {
+        return parents.stream().filter(p -> p.getId().equals(id)).findFirst();
+    }
+
+    public Optional<BudgetDto> findBudget(Long id) {
+        return budgets.stream().filter(b -> b.getId().equals(id)).findFirst();
+    }
+
+    public Optional<BudgetDto> findBudgetByCode(String code) {
+        return budgets.stream().filter(b -> b.getCode().equals(code)).findFirst();
+    }
+
+    public Optional<BudgetLineItemDto> findLineItem(Long id) {
+        return budgetLineItems.stream().filter(l -> l.getId().equals(id)).findFirst();
+    }
+
+    public Optional<BudgetAllocationDto> findAllocation(Long id) {
+        return budgetAllocations.stream().filter(a -> a.getId().equals(id)).findFirst();
+    }
+
+    public Optional<ProjectDto> findProject(Long id) {
+        return projects.stream().filter(p -> p.getId().equals(id)).findFirst();
+    }
+
+    public Optional<EnrollmentDto> findEnrollment(Long id) {
+        return enrollments.stream().filter(e -> e.getId().equals(id)).findFirst();
+    }
+
+    public Optional<AcademicPeriodDto> findAcademicPeriod(Long id) {
+        return academicPeriods.stream().filter(a -> a.getId().equals(id)).findFirst();
+    }
+
+    public Optional<SchoolLevelDto> findSchoolLevel(Long id) {
+        return schoolLevels.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<SchoolYearDto> findSchoolYear(Long id) {
+        return schoolYears.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<SchoolClassDto> findSchoolClass(Long id) {
+        return schoolClasses.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<RoomDto> findRoom(Long id) {
+        return rooms.stream().filter(r -> r.getId().equals(id)).findFirst();
+    }
+
+    public Optional<SubjectDto> findSubject(Long id) {
+        return subjects.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<SubjectDto> findSubjectByCode(String code) {
+        return subjects.stream().filter(s -> s.getCode().equals(code)).findFirst();
+    }
+
+    public Optional<TeacherDto> findTeacher(Long id) {
+        return teachers.stream().filter(t -> t.getId().equals(id)).findFirst();
+    }
+
+    public Optional<MessageDto> findMessage(Long id) {
+        return messages.stream().filter(m -> m.getId().equals(id)).findFirst();
+    }
+
+    public Optional<SurveyDto> findSurvey(Long id) {
+        return surveys.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<KpiDto> findKpi(Long id) {
+        return kpis.stream().filter(k -> k.getId().equals(id)).findFirst();
+    }
+
+    public Optional<ComplianceDto> findCompliance(Long id) {
+        return compliances.stream().filter(c -> c.getId().equals(id)).findFirst();
+    }
+
+    public Optional<IncidentDto> findIncident(Long id) {
+        return incidents.stream().filter(i -> i.getId().equals(id)).findFirst();
+    }
+
+    public Optional<RetentionPolicyDto> findRetentionPolicy(Long id) {
+        return retentionPolicies.stream().filter(r -> r.getId().equals(id)).findFirst();
+    }
+
+    public Optional<RiskAssessmentDto> findRiskAssessment(Long id) {
+        return riskAssessments.stream().filter(r -> r.getId().equals(id)).findFirst();
+    }
+
+    public Optional<ReportDto> findReport(Long id) {
+        return reports.stream().filter(r -> r.getId().equals(id)).findFirst();
+    }
+
+    public Optional<RegulationDto> findRegulation(Long id) {
+        return regulations.stream().filter(r -> r.getId().equals(id)).findFirst();
+    }
+
+    public Optional<SettingsDto> findSettings(Long id) {
+        return settings.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<CalendarEventDto> findCalendarEvent(Long id) {
+        return calendarEvents.stream().filter(c -> c.getId().equals(id)).findFirst();
+    }
+
+    public Optional<ResourceDto> findResource(Long id) {
+        return resources.stream().filter(r -> r.getId().equals(id)).findFirst();
+    }
+
+    public Optional<TimetableDto> findTimetable(Long id) {
+        return timetables.stream().filter(t -> t.getId().equals(id)).findFirst();
+    }
+
+    public Optional<TimetableDto> findTimetableByClass(String cls) {
+        return timetables.stream().filter(t -> cls.equals(t.getSchoolClass())).findFirst();
+    }
+
+    public Optional<TimetableSlotDto> findTimetableSlot(Long id) {
+        return timetableSlots.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<AuditLogDto> findAuditLog(Long id) {
+        return auditLogs.stream().filter(a -> a.getId().equals(id)).findFirst();
+    }
+
+    public Optional<PerformanceDto> findPerformance(Long id) {
+        return performances.stream().filter(p -> p.getId().equals(id)).findFirst();
+    }
 
     public List<StaffDto> findStaffByManagerId(Long managerId) {
         return staff.stream()
                 .filter(s -> Objects.equals(s.getManagerId(), managerId))
                 .collect(Collectors.toList());
     }
+
     public List<EnrollmentDto> findEnrollmentsByYear(String schoolYear) {
         return enrollments.stream()
                 .filter(e -> schoolYear.equals(e.getSchoolYear()))
                 .collect(Collectors.toList());
     }
+
     public List<PerformanceDto> findPerformancesByYear(int year) {
         return performances.stream()
                 .filter(p -> p.getYear() == year)
                 .collect(Collectors.toList());
     }
+
     public List<TimetableDto> findTimetablesByYear(String yearCode) {
         return timetables.stream()
                 .filter(t -> {
@@ -3370,21 +3495,25 @@ public class MockStore {
                 })
                 .collect(Collectors.toList());
     }
+
     public List<TimetableSlotDto> findSlotsByTimetable(String timetableCode) {
         return timetableSlots.stream()
                 .filter(s -> timetableCode.equals(s.getTimetable()))
                 .collect(Collectors.toList());
     }
+
     public List<CalendarEventDto> findCalendarEventsByCategory(IEnumEventCategory.Types cat) {
         return calendarEvents.stream()
                 .filter(e -> e.getCategory() == cat)
                 .collect(Collectors.toList());
     }
+
     public List<SurveyDto> findSurveysByStatus(IEnumSurveyStatus.Types status) {
         return surveys.stream()
                 .filter(s -> s.getStatus() == status)
                 .collect(Collectors.toList());
     }
+
     public List<AnswerDto> findAnswersByQuestion(Long questionId) {
         return answers.stream()
                 .filter(a -> Objects.equals(a.getQuestionId(), questionId))

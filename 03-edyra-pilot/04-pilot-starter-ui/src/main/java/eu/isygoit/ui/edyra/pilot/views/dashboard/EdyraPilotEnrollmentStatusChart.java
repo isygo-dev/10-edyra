@@ -1,11 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
-import com.storedobject.chart.AbstractColor;
-import com.storedobject.chart.CategoryData;
-import com.storedobject.chart.Data;
-import com.storedobject.chart.PieChart;
-import com.storedobject.chart.SOChart;
-import com.storedobject.chart.Tooltip;
+import com.storedobject.chart.*;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;

@@ -6,7 +6,9 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DeleteActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.ParentView;
 
-/** Dialog for deleting a parent with PIN confirmation. */
+/**
+ * Dialog for deleting a parent with PIN confirmation.
+ */
 public class DeleteParentDialog extends DeleteActionDialog {
 
     public DeleteParentDialog(ParentView parentView, ParentFacadeServiceApi service, ParentMinDto parent, Runnable onSuccess) {

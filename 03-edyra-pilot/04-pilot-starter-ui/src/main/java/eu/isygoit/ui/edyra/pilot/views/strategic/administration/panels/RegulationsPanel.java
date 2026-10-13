@@ -70,8 +70,8 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
         // control based on the metadata entry ("Boolean" simple name).
         return Map.of(
                 "category", IEnumRegulationCategory.Types.class,
-                "mode",     IEnumRegulationMode.Types.class,
-                "scope",    IEnumRegulationScopeType.Types.class);
+                "mode", IEnumRegulationMode.Types.class,
+                "scope", IEnumRegulationScopeType.Types.class);
     }
 
     @Override

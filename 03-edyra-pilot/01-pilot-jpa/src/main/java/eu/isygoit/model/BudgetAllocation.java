@@ -86,7 +86,9 @@ public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAs
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ALLOCATION_REF_BUDGET))
     private Budget budgetRef;
 
-    /** Type de cible : CLASS, LEVEL, FILIERE, SERVICE, PROJECT, … */
+    /**
+     * Type de cible : CLASS, LEVEL, FILIERE, SERVICE, PROJECT, …
+     */
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_ALLOCATION_TYPE,
             length = IEnumAllocationType.STR_ENUM_SIZE, nullable = false)
@@ -104,11 +106,15 @@ public class BudgetAllocation extends AuditableEntity<Long> implements ITenantAs
     @Column(name = SchemaColumnConstantName.C_ALLOCATED_AMOUNT, precision = 19, scale = 4)
     private BigDecimal allocatedAmount;
 
-    /** Pourcentage du budget parent alloué à cette cible (0..100). */
+    /**
+     * Pourcentage du budget parent alloué à cette cible (0..100).
+     */
     @Column(name = SchemaColumnConstantName.C_PERCENTAGE, precision = 5, scale = 2)
     private BigDecimal percentage;
 
-    /** Date de la décision d'allocation. */
+    /**
+     * Date de la décision d'allocation.
+     */
     @Column(name = SchemaColumnConstantName.C_ALLOCATED_AT)
     private LocalDate allocatedAt;
 

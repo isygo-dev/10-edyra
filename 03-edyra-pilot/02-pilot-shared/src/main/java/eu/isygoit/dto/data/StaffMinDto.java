@@ -3,13 +3,14 @@ package eu.isygoit.dto.data;
 import eu.isygoit.dto.IFileUploadDto;
 import eu.isygoit.dto.IImageUploadDto;
 import eu.isygoit.dto.common.FileEntityDto;
-import eu.isygoit.enums.*;
+import eu.isygoit.enums.IEnumContractType;
+import eu.isygoit.enums.IEnumGender;
+import eu.isygoit.enums.IEnumStaffRole;
+import eu.isygoit.enums.IEnumStaffStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-
-import java.util.List;
 
 /**
  * Staff minimal representation — used in lists, lookups, and cross-entity
@@ -75,7 +76,9 @@ public class StaffMinDto extends FileEntityDto<Long>
     private IEnumContractType.Types contractType;
 
 
-    /** Functional role. Example: {@code TEACHER}, {@code PRINCIPAL}. */
+    /**
+     * Functional role. Example: {@code TEACHER}, {@code PRINCIPAL}.
+     */
     private IEnumStaffRole.Types role;
 
     /**

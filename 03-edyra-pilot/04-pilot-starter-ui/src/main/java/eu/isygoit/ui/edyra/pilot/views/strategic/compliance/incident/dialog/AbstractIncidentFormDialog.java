@@ -49,10 +49,18 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract IncidentDto target();
 
-    /** Persists the DTO; exceptions are reported by {@link #onOk()}. */
+    /**
+     * Persists the DTO; exceptions are reported by {@link #onOk()}.
+     */
     abstract void persist(IncidentDto dto);
 
     final void buildForm() {
@@ -117,7 +125,9 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /** Fills the form from an existing incident (update flow). */
+    /**
+     * Fills the form from an existing incident (update flow).
+     */
     final void fillFrom(IncidentDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         titleField.setValue(nvl(dto.getTitle()));
@@ -131,7 +141,9 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
         resolutionNotesField.setValue(nvl(dto.getResolutionNotes()));
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(IncidentDto dto) {
         dto.setTitle(titleField.getValue().trim());
         dto.setDescription(descriptionField.getValue());
@@ -184,9 +196,5 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
             append(I18n.t(messagePrefix + ".error", e.getMessage()));
             return false;
         }
-    }
-
-    private static String nvl(String value) {
-        return value == null ? "" : value;
     }
 }

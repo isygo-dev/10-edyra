@@ -45,6 +45,15 @@ public class SchoolLevelDetailsViewDialog extends PilotDetailsDialog {
      * Content
      * ══════════════════════════════════════════════════════════════ */
 
+    private static VaadinIcon iconFromName(String name) {
+        if (name == null || name.isBlank()) return null;
+        try {
+            return VaadinIcon.valueOf(name);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
     private void buildContent() {
         addTab(I18n.t("school.level.dialog.details.section.identification"), buildIdentificationSection());
         addTab(I18n.t("school.level.dialog.details.section.classification"), buildClassificationSection());
@@ -116,7 +125,13 @@ public class SchoolLevelDetailsViewDialog extends PilotDetailsDialog {
         return createSection(I18n.t("school.level.dialog.details.section.status"), grid);
     }
 
-    /** Additional files: download only, no upload, no delete. */
+    /* ══════════════════════════════════════════════════════════════
+     * Composite value builders
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Additional files: download only, no upload, no delete.
+     */
     private Component buildFileSection() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("school.level.field.additional.files"), VaadinIcon.FILE);
@@ -130,10 +145,6 @@ public class SchoolLevelDetailsViewDialog extends PilotDetailsDialog {
         section.add(manager);
         return section;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Composite value builders
-     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildColorValue() {
         String colour = dto.getColorCode();
@@ -172,14 +183,5 @@ public class SchoolLevelDetailsViewDialog extends PilotDetailsDialog {
         label.addClassName("detail-icon-label");
         row.add(label);
         return row;
-    }
-
-    private static VaadinIcon iconFromName(String name) {
-        if (name == null || name.isBlank()) return null;
-        try {
-            return VaadinIcon.valueOf(name);
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
     }
 }

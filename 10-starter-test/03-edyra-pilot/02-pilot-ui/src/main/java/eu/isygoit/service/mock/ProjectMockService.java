@@ -11,7 +11,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -43,63 +46,79 @@ public class ProjectMockService implements ProjectServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<ProjectMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<ProjectMinDto>> findAllList() {
         return MockResponses.listCast(store.getProjects());
     }
 
-    @Override public ResponseEntity<List<ProjectDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<ProjectDto>> findAllListFull() {
         return MockResponses.list(store.getProjects());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<ProjectMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ProjectMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getProjects(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<ProjectDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ProjectDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getProjects(), page, size);
     }
 
-    @Override public ResponseEntity<ProjectDto> findById(Long id) {
+    @Override
+    public ResponseEntity<ProjectDto> findById(Long id) {
         return store.findProject(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getProjects().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<ProjectDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ProjectDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getProjects(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<ProjectDto> create(ProjectDto object) {
+    @Override
+    public ResponseEntity<ProjectDto> create(ProjectDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<ProjectDto>> createBatch(List<ProjectDto> objects) {
+    @Override
+    public ResponseEntity<List<ProjectDto>> createBatch(List<ProjectDto> objects) {
         List<ProjectDto> created = new ArrayList<>();
-        for (ProjectDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (ProjectDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<ProjectDto> update(Long id, ProjectDto object) {
+    @Override
+    public ResponseEntity<ProjectDto> update(Long id, ProjectDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getProjects().removeIf(p -> Objects.equals(p.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getProjects().removeIf(p -> ids.contains(p.getId()));
         return MockResponses.noContent();
     }
@@ -117,7 +136,9 @@ public class ProjectMockService implements ProjectServiceApi {
                 .collect(Collectors.toList());
     }
 
-    public long getTotalProjects() { return store.getProjects().size(); }
+    public long getTotalProjects() {
+        return store.getProjects().size();
+    }
 
     public double getTotalBudget() {
         return store.getProjects().stream().mapToDouble(ProjectDto::getBudget).sum();

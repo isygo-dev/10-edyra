@@ -59,10 +59,14 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save (and whose questions are managed). */
+    /**
+     * The DTO that receives the form values on save (and whose questions are managed).
+     */
     abstract SurveyDto target();
 
-    /** Persists the DTO; returns false after appending an error message. */
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
     abstract boolean persist(SurveyDto dto);
 
     final void buildForm() {
@@ -132,7 +136,9 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /** Fills the form from an existing survey. */
+    /**
+     * Fills the form from an existing survey.
+     */
     final void fillFrom(SurveyDto dto) {
         titleField.setValue(dto.getTitle() != null ? dto.getTitle() : "");
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
@@ -144,7 +150,9 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
         statusCombo.setValue(dto.getStatus());
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(SurveyDto dto) {
         dto.setTitle(titleField.getValue().trim());
         dto.setDescription(descriptionField.getValue());

@@ -54,10 +54,14 @@ abstract class AbstractProjectFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract ProjectDto target();
 
-    /** Persists the DTO; returns false after appending an error message. */
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
     abstract boolean persist(ProjectDto dto);
 
     final void buildForm(List<eu.isygoit.dto.data.MilestoneDto> milestones) {
@@ -135,7 +139,9 @@ abstract class AbstractProjectFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /** Fills the form from an existing project. */
+    /**
+     * Fills the form from an existing project.
+     */
     final void fillFrom(ProjectDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
@@ -147,7 +153,9 @@ abstract class AbstractProjectFormDialog extends PilotActionDialog {
         responsibleField.setValue(dto.getResponsible() != null ? dto.getResponsible() : "");
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(ProjectDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setDescription(descriptionField.getValue());

@@ -2,8 +2,12 @@ package eu.isygoit.service.mock;
 
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.*;
-import eu.isygoit.enums.*;
+import eu.isygoit.dto.data.SchoolClassDto;
+import eu.isygoit.dto.data.SchoolClassMinDto;
+import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.enums.IEnumClassStatus;
+import eu.isygoit.enums.IEnumSchoolCycle;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -35,64 +39,80 @@ public class SchoolClassMockService implements SchoolClassServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<SchoolClassMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<SchoolClassMinDto>> findAllList() {
         return MockResponses.listCast(store.getSchoolClasses());
     }
 
-    @Override public ResponseEntity<List<SchoolClassDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<SchoolClassDto>> findAllListFull() {
         return MockResponses.list(store.getSchoolClasses());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<SchoolClassMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SchoolClassMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getSchoolClasses(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<SchoolClassDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SchoolClassDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getSchoolClasses(), page, size);
     }
 
-    @Override public ResponseEntity<SchoolClassDto> findById(Long id) {
+    @Override
+    public ResponseEntity<SchoolClassDto> findById(Long id) {
         return store.findSchoolClass(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getSchoolClasses().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<SchoolClassDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<SchoolClassDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getSchoolClasses(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<SchoolClassDto> create(SchoolClassDto object) {
+    @Override
+    public ResponseEntity<SchoolClassDto> create(SchoolClassDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<SchoolClassDto>> createBatch(List<SchoolClassDto> objects) {
+    @Override
+    public ResponseEntity<List<SchoolClassDto>> createBatch(List<SchoolClassDto> objects) {
         List<SchoolClassDto> created = new ArrayList<>();
-        for (SchoolClassDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (SchoolClassDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<SchoolClassDto> update(Long id, SchoolClassDto object) {
+    @Override
+    public ResponseEntity<SchoolClassDto> update(Long id, SchoolClassDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getSchoolClasses().removeIf(c -> Objects.equals(c.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getSchoolClasses().removeIf(c -> ids.contains(c.getId()));
         return MockResponses.noContent();
     }

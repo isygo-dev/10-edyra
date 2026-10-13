@@ -107,21 +107,41 @@ abstract class AbstractSchoolLevelFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /** The DTO that receives the form values on save. */
-    abstract SchoolLevelDto target();
-
-    /** Persists the DTO; returns the stored level id, or null after appending an error. */
-    abstract Long persist(SchoolLevelDto dto);
-
-    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
-    AdditionalFilesManager<SchoolLevelLinkedFileDto> customizeFiles(
-            AdditionalFilesManager<SchoolLevelLinkedFileDto> manager) {
-        return manager;
+    private static String iconLabel(VaadinIcon icon) {
+        return icon.name().toLowerCase(Locale.ROOT).replace('_', ' ');
     }
+
+    private static VaadinIcon iconFromName(String name) {
+        if (name == null || name.isBlank()) return null;
+        try {
+            VaadinIcon icon = VaadinIcon.valueOf(name);
+            return ICON_OPTIONS.contains(icon) ? icon : null;
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    /**
+     * The DTO that receives the form values on save.
+     */
+    abstract SchoolLevelDto target();
 
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Persists the DTO; returns the stored level id, or null after appending an error.
+     */
+    abstract Long persist(SchoolLevelDto dto);
+
+    /**
+     * Lets the subclass add download, delete and change handlers to the attachments upload.
+     */
+    AdditionalFilesManager<SchoolLevelLinkedFileDto> customizeFiles(
+            AdditionalFilesManager<SchoolLevelLinkedFileDto> manager) {
+        return manager;
+    }
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
@@ -302,32 +322,22 @@ abstract class AbstractSchoolLevelFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /** Cycle item label: "{group} - {name} ({age range})". */
+    /**
+     * Cycle item label: "{group} - {name} ({age range})".
+     */
     private String translateCycle(IEnumSchoolCycle.Types cycle) {
         String groupKey = "school.cycle.group." + cycle.group().name();
         String cycleKey = "school.cycle." + cycle.name();
         return I18n.t(groupKey) + " — " + I18n.t(cycleKey) + " (" + cycle.ageRange() + ")";
     }
 
-    private static String iconLabel(VaadinIcon icon) {
-        return icon.name().toLowerCase(Locale.ROOT).replace('_', ' ');
-    }
-
-    private static VaadinIcon iconFromName(String name) {
-        if (name == null || name.isBlank()) return null;
-        try {
-            VaadinIcon icon = VaadinIcon.valueOf(name);
-            return ICON_OPTIONS.contains(icon) ? icon : null;
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
-    }
-
     /* ══════════════════════════════════════════════════════════════
      * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills the form from an existing level (update flow). */
+    /**
+     * Fills the form from an existing level (update flow).
+     */
     final void fillFrom(SchoolLevelDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
@@ -344,7 +354,9 @@ abstract class AbstractSchoolLevelFormDialog extends PilotActionDialog {
         iconCombo.setValue(iconFromName(dto.getIcon()));
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(SchoolLevelDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setDescription(descriptionField.getValue() != null && !descriptionField.getValue().isBlank()
@@ -409,7 +421,9 @@ abstract class AbstractSchoolLevelFormDialog extends PilotActionDialog {
         }
     }
 
-    /** Flushes the queued attachments and appends the matching success message. */
+    /**
+     * Flushes the queued attachments and appends the matching success message.
+     */
     private void uploadPendingFiles(Long levelId) {
         int uploaded = 0;
         int failed = 0;

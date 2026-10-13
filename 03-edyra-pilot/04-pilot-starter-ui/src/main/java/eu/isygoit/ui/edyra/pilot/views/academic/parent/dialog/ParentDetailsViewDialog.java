@@ -10,9 +10,9 @@ import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
-import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
@@ -74,6 +74,21 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
      * Content
      * ------------------------------------------------------------------ */
 
+    private static Span codeChip(Span span) {
+        span.addClassName("status-chip");
+        span.addClassName("status-chip--neutral");
+        return span;
+    }
+
+    private static String date(LocalDate value) {
+        return value == null ? "-" : value.format(DATE_FMT);
+    }
+
+    private static String yesNo(Boolean value) {
+        if (value == null) return "-";
+        return Boolean.TRUE.equals(value) ? I18n.t("common.yes") : I18n.t("common.no");
+    }
+
     private void buildContent() {
         addIdentityTab();
         addContactTab();
@@ -109,6 +124,10 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
         identity.add(buildHero(), createSection(I18n.t("parent.dialog.details.section.identity"), grid));
         addTab(I18n.t("parent.dialog.details.section.identity"), identity);
     }
+
+    /* ------------------------------------------------------------------
+     * Hero
+     * ------------------------------------------------------------------ */
 
     private void addContactTab() {
         Div grid = createDetailGrid();
@@ -147,7 +166,7 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
     }
 
     /* ------------------------------------------------------------------
-     * Hero
+     * Files
      * ------------------------------------------------------------------ */
 
     private Component buildHero() {
@@ -191,14 +210,8 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
         return null;
     }
 
-    private static Span codeChip(Span span) {
-        span.addClassName("status-chip");
-        span.addClassName("status-chip--neutral");
-        return span;
-    }
-
     /* ------------------------------------------------------------------
-     * Files
+     * Helpers
      * ------------------------------------------------------------------ */
 
     private Component buildSingleFileSection() {
@@ -229,18 +242,5 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
 
         section.add(manager);
         return section;
-    }
-
-    /* ------------------------------------------------------------------
-     * Helpers
-     * ------------------------------------------------------------------ */
-
-    private static String date(LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FMT);
-    }
-
-    private static String yesNo(Boolean value) {
-        if (value == null) return "-";
-        return Boolean.TRUE.equals(value) ? I18n.t("common.yes") : I18n.t("common.no");
     }
 }

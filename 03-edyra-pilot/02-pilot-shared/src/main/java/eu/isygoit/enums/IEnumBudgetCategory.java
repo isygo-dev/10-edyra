@@ -10,7 +10,9 @@ package eu.isygoit.enums;
  */
 public interface IEnumBudgetCategory {
 
-    /** Longest value is "INVESTMENT" (10 chars) — 30 gives comfortable margin. */
+    /**
+     * Longest value is "INVESTMENT" (10 chars) — 30 gives comfortable margin.
+     */
     int STR_ENUM_SIZE = 30;
 
     enum Types implements IEnum {
@@ -44,19 +46,25 @@ public interface IEnumBudgetCategory {
             return meaning;
         }
 
-        /** Income-oriented category? */
+        /**
+         * Income-oriented category?
+         */
         public boolean isIncome() {
             return this == SUBSIDY || this == TUITION
                     || this == DONATIONS || this == ANCILLARY_INCOME;
         }
 
-        /** Expense-oriented category? */
+        /**
+         * Expense-oriented category?
+         */
         public boolean isExpense() {
             return this == OPERATING || this == INVESTMENT
                     || this == PROJECT || this == EVENTS;
         }
 
-        /** Mixed category? */
+        /**
+         * Mixed category?
+         */
         public boolean isMixed() {
             return this == MIXED;
         }

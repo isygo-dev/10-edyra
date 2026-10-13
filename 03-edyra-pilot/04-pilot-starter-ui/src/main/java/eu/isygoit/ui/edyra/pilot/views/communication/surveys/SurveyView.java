@@ -151,12 +151,12 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
     private void updateStats() {
         statsRow.removeAll();
         // NOTE: figures are page-level — replace with a /stats endpoint for real totals.
-        long total  = currentItems.size();
+        long total = currentItems.size();
         long active = currentItems.stream()
                 .filter(s -> s.getStatus() == IEnumSurveyStatus.Types.ACTIVE).count();
         long closed = currentItems.stream()
                 .filter(s -> s.getStatus() == IEnumSurveyStatus.Types.CLOSED).count();
-        long draft  = currentItems.stream()
+        long draft = currentItems.stream()
                 .filter(s -> s.getStatus() == IEnumSurveyStatus.Types.DRAFT).count();
 
         statsRow.add(createStatCard(I18n.t("survey.stats.total"),
@@ -196,15 +196,45 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "survey.view.title"; }
-    @Override protected String getSubtitleKey()          { return "survey.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "survey.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "survey.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "survey.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "survey.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.CLIPBOARD; }
+    @Override
+    protected String getTitleKey() {
+        return "survey.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "survey.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "survey.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "survey.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "survey.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "survey.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "survey.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.CLIPBOARD;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "survey.load.error";
+    }
 
     @Override
     public String getPageTitle() {

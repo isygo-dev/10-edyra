@@ -57,10 +57,14 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract RoomDto target();
 
-    /** Persists the DTO; returns false after appending an error message. */
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
     abstract boolean persist(RoomDto dto);
 
     final void buildForm() {
@@ -153,7 +157,9 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /** Fills the form from an existing room. */
+    /**
+     * Fills the form from an existing room.
+     */
     final void fillFrom(RoomDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
@@ -169,7 +175,9 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(RoomDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setType(typeCombo.getValue());

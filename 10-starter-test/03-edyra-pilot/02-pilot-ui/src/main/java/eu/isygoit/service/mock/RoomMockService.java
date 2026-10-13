@@ -34,63 +34,79 @@ public class RoomMockService implements RoomServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<RoomMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<RoomMinDto>> findAllList() {
         return MockResponses.listCast(store.getRooms());
     }
 
-    @Override public ResponseEntity<List<RoomDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<RoomDto>> findAllListFull() {
         return MockResponses.list(store.getRooms());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<RoomMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<RoomMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getRooms(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<RoomDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<RoomDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getRooms(), page, size);
     }
 
-    @Override public ResponseEntity<RoomDto> findById(Long id) {
+    @Override
+    public ResponseEntity<RoomDto> findById(Long id) {
         return store.findRoom(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getRooms().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<RoomDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<RoomDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getRooms(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<RoomDto> create(RoomDto object) {
+    @Override
+    public ResponseEntity<RoomDto> create(RoomDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<RoomDto>> createBatch(List<RoomDto> objects) {
+    @Override
+    public ResponseEntity<List<RoomDto>> createBatch(List<RoomDto> objects) {
         List<RoomDto> created = new ArrayList<>();
-        for (RoomDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (RoomDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<RoomDto> update(Long id, RoomDto object) {
+    @Override
+    public ResponseEntity<RoomDto> update(Long id, RoomDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getRooms().removeIf(r -> Objects.equals(r.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getRooms().removeIf(r -> ids.contains(r.getId()));
         return MockResponses.noContent();
     }

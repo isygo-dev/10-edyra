@@ -50,14 +50,18 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         initCard();
     }
 
-    @Override
-    protected String cardCssClassName() {
-        return "card";
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     /* ══════════════════════════════════════════════════════════════
      * Profile accessors
      * ══════════════════════════════════════════════════════════════ */
+
+    @Override
+    protected String cardCssClassName() {
+        return "card";
+    }
 
     /**
      * No static path — the image is downloaded via {@link StudentImageServiceApi}
@@ -103,6 +107,10 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         return profile.getEmail();
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Body
+     * ══════════════════════════════════════════════════════════════ */
+
     @Override
     protected Span profileStatusTag() {
         IEnumStudentStatus.Types status = profile.getStatus();
@@ -113,7 +121,7 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Body
+     * Enum tags
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -133,7 +141,7 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Enum tags
+     * Actions — Details → Edit → Delete
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -143,8 +151,13 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         return buildEnumTagsRow(gender);
     }
 
+    // NOTE: onCardAttach is intentionally NOT overridden here — ProfileCard's
+    // default implementation already dispatches profileImageLoader()
+    // asynchronously through ContextAwareAsync on attach and swaps the avatar
+    // in once the bytes are downloaded.
+
     /* ══════════════════════════════════════════════════════════════
-     * Actions — Details → Edit → Delete
+     * Helpers
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -159,18 +172,5 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
                 () -> parentView.deleteStudent(profile));
 
         return List.of(detailsBtn, editBtn, deleteBtn);
-    }
-
-    // NOTE: onCardAttach is intentionally NOT overridden here — ProfileCard's
-    // default implementation already dispatches profileImageLoader()
-    // asynchronously through ContextAwareAsync on attach and swaps the avatar
-    // in once the bytes are downloaded.
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
     }
 }

@@ -1,14 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
-import com.storedobject.chart.BarChart;
-import com.storedobject.chart.CategoryData;
-import com.storedobject.chart.Data;
-import com.storedobject.chart.DataType;
-import com.storedobject.chart.RectangularCoordinate;
-import com.storedobject.chart.SOChart;
-import com.storedobject.chart.Tooltip;
-import com.storedobject.chart.XAxis;
-import com.storedobject.chart.YAxis;
+import com.storedobject.chart.*;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -31,12 +23,11 @@ import java.util.Locale;
 public class EdyraPilotResourceStats extends AbstractStatSection {
 
     private final DashboardStatsServiceApi dashboardStatsService;
-
+    private final Div budgetChartContainer = new Div();
     private StatCard budgetCard;
     private StatCard staffCard;
     private StatCard resourcesCard;
     private StatCard complianceCard;
-    private final Div budgetChartContainer = new Div();
 
     public EdyraPilotResourceStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.resources");

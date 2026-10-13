@@ -54,7 +54,9 @@ public class UpdateParentDialog extends AbstractParentFormDialog {
         return "parent.upload.drop.single.replace";
     }
 
-    /** Downloads the parent avatar for {@code fillFrom(...)}. */
+    /**
+     * Downloads the parent avatar for {@code fillFrom(...)}.
+     */
     @Override
     protected byte[] downloadProfileImage(Long id) {
         if (service == null || id == null) return null;
@@ -116,7 +118,9 @@ public class UpdateParentDialog extends AbstractParentFormDialog {
         return dto.getId();
     }
 
-    /** Attachments are not always part of the list payload: reload them when missing. */
+    /**
+     * Attachments are not always part of the list payload: reload them when missing.
+     */
     private void loadExistingFiles() {
         ParentDto source = original;
         boolean needsReload = original.getId() != null

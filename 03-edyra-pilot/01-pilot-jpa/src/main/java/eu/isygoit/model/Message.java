@@ -4,7 +4,6 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumMessagePriority;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.enums.IEnumMessageType;
-import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -30,7 +29,7 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_MESSAGE)
-public class Message extends AuditableEntity<Long> implements ITenantAssignable ,
+public class Message extends AuditableEntity<Long> implements ITenantAssignable,
         IStatusAssignable<IEnumMessageStatus.Types> {
 
     @Id

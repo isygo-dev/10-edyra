@@ -40,13 +40,13 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         initCard();
     }
 
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     @Override
     protected String cardCssClassName() {
         return "card";
-    }
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
     }
 
     @Override
@@ -68,7 +68,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
 
         statusChip = subject.getStatus() != null
                 ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                        subject.getStatus(), "subject.status")
+                subject.getStatus(), "subject.status")
                 : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
         left.add(titleSpan, statusChip);
@@ -108,7 +108,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         bodyContainer.add(createIconRow(VaadinIcon.FOLDER, I18n.t("subject.card.category"),
                 subject.getCategory() != null
                         ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
-                                SubjectCategoryLabels.label(subject.getCategory()), subject.getCategory().name())
+                        SubjectCategoryLabels.label(subject.getCategory()), subject.getCategory().name())
                         : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN")));
 
     }

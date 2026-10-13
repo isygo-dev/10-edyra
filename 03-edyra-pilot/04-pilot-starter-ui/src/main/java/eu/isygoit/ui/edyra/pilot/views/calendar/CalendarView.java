@@ -266,12 +266,12 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         new UpdateEventDialog(calendarService, event, this::refreshCurrentView).open();
     }
 
-    public enum CalendarViewMode {
-        MONTH, WEEK, DAY
-    }
-
     @Override
     public String getPageTitle() {
         return I18n.t("calendar.view.title");
+    }
+
+    public enum CalendarViewMode {
+        MONTH, WEEK, DAY
     }
 }

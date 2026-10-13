@@ -26,13 +26,13 @@ import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
-import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -138,24 +138,69 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /** I18n key of the "upload / change photo" button. */
+    private static TextField requiredText(String labelKey, String placeholderKey) {
+        TextField field = new TextField(I18n.t(labelKey));
+        field.setRequired(true);
+        field.setPlaceholder(I18n.t(placeholderKey));
+        field.setClearButtonVisible(true);
+        return field;
+    }
+
+    private static String toImageDataUri(byte[] bytes) {
+        return "data:" + detectImageMime(bytes) + ";base64,"
+                + Base64.getEncoder().encodeToString(bytes);
+    }
+
+    /**
+     * Best-effort sniff of the image MIME type; defaults to JPEG.
+     */
+    private static String detectImageMime(byte[] b) {
+        if (b.length >= 4) {
+            if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
+            if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
+            if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
+        }
+        return "image/jpeg";
+    }
+
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+
+    /**
+     * I18n key of the "upload / change photo" button.
+     */
     abstract String photoButtonKey();
 
-    /** I18n key of the drop label of the primary document upload. */
+    /**
+     * I18n key of the drop label of the primary document upload.
+     */
     abstract String singleFileDropKey();
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract StudentDto target();
 
-    /** Persists the DTO; returns the stored student id, or null after appending an error. */
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Persists the DTO; returns the stored student id, or null after appending an error.
+     */
     abstract Long persist(StudentDto dto);
 
-    /** Lets the subclass add download support to the primary document upload. */
+    /**
+     * Lets the subclass add download support to the primary document upload.
+     */
     OneFilesManager customizeSingleFile(OneFilesManager manager) {
         return manager;
     }
 
-    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    /**
+     * Lets the subclass add download, delete and change handlers to the attachments upload.
+     */
     AdditionalFilesManager<StudentLinkedFileDto> customizeMultiFile(
             AdditionalFilesManager<StudentLinkedFileDto> manager) {
         return manager;
@@ -173,15 +218,11 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
      *
      * @param id the student id (never {@code null} when this method is invoked)
      * @return raw image bytes, or {@code null}/empty to fall back to the
-     *         static path
+     * static path
      */
     protected byte[] downloadProfileImage(Long id) {
         return null;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Layout
-     * ══════════════════════════════════════════════════════════════ */
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
@@ -354,6 +395,10 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         return section;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildFilesTab() {
         VerticalLayout tab = PilotDialogLayout.stack();
         tab.add(buildSingleFileSection(), buildMultiFileSection());
@@ -390,19 +435,13 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         return section;
     }
 
-    private static TextField requiredText(String labelKey, String placeholderKey) {
-        TextField field = new TextField(I18n.t(labelKey));
-        field.setRequired(true);
-        field.setPlaceholder(I18n.t(placeholderKey));
-        field.setClearButtonVisible(true);
-        return field;
-    }
-
     /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
+     * Save
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills every field from the DTO (update flow). */
+    /**
+     * Fills every field from the DTO (update flow).
+     */
     final void fillFrom(StudentDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         titleField.setValue(nvl(dto.getTitle()));
@@ -448,7 +487,9 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         applyExistingPhoto(dto);
     }
 
-    /** Copies every field into the DTO. {@code id} and {@code code} are left untouched. */
+    /**
+     * Copies every field into the DTO. {@code id} and {@code code} are left untouched.
+     */
     private void applyTo(StudentDto dto) {
         dto.setTitle(titleField.getValue());
         dto.setFirstName(firstNameField.getValue().trim());
@@ -490,6 +531,10 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         dto.setNotes(notesArea.getValue());
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Photo resolution
+     * ══════════════════════════════════════════════════════════════ */
+
     private boolean isValid() {
         if (firstNameField.getValue().isBlank()) {
             append(I18n.t("student.error.first.name.required"));
@@ -513,10 +558,6 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         }
         return true;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Save
-     * ══════════════════════════════════════════════════════════════ */
 
     @Override
     protected final boolean onOk() {
@@ -550,7 +591,9 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         }
     }
 
-    /** Uploads photo, primary document and attachments; returns the number of failures. */
+    /**
+     * Uploads photo, primary document and attachments; returns the number of failures.
+     */
     private int uploadAttachments(Long studentId) {
         int failures = 0;
 
@@ -611,10 +654,6 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         return failures;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Photo resolution
-     * ══════════════════════════════════════════════════════════════ */
-
     /**
      * Shows the existing profile photo by preferring freshly-downloaded bytes
      * (via {@link #downloadProfileImage(Long)}) and falling back to the DTO's
@@ -641,24 +680,5 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
             }
         }
         return dto.getImagePath();
-    }
-
-    private static String toImageDataUri(byte[] bytes) {
-        return "data:" + detectImageMime(bytes) + ";base64,"
-                + Base64.getEncoder().encodeToString(bytes);
-    }
-
-    /** Best-effort sniff of the image MIME type; defaults to JPEG. */
-    private static String detectImageMime(byte[] b) {
-        if (b.length >= 4) {
-            if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
-            if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
-            if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
-        }
-        return "image/jpeg";
-    }
-
-    private static String nvl(String value) {
-        return value == null ? "" : value;
     }
 }

@@ -1,8 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.kpi;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -41,7 +39,9 @@ import java.util.List;
 @PermitAll
 public class KpiView extends AbstractPaginatedView<KpiMinDto> {
 
-    /** Fixed list — mirrors what the mock used to expose. */
+    /**
+     * Fixed list — mirrors what the mock used to expose.
+     */
     public static final List<IEnumKpiCategory.Types> AVAILABLE_CATEGORIES = List.of(
             IEnumKpiCategory.Types.ACADEMIC,
             IEnumKpiCategory.Types.ATTENDANCE,
@@ -96,8 +96,8 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
     @Override
     protected boolean matchesAdditionalFilters(KpiMinDto k) {
         if (currentCategory != null && !currentCategory.equals(k.getCategory())) return false;
-        if (currentType     != null && !currentType.equals(k.getType()))         return false;
-        if (currentActive   != null && k.getStatus() != currentActive)            return false;
+        if (currentType != null && !currentType.equals(k.getType())) return false;
+        if (currentActive != null && k.getStatus() != currentActive) return false;
         return true;
     }
 
@@ -141,13 +141,19 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
         bar.<IEnumKpiCategory.Types>addEnumFilter("kpi.filter.category",
                         IEnumKpiCategory.Types.values(),
                         s -> I18n.t("kpi.category." + s.name()),
-                        v -> { currentCategory = v; applyLocalFilter(); })
+                        v -> {
+                            currentCategory = v;
+                            applyLocalFilter();
+                        })
                 .setItems(AVAILABLE_CATEGORIES);
 
         bar.<IEnumKpiType.Types>addEnumFilter("kpi.filter.status",
                         IEnumKpiType.Types.values(),
                         s -> I18n.t("kpi.type." + s.name()),
-                        v -> { currentType = v; applyLocalFilter(); })
+                        v -> {
+                            currentType = v;
+                            applyLocalFilter();
+                        })
                 .setItems(AVAILABLE_TYPES);
 
         Checkbox activeCheck = new Checkbox(I18n.t("kpi.filter.active"));
@@ -175,17 +181,17 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
     private void updateStats() {
         statsRow.removeAll();
 
-        long total    = currentItems.size();
-        long ok       = currentItems.stream().filter(k -> IEnumKpiType.Types.OK.equals(k.getType())).count();
-        long warning  = currentItems.stream().filter(k -> IEnumKpiType.Types.WARNING.equals(k.getType())).count();
+        long total = currentItems.size();
+        long ok = currentItems.stream().filter(k -> IEnumKpiType.Types.OK.equals(k.getType())).count();
+        long warning = currentItems.stream().filter(k -> IEnumKpiType.Types.WARNING.equals(k.getType())).count();
         long critical = currentItems.stream().filter(k -> IEnumKpiType.Types.CRITICAL.equals(k.getType())).count();
-        double avg    = currentItems.stream().mapToDouble(KpiMinDto::getCurrentValue).average().orElse(0);
+        double avg = currentItems.stream().mapToDouble(KpiMinDto::getCurrentValue).average().orElse(0);
 
-        statsRow.add(createStatCard(I18n.t("kpi.stats.total"),    String.valueOf(total),           VaadinIcon.CHART,            "primary"));
-        statsRow.add(createStatCard(I18n.t("kpi.stats.ok"),       String.valueOf(ok),              VaadinIcon.CHECK,            "success"));
-        statsRow.add(createStatCard(I18n.t("kpi.stats.warning"),  String.valueOf(warning),         VaadinIcon.WARNING,          "warning"));
-        statsRow.add(createStatCard(I18n.t("kpi.stats.critical"), String.valueOf(critical),        VaadinIcon.EXCLAMATION_CIRCLE,"error"));
-        statsRow.add(createStatCard(I18n.t("kpi.stats.average"),  String.format("%.1f", avg),      VaadinIcon.CHART_LINE,       "contrast"));
+        statsRow.add(createStatCard(I18n.t("kpi.stats.total"), String.valueOf(total), VaadinIcon.CHART, "primary"));
+        statsRow.add(createStatCard(I18n.t("kpi.stats.ok"), String.valueOf(ok), VaadinIcon.CHECK, "success"));
+        statsRow.add(createStatCard(I18n.t("kpi.stats.warning"), String.valueOf(warning), VaadinIcon.WARNING, "warning"));
+        statsRow.add(createStatCard(I18n.t("kpi.stats.critical"), String.valueOf(critical), VaadinIcon.EXCLAMATION_CIRCLE, "error"));
+        statsRow.add(createStatCard(I18n.t("kpi.stats.average"), String.format("%.1f", avg), VaadinIcon.CHART_LINE, "contrast"));
     }
 
     private Div createStatCard(String label, String value, VaadinIcon icon, String theme) {
@@ -215,15 +221,45 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "kpi.view.title"; }
-    @Override protected String getSubtitleKey()          { return "kpi.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "kpi.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "kpi.filter.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "kpi.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "kpi.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.CHART; }
+    @Override
+    protected String getTitleKey() {
+        return "kpi.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "kpi.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "kpi.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "kpi.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "kpi.filter.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "kpi.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "kpi.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.CHART;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "kpi.load.error";
+    }
 
     @Override
     public String getPageTitle() {
@@ -246,7 +282,9 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
         new UpdateKpiDialog(this, service, fetchFull(dto), this::refresh).open();
     }
 
-    /** Back‑compat alias used by {@link KpiCard}. */
+    /**
+     * Back‑compat alias used by {@link KpiCard}.
+     */
     public void openUpdateDialog(KpiMinDto dto) {
         updateKpi(dto);
     }

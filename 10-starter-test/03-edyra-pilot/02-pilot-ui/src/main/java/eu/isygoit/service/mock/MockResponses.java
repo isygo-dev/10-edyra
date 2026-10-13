@@ -14,13 +14,16 @@ import java.util.Map;
  */
 final class MockResponses {
 
-    private MockResponses() {}
+    private MockResponses() {
+    }
 
     static <T> ResponseEntity<List<T>> list(List<T> all) {
         return ResponseEntity.ok(new ArrayList<>(all));
     }
 
-    /** Raw-cast variant used when the interface expects List<MinDto> but the store holds List<FullDto>. */
+    /**
+     * Raw-cast variant used when the interface expects List<MinDto> but the store holds List<FullDto>.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static <M, F> ResponseEntity<List<M>> listCast(List<F> all) {
         return ResponseEntity.ok((List) new ArrayList<>(all));

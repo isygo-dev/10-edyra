@@ -11,16 +11,12 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.api.StudentImageServiceApi;
-import eu.isygoit.dto.data.ParentMinDto;
-import eu.isygoit.dto.data.SchoolClassDto;
-import eu.isygoit.dto.data.SchoolLevelDto;
-import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.dto.data.StudentParentLinkDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumParentSelection;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
-import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
@@ -85,6 +81,45 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
      * Content
      * ══════════════════════════════════════════════════════════════ */
 
+    private static Span statusChip(Span span) {
+        span.addClassName("status-chip");
+        span.addClassName("status-chip--neutral");
+        return span;
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static String date(LocalDate value) {
+        return value == null ? "-" : value.format(DATE_FMT);
+    }
+
+    private static String yesNo(Boolean value) {
+        if (value == null) return "-";
+        return Boolean.TRUE.equals(value) ? I18n.t("common.yes") : I18n.t("common.no");
+    }
+
+    private static String levels(List<SchoolLevelDto> list) {
+        if (list == null || list.isEmpty()) return "-";
+        return list.stream()
+                .map(l -> l.getCode() != null ? l.getCode() : l.getName())
+                .filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Hero
+     * ══════════════════════════════════════════════════════════════ */
+
+    private static String classes(List<SchoolClassDto> list) {
+        if (list == null || list.isEmpty()) return "-";
+        return list.stream()
+                .map(SchoolClassDto::getName)
+                .filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
+    }
+
     private void buildContent() {
         addIdentityTab();
         addContactTab();
@@ -120,6 +155,10 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
         identity.add(buildHero(), createSection(I18n.t("student.dialog.details.section.identity"), grid));
         addTab(I18n.t("student.dialog.details.section.identity"), identity);
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Parents — read-only
+     * ══════════════════════════════════════════════════════════════ */
 
     private void addContactTab() {
         Div grid = createDetailGrid();
@@ -180,10 +219,6 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("student.dialog.details.section.learning"), grid));
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Hero
-     * ══════════════════════════════════════════════════════════════ */
-
     private Component buildHero() {
         String fullName = (dash(dto.getFirstName()) + " " + dash(dto.getLastName())).trim();
         if (dto.getTitle() != null && !dto.getTitle().isBlank()) {
@@ -209,6 +244,10 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
                 chips.toArray(Component[]::new));
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Files
+     * ══════════════════════════════════════════════════════════════ */
+
     /**
      * Downloads the student avatar through {@link StudentFacadeServiceApi}.
      * Returns {@code null} on any failure so the hero can fall back to
@@ -233,16 +272,6 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
         return null;
     }
 
-    private static Span statusChip(Span span) {
-        span.addClassName("status-chip");
-        span.addClassName("status-chip--neutral");
-        return span;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Parents — read-only
-     * ══════════════════════════════════════════════════════════════ */
-
     private Component buildParentsSection() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("student.dialog.details.section.parents"), VaadinIcon.USER_HEART);
@@ -258,6 +287,10 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
         links.forEach(link -> section.add(buildFamilyUnitCard(link)));
         return section;
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildFamilyUnitCard(StudentParentLinkDto link) {
         VerticalLayout card = new VerticalLayout();
@@ -318,10 +351,6 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
         row.add(PilotEnumTag.of(value, "parent.selection"));
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Files
-     * ══════════════════════════════════════════════════════════════ */
-
     private Component buildSingleFileSection() {
         String name = dto.getOriginalFileName();
         if (name == null || name.isBlank()) return null;
@@ -350,38 +379,5 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
 
         section.add(manager);
         return section;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String nullToEmpty(String value) {
-        return value == null ? "" : value;
-    }
-
-    private static String date(LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FMT);
-    }
-
-    private static String yesNo(Boolean value) {
-        if (value == null) return "-";
-        return Boolean.TRUE.equals(value) ? I18n.t("common.yes") : I18n.t("common.no");
-    }
-
-    private static String levels(List<SchoolLevelDto> list) {
-        if (list == null || list.isEmpty()) return "-";
-        return list.stream()
-                .map(l -> l.getCode() != null ? l.getCode() : l.getName())
-                .filter(Objects::nonNull)
-                .collect(Collectors.joining(", "));
-    }
-
-    private static String classes(List<SchoolClassDto> list) {
-        if (list == null || list.isEmpty()) return "-";
-        return list.stream()
-                .map(SchoolClassDto::getName)
-                .filter(Objects::nonNull)
-                .collect(Collectors.joining(", "));
     }
 }

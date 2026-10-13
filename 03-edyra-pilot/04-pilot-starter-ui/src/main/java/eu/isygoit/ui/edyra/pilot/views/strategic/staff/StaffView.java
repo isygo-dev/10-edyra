@@ -121,7 +121,7 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
                 criteria,
                 List.of(),
                 Map.of(
-                        "role",   IEnumStaffRole.Types.class,
+                        "role", IEnumStaffRole.Types.class,
                         "status", IEnumStaffStatus.Types.class
                 ));
         bar.setOnApply(this::applyCriteria);
@@ -133,15 +133,45 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "staff.view.title"; }
-    @Override protected String getSubtitleKey()          { return "staff.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "staff.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "staff.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "staff.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "staff.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.USERS; }
+    @Override
+    protected String getTitleKey() {
+        return "staff.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "staff.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "staff.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "staff.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "staff.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "staff.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "staff.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.USERS;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "staff.load.error";
+    }
 
     @Override
     public String getPageTitle() {

@@ -6,7 +6,9 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DeleteActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.StaffView;
 
-/** Dialog for deleting a staff member with PIN confirmation. */
+/**
+ * Dialog for deleting a staff member with PIN confirmation.
+ */
 public class DeleteStaffDialog extends DeleteActionDialog {
 
     public DeleteStaffDialog(StaffView parentView, StaffFacadeServiceApi service, StaffMinDto staff, Runnable onSuccess) {

@@ -4,10 +4,9 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
-import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.DeleteEventDialog;
 import eu.isygoit.ui.common.time.MonthlyTableGrid;
 import eu.isygoit.ui.common.time.MonthlyTableGridConfig;
+import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.DeleteEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 

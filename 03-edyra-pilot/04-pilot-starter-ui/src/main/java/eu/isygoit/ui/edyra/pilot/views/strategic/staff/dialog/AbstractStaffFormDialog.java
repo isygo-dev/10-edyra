@@ -21,19 +21,14 @@ import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffLinkedFileDto;
 import eu.isygoit.dto.data.SubjectMinDto;
-import eu.isygoit.enums.IEnumContractType;
-import eu.isygoit.enums.IEnumGender;
-import eu.isygoit.enums.IEnumLanguage;
-import eu.isygoit.enums.IEnumStaffRole;
-import eu.isygoit.enums.IEnumStaffStatus;
-import eu.isygoit.enums.IEnumWorkload;
+import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
-import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -150,33 +145,86 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /** I18n key of the "upload / change photo" button. */
+    private static String toImageDataUri(byte[] bytes) {
+        return "data:" + detectImageMime(bytes) + ";base64,"
+                + Base64.getEncoder().encodeToString(bytes);
+    }
+
+    /**
+     * Best-effort sniff of the image MIME type; defaults to JPEG.
+     */
+    private static String detectImageMime(byte[] b) {
+        if (b.length >= 4) {
+            if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
+            if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
+            if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
+        }
+        return "image/jpeg";
+    }
+
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static String join(List<String> values) {
+        return values == null ? "" : String.join(", ", values);
+    }
+
+    private static List<String> csv(String value) {
+        if (value == null || value.isBlank()) return List.of();
+        return Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * I18n key of the "upload / change photo" button.
+     */
     abstract String photoButtonKey();
 
-    /** I18n key of the drop label of the primary document upload. */
+    /**
+     * I18n key of the drop label of the primary document upload.
+     */
     abstract String singleFileDropKey();
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract StaffDto target();
 
-    /** Persists the DTO; returns the stored staff id, or null after appending an error. */
+    /**
+     * Persists the DTO; returns the stored staff id, or null after appending an error.
+     */
     abstract Long persist(StaffDto dto);
 
-    /** Remaining leave days stored when the field is left empty. */
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Remaining leave days stored when the field is left empty.
+     */
     abstract int emptyLeaveDays();
 
-    /** Lets the subclass add download support to the primary document upload. */
+    /**
+     * Lets the subclass add download support to the primary document upload.
+     */
     OneFilesManager customizeSingleFile(OneFilesManager manager) {
         return manager;
     }
 
-    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    /**
+     * Lets the subclass add download, delete and change handlers to the attachments upload.
+     */
     AdditionalFilesManager<StaffLinkedFileDto> customizeMultiFile(
             AdditionalFilesManager<StaffLinkedFileDto> manager) {
         return manager;
     }
 
-    /** Called once the staff has been stored and its attachments uploaded. */
+    /**
+     * Called once the staff has been stored and its attachments uploaded.
+     */
     void afterSaved(StaffDto saved) {
     }
 
@@ -192,15 +240,11 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
      *
      * @param id the staff id (never {@code null} when this method is invoked)
      * @return raw image bytes, or {@code null}/empty to fall back to the
-     *         static path
+     * static path
      */
     protected byte[] downloadProfileImage(Long id) {
         return null;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Layout
-     * ══════════════════════════════════════════════════════════════ */
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
@@ -322,6 +366,10 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return section;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildContractTab() {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("staff.tab.contract"), VaadinIcon.FILE_TEXT);
         FormLayout form = PilotDialogLayout.responsiveForm();
@@ -404,6 +452,10 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return tab;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildSingleFileSection() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("staff.field.primary.document"), VaadinIcon.FILE_TEXT_O);
@@ -435,10 +487,12 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
+     * Photo resolution
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills every field from the DTO (update flow). */
+    /**
+     * Fills every field from the DTO (update flow).
+     */
     final void fillFrom(StaffDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         titleField.setValue(nvl(dto.getTitle()));
@@ -493,7 +547,9 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         applyExistingPhoto(dto);
     }
 
-    /** Copies every field into the DTO. {@code id} and {@code code} are left untouched. */
+    /**
+     * Copies every field into the DTO. {@code id} and {@code code} are left untouched.
+     */
     private void applyTo(StaffDto dto) {
         dto.setTitle(titleField.getValue());
         dto.setFirstName(firstNameField.getValue().trim());
@@ -558,10 +614,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return true;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Save
-     * ══════════════════════════════════════════════════════════════ */
-
     @Override
     protected final boolean onOk() {
         if (!isValid()) {
@@ -595,7 +647,13 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         }
     }
 
-    /** Uploads photo, primary document and attachments; returns the number of failures. */
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Uploads photo, primary document and attachments; returns the number of failures.
+     */
     private int uploadAttachments(Long staffId) {
         int failures = 0;
 
@@ -656,10 +714,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return failures;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Photo resolution
-     * ══════════════════════════════════════════════════════════════ */
-
     /**
      * Shows the existing profile photo by preferring freshly-downloaded bytes
      * (via {@link #downloadProfileImage(Long)}) and falling back to the DTO's
@@ -685,40 +739,5 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
             }
         }
         return dto.getImagePath();
-    }
-
-    private static String toImageDataUri(byte[] bytes) {
-        return "data:" + detectImageMime(bytes) + ";base64,"
-                + Base64.getEncoder().encodeToString(bytes);
-    }
-
-    /** Best-effort sniff of the image MIME type; defaults to JPEG. */
-    private static String detectImageMime(byte[] b) {
-        if (b.length >= 4) {
-            if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
-            if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
-            if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
-        }
-        return "image/jpeg";
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String nvl(String value) {
-        return value == null ? "" : value;
-    }
-
-    private static String join(List<String> values) {
-        return values == null ? "" : String.join(", ", values);
-    }
-
-    private static List<String> csv(String value) {
-        if (value == null || value.isBlank()) return List.of();
-        return Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(item -> !item.isEmpty())
-                .collect(Collectors.toList());
     }
 }

@@ -30,7 +30,9 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
  */
 abstract class AbstractKpiFormDialog extends PilotActionDialog {
 
-    /** Units offered by the form (values sent to the server as is). */
+    /**
+     * Units offered by the form (values sent to the server as is).
+     */
     private static final String[] COMMON_UNITS = {"%", "jours", "€", "élèves", "heures"};
 
     final KpiView parentView;
@@ -59,10 +61,23 @@ abstract class AbstractKpiFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    private static NumberField numberField(String labelKey) {
+        NumberField field = new NumberField(I18n.t(labelKey));
+        field.setRequired(true);
+        field.setRequiredIndicatorVisible(true);
+        field.setStep(0.1);
+        field.setWidthFull();
+        return field;
+    }
+
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract KpiDto target();
 
-    /** Persists the DTO; returns false after appending an error message. */
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
     abstract boolean persist(KpiDto dto);
 
     final void buildForm() {
@@ -136,16 +151,9 @@ abstract class AbstractKpiFormDialog extends PilotActionDialog {
         return section;
     }
 
-    private static NumberField numberField(String labelKey) {
-        NumberField field = new NumberField(I18n.t(labelKey));
-        field.setRequired(true);
-        field.setRequiredIndicatorVisible(true);
-        field.setStep(0.1);
-        field.setWidthFull();
-        return field;
-    }
-
-    /** Fills the form from an existing KPI. */
+    /**
+     * Fills the form from an existing KPI.
+     */
     final void fillFrom(KpiDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
@@ -159,7 +167,9 @@ abstract class AbstractKpiFormDialog extends PilotActionDialog {
         activeCheckbox.setValue(dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
     }
 
-    /** Copies the form values into the DTO ({@code id} is left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} is left untouched).
+     */
     private void applyTo(KpiDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setDescription(descriptionField.getValue());

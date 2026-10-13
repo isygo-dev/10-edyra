@@ -3,7 +3,6 @@ package eu.isygoit.model;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
-import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -32,7 +31,7 @@ import java.time.LocalDateTime;
                 @UniqueConstraint(name = SchemaUcConstantName.UC_INCIDENT_CODE,
                         columnNames = SchemaColumnConstantName.C_CODE)
         })
-public class Incident extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable ,
+public class Incident extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable,
         IStatusAssignable<IEnumIncidentStatus.Types> {
 
     @Id

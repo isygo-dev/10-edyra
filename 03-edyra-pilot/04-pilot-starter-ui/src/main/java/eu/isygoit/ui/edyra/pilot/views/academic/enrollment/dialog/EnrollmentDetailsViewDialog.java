@@ -36,6 +36,31 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
         buildContent();
     }
 
+    private static String amount(double value) {
+        return I18n.t("enrollment.details.amount.format", String.format("%.2f", value));
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Enrollment tabs
+     * ══════════════════════════════════════════════════════════════ */
+
+    private static String date(LocalDate value) {
+        return value == null ? "-" : value.format(DATE_FORMATTER);
+    }
+
+    private static String dateTime(LocalDateTime value) {
+        return value == null ? "-" : value.format(DATE_TIME_FORMATTER);
+    }
+
+    private static String yesNo(Boolean value) {
+        if (value == null) return "-";
+        return value ? I18n.t("common.yes") : I18n.t("common.no");
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Assignments
+     * ══════════════════════════════════════════════════════════════ */
+
     private void buildContent() {
         addIdentificationTab();
         addContactTab();
@@ -50,7 +75,7 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Enrollment tabs
+     * Payments
      * ══════════════════════════════════════════════════════════════ */
 
     private void addIdentificationTab() {
@@ -67,6 +92,10 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("enrollment.dialog.details.section.identification"),
                 createSection(I18n.t("enrollment.dialog.details.section.identification"), grid));
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
 
     private void addContactTab() {
         Div grid = createDetailGrid();
@@ -94,10 +123,6 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("enrollment.dialog.details.section.previous"),
                 createSection(I18n.t("enrollment.dialog.details.section.previous"), grid));
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Assignments
-     * ══════════════════════════════════════════════════════════════ */
 
     private void addAssignmentsTab() {
         Div grid = createDetailGrid();
@@ -134,10 +159,6 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("enrollment.dialog.details.section.assignments"), grid));
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Payments
-     * ══════════════════════════════════════════════════════════════ */
-
     private void addPaymentsTab() {
         Div grid = createDetailGrid();
         double total = 0;
@@ -173,33 +194,14 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("enrollment.dialog.details.section.payments"), grid));
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    /** Audit lines of a nested item (assignment / payment), shown under the item. */
+    /**
+     * Audit lines of a nested item (assignment / payment), shown under the item.
+     */
     private void addItemAudit(Div grid, String createdBy, LocalDateTime createDate,
                               String updatedBy, LocalDateTime updateDate) {
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("common.audit.createdBy"), dash(createdBy));
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("common.audit.createdAt"), dateTime(createDate));
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("common.audit.updatedBy"), dash(updatedBy));
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("common.audit.updatedAt"), dateTime(updateDate));
-    }
-
-    private static String amount(double value) {
-        return I18n.t("enrollment.details.amount.format", String.format("%.2f", value));
-    }
-
-    private static String date(LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FORMATTER);
-    }
-
-    private static String dateTime(LocalDateTime value) {
-        return value == null ? "-" : value.format(DATE_TIME_FORMATTER);
-    }
-
-    private static String yesNo(Boolean value) {
-        if (value == null) return "-";
-        return value ? I18n.t("common.yes") : I18n.t("common.no");
     }
 }

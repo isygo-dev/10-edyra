@@ -4,7 +4,9 @@ import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.KpiDto;
 import eu.isygoit.dto.data.KpiMinDto;
-import eu.isygoit.enums.*;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumKpiFrequency;
+import eu.isygoit.enums.IEnumKpiWidgetType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -46,63 +48,79 @@ public class KpiMockService implements KpiServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<KpiMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<KpiMinDto>> findAllList() {
         return MockResponses.listCast(store.getKpis());
     }
 
-    @Override public ResponseEntity<List<KpiDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<KpiDto>> findAllListFull() {
         return MockResponses.list(store.getKpis());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<KpiMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<KpiMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getKpis(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<KpiDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<KpiDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getKpis(), page, size);
     }
 
-    @Override public ResponseEntity<KpiDto> findById(Long id) {
+    @Override
+    public ResponseEntity<KpiDto> findById(Long id) {
         return store.findKpi(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getKpis().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<KpiDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<KpiDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getKpis(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<KpiDto> create(KpiDto object) {
+    @Override
+    public ResponseEntity<KpiDto> create(KpiDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<KpiDto>> createBatch(List<KpiDto> objects) {
+    @Override
+    public ResponseEntity<List<KpiDto>> createBatch(List<KpiDto> objects) {
         List<KpiDto> created = new ArrayList<>();
-        for (KpiDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (KpiDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<KpiDto> update(Long id, KpiDto object) {
+    @Override
+    public ResponseEntity<KpiDto> update(Long id, KpiDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getKpis().removeIf(k -> Objects.equals(k.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getKpis().removeIf(k -> ids.contains(k.getId()));
         return MockResponses.noContent();
     }
@@ -121,10 +139,21 @@ public class KpiMockService implements KpiServiceApi {
                 .collect(Collectors.toList());
     }
 
-    public long getTotalKpis() { return store.getKpis().size(); }
-    public long getOkKpis()       { return store.getKpis().stream().filter(k -> "OK".equals(k.getStatus())).count(); }
-    public long getWarningKpis()  { return store.getKpis().stream().filter(k -> "WARNING".equals(k.getStatus())).count(); }
-    public long getCriticalKpis() { return store.getKpis().stream().filter(k -> "CRITICAL".equals(k.getStatus())).count(); }
+    public long getTotalKpis() {
+        return store.getKpis().size();
+    }
+
+    public long getOkKpis() {
+        return store.getKpis().stream().filter(k -> "OK".equals(k.getStatus())).count();
+    }
+
+    public long getWarningKpis() {
+        return store.getKpis().stream().filter(k -> "WARNING".equals(k.getStatus())).count();
+    }
+
+    public long getCriticalKpis() {
+        return store.getKpis().stream().filter(k -> "CRITICAL".equals(k.getStatus())).count();
+    }
 
     public double getAverageValue() {
         return store.getKpis().stream().mapToDouble(KpiDto::getCurrentValue).average().orElse(0);

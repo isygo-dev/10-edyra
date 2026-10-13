@@ -27,7 +27,7 @@ import java.time.LocalDateTime;
 @Table(name = SchemaTableConstantName.T_KPI,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_KPI_TENANT_NAME,
                 columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_NAME}))
-public class Kpi extends AuditableEntity<Long> implements ITenantAssignable ,
+public class Kpi extends AuditableEntity<Long> implements ITenantAssignable,
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id

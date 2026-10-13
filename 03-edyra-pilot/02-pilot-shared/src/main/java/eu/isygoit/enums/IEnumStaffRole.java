@@ -42,13 +42,19 @@ public interface IEnumStaffRole {
 
         /* ── Administrative & support ───────────────────────────────── */
 
-        /** Administrative staff: registrar, secretary, accountant, HR. */
+        /**
+         * Administrative staff: registrar, secretary, accountant, HR.
+         */
         ADMINISTRATIVE("ADMINISTRATIVE"),
 
-        /** IT, lab technicians, maintenance, audio-visual. */
+        /**
+         * IT, lab technicians, maintenance, audio-visual.
+         */
         TECHNICAL("TECHNICAL"),
 
-        /** Cleaning, security, cafeteria, transportation, front desk. */
+        /**
+         * Cleaning, security, cafeteria, transportation, front desk.
+         */
         SERVICE("SERVICE"),
 
         /* ── Specialised pupil-support functions ────────────────────── */
@@ -75,7 +81,9 @@ public interface IEnumStaffRole {
 
         /* ── Fallback ───────────────────────────────────────────────── */
 
-        /** Any other category not covered above. */
+        /**
+         * Any other category not covered above.
+         */
         OTHER("OTHER");
 
         private final String meaning;

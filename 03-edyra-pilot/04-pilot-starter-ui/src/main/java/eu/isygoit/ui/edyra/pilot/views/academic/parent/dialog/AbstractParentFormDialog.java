@@ -19,13 +19,13 @@ import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.ParentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
-import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -109,38 +109,89 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /** I18n key of the "upload / change photo" button. */
+    private static TextField requiredText(String labelKey, String placeholderKey) {
+        TextField field = new TextField(I18n.t(labelKey));
+        field.setRequired(true);
+        field.setPlaceholder(I18n.t(placeholderKey));
+        field.setClearButtonVisible(true);
+        return field;
+    }
+
+    private static String toImageDataUri(byte[] bytes) {
+        return "data:" + detectImageMime(bytes) + ";base64,"
+                + Base64.getEncoder().encodeToString(bytes);
+    }
+
+    /**
+     * Best-effort sniff of the image MIME type; defaults to JPEG.
+     */
+    private static String detectImageMime(byte[] b) {
+        if (b.length >= 4) {
+            if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
+            if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
+            if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
+        }
+        return "image/jpeg";
+    }
+
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+
+    /**
+     * I18n key of the "upload / change photo" button.
+     */
     abstract String photoButtonKey();
 
-    /** I18n key of the drop label of the primary document upload. */
+    /**
+     * I18n key of the drop label of the primary document upload.
+     */
     abstract String singleFileDropKey();
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract ParentDto target();
 
-    /** Persists the DTO; returns the stored parent id, or null after appending an error. */
+    /**
+     * Persists the DTO; returns the stored parent id, or null after appending an error.
+     */
     abstract Long persist(ParentDto dto);
 
-    /** Lets the subclass add download support to the primary document upload. */
+    /**
+     * Lets the subclass add download support to the primary document upload.
+     */
     OneFilesManager customizeSingleFile(OneFilesManager manager) {
         return manager;
     }
 
-    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    /**
+     * Lets the subclass add download, delete and change handlers to the attachments upload.
+     */
     AdditionalFilesManager<ParentLinkedFileDto> customizeMultiFile(
             AdditionalFilesManager<ParentLinkedFileDto> manager) {
         return manager;
     }
 
-    /** Called with the server response after the photo has been uploaded. */
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Called with the server response after the photo has been uploaded.
+     */
     void onImageUploaded(ParentDto stored) {
     }
 
-    /** Called with the server response after the primary document has been uploaded. */
+    /**
+     * Called with the server response after the primary document has been uploaded.
+     */
     void onFileUploaded(ParentDto stored) {
     }
 
-    /** Called once the parent and its attachments have been processed, before the success message. */
+    /**
+     * Called once the parent and its attachments have been processed, before the success message.
+     */
     void afterSave() {
     }
 
@@ -156,15 +207,11 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
      *
      * @param id the parent id (never {@code null} when this method is invoked)
      * @return raw image bytes, or {@code null}/empty to fall back to the
-     *         static path
+     * static path
      */
     protected byte[] downloadProfileImage(Long id) {
         return null;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Layout
-     * ══════════════════════════════════════════════════════════════ */
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
@@ -299,6 +346,10 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
         return tab;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildFilesTab() {
         VerticalLayout tab = PilotDialogLayout.stack();
         tab.add(buildSingleFileSection(), buildMultiFileSection());
@@ -335,19 +386,13 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
         return section;
     }
 
-    private static TextField requiredText(String labelKey, String placeholderKey) {
-        TextField field = new TextField(I18n.t(labelKey));
-        field.setRequired(true);
-        field.setPlaceholder(I18n.t(placeholderKey));
-        field.setClearButtonVisible(true);
-        return field;
-    }
-
     /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
+     * Save
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills every field from the DTO (update flow). */
+    /**
+     * Fills every field from the DTO (update flow).
+     */
     final void fillFrom(ParentDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus()));
@@ -378,7 +423,9 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
         applyExistingPhoto(dto);
     }
 
-    /** Copies every field into the DTO. {@code id} and {@code code} are left untouched. */
+    /**
+     * Copies every field into the DTO. {@code id} and {@code code} are left untouched.
+     */
     private void applyTo(ParentDto dto) {
         dto.setStatus(activeCheckbox.getValue()
                 ? IEnumEnabledBinaryStatus.Types.ENABLED
@@ -425,10 +472,12 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Save
+     * Photo resolution
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Null-safe wrapper around the host view's loading indicator. */
+    /**
+     * Null-safe wrapper around the host view's loading indicator.
+     */
     private void setLoading(boolean show) {
         if (parentView != null) {
             parentView.showLoading(show);
@@ -468,7 +517,9 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
         }
     }
 
-    /** Uploads photo, primary document and attachments; returns the number of failures. */
+    /**
+     * Uploads photo, primary document and attachments; returns the number of failures.
+     */
     private int uploadAttachments(Long parentId) {
         int failures = 0;
 
@@ -533,10 +584,6 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
         return failures;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Photo resolution
-     * ══════════════════════════════════════════════════════════════ */
-
     /**
      * Shows the existing profile photo by preferring freshly-downloaded bytes
      * (via {@link #downloadProfileImage(Long)}) and falling back to the DTO's
@@ -563,24 +610,5 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
             }
         }
         return dto.getImagePath();
-    }
-
-    private static String toImageDataUri(byte[] bytes) {
-        return "data:" + detectImageMime(bytes) + ";base64,"
-                + Base64.getEncoder().encodeToString(bytes);
-    }
-
-    /** Best-effort sniff of the image MIME type; defaults to JPEG. */
-    private static String detectImageMime(byte[] b) {
-        if (b.length >= 4) {
-            if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
-            if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
-            if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
-        }
-        return "image/jpeg";
-    }
-
-    private static String nvl(String value) {
-        return value == null ? "" : value;
     }
 }

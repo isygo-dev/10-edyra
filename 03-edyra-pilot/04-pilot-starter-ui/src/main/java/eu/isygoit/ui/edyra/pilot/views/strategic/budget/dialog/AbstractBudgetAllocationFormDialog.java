@@ -54,7 +54,9 @@ abstract class AbstractBudgetAllocationFormDialog
         this.allocationService = allocationService;
     }
 
-    /** Lets the subclass add download, delete and change handlers to the attachments upload. */
+    /**
+     * Lets the subclass add download, delete and change handlers to the attachments upload.
+     */
     AdditionalFilesManager<BudgetAllocationLinkedFileDto> customizeFiles(
             AdditionalFilesManager<BudgetAllocationLinkedFileDto> manager) {
         return manager;
@@ -132,7 +134,9 @@ abstract class AbstractBudgetAllocationFormDialog
      * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
 
-    /** Fills every field from an existing allocation. */
+    /**
+     * Fills every field from an existing allocation.
+     */
     final void fillFrom(BudgetAllocationDto dto) {
         codeField.setValue(safe(dto.getCode()));
         budgetField.setValue(safe(dto.getBudget()));

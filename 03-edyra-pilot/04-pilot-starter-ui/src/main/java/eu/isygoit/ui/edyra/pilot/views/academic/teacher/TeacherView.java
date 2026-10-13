@@ -127,15 +127,45 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "teacher.view.title"; }
-    @Override protected String getSubtitleKey()          { return "teacher.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "teacher.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "teacher.view.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "teacher.view.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "teacher.view.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.USER_STAR; }
+    @Override
+    protected String getTitleKey() {
+        return "teacher.view.title";
+    }
 
-    @Override protected String getLoadErrorKey()         { return "teacher.view.load.error"; }
+    @Override
+    protected String getSubtitleKey() {
+        return "teacher.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "teacher.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "teacher.view.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "teacher.view.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "teacher.view.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.USER_STAR;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "teacher.view.load.error";
+    }
 
     @Override
     public String getPageTitle() {

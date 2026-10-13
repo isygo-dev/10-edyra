@@ -13,8 +13,8 @@ import eu.isygoit.dto.data.AuditLogDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.RowCard;
 import eu.isygoit.ui.common.component.RowCardList;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.common.filters.FilterBar;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.util.ArrayList;
 import java.util.List;

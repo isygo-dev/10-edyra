@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
+import com.storedobject.chart.*;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
@@ -8,11 +9,6 @@ import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.storedobject.chart.Axis;
-import com.storedobject.chart.BarChart;
-import com.storedobject.chart.Color;
-import com.storedobject.chart.Font;
-import com.storedobject.chart.TextStyle;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 

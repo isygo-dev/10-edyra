@@ -3,8 +3,8 @@ package eu.isygoit.service.mock;
 import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.*;
-import eu.isygoit.dto.data.EnrollmentMinDto;
-import eu.isygoit.enums.*;
+import eu.isygoit.enums.IEnumAssignmentStatus;
+import eu.isygoit.enums.IEnumEnrollmentStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -41,64 +41,80 @@ public class EnrollmentMockService implements EnrollmentServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<EnrollmentMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<EnrollmentMinDto>> findAllList() {
         return MockResponses.listCast(store.getEnrollments());
     }
 
-    @Override public ResponseEntity<List<EnrollmentDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<EnrollmentDto>> findAllListFull() {
         return MockResponses.list(store.getEnrollments());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<EnrollmentMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<EnrollmentMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getEnrollments(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<EnrollmentDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<EnrollmentDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getEnrollments(), page, size);
     }
 
-    @Override public ResponseEntity<EnrollmentDto> findById(Long id) {
+    @Override
+    public ResponseEntity<EnrollmentDto> findById(Long id) {
         return store.findEnrollment(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getEnrollments().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<EnrollmentDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<EnrollmentDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getEnrollments(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<EnrollmentDto> create(EnrollmentDto object) {
+    @Override
+    public ResponseEntity<EnrollmentDto> create(EnrollmentDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<EnrollmentDto>> createBatch(List<EnrollmentDto> objects) {
+    @Override
+    public ResponseEntity<List<EnrollmentDto>> createBatch(List<EnrollmentDto> objects) {
         List<EnrollmentDto> created = new ArrayList<>();
-        for (EnrollmentDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (EnrollmentDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<EnrollmentDto> update(Long id, EnrollmentDto object) {
+    @Override
+    public ResponseEntity<EnrollmentDto> update(Long id, EnrollmentDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getEnrollments().removeIf(e -> Objects.equals(e.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getEnrollments().removeIf(e -> ids.contains(e.getId()));
         return MockResponses.noContent();
     }

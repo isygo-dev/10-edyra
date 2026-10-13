@@ -9,8 +9,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.util.List;
-
 /**
  * Parent minimal representation — used in lists, lookups, and cross-entity
  * references (e.g. as father/mother inside {@link StudentParentLinkDto}).

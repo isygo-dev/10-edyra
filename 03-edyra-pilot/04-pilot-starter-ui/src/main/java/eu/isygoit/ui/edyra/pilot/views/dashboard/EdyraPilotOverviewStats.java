@@ -22,12 +22,11 @@ import java.util.Locale;
 public class EdyraPilotOverviewStats extends AbstractStatSection {
 
     private final DashboardStatsServiceApi dashboardStatsService;
-
+    private final Div attentionListContainer = new Div();
     private StatCard totalStudentsCard;
     private StatCard totalTeachersCard;
     private StatCard totalClassesCard;
     private StatCard attendanceRateCard;
-    private final Div attentionListContainer = new Div();
 
     public EdyraPilotOverviewStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.overview");

@@ -13,9 +13,9 @@ import eu.isygoit.ui.common.component.StatCard;
  */
 public class EdyraPilotCommunicationStats extends AbstractStatSection {
 
+    private final DashboardStatsServiceApi dashboardStatsService;
     private StatCard messagesCard;
     private StatCard surveysCard;
-    private final DashboardStatsServiceApi dashboardStatsService;
 
     public EdyraPilotCommunicationStats(DashboardStatsServiceApi dashboardStatsService) {
         super("edyra.pilot.stats.section.communication");

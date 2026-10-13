@@ -80,7 +80,9 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
     private String name;
 
-    /** Catégorie typée (plan comptable) — plus de texte libre. */
+    /**
+     * Catégorie typée (plan comptable) — plus de texte libre.
+     */
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_CATEGORY,
             length = IEnumBudgetLineCategory.STR_ENUM_SIZE)
@@ -109,16 +111,22 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
     @Column(name = SchemaColumnConstantName.C_DUE_DATE)
     private LocalDate dueDate;
 
-    /** Date à laquelle la dépense a été engagée. */
+    /**
+     * Date à laquelle la dépense a été engagée.
+     */
     @Column(name = SchemaColumnConstantName.C_INCURRED_DATE)
     private LocalDate incurredDate;
 
-    /** Date à laquelle le paiement est parti. */
+    /**
+     * Date à laquelle le paiement est parti.
+     */
     @Column(name = SchemaColumnConstantName.C_PAYMENT_DATE)
     private LocalDate paymentDate;
 
     // ── Rattachement ────────────────────────────────────────────────
-    /** FK souple vers Staff — plus de texte libre. */
+    /**
+     * FK souple vers Staff — plus de texte libre.
+     */
     @Column(name = SchemaColumnConstantName.C_ASSIGNED_TO)
     private Long assignedToId;
 
@@ -129,7 +137,9 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
     @Column(name = SchemaColumnConstantName.C_RESOURCE)
     private Long resourceId;
 
-    /** Ordre d'affichage dans l'éditeur de budget. */
+    /**
+     * Ordre d'affichage dans l'éditeur de budget.
+     */
     @Column(name = SchemaColumnConstantName.C_POSITION)
     private Integer position;
 

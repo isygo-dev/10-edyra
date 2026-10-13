@@ -35,7 +35,8 @@ import java.util.Map;
 abstract class AbstractReportFormDialog extends PilotActionDialog {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-    private static final TypeReference<Map<String, Object>> PARAMETERS_TYPE = new TypeReference<>() { };
+    private static final TypeReference<Map<String, Object>> PARAMETERS_TYPE = new TypeReference<>() {
+    };
 
     final ReportView parentView;
     final ReportServiceApi service;
@@ -62,10 +63,14 @@ abstract class AbstractReportFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /** The DTO that receives the form values on save. */
+    /**
+     * The DTO that receives the form values on save.
+     */
     abstract ReportDto target();
 
-    /** Persists the DTO; returns false after appending an error message. */
+    /**
+     * Persists the DTO; returns false after appending an error message.
+     */
     abstract boolean persist(ReportDto dto);
 
     final void buildForm() {
@@ -157,7 +162,9 @@ abstract class AbstractReportFormDialog extends PilotActionDialog {
         return OBJECT_MAPPER.readValue(value, PARAMETERS_TYPE);
     }
 
-    /** Fills the form from an existing report. */
+    /**
+     * Fills the form from an existing report.
+     */
     final void fillFrom(ReportDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
@@ -175,7 +182,9 @@ abstract class AbstractReportFormDialog extends PilotActionDialog {
         activeCheckbox.setValue(dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
     }
 
-    /** Copies the form values into the DTO ({@code id} and {@code code} are left untouched). */
+    /**
+     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
+     */
     private void applyTo(ReportDto dto) throws Exception {
         dto.setName(nameField.getValue().trim());
         dto.setType(typeCombo.getValue());

@@ -12,7 +12,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -42,63 +45,79 @@ public class ReportMockService implements ReportServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<ReportMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<ReportMinDto>> findAllList() {
         return MockResponses.listCast(store.getReports());
     }
 
-    @Override public ResponseEntity<List<ReportDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<ReportDto>> findAllListFull() {
         return MockResponses.list(store.getReports());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<ReportMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ReportMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getReports(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<ReportDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ReportDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getReports(), page, size);
     }
 
-    @Override public ResponseEntity<ReportDto> findById(Long id) {
+    @Override
+    public ResponseEntity<ReportDto> findById(Long id) {
         return store.findReport(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getReports().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<ReportDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ReportDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getReports(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<ReportDto> create(ReportDto object) {
+    @Override
+    public ResponseEntity<ReportDto> create(ReportDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
     }
 
-    @Override public ResponseEntity<List<ReportDto>> createBatch(List<ReportDto> objects) {
+    @Override
+    public ResponseEntity<List<ReportDto>> createBatch(List<ReportDto> objects) {
         List<ReportDto> created = new ArrayList<>();
-        for (ReportDto o : objects) { o.setId(null); created.add(saveInternal(o)); }
+        for (ReportDto o : objects) {
+            o.setId(null);
+            created.add(saveInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<ReportDto> update(Long id, ReportDto object) {
+    @Override
+    public ResponseEntity<ReportDto> update(Long id, ReportDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getReports().removeIf(r -> Objects.equals(r.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getReports().removeIf(r -> ids.contains(r.getId()));
         return MockResponses.noContent();
     }

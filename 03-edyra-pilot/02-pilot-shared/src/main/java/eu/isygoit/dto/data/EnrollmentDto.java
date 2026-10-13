@@ -1,11 +1,6 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.IEnumEnrollmentStatus;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.util.ArrayList;

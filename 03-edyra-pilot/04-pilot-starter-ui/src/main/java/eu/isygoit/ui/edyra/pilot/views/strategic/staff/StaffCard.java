@@ -44,14 +44,18 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         initCard();
     }
 
-    @Override
-    protected String cardCssClassName() {
-        return "card";
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     /* ══════════════════════════════════════════════════════════════
      * Profile accessors
      * ══════════════════════════════════════════════════════════════ */
+
+    @Override
+    protected String cardCssClassName() {
+        return "card";
+    }
 
     /**
      * No static path — the avatar is fetched via {@link #profileImageLoader()}.
@@ -92,6 +96,10 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         return profile.getEmail();
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Body
+     * ══════════════════════════════════════════════════════════════ */
+
     @Override
     protected Span profileStatusTag() {
         IEnumStaffStatus.Types status = profile.getStatus();
@@ -102,7 +110,7 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Body
+     * Enum tags
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -115,7 +123,7 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Enum tags
+     * Actions — Details → Edit → Delete
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -132,8 +140,11 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         return buildEnumTagsRow(gender, contractType, role);
     }
 
+    // onCardAttach is intentionally NOT overridden: ProfileCard's default
+    // implementation already triggers profileImageLoader() on attach.
+
     /* ══════════════════════════════════════════════════════════════
-     * Actions — Details → Edit → Delete
+     * Helpers
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -148,16 +159,5 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
                 () -> parentView.deleteStaff(profile));
 
         return List.of(detailsBtn, editBtn, deleteBtn);
-    }
-
-    // onCardAttach is intentionally NOT overridden: ProfileCard's default
-    // implementation already triggers profileImageLoader() on attach.
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
     }
 }

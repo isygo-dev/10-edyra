@@ -41,7 +41,7 @@ import java.util.List;
 public class AcademicPeriod extends AuditableEntity<Long>
         implements ITenantAssignable,
         ICodeAssignable,
-        IMultiFileEntity<AcademicPeriodLinkedFile> ,
+        IMultiFileEntity<AcademicPeriodLinkedFile>,
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
     @Id

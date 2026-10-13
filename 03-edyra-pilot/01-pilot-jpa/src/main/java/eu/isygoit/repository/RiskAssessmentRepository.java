@@ -1,13 +1,8 @@
 package eu.isygoit.repository;
 
-import eu.isygoit.enums.IEnumRiskAssessmentStatus;
-import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.model.RiskAssessment;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableRepository;
 import org.springframework.stereotype.Repository;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Repository
 public interface RiskAssessmentRepository extends JpaPagingAndSortingTenantAssignableRepository<RiskAssessment, Long> {

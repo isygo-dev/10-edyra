@@ -1,10 +1,12 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
-import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.api.PerformanceServiceApi;
+import eu.isygoit.ui.common.filters.FilterBar;
 
 public class BySubjectPanel extends BasePerformanceListPanel {
 
+
+    private String selectedSubject;
 
     public BySubjectPanel(PerformanceServiceApi service, Runnable onUpdateStats) {
         super(service, onUpdateStats);
@@ -20,8 +22,6 @@ public class BySubjectPanel extends BasePerformanceListPanel {
                     resetPaginationAndLoad();
                 }).setItems(service.getAvailableSubjects());
     }
-
-    private String selectedSubject;
 
     @Override
     protected String getFilterValue() {

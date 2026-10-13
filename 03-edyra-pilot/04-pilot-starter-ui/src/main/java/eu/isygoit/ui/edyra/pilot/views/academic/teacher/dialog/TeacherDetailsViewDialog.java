@@ -15,9 +15,9 @@ import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
-import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
@@ -74,6 +74,72 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
      * Content
      * ------------------------------------------------------------------ */
 
+    private static Resolved resolve(TeacherDto teacher, TeacherServiceApi teacherService,
+                                    StaffFacadeServiceApi staffService) {
+        TeacherDto resolvedTeacher = teacher;
+        if (teacher != null && (teacher.getStaffRef() == null || teacher.getStaffRef().getId() == null)
+                && teacher.getId() != null && teacherService != null) {
+            try {
+                ResponseEntity<TeacherDto> response = teacherService.findById(teacher.getId());
+                if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    resolvedTeacher = response.getBody();
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to reload teacher {}", teacher.getId(), ex);
+            }
+        }
+        StaffDto resolvedStaff = resolvedTeacher == null ? null : resolvedTeacher.getStaffRef();
+        if (resolvedStaff != null && resolvedStaff.getId() != null && staffService != null) {
+            try {
+                ResponseEntity<StaffDto> response = staffService.findById(resolvedStaff.getId());
+                if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                    resolvedStaff = response.getBody();
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to reload staff {}", resolvedStaff.getId(), ex);
+            }
+        }
+        return new Resolved(resolvedTeacher, resolvedStaff);
+    }
+
+    private static String fullName(TeacherDto teacher, StaffDto staff) {
+        String first = teacher != null ? teacher.getFirstName() : null;
+        String last = teacher != null ? teacher.getLastName() : null;
+        if (first == null && last == null && staff != null) {
+            first = staff.getFirstName();
+            last = staff.getLastName();
+        }
+        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
+    }
+
+    private static String date(java.time.LocalDate value) {
+        return value == null ? "-" : value.format(DATE_FMT);
+    }
+
+    private static String dateTime(TemporalAccessor value) {
+        return value == null ? "-" : DATE_TIME_FMT.format(value);
+    }
+
+    private static String subjects(List<SubjectDto> values) {
+        if (values == null || values.isEmpty()) return "-";
+        return values.stream().map(SubjectDto::getCode).filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
+    }
+
+    private static String levels(List<SchoolLevelDto> values) {
+        if (values == null || values.isEmpty()) return "-";
+        return values.stream().map(SchoolLevelDto::getCode).filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
+    }
+
+    private static String join(List<String> values) {
+        return values == null || values.isEmpty() ? "-" : String.join(", ", values);
+    }
+
+    /* ------------------------------------------------------------------
+     * Hero
+     * ------------------------------------------------------------------ */
+
     private void buildContent() {
         addTeacherTab();
         if (staff != null) {
@@ -121,6 +187,10 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("teacher.tab.teacher"), content);
     }
 
+    /* ------------------------------------------------------------------
+     * Files (staff)
+     * ------------------------------------------------------------------ */
+
     private void addStaffIdentityTab() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("staff.field.code"), dash(staff.getCode()));
@@ -133,6 +203,10 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.CREDIT_CARD, I18n.t("staff.field.nationalId"), dash(staff.getNationalId()));
         addTab(I18n.t("teacher.tab.identity"), createSection(I18n.t("teacher.tab.identity"), grid));
     }
+
+    /* ------------------------------------------------------------------
+     * Data loading
+     * ------------------------------------------------------------------ */
 
     private void addStaffContactTab() {
         Div grid = createDetailGrid();
@@ -148,6 +222,10 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
                 dash(staff.getEmergencyContactPhone()));
         addTab(I18n.t("teacher.tab.contact"), createSection(I18n.t("teacher.tab.contact"), grid));
     }
+
+    /* ------------------------------------------------------------------
+     * Helpers
+     * ------------------------------------------------------------------ */
 
     private void addStaffProfessionalTab() {
         Div grid = createDetailGrid();
@@ -214,10 +292,6 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("teacher.tab.teaching"), createSection(I18n.t("teacher.tab.teaching"), grid));
     }
 
-    /* ------------------------------------------------------------------
-     * Hero
-     * ------------------------------------------------------------------ */
-
     private Component buildHero() {
         String name = fullName(teacher, staff);
 
@@ -262,10 +336,6 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         return null;
     }
 
-    /* ------------------------------------------------------------------
-     * Files (staff)
-     * ------------------------------------------------------------------ */
-
     private Component buildFilesSection() {
         VerticalLayout tab = PilotDialogLayout.stack();
 
@@ -292,76 +362,6 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         multi.add(additionalFiles);
         tab.add(multi);
         return tab;
-    }
-
-    /* ------------------------------------------------------------------
-     * Data loading
-     * ------------------------------------------------------------------ */
-
-    private static Resolved resolve(TeacherDto teacher, TeacherServiceApi teacherService,
-                                    StaffFacadeServiceApi staffService) {
-        TeacherDto resolvedTeacher = teacher;
-        if (teacher != null && (teacher.getStaffRef() == null || teacher.getStaffRef().getId() == null)
-                && teacher.getId() != null && teacherService != null) {
-            try {
-                ResponseEntity<TeacherDto> response = teacherService.findById(teacher.getId());
-                if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                    resolvedTeacher = response.getBody();
-                }
-            } catch (Exception ex) {
-                log.warn("Failed to reload teacher {}", teacher.getId(), ex);
-            }
-        }
-        StaffDto resolvedStaff = resolvedTeacher == null ? null : resolvedTeacher.getStaffRef();
-        if (resolvedStaff != null && resolvedStaff.getId() != null && staffService != null) {
-            try {
-                ResponseEntity<StaffDto> response = staffService.findById(resolvedStaff.getId());
-                if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                    resolvedStaff = response.getBody();
-                }
-            } catch (Exception ex) {
-                log.warn("Failed to reload staff {}", resolvedStaff.getId(), ex);
-            }
-        }
-        return new Resolved(resolvedTeacher, resolvedStaff);
-    }
-
-    /* ------------------------------------------------------------------
-     * Helpers
-     * ------------------------------------------------------------------ */
-
-    private static String fullName(TeacherDto teacher, StaffDto staff) {
-        String first = teacher != null ? teacher.getFirstName() : null;
-        String last = teacher != null ? teacher.getLastName() : null;
-        if (first == null && last == null && staff != null) {
-            first = staff.getFirstName();
-            last = staff.getLastName();
-        }
-        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
-    }
-
-    private static String date(java.time.LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FMT);
-    }
-
-    private static String dateTime(TemporalAccessor value) {
-        return value == null ? "-" : DATE_TIME_FMT.format(value);
-    }
-
-    private static String subjects(List<SubjectDto> values) {
-        if (values == null || values.isEmpty()) return "-";
-        return values.stream().map(SubjectDto::getCode).filter(Objects::nonNull)
-                .collect(Collectors.joining(", "));
-    }
-
-    private static String levels(List<SchoolLevelDto> values) {
-        if (values == null || values.isEmpty()) return "-";
-        return values.stream().map(SchoolLevelDto::getCode).filter(Objects::nonNull)
-                .collect(Collectors.joining(", "));
-    }
-
-    private static String join(List<String> values) {
-        return values == null || values.isEmpty() ? "-" : String.join(", ", values);
     }
 
     private record Resolved(TeacherDto teacher, StaffDto staff) {

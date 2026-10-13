@@ -34,10 +34,14 @@ public interface IEnumContractType {
 
         /* ── Time-bound contracts ───────────────────────────────────── */
 
-        /** Fixed-term contract (CDD) with a defined end date. */
+        /**
+         * Fixed-term contract (CDD) with a defined end date.
+         */
         FIXED_TERM("FIXED_TERM"),
 
-        /** Interim / replacement contract to cover a temporary absence. */
+        /**
+         * Interim / replacement contract to cover a temporary absence.
+         */
         TEMPORARY("TEMPORARY"),
 
         /**
@@ -86,7 +90,9 @@ public interface IEnumContractType {
 
         /* ── Fallback ───────────────────────────────────────────────── */
 
-        /** Any other contract type not covered above. */
+        /**
+         * Any other contract type not covered above.
+         */
         OTHER("OTHER");
 
         private final String meaning;

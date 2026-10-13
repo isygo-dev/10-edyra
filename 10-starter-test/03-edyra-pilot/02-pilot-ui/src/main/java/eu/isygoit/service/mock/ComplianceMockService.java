@@ -33,64 +33,80 @@ public class ComplianceMockService implements ComplianceServiceApi {
     }
 
     // ===== IMappedCrudFetchApi =====
-    @Override public ResponseEntity<List<ComplianceMinDto>> findAllList() {
+    @Override
+    public ResponseEntity<List<ComplianceMinDto>> findAllList() {
         return MockResponses.listCast(store.getCompliances());
     }
 
-    @Override public ResponseEntity<List<ComplianceDto>> findAllListFull() {
+    @Override
+    public ResponseEntity<List<ComplianceDto>> findAllListFull() {
         return MockResponses.list(store.getCompliances());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<ComplianceMinDto>> findAll(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ComplianceMinDto>> findAll(Integer page, Integer size) {
         return MockResponses.paginateCast(store.getCompliances(), page, size);
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<ComplianceDto>> findAllFull(Integer page, Integer size) {
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ComplianceDto>> findAllFull(Integer page, Integer size) {
         return MockResponses.paginate(store.getCompliances(), page, size);
     }
 
-    @Override public ResponseEntity<ComplianceDto> findById(Long id) {
+    @Override
+    public ResponseEntity<ComplianceDto> findById(Long id) {
         return store.findCompliance(id).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @Override public ResponseEntity<Long> getCount() {
+    @Override
+    public ResponseEntity<Long> getCount() {
         return MockResponses.count(store.getCompliances().size());
     }
 
-    @Override public ResponseEntity<PaginatedResponseDto<ComplianceDto>> findAllFilteredByCriteria(
+    @Override
+    public ResponseEntity<PaginatedResponseDto<ComplianceDto>> findAllFilteredByCriteria(
             String criteria, Integer page, Integer size) {
         return MockResponses.paginate(store.getCompliances(), page, size);
     }
 
-    @Override public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    @Override
+    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 
     // ===== IMappedCrudPersistApi =====
-    @Override public ResponseEntity<ComplianceDto> create(ComplianceDto object) {
+    @Override
+    public ResponseEntity<ComplianceDto> create(ComplianceDto object) {
         object.setId(null);
         return MockResponses.created(saveComplianceInternal(object));
     }
 
-    @Override public ResponseEntity<List<ComplianceDto>> createBatch(List<ComplianceDto> objects) {
+    @Override
+    public ResponseEntity<List<ComplianceDto>> createBatch(List<ComplianceDto> objects) {
         List<ComplianceDto> created = new ArrayList<>();
-        for (ComplianceDto o : objects) { o.setId(null); created.add(saveComplianceInternal(o)); }
+        for (ComplianceDto o : objects) {
+            o.setId(null);
+            created.add(saveComplianceInternal(o));
+        }
         return MockResponses.created(created);
     }
 
-    @Override public ResponseEntity<ComplianceDto> update(Long id, ComplianceDto object) {
+    @Override
+    public ResponseEntity<ComplianceDto> update(Long id, ComplianceDto object) {
         object.setId(id);
         return ResponseEntity.ok(saveComplianceInternal(object));
     }
 
     // ===== IMappedCrudDeleteApi =====
-    @Override public ResponseEntity<?> delete(Long id) {
+    @Override
+    public ResponseEntity<?> delete(Long id) {
         store.getCompliances().removeIf(c -> Objects.equals(c.getId(), id));
         return MockResponses.noContent();
     }
 
-    @Override public ResponseEntity<?> deleteBatch(List<Long> ids) {
+    @Override
+    public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getCompliances().removeIf(c -> ids.contains(c.getId()));
         return MockResponses.noContent();
     }

@@ -19,7 +19,10 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dial
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -105,8 +108,8 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
     protected Map<String, Class<? extends Enum<?>>> getEnumHints() {
         return Map.of(
                 "status", IEnumEnabledBinaryStatus.Types.class,
-                "cycle",  IEnumSchoolCycle.Types.class,
-                "group",  IEnumSchoolCycle.Group.class);
+                "cycle", IEnumSchoolCycle.Types.class,
+                "group", IEnumSchoolCycle.Group.class);
     }
 
     @Override

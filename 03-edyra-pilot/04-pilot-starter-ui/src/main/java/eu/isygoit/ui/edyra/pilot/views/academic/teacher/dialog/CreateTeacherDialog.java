@@ -19,8 +19,8 @@ import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import eu.isygoit.ui.common.dialog.DetailHero;
+import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
@@ -65,14 +65,19 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
         loadStaffChoices(null);
     }
 
-    @Override
-    TeacherDto target() {
-        return new TeacherDto();
+    private static String fullName(StaffMinDto staff) {
+        return ((staff.getFirstName() == null ? "" : staff.getFirstName()) + " "
+                + (staff.getLastName() == null ? "" : staff.getLastName())).trim();
     }
 
     /* ------------------------------------------------------------------
      * Staff selection
      * ------------------------------------------------------------------ */
+
+    @Override
+    TeacherDto target() {
+        return new TeacherDto();
+    }
 
     private Component buildStaffSelection() {
         staffCombo = new ComboBox<>(I18n.t("teacher.field.staff.link"));
@@ -205,11 +210,6 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
 
     private boolean isTeacher(StaffMinDto staff) {
         return staff != null && staff.getRole() == IEnumStaffRole.Types.TEACHER;
-    }
-
-    private static String fullName(StaffMinDto staff) {
-        return ((staff.getFirstName() == null ? "" : staff.getFirstName()) + " "
-                + (staff.getLastName() == null ? "" : staff.getLastName())).trim();
     }
 
     private String staffLabel(StaffMinDto staff) {
