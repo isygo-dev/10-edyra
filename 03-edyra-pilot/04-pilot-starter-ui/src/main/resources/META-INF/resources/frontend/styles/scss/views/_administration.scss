@@ -227,21 +227,12 @@ $chip-scope-fg: $color-warning;
 // ═══════════════════════════════════════════════════════════════════
 
 .admin-panel {
-  // The panel sits in the AppLayout content area (`viewport − drawer`,
-  // the drawer being 220px open / 60px collapsed), so its own width is
-  // what the toolbar has to fit into — not the viewport's. Declaring it a
-  // size container lets the rules below reflow on the width that actually
-  // exists, including when the user collapses the drawer without the
-  // viewport changing at all.
   container-type: inline-size;
   container-name: panel;
-
   display: flex;
   flex-direction: column;
   gap: $space-4;
   width: 100%;
-  padding: $space-4 0 0;
-
   @container panel (max-width: #{$bp-panel-compact}) {
     gap: $space-3;
   }

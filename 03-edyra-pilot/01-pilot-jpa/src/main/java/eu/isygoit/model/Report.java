@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumReportType;
@@ -50,9 +51,11 @@ public class Report extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 200)
     private String name;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_TYPE, length = IEnumReportType.STR_ENUM_SIZE, nullable = false)
     private IEnumReportType.Types type;
@@ -73,16 +76,20 @@ public class Report extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_RECIPIENT, length = 200)
     private List<String> recipients;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_FORMAT, length = 10)
     private String format;
 
+    @Criteria
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = SchemaColumnConstantName.C_LAST_GENERATED_AT)
     private LocalDateTime lastGeneratedAt;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_LAST_GENERATED_BY, length = 100)
     private String lastGeneratedBy;
 
+    @Criteria
     @Builder.Default
     @ColumnDefault("'ENABLED'")
     @Enumerated(EnumType.STRING)

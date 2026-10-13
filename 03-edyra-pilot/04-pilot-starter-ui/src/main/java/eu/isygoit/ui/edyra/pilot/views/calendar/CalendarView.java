@@ -5,11 +5,13 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
@@ -33,6 +35,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.util.Locale;
 
 @Slf4j
 @RouteScope
@@ -42,16 +47,21 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
 
     private final CalendarEventServiceApi calendarService;
 
-    // Navigation
+    // ── Navigation widgets ───────────────────────────────────────────────
     private final DatePicker datePicker = new DatePicker();
     private final Button prevBtn = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextBtn = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
-    private final Button todayBtn = new Button(I18n.t("calendar.today.button"), VaadinIcon.CALENDAR.create());
-    private final Button addEventBtn = new Button(I18n.t("calendar.add.event.button"), VaadinIcon.PLUS_CIRCLE.create());
+    private final Button todayBtn = new Button(I18n.t("calendar.today.button"));
+    private final Button addEventBtn = new Button(I18n.t("calendar.add.event.button"),
+            VaadinIcon.PLUS.create());
     private final Button refreshBtn = new Button(new Icon(VaadinIcon.REFRESH));
     private final ProgressBar loadingBar = new ProgressBar();
 
-    // Views
+    // ── Header labels (updated on every loadView) ────────────────────────
+    private final Span navTitle = new Span();        // "January 2027"
+    private final Span navSubtitle = new Span();     // "Wednesday, January 13"
+
+    // ── Views ────────────────────────────────────────────────────────────
     private final Tabs viewTabs;
     private final Div viewContainer = new Div();
     private MonthlyView monthlyView;
@@ -69,20 +79,17 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         setPadding(true);
         setSpacing(true);
         addClassName("management-view");
-
-        // Header
-        H2 header = new H2(I18n.t("calendar.view.title"));
-        header.addClassName(LumoUtility.FontSize.XXLARGE);
-        header.addClassName(LumoUtility.Margin.Bottom.NONE);
-        add(header);
+        addClassName("calendar-page");
 
         initializeViews();
 
-        // Toolbar
-        HorizontalLayout toolbar = buildToolbar();
-        add(toolbar);
+        // ── Header card ─────────────────────────────────────────────
+        add(buildHeaderCard());
 
-        // View tabs
+        // ── Navigation bar ──────────────────────────────────────────
+        add(buildNavigationBar());
+
+        // ── View tabs ───────────────────────────────────────────────
         viewTabs = new Tabs();
         Tab monthTab = new Tab(I18n.t("calendar.view.month"));
         Tab weekTab = new Tab(I18n.t("calendar.view.week"));
@@ -99,12 +106,12 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         });
         add(viewTabs);
 
-        // View container
+        // ── View container ──────────────────────────────────────────
         viewContainer.setWidthFull();
         viewContainer.addClassName("calendar-view-container");
         add(viewContainer);
 
-        // Loading bar
+        // ── Loading bar ─────────────────────────────────────────────
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
         loadingBar.setWidth("200px");
@@ -116,38 +123,92 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         loadView();
     }
 
-    private void initializeViews() {
-        monthlyView = new MonthlyView(calendarService, this::onDayClick, this::refreshCurrentView);
-        weeklyView = new WeeklyView(calendarService, this::onDayClick, this::refreshCurrentView);
-        dailyView = new DailyView(calendarService, this::refreshCurrentView);
-        viewContainer.add(monthlyView, weeklyView, dailyView);
-        // Initially show only monthly
-        monthlyView.setVisible(true);
-        weeklyView.setVisible(false);
-        dailyView.setVisible(false);
+    /* ================================================================== */
+    /*  Header card                                                       */
+    /* ================================================================== */
+
+    private Div buildHeaderCard() {
+        Div card = new Div();
+        card.addClassName("calendar-header");
+
+        // Left: icon tile + title + subtitle
+        Div iconTile = new Div(VaadinIcon.CALENDAR_O.create());
+        iconTile.addClassName("calendar-header__icon");
+
+        H2 title = new H2(I18n.t("calendar.view.title"));
+        title.addClassName("calendar-header__title");
+
+        Span subtitle = new Span(I18n.t("calendar.view.subtitle"));
+        subtitle.addClassName("calendar-header__subtitle");
+
+        VerticalLayout textStack = new VerticalLayout(title, subtitle);
+        textStack.setPadding(false);
+        textStack.setSpacing(false);
+        textStack.addClassName("calendar-header__text");
+
+        HorizontalLayout left = new HorizontalLayout(iconTile, textStack);
+        left.setPadding(false);
+        left.setSpacing(true);
+        left.setAlignItems(Alignment.CENTER);
+        left.addClassName("calendar-header__left");
+
+        // Right: Add event button
+        addEventBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        addEventBtn.addClassName("calendar-header__add");
+        addEventBtn.addClickListener(e -> openCreateEventDialog(null));
+
+        HorizontalLayout root = new HorizontalLayout(left, addEventBtn);
+        root.setWidthFull();
+        root.setPadding(false);
+        root.setSpacing(true);
+        root.setAlignItems(Alignment.CENTER);
+        root.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        root.addClassName("calendar-header__inner");
+
+        card.add(root);
+        return card;
     }
 
-    private HorizontalLayout buildToolbar() {
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(Alignment.CENTER);
-        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        toolbar.addClassName("calendar-toolbar");
+    /* ================================================================== */
+    /*  Navigation bar                                                    */
+    /* ================================================================== */
 
-        // Navigation group
-        HorizontalLayout navGroup = new HorizontalLayout();
-        navGroup.setSpacing(true);
-        navGroup.setAlignItems(Alignment.CENTER);
+    private HorizontalLayout buildNavigationBar() {
+        HorizontalLayout bar = new HorizontalLayout();
+        bar.setWidthFull();
+        bar.setPadding(false);
+        bar.setSpacing(true);
+        bar.setAlignItems(Alignment.CENTER);
+        bar.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        bar.addClassName("calendar-nav");
 
+        // ── Center block: prev | title/subtitle | next ──────────────
         prevBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        prevBtn.addClassName("calendar-nav__arrow");
         prevBtn.addClickListener(e -> navigate(-1));
 
         nextBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        nextBtn.addClassName("calendar-nav__arrow");
         nextBtn.addClickListener(e -> navigate(1));
 
+        navTitle.addClassName("calendar-nav__title");
+        navSubtitle.addClassName("calendar-nav__subtitle");
+
+        VerticalLayout centerStack = new VerticalLayout(navTitle, navSubtitle);
+        centerStack.setPadding(false);
+        centerStack.setSpacing(false);
+        centerStack.setAlignItems(Alignment.CENTER);
+        centerStack.addClassName("calendar-nav__center-text");
+
+        HorizontalLayout center = new HorizontalLayout(prevBtn, centerStack, nextBtn);
+        center.setPadding(false);
+        center.setSpacing(true);
+        center.setAlignItems(Alignment.CENTER);
+        center.addClassName("calendar-nav__center");
+
+        // ── Right block: date picker | Today | refresh ──────────────
         datePicker.setWidth("180px");
+        datePicker.addClassName("calendar-nav__picker");
         datePicker.setPlaceholder(I18n.t("calendar.month.picker.placeholder"));
         datePicker.addValueChangeListener(e -> {
             if (e.getValue() != null) {
@@ -156,32 +217,41 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
             }
         });
 
-        navGroup.add(prevBtn, datePicker, nextBtn);
-
-        // Today button
         todayBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        todayBtn.addClassName("calendar-nav__today");
         todayBtn.addClickListener(e -> {
             currentDate = LocalDate.now();
             datePicker.setValue(currentDate);
             loadView();
         });
 
-        // Actions
-        HorizontalLayout actionGroup = new HorizontalLayout();
-        actionGroup.setSpacing(true);
-        actionGroup.setAlignItems(Alignment.CENTER);
-
-        addEventBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        addEventBtn.addClickListener(e -> openCreateEventDialog(null));
-
         refreshBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        refreshBtn.addClassName("calendar-nav__refresh");
         refreshBtn.addClickListener(e -> loadView());
 
-        actionGroup.add(refreshBtn, addEventBtn);
+        HorizontalLayout actions = new HorizontalLayout(datePicker, todayBtn, refreshBtn);
+        actions.setPadding(false);
+        actions.setSpacing(true);
+        actions.setAlignItems(Alignment.CENTER);
+        actions.addClassName("calendar-nav__actions");
 
-        toolbar.add(navGroup, todayBtn, actionGroup);
-        toolbar.expand(navGroup);
-        return toolbar;
+        bar.add(center, actions);
+        bar.expand(center);
+        return bar;
+    }
+
+    /* ================================================================== */
+    /*  Views + loading                                                   */
+    /* ================================================================== */
+
+    private void initializeViews() {
+        monthlyView = new MonthlyView(calendarService, this::onDayClick, this::refreshCurrentView);
+        weeklyView = new WeeklyView(calendarService, this::onDayClick, this::refreshCurrentView);
+        dailyView = new DailyView(calendarService, this::refreshCurrentView);
+        viewContainer.add(monthlyView, weeklyView, dailyView);
+        monthlyView.setVisible(true);
+        weeklyView.setVisible(false);
+        dailyView.setVisible(false);
     }
 
     private void navigate(int delta) {
@@ -197,16 +267,8 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private void loadView() {
         showLoading(true);
         try {
-            // Update date picker label
-            String label = switch (currentMode) {
-                case MONTH -> I18n.t("calendar.month." + currentDate.getMonth().name(),
-                        currentDate.getYear());
-                case WEEK -> I18n.t("calendar.week.label", currentDate);
-                case DAY -> currentDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            };
-            datePicker.setLabel(label);
+            updateNavLabels();
 
-            // Hide all views, show the active one
             monthlyView.setVisible(false);
             weeklyView.setVisible(false);
             dailyView.setVisible(false);
@@ -235,6 +297,24 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         }
     }
 
+    /** Updates the big title + small subtitle shown under the arrows. */
+    private void updateNavLabels() {
+        String titleKey = "calendar.month." + currentDate.getMonth().name();
+        String title = I18n.t(titleKey, currentDate.getYear());       // "January 2027"
+        String subtitle = currentDate.format(
+                DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())); // "Wednesday, January 13"
+
+        navTitle.setText(title);
+        navSubtitle.setText(subtitle);
+
+        // Also update the date picker's own label
+        datePicker.setLabel(switch (currentMode) {
+            case MONTH -> title;
+            case WEEK -> I18n.t("calendar.week.label", currentDate);
+            case DAY -> currentDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        });
+    }
+
     public void refreshCurrentView() {
         loadView();
     }
@@ -246,12 +326,14 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         refreshBtn.setEnabled(!show);
     }
 
-    // ─── Actions ──────────────────────────────────────────────────────────
+    /* ================================================================== */
+    /*  Actions                                                           */
+    /* ================================================================== */
 
     public void onDayClick(LocalDate date) {
         currentDate = date;
         datePicker.setValue(date);
-        viewTabs.setSelectedIndex(2); // Day tab index
+        viewTabs.setSelectedIndex(2); // Day tab
         currentMode = CalendarViewMode.DAY;
         loadView();
     }
