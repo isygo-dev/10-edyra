@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -17,16 +18,6 @@ import org.hibernate.type.SqlTypes;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Institution general information.
- * <p>
- * Single source of truth for the institution's identity, address, contact,
- * leadership, academic capacity, and branding. Scoped per tenant — one row
- * per tenant.
- * <p>
- * Out of scope: platform behaviour configuration (notifications, security,
- * integrations, reports, UI theme) — see {@link Settings}.
- */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -50,21 +41,27 @@ public class InstitutionProfile extends AuditableEntity<Long> implements IIdAssi
     // Identity
     // =================================================================
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_LEGAL_NAME, length = SchemaConstantSize.LEGAL_NAME)
     private String legalName;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_DISPLAY_NAME, length = SchemaConstantSize.S_NAME)
     private String displayName;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_SHORT_NAME, length = SchemaConstantSize.SHORT_NAME)
     private String shortName;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_INSTITUTION_CODE, length = SchemaConstantSize.CODE)
     private String institutionCode;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_INSTITUTION_TYPE, length = SchemaConstantSize.INSTITUTION_TYPE)
     private String institutionType;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_FUNDING_TYPE, length = SchemaConstantSize.INSTITUTION_TYPE)
     private String fundingType;
 
@@ -102,6 +99,7 @@ public class InstitutionProfile extends AuditableEntity<Long> implements IIdAssi
     @Column(name = SchemaColumnConstantName.C_ADDRESS_LINE2, length = SchemaConstantSize.ADDRESS_LINE)
     private String addressLine2;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_CITY, length = SchemaConstantSize.CITY)
     private String city;
 
@@ -111,6 +109,7 @@ public class InstitutionProfile extends AuditableEntity<Long> implements IIdAssi
     @Column(name = SchemaColumnConstantName.C_POSTAL_CODE, length = SchemaConstantSize.POSTAL_CODE)
     private String postalCode;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_COUNTRY, length = SchemaConstantSize.COUNTRY)
     private String country;
 
@@ -133,12 +132,14 @@ public class InstitutionProfile extends AuditableEntity<Long> implements IIdAssi
     @Column(name = SchemaColumnConstantName.C_FAX, length = SchemaConstantSize.PHONE)
     private String fax;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_CONTACT_EMAIL, length = SchemaConstantSize.EMAIL)
     private String contactEmail;
 
     @Column(name = SchemaColumnConstantName.C_EMAIL_ALT, length = SchemaConstantSize.EMAIL)
     private String emailAlt;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_WEBSITE, length = SchemaConstantSize.URL)
     private String website;
 
@@ -260,6 +261,7 @@ public class InstitutionProfile extends AuditableEntity<Long> implements IIdAssi
     // Institution-level maintenance
     // =================================================================
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_MAINTENANCE_MODE)
     private Boolean maintenanceMode;
 

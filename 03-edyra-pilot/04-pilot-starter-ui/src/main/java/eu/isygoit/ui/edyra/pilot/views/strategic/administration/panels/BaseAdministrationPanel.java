@@ -12,11 +12,15 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.StatusFilter;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -30,14 +34,12 @@ import java.util.stream.Collectors;
  *     <li>Loading bar.</li>
  *     <li>Card grid.</li>
  * </ol>
- * Subclasses only declare their filters (returning a {@code FilterBar}) and
- * implement the abstract contract; everything about filter lifecycle lives
- * in {@code FilterBar}.
- * <p>
- * <b>Responsive layout:</b> widths are CSS-only. Never call
- * {@code setWidth(...)} on toolbar children — it defeats the flexbox
- * shrink rules.
+ * <b>Server-side filtering.</b> The filter bar emits a criteria string that
+ * is sent verbatim to the backend through {@link #fetchFilteredItems(String)}.
+ * The toolbar search box remains client-side, operating on the already-filtered
+ * result set.
  */
+@Slf4j
 public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
 
     // ─── Layout ────────────────────────────────────────────────────
@@ -50,6 +52,9 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     // ─── Data ──────────────────────────────────────────────────────
     public List<T> currentItems = new ArrayList<>();
     protected List<T> allItems = new ArrayList<>();
+
+    /** Criteria string produced by the filter bar; {@code null} when none. */
+    protected String currentCriteria;
 
     protected BaseAdministrationPanel(Runnable onRefreshCallback) {
         this.onRefreshCallback = onRefreshCallback;
@@ -113,6 +118,93 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     }
 
     // ==================================================================
+    // Server-side filtering
+    // ==================================================================
+
+    /** Wired to {@code FilterBar.setOnApply}. */
+    protected void applyCriteria(String criteria) {
+        this.currentCriteria = (criteria == null || criteria.isBlank()) ? null : criteria;
+        refresh();
+    }
+
+    /** Wired to {@code FilterBar.setOnClear}. */
+    protected void clearCriteria() {
+        this.currentCriteria = null;
+        clearExtraFilters();
+        refresh();
+    }
+
+    /**
+     * Subclass hook for clearing any pickers that live outside the
+     * metadata-driven filter bar (dependent ComboBoxes, etc.).
+     */
+    protected void clearExtraFilters() {
+        // no-op by default
+    }
+
+    /**
+     * Returns the criteria string that will actually be sent to the
+     * backend. Subclasses that keep picker state outside the filter bar
+     * should override this to fold those selections in.
+     */
+    protected String buildEffectiveCriteria() {
+        return currentCriteria;
+    }
+
+    /**
+     * Default fallback: panels that have not yet wired a server-side
+     * filter endpoint continue to load everything. Override in the
+     * subclass to call {@code service.findAllFilteredByCriteria(...)}.
+     */
+    protected List<? extends T> fetchFilteredItems(String criteria) {
+        return fetchItems();
+    }
+
+    /**
+     * Fetches a page and unwraps the content list.
+     */
+    protected <D> List<D> extractContent(ResponseEntity<PaginatedResponseDto<D>> response) {
+        if (response == null
+                || !response.getStatusCode().is2xxSuccessful()
+                || response.getBody() == null
+                || response.getBody().getContent() == null) {
+            return List.of();
+        }
+        return response.getBody().getContent();
+    }
+
+    /**
+     * Fetches the criteria metadata for the underlying entity. Default
+     * returns an empty map so panels without metadata still render.
+     */
+    protected Map<String, String> fetchCriteriaMetadata() {
+        return Map.of();
+    }
+
+    /**
+     * Per-field enum hints used to disambiguate enum criterion types.
+     * Default: empty.
+     */
+    protected Map<String, Class<? extends Enum<?>>> getEnumHints() {
+        return Map.of();
+    }
+
+    /**
+     * Concatenates a base criteria string with any number of extra
+     * criteria clauses using {@code &}. Blank/null fragments are skipped.
+     */
+    protected static String mergeCriteria(String base, String... extras) {
+        StringBuilder sb = new StringBuilder();
+        if (base != null && !base.isBlank()) sb.append(base);
+        for (String e : extras) {
+            if (e == null || e.isBlank()) continue;
+            if (sb.length() > 0) sb.append(" & ");
+            sb.append(e);
+        }
+        return sb.length() == 0 ? null : sb.toString();
+    }
+
+    // ==================================================================
     // Status helpers
     // ==================================================================
 
@@ -138,10 +230,15 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     public void refresh() {
         showLoading(true);
         try {
-            allItems = fetchItems();
+            String criteria = buildEffectiveCriteria();
+            List<? extends T> fetched = (criteria == null || criteria.isBlank())
+                    ? fetchItems()
+                    : fetchFilteredItems(criteria);
+            allItems = new ArrayList<>(fetched);   // List<T> from List<? extends T>
             filterItems();
             if (onRefreshCallback != null) onRefreshCallback.run();
         } catch (Exception e) {
+            log.error("Panel refresh failed", e);
             showError(getLoadErrorMessage() + " : " + e.getMessage());
         } finally {
             showLoading(false);

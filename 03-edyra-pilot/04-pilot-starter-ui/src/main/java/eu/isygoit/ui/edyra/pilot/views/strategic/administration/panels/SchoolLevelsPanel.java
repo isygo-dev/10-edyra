@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
@@ -9,28 +10,29 @@ import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
-import eu.isygoit.ui.common.filters.StatusFilter;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.SchoolLevelCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.CreateSchoolLevelDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.DeleteSchoolLevelDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.SchoolLevelDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.dialog.UpdateSchoolLevelDialog;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
+@Slf4j
 public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto> {
 
     private final SchoolLevelFacadeServiceApi service;
     private final AdministrationView parentView;
 
-    // ─── Filter state ──────────────────────────────────────────────
+    // ─── Extra filter state (dependent pickers, outside metadata bar) ─
     private IEnumSchoolCycle.Group selectedGroup;
     private IEnumSchoolCycle.Types selectedCycle;
-    private StatusFilter selectedStatus = StatusFilter.ALL;
 
-    // Kept as a field because the group filter drives it (dependent filter).
+    private ComboBox<IEnumSchoolCycle.Group> groupFilter;
     private ComboBox<IEnumSchoolCycle.Types> cycleFilter;
 
     public SchoolLevelsPanel(AdministrationView parentView,
@@ -42,47 +44,98 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
     }
 
     // ==================================================================
-    // Filters
+    // Filters — metadata bar + two dependent ComboBoxes
     // ==================================================================
 
     @Override
     protected Component buildAdditionalFilters() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
+        FilterBar bar = new FilterBar(
+                fetchCriteriaMetadata(),
+                List.of(),
+                getEnumHints());
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
 
-        // Group filter drives the cycle filter below.
-        // addObjectFilter() returns an empty ComboBox — it does not infer
-        // its items from the enum, so the return value must be captured
-        // and fed explicitly (the cycle filter below does exactly this).
-        ComboBox<IEnumSchoolCycle.Group> groupFilter = bar.addObjectFilter(
-                "school.level.filter.group", "school.level.filter.group.all",
-                this::translateGroup,
-                v -> {
-                    selectedGroup = v;
-                    onGroupChanged();
-                });
+        // Group picker drives the cycle picker; both stay outside the
+        // metadata bar because the dependency cannot be expressed in the
+        // criteria metadata format.
+        groupFilter = new ComboBox<>(I18n.t("school.level.filter.group"));
         groupFilter.setItems(IEnumSchoolCycle.Group.values());
         groupFilter.setItemLabelGenerator(this::translateGroup);
+        groupFilter.setClearButtonVisible(true);
+        groupFilter.addValueChangeListener(e -> {
+            selectedGroup = e.getValue();
+            onGroupChanged();
+        });
 
-        cycleFilter = bar.addObjectFilter(
-                "school.level.filter.cycle", "school.level.filter.cycle.all",
-                this::translateCycle,
-                v -> selectedCycle = v);
+        cycleFilter = new ComboBox<>(I18n.t("school.level.filter.cycle"));
+        cycleFilter.setItemLabelGenerator(this::translateCycle);
+        cycleFilter.setClearButtonVisible(true);
+        cycleFilter.addValueChangeListener(e -> selectedCycle = e.getValue());
+
         refreshCycleOptions();
 
-        bar.addStatusFilter(getStatusI18nPrefix(), v -> selectedStatus = v);
-        return bar;
+        HorizontalLayout extras = new HorizontalLayout(groupFilter, cycleFilter);
+        extras.setSpacing(true);
+        extras.setPadding(false);
+        extras.addClassName("filter-extras");
+
+        com.vaadin.flow.component.orderedlayout.VerticalLayout wrap =
+                new com.vaadin.flow.component.orderedlayout.VerticalLayout(extras, bar);
+        wrap.setPadding(false);
+        wrap.setSpacing(false);
+        wrap.setWidthFull();
+        return wrap;
     }
 
-    /**
-     * Narrows the cycle list to the selected group; drops an invalid selection.
-     */
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load school-level criteria metadata", e);
+        }
+        return Map.of();
+    }
+
+    @Override
+    protected Map<String, Class<? extends Enum<?>>> getEnumHints() {
+        return Map.of(
+                "status", IEnumEnabledBinaryStatus.Types.class,
+                "cycle",  IEnumSchoolCycle.Types.class,
+                "group",  IEnumSchoolCycle.Group.class);
+    }
+
+    @Override
+    protected String buildEffectiveCriteria() {
+        return mergeCriteria(currentCriteria,
+                selectedGroup == null ? null : "group = '" + selectedGroup.name() + "'",
+                selectedCycle == null ? null : "cycle = '" + selectedCycle.name() + "'");
+    }
+
+    @Override
+    protected void clearExtraFilters() {
+        selectedGroup = null;
+        selectedCycle = null;
+        if (groupFilter != null) groupFilter.clear();
+        if (cycleFilter != null) cycleFilter.clear();
+    }
+
+    @Override
+    protected List<? extends SchoolLevelMinDto> fetchFilteredItems(String criteria) {
+        var response = service.findAllFilteredByCriteria(criteria, 0, 1000);
+        return extractContent(response);
+    }
+
     private void onGroupChanged() {
         refreshCycleOptions();
         if (selectedCycle != null
                 && !currentCycleOptions().contains(selectedCycle)
                 && cycleFilter != null) {
-            cycleFilter.clear(); // fires listener → selectedCycle = null
+            cycleFilter.clear();
         }
     }
 
@@ -91,8 +144,6 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
     }
 
     private List<IEnumSchoolCycle.Types> currentCycleOptions() {
-        // List.copyOf: rejects null elements (ComboBox NPEs on those when
-        // rendering) and detaches from any mutable list the enum exposes.
         return (selectedGroup == null)
                 ? Arrays.asList(IEnumSchoolCycle.Types.values())
                 : List.copyOf(IEnumSchoolCycle.Types.getValuesByGroup(selectedGroup));
@@ -134,21 +185,11 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
                 ? Objects.requireNonNullElse(response.getBody(), List.of())
                 : List.of();
 
-        if (selectedGroup != null) {
-            items = items.stream()
-                    .filter(i -> i.getCycle() != null && i.getCycle().group() == selectedGroup)
-                    .toList();
-        }
-        if (selectedCycle != null) {
-            items = items.stream().filter(i -> i.getCycle() == selectedCycle).toList();
-        }
-        items = applyStatusFilter(items, selectedStatus);
-
         return items.stream()
-                .sorted(Comparator.comparing(
+                .sorted(java.util.Comparator.comparing(
                         SchoolLevelMinDto::getOrderIndex,
-                        Comparator.nullsLast(Comparator.naturalOrder())))
-                .toList();
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -191,7 +232,9 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
         if (level == null) return;
         SchoolLevelDto full = fetchFull(level);
         if (full == null) return;
-        full.setStatus(full.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? IEnumEnabledBinaryStatus.Types.DISABLED : IEnumEnabledBinaryStatus.Types.ENABLED);
+        full.setStatus(full.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED
+                ? IEnumEnabledBinaryStatus.Types.DISABLED
+                : IEnumEnabledBinaryStatus.Types.ENABLED);
         ResponseEntity<SchoolLevelDto> response = service.update(full.getId(), full);
         if (response.getStatusCode().is2xxSuccessful()) refresh();
         else showError(I18n.t("school.level.error.toggle", response.getStatusCode()));
@@ -202,10 +245,6 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
         ResponseEntity<SchoolLevelDto> response = service.findById(min.getId());
         return response.getStatusCode().is2xxSuccessful() ? response.getBody() : null;
     }
-
-    // ==================================================================
-    // Translation helpers
-    // ==================================================================
 
     private String translateGroup(IEnumSchoolCycle.Group group) {
         return I18n.t("school.cycle.group." + group.name());

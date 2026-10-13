@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
@@ -58,20 +59,25 @@ public class SchoolYear extends AuditableEntity<Long> implements
     private String tenant;
 
     //@Convert(converter = LowerCaseConverter.class)
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 50)
     private String name;
 
+    @Criteria
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_START_DATE)
     private LocalDate startDate;
 
+    @Criteria
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_END_DATE)
     private LocalDate endDate;
 
+    @Criteria
     @Builder.Default
     @ColumnDefault("'ENABLED'")
     @Enumerated(EnumType.STRING)

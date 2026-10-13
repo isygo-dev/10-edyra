@@ -2,16 +2,13 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
 import eu.isygoit.api.RegulationServiceApi;
-import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.RegulationMinDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumRegulationCategory;
 import eu.isygoit.enums.IEnumRegulationMode;
 import eu.isygoit.enums.IEnumRegulationScopeType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
-import eu.isygoit.ui.common.filters.StatusFilter;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.RegulationCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialog.CreateRegulationDialog;
@@ -21,21 +18,14 @@ import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.dialo
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 @Slf4j
 public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> {
 
     private final RegulationServiceApi service;
     private final AdministrationView parentView;
-
-    private IEnumRegulationCategory.Types filterCategory;
-    private IEnumRegulationMode.Types filterMode;
-    private IEnumRegulationScopeType.Types filterScope;
-    private StatusFilter filterStatus = StatusFilter.ALL;
 
     public RegulationsPanel(AdministrationView parentView,
                             RegulationServiceApi service,
@@ -46,23 +36,48 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
     }
 
     // ==================================================================
-    // Filters
+    // Filters — metadata-driven
     // ==================================================================
 
     @Override
     protected Component buildAdditionalFilters() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
-
-        bar.<IEnumRegulationCategory.Types>addEnumFilter("regulation.filter.category",
-                IEnumRegulationCategory.Types.values(), v -> filterCategory = v);
-        bar.<IEnumRegulationMode.Types>addEnumFilter("regulation.filter.mode",
-                IEnumRegulationMode.Types.values(), v -> filterMode = v);
-        bar.<IEnumRegulationScopeType.Types>addEnumFilter("regulation.filter.scope",
-                IEnumRegulationScopeType.Types.values(), v -> filterScope = v);
-        bar.addStatusFilter(getStatusI18nPrefix(), v -> filterStatus = v);
-
+        FilterBar bar = new FilterBar(
+                fetchCriteriaMetadata(),
+                List.of(),
+                getEnumHints());
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load regulation criteria metadata", e);
+        }
+        return Map.of();
+    }
+
+    @Override
+    protected Map<String, Class<? extends Enum<?>>> getEnumHints() {
+        // NB: RegulationMinDto.status is a Boolean — not an enum.
+        // Leaving it out of the hints lets the filter bar pick a boolean
+        // control based on the metadata entry ("Boolean" simple name).
+        return Map.of(
+                "category", IEnumRegulationCategory.Types.class,
+                "mode",     IEnumRegulationMode.Types.class,
+                "scope",    IEnumRegulationScopeType.Types.class);
+    }
+
+    @Override
+    protected List<? extends RegulationMinDto> fetchFilteredItems(String criteria) {
+        var response = service.findAllFilteredByCriteria(criteria, 0, 1000);
+        return extractContent(response);
     }
 
     // ==================================================================
@@ -91,32 +106,19 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
 
     @Override
     protected boolean isActive(RegulationMinDto item) {
-        return item.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
+        return Boolean.TRUE.equals(item.getStatus());
     }
 
     @Override
     protected List<RegulationMinDto> fetchItems() {
-        ResponseEntity<PaginatedResponseDto<RegulationMinDto>> response = service.findAll(0, 1000);
+        ResponseEntity<eu.isygoit.dto.common.PaginatedResponseDto<RegulationMinDto>> response =
+                service.findAll(0, 1000);
         if (!response.getStatusCode().is2xxSuccessful()
                 || response.getBody() == null
                 || response.getBody().getContent() == null) {
-            return Collections.emptyList();
+            return List.of();
         }
-        Predicate<RegulationMinDto> predicate = buildPredicate();
-        return response.getBody().getContent().stream().filter(predicate).collect(Collectors.toList());
-    }
-
-    private Predicate<RegulationMinDto> buildPredicate() {
-        return r -> {
-            if (filterCategory != null && r.getCategory() != filterCategory) return false;
-            if (filterMode != null && r.getMode() != filterMode) return false;
-            if (filterScope != null && r.getScopeType() != filterScope) return false;
-            if (filterStatus != StatusFilter.ALL) {
-                boolean active = Boolean.TRUE.equals(r.getStatus());
-                if (active != (filterStatus == StatusFilter.ACTIVE)) return false;
-            }
-            return true;
-        };
+        return response.getBody().getContent();
     }
 
     @Override

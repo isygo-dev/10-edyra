@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
@@ -59,10 +60,12 @@ public class SchoolLevel extends AuditableEntity<Long>
     // Identification
     // ---------------------------------------------------------------------
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 100)
     private String name;
 
     //@Convert(converter = LowerCaseConverter.class)
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
@@ -73,10 +76,12 @@ public class SchoolLevel extends AuditableEntity<Long>
     // Classification
     // ---------------------------------------------------------------------
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_CYCLE, length = 20)
     private IEnumSchoolCycle.Types cycle;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_ORDER_INDEX)
     private Integer orderIndex;
 
@@ -113,6 +118,7 @@ public class SchoolLevel extends AuditableEntity<Long>
     // Status
     // ---------------------------------------------------------------------
 
+    @Criteria
     @Builder.Default
     @ColumnDefault("'ENABLED'")
     @Enumerated(EnumType.STRING)

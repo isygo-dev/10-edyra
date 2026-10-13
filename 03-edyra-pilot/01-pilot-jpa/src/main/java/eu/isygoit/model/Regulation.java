@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.*;
 import eu.isygoit.model.jakarta.AuditableEntity;
@@ -18,16 +19,6 @@ import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
 
-/**
- * Regulation — a scoped, versioned, typed rule.
- * <p>
- * Two execution modes:
- * <ul>
- *     <li>{@code VALUE} — a typed scalar ({@code INTEGER}, {@code BOOLEAN}, {@code JSON}…)</li>
- *     <li>{@code SCRIPT} — a sandboxed expression (SpEL / Groovy) with a typed I/O contract</li>
- * </ul>
- * Resolution cascades from the most specific scope ({@code CLASS}) to the most generic ({@code TENANT}).
- */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -70,15 +61,18 @@ public class Regulation extends AuditableEntity<Long>
     private String tenant;
 
     //@Convert(converter = LowerCaseConverter.class)
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     // ─── Identification ────────────────────────────────────────────
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_CATEGORY, length = IEnumRegulationCategory.STR_ENUM_SIZE, nullable = false)
     private IEnumRegulationCategory.Types category;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_KEY,
             length = SchemaConstantSize.KEY,
             nullable = false)
@@ -86,6 +80,7 @@ public class Regulation extends AuditableEntity<Long>
 
     // ─── Execution mode ────────────────────────────────────────────
 
+    @Criteria
     @Builder.Default
     @ColumnDefault("'VALUE'")
     @Enumerated(EnumType.STRING)
@@ -115,29 +110,21 @@ public class Regulation extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_SCRIPT)
     private String script;
 
-    /**
-     * FQN of the input record, e.g. {@code com.edyra.rules.absence.AbsenceInput}.
-     */
     @Column(name = SchemaColumnConstantName.C_INPUT_TYPE,
             length = SchemaConstantSize.FQN)
     private String inputType;
 
-    /**
-     * FQN of the output record, e.g. {@code com.edyra.rules.absence.AbsenceOutput}.
-     */
     @Column(name = SchemaColumnConstantName.C_OUTPUT_TYPE,
             length = SchemaConstantSize.FQN)
     private String outputType;
 
-    /**
-     * SHA-256 of {@link #script} — detects out-of-band DB tampering.
-     */
     @Column(name = SchemaColumnConstantName.C_SCRIPT_HASH,
             length = SchemaConstantSize.HASH)
     private String scriptHash;
 
     // ─── Scope (cascade resolution) ────────────────────────────────
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_SCOPE_TYPE,
             length = IEnumRegulationScopeType.STR_ENUM_SIZE,
@@ -146,18 +133,18 @@ public class Regulation extends AuditableEntity<Long>
     @Builder.Default
     private IEnumRegulationScopeType.Types scopeType = IEnumRegulationScopeType.Types.TENANT;
 
-    /**
-     * Identifier inside the scope (institutionCode, schoolYearCode, levelCode, classCode).
-     */
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_SCOPE_REF,
             length = SchemaConstantSize.CODE)
     private String scopeRef;
 
     // ─── Temporal versioning ───────────────────────────────────────
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_EFFECTIVE_FROM)
     private LocalDate effectiveFrom;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_EFFECTIVE_TO)
     private LocalDate effectiveTo;
 
@@ -167,6 +154,7 @@ public class Regulation extends AuditableEntity<Long>
             length = SchemaConstantSize.DESCRIPTION)
     private String description;
 
+    @Criteria
     @Builder.Default
     @ColumnDefault("'ENABLED'")
     @Enumerated(EnumType.STRING)

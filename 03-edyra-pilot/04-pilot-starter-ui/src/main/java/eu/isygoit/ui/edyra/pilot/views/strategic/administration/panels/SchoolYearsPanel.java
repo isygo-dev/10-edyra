@@ -7,25 +7,24 @@ import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
-import eu.isygoit.ui.common.filters.StatusFilter;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.SchoolYearCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.CreateSchoolYearDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.DeleteSchoolYearDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.SchoolYearDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.dialog.UpdateSchoolYearDialog;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 
+@Slf4j
 public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> {
 
     private final SchoolYearFacadeServiceApi service;
     private final AdministrationView parentView;
-
-    private StatusFilter selectedStatus = StatusFilter.ALL;
 
     public SchoolYearsPanel(AdministrationView parentView,
                             SchoolYearFacadeServiceApi service,
@@ -36,15 +35,42 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
     }
 
     // ==================================================================
-    // Filters
+    // Filters — metadata-driven
     // ==================================================================
 
     @Override
     protected Component buildAdditionalFilters() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
-        bar.addStatusFilter(getStatusI18nPrefix(), v -> selectedStatus = v);
+        FilterBar bar = new FilterBar(
+                fetchCriteriaMetadata(),
+                List.of(),
+                getEnumHints());
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
+    }
+
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                return response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load school-year criteria metadata", e);
+        }
+        return Map.of();
+    }
+
+    @Override
+    protected Map<String, Class<? extends Enum<?>>> getEnumHints() {
+        return Map.of("status", IEnumEnabledBinaryStatus.Types.class);
+    }
+
+    @Override
+    protected List<? extends SchoolYearMinDto> fetchFilteredItems(String criteria) {
+        var response = service.findAllFilteredByCriteria(criteria, 0, 1000);
+        return extractContent(response);
     }
 
     // ==================================================================
@@ -80,10 +106,8 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
     protected List<SchoolYearMinDto> fetchItems() {
         ResponseEntity<List<SchoolYearMinDto>> response = service.findAllList();
         List<SchoolYearMinDto> items = response.getStatusCode().is2xxSuccessful()
-                ? Objects.requireNonNullElse(response.getBody(), List.of())
+                ? java.util.Objects.requireNonNullElse(response.getBody(), List.of())
                 : List.of();
-
-        items = applyStatusFilter(items, selectedStatus);
 
         return items.stream()
                 .sorted(Comparator.comparing(
@@ -132,7 +156,9 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
         if (year == null) return;
         SchoolYearDto full = fetchFull(year);
         if (full == null) return;
-        full.setStatus(full.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? IEnumEnabledBinaryStatus.Types.DISABLED : IEnumEnabledBinaryStatus.Types.ENABLED);
+        full.setStatus(full.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED
+                ? IEnumEnabledBinaryStatus.Types.DISABLED
+                : IEnumEnabledBinaryStatus.Types.ENABLED);
         ResponseEntity<SchoolYearDto> response = service.update(full.getId(), full);
         if (response.getStatusCode().is2xxSuccessful()) refresh();
         else showError(I18n.t("school.year.error.toggle", response.getStatusCode()));
