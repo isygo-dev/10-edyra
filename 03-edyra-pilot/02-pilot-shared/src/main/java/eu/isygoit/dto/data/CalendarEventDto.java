@@ -16,7 +16,6 @@ import java.util.List;
 @AllArgsConstructor
 public class CalendarEventDto extends CalendarEventMinDto {
 
-    private String color;
     private List<String> participants;
     private List<String> reminders;
     private List<String> documents;

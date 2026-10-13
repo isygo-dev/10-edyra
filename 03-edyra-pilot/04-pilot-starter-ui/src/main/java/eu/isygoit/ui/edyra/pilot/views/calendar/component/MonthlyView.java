@@ -43,7 +43,10 @@ public class MonthlyView extends VerticalLayout {
                 .withEndTimeExtractor(e -> e.getEndTime() != null
                         ? e.getEndTime().toLocalTime() : LocalTime.MIDNIGHT)
                 .withTitleExtractor(e -> e.getTitle() != null ? e.getTitle() : "")
-                .withColorExtractor(e -> PilotUiPalette.PRIMARY)
+                .withColorExtractor(e -> {
+                    String c = e.getColor();
+                    return (c == null || c.isBlank()) ? PilotUiPalette.PRIMARY : c;
+                })
                 .withDescriptionExtractor(e -> "")
                 .withOnDayClick(onDayClick)
                 .withOnEventClick(this::openUpdate)

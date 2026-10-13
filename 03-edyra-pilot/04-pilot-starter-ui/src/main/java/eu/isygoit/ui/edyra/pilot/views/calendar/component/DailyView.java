@@ -45,6 +45,12 @@ public class DailyView extends VerticalLayout {
                 .withOwnerExtractor(e -> "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
 
+                // ---- per-event colour (falls back to palette default) ----
+                .withColorExtractor(e -> {
+                    String c = e.getColor();
+                    return (c == null || c.isBlank()) ? PilotUiPalette.PRIMARY : c;
+                })
+
                 // ---- actions ----
                 .withOnEventClick(this::openUpdate)
                 .withOnEventEdit(this::openUpdate)

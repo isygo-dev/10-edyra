@@ -13,23 +13,15 @@ import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.HexColorPicker;              // <-- NEW
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Shared form of the calendar event create/update dialogs: every editable
- * {@link CalendarEventDto} field is declared here once. {@code id} and
- * the audit fields are never shown.
- * Subclasses only decide how the DTO is persisted.
- *
- * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
- */
 abstract class AbstractEventFormDialog extends PilotActionDialog {
 
     final CalendarEventServiceApi service;
@@ -42,7 +34,7 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
     Checkbox allDayCheckbox;
     TextField locationField;
     TextField ownerField;
-    TextField colorField;
+    HexColorPicker colorField;                                    // <-- was TextField
     ComboBox<IEnumEventCategory.Types> categoryCombo;
     ComboBox<IEnumTimeSlotStatus.Types> statusCombo;
     TextField participantsField;
@@ -58,9 +50,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /**
-     * Null-safe CSV to list.
-     */
     private static List<String> parseList(String value) {
         if (value == null || value.isBlank()) return Collections.emptyList();
         return Arrays.stream(value.split(","))
@@ -69,14 +58,8 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * The DTO that receives the form values on save.
-     */
     abstract CalendarEventDto target();
 
-    /**
-     * Persists the DTO; returns false after appending an error message.
-     */
     abstract boolean persist(CalendarEventDto dto);
 
     final void buildForm() {
@@ -149,8 +132,8 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         ownerField = new TextField(I18n.t("calendar.field.owner"));
         ownerField.setWidthFull();
 
-        colorField = new TextField(I18n.t("calendar.field.color"));
-        colorField.setPlaceholder(PilotUiPalette.PRIMARY);
+        // ── Colour: real picker (swatch + hex) instead of free-text field ──
+        colorField = new HexColorPicker(I18n.t("calendar.field.color"));
         colorField.setWidthFull();
 
         participantsField = new TextField(I18n.t("calendar.field.participants"));
@@ -173,9 +156,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /**
-     * Fills the form from an existing event.
-     */
     final void fillFrom(CalendarEventDto dto) {
         titleField.setValue(dto.getTitle() != null ? dto.getTitle() : "");
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
@@ -184,7 +164,7 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         allDayCheckbox.setValue(Boolean.TRUE.equals(dto.getAllDay()));
         locationField.setValue(dto.getLocation() != null ? dto.getLocation() : "");
         ownerField.setValue(dto.getOwner() != null ? dto.getOwner() : "");
-        colorField.setValue(dto.getColor() != null ? dto.getColor() : "");
+        colorField.setValue(dto.getColor());                      // null OK
         categoryCombo.setValue(dto.getCategory());
         statusCombo.setValue(dto.getStatus());
         if (dto.getParticipants() != null) {
@@ -198,9 +178,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         }
     }
 
-    /**
-     * Copies the form values into the DTO ({@code id} is left untouched).
-     */
     private void applyTo(CalendarEventDto dto) {
         dto.setTitle(titleField.getValue().trim());
         dto.setDescription(descriptionField.getValue());
@@ -209,7 +186,7 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         dto.setAllDay(allDayCheckbox.getValue() != null ? allDayCheckbox.getValue() : Boolean.FALSE);
         dto.setLocation(locationField.getValue());
         dto.setOwner(ownerField.getValue());
-        dto.setColor(colorField.getValue());
+        dto.setColor(colorField.getValue());                      // same call shape
         dto.setCategory(categoryCombo.getValue());
         dto.setStatus(statusCombo.getValue());
         dto.setParticipants(parseList(participantsField.getValue()));
@@ -232,6 +209,12 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         }
         if (categoryCombo.getValue() == null || statusCombo.getValue() == null) {
             append(I18n.t("calendar.error.category.status.required"));
+            return false;
+        }
+        // Optional: reject malformed hex if the user typed something bad
+        String hex = colorField.getValue();
+        if (hex != null && !hex.isBlank() && !hex.matches("^#([A-Fa-f0-9]{6})$")) {
+            append(I18n.t("calendar.error.color.invalid"));
             return false;
         }
         return true;

@@ -30,6 +30,8 @@ public class CalendarEventMinDto extends AuditableIdAssignableDto<Long>
     private IEnumEventCategory.Types category;
     private IEnumTimeSlotStatus.Types status;
 
+    private String color;
+
     @Override
     public DayOfWeek getDayOfWeek() {
         return getStartTime().getDayOfWeek();

@@ -53,6 +53,12 @@ public class WeeklyView extends VerticalLayout {
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
 
+                // ---- per-event colour (falls back to palette default) ----
+                .withColorExtractor(e -> {
+                    String c = e.getColor();
+                    return (c == null || c.isBlank()) ? PilotUiPalette.PRIMARY : c;
+                })
+
                 // ---- handlers ----
                 .withIsEditable(e -> true)
                 .withOnEventClick(this::openUpdate)
@@ -75,8 +81,6 @@ public class WeeklyView extends VerticalLayout {
                 .withShowNowIndicator(true)
 
                 // ---- slot content renderer ----
-                // `component` is typed Component  → cast to VerticalLayout.
-                // `evt` is already typed CalendarEventDto → no cast.
                 .withSlotContentPopulator((component, evt) -> {
                     if (!(component instanceof VerticalLayout content)) return;
 
@@ -130,6 +134,9 @@ public class WeeklyView extends VerticalLayout {
                     return !d.isBefore(start) && !d.isAfter(end);
                 })
                 .collect(Collectors.toList());
+
+        // Tell the grid which real week we are showing so the header can print the date.
+        grid.setWeekStartDate(start);
         grid.setItems(events, true);
     }
 
