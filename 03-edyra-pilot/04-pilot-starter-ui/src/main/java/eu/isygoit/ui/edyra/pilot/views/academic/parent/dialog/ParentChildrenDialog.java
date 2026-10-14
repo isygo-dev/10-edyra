@@ -1,22 +1,28 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.StudentImageServiceApi;
 import eu.isygoit.dto.data.ParentMinDto;
+import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.dialog.DialogLayout;
+import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.util.List;
@@ -27,7 +33,8 @@ import java.util.List;
  * and registration details.
  *
  * <p>The cards reuse the look of the student parents dialog ({@code student-parents-grid} /
- * {@code student-parent-card}). Photos are fetched when the dialog is built, like the other details dialogs.
+ * {@code student-parent-card}). Photos are fetched when the dialog is built, like the other details dialogs, and
+ * each can be replaced with the camera button over its corner (crop, upload, refresh in place).
  */
 @Slf4j
 public class ParentChildrenDialog extends DetailsViewDialog {
@@ -120,8 +127,48 @@ public class ParentChildrenDialog extends DetailsViewDialog {
         Div details = new Div(grid);
         details.addClassName("student-parent-card__details");
 
-        card.add(photo(child.getId(), child.getImagePath(), name), nameSpan, chips, details);
+        card.add(photoSection(child, name), nameSpan, chips, details);
         return card;
+    }
+
+    /**
+     * The photo with a change button over its corner.
+     */
+    private Component photoSection(StudentMinDto child, String name) {
+        Div wrapper = new Div();
+        wrapper.addClassName("student-parent-card__photo-wrap");
+        fillPhotoSection(wrapper, child, child.getImagePath(), name);
+        return wrapper;
+    }
+
+    private void fillPhotoSection(Div wrapper, StudentMinDto child, String imagePath, String name) {
+        wrapper.removeAll();
+        wrapper.add(photo(child.getId(), imagePath, name));
+        if (child.getId() == null || imageService == null) {
+            return;
+        }
+        Button change = new Button(VaadinIcon.CAMERA.create());
+        change.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+        change.addClassName("student-parent-card__photo-change");
+        change.setTooltipText(I18n.t("student.parents.photo.change"));
+        change.setAriaLabel(I18n.t("student.parents.photo.change"));
+        change.addClickListener(e -> new ImageCropperDialog(file -> uploadPhoto(wrapper, child, name, file)).open());
+        wrapper.add(change);
+    }
+
+    private void uploadPhoto(Div wrapper, StudentMinDto child, String name, MultipartFile file) {
+        try {
+            ResponseEntity<StudentDto> response = imageService.uploadImage(child.getId(), file);
+            if (response != null && response.getStatusCode().is2xxSuccessful()) {
+                StudentDto updated = response.getBody();
+                fillPhotoSection(wrapper, child, updated != null ? updated.getImagePath() : child.getImagePath(), name);
+                Notification.show(I18n.t("student.parents.photo.updated"), 3000, Notification.Position.BOTTOM_END);
+                return;
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to upload the photo of student {}", child.getId(), ex);
+        }
+        Notification.show(I18n.t("student.parents.photo.error"), 4000, Notification.Position.BOTTOM_END);
     }
 
     /**
