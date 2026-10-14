@@ -20,4 +20,13 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
             + "from Student s "
             + "where lower(s.tenant) = lower(:tenant) and s.city is not null and trim(s.city) <> ''")
     List<StudentLocationView> findLocationsByTenant(@Param("tenant") String tenant);
+
+    /**
+     * The students that have the given parent (by business code) as father or mother in any of their family
+     * units, ordered by name.
+     */
+    @Query("select distinct s from Student s join s.parents l "
+            + "where lower(s.tenant) = lower(:tenant) and (l.father = :parentCode or l.mother = :parentCode) "
+            + "order by s.lastName, s.firstName")
+    List<Student> findChildrenOfParent(@Param("tenant") String tenant, @Param("parentCode") String parentCode);
 }

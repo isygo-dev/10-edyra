@@ -98,6 +98,11 @@
   text-align: center;
 }
 
+// Children cards (ParentChildrenDialog): same card, a slightly smaller photo as several sit side by side.
+.student-parent-card--child .student-parent-card__photo {
+  width: min(100%, 9rem);
+}
+
 // Father and mother cards on top, then one card per family unit, full width.
 .student-parents-content {
   display: flex;

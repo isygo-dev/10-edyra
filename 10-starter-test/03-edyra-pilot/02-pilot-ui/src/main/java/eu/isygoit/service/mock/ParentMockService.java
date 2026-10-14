@@ -5,6 +5,8 @@ import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.dto.data.ParentLinkedFileDto;
 import eu.isygoit.dto.data.ParentMinDto;
+import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.dto.data.StudentMinDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -71,6 +73,43 @@ public class ParentMockService implements ParentFacadeServiceApi {
         c.put("lastName", "String (contains)");
         c.put("city", "String (contains)");
         return ResponseEntity.ok(c);
+    }
+
+    @Override
+    public ResponseEntity<List<StudentMinDto>> getChildren(Long id) {
+        String code = store.findParent(id).map(ParentDto::getCode).orElse(null);
+        if (code == null) {
+            return ResponseEntity.ok(List.of());
+        }
+        // Same rule and order as the real endpoint: a student counts once, whichever family unit (father or
+        // mother slot) names the parent, ordered by last then first name.
+        Comparator<StudentDto> byName = Comparator
+                .comparing((StudentDto s) -> s.getLastName() == null ? "" : s.getLastName(), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(s -> s.getFirstName() == null ? "" : s.getFirstName(), String.CASE_INSENSITIVE_ORDER);
+        return ResponseEntity.ok(store.getStudents().stream()
+                .filter(student -> student.getParents() != null && student.getParents().stream()
+                        .anyMatch(link -> code.equals(link.getFather()) || code.equals(link.getMother())))
+                .sorted(byName)
+                .map(ParentMockService::toStudentMin)
+                .toList());
+    }
+
+    private static StudentMinDto toStudentMin(StudentDto student) {
+        return StudentMinDto.builder()
+                .id(student.getId())
+                .code(student.getCode())
+                .status(student.getStatus())
+                .firstName(student.getFirstName())
+                .lastName(student.getLastName())
+                .email(student.getEmail())
+                .phone(student.getPhone())
+                .imagePath(student.getImagePath())
+                .originalFileName(student.getOriginalFileName())
+                .admissionNumber(student.getAdmissionNumber())
+                .registrationNumber(student.getRegistrationNumber())
+                .gender(student.getGender())
+                .title(student.getTitle())
+                .build();
     }
 
     @Override

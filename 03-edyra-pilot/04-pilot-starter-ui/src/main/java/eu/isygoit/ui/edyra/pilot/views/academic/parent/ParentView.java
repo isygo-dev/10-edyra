@@ -5,9 +5,11 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.ParentFacadeServiceApi;
+import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.dto.data.ParentMinDto;
+import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.i18n.I18n;
@@ -16,6 +18,7 @@ import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.CreateParentDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.DeleteParentDialog;
+import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.ParentChildrenDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.ParentDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.UpdateParentDialog;
 import jakarta.annotation.security.PermitAll;
@@ -35,10 +38,12 @@ import java.util.Map;
 public class ParentView extends AbstractPaginatedView<ParentMinDto> {
 
     private final ParentFacadeServiceApi service;
+    private final StudentFacadeServiceApi studentService;
 
     @Autowired
-    public ParentView(ParentFacadeServiceApi service) {
+    public ParentView(ParentFacadeServiceApi service, StudentFacadeServiceApi studentService) {
         this.service = service;
+        this.studentService = studentService;
         initPaginatedView();
     }
 
@@ -181,6 +186,23 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
 
     public void openDetailsDialog(ParentMinDto dto) {
         new ParentDetailsViewDialog(fetchFull(dto), service).open();
+    }
+
+    public void openChildrenDialog(ParentMinDto dto) {
+        List<StudentMinDto> children = List.of();
+        boolean failed = false;
+        try {
+            var response = service.getChildren(dto.getId());
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                children = response.getBody();
+            } else {
+                failed = true;
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load the children of parent {}", dto.getId(), e);
+            failed = true;
+        }
+        new ParentChildrenDialog(dto, children, failed, studentService).open();
     }
 
     public void openUpdateDialog(ParentMinDto dto) {
