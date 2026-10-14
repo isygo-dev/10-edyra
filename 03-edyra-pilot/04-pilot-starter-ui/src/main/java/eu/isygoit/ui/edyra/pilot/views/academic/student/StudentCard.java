@@ -168,9 +168,13 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         Button editBtn = createEditButton(I18n.t("student.card.edit.tooltip"),
                 () -> parentView.openUpdateDialog(profile));
 
+        // Entity-specific action: sits between Edit and Delete (Delete stays last).
+        Button parentsBtn = createIconButton(VaadinIcon.USER_HEART, I18n.t("student.card.parents.tooltip"));
+        parentsBtn.addClickListener(e -> parentView.openParentsDialog(profile));
+
         Button deleteBtn = createDeleteButton(I18n.t("student.card.delete.tooltip"),
                 () -> parentView.deleteStudent(profile));
 
-        return List.of(detailsBtn, editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, parentsBtn, deleteBtn);
     }
 }

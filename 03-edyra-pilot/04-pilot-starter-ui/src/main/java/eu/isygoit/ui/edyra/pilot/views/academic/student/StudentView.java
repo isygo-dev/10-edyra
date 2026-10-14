@@ -19,6 +19,7 @@ import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.CreateStudentDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.DeleteStudentDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentDetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentParentsDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.UpdateStudentDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
@@ -218,6 +219,10 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
 
     public void openDetailsDialog(StudentMinDto dto) {
         new StudentDetailsViewDialog(fetchFull(dto), service).open();
+    }
+
+    public void openParentsDialog(StudentMinDto dto) {
+        new StudentParentsDialog(fetchFull(dto), parentService).open();
     }
 
     public void openUpdateDialog(StudentMinDto dto) {
