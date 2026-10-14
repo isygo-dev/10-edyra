@@ -44,7 +44,7 @@ public class EdyraPilotMainLayout extends BaseMainLayout {
 
         // ─── Gestion académique ──────────────────────────────────────
         CollapsibleNavSection academicSection = new CollapsibleNavSection(
-                I18n.t("edyra.pilot.section.academic"),
+                I18n.t("edyra.pilot.section.academic"), VaadinIcon.ACADEMY_CAP,
                 navItem(I18n.t("edyra.pilot.nav.students"), "edyra-pilot/students", VaadinIcon.USER),
                 navItem(I18n.t("edyra.pilot.nav.student-location-map"), "edyra-pilot/students/location-map", VaadinIcon.MAP_MARKER),
                 navItem(I18n.t("edyra.pilot.nav.parents"), "edyra-pilot/parents", VaadinIcon.USER_HEART),
@@ -58,7 +58,7 @@ public class EdyraPilotMainLayout extends BaseMainLayout {
 
         // ─── Pilotage stratégique ────────────────────────────────────
         CollapsibleNavSection strategySection = new CollapsibleNavSection(
-                I18n.t("edyra.pilot.section.strategy"),
+                I18n.t("edyra.pilot.section.strategy"), VaadinIcon.BULLSEYE,
                 navItem(I18n.t("edyra.pilot.nav.administration"), "edyra-pilot/administration", VaadinIcon.COG),
                 navItem(I18n.t("edyra.pilot.nav.resources"), "edyra-pilot/resources", VaadinIcon.CUBE),
                 navItem(I18n.t("edyra.pilot.nav.budget"), "edyra-pilot/budget", VaadinIcon.MONEY),
@@ -68,7 +68,7 @@ public class EdyraPilotMainLayout extends BaseMainLayout {
 
         // ─── Analyse et décision ─────────────────────────────────────
         CollapsibleNavSection analysisSection = new CollapsibleNavSection(
-                I18n.t("edyra.pilot.section.analysis"),
+                I18n.t("edyra.pilot.section.analysis"), VaadinIcon.CHART,
                 navItem(I18n.t("edyra.pilot.nav.reports"), "edyra-pilot/reports", VaadinIcon.FILE_TREE),
                 navItem(I18n.t("edyra.pilot.nav.performance"), "edyra-pilot/performance", VaadinIcon.CHART_LINE),
                 navItem(I18n.t("edyra.pilot.nav.projects"), "edyra-pilot/projects", VaadinIcon.ROCKET),
@@ -77,14 +77,14 @@ public class EdyraPilotMainLayout extends BaseMainLayout {
 
         // ─── Communication institutionnelle ──────────────────────────
         CollapsibleNavSection communicationSection = new CollapsibleNavSection(
-                I18n.t("edyra.pilot.section.communication"),
+                I18n.t("edyra.pilot.section.communication"), VaadinIcon.COMMENTS,
                 navItem(I18n.t("edyra.pilot.nav.messages"), "edyra-pilot/messages", VaadinIcon.MEGAPHONE),
                 navItem(I18n.t("edyra.pilot.nav.surveys"), "edyra-pilot/surveys", VaadinIcon.CLIPBOARD_CHECK)
         );
 
         // ─── Paramètres ──────────────────────────────────────────────
         CollapsibleNavSection settingsSection = new CollapsibleNavSection(
-                I18n.t("edyra.pilot.section.settings"),
+                I18n.t("edyra.pilot.section.settings"), VaadinIcon.COG,
                 navItem(I18n.t("edyra.pilot.nav.settings"), "edyra-pilot/settings", VaadinIcon.SLIDERS),
                 navItem(I18n.t("edyra.pilot.nav.profile"), "edyra-pilot/profile", VaadinIcon.USER)
         );

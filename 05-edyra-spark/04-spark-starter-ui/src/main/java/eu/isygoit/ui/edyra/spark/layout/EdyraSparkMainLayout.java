@@ -37,7 +37,7 @@ public class EdyraSparkMainLayout extends BaseMainLayout {
 
         // ─── Acteurs et bénéfices ─────────────────────────────────────
         CollapsibleNavSection actorsSection = new CollapsibleNavSection(
-                I18n.t("edyra.spark.section.actors"),
+                I18n.t("edyra.spark.section.actors"), VaadinIcon.USERS,
                 navItem(I18n.t("edyra.spark.nav.students"), "edyra-spark/students", VaadinIcon.USER),
                 navItem(I18n.t("edyra.spark.nav.parents"), "edyra-spark/parents", VaadinIcon.FAMILY),
                 navItem(I18n.t("edyra.spark.nav.teachers"), "edyra-spark/teachers", VaadinIcon.USER_STAR),
@@ -46,7 +46,7 @@ public class EdyraSparkMainLayout extends BaseMainLayout {
 
         // ─── Cas d'usage ──────────────────────────────────────────────
         CollapsibleNavSection useCasesSection = new CollapsibleNavSection(
-                I18n.t("edyra.spark.section.use.cases"),
+                I18n.t("edyra.spark.section.use.cases"), VaadinIcon.LIGHTBULB,
                 navItem(I18n.t("edyra.spark.nav.field.trip"), "edyra-spark/field-trip", VaadinIcon.BUS),
                 navItem(I18n.t("edyra.spark.nav.sick.student"), "edyra-spark/sick-student", VaadinIcon.HOME),
                 navItem(I18n.t("edyra.spark.nav.remote.pilot"), "edyra-spark/remote-pilot", VaadinIcon.CHART_LINE),

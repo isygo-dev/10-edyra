@@ -34,7 +34,7 @@ public class EdyraHubMainLayout extends BaseMainLayout {
 
         // ─── Connecteurs ──────────────────────────────────────────────
         CollapsibleNavSection connectorsSection = new CollapsibleNavSection(
-                I18n.t("edyra.hub.section.connectors"),
+                I18n.t("edyra.hub.section.connectors"), VaadinIcon.CONNECT,
                 navItem(I18n.t("edyra.hub.nav.connectors"), "edyra-hub/connectors", VaadinIcon.PUZZLE_PIECE),
                 navItem(I18n.t("edyra.hub.nav.ent"), "edyra-hub/ent", VaadinIcon.BUILDING),
                 navItem(I18n.t("edyra.hub.nav.accounting"), "edyra-hub/accounting", VaadinIcon.MONEY),
@@ -44,7 +44,7 @@ public class EdyraHubMainLayout extends BaseMainLayout {
 
         // ─── API & Développeurs ──────────────────────────────────────
         CollapsibleNavSection apiSection = new CollapsibleNavSection(
-                I18n.t("edyra.hub.section.api"),
+                I18n.t("edyra.hub.section.api"), VaadinIcon.CODE,
                 navItem(I18n.t("edyra.hub.nav.api"), "edyra-hub/api", VaadinIcon.CODE),
                 navItem(I18n.t("edyra.hub.nav.webhooks"), "edyra-hub/webhooks", VaadinIcon.CONNECT),
                 navItem(I18n.t("edyra.hub.nav.api.keys"), "edyra-hub/api-keys", VaadinIcon.KEY),
@@ -53,7 +53,7 @@ public class EdyraHubMainLayout extends BaseMainLayout {
 
         // ─── Sécurité & Synchronisation ──────────────────────────────
         CollapsibleNavSection securitySection = new CollapsibleNavSection(
-                I18n.t("edyra.hub.section.security"),
+                I18n.t("edyra.hub.section.security"), VaadinIcon.SHIELD,
                 navItem(I18n.t("edyra.hub.nav.sso"), "edyra-hub/sso", VaadinIcon.SHIELD),
                 navItem(I18n.t("edyra.hub.nav.sync"), "edyra-hub/sync", VaadinIcon.REFRESH),
                 navItem(I18n.t("edyra.hub.nav.encryption"), "edyra-hub/encryption", VaadinIcon.LOCK)
@@ -61,7 +61,7 @@ public class EdyraHubMainLayout extends BaseMainLayout {
 
         // ─── Paramètres ───────────────────────────────────────────────
         CollapsibleNavSection settingsSection = new CollapsibleNavSection(
-                I18n.t("edyra.hub.section.settings"),
+                I18n.t("edyra.hub.section.settings"), VaadinIcon.COG,
                 navItem(I18n.t("edyra.hub.nav.settings"), "edyra-hub/settings", VaadinIcon.COG),
                 navItem(I18n.t("edyra.hub.nav.profile"), "edyra-hub/profile", VaadinIcon.USER)
         );

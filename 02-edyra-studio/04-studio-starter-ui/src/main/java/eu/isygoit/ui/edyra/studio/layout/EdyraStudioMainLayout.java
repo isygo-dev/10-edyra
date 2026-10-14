@@ -34,7 +34,7 @@ public class EdyraStudioMainLayout extends BaseMainLayout {
 
         // ─── Gestion pédagogique ─────────────────────────────────────
         CollapsibleNavSection teachingSection = new CollapsibleNavSection(
-                I18n.t("edyra.studio.section.teaching"),
+                I18n.t("edyra.studio.section.teaching"), VaadinIcon.BOOK,
                 navItem(I18n.t("edyra.studio.nav.classes"), "edyra-studio/classes", VaadinIcon.BOOK),
                 navItem(I18n.t("edyra.studio.nav.subjects"), "edyra-studio/subjects", VaadinIcon.ABACUS),
                 navItem(I18n.t("edyra.studio.nav.lesson.plans"), "edyra-studio/lesson-plans", VaadinIcon.PENCIL),
@@ -46,7 +46,7 @@ public class EdyraStudioMainLayout extends BaseMainLayout {
 
         // ─── Gestion des élèves ──────────────────────────────────────
         CollapsibleNavSection studentsSection = new CollapsibleNavSection(
-                I18n.t("edyra.studio.section.students"),
+                I18n.t("edyra.studio.section.students"), VaadinIcon.GROUP,
                 navItem(I18n.t("edyra.studio.nav.students"), "edyra-studio/students", VaadinIcon.USER),
                 navItem(I18n.t("edyra.studio.nav.attendance"), "edyra-studio/attendance", VaadinIcon.CHECK),
                 navItem(I18n.t("edyra.studio.nav.messages"), "edyra-studio/messages", VaadinIcon.ENVELOPE)
@@ -54,14 +54,14 @@ public class EdyraStudioMainLayout extends BaseMainLayout {
 
         // ─── Rapports & Analyse ──────────────────────────────────────
         CollapsibleNavSection reportsSection = new CollapsibleNavSection(
-                I18n.t("edyra.studio.section.reports"),
+                I18n.t("edyra.studio.section.reports"), VaadinIcon.FILE_TEXT_O,
                 navItem(I18n.t("edyra.studio.nav.reports"), "edyra-studio/reports", VaadinIcon.FILE_TREE),
                 navItem(I18n.t("edyra.studio.nav.performance"), "edyra-studio/performance", VaadinIcon.CHART_LINE)
         );
 
         // ─── Paramètres ──────────────────────────────────────────────
         CollapsibleNavSection settingsSection = new CollapsibleNavSection(
-                I18n.t("edyra.studio.section.settings"),
+                I18n.t("edyra.studio.section.settings"), VaadinIcon.COG,
                 navItem(I18n.t("edyra.studio.nav.settings"), "edyra-studio/settings", VaadinIcon.COG),
                 navItem(I18n.t("edyra.studio.nav.profile"), "edyra-studio/profile", VaadinIcon.USER)
         );

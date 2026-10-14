@@ -34,7 +34,7 @@ public class EdyraRadarMainLayout extends BaseMainLayout {
 
         // ─── Analyse prédictive ──────────────────────────────────────
         CollapsibleNavSection predictionSection = new CollapsibleNavSection(
-                I18n.t("edyra.radar.section.prediction"),
+                I18n.t("edyra.radar.section.prediction"), VaadinIcon.CHART_LINE,
                 navItem(I18n.t("edyra.radar.nav.dropout.risk"), "edyra-radar/dropout-risk", VaadinIcon.CHART_LINE),
                 navItem(I18n.t("edyra.radar.nav.trends"), "edyra-radar/trends", VaadinIcon.CHART),
                 navItem(I18n.t("edyra.radar.nav.cohorts"), "edyra-radar/cohorts", VaadinIcon.USERS),
@@ -43,7 +43,7 @@ public class EdyraRadarMainLayout extends BaseMainLayout {
 
         // ─── Recommandations & action ────────────────────────────────
         CollapsibleNavSection actionSection = new CollapsibleNavSection(
-                I18n.t("edyra.radar.section.action"),
+                I18n.t("edyra.radar.section.action"), VaadinIcon.BOLT,
                 navItem(I18n.t("edyra.radar.nav.recommendations"), "edyra-radar/recommendations", VaadinIcon.PIN),
                 navItem(I18n.t("edyra.radar.nav.action.plans"), "edyra-radar/action-plans", VaadinIcon.ROCKET),
                 navItem(I18n.t("edyra.radar.nav.interventions"), "edyra-radar/interventions", VaadinIcon.CLIPBOARD)
@@ -51,7 +51,7 @@ public class EdyraRadarMainLayout extends BaseMainLayout {
 
         // ─── Rapports & indicateurs ──────────────────────────────────
         CollapsibleNavSection reportsSection = new CollapsibleNavSection(
-                I18n.t("edyra.radar.section.reports"),
+                I18n.t("edyra.radar.section.reports"), VaadinIcon.FILE_TEXT_O,
                 navItem(I18n.t("edyra.radar.nav.reports"), "edyra-radar/reports", VaadinIcon.FILE_TREE),
                 navItem(I18n.t("edyra.radar.nav.kpi"), "edyra-radar/kpi", VaadinIcon.CALC),
                 navItem(I18n.t("edyra.radar.nav.benchmarks"), "edyra-radar/benchmarks", VaadinIcon.PAPERPLANE)
@@ -59,7 +59,7 @@ public class EdyraRadarMainLayout extends BaseMainLayout {
 
         // ─── Paramètres ──────────────────────────────────────────────
         CollapsibleNavSection settingsSection = new CollapsibleNavSection(
-                I18n.t("edyra.radar.section.settings"),
+                I18n.t("edyra.radar.section.settings"), VaadinIcon.COG,
                 navItem(I18n.t("edyra.radar.nav.settings"), "edyra-radar/settings", VaadinIcon.SLIDERS),
                 navItem(I18n.t("edyra.radar.nav.profile"), "edyra-radar/profile", VaadinIcon.USER),
                 navItem(I18n.t("edyra.radar.nav.privacy"), "edyra-radar/privacy", VaadinIcon.LOCK)

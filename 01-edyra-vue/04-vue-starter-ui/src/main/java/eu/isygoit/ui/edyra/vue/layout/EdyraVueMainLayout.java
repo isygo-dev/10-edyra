@@ -34,7 +34,7 @@ public class EdyraVueMainLayout extends BaseMainLayout {
 
         // ─── Suivi scolaire ──────────────────────────────────────────
         CollapsibleNavSection trackingSection = new CollapsibleNavSection(
-                I18n.t("edyra.vue.section.tracking"),
+                I18n.t("edyra.vue.section.tracking"), VaadinIcon.EYE,
                 navItem(I18n.t("edyra.vue.nav.grades"), "edyra-vue/grades", VaadinIcon.CHART),
                 navItem(I18n.t("edyra.vue.nav.competencies"), "edyra-vue/competencies", VaadinIcon.ARROWS_CROSS),
                 navItem(I18n.t("edyra.vue.nav.attendance"), "edyra-vue/attendance", VaadinIcon.CHECK),
@@ -45,7 +45,7 @@ public class EdyraVueMainLayout extends BaseMainLayout {
 
         // ─── Communication ───────────────────────────────────────────
         CollapsibleNavSection communicationSection = new CollapsibleNavSection(
-                I18n.t("edyra.vue.section.communication"),
+                I18n.t("edyra.vue.section.communication"), VaadinIcon.COMMENTS,
                 navItem(I18n.t("edyra.vue.nav.messages"), "edyra-vue/messages", VaadinIcon.ENVELOPE),
                 navItem(I18n.t("edyra.vue.nav.notifications"), "edyra-vue/notifications", VaadinIcon.BELL),
                 navItem(I18n.t("edyra.vue.nav.announcements"), "edyra-vue/announcements", VaadinIcon.MEGAPHONE)
@@ -53,7 +53,7 @@ public class EdyraVueMainLayout extends BaseMainLayout {
 
         // ─── Vie scolaire ─────────────────────────────────────────────
         CollapsibleNavSection schoolLifeSection = new CollapsibleNavSection(
-                I18n.t("edyra.vue.section.school.life"),
+                I18n.t("edyra.vue.section.school.life"), VaadinIcon.CALENDAR,
                 navItem(I18n.t("edyra.vue.nav.canteen"), "edyra-vue/canteen", VaadinIcon.COFFEE),
                 navItem(I18n.t("edyra.vue.nav.transport"), "edyra-vue/transport", VaadinIcon.BUS),
                 navItem(I18n.t("edyra.vue.nav.activities"), "edyra-vue/activities", VaadinIcon.ACADEMY_CAP),
@@ -62,7 +62,7 @@ public class EdyraVueMainLayout extends BaseMainLayout {
 
         // ─── Ressources pédagogiques ─────────────────────────────────
         CollapsibleNavSection resourcesSection = new CollapsibleNavSection(
-                I18n.t("edyra.vue.section.resources"),
+                I18n.t("edyra.vue.section.resources"), VaadinIcon.FOLDER_OPEN,
                 navItem(I18n.t("edyra.vue.nav.library"), "edyra-vue/library", VaadinIcon.BOOK),
                 navItem(I18n.t("edyra.vue.nav.links"), "edyra-vue/links", VaadinIcon.LINK),
                 navItem(I18n.t("edyra.vue.nav.course.materials"), "edyra-vue/course-materials", VaadinIcon.FILE_TEXT)
@@ -70,7 +70,7 @@ public class EdyraVueMainLayout extends BaseMainLayout {
 
         // ─── Paramètres ──────────────────────────────────────────────
         CollapsibleNavSection settingsSection = new CollapsibleNavSection(
-                I18n.t("edyra.vue.section.settings"),
+                I18n.t("edyra.vue.section.settings"), VaadinIcon.COG,
                 navItem(I18n.t("edyra.vue.nav.profile"), "edyra-vue/profile", VaadinIcon.USER),
                 navItem(I18n.t("edyra.vue.nav.settings"), "edyra-vue/settings", VaadinIcon.COG)
         );
