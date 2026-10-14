@@ -151,4 +151,5 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
      * Student ↔ Parent association
      * ================================================================ */
     String T_STUDENT_PARENT_LINK = "T_STUDENT_PARENT_LINK";
+    String T_CALENDAR_EVENT_LINKED_FILE = "T_CALENDAR_EVENT_LINKED_FILE";
 }

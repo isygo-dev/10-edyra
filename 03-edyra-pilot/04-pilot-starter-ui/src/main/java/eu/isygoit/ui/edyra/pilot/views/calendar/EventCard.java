@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
-import eu.isygoit.api.CalendarEventServiceApi;
+import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
@@ -25,20 +25,23 @@ import java.util.List;
 
 /**
  * Enhanced event card with modern design and tooltip.
- * <p>
- * Depends directly on {@link CalendarEventServiceApi} so that create/update/delete
- * behave consistently across the calendar UI.
+ *
+ * <p>Uses {@link CalendarEventFacadeServiceApi} (which extends both the CRUD
+ * API and the multi-file API) so the same dependency can be forwarded to
+ * {@link UpdateEventDialog} / {@link DeleteEventDialog}.
  */
 public class EventCard extends BaseCard<CalendarView, Void> {
 
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
     private final CalendarEventMinDto event;
-    private final CalendarEventServiceApi service;
+    private final CalendarEventFacadeServiceApi service;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public EventCard(CalendarEventMinDto event, CalendarEventServiceApi service, Runnable onRefresh) {
+    public EventCard(CalendarEventMinDto event,
+                     CalendarEventFacadeServiceApi service,
+                     Runnable onRefresh) {
         super(null, null);
         this.event = event;
         this.service = service;
@@ -53,10 +56,6 @@ public class EventCard extends BaseCard<CalendarView, Void> {
     private static String nz(String s) {
         return s == null || s.isBlank() ? "-" : s;
     }
-
-    /* ==================================================================
-     * Small formatters
-     * ================================================================== */
 
     private static String statusCss(IEnumTimeSlotStatus.Types status) {
         if (status == null) return "default";
@@ -90,12 +89,9 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         Span titleSpan = new Span(nz(event.getTitle()));
         titleSpan.addClassName("card__title");
 
-        // Enum name → CSS token (space-free, stable); translated label → visible text
-        IEnumTimeSlotStatus.Types status = event.getStatus();
         Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                status, "calendar.status");
+                event.getStatus(), "calendar.status");
 
-        // Time range
         String timeStr = "-";
         if (event.getStartTime() != null && event.getEndTime() != null) {
             timeStr = event.getStartTime().format(TIME_FMT)
@@ -121,11 +117,12 @@ public class EventCard extends BaseCard<CalendarView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button editBtn = createEditButton(I18n.t("calendar.edit.tooltip"),
-                () -> {
-                    CalendarEventDto full = fetchFull();
-                    if (full != null) new UpdateEventDialog(service, full, onRefresh).open();
-                });
+        Button editBtn = createEditButton(I18n.t("calendar.edit.tooltip"), () -> {
+            CalendarEventDto full = fetchFull();
+            if (full != null) {
+                new UpdateEventDialog(service, full, onRefresh).open();
+            }
+        });
 
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("calendar.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
@@ -145,8 +142,8 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         if (event.getLocation() != null && !event.getLocation().isBlank()) {
             bodyContainer.add(createInfoRow(VaadinIcon.MAP_MARKER, event.getLocation()));
         }
-        // Tooltip on the whole card
-        Tooltip.forComponent(this).setText(buildTooltipText());
+        // Rich multi-line tooltip on the whole card
+        Tooltip.forComponent(this).setText(CalendarEventTooltips.build(event));
     }
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String text) {
@@ -160,21 +157,6 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         row.add(textSpan);
         row.expand(textSpan);
         return row;
-    }
-
-    private String buildTooltipText() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(nz(event.getTitle()));
-        if (event.getStartTime() != null) {
-            sb.append("\n").append(event.getStartTime().toLocalTime());
-            if (event.getEndTime() != null) {
-                sb.append(" – ").append(event.getEndTime().toLocalTime());
-            }
-        }
-        if (event.getLocation() != null && !event.getLocation().isBlank()) {
-            sb.append("\n📍 ").append(event.getLocation());
-        }
-        return sb.toString();
     }
 
     private CalendarEventDto fetchFull() {

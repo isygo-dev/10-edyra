@@ -7,7 +7,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.api.CalendarEventServiceApi;
+import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.calendar.EventCard;
@@ -21,14 +21,14 @@ import java.util.List;
 
 public class DayEventsDialog extends PilotActionDialog {
 
-    private final CalendarEventServiceApi service;
+    private final CalendarEventFacadeServiceApi service;
     private final LocalDate date;
     private final List<CalendarEventMinDto> events;
     private final Runnable onRefresh;
 
     private final VerticalLayout contentLayout = new VerticalLayout();
 
-    public DayEventsDialog(CalendarEventServiceApi service,
+    public DayEventsDialog(CalendarEventFacadeServiceApi service,
                            LocalDate date,
                            List<CalendarEventMinDto> events,
                            Runnable onRefresh) {
@@ -40,7 +40,6 @@ public class DayEventsDialog extends PilotActionDialog {
         this.events = events != null ? events : Collections.emptyList();
         this.onRefresh = onRefresh;
 
-        // Viewer dialog: Close is the only meaningful action, Cancel stays disabled.
         setOkButtonText(I18n.t("common.close"));
         enableOkButton(true);
         enableCancelButton(false);
@@ -60,12 +59,12 @@ public class DayEventsDialog extends PilotActionDialog {
             contentLayout.add(empty);
         } else {
             for (CalendarEventMinDto evt : events) {
-                EventCard card = new EventCard(evt, service, this::refreshAndClose);
-                contentLayout.add(card);
+                contentLayout.add(new EventCard(evt, service, this::refreshAndClose));
             }
         }
 
-        Button addBtn = new Button(I18n.t("calendar.add.event.button"), VaadinIcon.PLUS_CIRCLE.create());
+        Button addBtn = new Button(I18n.t("calendar.add.event.button"),
+                VaadinIcon.PLUS_CIRCLE.create());
         addBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addBtn.addClickListener(e -> {
             close();

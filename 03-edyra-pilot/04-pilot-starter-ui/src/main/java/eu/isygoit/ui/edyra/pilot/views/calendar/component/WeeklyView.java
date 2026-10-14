@@ -2,12 +2,14 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.api.CalendarEventServiceApi;
+import com.vaadin.flow.component.shared.Tooltip;
+import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
 import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
+import eu.isygoit.ui.edyra.pilot.views.calendar.CalendarEventTooltips;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.CreateEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.DeleteEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
@@ -25,11 +27,11 @@ import java.util.stream.Collectors;
 public class WeeklyView extends VerticalLayout {
 
     private final WeeklyTableGrid<CalendarEventMinDto> grid;
-    private final CalendarEventServiceApi service;
+    private final CalendarEventFacadeServiceApi service;
     private final Consumer<LocalDate> onDayClick;
     private final Runnable onRefresh;
 
-    public WeeklyView(CalendarEventServiceApi service,
+    public WeeklyView(CalendarEventFacadeServiceApi service,
                       Consumer<LocalDate> onDayClick,
                       Runnable onRefresh) {
         this.service = service;
@@ -40,7 +42,6 @@ public class WeeklyView extends VerticalLayout {
         setWidthFull();
 
         WeeklyTableGridConfig<CalendarEventMinDto> config = WeeklyTableGridConfig.<CalendarEventMinDto>builder()
-                // ---- extractors ----
                 .withDayOfWeekExtractor(e -> e.getStartTime() != null
                         ? e.getStartTime().getDayOfWeek() : DayOfWeek.MONDAY)
                 .withDateExtractor(e -> e.getStartTime() != null
@@ -53,13 +54,11 @@ public class WeeklyView extends VerticalLayout {
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
 
-                // ---- per-event colour (falls back to palette default) ----
                 .withColorExtractor(e -> {
                     String c = e.getColor();
                     return (c == null || c.isBlank()) ? PilotUiPalette.PRIMARY : c;
                 })
 
-                // ---- handlers ----
                 .withIsEditable(e -> true)
                 .withOnEventClick(this::openUpdate)
                 .withOnEventEdit(this::openUpdate)
@@ -69,7 +68,6 @@ public class WeeklyView extends VerticalLayout {
                     new CreateEventDialog(service, date, onRefresh).open();
                 })
 
-                // ---- header & timetable settings ----
                 .withDaysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
                         DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
                 .withDayLabelExtractor(day -> I18n.t("timetable.day." + day.name()))
@@ -80,9 +78,11 @@ public class WeeklyView extends VerticalLayout {
                 .withPalette(PilotUiPalette.calendarEventPalette())
                 .withShowNowIndicator(true)
 
-                // ---- slot content renderer ----
                 .withSlotContentPopulator((component, evt) -> {
                     if (!(component instanceof VerticalLayout content)) return;
+
+                    // Rich tooltip on the whole slot
+                    Tooltip.forComponent(content).setText(CalendarEventTooltips.build(evt));
 
                     Span title = new Span(evt.getTitle() != null ? evt.getTitle() : "");
                     title.addClassName("timetable-slot-title");
@@ -109,7 +109,7 @@ public class WeeklyView extends VerticalLayout {
         add(grid);
     }
 
-    private int computeSpan(CalendarEventMinDto event) {
+    private static int computeSpan(CalendarEventMinDto event) {
         if (event.getStartTime() == null || event.getEndTime() == null) return 1;
         int step = 30;
         int duration = (int) Duration.between(
@@ -135,7 +135,6 @@ public class WeeklyView extends VerticalLayout {
                 })
                 .collect(Collectors.toList());
 
-        // Tell the grid which real week we are showing so the header can print the date.
         grid.setWeekStartDate(start);
         grid.setItems(events, true);
     }

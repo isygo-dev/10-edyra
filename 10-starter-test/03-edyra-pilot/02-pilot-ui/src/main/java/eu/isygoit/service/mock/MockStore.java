@@ -232,6 +232,9 @@ public class MockStore {
     final Map<Long, Map<Long, byte[]>> budgetLineFiles = new HashMap<>();
     final Map<Long, Map<Long, byte[]>> budgetAllocationFiles = new HashMap<>();
 
+    /* ── Calendar event files ──────────────────────────────────────── */
+    final Map<Long, Map<Long, byte[]>> calendarEventFiles = new HashMap<>();
+
     final Map<Long, byte[]> academicPeriodSingleFile = new HashMap<>();
     final Map<Long, byte[]> academicPeriodImage = new HashMap<>();
     final Map<Long, byte[]> schoolLevelSingleFile = new HashMap<>();
@@ -1915,381 +1918,551 @@ public class MockStore {
      * CALENDAR EVENTS — anchored on the actual current month (TODAY)
      *
      * Layout: TODAY − 7  …  TODAY + 50
-     *   • Past week  — mostly COMPLETED
+     *   • Past week  — past meetings / exams
      *   • Today      — one event
      *   • This week  — SCHEDULED
      *   • Next weeks — SCHEDULED
-     *   • Look-ahead — SCHEDULED
+     *   • Look-ahead — SCHEDULED (some recurring)
      * ════════════════════════════════════════════════════════════════ */
 
     private void initCalendarEvents() {
-        // ── PAST WEEK (TODAY-7 .. TODAY-1) ─────────────────────────────
+        /* ── PAST WEEK (TODAY-7 .. TODAY-1) ───────────────────────────── */
         event("Conseil des maîtres",
                 "Réunion hebdomadaire des enseignants",
                 TODAY.minusDays(6).atTime(17, 0), 90,
                 "Salle des maîtres", "#2E7D32",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("enseignants@jules-ferry.edu"),
-                List.of("Rappel 1 heure avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Évaluation P2 — Mathématiques (CM2)",
                 "Épreuve du bimestre en cours",
                 TODAY.minusDays(5).atTime(8, 30), 90,
                 "Salle CM2-A", "#C2185B",
                 IEnumEventCategory.Types.EXAM,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.HIGH,
                 List.of("familles-cm2@jules-ferry.fr", "prof.9@jules-ferry.edu"),
-                List.of("Rappel 3 jours avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Évaluation P2 — Français (CM1)",
                 "Épreuve du bimestre en cours",
                 TODAY.minusDays(4).atTime(8, 30), 90,
                 "Salle CM1-A", "#C2185B",
                 IEnumEventCategory.Types.EXAM,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.HIGH,
                 List.of("familles-cm1@jules-ferry.fr"),
-                List.of(),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Réunion pédagogique",
                 "Coordination des équipes pédagogiques",
                 TODAY.minusDays(3).atTime(16, 0), 60,
                 "Salle des maîtres", "#2E7D32",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("enseignants@jules-ferry.edu"),
-                List.of("Rappel 1 jour avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Cross de l'école",
                 "Cross annuel — toutes les classes",
                 TODAY.minusDays(2).atTime(9, 0), 180,
                 "Parc bordelais", "#43A047",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("familles@jules-ferry.fr", "prof.3@jules-ferry.edu"),
-                List.of(),
-                List.of("/documents/cross-resultats.pdf"));
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Conseil de classe CP-A",
                 "Bilan du bimestre en cours",
                 TODAY.minusDays(1).atTime(17, 30), 90,
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("prof.1@jules-ferry.edu", "direction@jules-ferry.fr"),
-                List.of(),
-                List.of("/documents/ordre-du-jour-cp-a.pdf"));
+                null, 
+                null, 
+                null, 
+                null);
 
-        // ── TODAY ──────────────────────────────────────────────────────
+        /* ── TODAY ────────────────────────────────────────────────────── */
         event("Conseil d'école",
                 "Conseil d'école du trimestre en cours",
                 TODAY.atTime(18, 0), 120,
                 "Salle des maîtres", "#37474F",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.HIGH,
                 List.of("direction@jules-ferry.fr", "parents@jules-ferry.fr"),
-                List.of("Rappel 1 semaine avant"),
-                List.of("/documents/conseil-ecole-odj.pdf"));
+                null, 
+                null, 
+                null, 
+                null);
 
-        // ── THIS WEEK (TODAY+1 .. TODAY+7) ─────────────────────────────
+        /* ── THIS WEEK (TODAY+1 .. TODAY+7) ───────────────────────────── */
         event("Réunion parents CP",
                 "Réunion d'information pour les familles de CP",
                 TODAY.plusDays(1).atTime(18, 0), 90,
                 "Salle CP-A", "#6A1B9A",
                 IEnumEventCategory.Types.PARENT_MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("familles-cp@jules-ferry.fr"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Conseil de classe CP-B",
                 "Bilan du bimestre en cours",
                 TODAY.plusDays(2).atTime(17, 30), 90,
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("prof.2@jules-ferry.edu", "direction@jules-ferry.fr"),
-                List.of("Rappel 1 jour avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Piscine — cycle natation CM1",
                 "Séance hebdomadaire de natation",
                 TODAY.plusDays(3).atTime(9, 30), 120,
                 "Piscine municipale", "#0288D1",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("prof.3@jules-ferry.edu", "familles-cm1@jules-ferry.fr"),
-                List.of("Rappel la veille"),
-                List.of());
+                "FREQ=WEEKLY;BYDAY=WE;UNTIL=20260630T235959",
+                TODAY.plusMonths(6).atTime(23, 59, 59),
+                null, null);
+
         event("Réunion parents CE1",
                 "Réunion d'information pour les familles de CE1",
                 TODAY.plusDays(4).atTime(18, 0), 90,
                 "Salle CE1-A", "#6A1B9A",
                 IEnumEventCategory.Types.PARENT_MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("familles-ce1@jules-ferry.fr"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Atelier numérique",
                 "Atelier d'initiation aux outils numériques pour les enseignants",
                 TODAY.plusDays(5).atTime(16, 30), 120,
                 "Salle informatique", "#00838F",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("enseignants@jules-ferry.edu"),
-                List.of(),
-                List.of("/documents/atelier-numerique-support.pdf"));
+                null, null,
+                "https://visio.jules-ferry.fr/atelier-num",
+                null);
+
         event("Concert de Noël",
                 "Concert des élèves — ouvert aux familles",
                 TODAY.plusDays(6).atTime(18, 30), 120,
                 "Gymnase", "#D32F2F",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.HIGH,
                 List.of("familles@jules-ferry.fr", "enseignants@jules-ferry.edu"),
-                List.of("Rappel 1 semaine avant"),
-                List.of("/documents/concert-noel-programme.pdf"));
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Sortie au musée d'Aquitaine",
                 "Sortie pédagogique CM1 — histoire",
                 TODAY.plusDays(7).atTime(9, 0), 300,
                 "Musée d'Aquitaine", "#F9A825",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("familles@jules-ferry.fr", "prof.7@jules-ferry.edu"),
-                List.of("Rappel 1 semaine avant", "Rappel la veille"),
-                List.of("/documents/sortie-musee-autorisation.pdf"));
+                null, 
+                null, 
+                null, 
+                null);
 
-        // ── NEXT WEEK (TODAY+8 .. TODAY+14) ────────────────────────────
+        /* ── NEXT WEEK (TODAY+8 .. TODAY+14) ──────────────────────────── */
         event("Vacances scolaires — début",
                 "Début des congés scolaires",
                 TODAY.plusDays(8).atTime(0, 0), 14 * 24 * 60,
                 "—", "#9E9E9E",
-                IEnumEventCategory.Types.MEETING,
+                IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of(), List.of(), List.of());
+                IEnumEventPriority.Types.LOW,
+                List.of(),
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Conseil de classe CE1-A",
                 "Bilan du bimestre",
                 TODAY.plusDays(15).atTime(17, 30), 90,
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("prof.3@jules-ferry.edu", "direction@jules-ferry.fr"),
-                List.of("Rappel 1 jour avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Conseil de discipline",
                 "Réunion du conseil de discipline",
                 TODAY.plusDays(9).atTime(15, 0), 60,
                 "Salle des maîtres", "#455A64",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.URGENT,
                 List.of("direction@jules-ferry.fr"),
-                List.of(),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Tournoi de handball inter-classes",
                 "Tournoi de handball pour les CM1/CM2",
                 TODAY.plusDays(11).atTime(13, 30), 180,
                 "Gymnase", "#43A047",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("prof.3@jules-ferry.edu"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Cinéma — film documentaire",
                 "Projection d'un documentaire pour les CE2",
                 TODAY.plusDays(12).atTime(14, 0), 120,
                 "Cinéma Utopia", "#7E57C2",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("prof.3@jules-ferry.edu"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Café des parents",
                 "Rencontre informelle parents-enseignants",
                 TODAY.plusDays(13).atTime(8, 30), 90,
                 "Hall principal", "#6A1B9A",
                 IEnumEventCategory.Types.PARENT_MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.LOW,
                 List.of("familles@jules-ferry.fr"),
-                List.of("Communication 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Fin des vacances scolaires",
                 "Reprise des cours",
                 TODAY.plusDays(22).atTime(8, 0), 60,
                 "—", "#9E9E9E",
-                IEnumEventCategory.Types.MEETING,
+                IEnumEventCategory.Types.PARENT_MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
-                List.of(), List.of(), List.of());
+                IEnumEventPriority.Types.LOW,
+                List.of(), null, 
+                null, 
+                null, 
+                null);
 
-        // ── WEEK AFTER (TODAY+15 .. TODAY+21) ──────────────────────────
+        /* ── WEEK AFTER (TODAY+15 .. TODAY+21) ────────────────────────── */
         event("Réunion parents CM2",
                 "Préparation de l'entrée au collège",
                 TODAY.plusDays(16).atTime(18, 0), 90,
                 "Amphithéâtre", "#6A1B9A",
                 IEnumEventCategory.Types.PARENT_MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.HIGH,
                 List.of("familles-cm2@jules-ferry.fr"),
-                List.of("Rappel 1 semaine avant", "Rappel 1 jour avant"),
-                List.of("/documents/reunion-cm2-college.pdf"));
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Atelier théâtre",
                 "Atelier théâtre pour les CM2",
                 TODAY.plusDays(17).atTime(14, 0), 90,
                 "Salle des maîtres", "#7E57C2",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.LOW,
                 List.of("prof.5@jules-ferry.edu"),
-                List.of(),
-                List.of());
+                "FREQ=WEEKLY;BYDAY=TH;UNTIL=20260630T235959",
+                TODAY.plusMonths(4).atTime(23, 59, 59),
+                null, null);
+
         event("Conseil de classe CE2-A",
                 "Bilan du bimestre",
                 TODAY.plusDays(18).atTime(17, 30), 90,
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("prof.5@jules-ferry.edu", "direction@jules-ferry.fr"),
-                List.of("Rappel 1 jour avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Formation secourisme PSC1",
                 "Formation PSC1 pour les enseignants volontaires",
                 TODAY.plusDays(19).atTime(9, 0), 420,
                 "Salle des maîtres", "#00838F",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("enseignants@jules-ferry.edu"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Spectacle de fin d'année",
                 "Spectacle de fin d'année présenté par les élèves",
                 TODAY.plusDays(20).atTime(18, 30), 150,
                 "Gymnase", "#D32F2F",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.HIGH,
                 List.of("familles@jules-ferry.fr"),
-                List.of("Rappel 1 mois avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Fête de l'école",
                 "Kermesse de fin d'année",
                 TODAY.plusDays(21).atTime(10, 0), 300,
                 "Cour de récréation", "#F9A825",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("familles@jules-ferry.fr"),
-                List.of("Communication 1 mois avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
 
-        // ── LOOK-AHEAD (TODAY+22 .. TODAY+50) ──────────────────────────
+        /* ── LOOK-AHEAD (TODAY+22 .. TODAY+50) ────────────────────────── */
         event("Journée portes ouvertes",
                 "Accueil des familles pour la prochaine rentrée",
                 TODAY.plusDays(24).atTime(9, 0), 240,
                 "Hall principal", "#00838F",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("familles-futures@jules-ferry.fr"),
-                List.of("Communication 1 mois avant"),
-                List.of("/documents/jpo-affiche.pdf"));
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Exposition Art à l'école",
                 "Exposition des œuvres des élèves",
                 TODAY.plusDays(27).atTime(17, 0), 180,
                 "Hall principal", "#7E57C2",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.LOW,
                 List.of("familles@jules-ferry.fr"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Réunion parents CM1",
                 "Réunion d'information pour les familles de CM1",
                 TODAY.plusDays(29).atTime(18, 0), 90,
                 "Salle CM1-A", "#6A1B9A",
                 IEnumEventCategory.Types.PARENT_MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("familles-cm1@jules-ferry.fr"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Conseil de classe CM1-A",
                 "Bilan du trimestre",
                 TODAY.plusDays(31).atTime(17, 30), 90,
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("prof.7@jules-ferry.edu", "direction@jules-ferry.fr"),
-                List.of("Rappel 1 jour avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Conseil de classe CM2-A",
                 "Bilan du trimestre",
                 TODAY.plusDays(34).atTime(17, 30), 90,
                 "Salle des maîtres", "#1976D2",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("prof.9@jules-ferry.edu", "direction@jules-ferry.fr"),
-                List.of("Rappel 1 jour avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Remise des prix",
                 "Remise des prix de fin d'année",
                 TODAY.plusDays(38).atTime(17, 0), 90,
                 "Gymnase", "#C2185B",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.HIGH,
                 List.of("familles@jules-ferry.fr"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Conseil d'école — dernier trimestre",
                 "Conseil d'école de fin d'année",
                 TODAY.plusDays(41).atTime(18, 0), 120,
                 "Salle des maîtres", "#37474F",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.HIGH,
                 List.of("direction@jules-ferry.fr", "parents@jules-ferry.fr"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Pré-inscriptions rentrée prochaine",
                 "Ouverture des pré-inscriptions pour la rentrée",
                 TODAY.plusDays(44).atTime(9, 0), 480,
                 "Secrétariat", "#00838F",
                 IEnumEventCategory.Types.SCHOOL_EVENT,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.HIGH,
                 List.of("familles-futures@jules-ferry.fr"),
-                List.of("Communication 1 mois avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Réunion préparatoire rentrée",
                 "Réunion de préparation de la rentrée prochaine",
                 TODAY.plusDays(47).atTime(16, 30), 120,
                 "Salle des maîtres", "#2E7D32",
                 IEnumEventCategory.Types.MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.NORMAL,
                 List.of("enseignants@jules-ferry.edu"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
+
         event("Remise des livrets de fin d'année",
                 "Remise des livrets aux familles",
                 TODAY.plusDays(50).atTime(17, 0), 120,
                 "Salles de classe", "#C2185B",
                 IEnumEventCategory.Types.PARENT_MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
+                IEnumEventPriority.Types.HIGH,
                 List.of("familles@jules-ferry.fr"),
-                List.of("Rappel 1 semaine avant"),
-                List.of());
+                null, 
+                null, 
+                null, 
+                null);
     }
 
+    /**
+     * Builds a {@link CalendarEventDto} aligned with the current DTO shape.
+     *
+     * <p>Fields present: {@code title}, {@code description}, {@code owner},
+     * {@code startTime}, {@code endTime}, {@code allDay}, {@code location},
+     * {@code color}, {@code category}, {@code status}, {@code priority},
+     * {@code participants}, {@code recurring} (derived), {@code recurrenceRule},
+     * {@code recurrenceEnd}, {@code videoConferenceUrl}, {@code cancellationReason},
+     * {@code additionalFiles}.
+     *
+     * <p>Fields removed compared to the previous version: {@code reminders} and
+     * {@code documents} — they no longer exist on the DTO.
+     */
     private void event(String title, String description,
                        LocalDateTime start, int durationMin,
                        String location, String color,
                        IEnumEventCategory.Types category,
                        IEnumTimeSlotStatus.Types status,
+                       IEnumEventPriority.Types priority,
                        List<String> participants,
-                       List<String> reminders,
-                       List<String> documents) {
-        calendarEvents.add(CalendarEventDto.builder()
+                       String recurrenceRule,
+                       LocalDateTime recurrenceEnd,
+                       String videoConferenceUrl,
+                       String cancellationReason) {
+
+        boolean recurring = recurrenceRule != null && !recurrenceRule.isBlank();
+
+        CalendarEventDto dto = CalendarEventDto.builder()
                 .id(calendarEventIdGen.getAndIncrement())
-                .title(title).description(description)
+                .title(title)
+                .description(description)
                 .owner("Direction")
                 .startTime(start)
                 .endTime(start.plusMinutes(durationMin))
                 .allDay(durationMin > 20 * 60)
-                .location(location).color(color)
-                .participants(new ArrayList<>(participants))
-                .reminders(new ArrayList<>(reminders))
-                .documents(new ArrayList<>(documents))
+                .location(location)
+                .color(color)
                 .category(category)
                 .status(status)
-                .createdBy("System")
-                .createdAt(start.minusDays(15))
-                .updatedAt(start.minusDays(1))
-                .build());
+                .priority(priority)
+                .participants(new ArrayList<>(participants))
+                .recurring(recurring)
+                .recurrenceRule(recurrenceRule)
+                .recurrenceEnd(recurrenceEnd)
+                .videoConferenceUrl(videoConferenceUrl)
+                .cancellationReason(cancellationReason)
+                .additionalFiles(new ArrayList<>())
+                .build();
+
+        calendarEvents.add(dto);
+
+        // Empty bucket — filled by seedMulti(...) during seedAllFiles()
+        calendarEventFiles.put(dto.getId(), new HashMap<>());
     }
 
     /* ════════════════════════════════════════════════════════════════
@@ -2960,6 +3133,12 @@ public class MockStore {
         seedMulti(budgetAllocationFiles, budgetAllocations, new String[][]{
                 {"Decision_allocation.pdf", "application/pdf", "Décision formelle d'allocation"},
         });
+        seedMulti(calendarEventFiles, calendarEvents, new String[][]{
+                {"Ordre_du_jour.pdf", "application/pdf", "Ordre du jour de la réunion"},
+                {"Compte_rendu.pdf", "application/pdf", "Compte rendu de la réunion précédente"},
+                {"Support_presentation.pdf", "application/pdf",
+                        "Support de présentation de la réunion"},
+        });
 
         seedSingle(institutionSingleFile, institutions,
                 "Rapport_annuel.pdf", "Rapport annuel de l'établissement");
@@ -3072,6 +3251,9 @@ public class MockStore {
         for (BudgetAllocationDto a : budgetAllocations) {
             a.setAdditionalFiles(toBudgetAllocationLinkedFiles(budgetAllocationFiles.get(a.getId())));
         }
+        for (CalendarEventDto e : calendarEvents) {
+            e.setAdditionalFiles(toCalendarEventLinkedFiles(calendarEventFiles.get(e.getId())));
+        }
 
         for (InstitutionDto d : institutions) {
             if (institutionImage.containsKey(d.getId())
@@ -3119,9 +3301,11 @@ public class MockStore {
         log.info("File metadata wired — additionalFiles populated on "
                         + "{} institutions, {} parents, {} staff, {} students, "
                         + "{} budgets (+ lines + allocations), "
-                        + "{} academic periods, {} levels, {} years",
+                        + "{} academic periods, {} levels, {} years, "
+                        + "{} calendar events",
                 institutions.size(), parents.size(), staff.size(), students.size(),
-                budgets.size(), academicPeriods.size(), schoolLevels.size(), schoolYears.size());
+                budgets.size(), academicPeriods.size(), schoolLevels.size(), schoolYears.size(),
+                calendarEvents.size());
     }
 
     private String imagePathFor(Long id, String fileName) {
@@ -3291,6 +3475,23 @@ public class MockStore {
                     .fileName("Justification allocation " + fileId)
                     .originalFileName("allocation_" + fileId + ".pdf")
                     .path("/mock/budget-allocation/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<CalendarEventLinkedFileDto> toCalendarEventLinkedFiles(Map<Long, byte[]> files) {
+        List<CalendarEventLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(CalendarEventLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("CELF-" + fileId)
+                    .fileName("Pièce jointe événement " + fileId)
+                    .originalFileName("evenement_" + fileId + ".pdf")
+                    .path("/mock/calendar-event/files/" + fileId)
                     .extension("pdf")
                     .mimetype("application/pdf")
                     .build());

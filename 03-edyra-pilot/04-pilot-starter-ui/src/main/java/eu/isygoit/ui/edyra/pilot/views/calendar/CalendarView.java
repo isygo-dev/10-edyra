@@ -18,8 +18,7 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
-import eu.isygoit.api.CalendarEventServiceApi;
+import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -36,16 +35,28 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
-import java.time.format.TextStyle;
 import java.util.Locale;
 
+/**
+ * Main calendar page.
+ *
+ * <p>Injects {@link CalendarEventFacadeServiceApi} so that both the CRUD API
+ * and the multi-file API are available and can be handed down to the
+ * create/update/day dialogs (the facade extends both
+ * {@code CalendarEventServiceApi} and {@code CalendarEventMultiFileServiceApi}).
+ */
 @Slf4j
 @RouteScope
 @Route(value = "edyra-pilot/calendar", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class CalendarView extends ManagementVerticalView implements HasDynamicTitle {
 
-    private final CalendarEventServiceApi calendarService;
+    private static final DateTimeFormatter SUBTITLE_FMT =
+            DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault());
+    private static final DateTimeFormatter DAY_FMT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private final CalendarEventFacadeServiceApi calendarService;
 
     // ── Navigation widgets ───────────────────────────────────────────────
     private final DatePicker datePicker = new DatePicker();
@@ -58,8 +69,8 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private final ProgressBar loadingBar = new ProgressBar();
 
     // ── Header labels (updated on every loadView) ────────────────────────
-    private final Span navTitle = new Span();        // "January 2027"
-    private final Span navSubtitle = new Span();     // "Wednesday, January 13"
+    private final Span navTitle = new Span();
+    private final Span navSubtitle = new Span();
 
     // ── Views ────────────────────────────────────────────────────────────
     private final Tabs viewTabs;
@@ -72,7 +83,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private CalendarViewMode currentMode = CalendarViewMode.MONTH;
 
     @Autowired
-    public CalendarView(CalendarEventServiceApi calendarService) {
+    public CalendarView(CalendarEventFacadeServiceApi calendarService) {
         this.calendarService = calendarService;
 
         setSizeFull();
@@ -83,13 +94,9 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
 
         initializeViews();
 
-        // ── Header card ─────────────────────────────────────────────
         add(buildHeaderCard());
-
-        // ── Navigation bar ──────────────────────────────────────────
         add(buildNavigationBar());
 
-        // ── View tabs ───────────────────────────────────────────────
         viewTabs = new Tabs();
         Tab monthTab = new Tab(I18n.t("calendar.view.month"));
         Tab weekTab = new Tab(I18n.t("calendar.view.week"));
@@ -106,18 +113,15 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         });
         add(viewTabs);
 
-        // ── View container ──────────────────────────────────────────
         viewContainer.setWidthFull();
         viewContainer.addClassName("calendar-view-container");
         add(viewContainer);
 
-        // ── Loading bar ─────────────────────────────────────────────
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
         loadingBar.setWidth("200px");
         add(loadingBar);
 
-        // Initialize
         currentDate = LocalDate.now();
         datePicker.setValue(currentDate);
         loadView();
@@ -131,7 +135,6 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         Div card = new Div();
         card.addClassName("calendar-header");
 
-        // Left: icon tile + title + subtitle
         Div iconTile = new Div(VaadinIcon.CALENDAR_O.create());
         iconTile.addClassName("calendar-header__icon");
 
@@ -152,7 +155,6 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         left.setAlignItems(Alignment.CENTER);
         left.addClassName("calendar-header__left");
 
-        // Right: Add event button
         addEventBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addEventBtn.addClassName("calendar-header__add");
         addEventBtn.addClickListener(e -> openCreateEventDialog(null));
@@ -182,7 +184,6 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         bar.setJustifyContentMode(JustifyContentMode.BETWEEN);
         bar.addClassName("calendar-nav");
 
-        // ── Center block: prev | title/subtitle | next ──────────────
         prevBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         prevBtn.addClassName("calendar-nav__arrow");
         prevBtn.addClickListener(e -> navigate(-1));
@@ -206,7 +207,6 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         center.setAlignItems(Alignment.CENTER);
         center.addClassName("calendar-nav__center");
 
-        // ── Right block: date picker | Today | refresh ──────────────
         datePicker.setWidth("180px");
         datePicker.addClassName("calendar-nav__picker");
         datePicker.setPlaceholder(I18n.t("calendar.month.picker.placeholder"));
@@ -246,8 +246,8 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
 
     private void initializeViews() {
         monthlyView = new MonthlyView(calendarService, this::onDayClick, this::refreshCurrentView);
-        weeklyView = new WeeklyView(calendarService, this::onDayClick, this::refreshCurrentView);
-        dailyView = new DailyView(calendarService, this::refreshCurrentView);
+        weeklyView  = new WeeklyView(calendarService, this::onDayClick, this::refreshCurrentView);
+        dailyView   = new DailyView(calendarService, this::refreshCurrentView);
         viewContainer.add(monthlyView, weeklyView, dailyView);
         monthlyView.setVisible(true);
         weeklyView.setVisible(false);
@@ -297,21 +297,25 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         }
     }
 
-    /** Updates the big title + small subtitle shown under the arrows. */
+    /**
+     * Every argument passed to {@link I18n#t(String, Object...)} must already
+     * be a {@code String} (or a primitive wrapper). Passing a
+     * {@link LocalDate} directly would select a functional-interface overload
+     * of {@code I18n.t(...)} and fail with
+     * {@code java.time.LocalDate is not a functional interface}.
+     */
     private void updateNavLabels() {
         String titleKey = "calendar.month." + currentDate.getMonth().name();
-        String title = I18n.t(titleKey, currentDate.getYear());       // "January 2027"
-        String subtitle = currentDate.format(
-                DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())); // "Wednesday, January 13"
+        String title = I18n.t(titleKey, String.valueOf(currentDate.getYear()));
+        String subtitle = currentDate.format(SUBTITLE_FMT);
 
         navTitle.setText(title);
         navSubtitle.setText(subtitle);
 
-        // Also update the date picker's own label
         datePicker.setLabel(switch (currentMode) {
             case MONTH -> title;
-            case WEEK -> I18n.t("calendar.week.label", currentDate);
-            case DAY -> currentDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            case WEEK  -> I18n.t("calendar.week.label", currentDate.format(DAY_FMT));
+            case DAY   -> currentDate.format(DAY_FMT);
         });
     }
 
@@ -333,7 +337,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     public void onDayClick(LocalDate date) {
         currentDate = date;
         datePicker.setValue(date);
-        viewTabs.setSelectedIndex(2); // Day tab
+        viewTabs.setSelectedIndex(2);
         currentMode = CalendarViewMode.DAY;
         loadView();
     }

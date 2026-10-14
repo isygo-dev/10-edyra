@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>
  * Mirrors {@link InstitutionMultiFileController} for consistency across the pilot domain.
  */
-@CrossOrigin(origins = "http://localhost:8081")
+
 @InjectMapper(mapper = ParentMapper.class, minMapper = ParentMinMapper.class)
 @InjectService(ParentMultiFileService.class)
 @RestController

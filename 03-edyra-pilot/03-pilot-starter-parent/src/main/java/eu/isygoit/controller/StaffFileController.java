@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>
  * Mirrors {@link InstitutionFileController} for consistency across the pilot domain.
  */
-@CrossOrigin(origins = "http://localhost:8081")
+
 @InjectMapper(mapper = StaffMapper.class, minMapper = StaffMinMapper.class)
 @InjectService(StaffFileService.class)
 @RestController

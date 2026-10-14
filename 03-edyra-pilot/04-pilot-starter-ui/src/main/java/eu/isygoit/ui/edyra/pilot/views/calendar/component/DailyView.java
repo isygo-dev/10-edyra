@@ -2,11 +2,13 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.api.CalendarEventServiceApi;
+import com.vaadin.flow.component.shared.Tooltip;
+import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.ui.common.time.DailyTableGrid;
 import eu.isygoit.ui.common.time.DailyTableGridConfig;
+import eu.isygoit.ui.edyra.pilot.views.calendar.CalendarEventTooltips;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.CreateEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.DeleteEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
@@ -21,12 +23,12 @@ import java.util.stream.Collectors;
 
 public class DailyView extends VerticalLayout {
 
-    private final CalendarEventServiceApi service;
+    private final CalendarEventFacadeServiceApi service;
     private final Runnable onRefresh;
     private final DailyTableGrid<CalendarEventMinDto> dailyGrid;
     private LocalDate currentDate = LocalDate.now();
 
-    public DailyView(CalendarEventServiceApi service, Runnable onRefresh) {
+    public DailyView(CalendarEventFacadeServiceApi service, Runnable onRefresh) {
         this.service = service;
         this.onRefresh = onRefresh;
 
@@ -39,27 +41,28 @@ public class DailyView extends VerticalLayout {
                 .withEndTimeExtractor(e -> e.getEndTime() != null ? e.getEndTime().toLocalTime() : LocalTime.MIDNIGHT)
                 .withTitleExtractor(e -> e.getTitle() != null ? e.getTitle() : "")
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
-                // Always provide a description extractor — the tooltip calls it.
-                .withDescriptionExtractor(e -> e.getDescription() != null ? e.getDescription() : "")
-                // Provide an owner extractor so the tooltip line is well-defined.
-                .withOwnerExtractor(e -> "")
+                // The daily grid's native tooltip is built from the description —
+                // feed it the rich multi-line tooltip.
+                .withDescriptionExtractor(CalendarEventTooltips::build)
+                // Owner line, also used by the native tooltip.
+                .withOwnerExtractor(e -> e.getOwner() != null ? e.getOwner() : "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
 
-                // ---- per-event colour (falls back to palette default) ----
                 .withColorExtractor(e -> {
                     String c = e.getColor();
                     return (c == null || c.isBlank()) ? PilotUiPalette.PRIMARY : c;
                 })
 
-                // ---- actions ----
                 .withOnEventClick(this::openUpdate)
                 .withOnEventEdit(this::openUpdate)
                 .withOnEventDelete(event -> new DeleteEventDialog(service, event, onRefresh).open())
                 .withOnEmptyCellClick((start, end) ->
                         new CreateEventDialog(service, currentDate, onRefresh).open())
 
-                // ---- slot renderer ----
                 .withSlotContentPopulator((component, evt) -> {
+                    // Rich tooltip on the whole slot
+                    Tooltip.forComponent(component).setText(CalendarEventTooltips.build(evt));
+
                     Span title = new Span(evt.getTitle() != null ? evt.getTitle() : "");
                     title.addClassName("timetable-slot-title");
                     component.add(title);
@@ -92,7 +95,7 @@ public class DailyView extends VerticalLayout {
         add(dailyGrid);
     }
 
-    private int computeSpan(CalendarEventMinDto event) {
+    private static int computeSpan(CalendarEventMinDto event) {
         if (event.getStartTime() == null || event.getEndTime() == null) return 1;
         int step = 30;
         int duration = (int) Duration.between(

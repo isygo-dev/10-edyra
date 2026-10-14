@@ -1,76 +1,152 @@
 package eu.isygoit.ui.edyra.pilot.views.calendar.dialog;
 
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.CalendarEventMultiFileServiceApi;
 import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
+import eu.isygoit.dto.data.CalendarEventLinkedFileDto;
 import eu.isygoit.enums.IEnumEventCategory;
+import eu.isygoit.enums.IEnumEventPriority;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.component.HexColorPicker;              // <-- NEW
+import eu.isygoit.ui.common.component.HexColorPicker;
+import eu.isygoit.ui.common.component.ParticipantsChipField;
+import eu.isygoit.ui.common.component.RecurrenceRuleDescriber;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
+import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
+
+/**
+ * Shared form of the calendar-event create/update dialogs. Mirrors
+ * {@code AbstractStudentFormDialog}: the entire {@link CalendarEventDto} is
+ * edited here once, in five tabs (general, schedule, recurrence, details,
+ * files). {@code id} is never shown.
+ *
+ * <p>The constructor takes a single {@link CalendarEventFacadeServiceApi}
+ * because the facade extends both {@link CalendarEventServiceApi} and
+ * {@link CalendarEventMultiFileServiceApi}. Internally the two narrower views
+ * are still stored separately so the abstract stays decoupled from the
+ * concrete facade type.
+ *
+ * <p>The recurrence tab exposes the raw iCalendar RRULE and a live
+ * <b>human-readable summary</b> produced by {@link RecurrenceRuleDescriber}.
+ * There is no dedicated "recurrence end" picker: the end of the recurrence
+ * belongs to the RRULE itself ({@code UNTIL=…} or {@code COUNT=…}) and is
+ * edited through {@link RecurrenceRuleBuilderDialog}.
+ *
+ * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
+ * once their own fields are assigned.
+ */
+@Slf4j
 abstract class AbstractEventFormDialog extends PilotActionDialog {
 
     final CalendarEventServiceApi service;
+    /** Same facade instance as {@link #service}, viewed as the multi-file API. */
+    final CalendarEventMultiFileServiceApi fileService;
+
     private final String messagePrefix;
 
+    /* general */
     TextField titleField;
+    ComboBox<IEnumEventCategory.Types> categoryCombo;
+    ComboBox<IEnumTimeSlotStatus.Types> statusCombo;
+    ComboBox<IEnumEventPriority.Types> priorityCombo;
     TextArea descriptionField;
+
+    /* schedule */
     DateTimePicker startPicker;
     DateTimePicker endPicker;
     Checkbox allDayCheckbox;
     TextField locationField;
+    TextField videoConferenceUrlField;
+
+    /* recurrence */
+    TextField recurrenceRuleField;
+    Span recurrenceSummarySpan;                    // <-- was DateTimePicker recurrenceEndPicker
+
+    /* details */
     TextField ownerField;
-    HexColorPicker colorField;                                    // <-- was TextField
-    ComboBox<IEnumEventCategory.Types> categoryCombo;
-    ComboBox<IEnumTimeSlotStatus.Types> statusCombo;
-    TextField participantsField;
-    TextField remindersField;
-    TextField documentsField;
+    HexColorPicker colorField;
+    ParticipantsChipField participantsField;
+    TextArea cancellationReasonArea;
+
+    /* files */
+    AdditionalFilesManager<CalendarEventLinkedFileDto> filesManager;
 
     AbstractEventFormDialog(String title,
                             Runnable onSuccess,
                             String messagePrefix,
-                            CalendarEventServiceApi service) {
+                            CalendarEventFacadeServiceApi facade) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
-        this.service = service;
+        this.service = facade;
+        this.fileService = facade;
     }
 
-    private static List<String> parseList(String value) {
-        if (value == null || value.isBlank()) return Collections.emptyList();
-        return Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(Collectors.toList());
+    private static String nvl(String s) {
+        return s == null ? "" : s;
     }
 
     abstract CalendarEventDto target();
 
     abstract boolean persist(CalendarEventDto dto);
 
-    final void buildForm() {
-        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
+    /** Hook for subclasses that want downloads/deletes on the attachments manager. */
+    AdditionalFilesManager<CalendarEventLinkedFileDto> customizeMultiFile(
+            AdditionalFilesManager<CalendarEventLinkedFileDto> manager) {
+        return manager;
+    }
 
+    final void buildForm() {
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
         VerticalLayout root = PilotDialogLayout.stack();
-        root.add(buildGeneralSection(), buildScheduleSection(), buildAttendanceSection());
+        root.add(buildTabs());
         add(root);
     }
 
-    private VerticalLayout buildGeneralSection() {
+    private Component buildTabs() {
+        TabSheet tabs = new TabSheet();
+        tabs.setWidthFull();
+        tabs.add(new Tab(I18n.t("calendar.tab.general")), buildGeneralTab());
+        tabs.add(new Tab(I18n.t("calendar.tab.schedule")), buildScheduleTab());
+        tabs.add(new Tab(I18n.t("calendar.tab.recurrence")), buildRecurrenceTab());
+        tabs.add(new Tab(I18n.t("calendar.tab.details")), buildDetailsTab());
+        if (fileService != null) {
+            tabs.add(new Tab(I18n.t("calendar.tab.files")), buildFilesTab());
+        }
+        return tabs;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Tabs
+     * ══════════════════════════════════════════════════════════════ */
+
+    private Component buildGeneralTab() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("calendar.dialog.section.general"), VaadinIcon.CALENDAR_O);
         FormLayout form = PilotDialogLayout.responsiveForm();
@@ -84,47 +160,115 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         categoryCombo.setItems(IEnumEventCategory.Types.values());
         categoryCombo.setRequired(true);
         categoryCombo.setRequiredIndicatorVisible(true);
-        categoryCombo.setItemLabelGenerator(cat -> I18n.t("calendar.category." + cat.name()));
+        categoryCombo.setItemLabelGenerator(c -> I18n.t("calendar.category." + c.name()));
         categoryCombo.setWidthFull();
 
         statusCombo = new ComboBox<>(I18n.t("calendar.field.status"));
         statusCombo.setItems(IEnumTimeSlotStatus.Types.values());
         statusCombo.setRequired(true);
         statusCombo.setRequiredIndicatorVisible(true);
-        statusCombo.setItemLabelGenerator(status -> I18n.t("calendar.status." + status.name()));
+        statusCombo.setItemLabelGenerator(s -> I18n.t("calendar.status." + s.name()));
         statusCombo.setWidthFull();
+
+        priorityCombo = new ComboBox<>(I18n.t("calendar.field.priority"));
+        priorityCombo.setItems(IEnumEventPriority.Types.values());
+        priorityCombo.setItemLabelGenerator(p -> I18n.t("calendar.priority." + p.name()));
+        priorityCombo.setClearButtonVisible(true);
+        priorityCombo.setWidthFull();
 
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("calendar.field.description")));
 
-        form.add(titleField, categoryCombo, statusCombo, descriptionField);
-        form.setColspan(titleField, 2);
-        form.setColspan(descriptionField, 2);
+        form.add(titleField, 2);
+        form.add(categoryCombo, statusCombo);
+        form.add(priorityCombo, 2);
+        form.add(descriptionField, 2);
         section.add(form);
         return section;
     }
 
-    private VerticalLayout buildScheduleSection() {
+    private Component buildScheduleTab() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("calendar.dialog.section.schedule"), VaadinIcon.CLOCK);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
         startPicker = new DateTimePicker(I18n.t("calendar.field.start"));
         startPicker.setRequiredIndicatorVisible(true);
+        startPicker.setWidthFull();
 
         endPicker = new DateTimePicker(I18n.t("calendar.field.end"));
         endPicker.setRequiredIndicatorVisible(true);
+        endPicker.setWidthFull();
 
         allDayCheckbox = new Checkbox(I18n.t("calendar.field.allDay"));
 
         locationField = new TextField(I18n.t("calendar.field.location"));
         locationField.setWidthFull();
 
-        form.add(startPicker, endPicker, allDayCheckbox, locationField);
+        videoConferenceUrlField = new TextField(I18n.t("calendar.field.videoConferenceUrl"));
+        videoConferenceUrlField.setPlaceholder(I18n.t("calendar.field.videoConferenceUrl.placeholder"));
+        videoConferenceUrlField.setWidthFull();
+
+        form.add(startPicker, endPicker);
+        form.add(allDayCheckbox, locationField);
+        form.add(videoConferenceUrlField, 2);
         section.add(form);
         return section;
     }
 
-    private VerticalLayout buildAttendanceSection() {
+    private Component buildRecurrenceTab() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("calendar.dialog.section.recurrence"), VaadinIcon.REFRESH);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        recurrenceRuleField = new TextField(I18n.t("calendar.field.recurrenceRule"));
+        recurrenceRuleField.setPlaceholder(I18n.t("calendar.field.recurrenceRule.placeholder"));
+        recurrenceRuleField.setWidthFull();
+
+        // Live summary — reflects the rule as the user edits it or uses the builder.
+        recurrenceRuleField.addValueChangeListener(e -> refreshRecurrenceSummary());
+
+        Button buildRuleBtn = new Button(VaadinIcon.MAGIC.create());
+        buildRuleBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
+        buildRuleBtn.setTooltipText(I18n.t("calendar.field.recurrenceRule.builder.tooltip"));
+        buildRuleBtn.addClickListener(e -> new RecurrenceRuleBuilderDialog(
+                recurrenceRuleField.getValue(),
+                rule -> recurrenceRuleField.setValue(rule)
+        ).open());
+
+        HorizontalLayout recurrenceRow = new HorizontalLayout(recurrenceRuleField, buildRuleBtn);
+        recurrenceRow.setWidthFull();
+        recurrenceRow.setPadding(false);
+        recurrenceRow.setSpacing(true);
+        recurrenceRow.setAlignItems(FlexComponent.Alignment.END);
+        recurrenceRow.expand(recurrenceRuleField);
+
+        form.add(recurrenceRow, 2);
+
+        // ── Human-readable summary — replaces the removed recurrence-end picker ──
+        recurrenceSummarySpan = new Span();
+        recurrenceSummarySpan.getStyle()
+                .set("display", "block")
+                .set("padding", "0.75rem 1rem")
+                .set("background", "var(--lumo-contrast-5pct)")
+                .set("border-radius", "var(--lumo-border-radius-m)")
+                .set("font-size", "var(--lumo-font-size-s)")
+                .set("line-height", "1.4")
+                .set("color", "var(--lumo-body-text-color)");
+        form.add(recurrenceSummarySpan, 2);
+
+        section.add(PilotDialogLayout.help(I18n.t("calendar.field.recurrenceRule.help")), form);
+        refreshRecurrenceSummary();
+        return section;
+    }
+
+    /** Recomputes the human-readable summary from the current rule field value. */
+    private void refreshRecurrenceSummary() {
+        if (recurrenceSummarySpan == null) return;
+        String rule = recurrenceRuleField != null ? recurrenceRuleField.getValue() : null;
+        recurrenceSummarySpan.setText(RecurrenceRuleDescriber.describe(rule));
+    }
+
+    private Component buildDetailsTab() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("calendar.dialog.section.details"), VaadinIcon.USERS);
         FormLayout form = PilotDialogLayout.responsiveForm();
@@ -132,67 +276,97 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         ownerField = new TextField(I18n.t("calendar.field.owner"));
         ownerField.setWidthFull();
 
-        // ── Colour: real picker (swatch + hex) instead of free-text field ──
         colorField = new HexColorPicker(I18n.t("calendar.field.color"));
         colorField.setWidthFull();
 
-        participantsField = new TextField(I18n.t("calendar.field.participants"));
-        participantsField.setPlaceholder(I18n.t("calendar.field.participants.placeholder"));
+        participantsField = new ParticipantsChipField(I18n.t("calendar.field.participants"));
         participantsField.setWidthFull();
 
-        remindersField = new TextField(I18n.t("calendar.field.reminders"));
-        remindersField.setPlaceholder(I18n.t("calendar.field.reminders.placeholder"));
-        remindersField.setWidthFull();
+        cancellationReasonArea = PilotDialogLayout.tall(
+                new TextArea(I18n.t("calendar.field.cancellationReason")));
+        cancellationReasonArea.setPlaceholder(I18n.t("calendar.field.cancellationReason.placeholder"));
 
-        documentsField = new TextField(I18n.t("calendar.field.documents"));
-        documentsField.setPlaceholder(I18n.t("calendar.field.documents.placeholder"));
-        documentsField.setWidthFull();
-
-        form.add(ownerField, colorField, participantsField, remindersField, documentsField);
-        form.setColspan(participantsField, 2);
-        form.setColspan(remindersField, 2);
-        form.setColspan(documentsField, 2);
+        form.add(ownerField, colorField);
+        form.add(participantsField, 2);
+        form.add(cancellationReasonArea, 2);
         section.add(form);
         return section;
     }
 
+    private Component buildFilesTab() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("calendar.field.additional.files"), VaadinIcon.FILE);
+
+        filesManager = customizeMultiFile(AdditionalFilesManager.<CalendarEventLinkedFileDto>empty()
+                .dropLabel(I18n.t("calendar.upload.drop.multi"))
+                .staging(true)
+                .maxFileSize(PilotUploads.MAX_FILE_BYTES)
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .build();
+
+        section.add(PilotDialogLayout.help(I18n.t("calendar.field.additional.files.help")), filesManager);
+        return section;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
     final void fillFrom(CalendarEventDto dto) {
-        titleField.setValue(dto.getTitle() != null ? dto.getTitle() : "");
-        descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
+        titleField.setValue(nvl(dto.getTitle()));
+        descriptionField.setValue(nvl(dto.getDescription()));
+        categoryCombo.setValue(dto.getCategory());
+        statusCombo.setValue(dto.getStatus());
+        priorityCombo.setValue(dto.getPriority());
+
         startPicker.setValue(dto.getStartTime());
         endPicker.setValue(dto.getEndTime());
         allDayCheckbox.setValue(Boolean.TRUE.equals(dto.getAllDay()));
-        locationField.setValue(dto.getLocation() != null ? dto.getLocation() : "");
-        ownerField.setValue(dto.getOwner() != null ? dto.getOwner() : "");
-        colorField.setValue(dto.getColor());                      // null OK
-        categoryCombo.setValue(dto.getCategory());
-        statusCombo.setValue(dto.getStatus());
-        if (dto.getParticipants() != null) {
-            participantsField.setValue(String.join(", ", dto.getParticipants()));
-        }
-        if (dto.getReminders() != null) {
-            remindersField.setValue(String.join(", ", dto.getReminders()));
-        }
-        if (dto.getDocuments() != null) {
-            documentsField.setValue(String.join(", ", dto.getDocuments()));
-        }
+        locationField.setValue(nvl(dto.getLocation()));
+        videoConferenceUrlField.setValue(nvl(dto.getVideoConferenceUrl()));
+
+        recurrenceRuleField.setValue(nvl(dto.getRecurrenceRule()));
+        refreshRecurrenceSummary();
+
+        ownerField.setValue(nvl(dto.getOwner()));
+        colorField.setValue(dto.getColor());
+        participantsField.setValue(dto.getParticipants() == null
+                ? Collections.emptyList()
+                : new ArrayList<>(dto.getParticipants()));
+        cancellationReasonArea.setValue(nvl(dto.getCancellationReason()));
     }
 
     private void applyTo(CalendarEventDto dto) {
-        dto.setTitle(titleField.getValue().trim());
+        dto.setTitle(titleField.getValue() == null ? null : titleField.getValue().trim());
         dto.setDescription(descriptionField.getValue());
-        dto.setStartTime(startPicker.getValue());
-        dto.setEndTime(endPicker.getValue());
-        dto.setAllDay(allDayCheckbox.getValue() != null ? allDayCheckbox.getValue() : Boolean.FALSE);
-        dto.setLocation(locationField.getValue());
-        dto.setOwner(ownerField.getValue());
-        dto.setColor(colorField.getValue());                      // same call shape
         dto.setCategory(categoryCombo.getValue());
         dto.setStatus(statusCombo.getValue());
-        dto.setParticipants(parseList(participantsField.getValue()));
-        dto.setReminders(parseList(remindersField.getValue()));
-        dto.setDocuments(parseList(documentsField.getValue()));
+        dto.setPriority(priorityCombo.getValue());
+
+        dto.setStartTime(startPicker.getValue());
+        dto.setEndTime(endPicker.getValue());
+        dto.setAllDay(Boolean.TRUE.equals(allDayCheckbox.getValue()));
+        dto.setLocation(locationField.getValue());
+        dto.setVideoConferenceUrl(videoConferenceUrlField.getValue());
+
+        String rule = recurrenceRuleField.getValue();
+        dto.setRecurrenceRule(rule);
+        dto.setRecurring(rule != null && !rule.isBlank());
+        // The recurrence end is carried by the RRULE (UNTIL=…) — mirror it into
+        // the DTO field so downstream code that reads recurrenceEnd stays consistent.
+        dto.setRecurrenceEnd(RecurrenceRuleDescriber.extractUntil(rule));
+
+        dto.setOwner(ownerField.getValue());
+        dto.setColor(colorField.getValue());
+        dto.setParticipants(participantsField.getValue() == null
+                ? Collections.emptyList()
+                : new ArrayList<>(participantsField.getValue()));
+        dto.setCancellationReason(cancellationReasonArea.getValue());
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
 
     private boolean isValid() {
         if (titleField.getValue() == null || titleField.getValue().isBlank()) {
@@ -211,7 +385,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
             append(I18n.t("calendar.error.category.status.required"));
             return false;
         }
-        // Optional: reject malformed hex if the user typed something bad
         String hex = colorField.getValue();
         if (hex != null && !hex.isBlank() && !hex.matches("^#([A-Fa-f0-9]{6})$")) {
             append(I18n.t("calendar.error.color.invalid"));
@@ -222,21 +395,46 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
 
     @Override
     protected final boolean onOk() {
-        if (!isValid()) {
-            return false;
-        }
-
+        if (!isValid()) return false;
         try {
             CalendarEventDto dto = target();
             applyTo(dto);
-            if (!persist(dto)) {
-                return false;
+            if (!persist(dto)) return false;
+
+            int failures = uploadAttachments(dto.getId());
+            if (failures == 0) {
+                append(I18n.t(messagePrefix + ".success"));
+            } else {
+                append(I18n.t(messagePrefix + ".success.with.warnings",
+                        String.valueOf(failures)));
             }
-            append(I18n.t(messagePrefix + ".success"));
             return true;
         } catch (Exception e) {
+            log.error("Failed to save calendar event", e);
             append(I18n.t(messagePrefix + ".error", e.getMessage()));
             return false;
         }
+    }
+
+    private int uploadAttachments(Long eventId) {
+        if (filesManager == null || eventId == null || fileService == null) return 0;
+        int failures = 0;
+        for (PendingFile pending : filesManager.getPendingFiles()) {
+            try {
+                ResponseEntity<List<CalendarEventLinkedFileDto>> response =
+                        fileService.uploadAdditionalFile(eventId, pending.toMultipartFile());
+                if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                    failures++;
+                    append(I18n.t("calendar.file.upload.error",
+                            response == null ? "no response" : "HTTP " + response.getStatusCode()));
+                }
+            } catch (Exception ex) {
+                failures++;
+                log.error("Attachment upload failed for event {}", eventId, ex);
+                append(I18n.t("calendar.file.upload.error", ex.getMessage()));
+            }
+        }
+        filesManager.clearPendingFiles();
+        return failures;
     }
 }

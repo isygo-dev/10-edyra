@@ -1,11 +1,12 @@
 package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.api.CalendarEventServiceApi;
+import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.ui.common.time.MonthlyTableGrid;
 import eu.isygoit.ui.common.time.MonthlyTableGridConfig;
+import eu.isygoit.ui.edyra.pilot.views.calendar.CalendarEventTooltips;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.DeleteEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
@@ -21,11 +22,11 @@ import java.util.stream.Collectors;
 public class MonthlyView extends VerticalLayout {
 
     private final MonthlyTableGrid<CalendarEventMinDto> grid;
-    private final CalendarEventServiceApi service;
+    private final CalendarEventFacadeServiceApi service;
     private final Consumer<LocalDate> onDayClick;
     private final Runnable onRefresh;
 
-    public MonthlyView(CalendarEventServiceApi service,
+    public MonthlyView(CalendarEventFacadeServiceApi service,
                        Consumer<LocalDate> onDayClick,
                        Runnable onRefresh) {
         this.service = service;
@@ -47,7 +48,9 @@ public class MonthlyView extends VerticalLayout {
                     String c = e.getColor();
                     return (c == null || c.isBlank()) ? PilotUiPalette.PRIMARY : c;
                 })
-                .withDescriptionExtractor(e -> "")
+                // The grid uses the description as the native tooltip; feed it
+                // the rich, multi-line tooltip.
+                .withDescriptionExtractor(CalendarEventTooltips::build)
                 .withOnDayClick(onDayClick)
                 .withOnEventClick(this::openUpdate)
                 .withOnEventEdit(this::openUpdate)
@@ -62,7 +65,6 @@ public class MonthlyView extends VerticalLayout {
     public void setMonth(YearMonth month) {
         YearMonth target = month != null ? month : YearMonth.now();
 
-        // Client-side filter — the interface exposes no findByMonth(...).
         List<CalendarEventMinDto> all = service.findAllList().getBody();
         if (all == null) all = Collections.emptyList();
 
