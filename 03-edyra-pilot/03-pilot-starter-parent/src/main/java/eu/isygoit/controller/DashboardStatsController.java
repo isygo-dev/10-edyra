@@ -112,14 +112,6 @@ public class DashboardStatsController implements DashboardStatsServiceApi {
     }
 
     @Override
-    public DashboardStatsDto getGeographicStats() {
-        log.debug("Fake GET /api/dashboard/stats/geographic");
-        return DashboardStatsDto.builder()
-                .studentLocationBreakdown(fakeStudentLocations())
-                .build();
-    }
-
-    @Override
     public DashboardStatsDto getResourceStats() {
         log.debug("Fake GET /api/dashboard/stats/resources");
         return DashboardStatsDto.builder()

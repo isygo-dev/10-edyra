@@ -14,11 +14,12 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
-import eu.isygoit.api.DashboardStatsServiceApi;
+import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.EdyraPilotGeographicMapComponent;
+import eu.isygoit.ui.edyra.pilot.views.dashboard.StudentLocationStats;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,15 +41,15 @@ public class StudentLocationMapView extends VerticalLayout implements HasDynamic
 
     private static final String DASHBOARD_ROUTE = "edyra-pilot/dashboard";
 
-    private final DashboardStatsServiceApi dashboardStatsService;
+    private final StudentFacadeServiceApi studentService;
     private final EdyraPilotGeographicMapComponent mapComponent =
             new EdyraPilotGeographicMapComponent(
                     EdyraPilotGeographicMapComponent.Presentation.FULL_PAGE);
     private final Button refreshButton = new Button(VaadinIcon.REFRESH.create());
 
     @Autowired
-    public StudentLocationMapView(DashboardStatsServiceApi dashboardStatsService) {
-        this.dashboardStatsService = dashboardStatsService;
+    public StudentLocationMapView(StudentFacadeServiceApi studentService) {
+        this.studentService = studentService;
         setSizeFull();
         setPadding(false);
         setSpacing(false);
@@ -109,7 +110,7 @@ public class StudentLocationMapView extends VerticalLayout implements HasDynamic
     private void loadLocations(UI ui) {
         mapComponent.setLoading(true);
         refreshButton.setEnabled(false);
-        ContextAwareAsync.supplyAsync(dashboardStatsService::getGeographicStats)
+        ContextAwareAsync.supplyAsync(() -> StudentLocationStats.fetch(studentService))
                 .whenComplete((stats, failure) -> ui.access(() -> {
                     mapComponent.setLoading(false);
                     refreshButton.setEnabled(true);

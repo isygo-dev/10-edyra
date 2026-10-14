@@ -4,7 +4,9 @@ import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentLinkedFileDto;
+import eu.isygoit.dto.data.StudentLocationDto;
 import eu.isygoit.dto.data.StudentMinDto;
+import eu.isygoit.util.CityCoordinates;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -68,6 +70,29 @@ public class StudentMockService implements StudentFacadeServiceApi {
                 "code", "String (exact)",
                 "status", "Enum IEnumStudentStatus",
                 "city", "String (contains)"));
+    }
+
+    @Override
+    public ResponseEntity<List<StudentLocationDto>> getStudentLocations() {
+        return ResponseEntity.ok(store.getStudents().stream()
+                .filter(student -> student.getCity() != null && !student.getCity().isBlank())
+                .map(student -> {
+                    CityCoordinates.Position position = CityCoordinates.find(student.getCity()).orElse(null);
+                    return StudentLocationDto.builder()
+                            .id(student.getId())
+                            .code(student.getCode())
+                            .firstName(student.getFirstName())
+                            .lastName(student.getLastName())
+                            .address(student.getAddress())
+                            .city(student.getCity().trim())
+                            .postalCode(student.getPostalCode())
+                            .country(student.getCountry())
+                            .status(student.getStatus())
+                            .latitude(position == null ? null : position.latitude())
+                            .longitude(position == null ? null : position.longitude())
+                            .build();
+                })
+                .toList());
     }
 
     @Override

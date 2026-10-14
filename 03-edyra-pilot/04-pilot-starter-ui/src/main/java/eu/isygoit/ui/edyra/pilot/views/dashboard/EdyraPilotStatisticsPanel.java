@@ -7,6 +7,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import eu.isygoit.api.DashboardStatsServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.i18n.I18n;
@@ -44,7 +45,9 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
     private EdyraPilotGeographicStats geographicStats;
     private EdyraPilotOperationalLists operationalLists;
 
-    public EdyraPilotStatisticsPanel(UI ui, DashboardStatsServiceApi dashboardStatsService) {
+    public EdyraPilotStatisticsPanel(UI ui,
+                                     DashboardStatsServiceApi dashboardStatsService,
+                                     StudentServiceApi studentService) {
         super(ui);
         this.dashboardStatsService = dashboardStatsService;
         // Initialize all sections with the dashboard service
@@ -52,7 +55,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         overviewStats = new EdyraPilotOverviewStats(dashboardStatsService);
         academicStats = new EdyraPilotAcademicStats(dashboardStatsService);
         enrollmentStatusChart = new EdyraPilotEnrollmentStatusChart(dashboardStatsService);
-        geographicStats = new EdyraPilotGeographicStats(dashboardStatsService);
+        geographicStats = new EdyraPilotGeographicStats(studentService);
         resourceStats = new EdyraPilotResourceStats(dashboardStatsService);
         performanceStats = new EdyraPilotPerformanceStats(dashboardStatsService);
         communicationStats = new EdyraPilotCommunicationStats(dashboardStatsService);
@@ -151,7 +154,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
                 academicStats::loadStatistics, generation, remaining);
         loadSection(enrollmentStatusChart, dashboardStatsService::getEnrollmentStats,
                 enrollmentStatusChart::loadStatistics, generation, remaining);
-        loadSection(geographicStats, dashboardStatsService::getGeographicStats,
+        loadSection(geographicStats, geographicStats::fetchStatistics,
                 geographicStats::loadStatistics, generation, remaining);
         loadSection(resourceStats, dashboardStatsService::getResourceStats,
                 resourceStats::loadStatistics, generation, remaining);

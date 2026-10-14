@@ -7,6 +7,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.DashboardStatsServiceApi;
+import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DashboardShortcutsBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -26,7 +27,8 @@ public class EdyraPilotMainView extends ManagementVerticalView implements HasDyn
     private final EdyraPilotStatisticsPanel statsPanel;
 
     @Autowired
-    public EdyraPilotMainView(DashboardStatsServiceApi dashboardStatsService) {
+    public EdyraPilotMainView(DashboardStatsServiceApi dashboardStatsService,
+                              StudentFacadeServiceApi studentService) {
         this.ui = UI.getCurrent();
 
         ui.getPushConfiguration().setPushMode(com.vaadin.flow.shared.communication.PushMode.AUTOMATIC);
@@ -39,7 +41,7 @@ public class EdyraPilotMainView extends ManagementVerticalView implements HasDyn
         add(buildShortcutsBar());
         //add(buildHeader());
 
-        statsPanel = new EdyraPilotStatisticsPanel(ui, dashboardStatsService);
+        statsPanel = new EdyraPilotStatisticsPanel(ui, dashboardStatsService, studentService);
         add(statsPanel);
     }
 

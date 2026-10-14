@@ -19,7 +19,8 @@ public interface DashboardStatsServiceApi {
 
     @Operation(summary = "Get the full aggregated dashboard snapshot",
             description = "Combines overview, academic, resource, performance, communication, "
-                    + "enrollment, operational and geographic statistics into a single payload.")
+                    + "enrollment and operational statistics into a single payload. Student locations are served "
+                    + "by the student API (GET /api/v1/private/student/locations).")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Dashboard statistics retrieved successfully",
                     content = @Content(schema = @Schema(implementation = DashboardStatsDto.class))),
@@ -55,13 +56,6 @@ public interface DashboardStatsServiceApi {
             content = @Content(schema = @Schema(implementation = DashboardStatsDto.class)))
     @GetMapping(path = "/enrollment", produces = MediaType.APPLICATION_JSON_VALUE)
     DashboardStatsDto getEnrollmentStats();
-
-    @Operation(summary = "Get geographic statistics",
-            description = "Breakdown of active students per city (approximate coordinates only, no exact addresses).")
-    @ApiResponse(responseCode = "200", description = "Geographic statistics retrieved successfully",
-            content = @Content(schema = @Schema(implementation = DashboardStatsDto.class)))
-    @GetMapping(path = "/geographic", produces = MediaType.APPLICATION_JSON_VALUE)
-    DashboardStatsDto getGeographicStats();
 
     @Operation(summary = "Get resource statistics",
             description = "Budget, staff, resource and compliance statistics including budget trends.")

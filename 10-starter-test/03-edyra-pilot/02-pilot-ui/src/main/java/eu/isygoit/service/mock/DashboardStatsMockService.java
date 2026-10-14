@@ -135,7 +135,9 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
                 .build();
     }
 
-    public DashboardStatsDto getGeographicStats() {
+    // No longer part of DashboardStatsServiceApi (student locations come from the student API); kept only to fill
+    // the aggregated snapshot returned by getDashboardStats().
+    private DashboardStatsDto getGeographicStats() {
         List<DashboardStatsDto.StudentLocationCount> studentLocationBreakdown = store.getStudents().stream()
                 .filter(student -> student.getStatus() == IEnumStudentStatus.Types.ACTIVE)
                 .filter(student -> student.getCity() != null && !student.getCity().isBlank())
