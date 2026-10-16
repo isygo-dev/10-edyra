@@ -164,7 +164,7 @@ final class StudentRecordPdf {
         document.add(signatures());
         if (StringUtils.hasText(url)) {
             document.add(spacer(8));
-            document.add(paragraph(I18n.t("record.pdf.qr.url") + " " + url, smallFont));
+            document.add(urlLine());
         }
         document.close();
         return out.toByteArray();
@@ -508,6 +508,23 @@ final class StudentRecordPdf {
         table.addCell(gap);
         table.addCell(parentCard(unit.mother()));
         return table;
+    }
+
+    /**
+     * The online address under the signatures. A bare paragraph added to the document has no right-to-left engine
+     * (Arabic comes out reversed and unjoined), so the line sits in a one-cell table that carries the direction.
+     */
+    private PdfPTable urlLine() {
+        PdfPTable line = new PdfPTable(1);
+        line.setWidthPercentage(100);
+        line.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
+        PdfPCell cell = new PdfPCell(ph(I18n.t("record.pdf.qr.url") + " " + url, smallFont));
+        cell.setBorder(Rectangle.NO_BORDER);
+        cell.setPadding(0);
+        cell.setHorizontalAlignment(start());
+        cell.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
+        line.addCell(cell);
+        return line;
     }
 
     private int start() {
