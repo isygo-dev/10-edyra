@@ -31,13 +31,6 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
     private final SchoolLevelFacadeServiceApi service;
     private final AdministrationView parentView;
 
-    // ─── Extra filter state (dependent pickers, outside metadata bar) ─
-    private IEnumSchoolCycle.Group selectedGroup;
-    private IEnumSchoolCycle.Types selectedCycle;
-
-    private ComboBox<IEnumSchoolCycle.Group> groupFilter;
-    private ComboBox<IEnumSchoolCycle.Types> cycleFilter;
-
     public SchoolLevelsPanel(AdministrationView parentView,
                              SchoolLevelFacadeServiceApi service,
                              Runnable onRefreshCallback) {
@@ -47,7 +40,7 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
     }
 
     // ==================================================================
-    // Filters — metadata bar + two dependent ComboBoxes
+    // Filters — metadata bar only (group and cycle come from the criteria metadata)
     // ==================================================================
 
     @Override
@@ -58,37 +51,7 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
                 getEnumHints());
         bar.setOnApply(this::applyCriteria);
         bar.setOnClear(this::clearCriteria);
-
-        // Group picker drives the cycle picker; both stay outside the
-        // metadata bar because the dependency cannot be expressed in the
-        // criteria metadata format.
-        groupFilter = new ComboBox<>(I18n.t("school.level.filter.group"));
-        groupFilter.setItems(IEnumSchoolCycle.Group.values());
-        groupFilter.setItemLabelGenerator(this::translateGroup);
-        groupFilter.setClearButtonVisible(true);
-        groupFilter.addValueChangeListener(e -> {
-            selectedGroup = e.getValue();
-            onGroupChanged();
-        });
-
-        cycleFilter = new ComboBox<>(I18n.t("school.level.filter.cycle"));
-        cycleFilter.setItemLabelGenerator(this::translateCycle);
-        cycleFilter.setClearButtonVisible(true);
-        cycleFilter.addValueChangeListener(e -> selectedCycle = e.getValue());
-
-        refreshCycleOptions();
-
-        HorizontalLayout extras = new HorizontalLayout(groupFilter, cycleFilter);
-        extras.setSpacing(true);
-        extras.setPadding(false);
-        extras.addClassName("filter-extras");
-
-        com.vaadin.flow.component.orderedlayout.VerticalLayout wrap =
-                new com.vaadin.flow.component.orderedlayout.VerticalLayout(extras, bar);
-        wrap.setPadding(false);
-        wrap.setSpacing(false);
-        wrap.setWidthFull();
-        return wrap;
+        return bar;
     }
 
     @Override
@@ -113,43 +76,9 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
     }
 
     @Override
-    protected String buildEffectiveCriteria() {
-        return mergeCriteria(currentCriteria,
-                selectedGroup == null ? null : "group = '" + selectedGroup.name() + "'",
-                selectedCycle == null ? null : "cycle = '" + selectedCycle.name() + "'");
-    }
-
-    @Override
-    protected void clearExtraFilters() {
-        selectedGroup = null;
-        selectedCycle = null;
-        if (groupFilter != null) groupFilter.clear();
-        if (cycleFilter != null) cycleFilter.clear();
-    }
-
-    @Override
     protected List<? extends SchoolLevelMinDto> fetchFilteredItems(String criteria) {
         var response = service.findAllFilteredByCriteria(criteria, 0, 1000);
         return extractContent(response);
-    }
-
-    private void onGroupChanged() {
-        refreshCycleOptions();
-        if (selectedCycle != null
-                && !currentCycleOptions().contains(selectedCycle)
-                && cycleFilter != null) {
-            cycleFilter.clear();
-        }
-    }
-
-    private void refreshCycleOptions() {
-        if (cycleFilter != null) cycleFilter.setItems(currentCycleOptions());
-    }
-
-    private List<IEnumSchoolCycle.Types> currentCycleOptions() {
-        return (selectedGroup == null)
-                ? Arrays.asList(IEnumSchoolCycle.Types.values())
-                : List.copyOf(IEnumSchoolCycle.Types.getValuesByGroup(selectedGroup));
     }
 
     // ==================================================================

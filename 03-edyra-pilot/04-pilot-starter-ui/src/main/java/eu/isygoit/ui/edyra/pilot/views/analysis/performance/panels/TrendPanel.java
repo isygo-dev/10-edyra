@@ -12,6 +12,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.api.PerformanceServiceApi;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.EdyraPilotDashboardStyles;
 
 import java.util.Map;
@@ -21,8 +22,8 @@ public class TrendPanel extends VerticalLayout {
     private final PerformanceServiceApi service;
     private final Runnable onUpdateStats;
 
-    private final ComboBox<String> classFilter = new ComboBox<>();
-    private final ComboBox<String> subjectFilter = new ComboBox<>();
+    private String selectedClass;
+    private String selectedSubject;
     private final Div chartContainer = new Div();
     private final ProgressBar loadingBar = new ProgressBar();
 
@@ -33,24 +34,23 @@ public class TrendPanel extends VerticalLayout {
         setSpacing(true);
         setWidthFull();
 
-        HorizontalLayout toolbar = new HorizontalLayout();
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(Alignment.END);
-        toolbar.addClassName("compliance-toolbar");
-
-        classFilter.setLabel(I18n.t("performance.filter.class"));
+        // class and subject live inside the shared filter component
+        FilterBar toolbar = new FilterBar();
+        var classFilter = toolbar.<String>addObjectFilter("performance.filter.class",
+                "performance.filter.class.placeholder", s -> s, v -> {
+                    selectedClass = v;
+                    refresh();
+                });
         classFilter.setItems(service.getAvailableClasses());
-        classFilter.setPlaceholder(I18n.t("performance.filter.class.placeholder"));
-        classFilter.setClearButtonVisible(true);
-        classFilter.addValueChangeListener(e -> refresh());
+        toolbar.addControl(classFilter);
 
-        subjectFilter.setLabel(I18n.t("performance.filter.subject"));
+        var subjectFilter = toolbar.<String>addObjectFilter("performance.filter.subject",
+                "performance.filter.subject.placeholder", s -> s, v -> {
+                    selectedSubject = v;
+                    refresh();
+                });
         subjectFilter.setItems(service.getAvailableSubjects());
-        subjectFilter.setPlaceholder(I18n.t("performance.filter.subject.placeholder"));
-        subjectFilter.setClearButtonVisible(true);
-        subjectFilter.addValueChangeListener(e -> refresh());
-
-        toolbar.add(classFilter, subjectFilter);
+        toolbar.addControl(subjectFilter);
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -67,8 +67,8 @@ public class TrendPanel extends VerticalLayout {
     public void refresh() {
         showLoading(true);
         try {
-            String cls = classFilter.getValue();
-            String subject = subjectFilter.getValue();
+            String cls = selectedClass;
+            String subject = selectedSubject;
 
             var avgByYear = service.getAverageByYear(cls, subject);
             var benchByYear = service.getBenchmarkByYear(cls, subject);

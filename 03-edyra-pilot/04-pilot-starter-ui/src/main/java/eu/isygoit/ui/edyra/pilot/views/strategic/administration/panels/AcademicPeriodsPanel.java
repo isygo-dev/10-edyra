@@ -49,7 +49,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     }
 
     // ==================================================================
-    // Filters — metadata bar + school-year picker
+    // Filters — one bar: metadata criteria + the school-year picker
     // ==================================================================
 
     @Override
@@ -61,18 +61,13 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
         bar.setOnApply(this::applyCriteria);
         bar.setOnClear(this::clearCriteria);
 
-        schoolYearFilter = new ComboBox<>(I18n.t("period.filter.schoolYear"));
-        schoolYearFilter.setClearButtonVisible(true);
-        schoolYearFilter.setItemLabelGenerator(SchoolYearMinDto::getName);
-        schoolYearFilter.addValueChangeListener(e -> selectedSchoolYear = e.getValue());
+        // inside the filter component (cleared with it, shown as a chip), not above it
+        schoolYearFilter = bar.<SchoolYearMinDto>addObjectFilter("period.filter.schoolYear", null,
+                SchoolYearMinDto::getName, v -> selectedSchoolYear = v);
+        bar.addControl(schoolYearFilter);
 
         loadSchoolYears();
-
-        VerticalLayout wrap = new VerticalLayout(schoolYearFilter, bar);
-        wrap.setPadding(false);
-        wrap.setSpacing(false);
-        wrap.setWidthFull();
-        return wrap;
+        return bar;
     }
 
     @Override
