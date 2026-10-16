@@ -1,0 +1,43 @@
+// Business code shown as the primary line of a card, with its copy button.
+
+.pilot-code {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lumo-space-xs);
+  max-width: 100%;
+  margin-bottom: var(--lumo-space-xs);
+  padding: 2px var(--lumo-space-xs) 2px var(--lumo-space-s);
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-primary-color-10pct);
+  color: var(--lumo-primary-text-color);
+
+  [dir='rtl'] & {
+    padding: 2px var(--lumo-space-s) 2px var(--lumo-space-xs);
+  }
+
+  &__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--lumo-font-family-monospace, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
+    font-size: var(--lumo-font-size-s);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  &__copy {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    color: var(--lumo-primary-text-color);
+  }
+
+  &__stack {
+    min-width: 0;
+    align-items: flex-start;
+  }
+}
