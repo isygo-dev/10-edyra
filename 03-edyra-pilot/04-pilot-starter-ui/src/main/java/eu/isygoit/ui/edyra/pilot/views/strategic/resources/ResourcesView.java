@@ -11,6 +11,7 @@ import eu.isygoit.dto.data.ResourceMinDto;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -82,6 +83,25 @@ public class ResourcesView extends AbstractPaginatedView<ResourceMinDto> {
     @Override
     protected Component renderItem(ResourceMinDto item) {
         return new ResourceCard(this, item, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<ResourceMinDto> grid) {
+        grid.addColumn(ResourceMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true)
+                .setSortable(true);
+        grid.addColumn(ResourceMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true)
+                .setFlexGrow(1).setSortable(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.category"), ResourceMinDto::getCategory,
+                "resource.category");
+        grid.addColumn(r -> (r.getQuantity() == null ? "-" : r.getQuantity())
+                        + (r.getUnit() == null ? "" : " " + r.getUnit()))
+                .setHeader(I18n.t("grid.col.quantity")).setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), ResourceMinDto::getStatus, "resource.status");
+        addCardActionsColumn(grid);
+        return true;
     }
 
     @Override

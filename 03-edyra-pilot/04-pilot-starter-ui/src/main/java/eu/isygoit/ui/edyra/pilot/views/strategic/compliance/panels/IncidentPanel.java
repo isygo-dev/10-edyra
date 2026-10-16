@@ -17,6 +17,8 @@ import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.IncidentCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog.CreateIncidentDialog;
@@ -32,6 +34,7 @@ public class IncidentPanel extends VerticalLayout {
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
+    private final PilotCardTable<IncidentDto> table = new PilotCardTable<>(cardsContainer, IncidentPanel.class.getName());
     private final TextField searchField = new TextField();
     private final Button addButton = new Button(I18n.t("incident.add.button"), VaadinIcon.PLUS_CIRCLE.create());
     private final ProgressBar loadingBar = new ProgressBar();
@@ -59,6 +62,7 @@ public class IncidentPanel extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
+        table.configure(this::configureTable, this::renderCards);
         add(buildToolbar());
         add(buildFilterBar());
 
@@ -71,6 +75,7 @@ public class IncidentPanel extends VerticalLayout {
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
+        add(table.grid());
 
         refresh();
     }
@@ -99,7 +104,7 @@ public class IncidentPanel extends VerticalLayout {
         addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
-        HorizontalLayout toolbar = new HorizontalLayout(searchField, addButton);
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, toolbarActions());
         toolbar.setWidthFull();
         toolbar.setSpacing(false);
         toolbar.setPadding(false);
@@ -218,14 +223,35 @@ public class IncidentPanel extends VerticalLayout {
     }
 
     private void renderCards() {
-        cardsContainer.removeAll();
-        if (currentItems.isEmpty()) {
-            cardsContainer.add(buildEmptyState());
-            return;
-        }
-        for (IncidentDto dto : currentItems) {
-            cardsContainer.add(new IncidentCard(this, service, dto, this::refresh));
-        }
+        table.render(currentItems, this::newCard, buildEmptyState());
+    }
+
+    private Component newCard(IncidentDto dto) {
+        return new IncidentCard(this, service, dto, this::refresh);
+    }
+
+    private Component toolbarActions() {
+        HorizontalLayout actions = new HorizontalLayout(table.modeSwitch(), addButton);
+        actions.setSpacing(true);
+        actions.setPadding(false);
+        actions.setAlignItems(Alignment.END);
+        return actions;
+    }
+
+    /**
+     * Table mode: the same items as the cards; the row actions are the card's own.
+     */
+    private boolean configureTable(com.vaadin.flow.component.grid.Grid<IncidentDto> grid) {
+        grid.addColumn(IncidentDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true).setSortable(true);
+        grid.addColumn(IncidentDto::getTitle).setHeader(I18n.t("grid.col.title")).setAutoWidth(true).setFlexGrow(1)
+                .setSortable(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.severity"), IncidentDto::getSeverity, "incident.severity");
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), IncidentDto::getStatus, "incident.status");
+        grid.addColumn(i -> PilotGridColumns.dateTime(i.getReportedDate())).setHeader(I18n.t("grid.col.reported"))
+                .setAutoWidth(true);
+        grid.addColumn(IncidentDto::getAssignedTo).setHeader(I18n.t("grid.col.assigned")).setAutoWidth(true);
+        table.cardActionsColumn(this::newCard);
+        return true;
     }
 
     private Component buildEmptyState() {

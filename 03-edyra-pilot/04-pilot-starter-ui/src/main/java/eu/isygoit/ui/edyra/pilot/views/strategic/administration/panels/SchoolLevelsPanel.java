@@ -9,6 +9,7 @@ import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoollevel.SchoolLevelCard;
@@ -127,6 +128,20 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
     @Override
     protected String getSearchKey(SchoolLevelMinDto item) {
         return item.getName();
+    }
+
+    @Override
+    protected boolean configureTable(com.vaadin.flow.component.grid.Grid<SchoolLevelMinDto> grid) {
+        grid.addColumn(SchoolLevelMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true)
+                .setSortable(true);
+        grid.addColumn(SchoolLevelMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true)
+                .setFlexGrow(1).setSortable(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.cycle"), SchoolLevelMinDto::getCycle, "school.cycle");
+        grid.addColumn(SchoolLevelMinDto::getOrderIndex).setHeader(I18n.t("grid.col.order")).setAutoWidth(true);
+        PilotGridColumns.activeColumn(grid, I18n.t("grid.col.status"),
+                l -> l.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
+        table.cardActionsColumn(this::createCard);
+        return true;
     }
 
     @Override

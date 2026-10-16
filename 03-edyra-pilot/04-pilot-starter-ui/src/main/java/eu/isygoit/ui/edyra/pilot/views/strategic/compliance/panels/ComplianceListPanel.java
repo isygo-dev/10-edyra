@@ -16,6 +16,8 @@ import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.ComplianceCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.dialog.CreateComplianceDialog;
@@ -31,6 +33,7 @@ public class ComplianceListPanel extends VerticalLayout {
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
+    private final PilotCardTable<ComplianceDto> table = new PilotCardTable<>(cardsContainer, ComplianceListPanel.class.getName());
     private final TextField searchField = new TextField();
     private final Button addButton = new Button(I18n.t("compliance.add.button"), VaadinIcon.PLUS_CIRCLE.create());
     private final ProgressBar loadingBar = new ProgressBar();
@@ -56,6 +59,7 @@ public class ComplianceListPanel extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
+        table.configure(this::configureTable, this::renderCards);
         add(buildToolbar());
         add(buildFilterBar());
 
@@ -68,6 +72,7 @@ public class ComplianceListPanel extends VerticalLayout {
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
+        add(table.grid());
 
         refresh();
     }
@@ -96,7 +101,7 @@ public class ComplianceListPanel extends VerticalLayout {
         addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
-        HorizontalLayout toolbar = new HorizontalLayout(searchField, addButton);
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, toolbarActions());
         toolbar.setWidthFull();
         toolbar.setSpacing(false);
         toolbar.setPadding(false);
@@ -199,14 +204,36 @@ public class ComplianceListPanel extends VerticalLayout {
     }
 
     private void renderCards() {
-        cardsContainer.removeAll();
-        if (currentItems.isEmpty()) {
-            cardsContainer.add(buildEmptyState());
-            return;
-        }
-        for (ComplianceDto dto : currentItems) {
-            cardsContainer.add(new ComplianceCard(this, service, dto, this::refresh));
-        }
+        table.render(currentItems, this::newCard, buildEmptyState());
+    }
+
+    private Component newCard(ComplianceDto dto) {
+        return new ComplianceCard(this, service, dto, this::refresh);
+    }
+
+    private Component toolbarActions() {
+        HorizontalLayout actions = new HorizontalLayout(table.modeSwitch(), addButton);
+        actions.setSpacing(true);
+        actions.setPadding(false);
+        actions.setAlignItems(Alignment.END);
+        return actions;
+    }
+
+    /**
+     * Table mode: the same items as the cards; the row actions are the card's own.
+     */
+    private boolean configureTable(com.vaadin.flow.component.grid.Grid<ComplianceDto> grid) {
+        grid.addColumn(ComplianceDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true).setSortable(true);
+        grid.addColumn(ComplianceDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true).setFlexGrow(1)
+                .setSortable(true);
+        grid.addColumn(ComplianceDto::getResponsible).setHeader(I18n.t("grid.col.responsible")).setAutoWidth(true);
+        grid.addColumn(c -> PilotGridColumns.date(c.getAssessmentDate())).setHeader(I18n.t("grid.col.assessed"))
+                .setAutoWidth(true);
+        grid.addColumn(c -> PilotGridColumns.date(c.getNextAssessmentDate())).setHeader(I18n.t("grid.col.next"))
+                .setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), ComplianceDto::getStatus, "compliance.status");
+        table.cardActionsColumn(this::newCard);
+        return true;
     }
 
     private Component buildEmptyState() {

@@ -16,6 +16,8 @@ import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.filters.StatusFilter;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.RetentionPolicyCard;
@@ -32,6 +34,7 @@ public class RetentionPolicyPanel extends VerticalLayout {
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
+    private final PilotCardTable<RetentionPolicyDto> table = new PilotCardTable<>(cardsContainer, RetentionPolicyPanel.class.getName());
     private final TextField searchField = new TextField();
     private final Button addButton = new Button(I18n.t("retention.add.button"), VaadinIcon.PLUS_CIRCLE.create());
     private final ProgressBar loadingBar = new ProgressBar();
@@ -56,6 +59,7 @@ public class RetentionPolicyPanel extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
+        table.configure(this::configureTable, this::renderCards);
         add(buildToolbar());
         add(buildFilterBar());
 
@@ -68,6 +72,7 @@ public class RetentionPolicyPanel extends VerticalLayout {
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
+        add(table.grid());
 
         refresh();
     }
@@ -96,7 +101,7 @@ public class RetentionPolicyPanel extends VerticalLayout {
         addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
-        HorizontalLayout toolbar = new HorizontalLayout(searchField, addButton);
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, toolbarActions());
         toolbar.setWidthFull();
         toolbar.setSpacing(false);
         toolbar.setPadding(false);
@@ -188,14 +193,37 @@ public class RetentionPolicyPanel extends VerticalLayout {
     }
 
     private void renderCards() {
-        cardsContainer.removeAll();
-        if (currentItems.isEmpty()) {
-            cardsContainer.add(buildEmptyState());
-            return;
-        }
-        for (RetentionPolicyDto dto : currentItems) {
-            cardsContainer.add(new RetentionPolicyCard(this, service, dto, this::refresh));
-        }
+        table.render(currentItems, this::newCard, buildEmptyState());
+    }
+
+    private Component newCard(RetentionPolicyDto dto) {
+        return new RetentionPolicyCard(this, service, dto, this::refresh);
+    }
+
+    private Component toolbarActions() {
+        HorizontalLayout actions = new HorizontalLayout(table.modeSwitch(), addButton);
+        actions.setSpacing(true);
+        actions.setPadding(false);
+        actions.setAlignItems(Alignment.END);
+        return actions;
+    }
+
+    /**
+     * Table mode: the same items as the cards; the row actions are the card's own.
+     */
+    private boolean configureTable(com.vaadin.flow.component.grid.Grid<RetentionPolicyDto> grid) {
+        grid.addColumn(RetentionPolicyDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true)
+                .setSortable(true);
+        grid.addColumn(RetentionPolicyDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true)
+                .setFlexGrow(1).setSortable(true);
+        grid.addColumn(RetentionPolicyDto::getDataCategory).setHeader(I18n.t("grid.col.data.category"))
+                .setAutoWidth(true);
+        grid.addColumn(RetentionPolicyDto::getRetentionYears).setHeader(I18n.t("grid.col.retention.years"))
+                .setAutoWidth(true);
+        PilotGridColumns.activeColumn(grid, I18n.t("grid.col.status"),
+                p -> p.getStatus() == eu.isygoit.enums.IEnumEnabledBinaryStatus.Types.ENABLED);
+        table.cardActionsColumn(this::newCard);
+        return true;
     }
 
     private Component buildEmptyState() {

@@ -17,6 +17,7 @@ import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.dto.data.ProjectMinDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -77,6 +78,27 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> {
     @Override
     protected Component renderItem(ProjectMinDto item) {
         return new ProjectCard(this, item, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<ProjectMinDto> grid) {
+        grid.addColumn(ProjectMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true)
+                .setSortable(true);
+        grid.addColumn(ProjectMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true).setFlexGrow(1)
+                .setSortable(true);
+        grid.addColumn(ProjectMinDto::getResponsible).setHeader(I18n.t("grid.col.responsible")).setAutoWidth(true);
+        grid.addColumn(p -> PilotGridColumns.date(p.getStartDate())).setHeader(I18n.t("grid.col.start"))
+                .setAutoWidth(true);
+        grid.addColumn(p -> PilotGridColumns.date(p.getEndDate())).setHeader(I18n.t("grid.col.end"))
+                .setAutoWidth(true);
+        grid.addColumn(p -> p.getProgress() == null ? "-" : p.getProgress() + " %")
+                .setHeader(I18n.t("grid.col.progress")).setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), ProjectMinDto::getStatus, "project.status");
+        addCardActionsColumn(grid);
+        return true;
     }
 
     @Override

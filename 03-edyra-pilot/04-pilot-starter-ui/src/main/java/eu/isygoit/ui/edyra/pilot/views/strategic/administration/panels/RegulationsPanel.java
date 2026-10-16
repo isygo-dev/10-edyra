@@ -4,10 +4,12 @@ import com.vaadin.flow.component.Component;
 import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.RegulationMinDto;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumRegulationCategory;
 import eu.isygoit.enums.IEnumRegulationMode;
 import eu.isygoit.enums.IEnumRegulationScopeType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.regulation.RegulationCard;
@@ -124,6 +126,25 @@ public class RegulationsPanel extends BaseAdministrationPanel<RegulationMinDto> 
     @Override
     protected String getSearchKey(RegulationMinDto item) {
         return item.getKey();
+    }
+
+    @Override
+    protected boolean configureTable(com.vaadin.flow.component.grid.Grid<RegulationMinDto> grid) {
+        grid.addColumn(RegulationMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true)
+                .setSortable(true);
+        grid.addColumn(RegulationMinDto::getKey).setHeader(I18n.t("grid.col.key")).setAutoWidth(true)
+                .setFlexGrow(1).setSortable(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.category"), RegulationMinDto::getCategory,
+                "regulation.category");
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.mode"), RegulationMinDto::getMode, "regulation.mode");
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.scope"), RegulationMinDto::getScopeType,
+                "regulation.scopeType");
+        grid.addColumn(r -> PilotGridColumns.date(r.getEffectiveFrom())).setHeader(I18n.t("grid.col.start"))
+                .setAutoWidth(true);
+        PilotGridColumns.activeColumn(grid, I18n.t("grid.col.status"),
+                r -> r.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
+        table.cardActionsColumn(this::createCard);
+        return true;
     }
 
     @Override

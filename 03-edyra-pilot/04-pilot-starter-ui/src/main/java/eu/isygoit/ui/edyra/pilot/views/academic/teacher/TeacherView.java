@@ -11,6 +11,7 @@ import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -78,6 +79,42 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     @Override
     protected Component renderItem(TeacherMinDto item) {
         return new TeacherCard(this, item, staffService, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<TeacherMinDto> grid) {
+        PilotGridColumns.photoColumn(grid, t -> join(t.getFirstName(), t.getLastName()),
+                t -> t.getStaffRef() == null ? null : t.getStaffRef().getId(), this::downloadPhoto, photoCache);
+        grid.addColumn(TeacherMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true).setSortable(true);
+        grid.addColumn(t -> join(t.getFirstName(), t.getLastName())).setHeader(I18n.t("grid.col.name"))
+                .setAutoWidth(true).setFlexGrow(1).setSortable(true);
+        grid.addColumn(TeacherMinDto::getEmail).setHeader(I18n.t("grid.col.email")).setAutoWidth(true);
+        grid.addColumn(TeacherMinDto::getPhone).setHeader(I18n.t("grid.col.phone")).setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), TeacherMinDto::getStatus, "teacher.status");
+        addCardActionsColumn(grid);
+        return true;
+    }
+
+
+    private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
+
+    private byte[] downloadPhoto(Long staffId) {
+        try {
+            var response = staffService.downloadImage(staffId);
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return response.getBody().getContentAsByteArray();
+            }
+        } catch (Exception e) {
+            log.debug("No photo for staff {}", staffId, e);
+        }
+        return null;
+    }
+
+    private static String join(String first, String last) {
+        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
     }
 
     @Override

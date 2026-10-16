@@ -3,8 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.academic.student;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.menubar.MenuBar;
-import com.vaadin.flow.component.menubar.MenuBarVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -26,6 +24,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentDetailsVie
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentParentsDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.UpdateStudentDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.record.StudentRecordView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +47,7 @@ import java.util.Map;
 @PermitAll
 public class StudentView extends AbstractPaginatedView<StudentMinDto> {
 
+    private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
     private final StudentFacadeServiceApi service;
     private final ParentFacadeServiceApi parentService;
     private final SchoolLevelServiceApi levelService;
@@ -112,6 +112,7 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
      */
     @Override
     protected boolean configureGrid(Grid<StudentMinDto> grid) {
+        PilotGridColumns.photoColumn(grid, StudentMinDto::getFullName, StudentMinDto::getId, this::downloadPhoto, photoCache);
         grid.addColumn(StudentMinDto::getCode).setHeader(I18n.t("student.field.code"))
                 .setAutoWidth(true).setFlexGrow(0).setSortable(true);
         grid.addColumn(s -> s.getFirstName() + " " + s.getLastName()).setHeader(I18n.t("student.field.name"))
@@ -124,22 +125,30 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
         grid.addComponentColumn(s -> s.getStatus() == null ? new com.vaadin.flow.component.html.Span()
                         : PilotEnumTag.of(s.getStatus(), "student.status"))
                 .setHeader(I18n.t("student.field.status")).setAutoWidth(true).setFlexGrow(0);
-        grid.addComponentColumn(this::rowActions).setHeader("").setAutoWidth(true).setFlexGrow(0);
+        PilotGridColumns.actionsColumn(grid, List.of(
+                PilotGridColumns.RowAction.<StudentMinDto>of(VaadinIcon.EYE, I18n.t("student.card.view.tooltip"),
+                        this::openDetailsDialog),
+                PilotGridColumns.RowAction.<StudentMinDto>of(VaadinIcon.EDIT, I18n.t("student.card.edit.tooltip"),
+                        this::openUpdateDialog),
+                PilotGridColumns.RowAction.<StudentMinDto>of(VaadinIcon.USER_HEART,
+                        I18n.t("student.card.parents.tooltip"), this::openParentsDialog),
+                PilotGridColumns.RowAction.<StudentMinDto>of(VaadinIcon.FILE_TEXT_O,
+                        I18n.t("student.card.record.tooltip"), this::openRecord),
+                PilotGridColumns.RowAction.<StudentMinDto>danger(VaadinIcon.TRASH,
+                        I18n.t("student.card.delete.tooltip"), this::deleteStudent)));
         return true;
     }
 
-    private MenuBar rowActions(StudentMinDto student) {
-        MenuBar menu = new MenuBar();
-        menu.addThemeVariants(MenuBarVariant.LUMO_TERTIARY_INLINE);
-        var root = menu.addItem(com.vaadin.flow.component.icon.VaadinIcon.ELLIPSIS_DOTS_V.create());
-        root.getElement().setAttribute("aria-label", I18n.t("common.actions"));
-        var items = root.getSubMenu();
-        items.addItem(I18n.t("student.card.view.tooltip"), e -> openDetailsDialog(student));
-        items.addItem(I18n.t("student.card.edit.tooltip"), e -> openUpdateDialog(student));
-        items.addItem(I18n.t("student.card.parents.tooltip"), e -> openParentsDialog(student));
-        items.addItem(I18n.t("student.card.record.tooltip"), e -> openRecord(student));
-        items.addItem(I18n.t("student.card.delete.tooltip"), e -> deleteStudent(student));
-        return menu;
+    private byte[] downloadPhoto(Long id) {
+        try {
+            var response = service.downloadImage(id);
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return response.getBody().getContentAsByteArray();
+            }
+        } catch (Exception e) {
+            log.debug("No photo for student {}", id, e);
+        }
+        return null;
     }
 
     @Override

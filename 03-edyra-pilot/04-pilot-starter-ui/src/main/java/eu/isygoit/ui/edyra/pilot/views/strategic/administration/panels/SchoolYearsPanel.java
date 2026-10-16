@@ -6,6 +6,7 @@ import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.schoolyear.SchoolYearCard;
@@ -119,6 +120,21 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
     @Override
     protected String getSearchKey(SchoolYearMinDto item) {
         return item.getName();
+    }
+
+    @Override
+    protected boolean configureTable(com.vaadin.flow.component.grid.Grid<SchoolYearMinDto> grid) {
+        grid.addColumn(SchoolYearMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true).setSortable(true);
+        grid.addColumn(SchoolYearMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true).setFlexGrow(1)
+                .setSortable(true);
+        grid.addColumn(y -> PilotGridColumns.date(y.getStartDate())).setHeader(I18n.t("grid.col.start"))
+                .setAutoWidth(true);
+        grid.addColumn(y -> PilotGridColumns.date(y.getEndDate())).setHeader(I18n.t("grid.col.end"))
+                .setAutoWidth(true);
+        PilotGridColumns.activeColumn(grid, I18n.t("grid.col.status"),
+                y -> y.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
+        table.cardActionsColumn(this::createCard);
+        return true;
     }
 
     @Override

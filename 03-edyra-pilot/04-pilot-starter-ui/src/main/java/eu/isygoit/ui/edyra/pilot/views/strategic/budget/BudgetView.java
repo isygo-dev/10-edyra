@@ -14,6 +14,7 @@ import eu.isygoit.dto.data.BudgetMinDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -72,6 +73,26 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
     @Override
     protected Component renderItem(BudgetMinDto item) {
         return new BudgetCard(this, item, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<BudgetMinDto> grid) {
+        grid.addColumn(BudgetMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true)
+                .setSortable(true);
+        grid.addColumn(BudgetMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true).setFlexGrow(1)
+                .setSortable(true);
+        grid.addColumn(BudgetMinDto::getBudgetYear).setHeader(I18n.t("grid.col.year")).setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.category"), BudgetMinDto::getCategory, "budget.category");
+        grid.addColumn(b -> PilotGridColumns.amount(b.getPlannedAmount(), b.getCurrency()))
+                .setHeader(I18n.t("grid.col.planned")).setAutoWidth(true);
+        grid.addColumn(b -> PilotGridColumns.amount(b.getActualAmount(), b.getCurrency()))
+                .setHeader(I18n.t("grid.col.actual")).setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), BudgetMinDto::getStatus, "budget.status");
+        addCardActionsColumn(grid);
+        return true;
     }
 
     @Override

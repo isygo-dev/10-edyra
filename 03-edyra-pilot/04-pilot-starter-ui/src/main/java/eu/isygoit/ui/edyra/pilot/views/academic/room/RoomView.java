@@ -13,6 +13,7 @@ import eu.isygoit.dto.data.RoomMinDto;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -83,6 +84,21 @@ public class RoomView extends AbstractPaginatedView<RoomMinDto> {
     @Override
     protected Component renderItem(RoomMinDto item) {
         return new RoomCard(this, item, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<RoomMinDto> grid) {
+        grid.addColumn(RoomMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true).setSortable(true);
+        grid.addColumn(RoomMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true).setFlexGrow(1)
+                .setSortable(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.type"), RoomMinDto::getType, "room.type");
+        grid.addColumn(RoomMinDto::getCapacity).setHeader(I18n.t("grid.col.capacity")).setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), RoomMinDto::getStatus, "room.status");
+        addCardActionsColumn(grid);
+        return true;
     }
 
     @Override

@@ -12,6 +12,7 @@ import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.dto.data.ReportMinDto;
 import eu.isygoit.enums.IEnumReportType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -59,6 +60,22 @@ public class ReportView extends AbstractPaginatedView<ReportMinDto> {
     @Override
     protected Component renderItem(ReportMinDto item) {
         return new ReportCard(this, item, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<ReportMinDto> grid) {
+        grid.addColumn(ReportMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true)
+                .setSortable(true);
+        grid.addColumn(ReportMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true).setFlexGrow(1)
+                .setSortable(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.type"), ReportMinDto::getType, "report.type");
+        grid.addColumn(ReportMinDto::getFormat).setHeader(I18n.t("grid.col.format")).setAutoWidth(true);
+        grid.addColumn(ReportMinDto::getSchedule).setHeader(I18n.t("grid.col.schedule")).setAutoWidth(true);
+        addCardActionsColumn(grid);
+        return true;
     }
 
     @Override

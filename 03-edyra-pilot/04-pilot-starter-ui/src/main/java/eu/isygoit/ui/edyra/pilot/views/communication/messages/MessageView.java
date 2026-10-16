@@ -16,6 +16,7 @@ import eu.isygoit.enums.IEnumMessagePriority;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.enums.IEnumMessageType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.DateRangeFilter;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
@@ -72,6 +73,25 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     @Override
     protected Component renderItem(MessageMinDto item) {
         return new MessageCard(this, item, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<MessageMinDto> grid) {
+        grid.addColumn(MessageMinDto::getTitle).setHeader(I18n.t("grid.col.title")).setAutoWidth(true)
+                .setFlexGrow(1).setSortable(true);
+        grid.addColumn(MessageMinDto::getSender).setHeader(I18n.t("grid.col.sender")).setAutoWidth(true);
+        grid.addColumn(m -> PilotGridColumns.dateTime(m.getSendDate())).setHeader(I18n.t("grid.col.sent"))
+                .setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.priority"), MessageMinDto::getPriority, "message.priority");
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.type"), MessageMinDto::getType, "message.type");
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), MessageMinDto::getStatus, "message.status");
+        grid.addColumn(m -> m.getReadCount() + " / " + m.getTotalRecipients()).setHeader(I18n.t("grid.col.read"))
+                .setAutoWidth(true);
+        addCardActionsColumn(grid);
+        return true;
     }
 
     @Override

@@ -14,6 +14,7 @@ import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.dto.data.SurveyMinDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -83,6 +84,25 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
     @Override
     protected Component renderItem(SurveyMinDto item) {
         return new SurveyCard(this, item, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<SurveyMinDto> grid) {
+        grid.addColumn(SurveyMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true)
+                .setSortable(true);
+        grid.addColumn(SurveyMinDto::getTitle).setHeader(I18n.t("grid.col.title")).setAutoWidth(true)
+                .setFlexGrow(1).setSortable(true);
+        grid.addColumn(s -> PilotGridColumns.dateTime(s.getStartDate())).setHeader(I18n.t("grid.col.start"))
+                .setAutoWidth(true);
+        grid.addColumn(s -> PilotGridColumns.dateTime(s.getEndDate())).setHeader(I18n.t("grid.col.end"))
+                .setAutoWidth(true);
+        grid.addColumn(SurveyMinDto::getTotalResponses).setHeader(I18n.t("grid.col.responses")).setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), SurveyMinDto::getStatus, "survey.status");
+        addCardActionsColumn(grid);
+        return true;
     }
 
     @Override

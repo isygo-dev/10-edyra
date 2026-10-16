@@ -17,6 +17,8 @@ import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.RiskAssessmentCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.dialog.CreateRiskAssessmentDialog;
@@ -32,6 +34,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
+    private final PilotCardTable<RiskAssessmentDto> table = new PilotCardTable<>(cardsContainer, RiskAssessmentPanel.class.getName());
     private final TextField searchField = new TextField();
     private final Button addButton = new Button(I18n.t("risk.add.button"), VaadinIcon.PLUS_CIRCLE.create());
     private final ProgressBar loadingBar = new ProgressBar();
@@ -59,6 +62,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
+        table.configure(this::configureTable, this::renderCards);
         add(buildToolbar());
         add(buildFilterBar());
 
@@ -71,6 +75,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
+        add(table.grid());
 
         refresh();
     }
@@ -99,7 +104,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
         addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
-        HorizontalLayout toolbar = new HorizontalLayout(searchField, addButton);
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, toolbarActions());
         toolbar.setWidthFull();
         toolbar.setSpacing(false);
         toolbar.setPadding(false);
@@ -219,14 +224,39 @@ public class RiskAssessmentPanel extends VerticalLayout {
     }
 
     private void renderCards() {
-        cardsContainer.removeAll();
-        if (currentItems.isEmpty()) {
-            cardsContainer.add(buildEmptyState());
-            return;
-        }
-        for (RiskAssessmentDto dto : currentItems) {
-            cardsContainer.add(new RiskAssessmentCard(this, service, dto, this::refresh));
-        }
+        table.render(currentItems, this::newCard, buildEmptyState());
+    }
+
+    private Component newCard(RiskAssessmentDto dto) {
+        return new RiskAssessmentCard(this, service, dto, this::refresh);
+    }
+
+    private Component toolbarActions() {
+        HorizontalLayout actions = new HorizontalLayout(table.modeSwitch(), addButton);
+        actions.setSpacing(true);
+        actions.setPadding(false);
+        actions.setAlignItems(Alignment.END);
+        return actions;
+    }
+
+    /**
+     * Table mode: the same items as the cards; the row actions are the card's own.
+     */
+    private boolean configureTable(com.vaadin.flow.component.grid.Grid<RiskAssessmentDto> grid) {
+        grid.addColumn(RiskAssessmentDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true)
+                .setFlexGrow(1).setSortable(true);
+        grid.addColumn(RiskAssessmentDto::getCategory).setHeader(I18n.t("grid.col.category")).setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.risk.level"), RiskAssessmentDto::getRiskLevel,
+                "risk.level");
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), RiskAssessmentDto::getStatus, "risk.status");
+        grid.addColumn(RiskAssessmentDto::getResponsible).setHeader(I18n.t("grid.col.responsible"))
+                .setAutoWidth(true);
+        grid.addColumn(r -> PilotGridColumns.date(r.getAssessmentDate())).setHeader(I18n.t("grid.col.assessed"))
+                .setAutoWidth(true);
+        grid.addColumn(r -> PilotGridColumns.date(r.getReviewDate())).setHeader(I18n.t("grid.col.review"))
+                .setAutoWidth(true);
+        table.cardActionsColumn(this::newCard);
+        return true;
     }
 
     private Component buildEmptyState() {

@@ -17,6 +17,7 @@ import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumKpiCategory;
 import eu.isygoit.enums.IEnumKpiType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -83,6 +84,22 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
     @Override
     protected Component renderItem(KpiMinDto item) {
         return new KpiCard(this, item, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<KpiMinDto> grid) {
+        grid.addColumn(KpiMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true).setFlexGrow(1)
+                .setSortable(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.category"), KpiMinDto::getCategory, "kpi.category");
+        grid.addColumn(k -> PilotGridColumns.number(k.getCurrentValue(), k.getUnit()))
+                .setHeader(I18n.t("grid.col.current")).setAutoWidth(true);
+        grid.addColumn(k -> PilotGridColumns.number(k.getTargetValue(), k.getUnit()))
+                .setHeader(I18n.t("grid.col.target")).setAutoWidth(true);
+        addCardActionsColumn(grid);
+        return true;
     }
 
     @Override

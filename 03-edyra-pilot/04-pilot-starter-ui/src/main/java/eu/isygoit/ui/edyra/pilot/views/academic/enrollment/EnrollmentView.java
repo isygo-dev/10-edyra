@@ -13,6 +13,7 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.EnrollmentMinDto;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -88,6 +89,21 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     @Override
     protected Component renderItem(EnrollmentMinDto item) {
         return new EnrollmentCard(this, item, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<EnrollmentMinDto> grid) {
+        grid.addColumn(EnrollmentMinDto::getStudentName).setHeader(I18n.t("grid.col.student"))
+                .setAutoWidth(true).setFlexGrow(1).setSortable(true);
+        grid.addColumn(EnrollmentMinDto::getSchoolYear).setHeader(I18n.t("grid.col.year")).setAutoWidth(true);
+        grid.addColumn(e -> PilotGridColumns.date(e.getRegistrationDate())).setHeader(I18n.t("grid.col.registered"))
+                .setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), EnrollmentMinDto::getStatus, "enrollment.status");
+        addCardActionsColumn(grid);
+        return true;
     }
 
     @Override

@@ -15,6 +15,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
 import eu.isygoit.ui.common.filters.StatusFilter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -45,6 +46,8 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
 
     // ─── Layout ────────────────────────────────────────────────────
     protected final Div cardsContainer = new Div();
+    /** Cards / table switch; the table exists when {@link #configureTable} returns true. */
+    protected final PilotCardTable<T> table = new PilotCardTable<>(cardsContainer, getClass().getName());
     protected final TextField searchField = new TextField();
     protected final ProgressBar loadingBar = new ProgressBar();
     protected final Button addButton;
@@ -100,6 +103,7 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
+        add(table.grid());
     }
 
     @Override
@@ -107,6 +111,8 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         super.onAttach(attachEvent);
         if (!filtersBuilt) {
             filtersBuilt = true;
+            table.configure(this::configureTable, this::renderCards);
+            renderCards();
             Component filters = buildAdditionalFilters();
             if (filters != null) {
                 filtersSlot.add(filters);
@@ -138,7 +144,11 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
         toolbar.addClassName("administration-toolbar");
 
-        toolbar.add(searchField, addButton);
+        HorizontalLayout actions = new HorizontalLayout(table.modeSwitch(), addButton);
+        actions.setSpacing(true);
+        actions.setPadding(false);
+        actions.setAlignItems(Alignment.END);
+        toolbar.add(searchField, actions);
         return toolbar;
     }
 
@@ -283,14 +293,15 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
     }
 
     protected void renderCards() {
-        cardsContainer.removeAll();
-        if (currentItems.isEmpty()) {
-            cardsContainer.add(buildEmptyState());
-            return;
-        }
-        for (T item : currentItems) {
-            cardsContainer.add(createCard(item));
-        }
+        table.render(currentItems, this::createCard, buildEmptyState());
+    }
+
+    /**
+     * Optional table mode: declare the columns and return {@code true} to offer a Cards / Table switch. Use
+     * {@code table.cardActionsColumn(this::createCard)} for the row actions (they are the card's own).
+     */
+    protected boolean configureTable(com.vaadin.flow.component.grid.Grid<T> grid) {
+        return false;
     }
 
     protected Component buildEmptyState() {

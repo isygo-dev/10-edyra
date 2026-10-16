@@ -13,6 +13,7 @@ import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -83,6 +84,24 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
     @Override
     protected Component renderItem(SubjectMinDto item) {
         return new SubjectCard(this, item, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards; row actions are the ones of the card.
+     */
+    @Override
+    protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<SubjectMinDto> grid) {
+        grid.addColumn(SubjectMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true)
+                .setSortable(true);
+        grid.addColumn(SubjectMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true).setFlexGrow(1)
+                .setSortable(true);
+        grid.addColumn(s -> SubjectCategoryLabels.label(s.getCategory())).setHeader(I18n.t("grid.col.category"))
+                .setAutoWidth(true);
+        grid.addColumn(SubjectMinDto::getWeeklyHours).setHeader(I18n.t("grid.col.weekly.hours")).setAutoWidth(true);
+        grid.addColumn(SubjectMinDto::getCoefficient).setHeader(I18n.t("grid.col.coefficient")).setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), SubjectMinDto::getStatus, "subject.status");
+        addCardActionsColumn(grid);
+        return true;
     }
 
     @Override
