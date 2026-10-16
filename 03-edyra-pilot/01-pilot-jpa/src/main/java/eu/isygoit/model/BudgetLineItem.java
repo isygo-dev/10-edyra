@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.enums.IEnumLineType;
@@ -11,6 +12,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
+import eu.isygoit.annotation.Criteria;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.math.BigDecimal;
@@ -58,6 +60,7 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
     private String tenant;
 
     //@Convert(converter = LowerCaseConverter.class)
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 

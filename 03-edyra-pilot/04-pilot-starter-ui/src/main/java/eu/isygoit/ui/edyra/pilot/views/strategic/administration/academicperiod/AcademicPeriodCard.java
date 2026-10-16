@@ -209,4 +209,11 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
     protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
         // nothing
     }
+
+    /** Business code as the primary line of the card, with a copy button. */
+    @Override
+    protected void buildHeader() {
+        super.buildHeader();
+        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, period.getCode());
+    }
 }

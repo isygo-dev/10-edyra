@@ -117,6 +117,9 @@ public class EventCard extends BaseCard<CalendarView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
+        Button detailsBtn = createDetailsButton(I18n.t("calendar.details.tooltip"),
+                () -> openDetails());
+
         Button editBtn = createEditButton(I18n.t("calendar.edit.tooltip"), () -> {
             CalendarEventDto full = fetchFull();
             if (full != null) {
@@ -128,7 +131,7 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> new DeleteEventDialog(service, event, onRefresh).open());
 
-        return List.of(editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
     /* ==================================================================
@@ -157,6 +160,13 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         row.add(textSpan);
         row.expand(textSpan);
         return row;
+    }
+
+    private void openDetails() {
+        CalendarEventDto full = fetchFull();
+        if (full != null) {
+            new eu.isygoit.ui.edyra.pilot.views.calendar.dialog.EventDetailsViewDialog(full).open();
+        }
     }
 
     private CalendarEventDto fetchFull() {

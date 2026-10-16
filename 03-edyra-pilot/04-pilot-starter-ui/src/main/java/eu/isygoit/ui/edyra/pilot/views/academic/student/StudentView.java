@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.student;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -21,6 +22,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.DeleteStudentDial
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentParentsDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.UpdateStudentDialog;
+import eu.isygoit.ui.edyra.pilot.views.academic.student.record.StudentRecordView;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -223,6 +225,10 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
 
     public void openParentsDialog(StudentMinDto dto) {
         new StudentParentsDialog(fetchFull(dto), parentService).open();
+    }
+
+    public void openRecord(StudentMinDto dto) {
+        UI.getCurrent().navigate(StudentRecordView.class, dto.getId());
     }
 
     public void openUpdateDialog(StudentMinDto dto) {

@@ -21,14 +21,14 @@ import java.util.stream.Collectors;
  * (studentCategory).
  */
 @Slf4j
-final class StudentAcademicPickers {
+public final class StudentAcademicPickers {
 
     private StudentAcademicPickers() {
     }
 
     /* ---- studentCategory (String in the DTO, enum-backed in the UI) ---- */
 
-    static ComboBox<String> categoryCombo() {
+    public static ComboBox<String> categoryCombo() {
         ComboBox<String> combo = new ComboBox<>(I18n.t("student.field.category"));
         combo.setItems(java.util.Arrays.stream(IEnumStudentCategory.Types.values())
                 .map(Enum::name)
@@ -42,7 +42,7 @@ final class StudentAcademicPickers {
      * Selects the stored value; a legacy free-text value that is not in the enum
      * is kept as an extra item so that it is not silently lost on save.
      */
-    static void selectCategory(ComboBox<String> combo, String value) {
+    public static void selectCategory(ComboBox<String> combo, String value) {
         if (value == null || value.isBlank()) {
             combo.clear();
             return;
@@ -55,7 +55,7 @@ final class StudentAcademicPickers {
         combo.setValue(value);
     }
 
-    static String categoryLabel(String value) {
+    public static String categoryLabel(String value) {
         try {
             IEnumStudentCategory.Types.valueOf(value);
             return I18n.t("student.category." + value);
@@ -66,7 +66,7 @@ final class StudentAcademicPickers {
 
     /* ---- levels ---- */
 
-    static MultiSelectComboBox<SchoolLevelMinDto> levelPicker(SchoolLevelServiceApi service) {
+    public static MultiSelectComboBox<SchoolLevelMinDto> levelPicker(SchoolLevelServiceApi service) {
         MultiSelectComboBox<SchoolLevelMinDto> picker =
                 new MultiSelectComboBox<>(I18n.t("student.field.levels"));
         picker.setItemLabelGenerator(l -> label(l.getCode(), l.getName()));
@@ -74,7 +74,7 @@ final class StudentAcademicPickers {
         return picker;
     }
 
-    static void selectLevels(MultiSelectComboBox<SchoolLevelMinDto> picker, List<SchoolLevelDto> current) {
+    public static void selectLevels(MultiSelectComboBox<SchoolLevelMinDto> picker, List<SchoolLevelDto> current) {
         if (current == null || current.isEmpty()) {
             return;
         }
@@ -89,7 +89,7 @@ final class StudentAcademicPickers {
                 .toList());
     }
 
-    static List<SchoolLevelDto> toLevelDtos(Set<SchoolLevelMinDto> selected) {
+    public static List<SchoolLevelDto> toLevelDtos(Set<SchoolLevelMinDto> selected) {
         if (selected == null) {
             return List.of();
         }
@@ -107,7 +107,7 @@ final class StudentAcademicPickers {
 
     /* ---- classes ---- */
 
-    static MultiSelectComboBox<SchoolClassMinDto> classPicker(SchoolClassServiceApi service) {
+    public static MultiSelectComboBox<SchoolClassMinDto> classPicker(SchoolClassServiceApi service) {
         MultiSelectComboBox<SchoolClassMinDto> picker =
                 new MultiSelectComboBox<>(I18n.t("student.field.classes"));
         picker.setItemLabelGenerator(c -> label(c.getCode(), c.getName()));
@@ -115,7 +115,7 @@ final class StudentAcademicPickers {
         return picker;
     }
 
-    static void selectClasses(MultiSelectComboBox<SchoolClassMinDto> picker, List<SchoolClassDto> current) {
+    public static void selectClasses(MultiSelectComboBox<SchoolClassMinDto> picker, List<SchoolClassDto> current) {
         if (current == null || current.isEmpty()) {
             return;
         }
@@ -130,7 +130,7 @@ final class StudentAcademicPickers {
                 .toList());
     }
 
-    static List<SchoolClassDto> toClassDtos(Set<SchoolClassMinDto> selected) {
+    public static List<SchoolClassDto> toClassDtos(Set<SchoolClassMinDto> selected) {
         if (selected == null) {
             return List.of();
         }

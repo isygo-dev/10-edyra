@@ -68,12 +68,15 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
+        Button detailsBtn = createDetailsButton(I18n.t("compliance.details.tooltip"),
+                () -> new eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.dialog.ComplianceDetailsViewDialog(compliance).open());
+
         Button editBtn = createEditButton(I18n.t("compliance.edit.tooltip"),
                 () -> new UpdateComplianceDialog(service, compliance, onRefresh).open());
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("compliance.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> new DeleteComplianceDialog(service, compliance, onRefresh).open());
-        return List.of(editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
     @Override
@@ -135,5 +138,12 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
     @Override
     protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
         // nothing
+    }
+
+    /** Business code as the primary line of the card, with a copy button. */
+    @Override
+    protected void buildHeader() {
+        super.buildHeader();
+        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, compliance.getCode());
     }
 }

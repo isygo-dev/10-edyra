@@ -76,6 +76,9 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
+        Button detailsBtn = createDetailsButton(I18n.t("retention.details.tooltip"),
+                () -> new eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.dialog.RetentionPolicyDetailsViewDialog(policy).open());
+
         Button editBtn = createEditButton(I18n.t("retention.edit.tooltip"),
                 () -> new UpdateRetentionPolicyDialog(service, policy, onRefresh).open());
 
@@ -84,7 +87,7 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         deleteBtn.addClickListener(e ->
                 new DeleteRetentionPolicyDialog(service, policy, onRefresh).open());
 
-        return List.of(editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
     @Override
@@ -146,5 +149,12 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
     @Override
     protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
         // nothing
+    }
+
+    /** Business code as the primary line of the card, with a copy button. */
+    @Override
+    protected void buildHeader() {
+        super.buildHeader();
+        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, policy.getCode());
     }
 }

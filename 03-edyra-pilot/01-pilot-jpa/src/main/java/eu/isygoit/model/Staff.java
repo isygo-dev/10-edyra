@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
+import eu.isygoit.annotation.Criteria;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
@@ -77,6 +78,7 @@ public class Staff extends AuditableEntity<Long>
     private String tenant;
 
     //@Convert(converter = LowerCaseConverter.class)
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_CODE,
             length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;

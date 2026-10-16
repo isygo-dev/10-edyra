@@ -14,6 +14,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
+import eu.isygoit.annotation.Criteria;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
@@ -88,8 +89,8 @@ public class Parent extends AuditableEntity<Long>
     /* ── Criteria #1 : unique identifier ─────────────────────── */
 
     //@Convert(converter = LowerCaseConverter.class)
-    @Column(name = SchemaColumnConstantName.C_CODE,
-            length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    @Criteria
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
     /* ── Criteria #4 : lifecycle (enum) ──────────────────────── */

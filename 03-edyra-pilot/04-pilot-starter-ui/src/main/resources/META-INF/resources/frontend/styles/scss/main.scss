@@ -9,6 +9,8 @@
 @use "views/inline-styles" as *;
 @use "views/pilot-components" as *;
 @use "views/student-parents" as *;
+@use "views/student-record" as *;
+@use "views/pilot-code" as *;
 
 .management-view {
   box-sizing: border-box;

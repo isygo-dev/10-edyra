@@ -1,0 +1,402 @@
+package eu.isygoit.ui.edyra.pilot.views.academic.student.record;
+
+import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.EmailField;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.ParentFacadeServiceApi;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.dto.data.SchoolClassMinDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.StudentDto;
+import eu.isygoit.enums.IEnumGender;
+import eu.isygoit.enums.IEnumLanguage;
+import eu.isygoit.enums.IEnumStudentStatus;
+import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentAcademicPickers;
+import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentParentsEditor;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+
+import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.api.StudentFacadeServiceApi;
+import eu.isygoit.dto.data.StudentLinkedFileDto;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.files.LinkedFilesSupport;
+import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * Per-section editors of the student record. Each one is filled from the current student when the section enters edit
+ * mode and copies only its own fields back on save (same fields and validations as the update dialog).
+ */
+@Slf4j
+final class StudentRecordEditors {
+
+    private StudentRecordEditors() {
+    }
+
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static boolean invalid(String messageKey) {
+        Notification notification = Notification.show(I18n.t(messageKey), 4000, Notification.Position.BOTTOM_END);
+        notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+        return false;
+    }
+
+    static RecordSection.Editor identity(Supplier<StudentDto> target) {
+        StudentDto s = target.get();
+
+        TextField code = new TextField(I18n.t("student.field.code"));
+        code.setReadOnly(true);
+        code.setValue(nvl(s.getCode()));
+
+        TextField title = new TextField(I18n.t("student.field.title"));
+        title.setPlaceholder(I18n.t("student.field.title.placeholder"));
+        title.setValue(nvl(s.getTitle()));
+
+        ComboBox<IEnumGender.Types> gender = new ComboBox<>(I18n.t("student.field.gender"));
+        gender.setItems(IEnumGender.Types.values());
+        gender.setItemLabelGenerator(g -> I18n.t("student.gender." + g.name()));
+        gender.setValue(s.getGender());
+
+        TextField firstName = required("student.field.first.name", "student.field.first.name.placeholder");
+        firstName.setValue(nvl(s.getFirstName()));
+        TextField lastName = required("student.field.last.name", "student.field.last.name.placeholder");
+        lastName.setValue(nvl(s.getLastName()));
+
+        DatePicker birthDate = new DatePicker(I18n.t("student.field.birth.date"));
+        birthDate.setMax(LocalDate.now());
+        birthDate.setValue(s.getBirthDate());
+
+        TextField birthPlace = new TextField(I18n.t("student.field.birth.place"));
+        birthPlace.setPlaceholder(I18n.t("student.field.birth.place.placeholder"));
+        birthPlace.setValue(nvl(s.getBirthPlace()));
+
+        TextField nationalId = new TextField(I18n.t("student.field.national.id"));
+        nationalId.setValue(nvl(s.getNationalId()));
+        TextField nationality = new TextField(I18n.t("student.field.nationality"));
+        nationality.setValue(nvl(s.getNationality()));
+
+        FormLayout form = PilotDialogLayout.responsiveForm();
+        form.add(code, title);
+        form.add(gender, firstName);
+        form.add(lastName, birthDate);
+        form.add(birthPlace, nationalId);
+        form.add(nationality, 2);
+
+        return RecordSection.Editor.of(form, dto -> {
+            if (firstName.getValue().isBlank()) {
+                return invalid("student.error.first.name.required");
+            }
+            if (lastName.getValue().isBlank()) {
+                return invalid("student.error.last.name.required");
+            }
+            dto.setTitle(title.getValue());
+            dto.setFirstName(firstName.getValue().trim());
+            dto.setLastName(lastName.getValue().trim());
+            dto.setGender(gender.getValue());
+            dto.setBirthDate(birthDate.getValue());
+            dto.setBirthPlace(birthPlace.getValue());
+            dto.setNationalId(nationalId.getValue());
+            dto.setNationality(nationality.getValue());
+            return true;
+        }, target);
+    }
+
+    static RecordSection.Editor contact(Supplier<StudentDto> target) {
+        StudentDto s = target.get();
+
+        EmailField email = new EmailField(I18n.t("student.field.email"));
+        email.setRequired(true);
+        email.setPlaceholder(I18n.t("student.field.email.placeholder"));
+        email.setValue(nvl(s.getEmail()));
+
+        TextField phone = new TextField(I18n.t("student.field.phone"));
+        phone.setPlaceholder(I18n.t("student.field.phone.placeholder"));
+        phone.setValue(nvl(s.getPhone()));
+
+        TextField address = new TextField(I18n.t("student.field.address"));
+        address.setValue(nvl(s.getAddress()));
+        TextField city = new TextField(I18n.t("student.field.city"));
+        city.setValue(nvl(s.getCity()));
+        TextField postalCode = new TextField(I18n.t("student.field.postal.code"));
+        postalCode.setValue(nvl(s.getPostalCode()));
+        TextField country = new TextField(I18n.t("student.field.country"));
+        country.setValue(nvl(s.getCountry()));
+
+        FormLayout form = PilotDialogLayout.responsiveForm();
+        form.add(email, phone);
+        form.add(address, 2);
+        form.add(city, postalCode);
+        form.add(country, 2);
+
+        return RecordSection.Editor.of(form, dto -> {
+            if (email.getValue().isBlank()) {
+                return invalid("student.error.email.required");
+            }
+            dto.setEmail(email.getValue().trim());
+            dto.setPhone(phone.getValue());
+            dto.setAddress(address.getValue());
+            dto.setCity(city.getValue());
+            dto.setPostalCode(postalCode.getValue());
+            dto.setCountry(country.getValue());
+            return true;
+        }, target);
+    }
+
+    static RecordSection.Editor academic(Supplier<StudentDto> target,
+                                         SchoolLevelServiceApi levelService,
+                                         SchoolClassServiceApi classService) {
+        StudentDto s = target.get();
+
+        ComboBox<String> category = StudentAcademicPickers.categoryCombo();
+        StudentAcademicPickers.selectCategory(category, s.getStudentCategory());
+
+        ComboBox<IEnumStudentStatus.Types> status = new ComboBox<>(I18n.t("student.field.status"));
+        status.setItems(IEnumStudentStatus.Types.values());
+        status.setItemLabelGenerator(v -> I18n.t("student.status." + v.name()));
+        status.setRequired(true);
+        status.setValue(s.getStatus());
+
+        DatePicker enrollmentDate = new DatePicker(I18n.t("student.field.enrollment.date"));
+        enrollmentDate.setRequired(true);
+        enrollmentDate.setValue(s.getEnrollmentDate());
+
+        TextField admissionNumber = new TextField(I18n.t("student.field.admission.number"));
+        admissionNumber.setPlaceholder(I18n.t("student.field.admission.number.placeholder"));
+        admissionNumber.setValue(nvl(s.getAdmissionNumber()));
+
+        TextField registrationNumber = new TextField(I18n.t("student.field.registration.number"));
+        registrationNumber.setPlaceholder(I18n.t("student.field.registration.number.placeholder"));
+        registrationNumber.setValue(nvl(s.getRegistrationNumber()));
+
+        TextField previousSchool = new TextField(I18n.t("student.field.previous.school"));
+        previousSchool.setPlaceholder(I18n.t("student.field.previous.school.placeholder"));
+        previousSchool.setValue(nvl(s.getPreviousSchool()));
+
+        TextField previousClass = new TextField(I18n.t("student.field.previous.class"));
+        previousClass.setPlaceholder(I18n.t("student.field.previous.class.placeholder"));
+        previousClass.setValue(nvl(s.getPreviousClass()));
+
+        MultiSelectComboBox<SchoolLevelMinDto> levels = StudentAcademicPickers.levelPicker(levelService);
+        StudentAcademicPickers.selectLevels(levels, s.getLevels());
+        MultiSelectComboBox<SchoolClassMinDto> classes = StudentAcademicPickers.classPicker(classService);
+        StudentAcademicPickers.selectClasses(classes, s.getClasses());
+
+        FormLayout form = PilotDialogLayout.responsiveForm();
+        form.add(category, status);
+        form.add(enrollmentDate, admissionNumber);
+        form.add(registrationNumber, previousSchool);
+        form.add(previousClass, 2);
+        form.add(levels, 2);
+        form.add(classes, 2);
+
+        return RecordSection.Editor.of(form, dto -> {
+            if (enrollmentDate.getValue() == null) {
+                return invalid("student.error.enrollment.date.required");
+            }
+            if (status.getValue() == null) {
+                return invalid("student.error.status.required");
+            }
+            dto.setStudentCategory(category.getValue());
+            dto.setStatus(status.getValue());
+            dto.setEnrollmentDate(enrollmentDate.getValue());
+            dto.setAdmissionNumber(admissionNumber.getValue());
+            dto.setRegistrationNumber(registrationNumber.getValue());
+            dto.setPreviousSchool(previousSchool.getValue());
+            dto.setPreviousClass(previousClass.getValue());
+            dto.setLevels(StudentAcademicPickers.toLevelDtos(levels.getSelectedItems()));
+            dto.setClasses(StudentAcademicPickers.toClassDtos(classes.getSelectedItems()));
+            return true;
+        }, target);
+    }
+
+    static RecordSection.Editor family(Supplier<StudentDto> target, ParentFacadeServiceApi parentService) {
+        StudentParentsEditor editor = new StudentParentsEditor(parentService);
+        editor.setValue(target.get().getParents());
+
+        VerticalLayout layout = PilotDialogLayout.stack();
+        layout.setPadding(false);
+        layout.add(PilotDialogLayout.help(I18n.t("student.parents.help")), editor);
+
+        return RecordSection.Editor.of(layout, dto -> {
+            dto.setParents(editor.getValue());
+            return true;
+        }, target);
+    }
+
+    static RecordSection.Editor learning(Supplier<StudentDto> target) {
+        StudentDto s = target.get();
+
+        MultiSelectComboBox<IEnumLanguage.Types> languages =
+                new MultiSelectComboBox<>(I18n.t("student.field.languages"));
+        languages.setItems(IEnumLanguage.Types.values());
+        languages.setItemLabelGenerator(l -> I18n.t("language." + l.name()));
+        languages.setWidthFull();
+        languages.setValue(s.getLanguages() == null ? new HashSet<>() : new HashSet<>(s.getLanguages()));
+
+        Checkbox hasSpecialNeeds = new Checkbox(I18n.t("student.field.has.special.needs"));
+        hasSpecialNeeds.setValue(Boolean.TRUE.equals(s.getHasSpecialNeeds()));
+        TextArea specialNeeds = PilotDialogLayout.tall(new TextArea(I18n.t("student.field.special.needs.description")));
+        specialNeeds.setValue(nvl(s.getSpecialNeedsDescription()));
+
+        Checkbox hasScholarship = new Checkbox(I18n.t("student.field.has.scholarship"));
+        hasScholarship.setValue(Boolean.TRUE.equals(s.getHasScholarship()));
+        TextField scholarshipReference = new TextField(I18n.t("student.field.scholarship.reference"));
+        scholarshipReference.setValue(nvl(s.getScholarshipReference()));
+
+        TextField bloodType = new TextField(I18n.t("student.field.blood.type"));
+        bloodType.setPlaceholder(I18n.t("student.field.blood.type.placeholder"));
+        bloodType.setValue(nvl(s.getBloodType()));
+        TextField allergies = new TextField(I18n.t("student.field.allergies"));
+        allergies.setPlaceholder(I18n.t("student.field.allergies.placeholder"));
+        allergies.setValue(nvl(s.getAllergies()));
+        TextArea medicalNotes = PilotDialogLayout.tall(new TextArea(I18n.t("student.field.medical.notes")));
+        medicalNotes.setValue(nvl(s.getMedicalNotes()));
+
+        FormLayout form = PilotDialogLayout.responsiveForm();
+        form.add(languages, 2);
+        form.add(hasSpecialNeeds, bloodType);
+        form.add(specialNeeds, 2);
+        form.add(hasScholarship, scholarshipReference);
+        form.add(allergies, 2);
+        form.add(medicalNotes, 2);
+
+        return RecordSection.Editor.of(form, dto -> {
+            dto.setLanguages(languages.getValue() == null ? List.of() : List.copyOf(languages.getValue()));
+            dto.setHasSpecialNeeds(hasSpecialNeeds.getValue());
+            dto.setSpecialNeedsDescription(specialNeeds.getValue());
+            dto.setHasScholarship(hasScholarship.getValue());
+            dto.setScholarshipReference(scholarshipReference.getValue());
+            dto.setBloodType(bloodType.getValue());
+            dto.setAllergies(allergies.getValue());
+            dto.setMedicalNotes(medicalNotes.getValue());
+            return true;
+        }, target);
+    }
+
+    static RecordSection.Editor notes(Supplier<StudentDto> target) {
+        TextArea notes = PilotDialogLayout.tall(new TextArea(I18n.t("student.field.notes")));
+        notes.setValue(nvl(target.get().getNotes()));
+        FormLayout form = PilotDialogLayout.responsiveForm();
+        form.add(notes, 2);
+        return RecordSection.Editor.of(form, dto -> {
+            dto.setNotes(notes.getValue());
+            return true;
+        }, target);
+    }
+
+    /**
+     * Primary document and attachments. Like the update dialog, files are staged and sent on save; deleting an
+     * attachment is immediate. The uploads happen in {@code apply}, which fails (keeping the section in edit mode)
+     * when one of them does.
+     */
+    static RecordSection.Editor documents(Supplier<StudentDto> target, StudentFacadeServiceApi service) {
+        StudentDto s = target.get();
+        Long id = s.getId();
+
+        OneFilesManager single = OneFilesManager.create()
+                .dropLabel(I18n.t("student.upload.drop.single.replace"))
+                .staging(true)
+                .maxFileSize(PilotUploads.MAX_FILE_BYTES)
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .downloader((fileId, version) -> service.downloadFile(id, null))
+                .build();
+        if (StringUtils.hasText(s.getOriginalFileName())) {
+            single.setFile(s.getOriginalFileName(), s.getType(), id);
+        }
+
+        AdditionalFilesManager<StudentLinkedFileDto> multi = AdditionalFilesManager.<StudentLinkedFileDto>empty()
+                .dropLabel(I18n.t("student.upload.drop.multi"))
+                .staging(true)
+                .maxFileSize(PilotUploads.MAX_FILE_BYTES)
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .downloader((fileId, version) -> service.download(id, fileId, version))
+                .deleter(fileId -> {
+                    ResponseEntity<Boolean> response = service.deleteAdditionalFile(id, fileId);
+                    return response != null
+                            && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
+                .onFilesChanged(files -> target.get().setAdditionalFiles(files))
+                .build();
+        multi.setFiles(s.getAdditionalFiles() == null ? new ArrayList<>() : new ArrayList<>(s.getAdditionalFiles()));
+
+        VerticalLayout layout = PilotDialogLayout.stack();
+        layout.setPadding(false);
+        layout.add(
+                PilotDialogLayout.section(I18n.t("student.field.primary.document"), VaadinIcon.FILE_TEXT_O),
+                PilotDialogLayout.help(I18n.t("student.field.primary.document.help")), single,
+                PilotDialogLayout.section(I18n.t("student.field.additional.files"), VaadinIcon.FILE),
+                PilotDialogLayout.help(I18n.t("student.field.additional.files.help")), multi);
+
+        return RecordSection.Editor.of(layout, dto -> {
+            int failures = 0;
+            if (single.isMarkedForDeletion() && single.getPendingFile() == null) {
+                try {
+                    service.deleteFile(id);
+                    dto.setOriginalFileName(null);
+                } catch (Exception ex) {
+                    failures++;
+                    log.warn("Single file delete failed for student {}", id, ex);
+                }
+            }
+            if (single.getPendingFile() != null) {
+                try {
+                    ResponseEntity<StudentDto> response =
+                            service.uploadFile(id, single.getPendingFile().toMultipartFile());
+                    if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                        failures++;
+                    }
+                } catch (Exception ex) {
+                    failures++;
+                    log.warn("Single file upload failed for student {}", id, ex);
+                }
+            }
+            for (LinkedFilesSupport.PendingFile pending : multi.getPendingFiles()) {
+                try {
+                    ResponseEntity<List<StudentLinkedFileDto>> response =
+                            service.uploadAdditionalFile(id, pending.toMultipartFile());
+                    if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                        failures++;
+                    }
+                } catch (Exception ex) {
+                    failures++;
+                    log.warn("Attachment upload failed for student {}", id, ex);
+                }
+            }
+            if (failures == 0) {
+                multi.clearPendingFiles();
+                return true;
+            }
+            return invalid("record.save.error");
+        }, target);
+    }
+
+    private static TextField required(String labelKey, String placeholderKey) {
+        TextField field = new TextField(I18n.t(labelKey));
+        field.setRequired(true);
+        field.setPlaceholder(I18n.t(placeholderKey));
+        field.setClearButtonVisible(true);
+        return field;
+    }
+}

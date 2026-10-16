@@ -117,6 +117,12 @@
             <version>EDYRA-1.0.261007-T1703</version>
         </dependency>
 
+        <!-- Student record PDF (AGPL, version managed by edyra-root) -->
+        <dependency>
+            <groupId>com.itextpdf</groupId>
+            <artifactId>itextpdf</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -136,7 +142,16 @@
                 <filtering>true</filtering>
                 <excludes>
                     <exclude>config/**/*.*</exclude>
+                    <exclude>fonts/**</exclude>
                 </excludes>
+            </resource>
+            <!-- binary fonts must not go through resource filtering -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <includes>
+                    <include>fonts/**</include>
+                </includes>
             </resource>
         </resources>
 

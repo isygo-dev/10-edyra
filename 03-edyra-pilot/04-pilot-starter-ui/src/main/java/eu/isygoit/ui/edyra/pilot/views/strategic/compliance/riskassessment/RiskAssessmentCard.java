@@ -78,13 +78,16 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
+        Button detailsBtn = createDetailsButton(I18n.t("risk.details.tooltip"),
+                () -> new eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.dialog.RiskAssessmentDetailsViewDialog(risk).open());
+
         Button editBtn = createEditButton(I18n.t("risk.edit.tooltip"),
                 () -> new UpdateRiskAssessmentDialog(service, risk, onRefresh).open());
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("risk.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e ->
                 new DeleteRiskAssessmentDialog(service, risk, onRefresh).open());
-        return List.of(editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
     @Override

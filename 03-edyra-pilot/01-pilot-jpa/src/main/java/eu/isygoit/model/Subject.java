@@ -15,6 +15,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
+import eu.isygoit.annotation.Criteria;
 import org.hibernate.annotations.DynamicUpdate;
 
 /**
@@ -59,6 +60,7 @@ public class Subject extends AuditableEntity<Long>
     private String name;
 
     //@Convert(converter = LowerCaseConverter.class)
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_CODE,
             length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;

@@ -70,12 +70,15 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
+        Button detailsBtn = createDetailsButton(I18n.t("incident.details.tooltip"),
+                () -> new eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog.IncidentDetailsViewDialog(incident).open());
+
         Button editBtn = createEditButton(I18n.t("incident.edit.tooltip"),
                 () -> new UpdateIncidentDialog(service, incident, onRefresh).open());
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("incident.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> new DeleteIncidentDialog(service, incident, onRefresh).open());
-        return List.of(editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
     @Override
@@ -121,5 +124,12 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
     @Override
     protected void onCardAttach(com.vaadin.flow.component.AttachEvent event) {
         // nothing
+    }
+
+    /** Business code as the primary line of the card, with a copy button. */
+    @Override
+    protected void buildHeader() {
+        super.buildHeader();
+        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, incident.getCode());
     }
 }

@@ -206,4 +206,11 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
     protected String cardCssClassName() {
         return "wams-teacher-card";
     }
+
+    /** Business code as the primary line of the card, with a copy button. */
+    @Override
+    protected void buildHeader() {
+        super.buildHeader();
+        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, profile.getCode());
+    }
 }

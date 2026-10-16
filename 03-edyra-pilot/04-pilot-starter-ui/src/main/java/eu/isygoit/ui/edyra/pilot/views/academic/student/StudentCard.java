@@ -172,9 +172,19 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         Button parentsBtn = createIconButton(VaadinIcon.USER_HEART, I18n.t("student.card.parents.tooltip"));
         parentsBtn.addClickListener(e -> parentView.openParentsDialog(profile));
 
+        Button recordBtn = createIconButton(VaadinIcon.FILE_TEXT_O, I18n.t("student.card.record.tooltip"));
+        recordBtn.addClickListener(e -> parentView.openRecord(profile));
+
         Button deleteBtn = createDeleteButton(I18n.t("student.card.delete.tooltip"),
                 () -> parentView.deleteStudent(profile));
 
-        return List.of(detailsBtn, editBtn, parentsBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, parentsBtn, recordBtn, deleteBtn);
+    }
+
+    /** Business code as the primary line of the card, with a copy button. */
+    @Override
+    protected void buildHeader() {
+        super.buildHeader();
+        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, profile.getCode());
     }
 }

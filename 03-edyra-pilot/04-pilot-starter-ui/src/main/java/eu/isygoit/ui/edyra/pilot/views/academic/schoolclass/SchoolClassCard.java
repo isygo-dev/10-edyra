@@ -207,4 +207,11 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
     protected void onCardAttach(AttachEvent event) {
         // nothing
     }
+
+    /** Business code as the primary line of the card, with a copy button. */
+    @Override
+    protected void buildHeader() {
+        super.buildHeader();
+        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, schoolClass.getCode());
+    }
 }

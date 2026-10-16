@@ -159,4 +159,11 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
 
         return List.of(detailsBtn, editBtn, childrenBtn, deleteBtn);
     }
+
+    /** Business code as the primary line of the card, with a copy button. */
+    @Override
+    protected void buildHeader() {
+        super.buildHeader();
+        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, profile.getCode());
+    }
 }
