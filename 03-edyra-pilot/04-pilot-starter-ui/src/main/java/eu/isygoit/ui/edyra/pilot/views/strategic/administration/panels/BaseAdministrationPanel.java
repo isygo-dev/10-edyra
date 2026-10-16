@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
@@ -58,6 +59,9 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
      */
     protected String currentCriteria;
 
+    private final Div filtersSlot = new Div();
+    private boolean filtersBuilt;
+
     protected BaseAdministrationPanel(Runnable onRefreshCallback) {
         this.onRefreshCallback = onRefreshCallback;
         setPadding(false);
@@ -80,11 +84,10 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         // Row 1 — toolbar (search + add button)
         add(buildToolbar());
 
-        // Row 2 — filter bar below the toolbar
-        Component filters = buildAdditionalFilters();
-        if (filters != null) {
-            add(filters);
-        }
+        // Row 2 — filter bar below the toolbar. It is built on attach, not here: it reads the subclass service
+        // field, which is still null while this constructor runs.
+        filtersSlot.setWidthFull();
+        add(filtersSlot);
 
         // Row 3 — slim progress indicator
         loadingBar.setIndeterminate(true);
@@ -97,6 +100,18 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
+    }
+
+    @Override
+    protected void onAttach(AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+        if (!filtersBuilt) {
+            filtersBuilt = true;
+            Component filters = buildAdditionalFilters();
+            if (filters != null) {
+                filtersSlot.add(filters);
+            }
+        }
     }
 
     /**

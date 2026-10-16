@@ -11,6 +11,7 @@
 @use "views/student-parents" as *;
 @use "views/student-record" as *;
 @use "views/pilot-code" as *;
+@use "views/pilot-breadcrumbs" as *;
 
 .management-view {
   box-sizing: border-box;
