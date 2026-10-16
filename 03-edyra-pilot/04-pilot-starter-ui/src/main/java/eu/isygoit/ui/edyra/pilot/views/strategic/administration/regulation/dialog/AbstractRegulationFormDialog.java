@@ -15,6 +15,7 @@ import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.RegulationsPanel;
@@ -175,7 +176,8 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
 
         categoryCombo = new ComboBox<>(I18n.t("regulation.field.category"));
         categoryCombo.setItems(IEnumRegulationCategory.Types.values());
-        categoryCombo.setItemLabelGenerator(I18n::enumLabel);
+        categoryCombo.setItemLabelGenerator(e -> PilotEnumTag.label(e, "regulation.category"));
+        PilotEnumTag.useTagRenderer(categoryCombo, "regulation.category");
         categoryCombo.setRequired(true);
         categoryCombo.setReadOnly(identityReadOnly);
         categoryCombo.setWidthFull();
@@ -226,7 +228,8 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         /* Mode selector: drives the whole section. */
         modeCombo = new ComboBox<>(I18n.t("regulation.field.mode"));
         modeCombo.setItems(IEnumRegulationMode.Types.values());
-        modeCombo.setItemLabelGenerator(I18n::enumLabel);
+        modeCombo.setItemLabelGenerator(e -> PilotEnumTag.label(e, "regulation.mode"));
+        PilotEnumTag.useTagRenderer(modeCombo, "regulation.mode");
         modeCombo.setValue(IEnumRegulationMode.Types.VALUE);
         modeCombo.setRequired(true);
         modeCombo.setWidthFull();
@@ -235,7 +238,8 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         /* VALUE group. */
         valueTypeCombo = new ComboBox<>(I18n.t("regulation.field.valueType"));
         valueTypeCombo.setItems(IEnumRegulationValueType.Types.values());
-        valueTypeCombo.setItemLabelGenerator(I18n::enumLabel);
+        valueTypeCombo.setItemLabelGenerator(e -> PilotEnumTag.label(e, "regulation.valueType"));
+        PilotEnumTag.useTagRenderer(valueTypeCombo, "regulation.valueType");
         valueTypeCombo.setValue(IEnumRegulationValueType.Types.STRING);
         valueTypeCombo.setWidthFull();
 
@@ -252,7 +256,8 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         /* SCRIPT group. */
         scriptLanguageCombo = new ComboBox<>(I18n.t("regulation.field.scriptLanguage"));
         scriptLanguageCombo.setItems(IEnumScriptLanguage.Types.values());
-        scriptLanguageCombo.setItemLabelGenerator(I18n::enumLabel);
+        scriptLanguageCombo.setItemLabelGenerator(e -> PilotEnumTag.label(e, "regulation.scriptLanguage"));
+        PilotEnumTag.useTagRenderer(scriptLanguageCombo, "regulation.scriptLanguage");
         scriptLanguageCombo.setValue(IEnumScriptLanguage.Types.SPEL);
         scriptLanguageCombo.setWidthFull();
 
@@ -288,7 +293,8 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
 
         scopeTypeCombo = new ComboBox<>(I18n.t("regulation.field.scopeType"));
         scopeTypeCombo.setItems(IEnumRegulationScopeType.Types.values());
-        scopeTypeCombo.setItemLabelGenerator(I18n::enumLabel);
+        scopeTypeCombo.setItemLabelGenerator(e -> PilotEnumTag.label(e, "regulation.scopeType"));
+        PilotEnumTag.useTagRenderer(scopeTypeCombo, "regulation.scopeType");
         scopeTypeCombo.setValue(IEnumRegulationScopeType.Types.TENANT);
         scopeTypeCombo.setRequired(true);
         scopeTypeCombo.setReadOnly(identityReadOnly);

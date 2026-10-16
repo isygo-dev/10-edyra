@@ -11,6 +11,7 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.enums.IEnumPaymentMethod;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -66,7 +67,8 @@ public class AddPaymentDialog extends PilotActionDialog {
 
         paymentMethodCombo = new ComboBox<>(I18n.t("enrollment.field.payment.method"));
         paymentMethodCombo.setItems(IEnumPaymentMethod.Types.values());
-        paymentMethodCombo.setItemLabelGenerator(I18n::enumLabel);
+        paymentMethodCombo.setItemLabelGenerator(e -> PilotEnumTag.label(e, "enrollment.payment.method"));
+        PilotEnumTag.useTagRenderer(paymentMethodCombo, "enrollment.payment.method");
         paymentMethodCombo.setRequired(true);
 
         referenceField = new TextField(I18n.t("enrollment.field.payment.reference"));
