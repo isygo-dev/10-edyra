@@ -176,7 +176,9 @@
 // ============================================================
 //  Monthly grid (unchanged)
 // ============================================================
-.monthly-grid { width: 100%; }
+.monthly-grid {
+  width: 100%;
+}
 
 .monthly-grid-inner {
   display: grid;
@@ -238,10 +240,21 @@
   display: inline-block;
 }
 
-.event-color-default   { background: $color-primary; }
-.event-color-scheduled { background: $color-success; }
-.event-color-postponed { background: $color-warning; }
-.event-color-cancelled { background: $color-danger; }
+.event-color-default {
+  background: $color-primary;
+}
+
+.event-color-scheduled {
+  background: $color-success;
+}
+
+.event-color-postponed {
+  background: $color-warning;
+}
+
+.event-color-cancelled {
+  background: $color-danger;
+}
 
 .monthly-grid-event-dot-enhanced {
   width: 16px;

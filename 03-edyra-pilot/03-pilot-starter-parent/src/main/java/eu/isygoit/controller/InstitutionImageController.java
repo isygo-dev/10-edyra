@@ -11,7 +11,6 @@ import eu.isygoit.mapper.InstitutionMinMapper;
 import eu.isygoit.model.Institution;
 import eu.isygoit.service.impl.InstitutionImageService;
 import eu.isygoit.service.impl.InstitutionMultiFileService;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 

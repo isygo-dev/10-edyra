@@ -75,6 +75,43 @@ class RecordSection extends Div {
      * View / edit modes
      * ══════════════════════════════════════════════════════════════ */
 
+    private static Component render(StudentRecordModel.Entry entry) {
+        Div field = new Div();
+        field.addClassName("record-field");
+        if (entry.wide()) {
+            field.addClassName("record-field--wide");
+        }
+        if (entry.heading()) {
+            field.addClassName("record-field--heading");
+            field.add(new Span(entry.label()));
+            return field;
+        }
+        if (entry.label() != null) {
+            Span label = new Span(entry.label());
+            label.addClassName("record-field__label");
+            field.add(label);
+        }
+        if (!entry.chips().isEmpty()) {
+            Div chips = new Div();
+            chips.addClassName("record-field__chips");
+            entry.chips().forEach(chip -> {
+                Span tag = new Span(chip);
+                tag.addClassNames("status-chip", "status-chip--info");
+                chips.add(tag);
+            });
+            field.add(chips);
+            return field;
+        }
+        boolean blank = !StringUtils.hasText(entry.value());
+        Span value = new Span(blank ? EMPTY : entry.value());
+        value.addClassName("record-field__value");
+        if (blank) {
+            value.addClassName("record-field__value--empty");
+        }
+        field.add(value);
+        return field;
+    }
+
     void showView() {
         editor = null;
         removeClassName("record-section--editing");
@@ -112,43 +149,6 @@ class RecordSection extends Div {
 
         body.removeAll();
         body.add(editor.component(), actions);
-    }
-
-    private static Component render(StudentRecordModel.Entry entry) {
-        Div field = new Div();
-        field.addClassName("record-field");
-        if (entry.wide()) {
-            field.addClassName("record-field--wide");
-        }
-        if (entry.heading()) {
-            field.addClassName("record-field--heading");
-            field.add(new Span(entry.label()));
-            return field;
-        }
-        if (entry.label() != null) {
-            Span label = new Span(entry.label());
-            label.addClassName("record-field__label");
-            field.add(label);
-        }
-        if (!entry.chips().isEmpty()) {
-            Div chips = new Div();
-            chips.addClassName("record-field__chips");
-            entry.chips().forEach(chip -> {
-                Span tag = new Span(chip);
-                tag.addClassNames("status-chip", "status-chip--info");
-                chips.add(tag);
-            });
-            field.add(chips);
-            return field;
-        }
-        boolean blank = !StringUtils.hasText(entry.value());
-        Span value = new Span(blank ? EMPTY : entry.value());
-        value.addClassName("record-field__value");
-        if (blank) {
-            value.addClassName("record-field__value--empty");
-        }
-        field.add(value);
-        return field;
     }
 
     /**

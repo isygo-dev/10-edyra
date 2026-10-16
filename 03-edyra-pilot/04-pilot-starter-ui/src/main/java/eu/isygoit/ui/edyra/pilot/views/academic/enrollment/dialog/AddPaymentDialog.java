@@ -11,10 +11,10 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.enums.IEnumPaymentMethod;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

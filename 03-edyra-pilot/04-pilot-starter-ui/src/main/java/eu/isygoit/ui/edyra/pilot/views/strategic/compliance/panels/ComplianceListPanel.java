@@ -16,9 +16,9 @@ import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
-import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.ComplianceCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.dialog.CreateComplianceDialog;
 

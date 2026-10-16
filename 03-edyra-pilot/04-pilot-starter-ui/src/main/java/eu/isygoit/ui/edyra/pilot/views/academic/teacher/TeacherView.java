@@ -11,7 +11,6 @@ import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -19,6 +18,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog.CreateTeacherDial
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog.DeleteTeacherDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog.TeacherDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog.UpdateTeacherDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +38,11 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
 
     private final TeacherServiceApi service;
     private final StaffFacadeServiceApi staffService;
+    private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
+
+    // ══════════════════════════════════════════════════════════════
+    //  Contract
+    // ══════════════════════════════════════════════════════════════
 
     @Autowired
     public TeacherView(TeacherServiceApi service, StaffFacadeServiceApi staffService) {
@@ -46,9 +51,9 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         initPaginatedView();
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  Contract
-    // ══════════════════════════════════════════════════════════════
+    private static String join(String first, String last) {
+        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
+    }
 
     @Override
     protected PaginatedResponseDto<TeacherMinDto> fetchPage(int page, int size) {
@@ -98,9 +103,6 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         return true;
     }
 
-
-    private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
-
     private byte[] downloadPhoto(Long staffId) {
         try {
             var response = staffService.downloadImage(staffId);
@@ -111,10 +113,6 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
             log.debug("No photo for staff {}", staffId, e);
         }
         return null;
-    }
-
-    private static String join(String first, String last) {
-        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
     }
 
     @Override

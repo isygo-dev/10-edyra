@@ -13,7 +13,6 @@ import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -21,6 +20,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.subject.dialog.CreateSubjectDial
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.dialog.DeleteSubjectDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.dialog.SubjectDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.dialog.UpdateSubjectDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

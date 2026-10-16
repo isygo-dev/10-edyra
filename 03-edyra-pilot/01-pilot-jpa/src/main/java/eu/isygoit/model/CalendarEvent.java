@@ -3,7 +3,9 @@ package eu.isygoit.model;
 import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.dto.common.DayTimeSlot;
-import eu.isygoit.enums.*;
+import eu.isygoit.enums.IEnumEventCategory;
+import eu.isygoit.enums.IEnumEventPriority;
+import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
@@ -16,7 +18,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
-import eu.isygoit.annotation.Criteria;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.validator.constraints.Length;
 
@@ -117,18 +118,17 @@ public class CalendarEvent extends AuditableEntity<Long> implements ITenantAssig
     // (plus de booléen `cancelled` redondant)
     @Column(name = SchemaColumnConstantName.C_CANCELLATION_REASON, length = 500)
     private String cancellationReason;
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = SchemaColumnConstantName.C_CALENDAR_EVENT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_CALENDAR_EVENT))
+    private List<CalendarEventLinkedFile> additionalFiles;
 
     @Override
     public DayOfWeek getDayOfWeek() {
         return startTime.getDayOfWeek();
     }
 
-    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    @JoinColumn(name = SchemaColumnConstantName.C_CALENDAR_EVENT,
-            referencedColumnName = SchemaColumnConstantName.C_CODE,
-            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_CALENDAR_EVENT))
-    private List<CalendarEventLinkedFile> additionalFiles;
-    
     public boolean getRecurring() {
         return recurrenceRule != null && !recurrenceRule.isEmpty();
     }

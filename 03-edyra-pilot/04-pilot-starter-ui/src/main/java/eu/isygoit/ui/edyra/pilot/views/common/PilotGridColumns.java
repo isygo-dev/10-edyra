@@ -31,23 +31,12 @@ import java.util.function.Function;
 @Slf4j
 public final class PilotGridColumns {
 
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+
     private PilotGridColumns() {
     }
-
-    /**
-     * One row action: an icon button with a tooltip.
-     */
-    public record RowAction<T>(VaadinIcon icon, String tooltip, Consumer<T> handler, boolean danger) {
-
-        public static <T> RowAction<T> of(VaadinIcon icon, String tooltip, Consumer<T> handler) {
-            return new RowAction<>(icon, tooltip, handler, false);
-        }
-
-        public static <T> RowAction<T> danger(VaadinIcon icon, String tooltip, Consumer<T> handler) {
-            return new RowAction<>(icon, tooltip, handler, true);
-        }
-    }
-
 
     /**
      * Enum column rendered as the coloured, translated tag used on the cards.
@@ -60,7 +49,6 @@ public final class PilotGridColumns {
         }).setHeader(header).setAutoWidth(true).setFlexGrow(0);
     }
 
-
     /**
      * Active / inactive column rendered as the coloured tag used on the cards.
      */
@@ -71,9 +59,6 @@ public final class PilotGridColumns {
                     on ? "ACTIVE" : "INACTIVE");
         }).setHeader(header).setAutoWidth(true).setFlexGrow(0);
     }
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     public static String date(LocalDate value) {
         return value == null ? "-" : value.format(DATE_FMT);
@@ -188,5 +173,19 @@ public final class PilotGridColumns {
             }
             return bar;
         }).setHeader("").setAutoWidth(true).setFlexGrow(0);
+    }
+
+    /**
+     * One row action: an icon button with a tooltip.
+     */
+    public record RowAction<T>(VaadinIcon icon, String tooltip, Consumer<T> handler, boolean danger) {
+
+        public static <T> RowAction<T> of(VaadinIcon icon, String tooltip, Consumer<T> handler) {
+            return new RowAction<>(icon, tooltip, handler, false);
+        }
+
+        public static <T> RowAction<T> danger(VaadinIcon icon, String tooltip, Consumer<T> handler) {
+            return new RowAction<>(icon, tooltip, handler, true);
+        }
     }
 }

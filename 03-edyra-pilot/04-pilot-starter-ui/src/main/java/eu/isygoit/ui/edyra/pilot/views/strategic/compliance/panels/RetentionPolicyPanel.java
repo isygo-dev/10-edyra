@@ -16,10 +16,10 @@ import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.filters.StatusFilter;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.RetentionPolicyCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.retentionpolicy.dialog.CreateRetentionPolicyDialog;
 

@@ -207,7 +207,9 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
         return "wams-teacher-card";
     }
 
-    /** Business code as the primary line of the card, with a copy button. */
+    /**
+     * Business code as the primary line of the card, with a copy button.
+     */
     @Override
     protected void buildHeader() {
         super.buildHeader();

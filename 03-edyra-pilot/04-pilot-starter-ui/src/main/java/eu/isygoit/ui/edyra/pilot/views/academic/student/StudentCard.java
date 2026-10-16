@@ -181,7 +181,9 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         return List.of(detailsBtn, editBtn, parentsBtn, recordBtn, deleteBtn);
     }
 
-    /** Business code as the primary line of the card, with a copy button. */
+    /**
+     * Business code as the primary line of the card, with a copy button.
+     */
     @Override
     protected void buildHeader() {
         super.buildHeader();

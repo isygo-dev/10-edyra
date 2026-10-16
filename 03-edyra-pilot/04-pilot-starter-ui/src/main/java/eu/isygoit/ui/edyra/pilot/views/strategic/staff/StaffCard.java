@@ -161,7 +161,9 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
-    /** Business code as the primary line of the card, with a copy button. */
+    /**
+     * Business code as the primary line of the card, with a copy button.
+     */
     @Override
     protected void buildHeader() {
         super.buildHeader();

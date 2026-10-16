@@ -15,9 +15,9 @@ import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels.RegulationsPanel;
 
 /**

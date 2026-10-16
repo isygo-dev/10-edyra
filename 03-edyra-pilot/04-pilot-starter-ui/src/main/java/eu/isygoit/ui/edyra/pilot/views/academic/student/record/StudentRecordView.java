@@ -9,8 +9,6 @@ import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.BeforeEvent;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.HasUrlParameter;
@@ -23,8 +21,8 @@ import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
+import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentAcademicPickers;
@@ -233,8 +231,7 @@ public class StudentRecordView extends Div implements HasUrlParameter<Long>, Has
         Supplier<RecordSection.Editor> editor = switch (id) {
             case StudentRecordModel.IDENTITY -> () -> StudentRecordEditors.identity(target);
             case StudentRecordModel.CONTACT -> () -> StudentRecordEditors.contact(target);
-            case StudentRecordModel.ACADEMIC ->
-                    () -> StudentRecordEditors.academic(target, levelService, classService);
+            case StudentRecordModel.ACADEMIC -> () -> StudentRecordEditors.academic(target, levelService, classService);
             case StudentRecordModel.FAMILY -> () -> StudentRecordEditors.family(target, parentService);
             case StudentRecordModel.LEARNING -> () -> StudentRecordEditors.learning(target);
             case StudentRecordModel.NOTES -> () -> StudentRecordEditors.notes(target);

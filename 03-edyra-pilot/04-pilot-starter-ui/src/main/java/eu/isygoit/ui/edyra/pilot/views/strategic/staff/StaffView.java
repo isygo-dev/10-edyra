@@ -13,10 +13,10 @@ import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.CreateStaffDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.DeleteStaffDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategic.staff.dialog.StaffDetailsViewDialog;
@@ -40,6 +40,11 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     private final StaffFacadeServiceApi service;
     private final SchoolLevelServiceApi levelService;
     private final SubjectServiceApi subjectService;
+    private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
+
+    // ══════════════════════════════════════════════════════════════
+    //  Contract
+    // ══════════════════════════════════════════════════════════════
 
     @Autowired
     public StaffView(StaffFacadeServiceApi service,
@@ -51,9 +56,9 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         initPaginatedView();
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  Contract
-    // ══════════════════════════════════════════════════════════════
+    private static String join(String first, String last) {
+        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
+    }
 
     @Override
     protected PaginatedResponseDto<StaffMinDto> fetchPage(int page, int size) {
@@ -104,9 +109,6 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         return true;
     }
 
-
-    private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
-
     private byte[] downloadPhoto(Long id) {
         try {
             var response = service.downloadImage(id);
@@ -117,10 +119,6 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
             log.debug("No photo for staff {}", id, e);
         }
         return null;
-    }
-
-    private static String join(String first, String last) {
-        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
     }
 
     @Override

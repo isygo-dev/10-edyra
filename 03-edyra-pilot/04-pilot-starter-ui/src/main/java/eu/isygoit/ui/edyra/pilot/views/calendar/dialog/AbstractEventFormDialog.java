@@ -66,7 +66,9 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 abstract class AbstractEventFormDialog extends PilotActionDialog {
 
     final CalendarEventServiceApi service;
-    /** Same facade instance as {@link #service}, viewed as the multi-file API. */
+    /**
+     * Same facade instance as {@link #service}, viewed as the multi-file API.
+     */
     final CalendarEventMultiFileServiceApi fileService;
 
     private final String messagePrefix;
@@ -116,7 +118,9 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
 
     abstract boolean persist(CalendarEventDto dto);
 
-    /** Hook for subclasses that want downloads/deletes on the attachments manager. */
+    /**
+     * Hook for subclasses that want downloads/deletes on the attachments manager.
+     */
     AdditionalFilesManager<CalendarEventLinkedFileDto> customizeMultiFile(
             AdditionalFilesManager<CalendarEventLinkedFileDto> manager) {
         return manager;
@@ -261,7 +265,9 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /** Recomputes the human-readable summary from the current rule field value. */
+    /**
+     * Recomputes the human-readable summary from the current rule field value.
+     */
     private void refreshRecurrenceSummary() {
         if (recurrenceSummarySpan == null) return;
         String rule = recurrenceRuleField != null ? recurrenceRuleField.getValue() : null;

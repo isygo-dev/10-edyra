@@ -17,9 +17,9 @@ import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
-import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.IncidentCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog.CreateIncidentDialog;
 

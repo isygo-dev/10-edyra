@@ -34,18 +34,6 @@ final class StudentRecordFamily {
     private StudentRecordFamily() {
     }
 
-    /**
-     * One parent card. {@code details} are label/value pairs (empty values already dropped).
-     */
-    record Parent(String role, String name, String code, byte[] photo, List<String[]> details, boolean missing) {
-    }
-
-    /**
-     * A family unit: its father and mother ({@code null} parents are given as {@code missing} cards).
-     */
-    record Unit(String title, Parent father, Parent mother) {
-    }
-
     static List<Unit> load(StudentDto student, ParentFacadeServiceApi parentService) {
         List<StudentParentLinkDto> links = student.getParents() == null ? List.of() : student.getParents();
         Map<Object, Parent> cache = new HashMap<>();
@@ -132,10 +120,6 @@ final class StudentRecordFamily {
                 .filter(StringUtils::hasText).reduce((a, b) -> a + ", " + b).orElse(null);
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Screen rendering
-     * ══════════════════════════════════════════════════════════════ */
-
     /**
      * Father and mother cards (large square rounded photo, name, code, all details) for each family unit.
      */
@@ -194,6 +178,10 @@ final class StudentRecordFamily {
         return card;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Screen rendering
+     * ══════════════════════════════════════════════════════════════ */
+
     private static Component photo(Parent parent) {
         if (parent.photo() != null) {
             byte[] bytes = parent.photo();
@@ -205,5 +193,17 @@ final class StudentRecordFamily {
         Div placeholder = new Div(VaadinIcon.USER.create());
         placeholder.addClassNames("student-parent-card__photo", "student-parent-card__photo--empty");
         return placeholder;
+    }
+
+    /**
+     * One parent card. {@code details} are label/value pairs (empty values already dropped).
+     */
+    record Parent(String role, String name, String code, byte[] photo, List<String[]> details, boolean missing) {
+    }
+
+    /**
+     * A family unit: its father and mother ({@code null} parents are given as {@code missing} cards).
+     */
+    record Unit(String title, Parent father, Parent mother) {
     }
 }

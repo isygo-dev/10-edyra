@@ -246,8 +246,8 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
 
     private void initializeViews() {
         monthlyView = new MonthlyView(calendarService, this::onDayClick, this::refreshCurrentView);
-        weeklyView  = new WeeklyView(calendarService, this::onDayClick, this::refreshCurrentView);
-        dailyView   = new DailyView(calendarService, this::refreshCurrentView);
+        weeklyView = new WeeklyView(calendarService, this::onDayClick, this::refreshCurrentView);
+        dailyView = new DailyView(calendarService, this::refreshCurrentView);
         viewContainer.add(monthlyView, weeklyView, dailyView);
         monthlyView.setVisible(true);
         weeklyView.setVisible(false);
@@ -314,8 +314,8 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
 
         datePicker.setLabel(switch (currentMode) {
             case MONTH -> title;
-            case WEEK  -> I18n.t("calendar.week.label", currentDate.format(DAY_FMT));
-            case DAY   -> currentDate.format(DAY_FMT);
+            case WEEK -> I18n.t("calendar.week.label", currentDate.format(DAY_FMT));
+            case DAY -> currentDate.format(DAY_FMT);
         });
     }
 

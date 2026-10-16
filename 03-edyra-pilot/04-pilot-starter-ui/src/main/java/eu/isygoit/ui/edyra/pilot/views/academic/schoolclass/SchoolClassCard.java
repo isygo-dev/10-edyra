@@ -208,7 +208,9 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         // nothing
     }
 
-    /** Business code as the primary line of the card, with a copy button. */
+    /**
+     * Business code as the primary line of the card, with a copy button.
+     */
     @Override
     protected void buildHeader() {
         super.buildHeader();

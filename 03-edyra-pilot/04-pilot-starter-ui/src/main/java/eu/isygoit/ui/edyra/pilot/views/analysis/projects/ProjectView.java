@@ -17,7 +17,6 @@ import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.dto.data.ProjectMinDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -25,6 +24,7 @@ import eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog.CreateProjectDia
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog.DeleteProjectDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog.ProjectDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.dialog.UpdateProjectDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

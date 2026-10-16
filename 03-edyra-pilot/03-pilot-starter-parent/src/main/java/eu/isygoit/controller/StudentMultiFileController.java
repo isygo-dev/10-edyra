@@ -14,7 +14,6 @@ import eu.isygoit.mapper.StudentMinMapper;
 import eu.isygoit.model.Student;
 import eu.isygoit.service.impl.StudentMultiFileService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 

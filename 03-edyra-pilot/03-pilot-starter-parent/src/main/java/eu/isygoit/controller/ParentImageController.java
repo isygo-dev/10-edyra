@@ -10,7 +10,6 @@ import eu.isygoit.mapper.ParentMapper;
 import eu.isygoit.mapper.ParentMinMapper;
 import eu.isygoit.model.Parent;
 import eu.isygoit.service.impl.ParentImageService;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 

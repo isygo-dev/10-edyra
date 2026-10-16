@@ -2,11 +2,7 @@ package eu.isygoit.service.mock;
 
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.ParentDto;
-import eu.isygoit.dto.data.ParentLinkedFileDto;
-import eu.isygoit.dto.data.ParentMinDto;
-import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.dto.data.StudentMinDto;
+import eu.isygoit.dto.data.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -28,6 +24,24 @@ import java.util.*;
 public class ParentMockService implements ParentFacadeServiceApi {
 
     private final MockStore store;
+
+    private static StudentMinDto toStudentMin(StudentDto student) {
+        return StudentMinDto.builder()
+                .id(student.getId())
+                .code(student.getCode())
+                .status(student.getStatus())
+                .firstName(student.getFirstName())
+                .lastName(student.getLastName())
+                .email(student.getEmail())
+                .phone(student.getPhone())
+                .imagePath(student.getImagePath())
+                .originalFileName(student.getOriginalFileName())
+                .admissionNumber(student.getAdmissionNumber())
+                .registrationNumber(student.getRegistrationNumber())
+                .gender(student.getGender())
+                .title(student.getTitle())
+                .build();
+    }
 
     @Override
     public ResponseEntity<List<ParentMinDto>> findAllList() {
@@ -92,24 +106,6 @@ public class ParentMockService implements ParentFacadeServiceApi {
                 .sorted(byName)
                 .map(ParentMockService::toStudentMin)
                 .toList());
-    }
-
-    private static StudentMinDto toStudentMin(StudentDto student) {
-        return StudentMinDto.builder()
-                .id(student.getId())
-                .code(student.getCode())
-                .status(student.getStatus())
-                .firstName(student.getFirstName())
-                .lastName(student.getLastName())
-                .email(student.getEmail())
-                .phone(student.getPhone())
-                .imagePath(student.getImagePath())
-                .originalFileName(student.getOriginalFileName())
-                .admissionNumber(student.getAdmissionNumber())
-                .registrationNumber(student.getRegistrationNumber())
-                .gender(student.getGender())
-                .title(student.getTitle())
-                .build();
     }
 
     @Override

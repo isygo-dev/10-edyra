@@ -13,15 +13,11 @@ import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.CreateParentDialog;
-import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.DeleteParentDialog;
-import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.ParentChildrenDialog;
-import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.ParentDetailsViewDialog;
-import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.UpdateParentDialog;
+import eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog.*;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +36,11 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
 
     private final ParentFacadeServiceApi service;
     private final StudentFacadeServiceApi studentService;
+    private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
+
+    // ══════════════════════════════════════════════════════════════
+    //  Contract
+    // ══════════════════════════════════════════════════════════════
 
     @Autowired
     public ParentView(ParentFacadeServiceApi service, StudentFacadeServiceApi studentService) {
@@ -48,9 +49,9 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
         initPaginatedView();
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  Contract
-    // ══════════════════════════════════════════════════════════════
+    private static String join(String first, String last) {
+        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
+    }
 
     @Override
     protected PaginatedResponseDto<ParentMinDto> fetchPage(int page, int size) {
@@ -100,9 +101,6 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
         return true;
     }
 
-
-    private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
-
     private byte[] downloadPhoto(Long id) {
         try {
             var response = service.downloadImage(id);
@@ -113,10 +111,6 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
             log.debug("No photo for parent {}", id, e);
         }
         return null;
-    }
-
-    private static String join(String first, String last) {
-        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
     }
 
     @Override

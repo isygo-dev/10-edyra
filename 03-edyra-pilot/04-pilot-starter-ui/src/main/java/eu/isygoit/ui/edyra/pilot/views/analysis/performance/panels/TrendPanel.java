@@ -1,13 +1,11 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels;
 
 import com.storedobject.chart.*;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.api.PerformanceServiceApi;
@@ -21,11 +19,10 @@ public class TrendPanel extends VerticalLayout {
 
     private final PerformanceServiceApi service;
     private final Runnable onUpdateStats;
-
-    private String selectedClass;
-    private String selectedSubject;
     private final Div chartContainer = new Div();
     private final ProgressBar loadingBar = new ProgressBar();
+    private String selectedClass;
+    private String selectedSubject;
 
     public TrendPanel(PerformanceServiceApi service, Runnable onUpdateStats) {
         this.service = service;

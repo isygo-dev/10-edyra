@@ -33,7 +33,8 @@ public final class PilotCardTable<T> {
     private boolean tableMode;
     private Button cardsButton;
     private Button tableButton;
-    private Runnable onModeChange = () -> { };
+    private Runnable onModeChange = () -> {
+    };
 
     /**
      * @param cardsContainer the container the panel fills with cards
@@ -43,6 +44,19 @@ public final class PilotCardTable<T> {
         this.cardsContainer = cardsContainer;
         this.modeKey = "view-mode:" + modeKey;
         this.grid.setVisible(false);
+    }
+
+    private static Component findByClass(Component root, String cssClass) {
+        if (root.getElement().getClassList().contains(cssClass)) {
+            return root;
+        }
+        for (Component child : root.getChildren().toList()) {
+            Component found = findByClass(child, cssClass);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     /**
@@ -145,18 +159,5 @@ public final class PilotCardTable<T> {
         tableButton.getElement().setAttribute("aria-pressed", String.valueOf(tableMode));
         cardsButton.setClassName("view-mode-switch__button--active", !tableMode);
         tableButton.setClassName("view-mode-switch__button--active", tableMode);
-    }
-
-    private static Component findByClass(Component root, String cssClass) {
-        if (root.getElement().getClassList().contains(cssClass)) {
-            return root;
-        }
-        for (Component child : root.getChildren().toList()) {
-            Component found = findByClass(child, cssClass);
-            if (found != null) {
-                return found;
-            }
-        }
-        return null;
     }
 }

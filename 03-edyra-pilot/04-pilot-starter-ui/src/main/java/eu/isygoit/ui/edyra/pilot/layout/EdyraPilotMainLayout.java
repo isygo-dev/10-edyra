@@ -3,8 +3,8 @@ package eu.isygoit.ui.edyra.pilot.layout;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.dependency.CssImport;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.sidenav.SideNav;
@@ -24,16 +24,8 @@ import java.util.Map;
 public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigationObserver {
 
     private static final String DASHBOARD_ROUTE = "edyra-pilot/dashboard";
-
-    /**
-     * A page reached from a menu entry but not listed in the menu itself (e.g. the student record).
-     */
-    private record ChildPage(String route, String parentRoute, String labelKey) {
-    }
-
     private static final List<ChildPage> CHILD_PAGES = List.of(
             new ChildPage("edyra-pilot/student-record", "edyra-pilot/students", "record.title"));
-
     /**
      * Menu route -> {section label or null, entry label}. Filled while the drawer is built, which happens in the
      * superclass constructor, hence no initializer here and the lazy accessors below.
@@ -41,6 +33,9 @@ public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigat
     private Map<String, String[]> menuTrails;
     private Breadcrumbs breadcrumbs;
     private Div contentHost;
+    private Map<String, CollapsibleNavSection> sectionsByLabel;
+    private String registeringSection;
+    private String registeringSectionRoute;
 
     private Map<String, String[]> menuTrails() {
         if (menuTrails == null) {
@@ -49,12 +44,9 @@ public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigat
         return menuTrails;
     }
 
-    private Map<String, CollapsibleNavSection> sectionsByLabel;
-
-    private String registeringSection;
-    private String registeringSectionRoute;
-
-    /** A section links to its first entry. */
+    /**
+     * A section links to its first entry.
+     */
     private String sectionRoute(String route) {
         if (registeringSection != null && registeringSectionRoute == null) {
             registeringSectionRoute = route;
@@ -62,7 +54,9 @@ public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigat
         return registeringSectionRoute;
     }
 
-    /** Builds a menu entry and records its breadcrumb trail (section label set by the caller beforehand). */
+    /**
+     * Builds a menu entry and records its breadcrumb trail (section label set by the caller beforehand).
+     */
     private SideNavItem nav(String label, String route, VaadinIcon icon) {
         menuTrails().put(route, new String[]{registeringSection, label, sectionRoute(route)});
         return navItem(label, route, icon);
@@ -97,7 +91,9 @@ public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigat
         }
     }
 
-    /** After a refresh or a deep link, opens the menu group that holds the current page. */
+    /**
+     * After a refresh or a deep link, opens the menu group that holds the current page.
+     */
     private void expandSectionOf(String path) {
         if (sectionsByLabel == null) {
             return;
@@ -263,5 +259,11 @@ public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigat
         Scroller scroller = new Scroller(layout);
         scroller.setSizeFull();
         return scroller;
+    }
+
+    /**
+     * A page reached from a menu entry but not listed in the menu itself (e.g. the student record).
+     */
+    private record ChildPage(String route, String parentRoute, String labelKey) {
     }
 }

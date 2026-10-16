@@ -17,9 +17,9 @@ import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
-import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.RiskAssessmentCard;
 import eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.dialog.CreateRiskAssessmentDialog;
 

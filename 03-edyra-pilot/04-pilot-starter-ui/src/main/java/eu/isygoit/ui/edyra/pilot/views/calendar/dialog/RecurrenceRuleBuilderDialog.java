@@ -297,8 +297,10 @@ public class RecurrenceRuleBuilderDialog extends PilotActionDialog {
                     }
                 }
                 case "INTERVAL" -> {
-                    try { intervalField.setValue(Integer.parseInt(value)); }
-                    catch (NumberFormatException ignored) { }
+                    try {
+                        intervalField.setValue(Integer.parseInt(value));
+                    } catch (NumberFormatException ignored) {
+                    }
                 }
                 case "BYDAY" -> {
                     for (String d : value.split(",")) {
@@ -307,21 +309,25 @@ public class RecurrenceRuleBuilderDialog extends PilotActionDialog {
                     }
                 }
                 case "BYMONTHDAY" -> {
-                    try { dayOfMonthField.setValue(Integer.parseInt(value)); }
-                    catch (NumberFormatException ignored) { }
+                    try {
+                        dayOfMonthField.setValue(Integer.parseInt(value));
+                    } catch (NumberFormatException ignored) {
+                    }
                 }
                 case "COUNT" -> {
                     try {
                         countField.setValue(Integer.parseInt(value));
                         endModeGroup.setValue(MODE_COUNT);
-                    } catch (NumberFormatException ignored) { }
+                    } catch (NumberFormatException ignored) {
+                    }
                 }
                 case "UNTIL" -> {
                     try {
                         LocalDate d = LocalDateTime.parse(value, UNTIL_FMT).toLocalDate();
                         untilPicker.setValue(d);
                         endModeGroup.setValue(MODE_UNTIL);
-                    } catch (Exception ignored) { }
+                    } catch (Exception ignored) {
+                    }
                 }
                 default -> { /* unsupported key — user keeps the raw value in the field */ }
             }

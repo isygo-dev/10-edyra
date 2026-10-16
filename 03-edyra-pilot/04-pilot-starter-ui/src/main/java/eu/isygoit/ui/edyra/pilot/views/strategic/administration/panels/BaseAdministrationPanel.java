@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
@@ -15,8 +15,8 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
 import eu.isygoit.ui.common.filters.StatusFilter;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -46,23 +46,22 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
 
     // ─── Layout ────────────────────────────────────────────────────
     protected final Div cardsContainer = new Div();
-    /** Cards / table switch; the table exists when {@link #configureTable} returns true. */
+    /**
+     * Cards / table switch; the table exists when {@link #configureTable} returns true.
+     */
     protected final PilotCardTable<T> table = new PilotCardTable<>(cardsContainer, getClass().getName());
     protected final TextField searchField = new TextField();
     protected final ProgressBar loadingBar = new ProgressBar();
     protected final Button addButton;
     protected final Runnable onRefreshCallback;
-
+    private final Div filtersSlot = new Div();
     // ─── Data ──────────────────────────────────────────────────────
     public List<T> currentItems = new ArrayList<>();
     protected List<T> allItems = new ArrayList<>();
-
     /**
      * Criteria string produced by the filter bar; {@code null} when none.
      */
     protected String currentCriteria;
-
-    private final Div filtersSlot = new Div();
     private boolean filtersBuilt;
 
     protected BaseAdministrationPanel(Runnable onRefreshCallback) {
@@ -106,20 +105,6 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         add(table.grid());
     }
 
-    @Override
-    protected void onAttach(AttachEvent attachEvent) {
-        super.onAttach(attachEvent);
-        if (!filtersBuilt) {
-            filtersBuilt = true;
-            table.configure(this::configureTable, this::renderCards);
-            renderCards();
-            Component filters = buildAdditionalFilters();
-            if (filters != null) {
-                filtersSlot.add(filters);
-            }
-        }
-    }
-
     /**
      * Concatenates a base criteria string with any number of extra
      * criteria clauses using {@code &}. Blank/null fragments are skipped.
@@ -133,6 +118,20 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
             sb.append(e);
         }
         return sb.length() == 0 ? null : sb.toString();
+    }
+
+    @Override
+    protected void onAttach(AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+        if (!filtersBuilt) {
+            filtersBuilt = true;
+            table.configure(this::configureTable, this::renderCards);
+            renderCards();
+            Component filters = buildAdditionalFilters();
+            if (filters != null) {
+                filtersSlot.add(filters);
+            }
+        }
     }
 
     protected HorizontalLayout buildToolbar() {

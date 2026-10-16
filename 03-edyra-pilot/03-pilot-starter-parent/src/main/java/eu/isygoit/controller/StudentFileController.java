@@ -10,7 +10,6 @@ import eu.isygoit.mapper.StudentMapper;
 import eu.isygoit.mapper.StudentMinMapper;
 import eu.isygoit.model.Student;
 import eu.isygoit.service.impl.StudentFileService;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 

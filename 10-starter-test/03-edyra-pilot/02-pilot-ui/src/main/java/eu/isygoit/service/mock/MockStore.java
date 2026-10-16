@@ -1935,9 +1935,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("enseignants@jules-ferry.edu"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Évaluation P2 — Mathématiques (CM2)",
@@ -1948,9 +1948,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.HIGH,
                 List.of("familles-cm2@jules-ferry.fr", "prof.9@jules-ferry.edu"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Évaluation P2 — Français (CM1)",
@@ -1961,9 +1961,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.HIGH,
                 List.of("familles-cm1@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Réunion pédagogique",
@@ -1974,9 +1974,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("enseignants@jules-ferry.edu"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Cross de l'école",
@@ -1987,9 +1987,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("familles@jules-ferry.fr", "prof.3@jules-ferry.edu"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Conseil de classe CP-A",
@@ -2000,9 +2000,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("prof.1@jules-ferry.edu", "direction@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         /* ── TODAY ────────────────────────────────────────────────────── */
@@ -2014,9 +2014,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.HIGH,
                 List.of("direction@jules-ferry.fr", "parents@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         /* ── THIS WEEK (TODAY+1 .. TODAY+7) ───────────────────────────── */
@@ -2028,9 +2028,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("familles-cp@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Conseil de classe CP-B",
@@ -2041,9 +2041,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("prof.2@jules-ferry.edu", "direction@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Piscine — cycle natation CM1",
@@ -2066,9 +2066,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("familles-ce1@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Atelier numérique",
@@ -2091,9 +2091,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.HIGH,
                 List.of("familles@jules-ferry.fr", "enseignants@jules-ferry.edu"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Sortie au musée d'Aquitaine",
@@ -2104,9 +2104,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("familles@jules-ferry.fr", "prof.7@jules-ferry.edu"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         /* ── NEXT WEEK (TODAY+8 .. TODAY+14) ──────────────────────────── */
@@ -2118,9 +2118,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.LOW,
                 List.of(),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Conseil de classe CE1-A",
@@ -2131,9 +2131,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("prof.3@jules-ferry.edu", "direction@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Conseil de discipline",
@@ -2144,9 +2144,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.URGENT,
                 List.of("direction@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Tournoi de handball inter-classes",
@@ -2157,9 +2157,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("prof.3@jules-ferry.edu"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Cinéma — film documentaire",
@@ -2170,9 +2170,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("prof.3@jules-ferry.edu"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Café des parents",
@@ -2183,9 +2183,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.LOW,
                 List.of("familles@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Fin des vacances scolaires",
@@ -2195,9 +2195,9 @@ public class MockStore {
                 IEnumEventCategory.Types.PARENT_MEETING,
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.LOW,
-                List.of(), null, 
-                null, 
-                null, 
+                List.of(), null,
+                null,
+                null,
                 null);
 
         /* ── WEEK AFTER (TODAY+15 .. TODAY+21) ────────────────────────── */
@@ -2209,9 +2209,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.HIGH,
                 List.of("familles-cm2@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Atelier théâtre",
@@ -2234,9 +2234,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("prof.5@jules-ferry.edu", "direction@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Formation secourisme PSC1",
@@ -2247,9 +2247,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("enseignants@jules-ferry.edu"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Spectacle de fin d'année",
@@ -2260,9 +2260,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.HIGH,
                 List.of("familles@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Fête de l'école",
@@ -2273,9 +2273,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("familles@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         /* ── LOOK-AHEAD (TODAY+22 .. TODAY+50) ────────────────────────── */
@@ -2287,9 +2287,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("familles-futures@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Exposition Art à l'école",
@@ -2300,9 +2300,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.LOW,
                 List.of("familles@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Réunion parents CM1",
@@ -2313,9 +2313,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("familles-cm1@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Conseil de classe CM1-A",
@@ -2326,9 +2326,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("prof.7@jules-ferry.edu", "direction@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Conseil de classe CM2-A",
@@ -2339,9 +2339,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("prof.9@jules-ferry.edu", "direction@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Remise des prix",
@@ -2352,9 +2352,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.HIGH,
                 List.of("familles@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Conseil d'école — dernier trimestre",
@@ -2365,9 +2365,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.HIGH,
                 List.of("direction@jules-ferry.fr", "parents@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Pré-inscriptions rentrée prochaine",
@@ -2378,9 +2378,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.HIGH,
                 List.of("familles-futures@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Réunion préparatoire rentrée",
@@ -2391,9 +2391,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.NORMAL,
                 List.of("enseignants@jules-ferry.edu"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
 
         event("Remise des livrets de fin d'année",
@@ -2404,9 +2404,9 @@ public class MockStore {
                 IEnumTimeSlotStatus.Types.SCHEDULED,
                 IEnumEventPriority.Types.HIGH,
                 List.of("familles@jules-ferry.fr"),
-                null, 
-                null, 
-                null, 
+                null,
+                null,
+                null,
                 null);
     }
 

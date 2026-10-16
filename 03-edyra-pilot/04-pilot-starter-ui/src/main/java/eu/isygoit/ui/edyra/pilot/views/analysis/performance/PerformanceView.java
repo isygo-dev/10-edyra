@@ -41,6 +41,7 @@ public class PerformanceView extends ManagementVerticalView implements HasDynami
     private Tab byClassTab;
     private Tab bySubjectTab;
     private Tab trendTab;
+
     @Autowired
     public PerformanceView(PerformanceServiceApi service) {
         this.service = service;

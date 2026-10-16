@@ -53,6 +53,7 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
     private Tab retentionTab;
     private Tab riskTab;
     private Tab incidentTab;
+
     @Autowired
     public ComplianceView(ComplianceServiceApi complianceService,
                           AuditLogServiceApi auditLogService,

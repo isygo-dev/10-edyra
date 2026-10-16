@@ -1,7 +1,6 @@
 package eu.isygoit.edyra.feign.pilot;
 
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
-import eu.isygoit.api.CalendarEventServiceApi;
 import eu.isygoit.config.FeignConfig;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.context.annotation.Profile;

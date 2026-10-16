@@ -13,12 +13,6 @@ import java.util.Optional;
  */
 public final class CityCoordinates {
 
-    /**
-     * A latitude/longitude pair in degrees.
-     */
-    public record Position(double latitude, double longitude) {
-    }
-
     private static final Map<String, Position> BY_CITY = Map.ofEntries(
             // Bordeaux area
             entry("Bordeaux", 44.8378, -0.5792),
@@ -70,5 +64,11 @@ public final class CityCoordinates {
     private static String normalize(String city) {
         String decomposed = Normalizer.normalize(city.trim(), Normalizer.Form.NFD);
         return decomposed.replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * A latitude/longitude pair in degrees.
+     */
+    public record Position(double latitude, double longitude) {
     }
 }

@@ -1,25 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.student.record;
 
-import com.itextpdf.text.BaseColor;
-import com.itextpdf.text.Document;
-import com.itextpdf.text.DocumentException;
-import com.itextpdf.text.Element;
-import com.itextpdf.text.Font;
-import com.itextpdf.text.Image;
-import com.itextpdf.text.PageSize;
-import com.itextpdf.text.Paragraph;
-import com.itextpdf.text.Phrase;
-import com.itextpdf.text.Rectangle;
-import com.itextpdf.text.pdf.BaseFont;
-import com.itextpdf.text.pdf.ColumnText;
-import com.itextpdf.text.pdf.FontSelector;
-import com.itextpdf.text.pdf.PdfContentByte;
-import com.itextpdf.text.pdf.PdfPCell;
-import com.itextpdf.text.pdf.PdfPTable;
-import com.itextpdf.text.pdf.PdfPageEventHelper;
-import com.itextpdf.text.pdf.PdfTemplate;
-import com.itextpdf.text.pdf.BarcodeQRCode;
-import com.itextpdf.text.pdf.PdfWriter;
+import com.itextpdf.text.*;
+import com.itextpdf.text.pdf.*;
 import com.itextpdf.text.pdf.qrcode.EncodeHintType;
 import com.itextpdf.text.pdf.qrcode.ErrorCorrectionLevel;
 import eu.isygoit.dto.data.StudentDto;
@@ -55,7 +37,9 @@ final class StudentRecordPdf {
     private static final float TOTAL_WIDTH = 24f;
     private static final String EMPTY = "\u2014";
 
-    /** Bundled Arabic-capable font (SIL OFL); system fonts below are only a fallback. */
+    /**
+     * Bundled Arabic-capable font (SIL OFL); system fonts below are only a fallback.
+     */
     private static final String BUNDLED_FONT = "/fonts/NotoNaskhArabic-Regular.ttf";
 
     private static final String[] UNICODE_FONTS = {
@@ -67,10 +51,9 @@ final class StudentRecordPdf {
             "/System/Library/Fonts/Supplemental/Arial.ttf",
             "/Library/Fonts/Arial Unicode.ttf"
     };
-
+    private static final BaseColor BRAND_DARK = new BaseColor(30, 64, 175);
+    private static final BaseColor ACCENT = new BaseColor(245, 158, 11);
     private final boolean rtl;
-    private String url;
-    private String reference;
     private final BaseFont base;
     private final BaseFont latin;
     private final Font titleFont;
@@ -80,6 +63,8 @@ final class StudentRecordPdf {
     private final Font labelFont;
     private final Font valueFont;
     private final Font smallFont;
+    private String url;
+    private String reference;
 
     private StudentRecordPdf(Locale locale) throws DocumentException, java.io.IOException {
         this.rtl = "ar".equalsIgnoreCase(locale.getLanguage());
@@ -93,6 +78,10 @@ final class StudentRecordPdf {
         valueFont = new Font(base, 10, Font.NORMAL, INK);
         smallFont = new Font(base, 8, Font.NORMAL, MUTED);
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Document
+     * ══════════════════════════════════════════════════════════════ */
 
     /**
      * @param photo the profile photo bytes, or {@code null}
@@ -130,9 +119,59 @@ final class StudentRecordPdf {
         return BaseFont.createFont(BaseFont.HELVETICA, BaseFont.CP1252, BaseFont.NOT_EMBEDDED);
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Document
-     * ══════════════════════════════════════════════════════════════ */
+    private static void addChip(List<String> labels, List<Boolean> primary, String label, boolean main) {
+        if (StringUtils.hasText(label)) {
+            labels.add(label);
+            primary.add(main);
+        }
+    }
+
+    private static void addFact(List<String[]> facts, String labelKey, String value) {
+        if (StringUtils.hasText(value)) {
+            facts.add(new String[]{I18n.t(labelKey), value});
+        }
+    }
+
+    private static String initialsOf(String name) {
+        String[] parts = name == null ? new String[0] : name.trim().split("\\s+");
+        String first = parts.length > 0 && !parts[0].isEmpty() ? parts[0].substring(0, 1) : "";
+        String last = parts.length > 1 && !parts[parts.length - 1].isEmpty()
+                ? parts[parts.length - 1].substring(0, 1) : "";
+        String initials = (first + last).toUpperCase();
+        return initials.isEmpty() ? "?" : initials;
+    }
+
+    private static Image image(byte[] photo) {
+        if (photo == null || photo.length == 0) {
+            return null;
+        }
+        try {
+            return Image.getInstance(photo);
+        } catch (Exception ex) {
+            log.warn("The student photo cannot be embedded in the PDF", ex);
+            return null;
+        }
+    }
+
+    private static String initials(StudentDto student) {
+        String first = StringUtils.hasText(student.getFirstName()) ? student.getFirstName().substring(0, 1) : "";
+        String last = StringUtils.hasText(student.getLastName()) ? student.getLastName().substring(0, 1) : "";
+        String initials = (first + last).toUpperCase();
+        return initials.isEmpty() ? "?" : initials;
+    }
+
+    private static void append(StringBuilder line, String part) {
+        if (StringUtils.hasText(part)) {
+            if (!line.isEmpty()) {
+                line.append("   \u2022   ");
+            }
+            line.append(part);
+        }
+    }
+
+    private static String text(String value) {
+        return StringUtils.hasText(value) ? value : EMPTY;
+    }
 
     private byte[] render(StudentDto student, byte[] photo, List<StudentRecordModel.Section> sections,
                           List<StudentRecordFamily.Unit> family)
@@ -169,9 +208,6 @@ final class StudentRecordPdf {
         document.close();
         return out.toByteArray();
     }
-
-    private static final BaseColor BRAND_DARK = new BaseColor(30, 64, 175);
-    private static final BaseColor ACCENT = new BaseColor(245, 158, 11);
 
     /**
      * Header: a brand band (framed photo, caption, large name, rounded chips), an accent stripe and a strip of the
@@ -346,13 +382,6 @@ final class StudentRecordPdf {
         return table;
     }
 
-    private static void addChip(List<String> labels, List<Boolean> primary, String label, boolean main) {
-        if (StringUtils.hasText(label)) {
-            labels.add(label);
-            primary.add(main);
-        }
-    }
-
     /**
      * Light strip under the band with the key contact facts (email, phone, enrolment date, classes).
      */
@@ -383,13 +412,6 @@ final class StudentRecordPdf {
         }
         return table;
     }
-
-    private static void addFact(List<String[]> facts, String labelKey, String value) {
-        if (StringUtils.hasText(value)) {
-            facts.add(new String[]{I18n.t(labelKey), value});
-        }
-    }
-
 
     private PdfPTable sectionTable(StudentRecordModel.Section section) throws DocumentException {
         PdfPTable table = new PdfPTable(4);
@@ -527,6 +549,10 @@ final class StudentRecordPdf {
         return line;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
+
     private int start() {
         return rtl ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT;
     }
@@ -632,15 +658,6 @@ final class StudentRecordPdf {
         return cell;
     }
 
-    private static String initialsOf(String name) {
-        String[] parts = name == null ? new String[0] : name.trim().split("\\s+");
-        String first = parts.length > 0 && !parts[0].isEmpty() ? parts[0].substring(0, 1) : "";
-        String last = parts.length > 1 && !parts[parts.length - 1].isEmpty()
-                ? parts[parts.length - 1].substring(0, 1) : "";
-        String initials = (first + last).toUpperCase();
-        return initials.isEmpty() ? "?" : initials;
-    }
-
     private PdfPTable signatures() throws DocumentException {
         PdfPTable table = new PdfPTable(2);
         table.setWidthPercentage(100);
@@ -655,10 +672,6 @@ final class StudentRecordPdf {
         }
         return table;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
 
     private PdfPCell cell(BaseColor background, float padding) {
         PdfPCell cell = new PdfPCell();
@@ -696,36 +709,29 @@ final class StudentRecordPdf {
         return spacer;
     }
 
-    private static Image image(byte[] photo) {
-        if (photo == null || photo.length == 0) {
-            return null;
+    /**
+     * Column widths in the order the columns are laid out on the page. iText applies the widths of a right-to-left
+     * table from the left edge, so they are reversed for Arabic to keep the same column getting the same share.
+     */
+    private float[] w(float... widths) {
+        if (!rtl) {
+            return widths;
         }
-        try {
-            return Image.getInstance(photo);
-        } catch (Exception ex) {
-            log.warn("The student photo cannot be embedded in the PDF", ex);
-            return null;
+        float[] reversed = new float[widths.length];
+        for (int i = 0; i < widths.length; i++) {
+            reversed[i] = widths[widths.length - 1 - i];
         }
+        return reversed;
     }
 
-    private static String initials(StudentDto student) {
-        String first = StringUtils.hasText(student.getFirstName()) ? student.getFirstName().substring(0, 1) : "";
-        String last = StringUtils.hasText(student.getLastName()) ? student.getLastName().substring(0, 1) : "";
-        String initials = (first + last).toUpperCase();
-        return initials.isEmpty() ? "?" : initials;
-    }
-
-    private static void append(StringBuilder line, String part) {
-        if (StringUtils.hasText(part)) {
-            if (!line.isEmpty()) {
-                line.append("   \u2022   ");
-            }
-            line.append(part);
-        }
-    }
-
-    private static String text(String value) {
-        return StringUtils.hasText(value) ? value : EMPTY;
+    /**
+     * Width of a text as it is drawn: shaped and reordered for Arabic, plain font metrics otherwise.
+     */
+    private float textWidth(String text, float size) {
+        Font font = new Font(base, size, Font.BOLD);
+        return rtl
+                ? ColumnText.getWidth(ph(text, font), PdfWriter.RUN_DIRECTION_RTL, 0)
+                : base.getWidthPoint(text, size);
     }
 
     /**
@@ -787,30 +793,5 @@ final class StudentRecordPdf {
             ColumnText.showTextAligned(total, rtl ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT,
                     ph(String.valueOf(writer.getPageNumber() - 1), smallFont), rtl ? TOTAL_WIDTH - 2 : 0, 0, 0);
         }
-    }
-
-    /**
-     * Column widths in the order the columns are laid out on the page. iText applies the widths of a right-to-left
-     * table from the left edge, so they are reversed for Arabic to keep the same column getting the same share.
-     */
-    private float[] w(float... widths) {
-        if (!rtl) {
-            return widths;
-        }
-        float[] reversed = new float[widths.length];
-        for (int i = 0; i < widths.length; i++) {
-            reversed[i] = widths[widths.length - 1 - i];
-        }
-        return reversed;
-    }
-
-    /**
-     * Width of a text as it is drawn: shaped and reordered for Arabic, plain font metrics otherwise.
-     */
-    private float textWidth(String text, float size) {
-        Font font = new Font(base, size, Font.BOLD);
-        return rtl
-                ? ColumnText.getWidth(ph(text, font), PdfWriter.RUN_DIRECTION_RTL, 0)
-                : base.getWidthPoint(text, size);
     }
 }

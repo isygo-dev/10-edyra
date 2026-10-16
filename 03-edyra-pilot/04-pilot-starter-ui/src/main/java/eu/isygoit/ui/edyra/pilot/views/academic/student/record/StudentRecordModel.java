@@ -39,36 +39,6 @@ final class StudentRecordModel {
     private StudentRecordModel() {
     }
 
-    /**
-     * One displayed value. {@code label == null} makes a plain message, {@code heading} a sub-title inside a section,
-     * {@code wide} a value that takes the full width, {@code chips} a list rendered as tags.
-     */
-    record Entry(String label, String value, List<String> chips, boolean wide, boolean heading) {
-
-        static Entry of(String labelKey, String value) {
-            return new Entry(I18n.t(labelKey), value, List.of(), false, false);
-        }
-
-        static Entry wide(String labelKey, String value) {
-            return new Entry(I18n.t(labelKey), value, List.of(), true, false);
-        }
-
-        static Entry chips(String labelKey, List<String> chips) {
-            return new Entry(I18n.t(labelKey), null, chips, true, false);
-        }
-
-        static Entry heading(String text) {
-            return new Entry(text, null, List.of(), true, true);
-        }
-
-        static Entry message(String text) {
-            return new Entry(null, text, List.of(), true, false);
-        }
-    }
-
-    record Section(String id, VaadinIcon icon, String title, List<Entry> entries) {
-    }
-
     static List<Section> all(StudentDto s) {
         return SECTION_IDS.stream().map(id -> section(s, id)).toList();
     }
@@ -113,10 +83,6 @@ final class StudentRecordModel {
         };
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Sections
-     * ══════════════════════════════════════════════════════════════ */
-
     private static List<Entry> identity(StudentDto s) {
         return List.of(
                 Entry.of("student.field.code", s.getCode()),
@@ -140,6 +106,10 @@ final class StudentRecordModel {
                 Entry.of("student.field.postal.code", s.getPostalCode()),
                 Entry.of("student.field.country", s.getCountry()));
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Sections
+     * ══════════════════════════════════════════════════════════════ */
 
     private static List<Entry> academic(StudentDto s) {
         List<String> levels = s.getLevels() == null ? List.of() : s.getLevels().stream()
@@ -209,10 +179,6 @@ final class StudentRecordModel {
                 Entry.chips("student.field.additional.files", files));
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Formatting helpers
-     * ══════════════════════════════════════════════════════════════ */
-
     static String fullName(StudentDto s) {
         String name = Stream.of(s.getFirstName(), s.getLastName())
                 .filter(StringUtils::hasText).reduce((a, b) -> a + " " + b).orElse("");
@@ -226,6 +192,10 @@ final class StudentRecordModel {
         return date == null ? null
                 : date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(I18n.getCurrentLocale()));
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Formatting helpers
+     * ══════════════════════════════════════════════════════════════ */
 
     private static String birthDate(LocalDate birth) {
         if (birth == null) {
@@ -258,5 +228,35 @@ final class StudentRecordModel {
             return name == null ? "" : name;
         }
         return StringUtils.hasText(name) ? code + " - " + name : code;
+    }
+
+    /**
+     * One displayed value. {@code label == null} makes a plain message, {@code heading} a sub-title inside a section,
+     * {@code wide} a value that takes the full width, {@code chips} a list rendered as tags.
+     */
+    record Entry(String label, String value, List<String> chips, boolean wide, boolean heading) {
+
+        static Entry of(String labelKey, String value) {
+            return new Entry(I18n.t(labelKey), value, List.of(), false, false);
+        }
+
+        static Entry wide(String labelKey, String value) {
+            return new Entry(I18n.t(labelKey), value, List.of(), true, false);
+        }
+
+        static Entry chips(String labelKey, List<String> chips) {
+            return new Entry(I18n.t(labelKey), null, chips, true, false);
+        }
+
+        static Entry heading(String text) {
+            return new Entry(text, null, List.of(), true, true);
+        }
+
+        static Entry message(String text) {
+            return new Entry(null, text, List.of(), true, false);
+        }
+    }
+
+    record Section(String id, VaadinIcon icon, String title, List<Entry> entries) {
     }
 }
