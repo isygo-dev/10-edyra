@@ -117,8 +117,8 @@ public class EventCard extends BaseCard<CalendarView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button detailsBtn = createDetailsButton(I18n.t("calendar.details.tooltip"),
-                () -> openDetails());
+        Button detailsBtn = eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons.eye(createDetailsButton(I18n.t("calendar.details.tooltip"),
+                () -> openDetails()));
 
         Button editBtn = createEditButton(I18n.t("calendar.edit.tooltip"), () -> {
             CalendarEventDto full = fetchFull();

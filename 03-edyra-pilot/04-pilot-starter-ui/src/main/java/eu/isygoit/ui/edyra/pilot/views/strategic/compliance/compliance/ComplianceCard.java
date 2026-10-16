@@ -68,8 +68,8 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button detailsBtn = createDetailsButton(I18n.t("compliance.details.tooltip"),
-                () -> new eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.dialog.ComplianceDetailsViewDialog(compliance).open());
+        Button detailsBtn = eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons.eye(createDetailsButton(I18n.t("compliance.details.tooltip"),
+                () -> new eu.isygoit.ui.edyra.pilot.views.strategic.compliance.compliance.dialog.ComplianceDetailsViewDialog(compliance).open()));
 
         Button editBtn = createEditButton(I18n.t("compliance.edit.tooltip"),
                 () -> new UpdateComplianceDialog(service, compliance, onRefresh).open());

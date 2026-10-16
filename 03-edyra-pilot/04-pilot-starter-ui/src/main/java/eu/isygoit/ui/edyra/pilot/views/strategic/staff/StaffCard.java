@@ -149,8 +149,8 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button detailsBtn = createDetailsButton(I18n.t("staff.details.tooltip"),
-                () -> parentView.openDetailsDialog(profile));
+        Button detailsBtn = eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons.eye(createDetailsButton(I18n.t("staff.details.tooltip"),
+                () -> parentView.openDetailsDialog(profile)));
 
         Button editBtn = createEditButton(I18n.t("staff.edit.tooltip"),
                 () -> parentView.openUpdateDialog(profile));

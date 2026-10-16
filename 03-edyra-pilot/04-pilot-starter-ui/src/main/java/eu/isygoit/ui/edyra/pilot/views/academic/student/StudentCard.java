@@ -162,8 +162,8 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button detailsBtn = createDetailsButton(I18n.t("student.card.view.tooltip"),
-                () -> parentView.openDetailsDialog(profile));
+        Button detailsBtn = eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons.eye(createDetailsButton(I18n.t("student.card.view.tooltip"),
+                () -> parentView.openDetailsDialog(profile)));
 
         Button editBtn = createEditButton(I18n.t("student.card.edit.tooltip"),
                 () -> parentView.openUpdateDialog(profile));

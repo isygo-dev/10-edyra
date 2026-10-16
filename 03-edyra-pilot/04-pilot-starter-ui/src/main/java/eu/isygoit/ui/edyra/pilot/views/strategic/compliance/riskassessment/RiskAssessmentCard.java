@@ -78,8 +78,8 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button detailsBtn = createDetailsButton(I18n.t("risk.details.tooltip"),
-                () -> new eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.dialog.RiskAssessmentDetailsViewDialog(risk).open());
+        Button detailsBtn = eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons.eye(createDetailsButton(I18n.t("risk.details.tooltip"),
+                () -> new eu.isygoit.ui.edyra.pilot.views.strategic.compliance.riskassessment.dialog.RiskAssessmentDetailsViewDialog(risk).open()));
 
         Button editBtn = createEditButton(I18n.t("risk.edit.tooltip"),
                 () -> new UpdateRiskAssessmentDialog(service, risk, onRefresh).open());

@@ -152,7 +152,8 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         progressLabel.addClassName("card__row-label");
 
         ProgressBar progressBar = new ProgressBar();
-        progressBar.setValue(rate / 100.0);
+        // ProgressBar rejects values outside [0, 1]: the rate can exceed 100 (more reads than recipients) or be NaN
+        progressBar.setValue(Double.isNaN(rate) ? 0.0 : Math.max(0.0, Math.min(1.0, rate / 100.0)));
         progressBar.setWidth("100px");
         progressBar.addClassName("progress-bar-small");
 

@@ -70,8 +70,8 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button detailsBtn = createDetailsButton(I18n.t("incident.details.tooltip"),
-                () -> new eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog.IncidentDetailsViewDialog(incident).open());
+        Button detailsBtn = eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons.eye(createDetailsButton(I18n.t("incident.details.tooltip"),
+                () -> new eu.isygoit.ui.edyra.pilot.views.strategic.compliance.incident.dialog.IncidentDetailsViewDialog(incident).open()));
 
         Button editBtn = createEditButton(I18n.t("incident.edit.tooltip"),
                 () -> new UpdateIncidentDialog(service, incident, onRefresh).open());
