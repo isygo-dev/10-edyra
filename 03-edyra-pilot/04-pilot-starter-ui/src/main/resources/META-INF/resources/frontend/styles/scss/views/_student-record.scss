@@ -400,3 +400,35 @@
     color: var(--lumo-secondary-text-color);
   }
 }
+
+/* ── Parent cards: accent edge, label / value rows, text on the reading side (right in Arabic) ── */
+
+.record-parent-card {
+  border-inline-start: 3px solid var(--lumo-primary-color);
+  text-align: start;
+
+  .student-parent-card__name {
+    font-weight: 650;
+  }
+}
+
+.record-parent-card__details {
+  gap: 0;
+
+  .record-field {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--lumo-space-m);
+    padding: var(--lumo-space-xs) 0;
+    border-bottom: 1px solid var(--lumo-contrast-10pct);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .record-field__value {
+    text-align: end;
+  }
+}

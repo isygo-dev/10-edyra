@@ -52,6 +52,7 @@ final class StudentRecordPdf {
     private static final BaseColor LINE = new BaseColor(226, 232, 240);
     private static final BaseColor ZEBRA = new BaseColor(248, 250, 253);
     private static final int KEEP_TOGETHER_MAX_ENTRIES = 14;
+    private static final float TOTAL_WIDTH = 24f;
     private static final String EMPTY = "\u2014";
 
     /** Bundled Arabic-capable font (SIL OFL); system fonts below are only a fallback. */
@@ -199,7 +200,7 @@ final class StudentRecordPdf {
     }
 
     private PdfPTable band(StudentDto student, byte[] photo) throws DocumentException {
-        PdfPTable table = new PdfPTable(StringUtils.hasText(url) ? new float[]{1.1f, 4, 1.1f} : new float[]{1.1f, 4});
+        PdfPTable table = new PdfPTable(w(StringUtils.hasText(url) ? new float[]{1.1f, 4, 1.1f} : new float[]{1.1f, 4}));
         table.setWidthPercentage(100);
         table.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
 
@@ -303,14 +304,14 @@ final class StudentRecordPdf {
         int columns = labels.size() * 2 - 1;
         float[] widths = new float[columns];
         for (int i = 0; i < labels.size(); i++) {
-            widths[i * 2] = base.getWidthPoint(labels.get(i), 8.5f) + 18;
+            widths[i * 2] = textWidth(labels.get(i), 8.5f) + 18;
             if (i < labels.size() - 1) {
                 widths[i * 2 + 1] = 5;
             }
         }
         PdfPTable table = new PdfPTable(columns);
         try {
-            table.setTotalWidth(widths);
+            table.setTotalWidth(w(widths));
         } catch (DocumentException ex) {
             throw new IllegalStateException(ex);
         }
@@ -392,7 +393,7 @@ final class StudentRecordPdf {
 
     private PdfPTable sectionTable(StudentRecordModel.Section section) throws DocumentException {
         PdfPTable table = new PdfPTable(4);
-        table.setWidths(new float[]{1.2f, 2f, 1.2f, 2f});
+        table.setWidths(w(1.2f, 2f, 1.2f, 2f));
         table.setWidthPercentage(100);
         table.setHeaderRows(1);
         // a row is never cut across two pages; short sections stay whole so a heading is never left alone at the
@@ -484,47 +485,143 @@ final class StudentRecordPdf {
     }
 
     /**
-     * Father and mother side by side: role, photo, name, code and every detail.
+     * Father and mother side by side, one card each. In Arabic the cards, their text and their columns run right to
+     * left and the text is right-aligned; in the other languages they run left to right.
      */
     private PdfPTable parentsTable(StudentRecordFamily.Unit unit) {
-        PdfPTable table = new PdfPTable(2);
+        PdfPTable table = new PdfPTable(w(1f, 0.06f, 1f));
         table.setWidthPercentage(100);
         table.setKeepTogether(true);
         table.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
         if (unit.title() != null) {
-            PdfPCell title = span(ph(unit.title(), new Font(base, 9, Font.BOLD, INK)), 2, BaseColor.WHITE);
+            PdfPCell title = new PdfPCell(ph(unit.title(), new Font(base, 9, Font.BOLD, INK)));
+            title.setColspan(3);
+            title.setBorder(Rectangle.NO_BORDER);
+            title.setPaddingBottom(4);
+            title.setHorizontalAlignment(start());
+            title.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
             table.addCell(title);
         }
-        table.addCell(parentCell(unit.father()));
-        table.addCell(parentCell(unit.mother()));
+        table.addCell(parentCard(unit.father()));
+        PdfPCell gap = new PdfPCell();
+        gap.setBorder(Rectangle.NO_BORDER);
+        table.addCell(gap);
+        table.addCell(parentCard(unit.mother()));
         return table;
     }
 
-    private PdfPCell parentCell(StudentRecordFamily.Parent parent) {
-        PdfPCell cell = new PdfPCell();
-        cell.setPadding(8);
-        cell.setBorderColor(LINE);
-        cell.setBackgroundColor(BaseColor.WHITE);
-        cell.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
+    private int start() {
+        return rtl ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT;
+    }
 
-        cell.addElement(paragraph(parent.role().toUpperCase(I18n.getCurrentLocale()),
-                new Font(base, 7.5f, Font.BOLD, BRAND)));
+    /**
+     * One parent card: a tinted role header with an accent bar, then the photo (or rounded initials) beside the
+     * name and code, then every detail as a label / value row.
+     */
+    private PdfPCell parentCard(StudentRecordFamily.Parent parent) {
+        PdfPTable card = new PdfPTable(w(1.15f, 2.6f));
+        card.setWidthPercentage(100);
+        card.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
+
+        // role header
+        PdfPCell role = new PdfPCell(ph(parent.role(), new Font(base, 9.5f, Font.BOLD, BRAND)));
+        role.setColspan(2);
+        role.setBackgroundColor(BRAND_SOFT);
+        role.setBorder(Rectangle.BOTTOM | (rtl ? Rectangle.RIGHT : Rectangle.LEFT));
+        role.setBorderColorBottom(LINE);
+        role.setBorderWidthBottom(0.6f);
+        role.setBorderColorLeft(BRAND);
+        role.setBorderColorRight(BRAND);
+        role.setBorderWidthLeft(3f);
+        role.setBorderWidthRight(3f);
+        role.setPadding(6);
+        role.setHorizontalAlignment(start());
+        role.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
+        card.addCell(role);
+
+        // photo / initials
+        PdfPCell photo = new PdfPCell();
+        photo.setBorder(Rectangle.NO_BORDER);
+        photo.setPadding(8);
+        photo.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        photo.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
         Image image = image(parent.photo());
-        if (image != null) {
-            image.scaleToFit(76, 76);
-            image.setAlignment(rtl ? Image.RIGHT : Image.LEFT);
-            image.setSpacingAfter(4);
-            cell.addElement(image);
+        if (image != null && !parent.missing()) {
+            image.scaleToFit(62, 62);
+            image.setAlignment(Image.MIDDLE);
+            image.setBorder(Rectangle.BOX);
+            image.setBorderColor(LINE);
+            image.setBorderWidth(1f);
+            photo.addElement(image);
+        } else {
+            photo.setFixedHeight(62);
+            photo.setHorizontalAlignment(Element.ALIGN_CENTER);
+            Paragraph initials = new Paragraph(ph(parent.missing() ? "?" : initialsOf(parent.name()),
+                    new Font(base, 20, Font.BOLD, BRAND)));
+            initials.setAlignment(Element.ALIGN_CENTER);
+            photo.addElement(initials);
+            photo.setCellEvent((c, position, canvases) -> {
+                PdfContentByte cb = canvases[PdfPTable.BACKGROUNDCANVAS];
+                cb.saveState();
+                cb.setColorFill(BRAND_SOFT);
+                float size = Math.min(position.getWidth(), position.getHeight()) - 12;
+                cb.roundRectangle(position.getLeft() + (position.getWidth() - size) / 2,
+                        position.getBottom() + (position.getHeight() - size) / 2, size, size, 10);
+                cb.fill();
+                cb.restoreState();
+            });
         }
-        cell.addElement(paragraph(parent.name(), new Font(base, 11, Font.BOLD, INK)));
+        card.addCell(photo);
+
+        // name + code
+        PdfPCell identity = new PdfPCell();
+        identity.setBorder(Rectangle.NO_BORDER);
+        identity.setPadding(8);
+        identity.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        identity.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
+        Paragraph name = paragraph(parent.name(), new Font(base, 11.5f, Font.BOLD, parent.missing() ? MUTED : INK));
+        name.setSpacingAfter(3);
+        identity.addElement(name);
         if (StringUtils.hasText(parent.code())) {
-            cell.addElement(paragraph(parent.code(), smallFont));
+            identity.addElement(paragraph(parent.code(), new Font(base, 8.5f, Font.BOLD, BRAND)));
         }
-        Font detail = new Font(base, 8.5f, Font.NORMAL, INK);
-        for (String[] d : parent.details()) {
-            cell.addElement(paragraph(d[0] + ": " + d[1], detail));
+        card.addCell(identity);
+
+        // details
+        BaseColor bg = BaseColor.WHITE;
+        for (String[] detail : parent.details()) {
+            card.addCell(detailCell(detail[0], labelFont, bg));
+            card.addCell(detailCell(detail[1], new Font(base, 9, Font.NORMAL, INK), bg));
+            bg = bg == BaseColor.WHITE ? ZEBRA : BaseColor.WHITE;
         }
+
+        PdfPCell frame = new PdfPCell();
+        frame.setPadding(0);
+        frame.setBorderColor(LINE);
+        frame.setBorderWidth(0.8f);
+        frame.addElement(card);
+        return frame;
+    }
+
+    private PdfPCell detailCell(String text, Font font, BaseColor background) {
+        PdfPCell cell = new PdfPCell(ph(text, font));
+        cell.setBackgroundColor(background);
+        cell.setBorder(Rectangle.BOTTOM);
+        cell.setBorderColor(LINE);
+        cell.setBorderWidthBottom(0.4f);
+        cell.setPadding(5);
+        cell.setHorizontalAlignment(start());
+        cell.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
         return cell;
+    }
+
+    private static String initialsOf(String name) {
+        String[] parts = name == null ? new String[0] : name.trim().split("\\s+");
+        String first = parts.length > 0 && !parts[0].isEmpty() ? parts[0].substring(0, 1) : "";
+        String last = parts.length > 1 && !parts[parts.length - 1].isEmpty()
+                ? parts[parts.length - 1].substring(0, 1) : "";
+        String initials = (first + last).toUpperCase();
+        return initials.isEmpty() ? "?" : initials;
     }
 
     private PdfPTable signatures() throws DocumentException {
@@ -631,9 +728,13 @@ final class StudentRecordPdf {
 
         @Override
         public void onOpenDocument(PdfWriter writer, Document document) {
-            total = writer.getDirectContent().createTemplate(30, 12);
+            total = writer.getDirectContent().createTemplate(TOTAL_WIDTH, 12);
         }
 
+        /**
+         * English: document line on the left, "Page n / N" on the right. Arabic: the mirror image, with the text
+         * run through the right-to-left engine so the letters are joined and the numbers keep their order.
+         */
         @Override
         public void onEndPage(PdfWriter writer, Document document) {
             PdfContentByte cb = writer.getDirectContent();
@@ -643,22 +744,56 @@ final class StudentRecordPdf {
             cb.lineTo(document.right(), y + 14);
             cb.stroke();
 
-            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT,
-                    ph(reference + "   \u2022   " + name + "   \u2022   "
-                            + I18n.t("record.pdf.generated", StudentRecordModel.date(LocalDate.now())), smallFont),
-                    document.left(), y, 0);
+            int direction = rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR;
+            Phrase line = ph(reference + "   \u2022   " + name + "   \u2022   "
+                    + I18n.t("record.pdf.generated", StudentRecordModel.date(LocalDate.now())), smallFont);
+            Phrase page = ph(I18n.t("record.pdf.page") + " " + writer.getPageNumber() + " /", smallFont);
 
-            String page = I18n.t("record.pdf.page") + " " + writer.getPageNumber() + " / ";
-            float width = base.getWidthPoint(page, 8);
-            float x = document.right() - width - 14;
-            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, ph(page, smallFont), x, y, 0);
-            cb.addTemplate(total, x + width, y);
+            if (rtl) {
+                // line on the right edge; "N / n <label>" on the left edge, the total filling the template
+                ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT, line, document.right(), y, 0, direction, 0);
+                cb.addTemplate(total, document.left(), y);
+                ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, page, document.left() + TOTAL_WIDTH, y, 0,
+                        direction, 0);
+            } else {
+                ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, line, document.left(), y, 0, direction, 0);
+                float width = textWidth(I18n.t("record.pdf.page") + " " + writer.getPageNumber() + " /", 8) + 4;
+                float x = document.right() - width - TOTAL_WIDTH;
+                ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, page, x, y, 0, direction, 0);
+                cb.addTemplate(total, x + width, y);
+            }
         }
 
         @Override
         public void onCloseDocument(PdfWriter writer, Document document) {
-            ColumnText.showTextAligned(total, Element.ALIGN_LEFT,
-                    ph(String.valueOf(writer.getPageNumber() - 1), smallFont), 0, 0, 0);
+            // the template is as wide as the total: right-aligned next to the slash in Arabic, left-aligned after it
+            ColumnText.showTextAligned(total, rtl ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT,
+                    ph(String.valueOf(writer.getPageNumber() - 1), smallFont), rtl ? TOTAL_WIDTH - 2 : 0, 0, 0);
         }
+    }
+
+    /**
+     * Column widths in the order the columns are laid out on the page. iText applies the widths of a right-to-left
+     * table from the left edge, so they are reversed for Arabic to keep the same column getting the same share.
+     */
+    private float[] w(float... widths) {
+        if (!rtl) {
+            return widths;
+        }
+        float[] reversed = new float[widths.length];
+        for (int i = 0; i < widths.length; i++) {
+            reversed[i] = widths[widths.length - 1 - i];
+        }
+        return reversed;
+    }
+
+    /**
+     * Width of a text as it is drawn: shaped and reordered for Arabic, plain font metrics otherwise.
+     */
+    private float textWidth(String text, float size) {
+        Font font = new Font(base, size, Font.BOLD);
+        return rtl
+                ? ColumnText.getWidth(ph(text, font), PdfWriter.RUN_DIRECTION_RTL, 0)
+                : base.getWidthPoint(text, size);
     }
 }
