@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.Formula;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -73,6 +74,12 @@ public class Student extends AuditableEntity<Long>
         IImageEntity, IFileEntity,
         IMultiFileEntity<StudentLinkedFile>,
         IStatusAssignable<IEnumStudentStatus.Types> {
+
+    /**
+     * SQL fragment: id of the most recently created enrollment of the student being loaded.
+     */
+    private static final String LATEST_ENROLLMENT_ID =
+            "(SELECT MAX(e2.ID) FROM T_ENROLLMENT e2 WHERE e2.STUDENT = CODE)";
 
     @Id
     @SequenceGenerator(name = "student_seq_generator", sequenceName = "student_sequence", allocationSize = 1)
@@ -156,16 +163,27 @@ public class Student extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_STUDENT_CATEGORY, length = 50)
     private String studentCategory;
 
-    @Criteria
-    @Temporal(TemporalType.DATE)
-    @Column(name = SchemaColumnConstantName.C_ENROLLMENT_DATE)
-    private LocalDate enrollmentDate;
-
-    @Column(name = SchemaColumnConstantName.C_ADMISSION_NUMBER, length = 50)
+    /**
+     * Admission number of the student: "ADM-" followed by the student code, assigned by the backend when the
+     * student is created and never changed afterwards (kept as its own value so it stays stable even if the code
+     * generation rules change later). No client ever sets it.
+     */
+    @Column(name = SchemaColumnConstantName.C_ADMISSION_NUMBER, length = 50, updatable = false)
     private String admissionNumber;
 
-    @Column(name = SchemaColumnConstantName.C_REGISTRATION_NUMBER, length = 50)
+    /**
+     * Registration number of the student's most recent enrollment (that enrollment's code). Derived on every read
+     * from the enrollments, never stored on the student and never written by a client.
+     */
+    @Formula("(SELECT e.CODE FROM T_ENROLLMENT e WHERE e.ID = " + LATEST_ENROLLMENT_ID + ")")
     private String registrationNumber;
+
+    /**
+     * Date of the student's most recent enrollment (its registration date). Derived on every read from the
+     * enrollments, never stored on the student and never written by a client.
+     */
+    @Formula("(SELECT e.REGISTRATION_DATE FROM T_ENROLLMENT e WHERE e.ID = " + LATEST_ENROLLMENT_ID + ")")
+    private LocalDate enrollmentDate;
 
     @Column(name = SchemaColumnConstantName.C_PREVIOUS_SCHOOL, length = 200)
     private String previousSchool;

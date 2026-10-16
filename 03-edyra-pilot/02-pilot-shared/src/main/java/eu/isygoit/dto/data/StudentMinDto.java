@@ -5,6 +5,7 @@ import eu.isygoit.dto.IImageUploadDto;
 import eu.isygoit.dto.common.FileEntityDto;
 import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumStudentStatus;
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -44,14 +45,23 @@ public class StudentMinDto extends FileEntityDto<Long>
     private IEnumGender.Types gender;
 
     /**
-     * Internal admission number. Example: {@code "ADM-2024-7890"}.
+     * Admission number of the student, "ADM-" followed by the student code. Assigned by the backend when the
+     * student is created, permanent, read-only for every client. Example: {@code "ADM-STU000451"}.
      */
     private String admissionNumber;
 
     /**
-     * Registration number delivered to the student. Example: {@code "REG-2024-451"}.
+     * Registration number of the student's latest enrollment (that enrollment's code). Derived by the backend on
+     * every read, {@code null} for a student with no enrollment; ignored when sent by a client.
+     * Example: {@code "REG-2025-000451"}.
      */
     private String registrationNumber;
+
+    /**
+     * Date of the student's latest enrollment. Derived by the backend on every read, {@code null} for a student
+     * with no enrollment; ignored when sent by a client. Example: {@code 2025-09-01}.
+     */
+    private LocalDate enrollmentDate;
 
     /**
      * Soft-activation flag. {@code false} = archived student.

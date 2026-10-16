@@ -6,6 +6,7 @@ import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.dto.data.StudentLocationDto;
+import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Student;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
@@ -16,6 +17,7 @@ import eu.isygoit.util.CityCoordinates;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 
@@ -33,6 +35,59 @@ import java.util.List;
 public class StudentService
         extends CodeAssignableTenantService<Long, Student, StudentRepository>
         implements IStudentService {
+
+    static final String ADMISSION_PREFIX = "ADM-";
+
+    /**
+     * The admission number of a student: "ADM-" followed by the student code.
+     */
+    static String admissionNumberFor(String code) {
+        return ADMISSION_PREFIX + code;
+    }
+
+    /**
+     * The student code is always server-assigned: a code sent with a new student is dropped.
+     */
+    @Override
+    @Transactional
+    public Student create(String tenant, Student student) {
+        student.setCode(null);
+        return super.create(tenant, student);
+    }
+
+    /**
+     * The code has just been assigned: the admission number is derived from it, once, and stored.
+     */
+    @Override
+    public Student beforeCreate(String tenant, Student student) {
+        student.setAdmissionNumber(admissionNumberFor(student.getCode()));
+        return super.beforeCreate(tenant, student);
+    }
+
+    /**
+     * The code and the admission number are permanent. A different value in the request is refused; an absent one
+     * is filled from the stored student (so the generic update never generates a new code). The registration
+     * number and the enrollment date are derived from the enrollments and cannot be written at all.
+     */
+    @Override
+    @Transactional
+    public Student update(String tenant, Student student) {
+        if (student.getId() != null) {
+            repository().findById(student.getId()).ifPresent(existing -> {
+                rejectChange("code", existing.getCode(), student.getCode());
+                rejectChange("admissionNumber", existing.getAdmissionNumber(), student.getAdmissionNumber());
+                student.setCode(existing.getCode());
+                student.setAdmissionNumber(existing.getAdmissionNumber());
+            });
+        }
+        return super.update(tenant, student);
+    }
+
+    private static void rejectChange(String field, String stored, String requested) {
+        if (StringUtils.hasText(requested) && StringUtils.hasText(stored) && !stored.equals(requested)) {
+            throw new BadRequestException("The student " + field + " cannot be changed");
+        }
+    }
 
     @Override
     @Transactional(readOnly = true)

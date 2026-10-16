@@ -124,6 +124,10 @@ public class ParentChildrenDialog extends DetailsViewDialog {
                 child.getAdmissionNumber(), false);
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("student.field.registration.number"),
                 child.getRegistrationNumber(), false);
+        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("student.field.enrollment.date"),
+                child.getEnrollmentDate() == null ? null : child.getEnrollmentDate().format(
+                        java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                                .withLocale(I18n.getCurrentLocale())), false);
         Div details = new Div(grid);
         details.addClassName("student-parent-card__details");
 

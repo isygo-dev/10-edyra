@@ -138,6 +138,13 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
             add(createIconRow(VaadinIcon.FILE_TEXT_O,
                     I18n.t("student.card.registrationNumber"), profile.getRegistrationNumber()));
         }
+        if (profile.getEnrollmentDate() != null) {
+            add(createIconRow(VaadinIcon.CALENDAR,
+                    I18n.t("student.card.enrollmentDate"),
+                    profile.getEnrollmentDate().format(java.time.format.DateTimeFormatter
+                            .ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                            .withLocale(I18n.getCurrentLocale()))));
+        }
     }
 
     /* ══════════════════════════════════════════════════════════════

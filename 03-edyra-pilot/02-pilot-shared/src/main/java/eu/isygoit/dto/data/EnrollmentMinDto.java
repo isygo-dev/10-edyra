@@ -16,9 +16,24 @@ import java.time.LocalDate;
 public class EnrollmentMinDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
+
+    /**
+     * Server-assigned code of the enrollment (REG-year-sequence). Generated when the enrollment is created; a
+     * value sent by a client is ignored.
+     */
+    private String code;
     private String student;
     private String studentName;
     private String schoolYear;
     private LocalDate registrationDate;
     private IEnumEnrollmentStatus.Types status;
+
+    /**
+     * The registration number is the enrollment's own code: one source of truth, exposed under the name the
+     * business uses. Read-only: it is never taken from a request.
+     */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    public String getRegistrationNumber() {
+        return code;
+    }
 }

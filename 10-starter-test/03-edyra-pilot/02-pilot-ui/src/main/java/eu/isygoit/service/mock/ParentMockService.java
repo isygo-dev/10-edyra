@@ -38,6 +38,7 @@ public class ParentMockService implements ParentFacadeServiceApi {
                 .originalFileName(student.getOriginalFileName())
                 .admissionNumber(student.getAdmissionNumber())
                 .registrationNumber(student.getRegistrationNumber())
+                .enrollmentDate(student.getEnrollmentDate())
                 .gender(student.getGender())
                 .title(student.getTitle())
                 .build();

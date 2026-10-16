@@ -79,11 +79,6 @@ public class StudentDto extends StudentMinDto {
     private String studentCategory;
 
     /**
-     * Date of first enrollment. Example: {@code 2024-09-02}.
-     */
-    private LocalDate enrollmentDate;
-
-    /**
      * Previous school attended. Example: {@code "Lycée Carnot, Tunis"}.
      */
     private String previousSchool;

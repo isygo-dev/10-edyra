@@ -252,6 +252,36 @@ public class MockStore {
      * Bootstrap
      * ════════════════════════════════════════════════════════════════ */
 
+
+    private final java.util.Map<Integer, java.util.concurrent.atomic.AtomicLong> registrationSequences =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Same rule as the backend: REG-year-sequence, one sequence per year, the year being the one of the
+     * registration date (the current year when none is given).
+     */
+    public String nextRegistrationNumber(LocalDate registrationDate) {
+        int year = (registrationDate != null ? registrationDate : LocalDate.now()).getYear();
+        long sequence = registrationSequences
+                .computeIfAbsent(year, y -> new java.util.concurrent.atomic.AtomicLong(0)).incrementAndGet();
+        return "REG-" + year + "-" + String.format("%06d", sequence);
+    }
+
+    /**
+     * Same rule as the backend: a student's registration number and enrollment date are those of its most
+     * recently created enrollment (highest id), {@code null} when it has none.
+     */
+    public void refreshStudentDerived() {
+        for (StudentDto student : students) {
+            EnrollmentDto latest = enrollments.stream()
+                    .filter(e -> java.util.Objects.equals(e.getStudent(), student.getCode()))
+                    .max(java.util.Comparator.comparing(EnrollmentDto::getId))
+                    .orElse(null);
+            student.setRegistrationNumber(latest == null ? null : latest.getCode());
+            student.setEnrollmentDate(latest == null ? null : latest.getRegistrationDate());
+        }
+    }
+
     @PostConstruct
     void init() {
         initInstitutions();
@@ -266,6 +296,7 @@ public class MockStore {
         initBudgets();
         initEnrollmentsAndPayments();
         initHistoricalEnrollments();
+        refreshStudentDerived();
         initTimetables();
         initMessages();
         initSurveys();
@@ -1061,9 +1092,9 @@ public class MockStore {
                 .address((10 + (int) (idx % 90)) + " avenue de la République")
                 .city(city).postalCode(pickPostal(city)).country("France")
                 .studentCategory("REGULAR")
-                .enrollmentDate(LocalDate.of(2025, 6, 1).plusDays(sequence % 60))
-                .admissionNumber("ADM-2025-" + String.format("%04d", idx))
-                .registrationNumber("REG-2025-" + String.format("%04d", idx))
+                // same rule as the backend: the admission number is "ADM-" + the student code; the registration
+                // number and the enrollment date are derived from the enrollments (refreshStudentDerived)
+                .admissionNumber("ADM-" + code)
                 .previousSchool("École maternelle de " + city)
                 .previousClass("GS")
                 .status(status)
@@ -1375,6 +1406,7 @@ public class MockStore {
 
         EnrollmentDto dto = EnrollmentDto.builder()
                 .id(enrollmentIdGen.getAndIncrement())
+                .code(nextRegistrationNumber(regDate))
                 .student(student.getCode())
                 .studentName(student.getFirstName() + " " + student.getLastName())
                 .schoolYear(schoolYear).registrationDate(regDate)

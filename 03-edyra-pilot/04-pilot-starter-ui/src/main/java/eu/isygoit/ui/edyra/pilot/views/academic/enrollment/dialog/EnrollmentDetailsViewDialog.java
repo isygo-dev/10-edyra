@@ -84,6 +84,8 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("enrollment.field.student.code"), dash(dto.getStudent()));
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("enrollment.field.school.year"),
                 dash(dto.getSchoolYear()));
+        addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("enrollment.field.registration.number"),
+                dash(dto.getRegistrationNumber()), true);
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("enrollment.field.registration.date"),
                 date(dto.getRegistrationDate()));
         PilotEnumTag.addDetailField(grid, VaadinIcon.CHECK_CIRCLE, I18n.t("enrollment.field.status"),

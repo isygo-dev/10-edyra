@@ -46,8 +46,8 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 /**
  * Shared form of the student create/update dialogs: every {@link StudentDto}
  * field is edited here once, in six tabs (identity, contact, academic, parents,
- * learning &amp; medical, files). {@code id} is never shown and {@code code} is
- * always read-only. Subclasses only decide how the DTO is persisted.
+ * learning &amp; medical, files). {@code id} is never shown and {@code code}, the admission number,
+ * the registration number and the enrollment date are read-only: the backend owns them. Subclasses only decide how the DTO is persisted.
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
  * once their own fields are assigned.
@@ -89,9 +89,10 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
 
     /* academic */
     ComboBox<String> categoryCombo;
-    DatePicker enrollmentDatePicker;
+    /* assigned by the backend, read-only: see showAssignedNumbers() */
     TextField admissionNumberField;
     TextField registrationNumberField;
+    TextField enrollmentDateField;
     TextField previousSchoolField;
     TextField previousClassField;
     ComboBox<IEnumStudentStatus.Types> statusCombo;
@@ -137,6 +138,22 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
     /* ══════════════════════════════════════════════════════════════
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * A field the user can read and copy but not edit, with a short explanation of where its value comes from.
+     */
+    private static TextField readOnly(String labelKey, String helpKey) {
+        TextField field = new TextField(I18n.t(labelKey));
+        field.setReadOnly(true);
+        field.setHelperText(I18n.t(helpKey));
+        return field;
+    }
+
+    private static String formatDate(LocalDate date) {
+        return date == null ? "" : date.format(
+                java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                        .withLocale(I18n.getCurrentLocale()));
+    }
 
     private static TextField requiredText(String labelKey, String placeholderKey) {
         TextField field = new TextField(I18n.t(labelKey));
@@ -185,6 +202,14 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Whether the numbers assigned by the backend (admission number, registration number and enrollment date of
+     * the latest enrollment) are shown. They exist only once the student does, so the create dialog hides them.
+     */
+    boolean showAssignedNumbers() {
+        return true;
+    }
 
     /**
      * Persists the DTO; returns the stored student id, or null after appending an error.
@@ -322,14 +347,10 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         statusCombo.setItemLabelGenerator(s -> I18n.t("student.status." + s.name()));
         statusCombo.setRequired(true);
 
-        enrollmentDatePicker = new DatePicker(I18n.t("student.field.enrollment.date"));
-        enrollmentDatePicker.setRequired(true);
-
-        admissionNumberField = new TextField(I18n.t("student.field.admission.number"));
-        admissionNumberField.setPlaceholder(I18n.t("student.field.admission.number.placeholder"));
-
-        registrationNumberField = new TextField(I18n.t("student.field.registration.number"));
-        registrationNumberField.setPlaceholder(I18n.t("student.field.registration.number.placeholder"));
+        admissionNumberField = readOnly("student.field.admission.number", "student.field.admission.number.help");
+        registrationNumberField = readOnly("student.field.registration.number",
+                "student.field.registration.number.help");
+        enrollmentDateField = readOnly("student.field.enrollment.date", "student.field.enrollment.date.help");
 
         previousSchoolField = new TextField(I18n.t("student.field.previous.school"));
         previousSchoolField.setPlaceholder(I18n.t("student.field.previous.school.placeholder"));
@@ -341,9 +362,13 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         classPicker = StudentAcademicPickers.classPicker(classService);
 
         form.add(categoryCombo, statusCombo);
-        form.add(enrollmentDatePicker, admissionNumberField);
-        form.add(registrationNumberField, previousSchoolField);
-        form.add(previousClassField, 2);
+        if (showAssignedNumbers()) {
+            form.add(admissionNumberField, registrationNumberField);
+            form.add(enrollmentDateField, previousSchoolField);
+            form.add(previousClassField, 2);
+        } else {
+            form.add(previousSchoolField, previousClassField);
+        }
         form.add(levelPicker, 2);
         form.add(classPicker, 2);
 
@@ -462,9 +487,7 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
 
         StudentAcademicPickers.selectCategory(categoryCombo, dto.getStudentCategory());
         statusCombo.setValue(dto.getStatus());
-        enrollmentDatePicker.setValue(dto.getEnrollmentDate());
-        admissionNumberField.setValue(nvl(dto.getAdmissionNumber()));
-        registrationNumberField.setValue(nvl(dto.getRegistrationNumber()));
+        showAssigned(dto);
         previousSchoolField.setValue(nvl(dto.getPreviousSchool()));
         previousClassField.setValue(nvl(dto.getPreviousClass()));
         StudentAcademicPickers.selectLevels(levelPicker, dto.getLevels());
@@ -485,6 +508,18 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         notesArea.setValue(nvl(dto.getNotes()));
 
         applyExistingPhoto(dto);
+    }
+
+    /**
+     * Shows the values assigned by the backend; an empty value means the student has no enrollment yet.
+     */
+    final void showAssigned(StudentDto dto) {
+        admissionNumberField.setValue(nvl(dto.getAdmissionNumber()));
+        registrationNumberField.setValue(nvl(dto.getRegistrationNumber()));
+        enrollmentDateField.setValue(formatDate(dto.getEnrollmentDate()));
+        boolean noEnrollment = dto.getRegistrationNumber() == null;
+        registrationNumberField.setPlaceholder(noEnrollment ? I18n.t("student.field.no.enrollment") : "");
+        enrollmentDateField.setPlaceholder(noEnrollment ? I18n.t("student.field.no.enrollment") : "");
     }
 
     /**
@@ -509,9 +544,6 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
 
         dto.setStudentCategory(categoryCombo.getValue());
         dto.setStatus(statusCombo.getValue());
-        dto.setEnrollmentDate(enrollmentDatePicker.getValue());
-        dto.setAdmissionNumber(admissionNumberField.getValue());
-        dto.setRegistrationNumber(registrationNumberField.getValue());
         dto.setPreviousSchool(previousSchoolField.getValue());
         dto.setPreviousClass(previousClassField.getValue());
         dto.setLevels(StudentAcademicPickers.toLevelDtos(levelPicker.getSelectedItems()));
@@ -546,10 +578,6 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         }
         if (emailField.getValue().isBlank()) {
             append(I18n.t("student.error.email.required"));
-            return false;
-        }
-        if (enrollmentDatePicker.getValue() == null) {
-            append(I18n.t("student.error.enrollment.date.required"));
             return false;
         }
         if (statusCombo.getValue() == null) {

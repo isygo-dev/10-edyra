@@ -35,10 +35,15 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_ENROLLMENT,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_ENROLLMENT_TENANT_STUDENT_YEAR,
-                columnNames = {SchemaColumnConstantName.C_TENANT,
-                        SchemaColumnConstantName.C_STUDENT,
-                        SchemaColumnConstantName.C_SCHOOL_YEAR}),
+        uniqueConstraints = {
+                @UniqueConstraint(name = SchemaUcConstantName.UC_ENROLLMENT_TENANT_STUDENT_YEAR,
+                        columnNames = {SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_STUDENT,
+                                SchemaColumnConstantName.C_SCHOOL_YEAR}),
+                // the registration number is unique on its own, like the student code
+                @UniqueConstraint(name = SchemaUcConstantName.UC_ENROLLMENT_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        },
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_ENROLLMENT_TENANT,
                         columnList = SchemaColumnConstantName.C_TENANT),
@@ -48,7 +53,7 @@ import java.util.List;
                         columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
         })
 public class Enrollment extends AuditableEntity<Long>
-        implements ITenantAssignable,
+        implements ITenantAssignable, ICodeAssignable,
         IStatusAssignable<IEnumEnrollmentStatus.Types> {
 
     @Id
@@ -61,6 +66,15 @@ public class Enrollment extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_TENANT,
             length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
+
+    /**
+     * Server-assigned code of the enrollment, exposed to clients as its registration number. Generated when the
+     * enrollment is created (REG-year-sequence) and never changed afterwards. Nullable only so that rows created
+     * before the code existed can be backfilled.
+     */
+    @Criteria
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false)
+    private String code;
 
     @Column(name = SchemaColumnConstantName.C_STUDENT, length = SchemaConstantSize.CODE)
     private String student;

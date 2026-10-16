@@ -58,6 +58,8 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
     /* identification */
     ComboBox<StudentMinDto> studentCombo;
     ComboBox<SchoolYearMinDto> schoolYearCombo;
+    /* assigned by the backend when the enrollment is created, read-only */
+    TextField registrationNumberField;
     DatePicker registrationDatePicker;
     ComboBox<IEnumEnrollmentStatus.Types> statusCombo;
     TextArea notesField;
@@ -151,6 +153,10 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
         schoolYearCombo.setItemLabelGenerator(AbstractEnrollmentFormDialog::yearLabel);
         schoolYearCombo.setRequired(true);
 
+        registrationNumberField = new TextField(I18n.t("enrollment.field.registration.number"));
+        registrationNumberField.setReadOnly(true);
+        registrationNumberField.setHelperText(I18n.t("enrollment.field.registration.number.help"));
+
         registrationDatePicker = new DatePicker(I18n.t("enrollment.field.registration.date"));
         registrationDatePicker.setRequired(true);
 
@@ -161,6 +167,7 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("enrollment.field.notes")));
         notesField.setMaxLength(500);
 
+        form.add(registrationNumberField, 2);
         form.add(studentCombo, 2);
         form.add(schoolYearCombo, registrationDatePicker);
         form.add(statusCombo, 2);
@@ -232,6 +239,7 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
                     .findFirst()
                     .ifPresent(studentCombo::setValue);
         }
+        registrationNumberField.setValue(nvl(dto.getRegistrationNumber()));
         selectSchoolYear(dto.getSchoolYear());
         registrationDatePicker.setValue(dto.getRegistrationDate());
         statusCombo.setValue(dto.getStatus());

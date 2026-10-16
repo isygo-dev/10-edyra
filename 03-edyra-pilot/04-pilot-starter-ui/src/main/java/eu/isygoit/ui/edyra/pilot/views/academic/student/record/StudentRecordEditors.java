@@ -174,18 +174,6 @@ final class StudentRecordEditors {
         status.setRequired(true);
         status.setValue(s.getStatus());
 
-        DatePicker enrollmentDate = new DatePicker(I18n.t("student.field.enrollment.date"));
-        enrollmentDate.setRequired(true);
-        enrollmentDate.setValue(s.getEnrollmentDate());
-
-        TextField admissionNumber = new TextField(I18n.t("student.field.admission.number"));
-        admissionNumber.setPlaceholder(I18n.t("student.field.admission.number.placeholder"));
-        admissionNumber.setValue(nvl(s.getAdmissionNumber()));
-
-        TextField registrationNumber = new TextField(I18n.t("student.field.registration.number"));
-        registrationNumber.setPlaceholder(I18n.t("student.field.registration.number.placeholder"));
-        registrationNumber.setValue(nvl(s.getRegistrationNumber()));
-
         TextField previousSchool = new TextField(I18n.t("student.field.previous.school"));
         previousSchool.setPlaceholder(I18n.t("student.field.previous.school.placeholder"));
         previousSchool.setValue(nvl(s.getPreviousSchool()));
@@ -201,24 +189,16 @@ final class StudentRecordEditors {
 
         FormLayout form = PilotDialogLayout.responsiveForm();
         form.add(category, status);
-        form.add(enrollmentDate, admissionNumber);
-        form.add(registrationNumber, previousSchool);
-        form.add(previousClass, 2);
+        form.add(previousSchool, previousClass);
         form.add(levels, 2);
         form.add(classes, 2);
 
         return RecordSection.Editor.of(form, dto -> {
-            if (enrollmentDate.getValue() == null) {
-                return invalid("student.error.enrollment.date.required");
-            }
             if (status.getValue() == null) {
                 return invalid("student.error.status.required");
             }
             dto.setStudentCategory(category.getValue());
             dto.setStatus(status.getValue());
-            dto.setEnrollmentDate(enrollmentDate.getValue());
-            dto.setAdmissionNumber(admissionNumber.getValue());
-            dto.setRegistrationNumber(registrationNumber.getValue());
             dto.setPreviousSchool(previousSchool.getValue());
             dto.setPreviousClass(previousClass.getValue());
             dto.setLevels(StudentAcademicPickers.toLevelDtos(levels.getSelectedItems()));

@@ -96,6 +96,8 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
      */
     @Override
     protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<EnrollmentMinDto> grid) {
+        grid.addColumn(EnrollmentMinDto::getRegistrationNumber).setHeader(I18n.t("grid.col.registration"))
+                .setAutoWidth(true).setFlexGrow(0).setSortable(true);
         grid.addColumn(EnrollmentMinDto::getStudentName).setHeader(I18n.t("grid.col.student"))
                 .setAutoWidth(true).setFlexGrow(1).setSortable(true);
         grid.addColumn(EnrollmentMinDto::getSchoolYear).setHeader(I18n.t("grid.col.year")).setAutoWidth(true);

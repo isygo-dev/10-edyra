@@ -100,6 +100,11 @@ public class StudentMockService implements StudentFacadeServiceApi {
         if (o.getId() != null && store.findStudent(o.getId()).isPresent())
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         o.setId(store.getStudentIdGen().getAndIncrement());
+        // server-owned values, never taken from the client
+        o.setCode(String.format("STU%06d", o.getId()));
+        o.setAdmissionNumber("ADM-" + o.getCode());
+        o.setRegistrationNumber(null);
+        o.setEnrollmentDate(null);
         if (o.getAdditionalFiles() == null) o.setAdditionalFiles(new ArrayList<>());
         store.getStudents().add(o);
         store.getStudentFiles().put(o.getId(), new HashMap<>());
@@ -123,6 +128,11 @@ public class StudentMockService implements StudentFacadeServiceApi {
         Optional<StudentDto> opt = store.findStudent(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
         o.setId(id);
+        // permanent or derived: the stored values win over anything the client sends
+        o.setCode(opt.get().getCode());
+        o.setAdmissionNumber(opt.get().getAdmissionNumber());
+        o.setRegistrationNumber(opt.get().getRegistrationNumber());
+        o.setEnrollmentDate(opt.get().getEnrollmentDate());
         store.getStudents().set(store.getStudents().indexOf(opt.get()), o);
         return ResponseEntity.ok(o);
     }
@@ -283,6 +293,7 @@ public class StudentMockService implements StudentFacadeServiceApi {
                 .originalFileName(s.getOriginalFileName())
                 .admissionNumber(s.getAdmissionNumber())
                 .registrationNumber(s.getRegistrationNumber())
+                .enrollmentDate(s.getEnrollmentDate())
                 .gender(s.getGender())
                 .title(s.getTitle())
                 .build();

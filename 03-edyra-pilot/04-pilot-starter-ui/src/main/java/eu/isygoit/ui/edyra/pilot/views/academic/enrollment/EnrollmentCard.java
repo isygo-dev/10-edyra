@@ -66,6 +66,13 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         return left;
     }
 
+    /** Code (registration number) as the primary line of the card, with a copy button. */
+    @Override
+    protected void buildHeader() {
+        super.buildHeader();
+        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, enrollment.getCode());
+    }
+
     @Override
     protected List<Button> buildActionButtons() {
         Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("enrollment.card.view.tooltip"));
@@ -91,6 +98,12 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
+
+        // registration number: the enrollment's own code, assigned by the backend
+        if (enrollment.getRegistrationNumber() != null) {
+            bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("enrollment.card.registration.number"),
+                    enrollment.getRegistrationNumber()));
+        }
 
         // Date d'inscription
         if (enrollment.getRegistrationDate() != null) {

@@ -29,14 +29,17 @@ public class EnrollmentMockService implements EnrollmentServiceApi {
             d.setId(store.getEnrollmentIdGen().getAndIncrement());
             if (d.getStatus() == null) d.setStatus(IEnumEnrollmentStatus.Types.PROMISE);
             if (d.getRegistrationDate() == null) d.setRegistrationDate(LocalDate.now());
+            d.setCode(store.nextRegistrationNumber(d.getRegistrationDate()));   // always server-assigned
             if (d.getAssignments() == null) d.setAssignments(new ArrayList<>());
             if (d.getPayments() == null) d.setPayments(new ArrayList<>());
             store.getEnrollments().add(d);
         } else {
             EnrollmentDto existing = store.findEnrollment(d.getId())
                     .orElseThrow(() -> new NoSuchElementException("Enrollment not found: " + d.getId()));
+            d.setCode(existing.getCode());   // the registration number never changes
             store.getEnrollments().set(store.getEnrollments().indexOf(existing), d);
         }
+        store.refreshStudentDerived();
         return d;
     }
 
@@ -110,12 +113,14 @@ public class EnrollmentMockService implements EnrollmentServiceApi {
     @Override
     public ResponseEntity<?> delete(Long id) {
         store.getEnrollments().removeIf(e -> Objects.equals(e.getId(), id));
+        store.refreshStudentDerived();
         return MockResponses.noContent();
     }
 
     @Override
     public ResponseEntity<?> deleteBatch(List<Long> ids) {
         store.getEnrollments().removeIf(e -> ids.contains(e.getId()));
+        store.refreshStudentDerived();
         return MockResponses.noContent();
     }
 

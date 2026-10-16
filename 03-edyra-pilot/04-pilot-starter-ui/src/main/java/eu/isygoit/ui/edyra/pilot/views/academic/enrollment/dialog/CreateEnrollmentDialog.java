@@ -31,6 +31,10 @@ public class CreateEnrollmentDialog extends AbstractEnrollmentFormDialog {
         return new EnrollmentDto();
     }
 
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+
     @Override
     boolean persist(EnrollmentDto dto) {
         // IMappedCrudApi.create(EnrollmentDto) -> ResponseEntity<EnrollmentDto>
@@ -38,6 +42,10 @@ public class CreateEnrollmentDialog extends AbstractEnrollmentFormDialog {
         if (!response.getStatusCode().is2xxSuccessful()) {
             append(I18n.t("enrollment.dialog.create.error", "HTTP " + response.getStatusCode().value()));
             return false;
+        }
+        if (response.getBody() != null) {
+            registrationNumberField.setValue(nvl(response.getBody().getRegistrationNumber()));
+            append(I18n.t("enrollment.dialog.create.registration", response.getBody().getRegistrationNumber()));
         }
         return true;
     }

@@ -10,7 +10,6 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 import org.springframework.http.ResponseEntity;
 
-import java.time.LocalDate;
 
 /**
  * Create dialog for {@link StudentDto}. The form itself lives in
@@ -30,7 +29,15 @@ public class CreateStudentDialog extends AbstractStudentFormDialog {
 
         buildForm();
         statusCombo.setValue(IEnumStudentStatus.Types.ACTIVE);
-        enrollmentDatePicker.setValue(LocalDate.now());
+    }
+
+    /**
+     * Nothing is assigned yet: the admission number appears in the confirmation once the student is saved, the
+     * registration number and the enrollment date come with the first enrollment.
+     */
+    @Override
+    boolean showAssignedNumbers() {
+        return false;
     }
 
     @Override
@@ -67,6 +74,10 @@ public class CreateStudentDialog extends AbstractStudentFormDialog {
                     : "HTTP " + response.getStatusCode();
             append(I18n.t("student.dialog.create.error", reason));
             return null;
+        }
+        String admissionNumber = response.getBody().getAdmissionNumber();
+        if (admissionNumber != null) {
+            append(I18n.t("student.dialog.create.admission", admissionNumber));
         }
         return response.getBody().getId();
     }
