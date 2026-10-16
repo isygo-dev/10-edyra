@@ -13,6 +13,7 @@ import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentLinkedFileDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.notification.AppNotifications;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -111,9 +112,7 @@ final class StudentRecordDocuments {
         } catch (Exception ex) {
             log.warn("Failed to download the document {}", fileName, ex);
         }
-        Notification error = Notification.show(I18n.t("record.docs.download.error"), 4000,
-                Notification.Position.BOTTOM_END);
-        error.addThemeVariants(NotificationVariant.LUMO_ERROR);
+        AppNotifications.error(I18n.t("record.docs.download.error"));
     }
 
     private static String humanSize(long bytes) {

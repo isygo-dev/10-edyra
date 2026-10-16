@@ -21,6 +21,7 @@ import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentAcademicPickers;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentParentsEditor;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -57,8 +58,7 @@ final class StudentRecordEditors {
     }
 
     private static boolean invalid(String messageKey) {
-        Notification notification = Notification.show(I18n.t(messageKey), 4000, Notification.Position.BOTTOM_END);
-        notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+        AppNotifications.error(I18n.t(messageKey));
         return false;
     }
 

@@ -50,6 +50,8 @@ final class StudentRecordPdf {
     private static final BaseColor INK = new BaseColor(17, 24, 39);
     private static final BaseColor MUTED = new BaseColor(107, 114, 128);
     private static final BaseColor LINE = new BaseColor(226, 232, 240);
+    private static final BaseColor ZEBRA = new BaseColor(248, 250, 253);
+    private static final int KEEP_TOGETHER_MAX_ENTRIES = 14;
     private static final String EMPTY = "\u2014";
 
     /** Bundled Arabic-capable font (SIL OFL); system fonts below are only a fallback. */
@@ -67,6 +69,7 @@ final class StudentRecordPdf {
 
     private final boolean rtl;
     private String url;
+    private String reference;
     private final BaseFont base;
     private final BaseFont latin;
     private final Font titleFont;
@@ -136,9 +139,13 @@ final class StudentRecordPdf {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document document = new Document(PageSize.A4, 36, 36, 36, 56);
         PdfWriter writer = PdfWriter.getInstance(document, out);
-        writer.setPageEvent(new Footer(StudentRecordModel.fullName(student)));
+        reference = "DOS-" + (StringUtils.hasText(student.getCode()) ? student.getCode() : String.valueOf(student.getId()));
+        writer.setPageEvent(new Footer(StudentRecordModel.fullName(student), reference));
         document.addTitle(I18n.t("record.pdf.title", StudentRecordModel.fullName(student)));
         document.addCreator("EDYRA");
+        document.addAuthor("EDYRA");
+        document.addSubject(reference);
+        document.addKeywords(reference);
 
         document.open();
         document.add(header(student, photo));
@@ -350,6 +357,7 @@ final class StudentRecordPdf {
      */
     private PdfPTable facts(StudentDto student) {
         List<String[]> facts = new java.util.ArrayList<>();
+        addFact(facts, "record.pdf.reference", reference);
         addFact(facts, "student.field.email", student.getEmail());
         addFact(facts, "student.field.phone", student.getPhone());
         addFact(facts, "student.field.enrollment.date", StudentRecordModel.date(student.getEnrollmentDate()));
@@ -387,61 +395,81 @@ final class StudentRecordPdf {
         table.setWidths(new float[]{1.2f, 2f, 1.2f, 2f});
         table.setWidthPercentage(100);
         table.setHeaderRows(1);
-        table.setSplitLate(false);
+        // a row is never cut across two pages; short sections stay whole so a heading is never left alone at the
+        // bottom of a page (long ones split between rows and repeat their heading)
+        table.setSplitLate(true);
+        table.setKeepTogether(section.entries().size() <= KEEP_TOGETHER_MAX_ENTRIES);
         table.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
 
         PdfPCell title = new PdfPCell(ph(section.title(), sectionFont));
         title.setColspan(4);
         title.setBackgroundColor(BRAND_SOFT);
-        title.setBorder(Rectangle.BOTTOM);
-        title.setBorderColor(BRAND);
-        title.setBorderWidth(1.2f);
+        // accent bar on the leading edge, hairline under the heading
+        title.setBorder(Rectangle.BOTTOM | (rtl ? Rectangle.RIGHT : Rectangle.LEFT));
+        title.setBorderColorBottom(LINE);
+        title.setBorderWidthBottom(0.6f);
+        title.setBorderColorLeft(BRAND);
+        title.setBorderColorRight(BRAND);
+        title.setBorderWidthLeft(3f);
+        title.setBorderWidthRight(3f);
         title.setPadding(6);
         title.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
         table.addCell(title);
 
         int pending = 0;   // half-width entries waiting in the current row (0 or 1)
+        int row = 0;       // visual row, for the zebra striping
+        BaseColor bg = BaseColor.WHITE;
         for (StudentRecordModel.Entry entry : section.entries()) {
             if (entry.heading()) {
-                pending = completeRow(table, pending);
+                if (pending == 1) {
+                    completeRow(table, pending, bg);
+                    pending = 0;
+                }
                 table.addCell(span(ph(entry.label(), new Font(base, 9, Font.BOLD, INK)), 4, BaseColor.WHITE));
-            } else if (entry.label() == null) {
-                pending = completeRow(table, pending);
-                table.addCell(span(ph(text(entry.value()), valueFont), 4, BaseColor.WHITE));
-            } else if (entry.wide() || !entry.chips().isEmpty()) {
-                pending = completeRow(table, pending);
-                table.addCell(labelCell(entry.label()));
-                table.addCell(valueCell(entry, 3));
+                continue;
+            }
+            boolean fullRow = entry.label() == null || entry.wide() || !entry.chips().isEmpty();
+            if (fullRow && pending == 1) {
+                pending = completeRow(table, pending, bg);   // close the half-filled row first
+            }
+            if (pending == 0) {
+                bg = row++ % 2 == 0 ? BaseColor.WHITE : ZEBRA;
+            }
+            if (entry.label() == null) {
+                table.addCell(span(ph(text(entry.value()), valueFont), 4, bg));
+            } else if (fullRow) {
+                table.addCell(labelCell(entry.label(), bg));
+                table.addCell(valueCell(entry, 3, bg));
             } else {
-                table.addCell(labelCell(entry.label()));
-                table.addCell(valueCell(entry, 1));
+                table.addCell(labelCell(entry.label(), bg));
+                table.addCell(valueCell(entry, 1, bg));
                 pending = (pending + 1) % 2;
             }
         }
-        completeRow(table, pending);
+        completeRow(table, pending, bg);
         return table;
     }
 
     /**
      * Pads a half-filled row so the next entry starts on a new row.
      */
-    private int completeRow(PdfPTable table, int pending) {
+    private int completeRow(PdfPTable table, int pending, BaseColor background) {
         if (pending == 1) {
-            PdfPCell blank = span(ph(" ", valueFont), 2, BaseColor.WHITE);
+            PdfPCell blank = span(ph(" ", valueFont), 2, background);
             table.addCell(blank);
         }
         return 0;
     }
 
-    private PdfPCell labelCell(String label) {
-        PdfPCell cell = span(ph(label.toUpperCase(I18n.getCurrentLocale()), labelFont), 1, BaseColor.WHITE);
+    private PdfPCell labelCell(String label, BaseColor background) {
+        PdfPCell cell = span(ph(label, labelFont), 1, background);
         cell.setPaddingTop(7);
         return cell;
     }
 
-    private PdfPCell valueCell(StudentRecordModel.Entry entry, int colspan) {
+    private PdfPCell valueCell(StudentRecordModel.Entry entry, int colspan, BaseColor background) {
         String value = entry.chips().isEmpty() ? text(entry.value()) : String.join("   \u2022   ", entry.chips());
-        return span(ph(value, valueFont), colspan, BaseColor.WHITE);
+        return span(ph(value, valueFont), colspan, background);
     }
 
     private PdfPCell span(Phrase phrase, int colspan, BaseColor background) {
@@ -593,10 +621,12 @@ final class StudentRecordPdf {
     private final class Footer extends PdfPageEventHelper {
 
         private final String name;
+        private final String reference;
         private PdfTemplate total;
 
-        Footer(String name) {
+        Footer(String name, String reference) {
             this.name = name;
+            this.reference = reference;
         }
 
         @Override
@@ -614,8 +644,8 @@ final class StudentRecordPdf {
             cb.stroke();
 
             ColumnText.showTextAligned(cb, Element.ALIGN_LEFT,
-                    ph(name + "   \u2022   " + I18n.t("record.pdf.generated", StudentRecordModel.date(LocalDate.now())),
-                            smallFont),
+                    ph(reference + "   \u2022   " + name + "   \u2022   "
+                            + I18n.t("record.pdf.generated", StudentRecordModel.date(LocalDate.now())), smallFont),
                     document.left(), y, 0);
 
             String page = I18n.t("record.pdf.page") + " " + writer.getPageNumber() + " / ";

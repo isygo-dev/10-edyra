@@ -23,6 +23,7 @@ import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
@@ -274,7 +275,7 @@ public class StudentRecordView extends Div implements HasUrlParameter<Long>, Has
                     student = fresh;
                 }
                 renderHero();
-                Notification.show(I18n.t("record.saved"), 3000, Notification.Position.BOTTOM_END);
+                AppNotifications.success(I18n.t("record.saved"));
                 return true;
             }
         } catch (Exception ex) {
@@ -284,8 +285,7 @@ public class StudentRecordView extends Div implements HasUrlParameter<Long>, Has
         if (fresh != null) {
             student = fresh;
         }
-        Notification error = Notification.show(I18n.t("record.save.error"), 5000, Notification.Position.BOTTOM_END);
-        error.addThemeVariants(NotificationVariant.LUMO_ERROR);
+        AppNotifications.error(I18n.t("record.save.error"));
         return false;
     }
 
@@ -302,13 +302,13 @@ public class StudentRecordView extends Div implements HasUrlParameter<Long>, Has
                     student.setImagePath(response.getBody().getImagePath());
                 }
                 renderHero();
-                Notification.show(I18n.t("student.parents.photo.updated"), 3000, Notification.Position.BOTTOM_END);
+                AppNotifications.success(I18n.t("student.parents.photo.updated"));
                 return;
             }
         } catch (Exception ex) {
             log.warn("Failed to upload the photo of student {}", student.getId(), ex);
         }
-        Notification.show(I18n.t("student.parents.photo.error"), 4000, Notification.Position.BOTTOM_END);
+        AppNotifications.error(I18n.t("student.parents.photo.error"));
     }
 
     private byte[] fetchPhoto(Long id) {
@@ -368,8 +368,7 @@ public class StudentRecordView extends Div implements HasUrlParameter<Long>, Has
             new PdfViewerDialog(I18n.t("record.pdf.title", StudentRecordModel.fullName(student)), resource, pdf).open();
         } catch (Exception ex) {
             log.error("Failed to build the PDF of student {}", student.getId(), ex);
-            Notification error = Notification.show(I18n.t("record.pdf.error"), 5000, Notification.Position.BOTTOM_END);
-            error.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            AppNotifications.error(I18n.t("record.pdf.error"));
         }
     }
 }

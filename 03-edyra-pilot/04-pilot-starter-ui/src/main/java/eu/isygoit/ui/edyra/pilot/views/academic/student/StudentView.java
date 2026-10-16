@@ -2,6 +2,9 @@ package eu.isygoit.ui.edyra.pilot.views.academic.student;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.menubar.MenuBar;
+import com.vaadin.flow.component.menubar.MenuBarVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -23,6 +26,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentDetailsVie
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentParentsDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.UpdateStudentDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.record.StudentRecordView;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -101,6 +105,41 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
     @Override
     protected Component renderItem(StudentMinDto item) {
         return new StudentCard(this, item, service, this::refresh);
+    }
+
+    /**
+     * Table mode: the same page as the cards, one row per student, row actions in a menu.
+     */
+    @Override
+    protected boolean configureGrid(Grid<StudentMinDto> grid) {
+        grid.addColumn(StudentMinDto::getCode).setHeader(I18n.t("student.field.code"))
+                .setAutoWidth(true).setFlexGrow(0).setSortable(true);
+        grid.addColumn(s -> s.getFirstName() + " " + s.getLastName()).setHeader(I18n.t("student.field.name"))
+                .setAutoWidth(true).setFlexGrow(1).setSortable(true);
+        grid.addColumn(StudentMinDto::getEmail).setHeader(I18n.t("student.field.email")).setAutoWidth(true);
+        grid.addColumn(StudentMinDto::getPhone).setHeader(I18n.t("student.field.phone")).setAutoWidth(true);
+        grid.addComponentColumn(s -> s.getGender() == null ? new com.vaadin.flow.component.html.Span()
+                        : PilotEnumTag.of(s.getGender(), "student.gender"))
+                .setHeader(I18n.t("student.field.gender")).setAutoWidth(true).setFlexGrow(0);
+        grid.addComponentColumn(s -> s.getStatus() == null ? new com.vaadin.flow.component.html.Span()
+                        : PilotEnumTag.of(s.getStatus(), "student.status"))
+                .setHeader(I18n.t("student.field.status")).setAutoWidth(true).setFlexGrow(0);
+        grid.addComponentColumn(this::rowActions).setHeader("").setAutoWidth(true).setFlexGrow(0);
+        return true;
+    }
+
+    private MenuBar rowActions(StudentMinDto student) {
+        MenuBar menu = new MenuBar();
+        menu.addThemeVariants(MenuBarVariant.LUMO_TERTIARY_INLINE);
+        var root = menu.addItem(com.vaadin.flow.component.icon.VaadinIcon.ELLIPSIS_DOTS_V.create());
+        root.getElement().setAttribute("aria-label", I18n.t("common.actions"));
+        var items = root.getSubMenu();
+        items.addItem(I18n.t("student.card.view.tooltip"), e -> openDetailsDialog(student));
+        items.addItem(I18n.t("student.card.edit.tooltip"), e -> openUpdateDialog(student));
+        items.addItem(I18n.t("student.card.parents.tooltip"), e -> openParentsDialog(student));
+        items.addItem(I18n.t("student.card.record.tooltip"), e -> openRecord(student));
+        items.addItem(I18n.t("student.card.delete.tooltip"), e -> deleteStudent(student));
+        return menu;
     }
 
     @Override

@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot;
 
 import com.vaadin.flow.component.page.AppShellConfigurator;
+import com.vaadin.flow.component.page.Push;
 import com.vaadin.flow.component.page.Viewport;
 import com.vaadin.flow.server.PWA;
 
@@ -14,5 +15,6 @@ import com.vaadin.flow.server.PWA;
         offlinePath = "offline.html"
 )
 @Viewport("width=device-width, initial-scale=1.0")
+@Push
 public class EdyraPilotAppShell implements AppShellConfigurator {
 }
