@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.shared.Tooltip;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
@@ -78,11 +77,9 @@ public class WeeklyView extends VerticalLayout {
                 .withPalette(PilotUiPalette.calendarEventPalette())
                 .withShowNowIndicator(true)
 
+                .withTooltipExtractor(CalendarEventTooltips::build)
                 .withSlotContentPopulator((component, evt) -> {
                     if (!(component instanceof VerticalLayout content)) return;
-
-                    // Rich tooltip on the whole slot
-                    Tooltip.forComponent(content).setText(CalendarEventTooltips.build(evt));
 
                     Span title = new Span(evt.getTitle() != null ? evt.getTitle() : "");
                     title.addClassName("timetable-slot-title");

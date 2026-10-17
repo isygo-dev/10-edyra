@@ -48,8 +48,8 @@ public class MonthlyView extends VerticalLayout {
                     String c = e.getColor();
                     return (c == null || c.isBlank()) ? PilotUiPalette.PRIMARY : c;
                 })
-                // The grid's native tooltip already shows title, date and time: feed it only the remaining lines.
-                .withDescriptionExtractor(e -> CalendarEventTooltips.buildDetails(e, true))
+                // same tooltip as the daily and weekly grids
+                .withTooltipExtractor(CalendarEventTooltips::build)
                 .withOnDayClick(onDayClick)
                 .withOnEventClick(this::openUpdate)
                 .withOnEventEdit(this::openUpdate)

@@ -40,9 +40,8 @@ public class DailyView extends VerticalLayout {
                 .withEndTimeExtractor(e -> e.getEndTime() != null ? e.getEndTime().toLocalTime() : LocalTime.MIDNIGHT)
                 .withTitleExtractor(e -> e.getTitle() != null ? e.getTitle() : "")
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
-                // The daily grid's native tooltip already shows title, date, time, owner and location:
-                // feed it only the remaining lines (no second tooltip on the slot, it would repeat them).
-                .withDescriptionExtractor(e -> CalendarEventTooltips.buildDetails(e, false))
+                // same tooltip as the weekly and monthly grids
+                .withTooltipExtractor(CalendarEventTooltips::build)
                 // Owner line, also used by the native tooltip.
                 .withOwnerExtractor(e -> e.getOwner() != null ? e.getOwner() : "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
