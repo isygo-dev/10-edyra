@@ -77,6 +77,46 @@ public final class CalendarEventTooltips {
         return String.join("\n", lines);
     }
 
+    /**
+     * What a grid adds to its own native tooltip. That tooltip already shows the title, the date, the time and,
+     * when the grid is given extractors for them, the owner and the location: feeding it {@link #build} would print
+     * all of that twice. This returns only the remaining lines (markers, category, status, priority, notes).
+     *
+     * @param withPlace also add the location and the owner (for grids whose native tooltip does not show them)
+     */
+    public static String buildDetails(CalendarEventMinDto event, boolean withPlace) {
+        if (event == null) return "";
+        List<String> lines = new ArrayList<>();
+        if (Boolean.TRUE.equals(event.getAllDay())) {
+            lines.add(I18n.t("calendar.tooltip.allDay"));
+        }
+        if (Boolean.TRUE.equals(event.getRecurring())) {
+            lines.add(I18n.t("calendar.tooltip.recurring"));
+        }
+        if (withPlace && hasText(event.getLocation())) {
+            lines.add(I18n.t("calendar.tooltip.location", event.getLocation()));
+        }
+        if (withPlace && hasText(event.getOwner())) {
+            lines.add(I18n.t("calendar.tooltip.owner", event.getOwner()));
+        }
+        if (event.getCategory() != null) {
+            lines.add(I18n.t("calendar.tooltip.category",
+                    I18n.t("calendar.category." + event.getCategory().name())));
+        }
+        if (event.getStatus() != null) {
+            lines.add(I18n.t("calendar.tooltip.status",
+                    I18n.t("calendar.status." + event.getStatus().name())));
+        }
+        if (event.getPriority() != null) {
+            lines.add(I18n.t("calendar.tooltip.priority",
+                    I18n.t("calendar.priority." + event.getPriority().name())));
+        }
+        if (hasText(event.getDescription())) {
+            lines.add(I18n.t("calendar.tooltip.description", truncate(event.getDescription())));
+        }
+        return String.join("\n", lines);
+    }
+
     private static String timeRange(CalendarEventMinDto event) {
         LocalDateTime start = event.getStartTime();
         LocalDateTime end = event.getEndTime();

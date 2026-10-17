@@ -224,6 +224,38 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
     // Delegation methods called by the cards
     // ------------------------------------------------------------------
 
+    // ----- School year label (code + title), used by the period cards -----
+
+    private final java.util.Map<String, String> schoolYearNames = new java.util.HashMap<>();
+
+    /**
+     * "CODE · Title" of a school year, or just the code when its title is unknown. The titles are fetched once and
+     * fetched again only when a code is missing from them (a year created in the meantime).
+     */
+    public String schoolYearLabel(String code) {
+        if (code == null || code.isBlank()) {
+            return "-";
+        }
+        if (!schoolYearNames.containsKey(code)) {
+            reloadSchoolYearNames();
+        }
+        String name = schoolYearNames.get(code);
+        return name == null || name.isBlank() ? code : code + " · " + name;
+    }
+
+    private void reloadSchoolYearNames() {
+        try {
+            var response = schoolYearService.findAllList();
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                for (SchoolYearMinDto year : response.getBody()) {
+                    schoolYearNames.put(year.getCode(), year.getName());
+                }
+            }
+        } catch (Exception ignored) {
+            // the card falls back to the code alone
+        }
+    }
+
     // ----- School Year -----
 
     public void openDetailsDialog(SchoolYearMinDto year) {

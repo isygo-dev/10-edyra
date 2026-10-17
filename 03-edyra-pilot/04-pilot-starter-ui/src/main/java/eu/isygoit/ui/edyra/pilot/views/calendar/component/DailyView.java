@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.shared.Tooltip;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
@@ -41,9 +40,9 @@ public class DailyView extends VerticalLayout {
                 .withEndTimeExtractor(e -> e.getEndTime() != null ? e.getEndTime().toLocalTime() : LocalTime.MIDNIGHT)
                 .withTitleExtractor(e -> e.getTitle() != null ? e.getTitle() : "")
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
-                // The daily grid's native tooltip is built from the description —
-                // feed it the rich multi-line tooltip.
-                .withDescriptionExtractor(CalendarEventTooltips::build)
+                // The daily grid's native tooltip already shows title, date, time, owner and location:
+                // feed it only the remaining lines (no second tooltip on the slot, it would repeat them).
+                .withDescriptionExtractor(e -> CalendarEventTooltips.buildDetails(e, false))
                 // Owner line, also used by the native tooltip.
                 .withOwnerExtractor(e -> e.getOwner() != null ? e.getOwner() : "")
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
@@ -60,9 +59,6 @@ public class DailyView extends VerticalLayout {
                         new CreateEventDialog(service, currentDate, onRefresh).open())
 
                 .withSlotContentPopulator((component, evt) -> {
-                    // Rich tooltip on the whole slot
-                    Tooltip.forComponent(component).setText(CalendarEventTooltips.build(evt));
-
                     Span title = new Span(evt.getTitle() != null ? evt.getTitle() : "");
                     title.addClassName("timetable-slot-title");
                     component.add(title);

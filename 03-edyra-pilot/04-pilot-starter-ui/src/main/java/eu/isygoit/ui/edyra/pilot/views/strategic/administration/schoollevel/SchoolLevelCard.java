@@ -61,16 +61,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         Span nameSpan = buildTitleSpan(level.getName(), level.getName());
         nameSpan.addClassName("card__title");
 
-        // Code chip (compact, e.g. "COL")
-        if (level.getCode() != null && !level.getCode().isBlank()) {
-            Span codeChip = new Span(level.getCode());
-            codeChip.addClassName("status-chip");
-            codeChip.addClassName("status-chip--neutral");
-            codeChip.getElement().setAttribute("title", I18n.t("school.level.field.code"));
-            titleRow.add(nameSpan, codeChip);
-        } else {
-            titleRow.add(nameSpan);
-        }
+        titleRow.add(nameSpan);
 
         // Active chip
         boolean active = level.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
@@ -171,10 +162,19 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
                 eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
                         cycle.group(), "school.cycle.group"),
                 eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(cycle, "school.cycle"),
-                new Span("(" + cycle.ageRange() + ")"));
+                ageRange(cycle));
         values.setAlignItems(FlexComponent.Alignment.CENTER);
         values.setSpacing(true);
+        values.setWidthFull();
+        values.setMinWidth("0");
+        values.getStyle().set("flex-wrap", "wrap");
         return values;
+    }
+
+    private static Span ageRange(IEnumSchoolCycle.Types cycle) {
+        Span range = new Span("(" + cycle.ageRange() + ")");
+        range.getStyle().set("white-space", "nowrap");
+        return range;
     }
 
     // ------------------------------------------------------------------
@@ -190,6 +190,8 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
         row.addClassName("meta-row");
+        row.setWidthFull();
+        row.setMinWidth("0");
 
         Icon iconComponent = icon.create();
         iconComponent.addClassName("card__row-icon");

@@ -77,14 +77,6 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         nameSpan.addClassName("card__title");
         titleRow.add(nameSpan);
 
-        if (period.getCode() != null && !period.getCode().isBlank()) {
-            Span codeChip = new Span(period.getCode());
-            codeChip.addClassName("status-chip");
-            codeChip.addClassName("status-chip--neutral");
-            codeChip.getElement().setAttribute("title", I18n.t("period.field.code"));
-            titleRow.add(codeChip);
-        }
-
         if (period.getType() != null) {
             Span typeChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
                     period.getType(), "academic.period.type");
@@ -137,7 +129,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         bodyContainer.add(createInfoRow(
                 VaadinIcon.BOOK,
                 I18n.t("period.field.schoolYear"),
-                safeText(period.getSchoolYear())
+                parentView.schoolYearLabel(period.getSchoolYear())
         ));
 
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");

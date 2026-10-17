@@ -798,3 +798,16 @@ $chip-scope-fg: $color-warning;
     white-space: normal;
   }
 }
+
+// Card titles: icon, name and chips wrap onto a second line instead of running out of the card.
+.card__title-row {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  row-gap: var(--lumo-space-xs);
+
+  .card__title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
