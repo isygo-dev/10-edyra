@@ -10,7 +10,6 @@ import eu.isygoit.mapper.InstitutionMapper;
 import eu.isygoit.mapper.InstitutionMinMapper;
 import eu.isygoit.model.Institution;
 import eu.isygoit.service.impl.InstitutionFileService;
-import eu.isygoit.service.impl.InstitutionMultiFileService;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 
 @InjectMapper(mapper = InstitutionMapper.class, minMapper = InstitutionMinMapper.class)
-@InjectService(InstitutionMultiFileService.class)
+@InjectService(InstitutionFileService.class)
 @RestController
 @RequestMapping("/api/v1/private/institution")
 public class InstitutionFileController extends MappedFileTenantController<Long, Institution,

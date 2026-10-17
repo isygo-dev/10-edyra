@@ -54,10 +54,6 @@ public class InstitutionProfile extends AuditableEntity<Long> implements IIdAssi
     private String shortName;
 
     @Criteria
-    @Column(name = SchemaColumnConstantName.C_INSTITUTION_CODE, length = SchemaConstantSize.CODE)
-    private String institutionCode;
-
-    @Criteria
     @Column(name = SchemaColumnConstantName.C_INSTITUTION_TYPE, length = SchemaConstantSize.INSTITUTION_TYPE)
     private String institutionType;
 

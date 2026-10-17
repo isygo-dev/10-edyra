@@ -271,6 +271,18 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
 
     @Override
     public ResponseEntity<Boolean> deleteFile(Long parentId) {
-        return null;
+        Optional<InstitutionDto> opt = store.findInstitution(parentId);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        opt.get().setOriginalFileName(null);
+        return ResponseEntity.ok(true);
+    }
+
+    @Override
+    public ResponseEntity<Boolean> deleteImage(Long id) {
+        Optional<InstitutionDto> opt = store.findInstitution(id);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        store.getInstitutionImage().remove(id);
+        opt.get().setImagePath(null);
+        return ResponseEntity.ok(true);
     }
 }

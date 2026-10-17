@@ -311,6 +311,18 @@ public class StudentMockService implements StudentFacadeServiceApi {
 
     @Override
     public ResponseEntity<Boolean> deleteFile(Long parentId) {
-        return null;
+        Optional<StudentDto> opt = store.findStudent(parentId);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        opt.get().setOriginalFileName(null);
+        return ResponseEntity.ok(true);
+    }
+
+    @Override
+    public ResponseEntity<Boolean> deleteImage(Long id) {
+        Optional<StudentDto> opt = store.findStudent(id);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        store.getStudentImage().remove(id);
+        opt.get().setImagePath(null);
+        return ResponseEntity.ok(true);
     }
 }

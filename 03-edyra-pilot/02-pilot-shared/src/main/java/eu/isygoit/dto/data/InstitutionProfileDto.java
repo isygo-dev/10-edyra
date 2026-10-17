@@ -25,7 +25,6 @@ public class InstitutionProfileDto extends AuditableIdAssignableDto<Long> {
     private String legalName;
     private String displayName;
     private String shortName;
-    private String institutionCode;
     private String institutionType;
     private String fundingType;
     private String legalForm;

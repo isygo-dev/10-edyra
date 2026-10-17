@@ -305,6 +305,18 @@ public class ParentMockService implements ParentFacadeServiceApi {
 
     @Override
     public ResponseEntity<Boolean> deleteFile(Long parentId) {
-        return null;
+        Optional<ParentDto> opt = store.findParent(parentId);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        opt.get().setOriginalFileName(null);
+        return ResponseEntity.ok(true);
+    }
+
+    @Override
+    public ResponseEntity<Boolean> deleteImage(Long id) {
+        Optional<ParentDto> opt = store.findParent(id);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        store.getParentImage().remove(id);
+        opt.get().setImagePath(null);
+        return ResponseEntity.ok(true);
     }
 }

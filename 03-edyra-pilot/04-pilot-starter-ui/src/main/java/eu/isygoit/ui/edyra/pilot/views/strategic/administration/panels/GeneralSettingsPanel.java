@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategic.administration.panels;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -20,6 +21,8 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.popover.Popover;
+import com.vaadin.flow.component.popover.PopoverPosition;
 import com.vaadin.flow.component.textfield.*;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationResult;
@@ -27,6 +30,9 @@ import com.vaadin.flow.data.binder.ValueContext;
 import com.vaadin.flow.data.validator.IntegerRangeValidator;
 import com.vaadin.flow.data.validator.RegexpValidator;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import com.vaadin.flow.server.StreamResource;
+import eu.isygoit.async.ContextAwareAsync;
+import org.springframework.core.io.Resource;
 import eu.isygoit.api.InstitutionFacadeServiceApi;
 import eu.isygoit.dto.data.InstitutionDto;
 import eu.isygoit.dto.data.InstitutionLinkedFileDto;
@@ -41,6 +47,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -67,7 +74,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private TextField legalNameField;
     private TextField displayNameField;
     private TextField shortNameField;
-    private TextField institutionCodeField;
     private ComboBox<String> institutionTypeCombo;
     private ComboBox<String> fundingTypeCombo;
     private TextField legalFormField;
@@ -144,8 +150,13 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private Image logoThumbnail;
     private Icon logoPlaceholderIcon;
     private MultipartFile selectedLogoFile;
+    private boolean logoMarkedForRemoval;
+    private int logoLoadToken;
     private Button uploadLogoButton;
     private Button removeLogoButton;
+    private Span heroName;
+    private Span heroCode;
+    private Span heroStatus;
 
     // ─── Single file ──────────────────────────────────────────────────
     private OneFilesManager singleFileManager;
@@ -191,6 +202,31 @@ public class GeneralSettingsPanel extends VerticalLayout {
         };
     }
 
+    /**
+     * A field followed by a "?" button that opens a short explanation of the data expected
+     * ({@code administration.institution.help.<key>}).
+     */
+    private static Field helped(Component component, String key, int colspan) {
+        Button help = new Button(VaadinIcon.QUESTION_CIRCLE_O.create());
+        help.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_CONTRAST);
+        help.addClassName("institution-help__button");
+        help.setAriaLabel(I18n.t("administration.institution.help.button"));
+
+        Div text = new Div(new Span(I18n.t("administration.institution.help." + key)));
+        text.addClassName("institution-help__text");
+        Popover popover = new Popover();
+        popover.setTarget(help);
+        popover.setOpenOnClick(true);
+        popover.setOpenOnHover(false);
+        popover.setOpenOnFocus(false);
+        popover.setPosition(PopoverPosition.BOTTOM_END);
+        popover.add(text);
+
+        Div row = new Div(component, help);
+        row.addClassName("institution-help");
+        return new Field(row, colspan);
+    }
+
     private static Field field(Component c) {
         return new Field(c, 1);
     }
@@ -230,14 +266,18 @@ public class GeneralSettingsPanel extends VerticalLayout {
         }
 
         InstitutionDto seed = InstitutionDto.builder()
-                .code("INST-001")
                 .status(IEnumEnabledBinaryStatus.Types.ENABLED)
                 .institutionProfile(InstitutionProfileDto.builder()
                         .academicLevels(new ArrayList<>())
                         .build())
                 .build();
-        ResponseEntity<InstitutionDto> created = service.create(seed);
-        if (created.getStatusCode().is2xxSuccessful() && created.getBody() != null) {
+        ResponseEntity<InstitutionDto> created = null;
+        try {
+            created = service.create(seed);
+        } catch (Exception ex) {
+            log.warn("Institution creation failed", ex);
+        }
+        if (created != null && created.getStatusCode().is2xxSuccessful() && created.getBody() != null) {
             InstitutionDto dto = created.getBody();
             if (dto.getInstitutionProfile() == null) {
                 dto.setInstitutionProfile(new InstitutionProfileDto());
@@ -245,10 +285,10 @@ public class GeneralSettingsPanel extends VerticalLayout {
             return dto;
         }
 
-        log.warn("Could not load or create Institution via facade API; using in-memory default");
-        InstitutionDto dto = seed;
-        dto.setId(1L);
-        return dto;
+        // No fake id: the institution stays unsaved (id == null), so the next save creates it
+        log.warn("Could not load or create Institution via facade API (create status: {}); it will be created on save",
+                created == null ? "error" : created.getStatusCode());
+        return seed;
     }
 
     // ==================================================================
@@ -262,8 +302,10 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         // ── Identity ────────────────────────────────────────────────
         codeField = new TextField(I18n.t("administration.institution.field.code"));
-        codeField.setRequired(true);
-        codeField.setPlaceholder("INST-001");
+        codeField.setReadOnly(true);
+        codeField.setPrefixComponent(VaadinIcon.LOCK.create());
+        codeField.setHelperText(I18n.t("administration.institution.helper.code"));
+        codeField.addClassName("institution-code-field");
 
         activeCheck = new Checkbox(I18n.t("administration.institution.field.active"));
 
@@ -273,8 +315,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
         displayNameField = new TextField(I18n.t("administration.institution.field.displayName"));
         shortNameField = new TextField(I18n.t("administration.institution.field.shortName"));
         shortNameField.setMaxLength(20);
-
-        institutionCodeField = new TextField(I18n.t("administration.institution.field.institutionCode"));
 
         institutionTypeCombo = new ComboBox<>(I18n.t("administration.institution.field.institutionType"));
         institutionTypeCombo.setItems("NURSERY", "PRIMARY_SCHOOL", "MIDDLE_SCHOOL",
@@ -307,13 +347,13 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         Div identitySection = createSection("administration.institution.section.identity",
                 VaadinIcon.BUILDING, new Field[]{
-                        field(codeField), field(activeCheck),
+                        field(codeField), helped(activeCheck, "active", 1),
                         wide(legalNameField, 2),
-                        field(displayNameField), field(shortNameField), field(institutionCodeField),
-                        field(institutionTypeCombo), field(fundingTypeCombo), field(legalFormField),
-                        field(registrationNumberField), field(taxIdentifierField), field(accreditationBodyField),
+                        field(displayNameField), helped(shortNameField, "shortName", 1),
+                        field(institutionTypeCombo), helped(fundingTypeCombo, "fundingType", 1), helped(legalFormField, "legalForm", 1),
+                        helped(registrationNumberField, "registrationNumber", 1), helped(taxIdentifierField, "taxIdentifier", 1), helped(accreditationBodyField, "accreditationBody", 1),
                         wide(descriptionArea, 3),
-                        field(foundedYearField), field(establishedDatePicker)
+                        helped(foundedYearField, "foundedYear", 1), helped(establishedDatePicker, "establishedDate", 1)
                 });
 
         // ── Address ─────────────────────────────────────────────────
@@ -339,11 +379,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         Div addressSection = createSection("administration.institution.section.address",
                 VaadinIcon.MAP_MARKER, new Field[]{
-                        wide(campusNameField, 3),
+                        helped(campusNameField, "campusName", 3),
                         wide(addressLine1Field, 2), field(postalCodeField),
                         wide(addressLine2Field, 2), field(cityField),
                         field(stateField), field(countryField),
-                        field(latitudeField), field(longitudeField)
+                        helped(latitudeField, "latitude", 1), helped(longitudeField, "longitude", 1)
                 });
 
         // ── Contact ─────────────────────────────────────────────────
@@ -434,10 +474,10 @@ public class GeneralSettingsPanel extends VerticalLayout {
         Div academicSection = createSection("administration.institution.section.academic",
                 VaadinIcon.ACADEMY_CAP, new Field[]{
                         wide(academicLevelsCombo, 3),
-                        field(studentCountField), field(teacherCountField), field(staffCountField),
-                        field(maxStudentCapacityField), field(openingHoursField),
-                        field(currentSchoolYearCodeField), field(currentAcademicPeriodCodeField),
-                        field(gradingSystemCombo), field(passingGradeField), field(maxGradeField)
+                        helped(studentCountField, "studentCount", 1), helped(teacherCountField, "teacherCount", 1), helped(staffCountField, "staffCount", 1),
+                        helped(maxStudentCapacityField, "maxStudentCapacity", 1), helped(openingHoursField, "openingHours", 1),
+                        helped(currentSchoolYearCodeField, "currentSchoolYearCode", 1), helped(currentAcademicPeriodCodeField, "currentAcademicPeriodCode", 1),
+                        helped(gradingSystemCombo, "gradingSystem", 1), helped(passingGradeField, "passingGrade", 1), helped(maxGradeField, "maxGrade", 1)
                 });
 
         // ── Localization ────────────────────────────────────────────
@@ -456,7 +496,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         Div localizationSection = createSection("administration.institution.section.localization",
                 VaadinIcon.GLOBE, new Field[]{
-                        field(defaultLanguageCombo), field(timezoneCombo), field(dateFormatCombo)
+                        helped(defaultLanguageCombo, "defaultLanguage", 1), helped(timezoneCombo, "timezone", 1), helped(dateFormatCombo, "dateFormat", 1)
                 });
 
         // ── Theme / colors (logo lives in the hero above) ───────────
@@ -476,9 +516,9 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         Div themeSection = createSection("administration.institution.section.theme",
                 VaadinIcon.PALETTE, new Field[]{
-                        field(primaryHexColorPicker), field(secondaryHexColorPicker),
-                        field(faviconUrlField), field(loginBackgroundImageField),
-                        wide(showPoweredByCheck, 2)
+                        helped(primaryHexColorPicker, "primaryColor", 1), helped(secondaryHexColorPicker, "secondaryColor", 1),
+                        helped(faviconUrlField, "faviconUrl", 1), helped(loginBackgroundImageField, "loginBackgroundImage", 1),
+                        helped(showPoweredByCheck, "showPoweredBy", 2)
                 });
 
         // ── Maintenance ─────────────────────────────────────────────
@@ -490,8 +530,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
         Div maintenanceSection = createSection("administration.institution.section.maintenance",
                 VaadinIcon.TOOLS, new Field[]{
-                        field(maintenanceModeCheck),
-                        wide(maintenanceMessageArea, 3)
+                        helped(maintenanceModeCheck, "maintenanceMode", 1),
+                        helped(maintenanceMessageArea, "maintenanceMessage", 3)
                 });
 
         // ══════════════════════════════════════════════════════════════
@@ -537,66 +577,74 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private Div buildBrandingHeroSection() {
         Div hero = new Div();
         hero.setWidthFull();
-        hero.addClassName("edyra-strategic-administration-panels-general-settings-panel-hero-c532085");
+        hero.addClassName("institution-hero");
 
-        /* Logo — rounded-square (not circle) since it is a brand mark */
         logoWrap = new Div();
-        logoWrap.addClassName("edyra-strategic-administration-panels-general-settings-panel-logo-wrap-4017f91");
+        logoWrap.addClassName("institution-hero__logo");
 
         logoPlaceholderIcon = VaadinIcon.BUILDING.create();
-        logoPlaceholderIcon.setSize("52px");
-        logoPlaceholderIcon.addClassName(
-
-                "edyra-strategic-administration-panels-general-settings-panel-logo-placeholder-icon-1a38f4e");
+        logoPlaceholderIcon.setSize("40px");
+        logoPlaceholderIcon.addClassName("institution-hero__placeholder");
 
         logoThumbnail = new Image();
-        logoThumbnail.setWidth("100%");
-        logoThumbnail.setHeight("100%");
-        logoThumbnail.addClassName(
-
-                "edyra-strategic-administration-panels-general-settings-panel-logo-thumbnail-1e5126a");
+        logoThumbnail.setAlt(I18n.t("administration.institution.field.logo"));
+        logoThumbnail.addClassName("institution-hero__image");
         logoThumbnail.setVisible(false);
-
         logoWrap.add(logoPlaceholderIcon, logoThumbnail);
 
-        /* Info + actions */
-        VerticalLayout info = new VerticalLayout();
-        info.setPadding(false);
-        info.setSpacing(false);
-        info.addClassName("edyra-strategic-administration-panels-general-settings-panel-info-abaad5e");
-        info.setWidthFull();
+        heroName = new Span();
+        heroName.addClassName("institution-hero__name");
 
-        Span title = new Span(I18n.t("administration.institution.field.logo"));
-        title.addClassName("edyra-strategic-administration-panels-general-settings-panel-title-ad40111");
+        heroCode = new Span();
+        heroCode.addClassName("institution-hero__chip");
+        heroStatus = new Span();
+        heroStatus.addClassName("institution-hero__chip");
+        Div chips = new Div(heroCode, heroStatus);
+        chips.addClassName("institution-hero__chips");
 
         Span help = new Span(I18n.t("administration.institution.helper.logo"));
-        help.addClassName("edyra-strategic-administration-panels-general-settings-panel-help-7964932");
+        help.addClassName("institution-hero__help");
 
         uploadLogoButton = new Button(I18n.t("administration.institution.button.uploadLogo"),
-                e -> openLogoCropper());
-        uploadLogoButton.setIcon(new Icon(VaadinIcon.CAMERA));
-        uploadLogoButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                VaadinIcon.CAMERA.create(), e -> openLogoCropper());
+        uploadLogoButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
 
         removeLogoButton = new Button(I18n.t("administration.institution.button.removeLogo"),
-                VaadinIcon.TRASH.create());
-        removeLogoButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
+                VaadinIcon.TRASH.create(), e -> clearLogo());
+        removeLogoButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
         removeLogoButton.setVisible(false);
-        removeLogoButton.addClickListener(e -> clearLogo());
 
-        HorizontalLayout actions = new HorizontalLayout(uploadLogoButton, removeLogoButton);
-        actions.setPadding(false);
-        actions.setSpacing(true);
+        Div actions = new Div(uploadLogoButton, removeLogoButton);
+        actions.addClassName("institution-hero__actions");
 
-        info.add(title, help, actions);
+        Div info = new Div(heroName, chips, help, actions);
+        info.addClassName("institution-hero__info");
 
         hero.add(logoWrap, info);
         return hero;
+    }
+
+    private void updateHeroSummary() {
+        InstitutionProfileDto p = institution.getInstitutionProfile();
+        String name = p == null ? null : firstNonBlank(p.getDisplayName(), p.getLegalName());
+        heroName.setText(name == null ? I18n.t("administration.institution.hero.unnamed") : name);
+        String code = institution.getCode();
+        heroCode.setText(code == null || code.isBlank() ? "—" : code);
+        boolean enabled = institution.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
+        heroStatus.setText(I18n.t(enabled ? "administration.institution.status.active"
+                : "administration.institution.status.inactive"));
+        heroStatus.getElement().setAttribute("data-on", String.valueOf(enabled));
+    }
+
+    private static String firstNonBlank(String a, String b) {
+        return a != null && !a.isBlank() ? a : (b != null && !b.isBlank() ? b : null);
     }
 
     private void openLogoCropper() {
         new ImageCropperDialog(cropped -> {
             if (cropped != null) {
                 selectedLogoFile = cropped;
+                logoMarkedForRemoval = false;
                 renderLogoThumbnail(cropped);
             }
         }).open();
@@ -616,24 +664,72 @@ public class GeneralSettingsPanel extends VerticalLayout {
     }
 
     private void clearLogo() {
-        selectedLogoFile = null;
+        if (selectedLogoFile != null) {
+            // first click: drop the logo chosen but not saved yet
+            selectedLogoFile = null;
+            hydrateLogoFromDto();
+            return;
+        }
+        logoMarkedForRemoval = true;
         logoThumbnail.setVisible(false);
         logoPlaceholderIcon.setVisible(true);
         removeLogoButton.setVisible(false);
     }
 
     private void hydrateLogoFromDto() {
-        String path = institution.getImagePath();
-        if (path != null && !path.isBlank()) {
-            logoThumbnail.setSrc(path);
-            logoThumbnail.setVisible(true);
-            logoPlaceholderIcon.setVisible(false);
-            removeLogoButton.setVisible(true);
-        } else {
-            logoThumbnail.setVisible(false);
-            logoPlaceholderIcon.setVisible(true);
-            removeLogoButton.setVisible(false);
+        updateHeroSummary();
+        logoMarkedForRemoval = false;
+        showLogoPlaceholder();
+        loadSavedLogoAsync();
+    }
+
+    private void showLogoPlaceholder() {
+        logoThumbnail.setVisible(false);
+        logoPlaceholderIcon.setVisible(true);
+        removeLogoButton.setVisible(false);
+    }
+
+    /**
+     * Downloads the saved logo off the UI thread (security context propagated by {@link ContextAwareAsync}) and
+     * shows it through a {@link StreamResource}, like the student photo. The path stored on the institution is a
+     * server-side file path, never a URL the browser could load. A newer call makes an older, slower one a no-op.
+     */
+    private void loadSavedLogoAsync() {
+        final int token = ++logoLoadToken;
+        final Long id = institution.getId();
+        final String path = institution.getImagePath();
+        logoWrap.removeClassName("institution-hero__logo--loading");
+        UI ui = UI.getCurrent();
+        if (ui == null || id == null || path == null || path.isBlank()) {
+            return;
         }
+        logoWrap.addClassName("institution-hero__logo--loading");
+        ContextAwareAsync.supplyAsync(() -> {
+                    try {
+                        ResponseEntity<Resource> response = service.downloadImage(id);
+                        if (response != null && response.getStatusCode().is2xxSuccessful()
+                                && response.getBody() != null) {
+                            byte[] bytes = response.getBody().getContentAsByteArray();
+                            return bytes.length > 0 ? bytes : null;
+                        }
+                    } catch (Exception ex) {
+                        log.warn("Failed to download the logo of institution {}", id, ex);
+                    }
+                    return null;
+                })
+                .whenComplete((bytes, error) -> ui.access(() -> {
+                    if (token != logoLoadToken) {
+                        return;
+                    }
+                    logoWrap.removeClassName("institution-hero__logo--loading");
+                    if (error == null && bytes != null && selectedLogoFile == null && !logoMarkedForRemoval) {
+                        logoThumbnail.setSrc(new StreamResource("institution-logo-" + System.nanoTime(),
+                                () -> new ByteArrayInputStream(bytes)));
+                        logoThumbnail.setVisible(true);
+                        logoPlaceholderIcon.setVisible(false);
+                        removeLogoButton.setVisible(true);
+                    }
+                }));
     }
 
     /* ══════════════════════════════════════════════════════════════════
@@ -758,7 +854,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
         wrap.setPadding(false);
         wrap.setSpacing(true);
         wrap.setWidthFull();
-        wrap.addClassName("edyra-strategic-administration-panels-general-settings-panel-wrap-cbe8902");
+        wrap.addClassName("institution-file-block");
 
         Icon ic = icon.create();
         ic.setSize("16px");
@@ -830,9 +926,9 @@ public class GeneralSettingsPanel extends VerticalLayout {
     // ==================================================================
     private void bindFields() {
         // ── Root InstitutionDto fields ──────────────────────────────
+        // generated by the backend: shown, never written back
         binder.forField(codeField)
-                .asRequired(I18n.t("administration.institution.error.codeRequired"))
-                .bind(InstitutionDto::getCode, InstitutionDto::setCode);
+                .bindReadOnly(InstitutionDto::getCode);
         binder.forField(activeCheck)
                 .bind(dto -> dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED,
                         (dto, value) -> dto.setStatus(value ? IEnumEnabledBinaryStatus.Types.ENABLED : IEnumEnabledBinaryStatus.Types.DISABLED));
@@ -845,8 +941,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 InstitutionProfileDto::getDisplayName, InstitutionProfileDto::setDisplayName);
         bindProfile(binder.forField(shortNameField),
                 InstitutionProfileDto::getShortName, InstitutionProfileDto::setShortName);
-        bindProfile(binder.forField(institutionCodeField),
-                InstitutionProfileDto::getInstitutionCode, InstitutionProfileDto::setInstitutionCode);
         bindProfile(binder.forField(institutionTypeCombo),
                 InstitutionProfileDto::getInstitutionType, InstitutionProfileDto::setInstitutionType);
         bindProfile(binder.forField(fundingTypeCombo),
@@ -1047,6 +1141,25 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 }
             }
 
+            /* 2b. Logo removal */
+            if (logoMarkedForRemoval && selectedLogoFile == null && institutionId != null) {
+                try {
+                    ResponseEntity<Boolean> delResp = service.deleteImage(institutionId);
+                    if (delResp.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(delResp.getBody())) {
+                        institution.setImagePath(null);
+                    } else {
+                        failures++;
+                    }
+                } catch (Exception ex) {
+                    failures++;
+                    log.error("Logo delete failed for institution {}", institutionId, ex);
+                    Notification.show(
+                                    I18n.t("administration.institution.logo.error", ex.getMessage()),
+                                    5000, Notification.Position.BOTTOM_END)
+                            .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                }
+            }
+
             /* 3. Single file — delete when flagged, then upload if a new one is staged */
             if (singleFileManager.isMarkedForDeletion()
                     && singleFileManager.getPendingFile() == null && institutionId != null) {
@@ -1107,6 +1220,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
                     }
                 }
                 filesManager.clearPendingFiles();
+                // the list held by the DTO predates the uploads: drop it so the server list is fetched again
+                institution.setAdditionalFiles(null);
             }
 
             /* 5. Reset staged media, rehydrate from updated DTO */
@@ -1114,6 +1229,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
             binder.readBean(institution);
             hydrateLogoFromDto();
             renderExistingSingleFile();
+            loadExistingFiles();
 
             if (failures == 0) {
                 Notification.show(I18n.t("administration.institution.save.success"),
@@ -1202,7 +1318,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
         dp.setLegalName(sp.getLegalName());
         dp.setDisplayName(sp.getDisplayName());
         dp.setShortName(sp.getShortName());
-        dp.setInstitutionCode(sp.getInstitutionCode());
         dp.setInstitutionType(sp.getInstitutionType());
         dp.setFundingType(sp.getFundingType());
         dp.setLegalForm(sp.getLegalForm());

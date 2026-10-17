@@ -350,7 +350,7 @@ public class MockStore {
         InstitutionProfileDto profile = InstitutionProfileDto.builder()
                 .id(institutionProfileIdGen.getAndIncrement())
                 .legalName(legalName).displayName(displayName).shortName(displayName)
-                .institutionCode(code).institutionType(type).fundingType("PUBLIC")
+                .institutionType(type).fundingType("PUBLIC")
                 .city(city).postalCode(postalCode).country(country)
                 .foundedYear(1972).establishedDate(LocalDate.of(1972, 9, 1))
                 .defaultLanguage("fr").timezone("Europe/Paris").dateFormat("dd/MM/yyyy")

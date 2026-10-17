@@ -276,6 +276,18 @@ public class StaffMockService implements StaffFacadeServiceApi {
 
     @Override
     public ResponseEntity<Boolean> deleteFile(Long parentId) {
-        return null;
+        Optional<StaffDto> opt = store.findStaff(parentId);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        opt.get().setOriginalFileName(null);
+        return ResponseEntity.ok(true);
+    }
+
+    @Override
+    public ResponseEntity<Boolean> deleteImage(Long id) {
+        Optional<StaffDto> opt = store.findStaff(id);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        store.getStaffImage().remove(id);
+        opt.get().setImagePath(null);
+        return ResponseEntity.ok(true);
     }
 }
