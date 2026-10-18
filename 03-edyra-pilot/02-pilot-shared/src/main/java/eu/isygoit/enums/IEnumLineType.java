@@ -5,7 +5,7 @@ package eu.isygoit.enums;
  */
 public interface IEnumLineType {
 
-    int STR_ENUM_SIZE = 6; // "EXPENSE" length
+    int STR_ENUM_SIZE = 7; // "EXPENSE" length
 
     enum Types implements IEnum {
         EXPENSE("EXPENSE"),

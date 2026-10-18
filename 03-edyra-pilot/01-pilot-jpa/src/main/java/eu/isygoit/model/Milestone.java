@@ -22,17 +22,13 @@ import java.time.LocalDate;
 @Entity
 @Table(name = SchemaTableConstantName.T_MILESTONE,
         indexes = @Index(name = SchemaIndexConstantName.IDX_MILESTONE_PROJECT, columnList = SchemaColumnConstantName.C_PROJECT))
-public class Milestone extends AuditableEntity<Long> implements ITenantAssignable {
+public class Milestone extends AuditableEntity<Long> {
 
     @Id
     @SequenceGenerator(name = "milestone_seq_generator", sequenceName = "milestone_sequence", allocationSize = 1)
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "milestone_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
-
-    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
-    private String tenant;
 
     /**
      * Write-side of the {@code project} link: the foreign key id.

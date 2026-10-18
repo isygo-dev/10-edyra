@@ -63,7 +63,7 @@ final class ProjectMilestonesEditor extends VerticalLayout {
     private final class MilestoneRow {
 
         private final MilestoneDto milestone;
-        private final TextField name = new TextField(I18n.t("project.field.name"));
+        private final TextField name = new TextField(I18n.t("milestone.field.name"));
         private final DatePicker dueDate = new DatePicker(I18n.t("project.dialog.details.milestone.due"));
         private final Checkbox completed = new Checkbox(I18n.t("project.card.milestones.done"));
         private final TextArea description = new TextArea(I18n.t("project.field.description"));

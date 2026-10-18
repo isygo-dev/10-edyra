@@ -5,6 +5,6 @@ import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableReposito
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface MilestoneRepository extends JpaPagingAndSortingTenantAssignableRepository<Milestone, Long> {
+public interface MilestoneRepository extends JpaPagingAndSortingRepository<Milestone, Long> {
 
 }

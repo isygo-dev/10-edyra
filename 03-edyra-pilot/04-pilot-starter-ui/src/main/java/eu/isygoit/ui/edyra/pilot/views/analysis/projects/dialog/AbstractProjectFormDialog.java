@@ -9,6 +9,7 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.ProjectServiceApi;
+import eu.isygoit.dto.data.MilestoneDto;
 import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
@@ -64,7 +65,7 @@ abstract class AbstractProjectFormDialog extends PilotActionDialog {
      */
     abstract boolean persist(ProjectDto dto);
 
-    final void buildForm(List<eu.isygoit.dto.data.MilestoneDto> milestones) {
+    final void buildForm(List<MilestoneDto> milestones) {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
 
         milestonesEditor = new ProjectMilestonesEditor(milestones);

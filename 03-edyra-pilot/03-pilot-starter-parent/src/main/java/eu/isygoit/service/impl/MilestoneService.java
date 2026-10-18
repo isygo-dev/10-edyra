@@ -1,6 +1,7 @@
 package eu.isygoit.service.impl;
 
 import eu.isygoit.annotation.InjectRepository;
+import eu.isygoit.com.rest.service.CrudService;
 import eu.isygoit.com.rest.service.tenancy.CrudTenantService;
 import eu.isygoit.model.Milestone;
 import eu.isygoit.repository.MilestoneRepository;
@@ -14,6 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @InjectRepository(value = MilestoneRepository.class)
 public class MilestoneService
-        extends CrudTenantService<Long, Milestone, MilestoneRepository>
+        extends CrudService<Long, Milestone, MilestoneRepository>
         implements IMilestoneService {
 }
