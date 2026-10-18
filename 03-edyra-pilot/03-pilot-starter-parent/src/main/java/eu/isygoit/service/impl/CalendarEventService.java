@@ -4,7 +4,6 @@ import eu.isygoit.annotation.InjectCodeGen;
 import eu.isygoit.annotation.InjectCodeGenKms;
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
-import eu.isygoit.com.rest.service.tenancy.CrudTenantService;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.CalendarEvent;

@@ -66,7 +66,9 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         return left;
     }
 
-    /** Code (registration number) as the primary line of the card, with a copy button. */
+    /**
+     * Code (registration number) as the primary line of the card, with a copy button.
+     */
     @Override
     protected void buildHeader() {
         super.buildHeader();

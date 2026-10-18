@@ -26,13 +26,13 @@ public class CreateEnrollmentDialog extends AbstractEnrollmentFormDialog {
         applyCreateDefaults();
     }
 
+    private static String nvl(String value) {
+        return value == null ? "" : value;
+    }
+
     @Override
     EnrollmentDto target() {
         return new EnrollmentDto();
-    }
-
-    private static String nvl(String value) {
-        return value == null ? "" : value;
     }
 
     @Override

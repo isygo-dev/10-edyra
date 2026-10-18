@@ -52,7 +52,7 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
     private final SchoolLevelFacadeServiceApi schoolLevelService;
     private final AcademicPeriodFacadeServiceApi academicPeriodService;
     private final InstitutionFacadeServiceApi institutionService;
-
+    private final java.util.Map<String, String> schoolYearNames = new java.util.HashMap<>();
     // Tab references
     private Tab generalTab;
     private Tab yearsTab;
@@ -213,20 +213,18 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         return card;
     }
 
-    private void refreshAll() {
-        schoolYearsPanel.refresh();
-        levelsPanel.refresh();
-        periodsPanel.refresh();
-        regulationsPanel.refresh();
-    }
-
     // ------------------------------------------------------------------
     // Delegation methods called by the cards
     // ------------------------------------------------------------------
 
     // ----- School year label (code + title), used by the period cards -----
 
-    private final java.util.Map<String, String> schoolYearNames = new java.util.HashMap<>();
+    private void refreshAll() {
+        schoolYearsPanel.refresh();
+        levelsPanel.refresh();
+        periodsPanel.refresh();
+        regulationsPanel.refresh();
+    }
 
     /**
      * "CODE · Title" of a school year, or just the code when its title is unknown. The titles are fetched once and

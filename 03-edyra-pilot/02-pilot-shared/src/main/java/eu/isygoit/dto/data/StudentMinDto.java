@@ -5,11 +5,12 @@ import eu.isygoit.dto.IImageUploadDto;
 import eu.isygoit.dto.common.FileEntityDto;
 import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumStudentStatus;
-import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+
+import java.time.LocalDate;
 
 /**
  * Student minimal representation — used in lists, lookups, and cross-entity

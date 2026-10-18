@@ -35,14 +35,20 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         initCard();
     }
 
-    @Override
-    protected String cardCssClassName() {
-        return "card";
+    private static Span ageRange(IEnumSchoolCycle.Types cycle) {
+        Span range = new Span("(" + cycle.ageRange() + ")");
+        range.getStyle().set("white-space", "nowrap");
+        return range;
     }
 
     // ------------------------------------------------------------------
     // Title — icon + name + code chip + active chip
     // ------------------------------------------------------------------
+
+    @Override
+    protected String cardCssClassName() {
+        return "card";
+    }
 
     @Override
     protected Component buildTitle() {
@@ -75,6 +81,10 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         return titleRow;
     }
 
+    // ------------------------------------------------------------------
+    // Actions
+    // ------------------------------------------------------------------
+
     /**
      * Builds the leading icon from the level's {@code icon} field.
      * <p>
@@ -94,7 +104,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
     }
 
     // ------------------------------------------------------------------
-    // Actions
+    // Body — key data
     // ------------------------------------------------------------------
 
     @Override
@@ -120,7 +130,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
     }
 
     // ------------------------------------------------------------------
-    // Body — key data
+    // Compact value builders
     // ------------------------------------------------------------------
 
     @Override
@@ -146,10 +156,6 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
 
     }
 
-    // ------------------------------------------------------------------
-    // Compact value builders
-    // ------------------------------------------------------------------
-
     /**
      * Compact cycle label: {@code "Compulsory — Middle school (11–15)"}.
      */
@@ -169,12 +175,6 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         values.setMinWidth("0");
         values.getStyle().set("flex-wrap", "wrap");
         return values;
-    }
-
-    private static Span ageRange(IEnumSchoolCycle.Types cycle) {
-        Span range = new Span("(" + cycle.ageRange() + ")");
-        range.getStyle().set("white-space", "nowrap");
-        return range;
     }
 
     // ------------------------------------------------------------------

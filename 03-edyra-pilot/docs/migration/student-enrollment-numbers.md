@@ -6,12 +6,12 @@ scripts, so these steps are manual.
 
 ## What the code change does to the schema
 
-| Table / column | Change made by the code | What `ddl-auto: update` does |
-|---|---|---|
-| `T_ENROLLMENT.CODE` | new nullable column, `updatable=false`, unique constraint `UC_ENROLLMENT_CODE` | adds the column and the constraint (several `NULL` values are accepted by the constraint) |
-| `T_STUDENT.ADMISSION_NUMBER` | kept, now `updatable=false` | nothing |
-| `T_STUDENT.REGISTRATION_NUMBER` | no longer mapped (derived from the latest enrollment through `@Formula`) | **leaves the column and its values in place** |
-| `T_STUDENT.ENROLLMENT_DATE` | no longer mapped (derived the same way) | **leaves the column and its values in place** |
+| Table / column                  | Change made by the code                                                        | What `ddl-auto: update` does                                                              |
+|---------------------------------|--------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| `T_ENROLLMENT.CODE`             | new nullable column, `updatable=false`, unique constraint `UC_ENROLLMENT_CODE` | adds the column and the constraint (several `NULL` values are accepted by the constraint) |
+| `T_STUDENT.ADMISSION_NUMBER`    | kept, now `updatable=false`                                                    | nothing                                                                                   |
+| `T_STUDENT.REGISTRATION_NUMBER` | no longer mapped (derived from the latest enrollment through `@Formula`)       | **leaves the column and its values in place**                                             |
+| `T_STUDENT.ENROLLMENT_DATE`     | no longer mapped (derived the same way)                                        | **leaves the column and its values in place**                                             |
 
 ## Steps, in order
 

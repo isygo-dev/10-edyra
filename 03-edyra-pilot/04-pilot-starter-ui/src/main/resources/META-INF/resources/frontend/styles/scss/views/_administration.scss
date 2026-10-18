@@ -645,6 +645,7 @@ $chip-scope-fg: $color-warning;
     flex-wrap: wrap;
   }
 }
+
 // ═══════════════════════════════════════════════════════════════════
 // INSTITUTION — identity hero, read-only code, file blocks
 // ═══════════════════════════════════════════════════════════════════
@@ -768,8 +769,12 @@ $chip-scope-fg: $color-warning;
 }
 
 @keyframes institution-logo-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 
 // field + "?" button opening an explanation of the expected data

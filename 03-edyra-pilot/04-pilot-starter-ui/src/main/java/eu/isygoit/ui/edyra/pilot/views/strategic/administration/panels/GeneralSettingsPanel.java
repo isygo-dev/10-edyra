@@ -29,11 +29,10 @@ import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.binder.ValueContext;
 import com.vaadin.flow.data.validator.IntegerRangeValidator;
 import com.vaadin.flow.data.validator.RegexpValidator;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import com.vaadin.flow.server.StreamResource;
-import eu.isygoit.async.ContextAwareAsync;
-import org.springframework.core.io.Resource;
+import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.api.InstitutionFacadeServiceApi;
+import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.InstitutionDto;
 import eu.isygoit.dto.data.InstitutionLinkedFileDto;
 import eu.isygoit.dto.data.InstitutionProfileDto;
@@ -44,6 +43,7 @@ import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -235,6 +235,10 @@ public class GeneralSettingsPanel extends VerticalLayout {
         return new Field(c, colspan);
     }
 
+    private static String firstNonBlank(String a, String b) {
+        return a != null && !a.isBlank() ? a : (b != null && !b.isBlank() ? b : null);
+    }
+
     /**
      * Public API for the parent view to reload from the backend.
      */
@@ -290,6 +294,10 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 created == null ? "error" : created.getStatusCode());
         return seed;
     }
+
+    /* ══════════════════════════════════════════════════════════════════
+     * Branding hero — logo + identity summary
+     * ══════════════════════════════════════════════════════════════════ */
 
     // ==================================================================
     // Form construction
@@ -570,10 +578,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 saveBar);
     }
 
-    /* ══════════════════════════════════════════════════════════════════
-     * Branding hero — logo + identity summary
-     * ══════════════════════════════════════════════════════════════════ */
-
     private Div buildBrandingHeroSection() {
         Div hero = new Div();
         hero.setWidthFull();
@@ -634,10 +638,6 @@ public class GeneralSettingsPanel extends VerticalLayout {
         heroStatus.setText(I18n.t(enabled ? "administration.institution.status.active"
                 : "administration.institution.status.inactive"));
         heroStatus.getElement().setAttribute("data-on", String.valueOf(enabled));
-    }
-
-    private static String firstNonBlank(String a, String b) {
-        return a != null && !a.isBlank() ? a : (b != null && !b.isBlank() ? b : null);
     }
 
     private void openLogoCropper() {

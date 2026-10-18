@@ -3,7 +3,6 @@ package eu.isygoit.controller;
 import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.MilestoneServiceApi;
 import eu.isygoit.com.rest.controller.impl.MappedCrudController;
-import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.MilestoneDto;
 import eu.isygoit.dto.data.MilestoneMinDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;

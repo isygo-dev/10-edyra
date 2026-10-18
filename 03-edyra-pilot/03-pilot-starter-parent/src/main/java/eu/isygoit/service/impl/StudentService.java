@@ -45,6 +45,12 @@ public class StudentService
         return ADMISSION_PREFIX + code;
     }
 
+    private static void rejectChange(String field, String stored, String requested) {
+        if (StringUtils.hasText(requested) && StringUtils.hasText(stored) && !stored.equals(requested)) {
+            throw new BadRequestException("The student " + field + " cannot be changed");
+        }
+    }
+
     /**
      * The student code is always server-assigned: a code sent with a new student is dropped.
      */
@@ -81,12 +87,6 @@ public class StudentService
             });
         }
         return super.update(tenant, student);
-    }
-
-    private static void rejectChange(String field, String stored, String requested) {
-        if (StringUtils.hasText(requested) && StringUtils.hasText(stored) && !stored.equals(requested)) {
-            throw new BadRequestException("The student " + field + " cannot be changed");
-        }
     }
 
     @Override
