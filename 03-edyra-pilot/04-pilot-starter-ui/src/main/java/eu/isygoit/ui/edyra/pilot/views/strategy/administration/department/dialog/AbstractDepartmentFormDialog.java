@@ -43,8 +43,11 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  *   <li>+ Service existant → {@link AddServiceToDepartmentDialog} in EXISTING mode</li>
  *   <li>+ Nouveau service → {@link AddServiceToDepartmentDialog} in NEW mode</li>
  * </ul>
- * Selected / new services are held in {@link #selectedServices} and persisted
- * with the department (cascade).
+ * <b>Save order:</b> new services ({@code id == null}) are persisted one by one
+ * through {@link ServiceFacadeServiceApi#create(ServiceDto)} first — the backend
+ * assigns their {@code code} — then the department is saved with the resolved
+ * list. If the department save fails, the services created in this run are
+ * rolled back (best-effort {@link ServiceFacadeServiceApi#delete(Long)}).
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -69,6 +72,12 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
     // Services editor
     VerticalLayout servicesList;
     final List<ServiceDto> selectedServices = new ArrayList<>();
+
+    /**
+     * Ids of the services created during the current {@link #onOk()} attempt.
+     * Used to roll back if the department save fails afterwards.
+     */
+    private final List<Long> createdServiceIds = new ArrayList<>();
 
     AbstractDepartmentFormDialog(String title,
                                  Runnable onSuccess,
@@ -301,7 +310,12 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
         refreshServicesList();
     }
 
-    private void applyTo(DepartmentDto dto) {
+    /**
+     * Copies the form fields into {@code dto} and replaces its {@code services}
+     * list with {@code resolvedServices} (services already persisted — new ones
+     * carry their backend-assigned id and code).
+     */
+    private void applyTo(DepartmentDto dto, List<ServiceDto> resolvedServices) {
         dto.setName(nameField.getValue().trim());
         dto.setDepartmentType(typeField.getValue());
         dto.setResponsibleStaffCode(blankToNull(responsibleField.getValue()));
@@ -310,7 +324,7 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
         dto.setStatus(activeCheckbox.getValue()
                 ? IEnumEnabledBinaryStatus.Types.ENABLED
                 : IEnumEnabledBinaryStatus.Types.DISABLED);
-        dto.setServices(new ArrayList<>(selectedServices));
+        dto.setServices(new ArrayList<>(resolvedServices));
     }
 
     private boolean isValid() {
@@ -330,7 +344,7 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Save
+     * Save — phase 1 (services) then phase 2 (department) + rollback
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -339,21 +353,81 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
 
         parentView.showLoading(true);
         try {
+            // Phase 1 — persist services one by one (backend assigns code)
+            List<ServiceDto> resolvedServices = persistServices();
+            if (resolvedServices == null) return false;
+
+            // Phase 2 — save/update department with the resolved list
             DepartmentDto dto = target();
-            applyTo(dto);
+            applyTo(dto, resolvedServices);
 
             Long deptId = persist(dto);
-            if (deptId == null) return false;
+            if (deptId == null) {
+                rollbackCreatedServices();
+                return false;
+            }
 
             uploadPendingFiles(deptId);
+            createdServiceIds.clear(); // success — nothing to roll back
             return true;
         } catch (Exception e) {
             log.error("Error saving department", e);
+            rollbackCreatedServices();
             append(I18n.t(messagePrefix + ".error", e.getMessage()));
             return false;
         } finally {
             parentView.showLoading(false);
         }
+    }
+
+    /**
+     * For each selected service: skip if already persisted ({@code id != null}),
+     * otherwise persist via the service API so the backend generates the code.
+     * Returns the resolved list, or {@code null} after appending an error.
+     * On any failure, services created so far in this run are rolled back.
+     */
+    private List<ServiceDto> persistServices() {
+        List<ServiceDto> resolved = new ArrayList<>();
+        for (ServiceDto svc : selectedServices) {
+            if (svc.getId() != null) {
+                resolved.add(svc);
+                continue;
+            }
+            try {
+                ResponseEntity<ServiceDto> resp = serviceService.create(svc);
+                if (!resp.getStatusCode().is2xxSuccessful() || resp.getBody() == null) {
+                    append(I18n.t("department.services.persist.error",
+                            svc.getName(), "HTTP " + resp.getStatusCode()));
+                    rollbackCreatedServices();
+                    return null;
+                }
+                ServiceDto saved = resp.getBody();
+                createdServiceIds.add(saved.getId());
+                resolved.add(saved);
+            } catch (Exception e) {
+                log.error("Failed to persist service {}", svc.getName(), e);
+                append(I18n.t("department.services.persist.error", svc.getName(), e.getMessage()));
+                rollbackCreatedServices();
+                return null;
+            }
+        }
+        return resolved;
+    }
+
+    /**
+     * Best-effort cleanup of services created during a failed department save.
+     * Errors are logged, not surfaced — the user already sees the department
+     * save error.
+     */
+    private void rollbackCreatedServices() {
+        for (Long id : createdServiceIds) {
+            try {
+                serviceService.delete(id);
+            } catch (Exception e) {
+                log.warn("Failed to rollback service {}", id, e);
+            }
+        }
+        createdServiceIds.clear();
     }
 
     private void uploadPendingFiles(Long deptId) {
