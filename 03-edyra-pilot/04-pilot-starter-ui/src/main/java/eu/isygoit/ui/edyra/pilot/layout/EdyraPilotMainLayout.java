@@ -14,57 +14,129 @@ import com.vaadin.flow.router.AfterNavigationObserver;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.Breadcrumbs;
 import eu.isygoit.ui.common.component.CollapsibleNavSection;
+import eu.isygoit.ui.common.component.INavRegistry.NavTarget;
 import eu.isygoit.ui.common.layout.BaseMainLayout;
+import eu.isygoit.ui.edyra.pilot.nav.EdyraPilotNavRegistry;
+import eu.isygoit.ui.edyra.pilot.nav.PilotSection;
 
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @CssImport(value = "./styles/scss/main.scss")
 public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigationObserver {
 
     private static final String DASHBOARD_ROUTE = "edyra-pilot/dashboard";
-    private static final List<ChildPage> CHILD_PAGES = List.of(
-            new ChildPage("edyra-pilot/student-record", "edyra-pilot/students", "record.title"));
+    private static final String STUDENTS_ROUTE = "edyra-pilot/students";
+    private static final String STUDENT_RECORD_ROUTE = "edyra-pilot/student-record";
+
     /**
-     * Menu route -> {section label or null, entry label}. Filled while the drawer is built, which happens in the
-     * superclass constructor, hence no initializer here and the lazy accessors below.
+     * Enumerated (not String-keyed) so a locale change cannot invalidate the map.
+     * <p>
+     * Not a field initializer: {@link BaseMainLayout} calls {@link #createDrawerContent()}
+     * from its constructor, before subclass field initializers run. The map is
+     * therefore created at the start of {@code createDrawerContent()}.
      */
-    private Map<String, String[]> menuTrails;
+    private Map<PilotSection, CollapsibleNavSection> sectionsByKey;
+
     private Breadcrumbs breadcrumbs;
     private Div contentHost;
-    private Map<String, CollapsibleNavSection> sectionsByLabel;
-    private String registeringSection;
-    private String registeringSectionRoute;
 
-    private Map<String, String[]> menuTrails() {
-        if (menuTrails == null) {
-            menuTrails = new LinkedHashMap<>();
+    // ──────────────────────────────────────────────────────────────────────
+    // Registry helpers
+    // ──────────────────────────────────────────────────────────────────────
+
+    private List<NavTarget> registry() {
+        return EdyraPilotNavRegistry.ALL;
+    }
+
+    private Optional<NavTarget> findByRoute(String route) {
+        return registry().stream().filter(t -> t.route().equals(route)).findFirst();
+    }
+
+    /** Longest registry route matching the given path (exact or prefix followed by "/"). */
+    private Optional<NavTarget> longestMatch(String path) {
+        return registry().stream()
+                .filter(t -> path.equals(t.route()) || path.startsWith(t.route() + "/"))
+                .max(java.util.Comparator.comparingInt(t -> t.route().length()));
+    }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // Drawer
+    // ──────────────────────────────────────────────────────────────────────
+
+    @Override
+    protected Component createDrawerContent() {
+        // Created here (not as a field initializer) because BaseMainLayout calls this
+        // method from its constructor, before subclass field initializers run.
+        sectionsByKey = new EnumMap<>(PilotSection.class);
+
+        VerticalLayout layout = new VerticalLayout();
+        layout.setPadding(false);
+        layout.setSpacing(false);
+        layout.setSizeUndefined();
+        layout.setWidthFull();
+
+        // Overview: flat SideNav (no section)
+        SideNav overview = new SideNav();
+        registry().stream()
+                .filter(t -> !t.hasSection())
+                .forEach(t -> overview.addItem(navItem(I18n.t(t.labelKey()), t.route(), t.icon())));
+        layout.add(overview);
+
+        // Sections: driven by PilotSection enum, populated from registry
+        List<CollapsibleNavSection> allSections = new ArrayList<>();
+        for (PilotSection section : PilotSection.values()) {
+            CollapsibleNavSection built = buildSection(section);
+            sectionsByKey.put(section, built);
+            allSections.add(built);
+            layout.add(built);
         }
-        return menuTrails;
-    }
 
-    /**
-     * A section links to its first entry.
-     */
-    private String sectionRoute(String route) {
-        if (registeringSection != null && registeringSectionRoute == null) {
-            registeringSectionRoute = route;
+        // Accordion behaviour + default open state (corrected by afterNavigation)
+        allSections.forEach(s -> s.setOtherSections(allSections));
+        if (!allSections.isEmpty()) {
+            allSections.get(0).expand();
         }
-        return registeringSectionRoute;
+
+        Scroller scroller = new Scroller(layout);
+        scroller.setSizeFull();
+        return scroller;
     }
 
     /**
-     * Builds a menu entry and records its breadcrumb trail (section label set by the caller beforehand).
+     * Builds one collapsible section from the registry:
+     * <ol>
+     *   <li>top-level items whose {@code sectionKey} matches and {@code parentRoute == null}</li>
+     *   <li>children grouped under their {@code parentRoute}</li>
+     * </ol>
      */
-    private SideNavItem nav(String label, String route, VaadinIcon icon) {
-        menuTrails().put(route, new String[]{registeringSection, label, sectionRoute(route)});
-        return navItem(label, route, icon);
+    private CollapsibleNavSection buildSection(PilotSection section) {
+        List<NavTarget> topLevel = registry().stream()
+                .filter(t -> section.labelKey.equals(t.sectionKey()))
+                .filter(t -> t.parentRoute() == null)
+                .toList();
+
+        List<SideNavItem> items = new ArrayList<>();
+        for (NavTarget parent : topLevel) {
+            SideNavItem sideNavItem = navItem(I18n.t(parent.labelKey()), parent.route(), parent.icon());
+            registry().stream()
+                    .filter(t -> section.labelKey.equals(t.sectionKey()))
+                    .filter(t -> parent.route().equals(t.parentRoute()))
+                    .forEach(c -> sideNavItem.addItem(navItem(I18n.t(c.labelKey()), c.route(), c.icon())));
+            items.add(sideNavItem);
+        }
+        // section.labelKey and section.icon are public fields → no parentheses
+        return new CollapsibleNavSection(I18n.t(section.labelKey), section.icon,
+                items.toArray(SideNavItem[]::new));
     }
 
-    /**
-     * The routed view is shown under a breadcrumb trail built from the menu (Home &gt; section &gt; page).
-     */
+    // ──────────────────────────────────────────────────────────────────────
+    // Router content + breadcrumbs
+    // ──────────────────────────────────────────────────────────────────────
+
     @Override
     public void showRouterLayoutContent(HasElement content) {
         Component view = content == null ? null : content.getElement().getComponent().orElse(null);
@@ -85,60 +157,114 @@ public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigat
 
     @Override
     public void afterNavigation(AfterNavigationEvent event) {
-        expandSectionOf(event.getLocation().getPath());
+        String path = event.getLocation().getPath();
+        expandSectionOf(path);
         if (breadcrumbs != null) {
-            breadcrumbs.setItems(trailFor(event.getLocation().getPath()));
+            breadcrumbs.setItems(trailFor(path));
         }
     }
 
     /**
-     * After a refresh or a deep link, opens the menu group that holds the current page.
+     * Expands the section holding the current page, and — when the page is a
+     * sub-item — expands its parent {@link SideNavItem} so the active child
+     * is visible without an extra click.
+     *
+     * <p>Note: {@link SideNavItem#setExpanded(boolean)} requires Vaadin 24.0+.
+     * On older versions, replace with
+     * {@code item.getElement().setAttribute("expanded", "")}.
      */
     private void expandSectionOf(String path) {
-        if (sectionsByLabel == null) {
+        if (sectionsByKey == null) {
+            return; // defensive: shouldn't happen once createDrawerContent() has run
+        }
+        Optional<NavTarget> entryOpt = longestMatch(path);
+        if (entryOpt.isEmpty()) {
             return;
         }
-        ChildPage child = CHILD_PAGES.stream()
-                .filter(c -> path.equals(c.route()) || path.startsWith(c.route() + "/"))
-                .findFirst().orElse(null);
-        String[] entry = child != null ? menuTrails().get(child.parentRoute()) : longestMatch(path);
-        if (entry != null && entry[0] != null && sectionsByLabel.get(entry[0]) != null) {
-            sectionsByLabel.get(entry[0]).expand();
+        NavTarget entry = entryOpt.get();
+
+        Optional<PilotSection> sectionOpt = PilotSection.fromKey(entry.sectionKey());
+        sectionOpt.map(sectionsByKey::get).ifPresent(CollapsibleNavSection::expand);
+
+        if (entry.parentRoute() != null) {
+            sectionOpt.map(sectionsByKey::get).ifPresent(section ->
+                    section.getAllNavItems().stream()
+                            .filter(item -> entry.parentRoute().equals(item.getPath()))
+                            .findFirst()
+                            .ifPresent(item -> item.setExpanded(true)));
         }
     }
 
+    /**
+     * Builds a breadcrumb from the registry:
+     * {@code Home > Section > (parents…) > current}.
+     * The student-record special case is preserved.
+     */
     private List<Breadcrumbs.Item> trailFor(String path) {
-        Breadcrumbs.Item home = Breadcrumbs.Item.link(I18n.t("edyra.pilot.nav.dashboard"), DASHBOARD_ROUTE,
-                VaadinIcon.HOME.create());
+        Breadcrumbs.Item home = Breadcrumbs.Item.link(
+                I18n.t("edyra.pilot.nav.dashboard"), DASHBOARD_ROUTE, VaadinIcon.HOME.create());
 
-        ChildPage child = CHILD_PAGES.stream()
-                .filter(c -> path.equals(c.route()) || path.startsWith(c.route() + "/"))
-                .findFirst().orElse(null);
-        String[] entry = child != null ? menuTrails().get(child.parentRoute()) : longestMatch(path);
-        if (entry == null || path.equals(DASHBOARD_ROUTE)) {
-            return List.of();   // dashboard or unknown page: no trail
+        // Special case: student-record is not in the registry (dynamic child of students)
+        boolean isStudentRecord = path.equals(STUDENT_RECORD_ROUTE)
+                || path.startsWith(STUDENT_RECORD_ROUTE + "/");
+        if (isStudentRecord) {
+            NavTarget students = findByRoute(STUDENTS_ROUTE).orElse(null);
+            if (students == null) {
+                return List.of();
+            }
+            List<Breadcrumbs.Item> trail = new ArrayList<>();
+            trail.add(home);
+            PilotSection.fromKey(students.sectionKey()).ifPresent(s ->
+                    s.firstRoute(registry())
+                            .ifPresentOrElse(
+                                    r -> trail.add(Breadcrumbs.Item.link(I18n.t(s.labelKey), r)),
+                                    () -> trail.add(Breadcrumbs.Item.current(I18n.t(s.labelKey)))));
+            trail.add(Breadcrumbs.Item.link(I18n.t(students.labelKey()), students.route()));
+            trail.add(Breadcrumbs.Item.current(I18n.t("record.title")));
+            return trail;
         }
 
-        List<Breadcrumbs.Item> trail = new java.util.ArrayList<>();
+        if (path.equals(DASHBOARD_ROUTE)) {
+            return List.of();
+        }
+
+        Optional<NavTarget> entryOpt = longestMatch(path);
+        if (entryOpt.isEmpty()) {
+            return List.of();
+        }
+        NavTarget entry = entryOpt.get();
+
+        List<Breadcrumbs.Item> trail = new ArrayList<>();
         trail.add(home);
-        if (entry[0] != null) {
-            trail.add(Breadcrumbs.Item.link(entry[0], entry[2]));
+
+        // Section link (or plain label if it has no first route — should not happen with current data)
+        PilotSection.fromKey(entry.sectionKey()).ifPresent(s ->
+                s.firstRoute(registry()).ifPresentOrElse(
+                        r -> trail.add(Breadcrumbs.Item.link(I18n.t(s.labelKey), r)),
+                        () -> trail.add(Breadcrumbs.Item.current(I18n.t(s.labelKey)))));
+
+        // Parent chain (walk up parentRoute — single level today, loop keeps it future-proof)
+        List<NavTarget> chain = new ArrayList<>();
+        NavTarget current = entry;
+        while (current.parentRoute() != null) {
+            Optional<NavTarget> parent = findByRoute(current.parentRoute());
+            if (parent.isEmpty()) {
+                break;
+            }
+            chain.add(0, parent.get());
+            current = parent.get();
         }
-        if (child != null) {
-            trail.add(Breadcrumbs.Item.link(entry[1], child.parentRoute()));
-            trail.add(Breadcrumbs.Item.current(I18n.t(child.labelKey())));
-        } else {
-            trail.add(Breadcrumbs.Item.current(entry[1]));
+        for (NavTarget t : chain) {
+            trail.add(Breadcrumbs.Item.link(I18n.t(t.labelKey()), t.route()));
         }
+
+        trail.add(Breadcrumbs.Item.current(I18n.t(entry.labelKey())));
         return trail;
     }
 
-    private String[] longestMatch(String path) {
-        return menuTrails().entrySet().stream()
-                .filter(e -> path.equals(e.getKey()) || path.startsWith(e.getKey() + "/"))
-                .max(java.util.Comparator.comparingInt(e -> e.getKey().length()))
-                .map(Map.Entry::getValue).orElse(null);
-    }
+    // ──────────────────────────────────────────────────────────────────────
+    // BaseMainLayout overrides
+    // ──────────────────────────────────────────────────────────────────────
 
     @Override
     protected String getModuleKey() {
@@ -158,112 +284,5 @@ public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigat
     @Override
     protected String getTitle() {
         return I18n.t("edyra.pilot.layout.title");
-    }
-
-    @Override
-    protected Component createDrawerContent() {
-        // ─── Vue d'ensemble ──────────────────────────────────────────
-        registeringSection = null;
-        registeringSectionRoute = null;
-        registeringSection = null;
-        SideNav overview = new SideNav();
-        overview.addItem(nav(I18n.t("edyra.pilot.nav.dashboard"), "edyra-pilot/dashboard", VaadinIcon.HOME));
-        overview.addItem(nav(I18n.t("edyra.pilot.nav.calendar"), "edyra-pilot/calendar", VaadinIcon.CALENDAR));
-
-        // ─── Gestion académique ──────────────────────────────────────
-        registeringSection = I18n.t("edyra.pilot.section.academic");
-        registeringSectionRoute = null;
-        registeringSection = I18n.t("edyra.pilot.section.academic");
-        registeringSectionRoute = null;
-        CollapsibleNavSection academicSection = new CollapsibleNavSection(
-                I18n.t("edyra.pilot.section.academic"), VaadinIcon.ACADEMY_CAP,
-                nav(I18n.t("edyra.pilot.nav.students"), "edyra-pilot/students", VaadinIcon.USER),
-                nav(I18n.t("edyra.pilot.nav.student-location-map"), "edyra-pilot/students/location-map", VaadinIcon.MAP_MARKER),
-                nav(I18n.t("edyra.pilot.nav.parents"), "edyra-pilot/parents", VaadinIcon.USER_HEART),
-                nav(I18n.t("edyra.pilot.nav.classes"), "edyra-pilot/school-classes", VaadinIcon.BOOK),
-                nav(I18n.t("edyra.pilot.nav.teachers"), "edyra-pilot/teachers", VaadinIcon.USER_STAR),
-                nav(I18n.t("edyra.pilot.nav.subjects"), "edyra-pilot/subjects", VaadinIcon.ABACUS),
-                nav(I18n.t("edyra.pilot.nav.timetables"), "edyra-pilot/timetables", VaadinIcon.CLOCK),
-                nav(I18n.t("edyra.pilot.nav.rooms"), "edyra-pilot/rooms", VaadinIcon.BUILDING),
-                nav(I18n.t("edyra.pilot.nav.enrollments"), "edyra-pilot/enrollments", VaadinIcon.GROUP)
-        );
-
-        // ─── Pilotage stratégique ────────────────────────────────────
-        registeringSection = I18n.t("edyra.pilot.section.strategy");
-        registeringSectionRoute = null;
-        registeringSection = I18n.t("edyra.pilot.section.strategy");
-        registeringSectionRoute = null;
-        CollapsibleNavSection strategySection = new CollapsibleNavSection(
-                I18n.t("edyra.pilot.section.strategy"), VaadinIcon.BULLSEYE,
-                nav(I18n.t("edyra.pilot.nav.administration"), "edyra-pilot/administration", VaadinIcon.COG),
-                nav(I18n.t("edyra.pilot.nav.resources"), "edyra-pilot/resources", VaadinIcon.CUBE),
-                nav(I18n.t("edyra.pilot.nav.budget"), "edyra-pilot/budget", VaadinIcon.MONEY),
-                nav(I18n.t("edyra.pilot.nav.staff"), "edyra-pilot/staff", VaadinIcon.USERS),
-                nav(I18n.t("edyra.pilot.nav.compliance"), "edyra-pilot/compliance", VaadinIcon.SHIELD)
-        );
-
-        // ─── Analyse et décision ─────────────────────────────────────
-        registeringSection = I18n.t("edyra.pilot.section.analysis");
-        registeringSectionRoute = null;
-        registeringSection = I18n.t("edyra.pilot.section.analysis");
-        registeringSectionRoute = null;
-        CollapsibleNavSection analysisSection = new CollapsibleNavSection(
-                I18n.t("edyra.pilot.section.analysis"), VaadinIcon.CHART,
-                nav(I18n.t("edyra.pilot.nav.reports"), "edyra-pilot/reports", VaadinIcon.FILE_TREE),
-                nav(I18n.t("edyra.pilot.nav.performance"), "edyra-pilot/performance", VaadinIcon.CHART_LINE),
-                nav(I18n.t("edyra.pilot.nav.projects"), "edyra-pilot/projects", VaadinIcon.ROCKET),
-                nav(I18n.t("edyra.pilot.nav.kpi"), "edyra-pilot/kpi", VaadinIcon.CALC)
-        );
-
-        // ─── Communication institutionnelle ──────────────────────────
-        registeringSection = I18n.t("edyra.pilot.section.communication");
-        registeringSectionRoute = null;
-        registeringSection = I18n.t("edyra.pilot.section.communication");
-        registeringSectionRoute = null;
-        CollapsibleNavSection communicationSection = new CollapsibleNavSection(
-                I18n.t("edyra.pilot.section.communication"), VaadinIcon.COMMENTS,
-                nav(I18n.t("edyra.pilot.nav.messages"), "edyra-pilot/messages", VaadinIcon.MEGAPHONE),
-                nav(I18n.t("edyra.pilot.nav.surveys"), "edyra-pilot/surveys", VaadinIcon.CLIPBOARD_CHECK)
-        );
-
-        // ─── Paramètres ──────────────────────────────────────────────
-        registeringSection = I18n.t("edyra.pilot.section.settings");
-        registeringSectionRoute = null;
-        registeringSection = I18n.t("edyra.pilot.section.settings");
-        registeringSectionRoute = null;
-        CollapsibleNavSection settingsSection = new CollapsibleNavSection(
-                I18n.t("edyra.pilot.section.settings"), VaadinIcon.COG,
-                nav(I18n.t("edyra.pilot.nav.settings"), "edyra-pilot/settings", VaadinIcon.SLIDERS),
-                nav(I18n.t("edyra.pilot.nav.profile"), "edyra-pilot/profile", VaadinIcon.USER)
-        );
-
-        // Accordéon : une section ouverte ferme les autres
-        List<CollapsibleNavSection> sections = List.of(academicSection, strategySection, analysisSection, communicationSection, settingsSection);
-        sections.forEach(section -> section.setOtherSections(sections));
-        academicSection.expand();
-
-        sectionsByLabel = new LinkedHashMap<>();
-        sectionsByLabel.put(I18n.t("edyra.pilot.section.academic"), academicSection);
-        sectionsByLabel.put(I18n.t("edyra.pilot.section.strategy"), strategySection);
-        sectionsByLabel.put(I18n.t("edyra.pilot.section.analysis"), analysisSection);
-        sectionsByLabel.put(I18n.t("edyra.pilot.section.communication"), communicationSection);
-        sectionsByLabel.put(I18n.t("edyra.pilot.section.settings"), settingsSection);
-
-        VerticalLayout layout = new VerticalLayout();
-        layout.setPadding(false);
-        layout.setSpacing(false);
-        layout.setSizeUndefined();
-        layout.setWidthFull();
-        layout.add(overview, academicSection, strategySection, analysisSection, communicationSection, settingsSection);
-
-        Scroller scroller = new Scroller(layout);
-        scroller.setSizeFull();
-        return scroller;
-    }
-
-    /**
-     * A page reached from a menu entry but not listed in the menu itself (e.g. the student record).
-     */
-    private record ChildPage(String route, String parentRoute, String labelKey) {
     }
 }

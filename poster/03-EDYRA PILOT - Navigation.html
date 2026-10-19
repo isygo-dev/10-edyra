@@ -59,22 +59,6 @@
             display: none;
         }
 
-        .glow-1 {
-            width: 560px;
-            height: 560px;
-            right: -200px;
-            top: -220px;
-            background: rgba(37, 99, 235, .05);
-        }
-
-        .glow-2 {
-            width: 460px;
-            height: 460px;
-            left: -200px;
-            bottom: -160px;
-            background: rgba(8, 145, 178, .05);
-        }
-
         .content {
             position: relative;
             z-index: 2;
@@ -194,6 +178,42 @@
             font-size: 28px;
         }
 
+        /* ─── Sous-section (Vie scolaire : Transport, Cantine, À venir) ─── */
+        .submenu-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 28px 0 14px;
+            padding-left: 14px;
+            border-left: 3px solid var(--gold);
+        }
+
+        .submenu-title .submenu-emoji {
+            font-size: 20px;
+        }
+
+        .submenu-title h3 {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -.3px;
+            color: var(--text);
+        }
+
+        .submenu-title .submenu-route {
+            font-size: 11px;
+            color: var(--muted-2);
+            font-family: monospace;
+            background: #f1f5f9;
+            padding: 2px 10px;
+            border-radius: 20px;
+            margin-left: auto;
+        }
+
+        .submenu-title.upcoming {
+            border-left-color: var(--muted-2);
+            opacity: .7;
+        }
+
         .menu-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -230,6 +250,17 @@
             filter: blur(20px);
         }
 
+        /* ─── Card "à venir" ─── */
+        .menu-card.upcoming {
+            opacity: .65;
+            border-style: dashed;
+        }
+
+        .menu-card.upcoming:hover {
+            opacity: .85;
+            transform: none;
+        }
+
         .menu-card .head {
             display: flex;
             align-items: center;
@@ -249,6 +280,12 @@
             flex-shrink: 0;
             font-size: 20px;
             color: var(--gold);
+        }
+
+        .menu-card.upcoming .icon {
+            background: #f1f5f9;
+            border-color: var(--border);
+            color: var(--muted-2);
         }
 
         .menu-card .name {
@@ -319,6 +356,24 @@
             color: #0891b2;
         }
 
+        /* ─── Badge "À venir" ─── */
+        .menu-card .badge-upcoming {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            padding: 3px 12px;
+            border-radius: 30px;
+            background: rgba(245, 158, 11, .1);
+            border: 1px dashed rgba(245, 158, 11, .4);
+            color: #b45309;
+            margin-bottom: 8px;
+            align-self: flex-start;
+        }
+
         .menu-card .objective {
             color: var(--text);
             font-size: 14px;
@@ -344,6 +399,29 @@
         .menu-card .usage strong {
             color: var(--text);
             font-weight: 600;
+        }
+
+        /* ─── Card parent (Transport avec sous-items) ─── */
+        .menu-card.is-parent {
+            border-left: 3px solid var(--gold);
+        }
+
+        .menu-card .children-hint {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border);
+            font-size: 11.5px;
+            color: var(--muted-2);
+            font-style: italic;
+        }
+
+        .menu-card .children-hint code {
+            font-family: monospace;
+            background: #f1f5f9;
+            padding: 1px 6px;
+            border-radius: 4px;
+            color: var(--gold-deep);
+            font-size: 11px;
         }
 
         footer {
@@ -400,6 +478,10 @@
             .section-title h2 {
                 font-size: 22px;
             }
+
+            .submenu-title h3 {
+                font-size: 16px;
+            }
         }
     </style>
 </head>
@@ -422,15 +504,17 @@
             <div class="badge-module">📈 Cockpit stratégique</div>
             <h1>Navigation · <span>EDYRA PILOT</span></h1>
             <p>
-                Documentation complète du menu de l’espace Direction. Chaque élément est présenté
+                Documentation complète du menu de l'espace Direction. Chaque élément est présenté
                 avec sa section, son objectif principal et son usage concret pour vous aider
-                à piloter l’établissement avec une vision 360°.
+                à piloter l'établissement avec une vision 360°. Les sections sont organisées
+                par domaine de responsabilité, avec des sous-menus pour les modules métier
+                à plusieurs vues (Transport, Cantine…).
             </p>
         </div>
 
         <!-- ─── SECTION 1 : APERÇU ─── -->
         <div class="section-title"><span class="emoji">📋</span>
-            <h2>Aperçu général</h2><span class="line"></span></div>
+            <h2>Aperçu</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge">Aperçu</span>
@@ -439,11 +523,11 @@
                     <span class="name">Tableau de bord</span></div>
                 <div class="route">/edyra-pilot/dashboard</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Visualiser en un coup d’œil les indicateurs clés de l’établissement : effectifs, taux
+                <div class="desc">Visualiser en un coup d'œil les indicateurs clés de l'établissement : effectifs, taux
                     de réussite, absentéisme, budget. Les widgets sont personnalisables et se réorganisent par
                     glisser-déposer selon les priorités du moment.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour suivre la performance globale
+                <div class="usage"><strong>Usage :</strong> Point d'entrée quotidien pour suivre la performance globale
                     et accéder aux alertes. La direction y consulte en premier les indicateurs en dépassement de seuil
                     avant toute réunion importante.
                 </div>
@@ -465,51 +549,67 @@
             </div>
         </div>
 
-        <!-- ─── SECTION 2 : GESTION ACADÉMIQUE ─── -->
-        <div class="section-title"><span class="emoji">📚</span>
-            <h2>Gestion académique</h2><span class="line"></span></div>
+        <!-- ─── SECTION 2 : ORGANISATION SCOLAIRE ─── -->
+        <div class="section-title"><span class="emoji">🎓</span>
+            <h2>Organisation scolaire</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
-                <span class="section-badge gold">Académique</span>
+                <span class="section-badge gold">Organisation</span>
                 <div class="head">
                     <div class="icon">👨‍🎓</div>
                     <span class="name">Élèves</span></div>
                 <div class="route">/edyra-pilot/students</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Gérer le référentiel des élèves : inscriptions, dossiers, suivi individualisé,
-                    historique. Inclut les documents administratifs, les contacts familiaux et l’historique des
+                    historique. Inclut les documents administratifs, les contacts familiaux et l'historique des
                     établissements précédents.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Consultation des dossiers, gestion des affectations, suivi
-                    des parcours. La direction s’y réfère notamment lors de l’examen des situations individuelles
+                    des parcours. La direction s'y réfère notamment lors de l'examen des situations individuelles
                     signalées par les équipes pédagogiques.
                 </div>
             </div>
             <div class="menu-card">
-                <span class="section-badge gold">Académique</span>
+                <span class="section-badge gold">Organisation</span>
                 <div class="head">
-                    <div class="icon">📚</div>
-                    <span class="name">Classes</span></div>
-                <div class="route">/edyra-pilot/classes</div>
+                    <div class="icon">👨‍👩‍👧</div>
+                    <span class="name">Parents</span></div>
+                <div class="route">/edyra-pilot/parents</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Créer, modifier et organiser les classes : niveaux, effectifs, options, professeurs
-                    principaux. Les seuils d’effectif maximal et les règles de répartition par option peuvent être
-                    définis par niveau.
+                <div class="desc">Gérer le référentiel des responsables légaux : coordonnées, situations familiales,
+                    autorisations, comptes rattachés aux élèves. Une fiche parent regroupe l'ensemble des enfants
+                    inscrits et centralise les échanges avec l'établissement.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Configuration des classes, répartition des élèves, gestion
-                    des groupes. Mobilisé en fin d’année pour préparer la structure des classes de la rentrée suivante.
+                <div class="usage"><strong>Usage :</strong> Mise à jour des coordonnées, gestion des ayants droit,
+                    identification des interlocuteurs prioritaires. Indispensable pour la communication officielle et
+                    les situations d'urgence.
                 </div>
             </div>
             <div class="menu-card">
-                <span class="section-badge gold">Académique</span>
+                <span class="section-badge gold">Organisation</span>
+                <div class="head">
+                    <div class="icon">📚</div>
+                    <span class="name">Classes</span></div>
+                <div class="route">/edyra-pilot/school-classes</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Créer, modifier et organiser les classes : niveaux, effectifs, options, professeurs
+                    principaux. Les seuils d'effectif maximal et les règles de répartition par option peuvent être
+                    définis par niveau.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Configuration des classes, répartition des élèves, gestion
+                    des groupes. Mobilisé en fin d'année pour préparer la structure des classes de la rentrée suivante.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge gold">Organisation</span>
                 <div class="head">
                     <div class="icon">👨‍🏫</div>
                     <span class="name">Enseignants</span></div>
                 <div class="route">/edyra-pilot/teachers</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Gérer le corps enseignant : qualifications, affectations, charges horaires,
-                    disponibilités. Le référentiel des compétences facilite l’identification rapide d’un remplaçant
-                    qualifié en cas d’absence.
+                    disponibilités. Le référentiel des compétences facilite l'identification rapide d'un remplaçant
+                    qualifié en cas d'absence.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Planification des services, suivi des compétences, gestion
                     des remplacements. Consulté pour équilibrer les charges horaires entre enseignants avant validation
@@ -517,7 +617,7 @@
                 </div>
             </div>
             <div class="menu-card">
-                <span class="section-badge gold">Académique</span>
+                <span class="section-badge gold">Organisation</span>
                 <div class="head">
                     <div class="icon">🧮</div>
                     <span class="name">Matières</span></div>
@@ -527,13 +627,13 @@
                     associées. Chaque matière peut être rattachée à un ou plusieurs cycles et à des grilles horaires
                     spécifiques.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Structuration de l’offre pédagogique, liaison avec les
-                    évaluations. Sert de base commune aux modules d’emploi du temps et d’analyse des résultats par
+                <div class="usage"><strong>Usage :</strong> Structuration de l'offre pédagogique, liaison avec les
+                    évaluations. Sert de base commune aux modules d'emploi du temps et d'analyse des résultats par
                     matière.
                 </div>
             </div>
             <div class="menu-card">
-                <span class="section-badge gold">Académique</span>
+                <span class="section-badge gold">Organisation</span>
                 <div class="head">
                     <div class="icon">⌚</div>
                     <span class="name">Emplois du temps</span></div>
@@ -549,22 +649,22 @@
                 </div>
             </div>
             <div class="menu-card">
-                <span class="section-badge gold">Académique</span>
+                <span class="section-badge gold">Organisation</span>
                 <div class="head">
                     <div class="icon">🏛️</div>
                     <span class="name">Salles et locaux</span></div>
                 <div class="route">/edyra-pilot/rooms</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer l’inventaire des salles : capacité, équipement, disponibilité, réservations. Le
-                    taux d’occupation par salle et par créneau permet d’identifier les capacités sous-utilisées.
+                <div class="desc">Gérer l'inventaire des salles : capacité, équipement, disponibilité, réservations. Le
+                    taux d'occupation par salle et par créneau permet d'identifier les capacités sous-utilisées.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Planification des cours, gestion des événements,
-                    optimisation de l’espace. Aide à décider de l’aménagement ou de la réaffectation de locaux lors des
-                    projets d’extension.
+                    optimisation de l'espace. Aide à décider de l'aménagement ou de la réaffectation de locaux lors des
+                    projets d'extension.
                 </div>
             </div>
             <div class="menu-card">
-                <span class="section-badge gold">Académique</span>
+                <span class="section-badge gold">Organisation</span>
                 <div class="head">
                     <div class="icon">📋</div>
                     <span class="name">Inscriptions / Affectations</span></div>
@@ -574,14 +674,225 @@
                     effectifs. Un tableau de suivi en temps réel affiche les places disponibles par classe et alerte en
                     cas de sureffectif.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Gestion des flux d’élèves, répartition par niveau, suivi des
+                <div class="usage"><strong>Usage :</strong> Gestion des flux d'élèves, répartition par niveau, suivi des
                     départs/arrivées. Particulièrement sollicité lors des campagnes de réinscription et des mouvements
-                    en cours d’année.
+                    en cours d'année.
                 </div>
             </div>
         </div>
 
-        <!-- ─── SECTION 3 : PILOTAGE STRATÉGIQUE ─── -->
+        <!-- ─── SECTION 3 : VIE SCOLAIRE ─── -->
+        <div class="section-title"><span class="emoji">🏫</span>
+            <h2>Vie scolaire</h2><span class="line"></span></div>
+        <p style="color: var(--muted); font-size: 14px; margin: -8px 0 8px; max-width: 760px;">
+            Le quotidien opérationnel de l'élève, piloté avec le CPE : transport, cantine, absences, discipline et
+            santé. Section extensible — chaque module dispose de son propre sous-menu.
+        </p>
+
+        <!-- ─── Sous-section : Transport scolaire ─── -->
+        <div class="submenu-title">
+            <span class="submenu-emoji">🚌</span>
+            <h3>Transport scolaire</h3>
+            <span class="submenu-route">/edyra-pilot/transport/*</span>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card is-parent">
+                <span class="section-badge blue">Transport</span>
+                <div class="head">
+                    <div class="icon">🚌</div>
+                    <span class="name">Vue d'ensemble</span></div>
+                <div class="route">/edyra-pilot/transport</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Vue d'ensemble du transport scolaire : circuits actifs, nombre d'élèves transportés,
+                    taux de remplissage, incidents du jour. Un point d'entrée unique pour le CPE et l'intendant.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Supervision quotidienne, coordination avec les
+                    transporteurs, accès rapide à la carte des adresses et à la simulation de trajets.
+                </div>
+                <div class="children-hint">
+                    Sous-menu : <code>address-map</code> · <code>simulation</code>
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge blue">Transport</span>
+                <div class="head">
+                    <div class="icon">🗺️</div>
+                    <span class="name">Carte des adresses</span></div>
+                <div class="route">/edyra-pilot/transport/address-map</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Visualiser la répartition géographique des élèves sur une carte interactive, filtrée
+                    par classe, niveau ou secteur. Indispensable pour vérifier la couverture des circuits et anticiper
+                    les évolutions démographiques.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Analyse du bassin de recrutement, contrôle des zones
+                    desservies, appui à la décision pour la création de nouveaux arrêts.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge blue">Transport</span>
+                <div class="head">
+                    <div class="icon">▶️</div>
+                    <span class="name">Simulation de trajets</span></div>
+                <div class="route">/edyra-pilot/transport/simulation</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Simuler un circuit de transport : sélectionner un point de départ, des destinations,
+                    une capacité de bus, puis visualiser le tracé calculé et sa durée estimée. Comparer plusieurs
+                    scénarios avant d'engager un transporteur.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Optimisation des circuits, estimation des coûts, préparation
+                    des appels d'offres. Permet aussi de tester l'impact d'un nouvel arrêt sur un circuit existant.
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── Sous-section : Cantine ─── -->
+        <div class="submenu-title">
+            <span class="submenu-emoji">🍽️</span>
+            <h3>Cantine</h3>
+            <span class="submenu-route">/edyra-pilot/canteen/*</span>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card is-parent">
+                <span class="section-badge blue">Cantine</span>
+                <div class="head">
+                    <div class="icon">🍽️</div>
+                    <span class="name">Vue d'ensemble</span></div>
+                <div class="route">/edyra-pilot/canteen</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Tableau de bord de la restauration scolaire : menus du jour, taux de fréquentation,
+                    alertes allergènes, soldes des comptes. Une vue synthétique pour l'intendant et la direction.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Supervision quotidienne, coordination avec le prestataire,
+                    suivi des impayés et des régimes spéciaux.
+                </div>
+                <div class="children-hint">
+                    Sous-menu : <code>menus</code> · <code>reservations</code> · <code>billing</code>
+                </div>
+            </div>
+            <div class="menu-card upcoming">
+                <span class="badge-upcoming">⏳ À venir</span>
+                <div class="head">
+                    <div class="icon">📋</div>
+                    <span class="name">Menus de la semaine</span></div>
+                <div class="route">/edyra-pilot/canteen/menus</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Publier et gérer les menus hebdomadaires avec indication des allergènes et des
+                    régimes spécifiques. Diffusion automatique aux familles via VUE et SPARK.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Planification des repas, communication aux familles,
+                    traçabilité des régimes.
+                </div>
+            </div>
+            <div class="menu-card upcoming">
+                <span class="badge-upcoming">⏳ À venir</span>
+                <div class="head">
+                    <div class="icon">📅</div>
+                    <span class="name">Réservations</span></div>
+                <div class="route">/edyra-pilot/canteen/reservations</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Suivre les réservations quotidiennes par classe et par élève, ajuster les quantités
+                    commandées au prestataire et gérer les absences de dernière minute.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Optimisation des coûts, réduction du gaspillage, ajustement
+                    des commandes en temps réel.
+                </div>
+            </div>
+            <div class="menu-card upcoming">
+                <span class="badge-upcoming">⏳ À venir</span>
+                <div class="head">
+                    <div class="icon">💰</div>
+                    <span class="name">Facturation & soldes</span></div>
+                <div class="route">/edyra-pilot/canteen/billing</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Gérer les comptes cantine : rechargement, débit automatique, suivi des impayés,
+                    édition des factures. Synchronisation avec le logiciel comptable via HUB.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Suivi financier de la restauration, relances automatiques,
+                    rapprochement comptable.
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── Sous-section : À venir ─── -->
+        <div class="submenu-title upcoming">
+            <span class="submenu-emoji">🔮</span>
+            <h3>Autres modules (à venir)</h3>
+            <span class="submenu-route">/edyra-pilot/attendance, /discipline, …</span>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card upcoming">
+                <span class="badge-upcoming">⏳ À venir</span>
+                <div class="head">
+                    <div class="icon">📋</div>
+                    <span class="name">Absences & retards</span></div>
+                <div class="route">/edyra-pilot/attendance</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Vue établissement des absences et retards, complémentaire au module STUDIO (côté
+                    enseignant). Suivi consolidé par classe, niveau et période, avec alertes sur les élèves à risque.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Pilotage de l'assiduité à l'échelle de l'établissement,
+                    coordination avec la vie scolaire.
+                </div>
+            </div>
+            <div class="menu-card upcoming">
+                <span class="badge-upcoming">⏳ À venir</span>
+                <div class="head">
+                    <div class="icon">⚖️</div>
+                    <span class="name">Discipline & incidents</span></div>
+                <div class="route">/edyra-pilot/discipline</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Suivre les incidents, les sanctions et les mesures éducatives. Historique par élève et
+                    par classe, avec indicateurs de climat scolaire et lien avec RADAR.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Gestion des procédures disciplinaires, préparation des
+                    conseils de discipline, analyse du climat.
+                </div>
+            </div>
+            <div class="menu-card upcoming">
+                <span class="badge-upcoming">⏳ À venir</span>
+                <div class="head">
+                    <div class="icon">🩺</div>
+                    <span class="name">Santé & PAI</span></div>
+                <div class="route">/edyra-pilot/health</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Gérer les dossiers santé, les projets d'accueil individualisés (PAI) et les
+                    traitements en cours. Accès strictement restreint à l'infirmière et au référent santé.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Suivi médical, conformité RGPD, information des équipes en
+                    cas d'urgence.
+                </div>
+            </div>
+            <div class="menu-card upcoming">
+                <span class="badge-upcoming">⏳ À venir</span>
+                <div class="head">
+                    <div class="icon">🚌</div>
+                    <span class="name">Sorties & voyages</span></div>
+                <div class="route">/edyra-pilot/trips</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Planifier et suivre les sorties pédagogiques et voyages scolaires : autorisations,
+                    budgets, transporteurs, encadrants. Collecte des consentements parentaux via VUE.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Organisation logistique, suivi budgétaire, conformité
+                    réglementaire.
+                </div>
+            </div>
+            <div class="menu-card upcoming">
+                <span class="badge-upcoming">⏳ À venir</span>
+                <div class="head">
+                    <div class="icon">🎓</div>
+                    <span class="name">Conseils de classe</span></div>
+                <div class="route">/edyra-pilot/class-councils</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Préparer et animer les conseils de classe : convocations, ordres du jour, synthèses
+                    des résultats, décisions et procès-verbaux. Centralisation des données par élève.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Préparation automatisée, édition des PV, archivage des
+                    décisions.
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── SECTION 4 : PILOTAGE STRATÉGIQUE ─── -->
         <div class="section-title"><span class="emoji">⚙️</span>
             <h2>Pilotage stratégique</h2><span class="line"></span></div>
         <div class="menu-grid">
@@ -593,11 +904,11 @@
                 <div class="route">/edyra-pilot/administration</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Paramétrer les données de base : structure, cycles, périodes scolaires, règlements.
-                    Ces paramètres conditionnent le fonctionnement de l’ensemble des autres modules de l’établissement.
+                    Ces paramètres conditionnent le fonctionnement de l'ensemble des autres modules de l'établissement.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Configuration initiale, gestion des années scolaires,
-                    options générales. Généralement pris en main par la direction et l’équipe administrative lors de
-                    l’ouverture d’un nouvel exercice.
+                    options générales. Généralement pris en main par la direction et l'équipe administrative lors de
+                    l'ouverture d'un nouvel exercice.
                 </div>
             </div>
             <div class="menu-card">
@@ -607,12 +918,12 @@
                     <span class="name">Ressources</span></div>
                 <div class="route">/edyra-pilot/resources</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Suivre l’allocation des moyens : locaux, équipements, matériel pédagogique. Chaque
-                    ressource est rattachée à un service ou une classe, avec son état, sa date d’acquisition et sa durée
+                <div class="desc">Suivre l'allocation des moyens : locaux, équipements, matériel pédagogique. Chaque
+                    ressource est rattachée à un service ou une classe, avec son état, sa date d'acquisition et sa durée
                     de vie estimée.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Gestion des stocks, planification des besoins, suivi des
-                    dotations. Aide à anticiper les renouvellements de matériel lors de l’élaboration du budget annuel.
+                    dotations. Aide à anticiper les renouvellements de matériel lors de l'élaboration du budget annuel.
                 </div>
             </div>
             <div class="menu-card">
@@ -627,7 +938,7 @@
                 </div>
                 <div class="usage"><strong>Usage :</strong> Élaboration du budget, suivi des coûts, simulations
                     financières. Mobilisé lors des arbitrages budgétaires annuels et pour préparer les présentations au
-                    conseil d’administration.
+                    conseil d'administration.
                 </div>
             </div>
             <div class="menu-card">
@@ -638,7 +949,7 @@
                 <div class="route">/edyra-pilot/staff</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Gérer les ressources humaines : enseignants, administratifs, contractuels, statuts.
-                    Centralise les contrats, les charges de travail et les plans de formation de l’ensemble du
+                    Centralise les contrats, les charges de travail et les plans de formation de l'ensemble du
                     personnel.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Suivi des compétences, gestion des congés, planification des
@@ -664,7 +975,7 @@
             </div>
         </div>
 
-        <!-- ─── SECTION 4 : ANALYSE ET DÉCISION ─── -->
+        <!-- ─── SECTION 5 : ANALYSE ET DÉCISION ─── -->
         <div class="section-title"><span class="emoji">📊</span>
             <h2>Analyse et décision</h2><span class="line"></span></div>
         <div class="menu-grid">
@@ -681,7 +992,7 @@
                 </div>
                 <div class="usage"><strong>Usage :</strong> Bilans académiques, rapports financiers, tableaux de bord
                     exportables. Utilisé pour produire les rapports destinés aux autorités académiques ou au conseil
-                    d’administration.
+                    d'administration.
                 </div>
             </div>
             <div class="menu-card">
@@ -707,12 +1018,12 @@
                     <span class="name">Projets</span></div>
                 <div class="route">/edyra-pilot/projects</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Suivre l’avancement des projets d’établissement : actions, budgets, échéances. Chaque
-                    projet se découpe en jalons avec responsables assignés, budget alloué et statut d’avancement.
+                <div class="desc">Suivre l'avancement des projets d'établissement : actions, budgets, échéances. Chaque
+                    projet se découpe en jalons avec responsables assignés, budget alloué et statut d'avancement.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Gestion de projet, tableau de bord des réalisations,
-                    reporting. Utilisé pour présenter l’état d’avancement des projets pédagogiques lors des conseils
-                    d’établissement.
+                    reporting. Utilisé pour présenter l'état d'avancement des projets pédagogiques lors des conseils
+                    d'établissement.
                 </div>
             </div>
             <div class="menu-card">
@@ -723,18 +1034,18 @@
                 <div class="route">/edyra-pilot/kpi</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Configurer et suivre les indicateurs clés de pilotage : taux de réussite, absentéisme,
-                    etc. Chaque KPI peut être associé à un seuil d’alerte, une fréquence de calcul et un widget dédié
+                    etc. Chaque KPI peut être associé à un seuil d'alerte, une fréquence de calcul et un widget dédié
                     sur le tableau de bord.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Personnalisation des tableaux de bord, définition des seuils
-                    d’alerte. Permet à chaque direction d’adapter ses indicateurs de suivi à ses priorités du moment.
+                    d'alerte. Permet à chaque direction d'adapter ses indicateurs de suivi à ses priorités du moment.
                 </div>
             </div>
         </div>
 
-        <!-- ─── SECTION 5 : COMMUNICATION ─── -->
+        <!-- ─── SECTION 6 : COMMUNICATION ─── -->
         <div class="section-title"><span class="emoji">📬</span>
-            <h2>Communication institutionnelle</h2><span class="line"></span></div>
+            <h2>Communication</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge blue">Communication</span>
@@ -743,12 +1054,12 @@
                     <span class="name">Messages et annonces</span></div>
                 <div class="route">/edyra-pilot/messages</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Diffuser des messages à l’ensemble des acteurs (familles, enseignants, personnel). Les
+                <div class="desc">Diffuser des messages à l'ensemble des acteurs (familles, enseignants, personnel). Les
                     envois peuvent être ciblés par profil, niveau ou classe, avec suivi des accusés de lecture.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Envoi de communications officielles, gestion des alertes,
-                    tableau d’affichage. Utilisé pour les annonces institutionnelles, les alertes urgentes et
-                    l’affichage numérique dans l’établissement.
+                    tableau d'affichage. Utilisé pour les annonces institutionnelles, les alertes urgentes et
+                    l'affichage numérique dans l'établissement.
                 </div>
             </div>
             <div class="menu-card">
@@ -763,13 +1074,13 @@
                     établissement.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Mesure du climat scolaire, évaluation des services,
-                    amélioration continue. Lancé généralement en fin de trimestre ou après un changement d’organisation
+                    amélioration continue. Lancé généralement en fin de trimestre ou après un changement d'organisation
                     notable.
                 </div>
             </div>
         </div>
 
-        <!-- ─── SECTION 6 : PARAMÈTRES ─── -->
+        <!-- ─── SECTION 7 : PARAMÈTRES ─── -->
         <div class="section-title"><span class="emoji">🔧</span>
             <h2>Paramètres</h2><span class="line"></span></div>
         <div class="menu-grid">
@@ -781,11 +1092,11 @@
                 <div class="route">/edyra-pilot/settings</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Configurer les préférences du module : alertes, accès, intégrations. Permet également
-                    de gérer les modèles de rapports par défaut et les droits d’accès par profil.
+                    de gérer les modèles de rapports par défaut et les droits d'accès par profil.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Personnalisation des tableaux de bord, gestion des
                     notifications, liaison avec les outils externes. Généralement ajusté une fois lors du déploiement
-                    puis affiné selon les retours d’usage.
+                    puis affiné selon les retours d'usage.
                 </div>
             </div>
             <div class="menu-card">
@@ -796,11 +1107,11 @@
                 <div class="route">/edyra-pilot/profile</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Gérer ses informations personnelles : coordonnées, photo, préférences. Inclut
-                    également les préférences de notification et les délégations d’accès temporaires.
+                    également les préférences de notification et les délégations d'accès temporaires.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Mise à jour du profil, changement de mot de passe,
                     paramètres de langue. Consulté ponctuellement, par exemple avant une délégation de signature en cas
-                    d’absence.
+                    d'absence.
                 </div>
             </div>
         </div>
