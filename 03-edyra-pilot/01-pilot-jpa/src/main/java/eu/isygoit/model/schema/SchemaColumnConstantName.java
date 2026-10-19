@@ -544,4 +544,12 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_CANCELLATION_REASON = "CANCELLATION_REASON";
     String C_VIDEO_CONFERENCE_URL = "VIDEO_CONFERENCE_URL";
     String C_CALENDAR_EVENT = "CALENDAR_EVENT";
+
+    /* ================================================================
+     * Department / Service
+     * ================================================================ */
+    String C_RESPONSIBLE_STAFF_CODE = "RESPONSIBLE_STAFF_CODE";
+    String C_PARENT_DEPARTMENT = "PARENT_DEPARTMENT";
+    String C_DEPARTMENT_TYPE = "DEPARTMENT_TYPE";
+    String C_SERVICE_TYPE = "SERVICE_TYPE";
 }

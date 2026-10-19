@@ -167,6 +167,8 @@ public class MockStore {
     final AtomicLong timetableSlotIdGen = new AtomicLong(1L);
     final AtomicLong auditLogIdGen = new AtomicLong(1L);
     final AtomicLong performanceIdGen = new AtomicLong(1L);
+    final AtomicLong departmentIdGen = new AtomicLong(1L);
+    final AtomicLong serviceIdGen = new AtomicLong(1L);
 
     /* ════════════════════════════════════════════════════════════════
      * Entity collections
@@ -211,6 +213,8 @@ public class MockStore {
     final List<TimetableSlotDto> timetableSlots = new ArrayList<>();
     final List<AuditLogDto> auditLogs = new ArrayList<>();
     final List<PerformanceDto> performances = new ArrayList<>();
+    final List<DepartmentDto> departments = new ArrayList<>();
+    final List<ServiceDto> services = new ArrayList<>();
 
     /* ── File byte storages ─────────────────────────────────────────── */
     final Map<Long, Map<Long, byte[]>> institutionFiles = new HashMap<>();
@@ -231,6 +235,13 @@ public class MockStore {
     final Map<Long, Map<Long, byte[]>> budgetFiles = new HashMap<>();
     final Map<Long, Map<Long, byte[]>> budgetLineFiles = new HashMap<>();
     final Map<Long, Map<Long, byte[]>> budgetAllocationFiles = new HashMap<>();
+    /* ── Department / Service file storages ──────────────────────── */
+    final Map<Long, Map<Long, byte[]>> departmentFiles = new HashMap<>();
+    final Map<Long, byte[]> departmentSingleFile = new HashMap<>();
+    final Map<Long, byte[]> departmentImage = new HashMap<>();
+    final Map<Long, Map<Long, byte[]>> serviceFiles = new HashMap<>();
+    final Map<Long, byte[]> serviceSingleFile = new HashMap<>();
+    final Map<Long, byte[]> serviceImage = new HashMap<>();
 
     /* ── Calendar event files ──────────────────────────────────────── */
     final Map<Long, Map<Long, byte[]>> calendarEventFiles = new HashMap<>();
@@ -305,6 +316,7 @@ public class MockStore {
         initComplianceAndSecurity();
         initReports();
         initRegulations();
+        initDepartmentsAndServices();
         initSettings();
         initAuditLogs();
         initPerformances();
@@ -2765,6 +2777,133 @@ public class MockStore {
     }
 
     /* ════════════════════════════════════════════════════════════════
+     * DEPARTMENTS & SERVICES
+     * ════════════════════════════════════════════════════════════════ */
+
+    private void initDepartmentsAndServices() {
+        // 1. Pédagogique
+        DepartmentDto pedagogical = department("Pédagogique",
+                "Département pédagogique — enseignement primaire",
+                IEnumDepartmentType.Types.ACADEMIC, "STF-00002", "Campus principal");
+        service(pedagogical, "Élémentaire", "Service de l'enseignement élémentaire",
+                IEnumServiceType.Types.PEDAGOGICAL, "STF-00002");
+        service(pedagogical, "Maternelle", "Service de l'enseignement maternel",
+                IEnumServiceType.Types.PEDAGOGICAL, "STF-00010");
+        service(pedagogical, "Langues", "Service des langues vivantes",
+                IEnumServiceType.Types.PEDAGOGICAL, "TCH-00201");
+        service(pedagogical, "Sciences", "Service des sciences et technologies",
+                IEnumServiceType.Types.PEDAGOGICAL, "TCH-00206");
+        departments.add(pedagogical);
+
+        // 2. Administratif
+        DepartmentDto admin = department("Administratif",
+                "Département administratif — scolarité et finances",
+                IEnumDepartmentType.Types.ADMINISTRATIVE, "STF-00003", "Campus principal");
+        service(admin, "Scolarité", "Service scolarité et inscriptions",
+                IEnumServiceType.Types.ADMINISTRATIVE, "STF-00003");
+        service(admin, "Comptabilité", "Service comptable et financier",
+                IEnumServiceType.Types.ADMINISTRATIVE, "STF-00004");
+        service(admin, "Accueil", "Service d'accueil des familles",
+                IEnumServiceType.Types.ADMINISTRATIVE, "STF-00003");
+        departments.add(admin);
+
+        // 3. Logistique
+        DepartmentDto logistics = department("Logistique",
+                "Département logistique — restauration, transport, entretien",
+                IEnumDepartmentType.Types.LOGISTICS, "STF-00011", "Campus principal");
+        service(logistics, "Restauration", "Service de restauration scolaire",
+                IEnumServiceType.Types.LOGISTICAL, "STF-00011");
+        service(logistics, "Transport", "Service de transport scolaire",
+                IEnumServiceType.Types.LOGISTICAL, "STF-00011");
+        service(logistics, "Entretien", "Service d'entretien et de propreté",
+                IEnumServiceType.Types.LOGISTICAL, "STF-00012");
+        service(logistics, "Sécurité", "Service de sécurité et de gardiennage",
+                IEnumServiceType.Types.LOGISTICAL, "STF-00011");
+        departments.add(logistics);
+
+        // 4. Technique
+        DepartmentDto technical = department("Technique",
+                "Département technique — informatique et maintenance",
+                IEnumDepartmentType.Types.TECHNICAL, "STF-00005", "Campus principal");
+        service(technical, "Informatique", "Service informatique et numérique",
+                IEnumServiceType.Types.TECHNICAL, "STF-00005");
+        service(technical, "Maintenance", "Service de maintenance des locaux",
+                IEnumServiceType.Types.TECHNICAL, "STF-00011");
+        departments.add(technical);
+
+        // 5. Santé
+        DepartmentDto health = department("Santé",
+                "Département santé — infirmerie et accompagnement psychologique",
+                IEnumDepartmentType.Types.HEALTH, "STF-00006", "Campus principal");
+        service(health, "Infirmerie", "Service de soins infirmiers",
+                IEnumServiceType.Types.SUPPORT, "STF-00006");
+        service(health, "Psychologie", "Service de psychologie scolaire",
+                IEnumServiceType.Types.SUPPORT, "STF-00007");
+        departments.add(health);
+
+        // 6. Support
+        DepartmentDto support = department("Support",
+                "Département support — vie scolaire et accompagnement",
+                IEnumDepartmentType.Types.SUPPORT, "STF-00007", "Campus principal");
+        service(support, "Vie scolaire", "Service de la vie scolaire",
+                IEnumServiceType.Types.SUPPORT, "STF-00007");
+        service(support, "AESH", "Service d'accompagnement des élèves en situation de handicap",
+                IEnumServiceType.Types.SUPPORT, "STF-00009");
+        departments.add(support);
+
+        // Flatten: services list is now the union of all department services.
+        // (The create()/update() of DepartmentMockService re-adds them on the fly when needed.)
+        for (DepartmentDto d : departments) {
+            for (ServiceDto svc : d.getServices()) {
+                if (services.stream().noneMatch(s -> s.getId().equals(svc.getId()))) {
+                    services.add(svc);
+                }
+            }
+        }
+
+        log.info("Department/Service seed — {} departments / {} services",
+                departments.size(), services.size());
+    }
+
+    private DepartmentDto department(String name, String description,
+                                     IEnumDepartmentType.Types departmentType,
+                                     String responsibleStaffCode, String site) {
+        long id = departmentIdGen.getAndIncrement();
+        DepartmentDto dto = DepartmentDto.builder()
+                .id(id)
+                .code(String.format("DEPT%06d", id))
+                .name(name)
+                .description(description)
+                .departmentType(departmentType)
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED)
+                .responsibleStaffCode(responsibleStaffCode)
+                .site(site)
+                .services(new ArrayList<>())
+                .additionalFiles(new ArrayList<>())
+                .build();
+        departmentFiles.put(id, new HashMap<>());
+        return dto;
+    }
+
+    private void service(DepartmentDto parent, String name, String description,
+                         IEnumServiceType.Types serviceType, String responsibleStaffCode) {
+        long id = serviceIdGen.getAndIncrement();
+        ServiceDto dto = ServiceDto.builder()
+                .id(id)
+                .code(String.format("SRVC%06d", id))
+                .name(name)
+                .description(description)
+                .serviceType(serviceType)
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED)
+                .responsibleStaffCode(responsibleStaffCode)
+                .site(parent.getSite())
+                .departmentCode(parent.getCode())
+                .additionalFiles(new ArrayList<>())
+                .build();
+        parent.getServices().add(dto);
+        serviceFiles.put(id, new HashMap<>());
+    }
+    /* ════════════════════════════════════════════════════════════════
      * SETTINGS
      * ════════════════════════════════════════════════════════════════ */
 
@@ -3194,6 +3333,23 @@ public class MockStore {
         seedSingle(budgetAllocationSingleFile, budgetAllocations,
                 "Justification_allocation.pdf", "Justification de l'allocation");
 
+        seedMulti(departmentFiles, departments, new String[][]{
+                {"Organigramme.pdf", "application/pdf", "Organigramme du département"},
+                {"Charte.pdf", "application/pdf", "Charte de fonctionnement"},
+        });
+        seedMulti(serviceFiles, services, new String[][]{
+                {"Reglement.pdf", "application/pdf", "Règlement intérieur du service"},
+                {"Fiche_poste.pdf", "application/pdf", "Fiche de poste du responsable"},
+        });
+
+        seedSingle(departmentSingleFile, departments,
+                "Presentation_departement.pdf", "Document de présentation du département");
+        seedSingle(serviceSingleFile, services,
+                "Presentation_service.pdf", "Document de présentation du service");
+
+        seedImage(departmentImage, departments, "department-icon.png", "DEPT");
+        seedImage(serviceImage, services, "service-icon.png", "SRVC");
+
         seedImage(institutionImage, institutions, "logo.png", "LOGO");
         seedImage(parentImage, parents, "avatar.png", "AVATAR");
         seedImage(staffImage, staff, "portrait.png", "PORTRAIT");
@@ -3330,18 +3486,74 @@ public class MockStore {
             }
         }
 
+        for (DepartmentDto d : departments) {
+            d.setAdditionalFiles(toDepartmentLinkedFiles(departmentFiles.get(d.getId())));
+            if (departmentImage.containsKey(d.getId())) {
+                d.setImagePath(imagePathFor(d.getId(), "department-icon.png"));
+            }
+            if (departmentSingleFile.containsKey(d.getId())) {
+                d.setOriginalFileName("Presentation_departement.pdf");
+            }
+        }
+
+        for (ServiceDto s : services) {
+            s.setAdditionalFiles(toServiceLinkedFiles(serviceFiles.get(s.getId())));
+            if (serviceImage.containsKey(s.getId())) {
+                s.setImagePath(imagePathFor(s.getId(), "service-icon.png"));
+            }
+            if (serviceSingleFile.containsKey(s.getId())) {
+                s.setOriginalFileName("Presentation_service.pdf");
+            }
+        }
+
         log.info("File metadata wired — additionalFiles populated on "
                         + "{} institutions, {} parents, {} staff, {} students, "
                         + "{} budgets (+ lines + allocations), "
                         + "{} academic periods, {} levels, {} years, "
-                        + "{} calendar events",
+                        + "{} calendar events, "
+                        + "{} departments, {} services",
                 institutions.size(), parents.size(), staff.size(), students.size(),
                 budgets.size(), academicPeriods.size(), schoolLevels.size(), schoolYears.size(),
-                calendarEvents.size());
+                calendarEvents.size(),
+                departments.size(), services.size());
     }
 
     private String imagePathFor(Long id, String fileName) {
         return "/mock/images/" + id + "/" + fileName;
+    }
+
+    private List<DepartmentLinkedFileDto> toDepartmentLinkedFiles(Map<Long, byte[]> files) {
+        List<DepartmentLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(DepartmentLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("DPTLF-" + fileId)
+                    .fileName("Document département " + fileId)
+                    .originalFileName("document_department_" + fileId + ".pdf")
+                    .path("/mock/department/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
+    }
+
+    private List<ServiceLinkedFileDto> toServiceLinkedFiles(Map<Long, byte[]> files) {
+        List<ServiceLinkedFileDto> list = new ArrayList<>();
+        if (files == null) return list;
+        for (Long fileId : files.keySet()) {
+            list.add(ServiceLinkedFileDto.builder()
+                    .id(fileId)
+                    .code("SRVLF-" + fileId)
+                    .fileName("Document service " + fileId)
+                    .originalFileName("document_service_" + fileId + ".pdf")
+                    .path("/mock/service/files/" + fileId)
+                    .extension("pdf")
+                    .mimetype("application/pdf")
+                    .build());
+        }
+        return list;
     }
 
     private List<InstitutionLinkedFileDto> toInstitutionLinkedFiles(Map<Long, byte[]> files) {
@@ -3750,6 +3962,28 @@ public class MockStore {
     public List<AnswerDto> findAnswersByQuestion(Long questionId) {
         return answers.stream()
                 .filter(a -> Objects.equals(a.getQuestionId(), questionId))
+                .collect(Collectors.toList());
+    }
+
+    public Optional<DepartmentDto> findDepartment(Long id) {
+        return departments.stream().filter(d -> d.getId().equals(id)).findFirst();
+    }
+
+    public Optional<DepartmentDto> findDepartmentByCode(String code) {
+        return departments.stream().filter(d -> d.getCode().equals(code)).findFirst();
+    }
+
+    public Optional<ServiceDto> findService(Long id) {
+        return services.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<ServiceDto> findServiceByCode(String code) {
+        return services.stream().filter(s -> s.getCode().equals(code)).findFirst();
+    }
+
+    public List<ServiceDto> findServicesByDepartmentCode(String departmentCode) {
+        return services.stream()
+                .filter(s -> Objects.equals(s.getDepartmentCode(), departmentCode))
                 .collect(Collectors.toList());
     }
 }

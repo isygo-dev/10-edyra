@@ -159,4 +159,15 @@ public interface SchemaIndexConstantName {
     String IDX_SPL_STUDENT = "IDX_SPL_STUDENT";
     String IDX_SPL_FATHER = "IDX_SPL_FATHER";
     String IDX_SPL_MOTHER = "IDX_SPL_MOTHER";
+
+    /* ================================================================
+     * Department / Service
+     * ================================================================ */
+    String IDX_DEPARTMENT_TENANT = "IDX_DEPARTMENT_TENANT";
+    String IDX_DEPARTMENT_STATUS = "IDX_DEPARTMENT_STATUS";
+    String IDX_DEPARTMENT_TYPE = "IDX_DEPARTMENT_TYPE";
+    String IDX_SERVICE_TENANT = "IDX_SERVICE_TENANT";
+    String IDX_SERVICE_DEPARTMENT = "IDX_SERVICE_DEPARTMENT";
+    String IDX_SERVICE_STATUS = "IDX_SERVICE_STATUS";
+    String IDX_SERVICE_TYPE = "IDX_SERVICE_TYPE";
 }

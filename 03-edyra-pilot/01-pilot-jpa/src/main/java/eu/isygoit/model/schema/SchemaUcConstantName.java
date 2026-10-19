@@ -111,4 +111,12 @@ public interface SchemaUcConstantName extends ComSchemaUcConstantName {
      * StudentParentLink
      * ================================================================ */
     String UC_STUDENT_PARENT_LINK = "UC_STUDENT_PARENT_LINK";
+
+    /* ================================================================
+     * Department / Service
+     * ================================================================ */
+    String UC_DEPARTMENT_TENANT_CODE = "UC_DEPARTMENT_TENANT_CODE";
+    String UC_DEPARTMENT_CODE = "UC_DEPARTMENT_CODE";
+    String UC_SERVICE_TENANT_CODE = "UC_SERVICE_TENANT_CODE";
+    String UC_SERVICE_CODE = "UC_SERVICE_CODE";
 }

@@ -123,4 +123,16 @@ public interface SchemaFkConstantName extends ComSchemaFkConstantName {
     String FK_TIME_TABLE_SLOT_REF_TIME_TABLE = "FK_TIME_TABLE_SLOT_REF_TIME_TABLE";
     String FK_TEACHER_REF_STAFF = "FK_TEACHER_REF_STAFF";
     String FK_ADD_FILES_REF_CALENDAR_EVENT = "FK_ADD_FILES_REF_CALENDAR_EVENT";
+
+    /* ================================================================
+     * Department / Service
+     * ================================================================ */
+    String FK_SERVICE_REF_DEPARTMENT = "FK_SERVICE_REF_DEPARTMENT";
+    String FK_SERVICE_REF_PARENT_DEPARTMENT = "FK_SERVICE_REF_PARENT_DEPARTMENT";
+    String FK_DEPARTMENT_FILE_REF_FILE = "FK_DEPARTMENT_FILE_REF_FILE";
+    String FK_SERVICE_FILE_REF_FILE = "FK_SERVICE_FILE_REF_FILE";
+    String FK_TAGS_REF_DEPARTMENT_FILE = "FK_TAGS_REF_DEPARTMENT_FILE";
+    String FK_TAGS_REF_SERVICE_FILE = "FK_TAGS_REF_SERVICE_FILE";
+    String FK_ADD_FILES_REF_DEPARTMENT = "FK_ADD_FILES_REF_DEPARTMENT";
+    String FK_ADD_FILES_REF_SERVICE = "FK_ADD_FILES_REF_SERVICE";
 }

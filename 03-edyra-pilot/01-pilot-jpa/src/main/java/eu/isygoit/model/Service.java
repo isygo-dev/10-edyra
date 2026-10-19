@@ -1,0 +1,172 @@
+package eu.isygoit.model;
+
+import eu.isygoit.annotation.Criteria;
+import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumServiceType;
+import eu.isygoit.model.jakarta.AuditableEntity;
+import eu.isygoit.model.schema.*;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.DynamicUpdate;
+
+import java.util.List;
+
+/**
+ * Operational service, always attached to one department (via join column
+ * on {@code T_SERVICE.DEPARTMENT} — see {@link Department#getServices()}).
+ * <p>
+ * Single file, image and multi-file support mirror {@link Student}.
+ */
+@Data
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@DynamicUpdate
+@Entity
+@Table(
+        name = SchemaTableConstantName.T_SERVICE,
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_SERVICE_TENANT_CODE,
+                        columnNames = {
+                                SchemaColumnConstantName.C_TENANT,
+                                SchemaColumnConstantName.C_CODE
+                        }
+                ),
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_SERVICE_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE)
+        },
+        indexes = {
+                @Index(name = SchemaIndexConstantName.IDX_SERVICE_TENANT,
+                        columnList = SchemaColumnConstantName.C_TENANT),
+                @Index(name = SchemaIndexConstantName.IDX_SERVICE_DEPARTMENT,
+                        columnList = SchemaColumnConstantName.C_DEPARTMENT),
+                @Index(name = SchemaIndexConstantName.IDX_SERVICE_STATUS,
+                        columnList = SchemaColumnConstantName.C_STATUS),
+                @Index(name = SchemaIndexConstantName.IDX_SERVICE_TYPE,
+                        columnList = SchemaColumnConstantName.C_TYPE)
+        }
+)
+@SecondaryTable(
+        name = SchemaTableConstantName.T_SERVICE_FILE,
+        pkJoinColumns = @PrimaryKeyJoinColumn(
+                name = SchemaColumnConstantName.C_ID,
+                referencedColumnName = SchemaColumnConstantName.C_ID,
+                foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SERVICE_FILE_REF_FILE)
+        )
+)
+public class Service extends AuditableEntity<Long>
+        implements ITenantAssignable, ICodeAssignable,
+        IImageEntity, IFileEntity,
+        IMultiFileEntity<ServiceLinkedFile>,
+        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
+
+    @Id
+    @SequenceGenerator(name = "service_seq_generator",
+            sequenceName = "service_sequence", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "service_seq_generator")
+    @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
+    private Long id;
+
+    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
+    @Column(name = SchemaColumnConstantName.C_TENANT,
+            length = SchemaConstantSize.TENANT,
+            updatable = false, nullable = false)
+    private String tenant;
+
+    @Criteria
+    @Column(name = SchemaColumnConstantName.C_CODE,
+            length = SchemaConstantSize.CODE,
+            updatable = false, nullable = false)
+    private String code;
+
+    @Criteria
+    @Column(name = SchemaColumnConstantName.C_NAME,
+            length = SchemaConstantSize.S_NAME, nullable = false)
+    private String name;
+
+    @Column(name = SchemaColumnConstantName.C_DESCRIPTION,
+            length = SchemaConstantSize.DESCRIPTION_LONG)
+    private String description;
+
+    @Criteria
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_SERVICE_TYPE,
+            length = IEnumServiceType.STR_ENUM_SIZE, nullable = false)
+    private IEnumServiceType.Types serviceType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_STATUS,
+            length = 20, nullable = false)
+    private IEnumEnabledBinaryStatus.Types status;
+
+    /** Business code of the staff member heading this service (nullable). */
+    @Column(name = SchemaColumnConstantName.C_RESPONSIBLE_STAFF_CODE,
+            length = SchemaConstantSize.CODE)
+    private String responsibleStaffCode;
+
+    @Column(name = SchemaColumnConstantName.C_SITE,
+            length = SchemaConstantSize.SITE)
+    private String site;
+
+    /**
+     * Read-only view of the FK managed by {@link Department#getServices()}.
+     * Kept for filtering/querying without loading the department.
+     */
+    @Column(name = SchemaColumnConstantName.C_DEPARTMENT,
+            length = SchemaConstantSize.CODE,
+            insertable = false, updatable = false)
+    private String departmentCode;
+
+    /* ---- Multi-file ---- */
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(
+            name = SchemaColumnConstantName.C_SERVICE,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_SERVICE)
+    )
+    private List<ServiceLinkedFile> additionalFiles;
+
+    /* ---- IImageEntity ---- */
+    @Column(name = SchemaColumnConstantName.C_IMAGE_PATH)
+    private String imagePath;
+
+    /* ---- IFileEntity (SecondaryTable) ---- */
+    @Column(name = SchemaColumnConstantName.C_FILE_NAME,
+            table = SchemaTableConstantName.T_SERVICE_FILE)
+    private String fileName;
+
+    @Column(name = SchemaColumnConstantName.C_ORIGINAL_FILE_NAME,
+            table = SchemaTableConstantName.T_SERVICE_FILE)
+    private String originalFileName;
+
+    @ColumnDefault("'NA'")
+    @Column(name = SchemaColumnConstantName.C_PATH,
+            table = SchemaTableConstantName.T_SERVICE_FILE)
+    private String path;
+
+    @Column(name = SchemaColumnConstantName.C_EXTENSION,
+            table = SchemaTableConstantName.T_SERVICE_FILE)
+    private String extension;
+
+    @Column(name = SchemaColumnConstantName.C_TYPE,
+            table = SchemaTableConstantName.T_SERVICE_FILE)
+    private String type;
+
+    @ElementCollection
+    @CollectionTable(
+            name = SchemaTableConstantName.T_SERVICE_FILE_TAGS,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_SERVICE,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_SERVICE_FILE)))
+    @Column(name = SchemaColumnConstantName.C_TAG_OWNER)
+    private List<String> tags;
+}
