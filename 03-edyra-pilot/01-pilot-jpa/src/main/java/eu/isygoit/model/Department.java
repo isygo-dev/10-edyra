@@ -98,7 +98,7 @@ public class Department extends AuditableEntity<Long>
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_DEPARTMENT_TYPE,
             length = IEnumDepartmentType.STR_ENUM_SIZE, nullable = false)
-    private IEnumDepartmentType.Types departementType;
+    private IEnumDepartmentType.Types departmentType;
 
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS,

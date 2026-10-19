@@ -16,17 +16,27 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.*;
 import eu.isygoit.dto.data.AcademicPeriodMinDto;
+import eu.isygoit.dto.data.DepartmentMinDto;
 import eu.isygoit.dto.data.RegulationMinDto;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
+import eu.isygoit.dto.data.ServiceMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.*;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.DepartmentsPanel;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.ServicesPanel;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+/**
+ * Administration hub. Departments and Services are tabs alongside the
+ * existing General / Years / Levels / Periods / Regulations tabs, because
+ * a service cannot exist outside a department — keeping both in the same
+ * screen avoids cross-view navigation.
+ */
 @Slf4j
 @RouteScope
 @Route(value = "edyra-pilot/administration", layout = EdyraPilotMainLayout.class)
@@ -42,38 +52,37 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
     private final SchoolLevelsPanel levelsPanel;
     private final AcademicPeriodsPanel periodsPanel;
     private final RegulationsPanel regulationsPanel;
+    private final DepartmentsPanel departmentsPanel;
+    private final ServicesPanel servicesPanel;
 
     // Stats row
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
 
-    // Services (kept as fields so panels can be rebuilt if needed)
+    // Services
     private final SchoolYearFacadeServiceApi schoolYearService;
-    private final SchoolLevelFacadeServiceApi schoolLevelService;
-    private final AcademicPeriodFacadeServiceApi academicPeriodService;
-    private final InstitutionFacadeServiceApi institutionService;
     private final java.util.Map<String, String> schoolYearNames = new java.util.HashMap<>();
-    // Tab references
+
+    // Tabs
     private Tab generalTab;
     private Tab yearsTab;
     private Tab levelsTab;
     private Tab periodsTab;
     private Tab regulationsTab;
+    private Tab departmentsTab;
+    private Tab servicesTab;
 
     @Autowired
     public AdministrationView(SchoolYearFacadeServiceApi schoolYearService,
                               SchoolLevelFacadeServiceApi schoolLevelService,
                               AcademicPeriodFacadeServiceApi academicPeriodService,
                               InstitutionFacadeServiceApi institutionService,
-                              RegulationServiceApi regulationService) {
+                              RegulationServiceApi regulationService,
+                              DepartmentFacadeServiceApi departmentService,
+                              ServiceFacadeServiceApi serviceService) {
         this.schoolYearService = schoolYearService;
-        this.schoolLevelService = schoolLevelService;
-        this.academicPeriodService = academicPeriodService;
-        this.institutionService = institutionService;
 
         setSizeFull();
-        // Padding and spacing come from .administration-view so they can shrink
-        // on small screens; Vaadin's fixed defaults cannot.
         setPadding(false);
         setSpacing(false);
         addClassName("management-view");
@@ -92,8 +101,7 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         buildStatsRow();
         add(statsContainer);
 
-        // --- Panel initialisation ---
-        // Each panel has a callback to refresh stats after loading
+        // Panels
         Runnable statsUpdater = this::updateStats;
 
         generalPanel = new GeneralSettingsPanel(institutionService);
@@ -101,8 +109,10 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         levelsPanel = new SchoolLevelsPanel(this, schoolLevelService, statsUpdater);
         periodsPanel = new AcademicPeriodsPanel(this, academicPeriodService, schoolYearService, statsUpdater);
         regulationsPanel = new RegulationsPanel(this, regulationService, statsUpdater);
+        departmentsPanel = new DepartmentsPanel(this, departmentService, serviceService, statsUpdater);
+        servicesPanel = new ServicesPanel(this, serviceService, departmentService, statsUpdater);
 
-        // --- Tab construction ---
+        // Tabs
         tabs = new Tabs();
         tabs.addClassName("administration-tabs");
         generalTab = buildTab(VaadinIcon.COG, I18n.t("administration.tab.general"));
@@ -110,10 +120,12 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         levelsTab = buildTab(VaadinIcon.LEVEL_UP, I18n.t("administration.tab.levels"));
         periodsTab = buildTab(VaadinIcon.CLOCK, I18n.t("administration.tab.periods"));
         regulationsTab = buildTab(VaadinIcon.LIST, I18n.t("administration.tab.regulations"));
-        tabs.add(generalTab, yearsTab, levelsTab, periodsTab, regulationsTab);
+        departmentsTab = buildTab(VaadinIcon.SITEMAP, I18n.t("administration.tab.departments"));
+        servicesTab = buildTab(VaadinIcon.CLUSTER, I18n.t("administration.tab.services"));
+        tabs.add(generalTab, yearsTab, levelsTab, periodsTab, regulationsTab, departmentsTab, servicesTab);
         tabs.setSelectedTab(generalTab);
 
-        // Initial content
+        // Content
         tabContent.add(generalPanel);
         tabContent.setPadding(false);
         tabContent.setSpacing(false);
@@ -137,12 +149,17 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
             } else if (selected.equals(regulationsTab)) {
                 tabContent.add(regulationsPanel);
                 regulationsPanel.refresh();
+            } else if (selected.equals(departmentsTab)) {
+                tabContent.add(departmentsPanel);
+                departmentsPanel.refresh();
+            } else if (selected.equals(servicesTab)) {
+                tabContent.add(servicesPanel);
+                servicesPanel.refresh();
             }
         });
 
         add(tabs, tabContent);
 
-        // Initial load: fetch all data (for stats) and show the first tab
         refreshAll();
     }
 
@@ -154,8 +171,6 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         layout.setAlignItems(Alignment.CENTER);
         layout.setSpacing(true);
         Tab tab = new Tab(layout);
-        // Keeps the tab identifiable once the strip is scrolled and the label
-        // is clipped on a narrow screen.
         tab.getElement().setAttribute("title", label);
         return tab;
     }
@@ -164,8 +179,6 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         statsContainer.setWidthFull();
         statsContainer.addClassName("administration-stats");
         statsRow.setWidthFull();
-        // Gap and column count come from .stats-row (CSS grid); Vaadin's own
-        // spacing/justification apply to flex rows and would fight it.
         statsRow.setSpacing(false);
         statsRow.setPadding(false);
         statsRow.addClassName("stats-row");
@@ -179,17 +192,24 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         int levelsCount = levelsPanel.currentItems.size();
         int periodsCount = periodsPanel.currentItems.size();
         int regulationsCount = regulationsPanel.currentItems.size();
+        int departmentsCount = departmentsPanel.currentItems.size();
+        int servicesCount = servicesPanel.currentItems.size();
 
-        statsRow.add(createStatCard(I18n.t("administration.stats.years"), String.valueOf(yearsCount), VaadinIcon.CALENDAR));
-        statsRow.add(createStatCard(I18n.t("administration.stats.levels"), String.valueOf(levelsCount), VaadinIcon.LEVEL_UP));
-        statsRow.add(createStatCard(I18n.t("administration.stats.periods"), String.valueOf(periodsCount), VaadinIcon.CLOCK));
-        statsRow.add(createStatCard(I18n.t("administration.stats.regulations"), String.valueOf(regulationsCount), VaadinIcon.LIST));
+        statsRow.add(createStatCard(I18n.t("administration.stats.years"),
+                String.valueOf(yearsCount), VaadinIcon.CALENDAR));
+        statsRow.add(createStatCard(I18n.t("administration.stats.levels"),
+                String.valueOf(levelsCount), VaadinIcon.LEVEL_UP));
+        statsRow.add(createStatCard(I18n.t("administration.stats.periods"),
+                String.valueOf(periodsCount), VaadinIcon.CLOCK));
+        statsRow.add(createStatCard(I18n.t("administration.stats.regulations"),
+                String.valueOf(regulationsCount), VaadinIcon.LIST));
+        statsRow.add(createStatCard(I18n.t("administration.stats.departments"),
+                String.valueOf(departmentsCount), VaadinIcon.SITEMAP));
+        statsRow.add(createStatCard(I18n.t("administration.stats.services"),
+                String.valueOf(servicesCount), VaadinIcon.CLUSTER));
     }
 
     private Component createStatCard(String label, String value, VaadinIcon icon) {
-        // .stat-card already carries the full surface treatment (background,
-        // border, radius, shadow, hover); stacking .card on top of it only
-        // duplicated those declarations and the hover lift.
         Div card = new Div();
         card.addClassName("stat-card");
 
@@ -213,30 +233,22 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         return card;
     }
 
-    // ------------------------------------------------------------------
-    // Delegation methods called by the cards
-    // ------------------------------------------------------------------
-
-    // ----- School year label (code + title), used by the period cards -----
-
     private void refreshAll() {
         schoolYearsPanel.refresh();
         levelsPanel.refresh();
         periodsPanel.refresh();
         regulationsPanel.refresh();
+        departmentsPanel.refresh();
+        servicesPanel.refresh();
     }
 
-    /**
-     * "CODE · Title" of a school year, or just the code when its title is unknown. The titles are fetched once and
-     * fetched again only when a code is missing from them (a year created in the meantime).
-     */
+    // ──────────────────────────────────────────────────────────────
+    // School year label
+    // ──────────────────────────────────────────────────────────────
+
     public String schoolYearLabel(String code) {
-        if (code == null || code.isBlank()) {
-            return "-";
-        }
-        if (!schoolYearNames.containsKey(code)) {
-            reloadSchoolYearNames();
-        }
+        if (code == null || code.isBlank()) return "-";
+        if (!schoolYearNames.containsKey(code)) reloadSchoolYearNames();
         String name = schoolYearNames.get(code);
         return name == null || name.isBlank() ? code : code + " · " + name;
     }
@@ -250,76 +262,65 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
                 }
             }
         } catch (Exception ignored) {
-            // the card falls back to the code alone
         }
     }
 
-    // ----- School Year -----
+    // ──────────────────────────────────────────────────────────────
+    // Delegation — School Year
+    // ──────────────────────────────────────────────────────────────
 
-    public void openDetailsDialog(SchoolYearMinDto year) {
-        schoolYearsPanel.viewItem(year);
-    }
+    public void openDetailsDialog(SchoolYearMinDto year) { schoolYearsPanel.viewItem(year); }
+    public void deleteSchoolYear(SchoolYearMinDto year) { schoolYearsPanel.deleteItem(year); }
+    public void openUpdateDialog(SchoolYearMinDto year) { schoolYearsPanel.updateItem(year); }
+    public void toggleActiveSchoolYear(SchoolYearMinDto year) { schoolYearsPanel.toggleActive(year); }
 
-    public void deleteSchoolYear(SchoolYearMinDto year) {
-        schoolYearsPanel.deleteItem(year);
-    }
+    // ──────────────────────────────────────────────────────────────
+    // Delegation — School Level
+    // ──────────────────────────────────────────────────────────────
 
-    public void openUpdateDialog(SchoolYearMinDto year) {
-        schoolYearsPanel.updateItem(year);
-    }
+    public void openDetailsDialog(SchoolLevelMinDto level) { levelsPanel.viewItem(level); }
+    public void deleteLevel(SchoolLevelMinDto level) { levelsPanel.deleteItem(level); }
+    public void openLevelUpdateDialog(SchoolLevelMinDto level) { levelsPanel.updateItem(level); }
+    public void toggleActiveSchoolLevel(SchoolLevelMinDto level) { levelsPanel.toggleActive(level); }
 
-    public void toggleActiveSchoolYear(SchoolYearMinDto year) {
-        schoolYearsPanel.toggleActive(year);
-    }
+    // ──────────────────────────────────────────────────────────────
+    // Delegation — Academic Period
+    // ──────────────────────────────────────────────────────────────
 
-    // ----- School Level -----
+    public void openDetailsDialog(AcademicPeriodMinDto period) { periodsPanel.viewItem(period); }
+    public void deletePeriod(AcademicPeriodMinDto period) { periodsPanel.deleteItem(period); }
+    public void openPeriodUpdateDialog(AcademicPeriodMinDto period) { periodsPanel.updateItem(period); }
+    public void toggleActivePeriod(AcademicPeriodMinDto period) { periodsPanel.toggleActive(period); }
 
-    public void openDetailsDialog(SchoolLevelMinDto level) {
-        levelsPanel.viewItem(level);
-    }
+    // ──────────────────────────────────────────────────────────────
+    // Delegation — Regulation
+    // ──────────────────────────────────────────────────────────────
 
-    public void deleteLevel(SchoolLevelMinDto level) {
-        levelsPanel.deleteItem(level);
-    }
+    public void openDetailsDialog(RegulationMinDto regulation) { regulationsPanel.viewItem(regulation); }
+    public void deleteRegulation(RegulationMinDto regulation) { regulationsPanel.deleteItem(regulation); }
+    public void openRegulationUpdateDialog(RegulationMinDto regulation) { regulationsPanel.updateItem(regulation); }
 
-    public void openLevelUpdateDialog(SchoolLevelMinDto level) {
-        levelsPanel.updateItem(level);
-    }
+    // ──────────────────────────────────────────────────────────────
+    // Delegation — Department
+    // ──────────────────────────────────────────────────────────────
 
-    public void toggleActiveSchoolLevel(SchoolLevelMinDto level) {
-        levelsPanel.toggleActive(level);
-    }
+    public void openDepartmentDetailsDialog(DepartmentMinDto d) { departmentsPanel.viewItem(d); }
+    public void deleteDepartment(DepartmentMinDto d) { departmentsPanel.deleteItem(d); }
+    public void openDepartmentUpdateDialog(DepartmentMinDto d) { departmentsPanel.updateItem(d); }
+    public void toggleActiveDepartment(DepartmentMinDto d) { departmentsPanel.toggleActive(d); }
 
-    // ----- Academic Period -----
+    // ──────────────────────────────────────────────────────────────
+    // Delegation — Service
+    // ──────────────────────────────────────────────────────────────
 
-    public void openDetailsDialog(AcademicPeriodMinDto period) {
-        periodsPanel.viewItem(period);
-    }
+    public void openServiceDetailsDialog(ServiceMinDto s) { servicesPanel.viewItem(s); }
+    public void deleteService(ServiceMinDto s) { servicesPanel.deleteItem(s); }
+    public void openServiceUpdateDialog(ServiceMinDto s) { servicesPanel.updateItem(s); }
+    public void toggleActiveService(ServiceMinDto s) { servicesPanel.toggleActive(s); }
 
-    public void deletePeriod(AcademicPeriodMinDto period) {
-        periodsPanel.deleteItem(period);
-    }
-
-    public void openPeriodUpdateDialog(AcademicPeriodMinDto period) {
-        periodsPanel.updateItem(period);
-    }
-
-    public void toggleActivePeriod(AcademicPeriodMinDto period) {
-        periodsPanel.toggleActive(period);
-    }
-
-    // ----- Regulation -----
-
-    public void openDetailsDialog(RegulationMinDto regulation) {
-        regulationsPanel.viewItem(regulation);
-    }
-
-    public void deleteRegulation(RegulationMinDto regulation) {
-        regulationsPanel.deleteItem(regulation);
-    }
-
-    public void openRegulationUpdateDialog(RegulationMinDto regulation) {
-        regulationsPanel.updateItem(regulation);
+    /** Called from a department card (optional shortcut to see the services list). */
+    public void switchToServicesTab() {
+        tabs.setSelectedTab(servicesTab);
     }
 
     @Override
