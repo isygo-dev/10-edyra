@@ -4,7 +4,7 @@ import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentLinkedFileDto;
-import eu.isygoit.dto.data.StudentLocationDto;
+import eu.isygoit.dto.data.AddressMapDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.util.CityCoordinates;
 import lombok.RequiredArgsConstructor;
@@ -73,12 +73,12 @@ public class StudentMockService implements StudentFacadeServiceApi {
     }
 
     @Override
-    public ResponseEntity<List<StudentLocationDto>> getStudentLocations() {
+    public ResponseEntity<List<AddressMapDto>> getStudentLocations() {
         return ResponseEntity.ok(store.getStudents().stream()
                 .filter(student -> student.getCity() != null && !student.getCity().isBlank())
                 .map(student -> {
                     CityCoordinates.Position position = CityCoordinates.find(student.getCity()).orElse(null);
-                    return StudentLocationDto.builder()
+                    return AddressMapDto.builder()
                             .id(student.getId())
                             .code(student.getCode())
                             .firstName(student.getFirstName())

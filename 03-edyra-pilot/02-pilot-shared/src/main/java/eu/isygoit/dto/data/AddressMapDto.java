@@ -21,7 +21,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class StudentLocationDto {
+public class AddressMapDto {
 
     /**
      * Student surrogate id.

@@ -5,7 +5,7 @@ import eu.isygoit.annotation.InjectCodeGenKms;
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
 import eu.isygoit.constants.TenantConstants;
-import eu.isygoit.dto.data.StudentLocationDto;
+import eu.isygoit.dto.data.AddressMapDto;
 import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Student;
@@ -91,11 +91,11 @@ public class StudentService
 
     @Override
     @Transactional(readOnly = true)
-    public List<StudentLocationDto> findLocations(String tenant) {
+    public List<AddressMapDto> findLocations(String tenant) {
         return repository().findLocationsByTenant(tenant).stream()
                 .map(view -> {
                     CityCoordinates.Position position = CityCoordinates.find(view.getCity()).orElse(null);
-                    return StudentLocationDto.builder()
+                    return AddressMapDto.builder()
                             .id(view.getId())
                             .code(view.getCode())
                             .firstName(view.getFirstName())

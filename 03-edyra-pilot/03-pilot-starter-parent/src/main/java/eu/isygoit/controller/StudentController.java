@@ -6,7 +6,7 @@ import eu.isygoit.com.rest.controller.ResponseFactory;
 import eu.isygoit.com.rest.controller.constants.CtrlConstants;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.dto.data.StudentLocationDto;
+import eu.isygoit.dto.data.AddressMapDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
 import eu.isygoit.mapper.StudentMapper;
@@ -45,7 +45,7 @@ public class StudentController
      * authenticated caller.
      */
     @Override
-    public ResponseEntity<List<StudentLocationDto>> getStudentLocations() {
+    public ResponseEntity<List<AddressMapDto>> getStudentLocations() {
         try {
             String tenant = requestContextService().getCurrentContext().getSenderTenant();
             return ResponseFactory.responseOk(crudService().findLocations(tenant));

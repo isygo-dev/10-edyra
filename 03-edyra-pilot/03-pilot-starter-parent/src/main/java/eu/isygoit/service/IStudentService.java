@@ -1,7 +1,7 @@
 package eu.isygoit.service;
 
 import eu.isygoit.com.rest.service.tenancy.ICrudTenantServiceOperations;
-import eu.isygoit.dto.data.StudentLocationDto;
+import eu.isygoit.dto.data.AddressMapDto;
 import eu.isygoit.model.Student;
 
 import java.util.List;
@@ -16,5 +16,5 @@ public interface IStudentService extends ICrudTenantServiceOperations<Long, Stud
     /**
      * The address and, for known cities, the city centroid of every student of the tenant that has a city.
      */
-    List<StudentLocationDto> findLocations(String tenant);
+    List<AddressMapDto> findLocations(String tenant);
 }

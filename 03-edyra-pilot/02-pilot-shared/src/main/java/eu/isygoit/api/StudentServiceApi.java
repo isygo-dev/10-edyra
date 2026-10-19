@@ -2,7 +2,7 @@ package eu.isygoit.api;
 
 import eu.isygoit.com.rest.api.IMappedCrudApi;
 import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.dto.data.StudentLocationDto;
+import eu.isygoit.dto.data.AddressMapDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -25,7 +25,7 @@ public interface StudentServiceApi extends IMappedCrudApi<Long, StudentMinDto, S
             description = "Address (street, city, postal code, country) and, when the city is a known one, the city "
                     + "centroid of every student of the tenant that has a city. Feeds the dashboard map.")
     @ApiResponse(responseCode = "200", description = "Student locations retrieved successfully",
-            content = @Content(schema = @Schema(implementation = StudentLocationDto.class)))
+            content = @Content(schema = @Schema(implementation = AddressMapDto.class)))
     @GetMapping(path = "/locations", produces = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<List<StudentLocationDto>> getStudentLocations();
+    ResponseEntity<List<AddressMapDto>> getStudentLocations();
 }

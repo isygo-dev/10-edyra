@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
-import eu.isygoit.dto.data.StudentLocationDto;
+import eu.isygoit.dto.data.AddressMapDto;
 import org.springframework.http.ResponseEntity;
 
 import java.util.Comparator;
@@ -25,7 +25,7 @@ public final class StudentLocationStats {
      * @throws IllegalStateException when the API call fails (callers show their own error state)
      */
     public static DashboardStatsDto fetch(StudentServiceApi studentService) {
-        ResponseEntity<List<StudentLocationDto>> response = studentService.getStudentLocations();
+        ResponseEntity<List<AddressMapDto>> response = studentService.getStudentLocations();
         if (response == null || !response.getStatusCode().is2xxSuccessful()) {
             throw new IllegalStateException("Student locations could not be loaded");
         }
@@ -35,8 +35,8 @@ public final class StudentLocationStats {
     /**
      * Groups students by (city, postal code, country): one map point per group, sized by the student count.
      */
-    public static DashboardStatsDto toStats(List<StudentLocationDto> locations) {
-        Map<Key, List<StudentLocationDto>> grouped = locations.stream()
+    public static DashboardStatsDto toStats(List<AddressMapDto> locations) {
+        Map<Key, List<AddressMapDto>> grouped = locations.stream()
                 .filter(location -> location.getCity() != null && !location.getCity().isBlank())
                 .collect(Collectors.groupingBy(location -> new Key(
                         location.getCity().trim(),
@@ -46,7 +46,7 @@ public final class StudentLocationStats {
         List<DashboardStatsDto.StudentLocationCount> breakdown = grouped.entrySet().stream()
                 .map(entry -> {
                     // Every student of a group shares the same city, hence the same centroid.
-                    StudentLocationDto first = entry.getValue().get(0);
+                    AddressMapDto first = entry.getValue().get(0);
                     return DashboardStatsDto.StudentLocationCount.builder()
                             .city(entry.getKey().city())
                             .postalCode(entry.getKey().postalCode())
