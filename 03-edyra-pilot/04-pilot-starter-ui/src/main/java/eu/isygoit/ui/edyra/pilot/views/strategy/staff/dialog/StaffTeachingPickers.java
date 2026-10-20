@@ -16,8 +16,12 @@ import java.util.stream.Collectors;
 
 /**
  * Pickers shared by the staff create/update dialogs for the teaching fields that
- * reference other entities: {@code secondarySubjects} (subjects) and
- * {@code teachingLevels} (school levels).
+ * reference other entities: {@code mainSubject} (single), {@code secondarySubjects}
+ * (multiple) and {@code teachingLevels} (multiple).
+ *
+ * <p>All three pickers are {@link MultiSelectComboBox} so the selected values
+ * render as chips. The main subject picker enforces single selection through a
+ * value-change listener.
  */
 @Slf4j
 final class StaffTeachingPickers {
@@ -25,8 +29,11 @@ final class StaffTeachingPickers {
     private StaffTeachingPickers() {
     }
 
-    /* ---- subjects ---- */
+    /* ──── subjects ──────────────────────────────────────────────── */
 
+    /**
+     * Multi-select picker for secondary subjects. Selected items are shown as chips.
+     */
     static MultiSelectComboBox<SubjectMinDto> subjectPicker(SubjectServiceApi service) {
         MultiSelectComboBox<SubjectMinDto> picker =
                 new MultiSelectComboBox<>(I18n.t("staff.field.secondarySubjects"));
@@ -35,10 +42,32 @@ final class StaffTeachingPickers {
         return picker;
     }
 
+    /**
+     * Single-select picker for the main subject. Built on
+     * {@link MultiSelectComboBox} so the selected item renders as a chip; a
+     * value-change listener keeps only the most recently added item.
+     */
+    static MultiSelectComboBox<SubjectMinDto> singleSubjectPicker(SubjectServiceApi service) {
+        MultiSelectComboBox<SubjectMinDto> picker =
+                new MultiSelectComboBox<>(I18n.t("staff.field.mainSubject"));
+        picker.setItemLabelGenerator(s -> label(s.getCode(), s.getName()));
+        picker.setItems(load(() -> service == null ? null : service.findAllList().getBody()));
+
+        picker.addValueChangeListener(event -> {
+            Set<SubjectMinDto> value = event.getValue();
+            if (value == null || value.size() <= 1) return;
+            SubjectMinDto latest = value.stream()
+                    .filter(item -> !event.getOldValue().contains(item))
+                    .findFirst()
+                    .orElseGet(() -> value.iterator().next());
+            picker.setValue(Collections.singleton(latest));
+        });
+        return picker;
+    }
+
     static void selectSubjects(MultiSelectComboBox<SubjectMinDto> picker, List<SubjectDto> current) {
-        if (current == null || current.isEmpty()) {
-            return;
-        }
+        if (current == null || current.isEmpty()) return;
+
         Map<Object, SubjectMinDto> items = new LinkedHashMap<>();
         picker.getListDataView().getItems().forEach(i -> items.put(key(i.getId(), i.getCode()), i));
         for (SubjectDto subject : current) {
@@ -47,27 +76,71 @@ final class StaffTeachingPickers {
         picker.setItems(new ArrayList<>(items.values()));
         picker.select(current.stream()
                 .map(s -> items.get(key(s.getId(), s.getCode())))
+                .filter(Objects::nonNull)
                 .toList());
     }
 
-    static List<SubjectDto> toSubjectDtos(Set<SubjectMinDto> selected) {
-        if (selected == null) {
-            return List.of();
+    /**
+     * Preselects the main subject from {@code current} (full DTO) when present,
+     * otherwise matches the {@code fallbackCode} against the picker items.
+     */
+    static void selectSingleSubject(MultiSelectComboBox<SubjectMinDto> picker,
+                                    SubjectDto current, String fallbackCode) {
+        if (current == null && (fallbackCode == null || fallbackCode.isBlank())) {
+            picker.clear();
+            return;
         }
+
+        Map<Object, SubjectMinDto> items = new LinkedHashMap<>();
+        picker.getListDataView().getItems().forEach(i -> items.put(key(i.getId(), i.getCode()), i));
+        if (current != null) {
+            items.putIfAbsent(key(current.getId(), current.getCode()), current);
+        }
+        picker.setItems(new ArrayList<>(items.values()));
+
+        SubjectMinDto match = current != null
+                ? items.get(key(current.getId(), current.getCode()))
+                : null;
+        if (match == null && fallbackCode != null && !fallbackCode.isBlank()) {
+            match = items.values().stream()
+                    .filter(s -> fallbackCode.equals(s.getCode()))
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        if (match != null) {
+            picker.select(match);
+        } else {
+            picker.clear();
+        }
+    }
+
+    static List<SubjectDto> toSubjectDtos(Set<SubjectMinDto> selected) {
+        if (selected == null) return List.of();
         return selected.stream()
-                .map(s -> s instanceof SubjectDto full ? full : SubjectDto.builder()
-                        .id(s.getId())
-                        .code(s.getCode())
-                        .name(s.getName())
-                        .weeklyHours(s.getWeeklyHours())
-                        .coefficient(s.getCoefficient())
-                        .category(s.getCategory())
-                        .status(s.getStatus())
-                        .build())
+                .map(StaffTeachingPickers::toSubjectDto)
                 .collect(Collectors.toList());
     }
 
-    /* ---- school levels ---- */
+    /** Returns the single selected subject as a full DTO, or {@code null}. */
+    static SubjectDto toMainSubject(Set<SubjectMinDto> selected) {
+        if (selected == null || selected.isEmpty()) return null;
+        return toSubjectDto(selected.iterator().next());
+    }
+
+    private static SubjectDto toSubjectDto(SubjectMinDto s) {
+        return s instanceof SubjectDto full ? full : SubjectDto.builder()
+                .id(s.getId())
+                .code(s.getCode())
+                .name(s.getName())
+                .weeklyHours(s.getWeeklyHours())
+                .coefficient(s.getCoefficient())
+                .category(s.getCategory())
+                .status(s.getStatus())
+                .build();
+    }
+
+    /* ──── school levels (unchanged) ─────────────────────────────── */
 
     static MultiSelectComboBox<SchoolLevelMinDto> levelPicker(SchoolLevelServiceApi service) {
         MultiSelectComboBox<SchoolLevelMinDto> picker =
@@ -78,9 +151,8 @@ final class StaffTeachingPickers {
     }
 
     static void selectLevels(MultiSelectComboBox<SchoolLevelMinDto> picker, List<SchoolLevelDto> current) {
-        if (current == null || current.isEmpty()) {
-            return;
-        }
+        if (current == null || current.isEmpty()) return;
+
         Map<Object, SchoolLevelMinDto> items = new LinkedHashMap<>();
         picker.getListDataView().getItems().forEach(i -> items.put(key(i.getId(), i.getCode()), i));
         for (SchoolLevelDto level : current) {
@@ -89,13 +161,12 @@ final class StaffTeachingPickers {
         picker.setItems(new ArrayList<>(items.values()));
         picker.select(current.stream()
                 .map(l -> items.get(key(l.getId(), l.getCode())))
+                .filter(Objects::nonNull)
                 .toList());
     }
 
     static List<SchoolLevelDto> toLevelDtos(Set<SchoolLevelMinDto> selected) {
-        if (selected == null) {
-            return List.of();
-        }
+        if (selected == null) return List.of();
         return selected.stream()
                 .map(l -> l instanceof SchoolLevelDto full ? full : SchoolLevelDto.builder()
                         .id(l.getId())
@@ -108,7 +179,7 @@ final class StaffTeachingPickers {
                 .collect(Collectors.toList());
     }
 
-    /* ---- helpers ---- */
+    /* ──── helpers ───────────────────────────────────────────────── */
 
     private static Object key(Long id, String fallback) {
         return id != null ? id : fallback;

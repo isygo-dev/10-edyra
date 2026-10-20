@@ -20,6 +20,7 @@ import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffLinkedFileDto;
+import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
@@ -37,26 +38,24 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 /**
- * Shared form of the staff create/update dialogs: every editable {@link StaffDto}
- * field is declared here once, in six tabs (identity, contact, professional,
- * contract, teaching, files). {@code id} is never shown, {@code code} is always
- * read-only (assigned by the server) and {@code imagePath}, {@code mainSubjectRef}
- * and the file-entity fields are managed by upload / computed by the server.
- * Subclasses only decide how the DTO is persisted.
- *
- * <p>The profile photo is <b>downloaded</b> through the
- * {@link #downloadProfileImage(Long)} hook (implemented by the update dialog
- * using the matching image service) rather than read from the DTO's static
- * {@code imagePath}; the path is only used as a fallback.
- *
- * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
- * once their own fields are assigned.
+ * Shared form of the staff create/update dialogs.
+ * <p>
+ * The teaching tab uses two subject pickers built on
+ * {@link MultiSelectComboBox} so selected values render as chips:
+ * <ul>
+ *   <li>{@code mainSubjectPicker} — single-select, enforced by
+ *       {@link StaffTeachingPickers#singleSubjectPicker}; writes both
+ *       {@code mainSubject} (code) and {@code mainSubjectRef} (full DTO).</li>
+ *   <li>{@code secondarySubjectsPicker} — multi-select, writes
+ *       {@code secondarySubjects}.</li>
+ * </ul>
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -111,7 +110,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     NumberField remainingLeaveField;
 
     /* teaching */
-    TextField mainSubjectField;
+    MultiSelectComboBox<SubjectMinDto> mainSubjectPicker;
     MultiSelectComboBox<SubjectMinDto> secondarySubjectsPicker;
     MultiSelectComboBox<SchoolLevelMinDto> teachingLevelsPicker;
     MultiSelectComboBox<IEnumLanguage.Types> languagesCombo;
@@ -150,9 +149,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                 + Base64.getEncoder().encodeToString(bytes);
     }
 
-    /**
-     * Best-effort sniff of the image MIME type; defaults to JPEG.
-     */
     private static String detectImageMime(byte[] b) {
         if (b.length >= 4) {
             if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
@@ -178,73 +174,42 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * I18n key of the "upload / change photo" button.
-     */
     abstract String photoButtonKey();
 
-    /**
-     * I18n key of the drop label of the primary document upload.
-     */
     abstract String singleFileDropKey();
 
-    /**
-     * The DTO that receives the form values on save.
-     */
     abstract StaffDto target();
 
-    /**
-     * Persists the DTO; returns the stored staff id, or null after appending an error.
-     */
     abstract Long persist(StaffDto dto);
-
-    /* ══════════════════════════════════════════════════════════════
-     * Layout
-     * ══════════════════════════════════════════════════════════════ */
 
     /**
      * Remaining leave days stored when the field is left empty.
      */
     abstract int emptyLeaveDays();
 
-    /**
-     * Lets the subclass add download support to the primary document upload.
-     */
     OneFilesManager customizeSingleFile(OneFilesManager manager) {
         return manager;
     }
 
-    /**
-     * Lets the subclass add download, delete and change handlers to the attachments upload.
-     */
     AdditionalFilesManager<StaffLinkedFileDto> customizeMultiFile(
             AdditionalFilesManager<StaffLinkedFileDto> manager) {
         return manager;
     }
 
-    /**
-     * Called once the staff has been stored and its attachments uploaded.
-     */
     void afterSaved(StaffDto saved) {
     }
 
     /**
      * Hook for subclasses that want to <em>download</em> the profile image
-     * rather than rely on the DTO's static {@code imagePath}. Default returns
-     * {@code null}.
-     *
-     * <p>Called from {@link #fillFrom(StaffDto)} on the UI thread, so
-     * implementations may perform blocking I/O (e.g. a Feign call). Returning
-     * {@code null} (or an empty array) makes {@link #fillFrom} fall back to
-     * {@link StaffDto#getImagePath()}.
-     *
-     * @param id the staff id (never {@code null} when this method is invoked)
-     * @return raw image bytes, or {@code null}/empty to fall back to the
-     * static path
+     * rather than rely on the DTO's static {@code imagePath}.
      */
     protected byte[] downloadProfileImage(Long id) {
         return null;
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
@@ -366,10 +331,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
-     * ══════════════════════════════════════════════════════════════ */
-
     private Component buildContractTab() {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("staff.tab.contract"), VaadinIcon.FILE_TEXT);
         FormLayout form = PilotDialogLayout.responsiveForm();
@@ -413,13 +374,16 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return section;
     }
 
+    /**
+     * Teaching tab. Both subject fields use {@link MultiSelectComboBox} so the
+     * selected subjects appear as chips — the main-subject picker enforces a
+     * single selection through {@link StaffTeachingPickers#singleSubjectPicker}.
+     */
     private Component buildTeachingTab() {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("staff.tab.teaching"), VaadinIcon.ACADEMY_CAP);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        mainSubjectField = new TextField(I18n.t("staff.field.mainSubject"));
-        mainSubjectField.setPlaceholder(I18n.t("staff.field.mainSubject.placeholder"));
-
+        mainSubjectPicker = StaffTeachingPickers.singleSubjectPicker(subjectService);
         secondarySubjectsPicker = StaffTeachingPickers.subjectPicker(subjectService);
         teachingLevelsPicker = StaffTeachingPickers.levelPicker(levelService);
 
@@ -436,7 +400,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         trainingsField.setPlaceholder(I18n.t("staff.field.trainings.placeholder"));
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("staff.field.notes")));
 
-        form.add(mainSubjectField, secondarySubjectsPicker);
+        form.add(mainSubjectPicker, secondarySubjectsPicker);
         form.add(teachingLevelsPicker, languagesCombo);
         form.add(certificationsField, skillsField);
         form.add(trainingsField, 2);
@@ -451,10 +415,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         tab.add(buildSingleFileSection(), buildMultiFileSection());
         return tab;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Save
-     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildSingleFileSection() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -487,12 +447,9 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Photo resolution
+     * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * Fills every field from the DTO (update flow).
-     */
     final void fillFrom(StaffDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         titleField.setValue(nvl(dto.getTitle()));
@@ -533,9 +490,11 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         remainingLeaveField.setValue(dto.getRemainingLeaveDays() == null
                 ? null : dto.getRemainingLeaveDays().doubleValue());
 
-        mainSubjectField.setValue(nvl(dto.getMainSubject()));
+        StaffTeachingPickers.selectSingleSubject(mainSubjectPicker,
+                dto.getMainSubjectRef(), dto.getMainSubject());
         StaffTeachingPickers.selectSubjects(secondarySubjectsPicker, dto.getSecondarySubjects());
         StaffTeachingPickers.selectLevels(teachingLevelsPicker, dto.getTeachingLevels());
+
         languagesCombo.setValue(dto.getLanguages() == null
                 ? new HashSet<>() : new HashSet<>(dto.getLanguages()));
         certificationsField.setValue(join(dto.getCertifications()));
@@ -547,9 +506,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         applyExistingPhoto(dto);
     }
 
-    /**
-     * Copies every field into the DTO. {@code id} and {@code code} are left untouched.
-     */
     private void applyTo(StaffDto dto) {
         dto.setTitle(titleField.getValue());
         dto.setFirstName(firstNameField.getValue().trim());
@@ -589,9 +545,18 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         dto.setRemainingLeaveDays(remainingLeaveField.getValue() != null
                 ? remainingLeaveField.getValue().intValue() : emptyLeaveDays());
 
-        dto.setMainSubject(mainSubjectField.getValue());
-        dto.setSecondarySubjects(StaffTeachingPickers.toSubjectDtos(secondarySubjectsPicker.getSelectedItems()));
-        dto.setTeachingLevels(StaffTeachingPickers.toLevelDtos(teachingLevelsPicker.getSelectedItems()));
+        SubjectDto mainSubject = StaffTeachingPickers.toMainSubject(mainSubjectPicker.getSelectedItems());
+        if (mainSubject != null) {
+            dto.setMainSubject(mainSubject.getCode());
+            dto.setMainSubjectRef(mainSubject);
+        } else {
+            dto.setMainSubject(null);
+            dto.setMainSubjectRef(null);
+        }
+        dto.setSecondarySubjects(StaffTeachingPickers.toSubjectDtos(
+                secondarySubjectsPicker.getSelectedItems()));
+        dto.setTeachingLevels(StaffTeachingPickers.toLevelDtos(
+                teachingLevelsPicker.getSelectedItems()));
         dto.setLanguages(languagesCombo.getValue() == null
                 ? List.of() : List.copyOf(languagesCombo.getValue()));
         dto.setCertifications(csv(certificationsField.getValue()));
@@ -614,11 +579,13 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return true;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
+
     @Override
     protected final boolean onOk() {
-        if (!isValid()) {
-            return false;
-        }
+        if (!isValid()) return false;
 
         if (loadingHandler != null) loadingHandler.accept(true);
         try {
@@ -626,9 +593,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
             applyTo(dto);
 
             Long staffId = persist(dto);
-            if (staffId == null) {
-                return false;
-            }
+            if (staffId == null) return false;
 
             int failures = uploadAttachments(staffId);
             afterSaved(dto);
@@ -647,13 +612,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         }
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
-    /**
-     * Uploads photo, primary document and attachments; returns the number of failures.
-     */
     private int uploadAttachments(Long staffId) {
         int failures = 0;
 
@@ -714,11 +672,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return failures;
     }
 
-    /**
-     * Shows the existing profile photo by preferring freshly-downloaded bytes
-     * (via {@link #downloadProfileImage(Long)}) and falling back to the DTO's
-     * static {@link StaffDto#getImagePath()} when the download yields nothing.
-     */
     private void applyExistingPhoto(StaffDto dto) {
         String avatar = resolveAvatar(dto);
         if (avatar != null && !avatar.isBlank()) {
