@@ -64,11 +64,19 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  *       {@code secondarySubjects}.</li>
  * </ul>
  * <p>
- * The professional tab's {@code serviceField} and {@code departmentField} are
- * single-select {@link ComboBox}es backed by {@link ServiceServiceApi} and
- * {@link DepartmentServiceApi}. They <b>store the code</b> on the DTO and
- * <b>display the name</b> — a minimal stub is added when the persisted code is
- * no longer returned by the lookup list.
+ * The professional tab's {@code departmentField} and {@code serviceField}
+ * are a single-select cascade driven by
+ * {@link DepartmentServiceApi} and {@link ServiceServiceApi}:
+ * <ul>
+ *   <li><b>Department</b> is displayed first; the full {@link DepartmentServiceApi}
+ *       catalogue populates it once at build time.</li>
+ *   <li><b>Service</b> is filtered on the currently selected department's
+ *       {@code code} — only services whose {@code departmentCode} matches are
+ *       shown. When no department is selected, the whole catalogue is shown.</li>
+ *   <li>Changing the department clears the service if it no longer belongs.</li>
+ *   <li>Both pickers <b>store the code</b> on the DTO and <b>display the name</b>;
+ *       a minimal stub is added when the persisted code is not in the list.</li>
+ * </ul>
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -81,6 +89,12 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     private final SubjectServiceApi subjectService;
     private final ServiceServiceApi serviceLookupApi;
     private final DepartmentServiceApi departmentLookupApi;
+
+    /**
+     * Full catalogue of services, loaded once. {@link #serviceField} shows a
+     * filtered view of this list (see {@link #filterServicesByDepartment}).
+     */
+    private List<ServiceMinDto> allServices = List.of();
 
     /* identity */
     TextField codeField;
@@ -107,9 +121,9 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     TextField staffCategoryField;
     TextField jobTitleField;
     TextField gradeField;
+    ComboBox<DepartmentMinDto> departmentField;
     ComboBox<ServiceMinDto> serviceField;
     TextField siteField;
-    ComboBox<DepartmentMinDto> departmentField;
     NumberField managerIdField;
 
     /* contract */
@@ -326,20 +340,23 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         staffCategoryField.setPlaceholder(I18n.t("staff.field.staffCategory.placeholder"));
         jobTitleField = new TextField(I18n.t("staff.field.jobTitle"));
         gradeField = new TextField(I18n.t("staff.field.grade"));
-
-        // Single-select ComboBox for the "Service" org unit (code stored, name shown)
-        serviceField = new ComboBox<>(I18n.t("staff.field.service"));
-        serviceField.setItems(loadServices());
-        serviceField.setItemLabelGenerator(s -> label(s.getCode(), s.getName()));
-        serviceField.setClearButtonVisible(true);
-
         siteField = new TextField(I18n.t("staff.field.site"));
 
-        // Single-select ComboBox for the "Department" org unit (code stored, name shown)
+        // ── Department (parent) ─────────────────────────────────────
+        // Loaded once; no filtering logic lives on it beyond cascading to Service.
         departmentField = new ComboBox<>(I18n.t("staff.field.department"));
         departmentField.setItems(loadDepartments());
         departmentField.setItemLabelGenerator(d -> label(d.getCode(), d.getName()));
         departmentField.setClearButtonVisible(true);
+        departmentField.addValueChangeListener(e -> filterServicesByDepartment(e.getValue()));
+
+        // ── Service (child of Department) ───────────────────────────
+        // Backed by the full catalogue; the visible items are a filtered view
+        // driven by departmentField's value.
+        serviceField = new ComboBox<>(I18n.t("staff.field.service"));
+        serviceField.setItems(loadServices());           // populates allServices, then seeds the view
+        serviceField.setItemLabelGenerator(s -> label(s.getCode(), s.getName()));
+        serviceField.setClearButtonVisible(true);
 
         managerIdField = new NumberField(I18n.t("staff.field.managerId"));
         managerIdField.setMin(0);
@@ -347,8 +364,8 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
 
         form.add(roleCombo, statusCombo);
         form.add(staffCategoryField, jobTitleField);
-        form.add(gradeField, serviceField);
-        form.add(siteField, departmentField);
+        form.add(gradeField, siteField);
+        form.add(departmentField, serviceField);          // same row, department first
         form.add(managerIdField, 2);
         section.add(form);
         return section;
@@ -491,9 +508,13 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         staffCategoryField.setValue(nvl(dto.getStaffCategory()));
         jobTitleField.setValue(nvl(dto.getJobTitle()));
         gradeField.setValue(nvl(dto.getGrade()));
-        selectService(dto.getService());
         siteField.setValue(nvl(dto.getSite()));
+
+        // Order matters: Department must be set BEFORE Service so the child
+        // picker is already filtered when the persisted service is resolved.
         selectDepartment(dto.getDepartment());
+        selectService(dto.getService());
+
         managerIdField.setValue(dto.getManagerId() == null ? null : dto.getManagerId().doubleValue());
 
         hireDatePicker.setValue(dto.getHireDate());
@@ -547,14 +568,15 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         dto.setJobTitle(jobTitleField.getValue());
         dto.setGrade(gradeField.getValue());
 
+        // Department must be written before Service — Service is derived from
+        // the selected Department, and the UI keeps the pair consistent.
+        DepartmentMinDto selectedDepartment = departmentField.getValue();
+        dto.setDepartment(selectedDepartment == null ? null : selectedDepartment.getCode());
+
         ServiceMinDto selectedService = serviceField.getValue();
         dto.setService(selectedService == null ? null : selectedService.getCode());
 
         dto.setSite(siteField.getValue());
-
-        DepartmentMinDto selectedDepartment = departmentField.getValue();
-        dto.setDepartment(selectedDepartment == null ? null : selectedDepartment.getCode());
-
         dto.setManagerId(managerIdField.getValue() != null ? managerIdField.getValue().longValue() : null);
 
         dto.setHireDate(hireDatePicker.getValue());
@@ -604,21 +626,27 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Lookup pickers (service / department)
+     * Lookup pickers — Department → Service cascade
      * ══════════════════════════════════════════════════════════════ */
 
     /**
-     * Loads the lookup items once when the professional tab is built.
-     * Failures degrade to an empty list (the field is simply unpopulated).
+     * Loads the service catalogue once, remembering it in {@link #allServices}
+     * so the visible view can be re-filtered whenever the department changes.
+     * Failures degrade to an empty catalogue.
      */
     private List<ServiceMinDto> loadServices() {
-        if (serviceLookupApi == null) return List.of();
+        if (serviceLookupApi == null) {
+            allServices = List.of();
+            return allServices;
+        }
         try {
             List<ServiceMinDto> items = serviceLookupApi.findAllList().getBody();
-            return items == null ? List.of() : items;
+            allServices = items == null ? List.of() : items;
+            return allServices;
         } catch (Exception e) {
             log.warn("Failed to load services for staff form", e);
-            return List.of();
+            allServices = List.of();
+            return allServices;
         }
     }
 
@@ -634,8 +662,33 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     }
 
     /**
-     * Label used by both org-unit pickers: <b>name only</b>, falling back to
-     * the code when the name is missing so a chip is never empty.
+     * Filters the service picker to the services belonging to {@code department}.
+     * When {@code department} is {@code null}, the full catalogue is shown.
+     * The current service selection is cleared if it no longer belongs to the
+     * new department.
+     */
+    private void filterServicesByDepartment(DepartmentMinDto department) {
+        String deptCode = department == null ? null : department.getCode();
+
+        List<ServiceMinDto> filtered = (deptCode == null || deptCode.isBlank())
+                ? allServices
+                : allServices.stream()
+                .filter(s -> deptCode.equals(s.getDepartmentCode()))
+                .toList();
+
+        serviceField.setItems(filtered);
+
+        ServiceMinDto currentService = serviceField.getValue();
+        if (currentService != null
+                && deptCode != null && !deptCode.isBlank()
+                && !deptCode.equals(currentService.getDepartmentCode())) {
+            serviceField.clear();
+        }
+    }
+
+    /**
+     * Label used by both pickers: <b>name only</b>, falling back to the code
+     * when the name is missing so a chip is never empty.
      */
     private static String label(String code, String name) {
         if (name != null && !name.isBlank()) return name;
@@ -643,36 +696,10 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     }
 
     /**
-     * Selects the lookup item matching {@code code}. If the persisted code is
-     * no longer returned by the lookup list (e.g. the entity was deleted), a
-     * minimal stub is added to the item set so the existing value remains
-     * visible; it is <b>not</b> silently dropped.
+     * Selects the department matching {@code code}. Adds a minimal stub when
+     * the persisted code is no longer in the lookup list so the value survives
+     * a round-trip.
      */
-    private void selectService(String code) {
-        if (code == null || code.isBlank()) {
-            serviceField.clear();
-            return;
-        }
-        ServiceMinDto match = serviceField.getListDataView().getItems()
-                .filter(s -> code.equals(s.getCode()))
-                .findFirst()
-                .orElse(null);
-        if (match == null) {
-            try {
-                match = ServiceDto.builder().code(code).name(code).build();
-                List<ServiceMinDto> items = new ArrayList<>(
-                        serviceField.getListDataView().getItems().toList());
-                items.add(match);
-                serviceField.setItems(items);
-            } catch (Exception e) {
-                log.warn("Could not build placeholder service for code {}", code, e);
-                serviceField.clear();
-                return;
-            }
-        }
-        serviceField.setValue(match);
-    }
-
     private void selectDepartment(String code) {
         if (code == null || code.isBlank()) {
             departmentField.clear();
@@ -695,7 +722,55 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                 return;
             }
         }
-        departmentField.setValue(match);
+        departmentField.setValue(match);   // fires filterServicesByDepartment
+    }
+
+    /**
+     * Selects the service matching {@code code}, respecting the current
+     * department filter when possible.
+     * <ol>
+     *   <li>First looks in the (filtered) {@link #serviceField} view.</li>
+     *   <li>Falls back to the full {@link #allServices} catalogue — handles a
+     *       persisted service whose department is not the selected one.</li>
+     *   <li>Falls back to a minimal stub when the code is truly unknown.</li>
+     * </ol>
+     */
+    private void selectService(String code) {
+        if (code == null || code.isBlank()) {
+            serviceField.clear();
+            return;
+        }
+
+        ServiceMinDto match = serviceField.getListDataView().getItems()
+                .filter(s -> code.equals(s.getCode()))
+                .findFirst()
+                .orElse(null);
+
+        if (match == null) {
+            match = allServices.stream()
+                    .filter(s -> code.equals(s.getCode()))
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        if (match == null) {
+            try {
+                match = ServiceDto.builder().code(code).name(code).build();
+            } catch (Exception e) {
+                log.warn("Could not build placeholder service for code {}", code, e);
+                serviceField.clear();
+                return;
+            }
+        }
+
+        // Make sure the item is actually in the current view before selecting it.
+        List<ServiceMinDto> items = new ArrayList<>(serviceField.getListDataView().getItems().toList());
+        boolean present = items.stream().anyMatch(s -> code.equals(s.getCode()));
+        if (!present) {
+            items.add(match);
+            serviceField.setItems(items);
+        }
+        serviceField.setValue(match);
     }
 
     /* ══════════════════════════════════════════════════════════════

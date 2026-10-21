@@ -26,11 +26,6 @@ import java.util.function.Consumer;
  * {@link StaffFacadeServiceApi} (see
  * {@link AbstractStaffFormDialog#downloadProfileImage(Long)}); the DTO's
  * static {@code imagePath} is only used as a fallback.
- *
- * <p>The two lookup APIs ({@link ServiceServiceApi}, {@link DepartmentServiceApi})
- * back the single-select {@code Service} and {@code Department} combo boxes on
- * the professional tab. They are forwarded straight to the abstract parent —
- * this dialog never touches them directly.
  */
 @Slf4j
 public class UpdateStaffDialog extends AbstractStaffFormDialog {
@@ -66,7 +61,7 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
         setOkButtonText(I18n.t("staff.dialog.update.button"));
 
         buildForm();
-        fillFrom(original);
+        fillFrom(original);   // department is filled before service — see AbstractStaffFormDialog
         if (original.getOriginalFileName() != null && !original.getOriginalFileName().isBlank()) {
             singleFileManager.setFile(original.getOriginalFileName(), original.getType(), original.getId());
         }
@@ -88,9 +83,6 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
         return 0;
     }
 
-    /**
-     * Downloads the staff avatar for {@code fillFrom(...)}.
-     */
     @Override
     protected byte[] downloadProfileImage(Long id) {
         if (service == null || id == null) return null;
@@ -152,9 +144,6 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
         return dto.getId();
     }
 
-    /**
-     * Attachments are not always part of the list payload: reload them when missing.
-     */
     private void loadExistingFiles() {
         StaffDto source = original;
         boolean needsReload = original.getId() != null
