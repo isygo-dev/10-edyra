@@ -4,7 +4,9 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
+import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
@@ -40,6 +42,8 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     private final StaffFacadeServiceApi service;
     private final SchoolLevelServiceApi levelService;
     private final SubjectServiceApi subjectService;
+    private final ServiceServiceApi serviceLookupApi;
+    private final DepartmentServiceApi departmentLookupApi;
     private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
 
     // ══════════════════════════════════════════════════════════════
@@ -49,10 +53,14 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     @Autowired
     public StaffView(StaffFacadeServiceApi service,
                      SchoolLevelServiceApi levelService,
-                     SubjectServiceApi subjectService) {
+                     SubjectServiceApi subjectService,
+                     ServiceServiceApi serviceLookupApi,
+                     DepartmentServiceApi departmentLookupApi) {
         this.service = service;
         this.levelService = levelService;
         this.subjectService = subjectService;
+        this.serviceLookupApi = serviceLookupApi;
+        this.departmentLookupApi = departmentLookupApi;
         initPaginatedView();
     }
 
@@ -137,7 +145,8 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
 
     @Override
     protected void openCreateDialog() {
-        new CreateStaffDialog(this, service, levelService, subjectService, this::refresh).open();
+        new CreateStaffDialog(this, service, levelService, subjectService,
+                serviceLookupApi, departmentLookupApi, this::refresh).open();
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -224,6 +233,7 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
 
     public void openUpdateDialog(StaffMinDto dto) {
         new UpdateStaffDialog(this, service, levelService, subjectService,
+                serviceLookupApi, departmentLookupApi,
                 fetchFull(dto), this::refresh).open();
     }
 

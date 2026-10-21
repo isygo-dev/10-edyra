@@ -1,6 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog;
 
+import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.StaffDto;
@@ -24,6 +26,11 @@ import java.util.function.Consumer;
  * {@link StaffFacadeServiceApi} (see
  * {@link AbstractStaffFormDialog#downloadProfileImage(Long)}); the DTO's
  * static {@code imagePath} is only used as a fallback.
+ *
+ * <p>The two lookup APIs ({@link ServiceServiceApi}, {@link DepartmentServiceApi})
+ * back the single-select {@code Service} and {@code Department} combo boxes on
+ * the professional tab. They are forwarded straight to the abstract parent —
+ * this dialog never touches them directly.
  */
 @Slf4j
 public class UpdateStaffDialog extends AbstractStaffFormDialog {
@@ -34,20 +41,27 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
                              StaffFacadeServiceApi service,
                              SchoolLevelServiceApi levelService,
                              SubjectServiceApi subjectService,
+                             ServiceServiceApi serviceLookupApi,
+                             DepartmentServiceApi departmentLookupApi,
                              StaffDto original,
                              Runnable onSuccess) {
-        this(service, levelService, subjectService, original, onSuccess,
+        this(service, levelService, subjectService, serviceLookupApi, departmentLookupApi,
+                original, onSuccess,
                 parentView == null ? null : parentView::showLoading);
     }
 
     public UpdateStaffDialog(StaffFacadeServiceApi service,
                              SchoolLevelServiceApi levelService,
                              SubjectServiceApi subjectService,
+                             ServiceServiceApi serviceLookupApi,
+                             DepartmentServiceApi departmentLookupApi,
                              StaffDto original,
                              Runnable onSuccess,
                              Consumer<Boolean> loadingHandler) {
         super(I18n.t("staff.dialog.update.title", original.getFirstName() + " " + original.getLastName()),
-                onSuccess, "staff.dialog.update", loadingHandler, service, levelService, subjectService);
+                onSuccess, "staff.dialog.update", loadingHandler,
+                service, levelService, subjectService,
+                serviceLookupApi, departmentLookupApi);
         this.original = original;
         setOkButtonText(I18n.t("staff.dialog.update.button"));
 

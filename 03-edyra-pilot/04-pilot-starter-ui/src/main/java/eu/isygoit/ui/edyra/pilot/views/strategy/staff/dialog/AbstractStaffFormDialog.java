@@ -14,10 +14,16 @@ import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
+import eu.isygoit.dto.data.DepartmentDto;
+import eu.isygoit.dto.data.DepartmentMinDto;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.ServiceDto;
+import eu.isygoit.dto.data.ServiceMinDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffLinkedFileDto;
 import eu.isygoit.dto.data.SubjectDto;
@@ -34,6 +40,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
@@ -56,6 +63,12 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  *   <li>{@code secondarySubjectsPicker} — multi-select, writes
  *       {@code secondarySubjects}.</li>
  * </ul>
+ * <p>
+ * The professional tab's {@code serviceField} and {@code departmentField} are
+ * single-select {@link ComboBox}es backed by {@link ServiceServiceApi} and
+ * {@link DepartmentServiceApi}. They <b>store the code</b> on the DTO and
+ * <b>display the name</b> — a minimal stub is added when the persisted code is
+ * no longer returned by the lookup list.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -66,6 +79,8 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     private final String messagePrefix;
     private final SchoolLevelServiceApi levelService;
     private final SubjectServiceApi subjectService;
+    private final ServiceServiceApi serviceLookupApi;
+    private final DepartmentServiceApi departmentLookupApi;
 
     /* identity */
     TextField codeField;
@@ -92,9 +107,9 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     TextField staffCategoryField;
     TextField jobTitleField;
     TextField gradeField;
-    TextField serviceField;
+    ComboBox<ServiceMinDto> serviceField;
     TextField siteField;
-    TextField departmentField;
+    ComboBox<DepartmentMinDto> departmentField;
     NumberField managerIdField;
 
     /* contract */
@@ -131,13 +146,17 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                             Consumer<Boolean> loadingHandler,
                             StaffFacadeServiceApi service,
                             SchoolLevelServiceApi levelService,
-                            SubjectServiceApi subjectService) {
+                            SubjectServiceApi subjectService,
+                            ServiceServiceApi serviceLookupApi,
+                            DepartmentServiceApi departmentLookupApi) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.loadingHandler = loadingHandler;
         this.service = service;
         this.levelService = levelService;
         this.subjectService = subjectService;
+        this.serviceLookupApi = serviceLookupApi;
+        this.departmentLookupApi = departmentLookupApi;
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -182,9 +201,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
 
     abstract Long persist(StaffDto dto);
 
-    /**
-     * Remaining leave days stored when the field is left empty.
-     */
     abstract int emptyLeaveDays();
 
     OneFilesManager customizeSingleFile(OneFilesManager manager) {
@@ -199,10 +215,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     void afterSaved(StaffDto saved) {
     }
 
-    /**
-     * Hook for subclasses that want to <em>download</em> the profile image
-     * rather than rely on the DTO's static {@code imagePath}.
-     */
     protected byte[] downloadProfileImage(Long id) {
         return null;
     }
@@ -314,9 +326,20 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         staffCategoryField.setPlaceholder(I18n.t("staff.field.staffCategory.placeholder"));
         jobTitleField = new TextField(I18n.t("staff.field.jobTitle"));
         gradeField = new TextField(I18n.t("staff.field.grade"));
-        serviceField = new TextField(I18n.t("staff.field.service"));
+
+        // Single-select ComboBox for the "Service" org unit (code stored, name shown)
+        serviceField = new ComboBox<>(I18n.t("staff.field.service"));
+        serviceField.setItems(loadServices());
+        serviceField.setItemLabelGenerator(s -> label(s.getCode(), s.getName()));
+        serviceField.setClearButtonVisible(true);
+
         siteField = new TextField(I18n.t("staff.field.site"));
-        departmentField = new TextField(I18n.t("staff.field.department"));
+
+        // Single-select ComboBox for the "Department" org unit (code stored, name shown)
+        departmentField = new ComboBox<>(I18n.t("staff.field.department"));
+        departmentField.setItems(loadDepartments());
+        departmentField.setItemLabelGenerator(d -> label(d.getCode(), d.getName()));
+        departmentField.setClearButtonVisible(true);
 
         managerIdField = new NumberField(I18n.t("staff.field.managerId"));
         managerIdField.setMin(0);
@@ -374,11 +397,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /**
-     * Teaching tab. Both subject fields use {@link MultiSelectComboBox} so the
-     * selected subjects appear as chips — the main-subject picker enforces a
-     * single selection through {@link StaffTeachingPickers#singleSubjectPicker}.
-     */
     private Component buildTeachingTab() {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("staff.tab.teaching"), VaadinIcon.ACADEMY_CAP);
         FormLayout form = PilotDialogLayout.responsiveForm();
@@ -473,9 +491,9 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         staffCategoryField.setValue(nvl(dto.getStaffCategory()));
         jobTitleField.setValue(nvl(dto.getJobTitle()));
         gradeField.setValue(nvl(dto.getGrade()));
-        serviceField.setValue(nvl(dto.getService()));
+        selectService(dto.getService());
         siteField.setValue(nvl(dto.getSite()));
-        departmentField.setValue(nvl(dto.getDepartment()));
+        selectDepartment(dto.getDepartment());
         managerIdField.setValue(dto.getManagerId() == null ? null : dto.getManagerId().doubleValue());
 
         hireDatePicker.setValue(dto.getHireDate());
@@ -528,9 +546,15 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         dto.setStaffCategory(staffCategoryField.getValue());
         dto.setJobTitle(jobTitleField.getValue());
         dto.setGrade(gradeField.getValue());
-        dto.setService(serviceField.getValue());
+
+        ServiceMinDto selectedService = serviceField.getValue();
+        dto.setService(selectedService == null ? null : selectedService.getCode());
+
         dto.setSite(siteField.getValue());
-        dto.setDepartment(departmentField.getValue());
+
+        DepartmentMinDto selectedDepartment = departmentField.getValue();
+        dto.setDepartment(selectedDepartment == null ? null : selectedDepartment.getCode());
+
         dto.setManagerId(managerIdField.getValue() != null ? managerIdField.getValue().longValue() : null);
 
         dto.setHireDate(hireDatePicker.getValue());
@@ -577,6 +601,101 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
             return false;
         }
         return true;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Lookup pickers (service / department)
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Loads the lookup items once when the professional tab is built.
+     * Failures degrade to an empty list (the field is simply unpopulated).
+     */
+    private List<ServiceMinDto> loadServices() {
+        if (serviceLookupApi == null) return List.of();
+        try {
+            List<ServiceMinDto> items = serviceLookupApi.findAllList().getBody();
+            return items == null ? List.of() : items;
+        } catch (Exception e) {
+            log.warn("Failed to load services for staff form", e);
+            return List.of();
+        }
+    }
+
+    private List<DepartmentMinDto> loadDepartments() {
+        if (departmentLookupApi == null) return List.of();
+        try {
+            List<DepartmentMinDto> items = departmentLookupApi.findAllList().getBody();
+            return items == null ? List.of() : items;
+        } catch (Exception e) {
+            log.warn("Failed to load departments for staff form", e);
+            return List.of();
+        }
+    }
+
+    /**
+     * Label used by both org-unit pickers: <b>name only</b>, falling back to
+     * the code when the name is missing so a chip is never empty.
+     */
+    private static String label(String code, String name) {
+        if (name != null && !name.isBlank()) return name;
+        return code == null ? "" : code;
+    }
+
+    /**
+     * Selects the lookup item matching {@code code}. If the persisted code is
+     * no longer returned by the lookup list (e.g. the entity was deleted), a
+     * minimal stub is added to the item set so the existing value remains
+     * visible; it is <b>not</b> silently dropped.
+     */
+    private void selectService(String code) {
+        if (code == null || code.isBlank()) {
+            serviceField.clear();
+            return;
+        }
+        ServiceMinDto match = serviceField.getListDataView().getItems()
+                .filter(s -> code.equals(s.getCode()))
+                .findFirst()
+                .orElse(null);
+        if (match == null) {
+            try {
+                match = ServiceDto.builder().code(code).name(code).build();
+                List<ServiceMinDto> items = new ArrayList<>(
+                        serviceField.getListDataView().getItems().toList());
+                items.add(match);
+                serviceField.setItems(items);
+            } catch (Exception e) {
+                log.warn("Could not build placeholder service for code {}", code, e);
+                serviceField.clear();
+                return;
+            }
+        }
+        serviceField.setValue(match);
+    }
+
+    private void selectDepartment(String code) {
+        if (code == null || code.isBlank()) {
+            departmentField.clear();
+            return;
+        }
+        DepartmentMinDto match = departmentField.getListDataView().getItems()
+                .filter(d -> code.equals(d.getCode()))
+                .findFirst()
+                .orElse(null);
+        if (match == null) {
+            try {
+                match = DepartmentDto.builder().code(code).name(code).build();
+                List<DepartmentMinDto> items = new ArrayList<>(
+                        departmentField.getListDataView().getItems().toList());
+                items.add(match);
+                departmentField.setItems(items);
+            } catch (Exception e) {
+                log.warn("Could not build placeholder department for code {}", code, e);
+                departmentField.clear();
+                return;
+            }
+        }
+        departmentField.setValue(match);
     }
 
     /* ══════════════════════════════════════════════════════════════

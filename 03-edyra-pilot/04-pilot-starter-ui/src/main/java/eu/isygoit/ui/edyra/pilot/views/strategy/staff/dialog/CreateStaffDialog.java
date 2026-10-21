@@ -1,6 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog;
 
+import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.StaffDto;
@@ -27,27 +29,36 @@ public class CreateStaffDialog extends AbstractStaffFormDialog {
                              StaffFacadeServiceApi service,
                              SchoolLevelServiceApi levelService,
                              SubjectServiceApi subjectService,
+                             ServiceServiceApi serviceLookupApi,
+                             DepartmentServiceApi departmentLookupApi,
                              Runnable onSuccess) {
-        this(service, levelService, subjectService, onSuccess, null,
+        this(service, levelService, subjectService, serviceLookupApi, departmentLookupApi,
+                onSuccess, null,
                 parentView == null ? null : parentView::showLoading);
     }
 
     public CreateStaffDialog(StaffFacadeServiceApi service,
                              SchoolLevelServiceApi levelService,
                              SubjectServiceApi subjectService,
+                             ServiceServiceApi serviceLookupApi,
+                             DepartmentServiceApi departmentLookupApi,
                              Consumer<StaffDto> onStaffCreated,
                              Consumer<Boolean> loadingHandler) {
-        this(service, levelService, subjectService, null, onStaffCreated, loadingHandler);
+        this(service, levelService, subjectService, serviceLookupApi, departmentLookupApi,
+                null, onStaffCreated, loadingHandler);
     }
 
     private CreateStaffDialog(StaffFacadeServiceApi service,
                               SchoolLevelServiceApi levelService,
                               SubjectServiceApi subjectService,
+                              ServiceServiceApi serviceLookupApi,
+                              DepartmentServiceApi departmentLookupApi,
                               Runnable onSuccess,
                               Consumer<StaffDto> onStaffCreated,
                               Consumer<Boolean> loadingHandler) {
         super(I18n.t("staff.dialog.create.title"), onSuccess, "staff.dialog.create",
-                loadingHandler, service, levelService, subjectService);
+                loadingHandler, service, levelService, subjectService,
+                serviceLookupApi, departmentLookupApi);
         this.onStaffCreated = onStaffCreated;
         setOkButtonText(I18n.t("staff.dialog.create.button"));
 
