@@ -239,7 +239,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.COG, I18n.t("staff.field.service"), dash(staff.getService()));
         addFieldToGrid(grid, VaadinIcon.MAP_MARKER, I18n.t("staff.field.site"), dash(staff.getSite()));
         addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("staff.field.department"), dash(staff.getDepartment()));
-        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.managerId"), dash(staff.getManagerId()));
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.manager"), dash(staff.getManagerId()));
         addTab(I18n.t("teacher.tab.professional"), createSection(I18n.t("teacher.tab.professional"), grid));
     }
 

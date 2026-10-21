@@ -76,7 +76,7 @@ final class TeacherStaffEditor {
     private final TextField service = new TextField(I18n.t("staff.field.service"));
     private final TextField site = new TextField(I18n.t("staff.field.site"));
     private final TextField department = new TextField(I18n.t("staff.field.department"));
-    private final NumberField managerId = new NumberField(I18n.t("staff.field.managerId"));
+    private final NumberField managerId = new NumberField(I18n.t("staff.field.manager"));
 
     private final DatePicker hireDate = new DatePicker(I18n.t("staff.field.hireDate"));
     private final DatePicker contractStartDate = new DatePicker(I18n.t("staff.field.contractStartDate"));

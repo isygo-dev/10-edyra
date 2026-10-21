@@ -381,7 +381,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
 
         // ── Manager (picked from the existing staff) ────────────────
         // Self is excluded via excludedStaffId(); labels are "First Last (email)".
-        managerField = new ComboBox<>(I18n.t("staff.field.managerId"));
+        managerField = new ComboBox<>(I18n.t("staff.field.manager"));
         managerField.setItems(loadStaffForManager());
         managerField.setItemLabelGenerator(this::managerLabel);
         managerField.setClearButtonVisible(true);

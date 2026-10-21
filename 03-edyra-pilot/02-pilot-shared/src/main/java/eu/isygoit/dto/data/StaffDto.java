@@ -1,5 +1,7 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.enums.IEnumContractType;
+import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumWorkload;
 import lombok.AllArgsConstructor;
@@ -81,25 +83,11 @@ public class StaffDto extends StaffMinDto {
      */
     private String grade;
 
-    /**
-     * Department / service. Example: {@code "Science Department"}.
-     */
-    private String service;
-
-    /**
-     * Physical site / campus. Example: {@code "Main Campus"}.
-     */
-    private String site;
 
     /**
      * Identifier of the hierarchical manager. Example: {@code 42L}.
      */
     private Long managerId;
-
-    /**
-     * Legacy department name. Example: {@code "Science"}.
-     */
-    private String department;
 
     /* ---- Employment / contract ---- */
 

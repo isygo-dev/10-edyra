@@ -41,9 +41,9 @@ public class StaffMinDto extends FileEntityDto<Long>
     private String title;
 
     /**
-     * Gender identity. Example: {@code FEMALE}, {@code MALE}.
+     * Contract legal nature. Example: {@code PERMANENT}, {@code FIXED_TERM}.
      */
-    private IEnumGender.Types gender;
+    private IEnumContractType.Types contractType;
 
     /**
      * Soft-activation flag. {@code false} = archived staff member.
@@ -71,10 +71,24 @@ public class StaffMinDto extends FileEntityDto<Long>
     private String phone;
 
     /**
-     * Contract legal nature. Example: {@code PERMANENT}, {@code FIXED_TERM}.
+     * Gender identity. Example: {@code FEMALE}, {@code MALE}.
      */
-    private IEnumContractType.Types contractType;
+    private IEnumGender.Types gender;
 
+    /**
+     * Legacy department name. Example: {@code "Science"}.
+     */
+    private String department;
+
+    /**
+     * Department / service. Example: {@code "Science Department"}.
+     */
+    private String service;
+
+    /**
+     * Physical site / campus. Example: {@code "Main Campus"}.
+     */
+    private String site;
 
     /**
      * Functional role. Example: {@code TEACHER}, {@code PRINCIPAL}.

@@ -196,7 +196,7 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("staff.field.service"), dash(dto.getService()));
         addFieldToGrid(grid, VaadinIcon.MAP_MARKER, I18n.t("staff.field.site"), dash(dto.getSite()));
         addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("staff.field.department"), dash(dto.getDepartment()));
-        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.managerId"), dash(dto.getManagerId()));
+        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.manager"), dash(dto.getManagerId()));
         addTab(I18n.t("staff.dialog.details.section.professional"),
                 createSection(I18n.t("staff.dialog.details.section.professional"), grid));
     }
