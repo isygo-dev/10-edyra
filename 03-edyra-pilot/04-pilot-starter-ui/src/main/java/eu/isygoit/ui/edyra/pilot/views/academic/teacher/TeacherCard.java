@@ -156,12 +156,6 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
             add(createIconRow(VaadinIcon.CALENDAR,
                     I18n.t("teacher.card.hire.date"), ref.getHireDate().toString()));
         }
-        // qualifications is a List<String> now — join before display, skip when empty
-        if (hasEntries(ref.getQualifications())) {
-            add(createIconRow(VaadinIcon.DIPLOMA,
-                    I18n.t("teacher.card.qualifications"),
-                    String.join(", ", ref.getQualifications())));
-        }
     }
 
     /* ══════════════════════════════════════════════════════════════

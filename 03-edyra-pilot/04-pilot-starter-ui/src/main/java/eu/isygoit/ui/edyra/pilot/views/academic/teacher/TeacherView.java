@@ -98,17 +98,6 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
                 ? ref.getTitle().trim() + " " + base : base;
     }
 
-    /**
-     * Joins the {@link StaffDto#getQualifications()} list with {@code ", "} —
-     * mirrors {@code TeacherCard.buildBodyRows()}.
-     */
-    private static String joinQualifications(StaffDto ref) {
-        if (ref == null || ref.getQualifications() == null || ref.getQualifications().isEmpty()) {
-            return "-";
-        }
-        return String.join(", ", ref.getQualifications());
-    }
-
     /* ── Paged data ─────────────────────────────────────────────── */
 
     @Override
@@ -213,10 +202,6 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
                 })
                 .setHeader(I18n.t("grid.col.hireDate"))
                 .setAutoWidth(true);
-
-        grid.addColumn(t -> joinQualifications(staff(t)))
-                .setHeader(I18n.t("grid.col.qualifications"))
-                .setAutoWidth(true).setFlexGrow(1);
 
         // ── Enum tags (mirror card tag row: role · contract · gender) ─
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.role"),

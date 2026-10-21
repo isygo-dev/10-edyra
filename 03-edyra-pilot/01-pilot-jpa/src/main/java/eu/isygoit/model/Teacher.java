@@ -55,16 +55,6 @@ public class Teacher extends AuditableEntity<Long>
             length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
-    @Criteria
-    @Column(name = SchemaColumnConstantName.C_FIRST_NAME, nullable = false, length = 50)
-    private String firstName;
-
-    /* ── Criteria #2 : roster lookup ─────────────────────────── */
-
-    @Criteria
-    @Column(name = SchemaColumnConstantName.C_LAST_NAME, nullable = false, length = 50)
-    private String lastName;
-
     /* ── Criteria #5 : teaching subject area ─────────────────── */
 
     @Criteria

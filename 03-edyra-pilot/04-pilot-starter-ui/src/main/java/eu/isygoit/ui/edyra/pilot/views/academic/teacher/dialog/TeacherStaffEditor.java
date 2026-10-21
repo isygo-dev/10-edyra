@@ -222,7 +222,15 @@ final class TeacherStaffEditor {
                 .build();
     }
 
-    /** Configures a free-value chips field (custom values allowed). */
+    /**
+     * Configures a free-value chips field (custom values allowed).
+     *
+     * <p><b>Important:</b> the current selection is captured <b>before</b>
+     * {@link MultiSelectComboBox#setItems} is called, because that method resets
+     * the current value. Reading {@code getValue()} after {@code setItems(...)}
+     * would return an empty set, causing every previously entered chip to be
+     * dropped on each new custom value.
+     */
     private static void configureChips(MultiSelectComboBox<String> field) {
         field.setAllowCustomValue(true);
         field.setItemLabelGenerator(value -> value);
@@ -231,12 +239,18 @@ final class TeacherStaffEditor {
             String newValue = event.getDetail();
             if (newValue == null || newValue.isBlank()) return;
             String trimmed = newValue.trim();
-            Set<String> items = new LinkedHashSet<>(field.getListDataView().getItems().toList());
-            items.add(trimmed);
-            field.setItems(items);
+
+            // 1. Capture the current selection FIRST — setItems(...) below resets it.
             Set<String> selected = new LinkedHashSet<>(
                     field.getValue() == null ? Set.of() : field.getValue());
             selected.add(trimmed);
+
+            // 2. Extend the item list with the new value
+            Set<String> items = new LinkedHashSet<>(field.getListDataView().getItems().toList());
+            items.add(trimmed);
+            field.setItems(items);
+
+            // 3. Reapply the combined selection
             field.setValue(selected);
         });
     }
