@@ -18,7 +18,6 @@ public class TeacherDto extends TeacherMinDto {
 
     private String specialization;
     private List<String> qualifications;
-    private LocalDateTime hireDate;
 
     private String staff;
 }

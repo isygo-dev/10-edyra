@@ -10,6 +10,8 @@ import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
+import eu.isygoit.dto.data.DepartmentMinDto;
+import eu.isygoit.dto.data.ServiceMinDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumStaffRole;
@@ -29,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * EDYRA Pilot — Gestion du personnel (pagination côté serveur).
@@ -45,6 +48,11 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     private final ServiceServiceApi serviceLookupApi;
     private final DepartmentServiceApi departmentLookupApi;
     private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
+
+    /* Lookup caches for code → name resolution (lazy-loaded once per view). */
+    private Map<String, String> departmentNameByCode = Map.of();
+    private Map<String, String> serviceNameByCode = Map.of();
+    private boolean lookupsLoaded = false;
 
     // ══════════════════════════════════════════════════════════════
     //  Contract
@@ -66,6 +74,10 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
 
     private static String join(String first, String last) {
         return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
+    }
+
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     @Override
@@ -100,7 +112,8 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     }
 
     /**
-     * Table mode: the same page as the cards; row actions are the ones of the card.
+     * Table mode. The department and service columns show the <b>resolved
+     * name</b>; the raw stored code is surfaced through the column's tooltip.
      */
     @Override
     protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<StaffMinDto> grid) {
@@ -110,11 +123,95 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         grid.addColumn(s -> join(s.getFirstName(), s.getLastName())).setHeader(I18n.t("grid.col.name"))
                 .setAutoWidth(true).setFlexGrow(1).setSortable(true);
         grid.addColumn(StaffMinDto::getEmail).setHeader(I18n.t("grid.col.email")).setAutoWidth(true);
+        grid.addColumn(StaffMinDto::getPhone).setHeader(I18n.t("grid.col.phone")).setAutoWidth(true);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.gender"), StaffMinDto::getGender, "staff.gender");
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.role"), StaffMinDto::getRole, "staff.role");
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.contract"), StaffMinDto::getContractType, "staff.contract");
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), StaffMinDto::getStatus, "staff.status");
+
+        // Department: display resolved name, tooltip = stored code
+        grid.addColumn(s -> nz(departmentName(s.getDepartment())))
+                .setHeader(I18n.t("grid.col.department"))
+                .setTooltipGenerator(s -> blankToNull(s.getDepartment()))
+                .setAutoWidth(true);
+
+        // Service: display resolved name, tooltip = stored code
+        grid.addColumn(s -> nz(serviceName(s.getService())))
+                .setHeader(I18n.t("grid.col.service"))
+                .setTooltipGenerator(s -> blankToNull(s.getService()))
+                .setAutoWidth(true);
+
+
+        grid.addColumn(StaffMinDto::getSite).setHeader(I18n.t("grid.col.site")).setAutoWidth(true);
         addCardActionsColumn(grid);
         return true;
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Code → name resolvers — used by the card and the grid
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Resolves a department <b>code</b> to its display name. Falls back to the
+     * raw value when the code is unknown (legacy records may already store a
+     * name) and returns {@code null} for blank input.
+     */
+    public String departmentName(String code) {
+        if (code == null || code.isBlank()) return null;
+        ensureLookups();
+        return departmentNameByCode.getOrDefault(code, code);
+    }
+
+    /**
+     * Resolves a service <b>code</b> to its display name. Same fallback
+     * behaviour as {@link #departmentName(String)}.
+     */
+    public String serviceName(String code) {
+        if (code == null || code.isBlank()) return null;
+        ensureLookups();
+        return serviceNameByCode.getOrDefault(code, code);
+    }
+
+    /**
+     * Loads the lookup maps once per view instance. Failures are logged and
+     * degrade to empty maps — in that case the resolvers simply return the
+     * raw stored value, which is safe.
+     */
+    private void ensureLookups() {
+        if (lookupsLoaded) return;
+        lookupsLoaded = true;
+        try {
+            List<DepartmentMinDto> depts = departmentLookupApi.findAllList().getBody();
+            if (depts != null) {
+                departmentNameByCode = depts.stream()
+                        .filter(d -> d.getCode() != null && !d.getCode().isBlank())
+                        .collect(Collectors.toMap(
+                                DepartmentMinDto::getCode,
+                                d -> (d.getName() != null && !d.getName().isBlank())
+                                        ? d.getName() : d.getCode(),
+                                (a, b) -> a));
+            }
+        } catch (Exception e) {
+            log.warn("Could not load departments for name resolution", e);
+        }
+        try {
+            List<ServiceMinDto> svcs = serviceLookupApi.findAllList().getBody();
+            if (svcs != null) {
+                serviceNameByCode = svcs.stream()
+                        .filter(s -> s.getCode() != null && !s.getCode().isBlank())
+                        .collect(Collectors.toMap(
+                                ServiceMinDto::getCode,
+                                s -> (s.getName() != null && !s.getName().isBlank())
+                                        ? s.getName() : s.getCode(),
+                                (a, b) -> a));
+            }
+        } catch (Exception e) {
+            log.warn("Could not load services for name resolution", e);
+        }
     }
 
     private byte[] downloadPhoto(Long id) {
@@ -238,7 +335,8 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     }
 
     public void openDetailsDialog(StaffMinDto dto) {
-        new StaffDetailsViewDialog(fetchFull(dto), service).open();
+        new StaffDetailsViewDialog(fetchFull(dto), service,
+                serviceLookupApi, departmentLookupApi).open();
     }
 
     private StaffDto fetchFull(StaffMinDto dto) {

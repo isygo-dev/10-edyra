@@ -15,14 +15,6 @@ public class TeacherMinDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
     private String code;
-    private String firstName;
-    private String lastName;
-    private String email;
-    private String phone;
     private IEnumTeacherStatus.Types status;
     private StaffDto staffRef;
-
-    public String getFullName() {
-        return firstName + " " + lastName;
-    }
 }

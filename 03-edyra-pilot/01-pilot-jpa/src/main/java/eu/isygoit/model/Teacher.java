@@ -65,16 +65,6 @@ public class Teacher extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_LAST_NAME, nullable = false, length = 50)
     private String lastName;
 
-    /* ── Criteria #3 : primary contact ───────────────────────── */
-
-    @Criteria
-    @Column(name = SchemaColumnConstantName.C_EMAIL, length = 100)
-    private String email;
-
-    @Criteria
-    @Column(name = SchemaColumnConstantName.C_PHONE, length = 20)
-    private String phone;
-
     /* ── Criteria #5 : teaching subject area ─────────────────── */
 
     @Criteria
@@ -94,9 +84,6 @@ public class Teacher extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_STATUS,
             length = IEnumTeacherStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumTeacherStatus.Types status;
-
-    @Column(name = SchemaColumnConstantName.C_HIRE_DATE)
-    private LocalDateTime hireDate;
 
     @Column(name = SchemaColumnConstantName.C_STAFF)
     private String staff;

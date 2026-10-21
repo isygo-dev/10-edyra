@@ -20,14 +20,23 @@ import java.util.List;
  *
  * <p>Layout (inherited from {@link ProfileCard}):
  * <ul>
- *   <li><b>Header</b> — avatar + (full name over email) on one line.</li>
- *   <li><b>Body</b>   — icon rows: phone.</li>
+ *   <li><b>Header</b> — code badge + title + full name over email on one line.</li>
+ *   <li><b>Body</b>   — icon rows: phone, department, service, site.
+ *       <ul>
+ *         <li>Department and service display their <b>resolved name</b>;
+ *             the stored code is exposed via the native {@code title}
+ *             attribute (browser tooltip).</li>
+ *         <li>Rows whose value is blank are omitted.</li>
+ *       </ul>
+ *   </li>
  *   <li><b>Enum tags</b> — gender, contract type, role — bottom of the body.</li>
  *   <li><b>Footer</b> — status tag (left) + Details / Edit / Delete (right).</li>
  * </ul>
  *
- * <p>The avatar is <b>downloaded</b> through {@link StaffImageServiceApi} via
- * {@link #profileImageLoader()} rather than being resolved from a static URL.
+ * <p>All of {@link StaffMinDto}'s business fields are surfaced; only
+ * {@code id} and {@code imagePath} are intentionally hidden — they are
+ * technical identifiers, and the avatar itself is downloaded (never rendered
+ * from the raw path).
  */
 public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
 
@@ -48,6 +57,17 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         return s == null || s.isBlank() ? "-" : s;
     }
 
+    /**
+     * Attaches a native HTML tooltip ({@code title} attribute) to a component,
+     * so the underlying code stays discoverable without cluttering the row.
+     */
+    private static <C extends Component> C withTooltip(C component, String tooltip) {
+        if (component != null && tooltip != null && !tooltip.isBlank()) {
+            component.getElement().setAttribute("title", tooltip);
+        }
+        return component;
+    }
+
     /* ══════════════════════════════════════════════════════════════
      * Profile accessors
      * ══════════════════════════════════════════════════════════════ */
@@ -57,18 +77,11 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         return "card";
     }
 
-    /**
-     * No static path — the avatar is fetched via {@link #profileImageLoader()}.
-     */
     @Override
     protected String profileImagePath() {
         return null;
     }
 
-    /**
-     * Downloads the staff avatar. Invoked by {@link ProfileCard#onCardAttach}
-     * inside {@code ui.access}, so the blocking Feign call is safe here.
-     */
     @Override
     protected ProfileImageLoader profileImageLoader() {
         if (imageService == null || profile == null || profile.getId() == null) {
@@ -97,7 +110,42 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Body
+     * Body — every business string field, blank rows skipped
+     * ══════════════════════════════════════════════════════════════ */
+
+    @Override
+    protected void buildBodyRows() {
+        if (StringUtils.hasText(profile.getPhone())) {
+            add(createIconRow(VaadinIcon.PHONE,
+                    I18n.t("staff.field.phone"), profile.getPhone()));
+        }
+
+        if (StringUtils.hasText(profile.getDepartment())) {
+            // Display the resolved name, expose the stored code as a tooltip.
+            add(withTooltip(
+                    createIconRow(VaadinIcon.BUILDING,
+                            I18n.t("staff.field.department"),
+                            parentView.departmentName(profile.getDepartment())),
+                    profile.getDepartment()));
+        }
+
+        if (StringUtils.hasText(profile.getService())) {
+            add(withTooltip(
+                    createIconRow(VaadinIcon.CUBES,
+                            I18n.t("staff.field.service"),
+                            parentView.serviceName(profile.getService())),
+                    profile.getService()));
+        }
+
+        if (StringUtils.hasText(profile.getSite())) {
+            add(createIconRow(VaadinIcon.MAP_MARKER,
+                    I18n.t("staff.field.site"), profile.getSite()));
+        }
+        // (email already shown under the name in the header — no duplicate row)
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Status — footer badge
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -110,20 +158,7 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Enum tags
-     * ══════════════════════════════════════════════════════════════ */
-
-    @Override
-    protected void buildBodyRows() {
-        if (StringUtils.hasText(profile.getPhone())) {
-            add(createIconRow(VaadinIcon.PHONE,
-                    I18n.t("staff.field.phone"), profile.getPhone()));
-        }
-        // (email already shown under the name in the header — no duplicate row)
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Actions — Details → Edit → Delete
+     * Enum tags — gender, contract, role
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -140,17 +175,15 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         return buildEnumTagsRow(gender, contractType, role);
     }
 
-    // onCardAttach is intentionally NOT overridden: ProfileCard's default
-    // implementation already triggers profileImageLoader() on attach.
-
     /* ══════════════════════════════════════════════════════════════
-     * Helpers
+     * Actions — Details → Edit → Delete
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
     protected List<Button> buildActionButtons() {
-        Button detailsBtn = eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons.eye(createDetailsButton(I18n.t("staff.details.tooltip"),
-                () -> parentView.openDetailsDialog(profile)));
+        Button detailsBtn = eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons.eye(
+                createDetailsButton(I18n.t("staff.details.tooltip"),
+                        () -> parentView.openDetailsDialog(profile)));
 
         Button editBtn = createEditButton(I18n.t("staff.edit.tooltip"),
                 () -> parentView.openUpdateDialog(profile));
@@ -161,9 +194,6 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
     protected void buildHeader() {
         super.buildHeader();

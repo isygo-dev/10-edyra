@@ -8,8 +8,12 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
+import eu.isygoit.api.DepartmentServiceApi;
+import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
+import eu.isygoit.dto.data.DepartmentMinDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.dto.data.ServiceMinDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.i18n.I18n;
@@ -28,6 +32,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -37,6 +42,13 @@ import java.util.stream.Collectors;
  * <p>The teaching section shows <b>names only</b> for subjects and levels —
  * codes are technical identifiers and are never surfaced (see
  * {@link #subject(SubjectDto)} and {@link #levels(List)}).
+ *
+ * <p>The professional section resolves <b>department</b> and <b>service</b>
+ * codes to display names via {@link DepartmentServiceApi} and
+ * {@link ServiceServiceApi}; the stored code is exposed through the native
+ * HTML {@code title} attribute (browser tooltip). The <b>manager</b> field is
+ * resolved to the manager's full name ({@link StaffFacadeServiceApi#findById})
+ * with the manager's code as tooltip.
  *
  * <p>The hero avatar is downloaded through {@link StaffFacadeServiceApi}; the
  * DTO's static {@code imagePath} is only used as a fallback when the download
@@ -50,12 +62,31 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
 
     private final StaffDto dto;
     private final StaffFacadeServiceApi service;
+    private final ServiceServiceApi serviceLookupApi;
+    private final DepartmentServiceApi departmentLookupApi;
 
+    /* Lazy-loaded code → name resolution caches. */
+    private Map<String, String> departmentNameByCode = Map.of();
+    private Map<String, String> serviceNameByCode = Map.of();
+    private boolean lookupsLoaded = false;
+
+    /* Lazy-resolved manager (for name display). */
+    private StaffDto resolvedManager;
+    private boolean managerResolved = false;
+
+    /**
+     * Constructor with lookup APIs for name resolution on department and
+     * service fields.
+     */
     public StaffDetailsViewDialog(StaffDto dto,
-                                  StaffFacadeServiceApi service) {
+                                  StaffFacadeServiceApi service,
+                                  ServiceServiceApi serviceLookupApi,
+                                  DepartmentServiceApi departmentLookupApi) {
         super(I18n.t("staff.dialog.details.title",
                 dto.getFirstName() + " " + dto.getLastName()));
         this.service = service;
+        this.serviceLookupApi = serviceLookupApi;
+        this.departmentLookupApi = departmentLookupApi;
         this.dto = reloadFullIfNeeded(dto, service);
         applyWidth(PilotDialogLayout.WIDTH_L);
         buildContent();
@@ -91,10 +122,6 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         return value == null ? "-" : value.format(DATE_FMT);
     }
 
-    /**
-     * Displays the <b>subject name</b>; falls back to the code only if the name
-     * is missing (defensive — the picker on the form side never shows the code).
-     */
     private static String subject(SubjectDto subject) {
         if (subject == null) return "-";
         if (subject.getName() != null && !subject.getName().isBlank()) {
@@ -110,10 +137,6 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
                 .collect(Collectors.joining(", "));
     }
 
-    /**
-     * Displays the <b>level name</b>; falls back to the code only if the name
-     * is missing.
-     */
     private static String levels(List<SchoolLevelDto> list) {
         if (list == null || list.isEmpty()) return "-";
         return list.stream()
@@ -128,6 +151,140 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
 
     private static String joinStrings(List<String> list) {
         return list == null || list.isEmpty() ? "-" : String.join(", ", list);
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Lookup resolution — code → name, with raw-value fallback
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Loads the lookup maps once per dialog. Failures degrade to empty maps —
+     * the resolvers then simply return the raw stored value.
+     */
+    private void ensureLookups() {
+        if (lookupsLoaded) return;
+        lookupsLoaded = true;
+
+        if (departmentLookupApi != null) {
+            try {
+                List<DepartmentMinDto> items = departmentLookupApi.findAllList().getBody();
+                if (items != null) {
+                    departmentNameByCode = items.stream()
+                            .filter(d -> d.getCode() != null && !d.getCode().isBlank())
+                            .collect(Collectors.toMap(
+                                    DepartmentMinDto::getCode,
+                                    d -> (d.getName() != null && !d.getName().isBlank())
+                                            ? d.getName() : d.getCode(),
+                                    (a, b) -> a));
+                }
+            } catch (Exception e) {
+                log.warn("Could not load departments for name resolution", e);
+            }
+        }
+
+        if (serviceLookupApi != null) {
+            try {
+                List<ServiceMinDto> items = serviceLookupApi.findAllList().getBody();
+                if (items != null) {
+                    serviceNameByCode = items.stream()
+                            .filter(s -> s.getCode() != null && !s.getCode().isBlank())
+                            .collect(Collectors.toMap(
+                                    ServiceMinDto::getCode,
+                                    s -> (s.getName() != null && !s.getName().isBlank())
+                                            ? s.getName() : s.getCode(),
+                                    (a, b) -> a));
+                }
+            } catch (Exception e) {
+                log.warn("Could not load services for name resolution", e);
+            }
+        }
+    }
+
+    /**
+     * Resolves a department code to its display name. Falls back to the raw
+     * stored value when the code is unknown (legacy records) and returns
+     * {@code null} for blank input.
+     */
+    private String departmentName(String code) {
+        if (code == null || code.isBlank()) return null;
+        ensureLookups();
+        return departmentNameByCode.getOrDefault(code, code);
+    }
+
+    /**
+     * Resolves a service code to its display name. Same fallback behaviour
+     * as {@link #departmentName(String)}.
+     */
+    private String serviceName(String code) {
+        if (code == null || code.isBlank()) return null;
+        ensureLookups();
+        return serviceNameByCode.getOrDefault(code, code);
+    }
+
+    /**
+     * Resolves the manager's display name — one API call, cached per dialog.
+     * Falls back to {@code "#id"} when the manager can't be resolved.
+     */
+    private void ensureManager() {
+        if (managerResolved) return;
+        managerResolved = true;
+        Long id = dto.getManagerId();
+        if (id == null || service == null) return;
+        try {
+            ResponseEntity<StaffDto> response = service.findById(id);
+            if (response != null && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null) {
+                resolvedManager = response.getBody();
+            }
+        } catch (Exception e) {
+            log.warn("Failed to resolve manager {} for staff {}", id, dto.getId(), e);
+        }
+    }
+
+    private String managerDisplay() {
+        Long id = dto.getManagerId();
+        if (id == null) return null;
+        ensureManager();
+        if (resolvedManager == null) return "#" + id;
+        String first = resolvedManager.getFirstName() == null ? "" : resolvedManager.getFirstName();
+        String last = resolvedManager.getLastName() == null ? "" : resolvedManager.getLastName();
+        String name = (first + " " + last).trim();
+        return name.isEmpty() ? "#" + id : name;
+    }
+
+    private String managerTooltip() {
+        Long id = dto.getManagerId();
+        if (id == null) return null;
+        ensureManager();
+        if (resolvedManager != null
+                && resolvedManager.getCode() != null
+                && !resolvedManager.getCode().isBlank()) {
+            return resolvedManager.getCode();
+        }
+        return "ID: " + id;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Field-with-tooltip helper
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Adds a plain text field to the detail grid whose <b>display</b> value is
+     * the resolved name and whose <b>tooltip</b> (native {@code title} attr)
+     * is the raw stored code. The tooltip is suppressed when it would just
+     * duplicate the displayed value (code = unknown → shown as-is) or when
+     * either side is blank.
+     */
+    private void addFieldWithTooltip(Div grid, VaadinIcon icon, String label,
+                                     String displayValue, String tooltip) {
+        Span span = new Span(dash(displayValue));
+        if (tooltip != null && !tooltip.isBlank()
+                && displayValue != null && !displayValue.isBlank()
+                && !tooltip.equals(displayValue)) {
+            span.getElement().setAttribute("title", tooltip);
+            span.getElement().getStyle().set("cursor", "help");
+        }
+        grid.add(PilotEnumTag.detailField(icon, label, span));
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -184,6 +341,16 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("staff.dialog.details.section.contact"), grid));
     }
 
+    /**
+     * Professional section.
+     * <ul>
+     *   <li><b>Service</b> — resolved name; tooltip = stored code.</li>
+     *   <li><b>Department</b> — resolved name; tooltip = stored code.</li>
+     *   <li><b>Manager</b> — manager's full name; tooltip = manager's code
+     *       (or {@code "ID: 42"} when the manager record is unavailable).</li>
+     *   <li><b>Site</b> — raw value (a campus name, not a code).</li>
+     * </ul>
+     */
     private void addProfessionalTab() {
         Div grid = createDetailGrid();
         PilotEnumTag.addDetailField(grid, VaadinIcon.GROUP, I18n.t("staff.field.role"),
@@ -193,10 +360,28 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.ARCHIVE, I18n.t("staff.field.staffCategory"), dash(dto.getStaffCategory()));
         addFieldToGrid(grid, VaadinIcon.BRIEFCASE, I18n.t("staff.field.jobTitle"), dash(dto.getJobTitle()));
         addFieldToGrid(grid, VaadinIcon.STAR, I18n.t("staff.field.grade"), dash(dto.getGrade()));
-        addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("staff.field.service"), dash(dto.getService()));
+
+        // Department — name + code tooltip
+        addFieldWithTooltip(grid, VaadinIcon.BUILDING,
+                I18n.t("staff.field.department"),
+                departmentName(dto.getDepartment()),
+                dto.getDepartment());
+
+        // Service — name + code tooltip
+        addFieldWithTooltip(grid, VaadinIcon.CUBES,
+                I18n.t("staff.field.service"),
+                serviceName(dto.getService()),
+                dto.getService());
+
+        // Site — raw campus name, no tooltip (not a code)
         addFieldToGrid(grid, VaadinIcon.MAP_MARKER, I18n.t("staff.field.site"), dash(dto.getSite()));
-        addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("staff.field.department"), dash(dto.getDepartment()));
-        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.manager"), dash(dto.getManagerId()));
+
+        // Manager — full name + code (or ID) tooltip
+        addFieldWithTooltip(grid, VaadinIcon.USER,
+                I18n.t("staff.field.manager"),
+                managerDisplay(),
+                managerTooltip());
+
         addTab(I18n.t("staff.dialog.details.section.professional"),
                 createSection(I18n.t("staff.dialog.details.section.professional"), grid));
     }
@@ -226,20 +411,9 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("staff.dialog.details.section.contract"), grid));
     }
 
-    /**
-     * Teaching section. Subject and level names are shown, not codes.
-     * <ul>
-     *   <li><b>Main subject</b> — resolved from {@code mainSubjectRef} when
-     *       present, otherwise from the raw {@code mainSubject} code (only used
-     *       as a last resort when the ref is not preloaded).</li>
-     *   <li><b>Secondary subjects</b> — names joined with commas.</li>
-     *   <li><b>Teaching levels</b> — names joined with commas.</li>
-     * </ul>
-     */
     private void addTeachingTab() {
         Div grid = createDetailGrid();
 
-        // Main subject — one row, name only (ref preferred; raw code as fallback)
         String mainSubjectDisplay = dto.getMainSubjectRef() != null
                 ? subject(dto.getMainSubjectRef())
                 : dash(dto.getMainSubject());
