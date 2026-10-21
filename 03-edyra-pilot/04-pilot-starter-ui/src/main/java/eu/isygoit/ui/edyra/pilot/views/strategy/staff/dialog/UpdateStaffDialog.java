@@ -26,6 +26,9 @@ import java.util.function.Consumer;
  * {@link StaffFacadeServiceApi} (see
  * {@link AbstractStaffFormDialog#downloadProfileImage(Long)}); the DTO's
  * static {@code imagePath} is only used as a fallback.
+ *
+ * <p>The current staff is excluded from the manager picker through
+ * {@link #excludedStaffId()} — a staff member can never manage themselves.
  */
 @Slf4j
 public class UpdateStaffDialog extends AbstractStaffFormDialog {
@@ -81,6 +84,12 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
     @Override
     int emptyLeaveDays() {
         return 0;
+    }
+
+    /** Excludes the staff being edited from the manager picker. */
+    @Override
+    Long excludedStaffId() {
+        return original == null ? null : original.getId();
     }
 
     @Override

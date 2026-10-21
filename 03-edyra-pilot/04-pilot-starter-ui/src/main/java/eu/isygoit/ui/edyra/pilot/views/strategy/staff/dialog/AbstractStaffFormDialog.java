@@ -26,6 +26,7 @@ import eu.isygoit.dto.data.ServiceDto;
 import eu.isygoit.dto.data.ServiceMinDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffLinkedFileDto;
+import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.enums.*;
@@ -77,6 +78,12 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  *   <li>Both pickers <b>store the code</b> on the DTO and <b>display the name</b>;
  *       a minimal stub is added when the persisted code is not in the list.</li>
  * </ul>
+ * <p>
+ * The <b>manager</b> is chosen from the existing staff through
+ * {@link StaffFacadeServiceApi}: the current staff is automatically excluded
+ * (no self-management) via {@link #excludedStaffId()}, labels display
+ * {@code firstName lastName (email)}, and a stub {@code #id} label is used
+ * when a persisted manager has since been deleted.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -124,7 +131,8 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     ComboBox<DepartmentMinDto> departmentField;
     ComboBox<ServiceMinDto> serviceField;
     TextField siteField;
-    NumberField managerIdField;
+    /** Manager of this staff member — picked from the existing staff. */
+    ComboBox<StaffMinDto> managerField;
 
     /* contract */
     DatePicker hireDatePicker;
@@ -199,6 +207,10 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return values == null ? "" : String.join(", ", values);
     }
 
+    private static String joinNames(String first, String last) {
+        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
+    }
+
     private static List<String> csv(String value) {
         if (value == null || value.isBlank()) return List.of();
         return Arrays.stream(value.split(","))
@@ -216,6 +228,15 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     abstract Long persist(StaffDto dto);
 
     abstract int emptyLeaveDays();
+
+    /**
+     * Staff id that must <b>not</b> appear in the manager picker — normally the
+     * id of the staff currently being edited. Returns {@code null} for the
+     * create dialog (nothing to exclude).
+     */
+    Long excludedStaffId() {
+        return null;
+    }
 
     OneFilesManager customizeSingleFile(OneFilesManager manager) {
         return manager;
@@ -358,15 +379,18 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         serviceField.setItemLabelGenerator(s -> label(s.getCode(), s.getName()));
         serviceField.setClearButtonVisible(true);
 
-        managerIdField = new NumberField(I18n.t("staff.field.managerId"));
-        managerIdField.setMin(0);
-        managerIdField.setStep(1);
+        // ── Manager (picked from the existing staff) ────────────────
+        // Self is excluded via excludedStaffId(); labels are "First Last (email)".
+        managerField = new ComboBox<>(I18n.t("staff.field.managerId"));
+        managerField.setItems(loadStaffForManager());
+        managerField.setItemLabelGenerator(this::managerLabel);
+        managerField.setClearButtonVisible(true);
 
         form.add(roleCombo, statusCombo);
         form.add(staffCategoryField, jobTitleField);
         form.add(gradeField, siteField);
         form.add(departmentField, serviceField);          // same row, department first
-        form.add(managerIdField, 2);
+        form.add(managerField, 2);
         section.add(form);
         return section;
     }
@@ -515,7 +539,8 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         selectDepartment(dto.getDepartment());
         selectService(dto.getService());
 
-        managerIdField.setValue(dto.getManagerId() == null ? null : dto.getManagerId().doubleValue());
+        // Manager is independent of the department/service cascade.
+        selectManager(dto.getManagerId());
 
         hireDatePicker.setValue(dto.getHireDate());
         contractStartDatePicker.setValue(dto.getContractStartDate());
@@ -577,7 +602,9 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         dto.setService(selectedService == null ? null : selectedService.getCode());
 
         dto.setSite(siteField.getValue());
-        dto.setManagerId(managerIdField.getValue() != null ? managerIdField.getValue().longValue() : null);
+
+        StaffMinDto selectedManager = managerField.getValue();
+        dto.setManagerId(selectedManager == null ? null : selectedManager.getId());
 
         dto.setHireDate(hireDatePicker.getValue());
         dto.setContractStartDate(contractStartDatePicker.getValue());
@@ -629,11 +656,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
      * Lookup pickers — Department → Service cascade
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * Loads the service catalogue once, remembering it in {@link #allServices}
-     * so the visible view can be re-filtered whenever the department changes.
-     * Failures degrade to an empty catalogue.
-     */
     private List<ServiceMinDto> loadServices() {
         if (serviceLookupApi == null) {
             allServices = List.of();
@@ -661,12 +683,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         }
     }
 
-    /**
-     * Filters the service picker to the services belonging to {@code department}.
-     * When {@code department} is {@code null}, the full catalogue is shown.
-     * The current service selection is cleared if it no longer belongs to the
-     * new department.
-     */
     private void filterServicesByDepartment(DepartmentMinDto department) {
         String deptCode = department == null ? null : department.getCode();
 
@@ -686,20 +702,11 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         }
     }
 
-    /**
-     * Label used by both pickers: <b>name only</b>, falling back to the code
-     * when the name is missing so a chip is never empty.
-     */
     private static String label(String code, String name) {
         if (name != null && !name.isBlank()) return name;
         return code == null ? "" : code;
     }
 
-    /**
-     * Selects the department matching {@code code}. Adds a minimal stub when
-     * the persisted code is no longer in the lookup list so the value survives
-     * a round-trip.
-     */
     private void selectDepartment(String code) {
         if (code == null || code.isBlank()) {
             departmentField.clear();
@@ -725,16 +732,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         departmentField.setValue(match);   // fires filterServicesByDepartment
     }
 
-    /**
-     * Selects the service matching {@code code}, respecting the current
-     * department filter when possible.
-     * <ol>
-     *   <li>First looks in the (filtered) {@link #serviceField} view.</li>
-     *   <li>Falls back to the full {@link #allServices} catalogue — handles a
-     *       persisted service whose department is not the selected one.</li>
-     *   <li>Falls back to a minimal stub when the code is truly unknown.</li>
-     * </ol>
-     */
     private void selectService(String code) {
         if (code == null || code.isBlank()) {
             serviceField.clear();
@@ -763,7 +760,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
             }
         }
 
-        // Make sure the item is actually in the current view before selecting it.
         List<ServiceMinDto> items = new ArrayList<>(serviceField.getListDataView().getItems().toList());
         boolean present = items.stream().anyMatch(s -> code.equals(s.getCode()));
         if (!present) {
@@ -771,6 +767,79 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
             serviceField.setItems(items);
         }
         serviceField.setValue(match);
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Manager picker — choose from the existing staff
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Loads the staff catalogue once for the manager picker, excluding the
+     * staff currently being edited ({@link #excludedStaffId()}) so a user can
+     * never set themselves as their own manager.
+     */
+    private List<StaffMinDto> loadStaffForManager() {
+        if (service == null) return List.of();
+        List<StaffMinDto> all = new ArrayList<>();
+        try {
+            List<StaffMinDto> items = service.findAllList().getBody();
+            if (items != null) all.addAll(items);
+        } catch (Exception e) {
+            log.warn("Failed to load staff for manager picker", e);
+        }
+        Long self = excludedStaffId();
+        if (self != null) {
+            all.removeIf(s -> self.equals(s.getId()));
+        }
+        return all;
+    }
+
+    /**
+     * Label for the manager combo: {@code firstName lastName (email)} — the
+     * email disambiguates staff members with identical names. Falls back to the
+     * code, then to {@code #id}, so a chip is never empty.
+     */
+    private String managerLabel(StaffMinDto s) {
+        if (s == null) return "";
+        String name = joinNames(s.getFirstName(), s.getLastName());
+        if (name.isEmpty()) {
+            if (s.getCode() != null && !s.getCode().isBlank()) return s.getCode();
+            return s.getId() == null ? "" : "#" + s.getId();
+        }
+        if (s.getEmail() != null && !s.getEmail().isBlank()) {
+            return name + " (" + s.getEmail() + ")";
+        }
+        return name;
+    }
+
+    /**
+     * Selects the manager matching {@code managerId}. When the id is not in
+     * the picker (manager since deleted), a minimal stub is added so the value
+     * survives a round-trip and is displayed as {@code #id}.
+     */
+    private void selectManager(Long managerId) {
+        if (managerId == null) {
+            managerField.clear();
+            return;
+        }
+        StaffMinDto match = managerField.getListDataView().getItems()
+                .filter(s -> managerId.equals(s.getId()))
+                .findFirst()
+                .orElse(null);
+        if (match == null) {
+            try {
+                match = StaffMinDto.builder().id(managerId).build();
+                List<StaffMinDto> items = new ArrayList<>(
+                        managerField.getListDataView().getItems().toList());
+                items.add(match);
+                managerField.setItems(items);
+            } catch (Exception e) {
+                log.warn("Could not build placeholder manager for id {}", managerId, e);
+                managerField.clear();
+                return;
+            }
+        }
+        managerField.setValue(match);
     }
 
     /* ══════════════════════════════════════════════════════════════
