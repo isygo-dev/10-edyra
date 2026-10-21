@@ -17,6 +17,7 @@ import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -153,7 +154,7 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
                 .setHeader(I18n.t("grid.col.email"))
                 .setAutoWidth(true);
 
-        grid.addColumn(StaffMinDto::getPhone)
+        grid.addColumn(s -> PhoneField.forDisplay(s.getPhone()))
                 .setHeader(I18n.t("grid.col.phone"))
                 .setAutoWidth(true);
 

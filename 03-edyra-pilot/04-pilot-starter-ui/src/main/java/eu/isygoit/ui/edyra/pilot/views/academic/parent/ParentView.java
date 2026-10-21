@@ -13,6 +13,7 @@ import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -95,7 +96,7 @@ public class ParentView extends AbstractPaginatedView<ParentMinDto> {
         grid.addColumn(p -> join(p.getFirstName(), p.getLastName())).setHeader(I18n.t("grid.col.name"))
                 .setAutoWidth(true).setFlexGrow(1).setSortable(true);
         grid.addColumn(ParentMinDto::getEmail).setHeader(I18n.t("grid.col.email")).setAutoWidth(true);
-        grid.addColumn(ParentMinDto::getPhone).setHeader(I18n.t("grid.col.phone")).setAutoWidth(true);
+        grid.addColumn(p -> PhoneField.forDisplay(p.getPhone())).setHeader(I18n.t("grid.col.phone")).setAutoWidth(true);
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), ParentMinDto::getStatus, "parent.status");
         addCardActionsColumn(grid);
         return true;

@@ -16,6 +16,7 @@ import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -157,7 +158,7 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
                 .setHeader(I18n.t("grid.col.email"))
                 .setAutoWidth(true);
 
-        grid.addColumn(t -> staff(t) == null ? null : staff(t).getPhone())
+        grid.addColumn(t -> staff(t) == null ? null : PhoneField.forDisplay(staff(t).getPhone()))
                 .setHeader(I18n.t("grid.col.phone"))
                 .setAutoWidth(true);
 

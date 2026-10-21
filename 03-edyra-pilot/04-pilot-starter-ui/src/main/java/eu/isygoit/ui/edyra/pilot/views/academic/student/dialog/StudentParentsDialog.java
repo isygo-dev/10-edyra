@@ -19,6 +19,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.dialog.DialogLayout;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
@@ -200,10 +201,10 @@ public class StudentParentsDialog extends DetailsViewDialog {
 
     private Component buildDetails(ParentMinDto parent) {
         Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("parent.field.phone"), parent.getPhone(), false);
+        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("parent.field.phone"), PhoneField.forDisplay(parent.getPhone()), false);
         addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("parent.field.email"), parent.getEmail(), false);
         if (parent instanceof ParentDto full) {
-            addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("parent.field.phone.alt"), full.getPhoneAlt(), false);
+            addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("parent.field.phone.alt"), PhoneField.forDisplay(full.getPhoneAlt()), false);
             addFieldToGrid(grid, VaadinIcon.BRIEFCASE, I18n.t("parent.field.occupation"), full.getOccupation(), false);
             addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("parent.field.employer"), full.getEmployer(), false);
             addFieldToGrid(grid, VaadinIcon.HOME, I18n.t("parent.field.address"), addressLine(full), false);

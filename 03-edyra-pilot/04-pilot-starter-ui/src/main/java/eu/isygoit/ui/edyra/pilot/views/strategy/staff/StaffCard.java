@@ -9,6 +9,7 @@ import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.ProfileCard;
+import eu.isygoit.ui.common.component.PhoneField;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -117,7 +118,7 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
     protected void buildBodyRows() {
         if (StringUtils.hasText(profile.getPhone())) {
             add(createIconRow(VaadinIcon.PHONE,
-                    I18n.t("staff.field.phone"), profile.getPhone()));
+                    I18n.t("staff.field.phone"), PhoneField.forDisplay(profile.getPhone())));
         }
 
         if (StringUtils.hasText(profile.getDepartment())) {

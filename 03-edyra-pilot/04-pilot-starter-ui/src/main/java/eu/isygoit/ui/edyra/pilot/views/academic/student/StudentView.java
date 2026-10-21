@@ -15,6 +15,7 @@ import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -114,7 +115,7 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
         grid.addColumn(s -> s.getFirstName() + " " + s.getLastName()).setHeader(I18n.t("student.field.name"))
                 .setAutoWidth(true).setFlexGrow(1).setSortable(true);
         grid.addColumn(StudentMinDto::getEmail).setHeader(I18n.t("student.field.email")).setAutoWidth(true);
-        grid.addColumn(StudentMinDto::getPhone).setHeader(I18n.t("student.field.phone")).setAutoWidth(true);
+        grid.addColumn(s -> PhoneField.forDisplay(s.getPhone())).setHeader(I18n.t("student.field.phone")).setAutoWidth(true);
         grid.addComponentColumn(s -> s.getGender() == null ? new com.vaadin.flow.component.html.Span()
                         : PilotEnumTag.of(s.getGender(), "student.gender"))
                 .setHeader(I18n.t("student.field.gender")).setAutoWidth(true).setFlexGrow(0);

@@ -9,6 +9,7 @@ import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.ProfileCard;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -129,7 +130,7 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
     protected void buildBodyRows() {
         if (StringUtils.hasText(profile.getPhone())) {
             add(createIconRow(VaadinIcon.PHONE,
-                    I18n.t("student.card.phone"), profile.getPhone()));
+                    I18n.t("student.card.phone"), PhoneField.forDisplay(profile.getPhone())));
         }
         if (StringUtils.hasText(profile.getAdmissionNumber())) {
             add(createIconRow(VaadinIcon.CLIPBOARD_CHECK,

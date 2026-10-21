@@ -11,6 +11,7 @@ import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
@@ -130,8 +131,8 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
     private void addContactTab() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("parent.field.email"), dash(dto.getEmail()));
-        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("parent.field.phone"), dash(dto.getPhone()));
-        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("parent.field.phone.alt"), dash(dto.getPhoneAlt()));
+        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("parent.field.phone"), dash(PhoneField.forDisplay(dto.getPhone())));
+        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("parent.field.phone.alt"), dash(PhoneField.forDisplay(dto.getPhoneAlt())));
         addFieldToGrid(grid, VaadinIcon.HOME, I18n.t("parent.field.address"), dash(dto.getAddress()));
         addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("parent.field.city"), dash(dto.getCity()));
         addFieldToGrid(grid, VaadinIcon.MAP_MARKER, I18n.t("parent.field.postal.code"), dash(dto.getPostalCode()));

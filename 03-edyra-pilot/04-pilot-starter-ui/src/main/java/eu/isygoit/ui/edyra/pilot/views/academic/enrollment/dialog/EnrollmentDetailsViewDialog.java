@@ -10,6 +10,7 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
@@ -99,7 +100,7 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
     private void addContactTab() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("enrollment.field.contact.phone"),
-                dash(dto.getContactPhone()));
+                dash(PhoneField.forDisplay(dto.getContactPhone())));
         addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("enrollment.field.contact.email"),
                 dash(dto.getContactEmail()));
         addFieldToGrid(grid, VaadinIcon.HOME, I18n.t("enrollment.field.address"), dash(dto.getAddress()));

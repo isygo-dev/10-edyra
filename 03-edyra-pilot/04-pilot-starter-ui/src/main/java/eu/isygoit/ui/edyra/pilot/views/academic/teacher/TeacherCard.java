@@ -10,6 +10,7 @@ import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.ProfileCard;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -131,7 +132,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
 
         if (StringUtils.hasText(ref.getPhone())) {
             add(createIconRow(VaadinIcon.PHONE,
-                    I18n.t("teacher.card.phone"), ref.getPhone()));
+                    I18n.t("teacher.card.phone"), PhoneField.forDisplay(ref.getPhone())));
         }
         if (StringUtils.hasText(ref.getJobTitle())) {
             add(createIconRow(VaadinIcon.BRIEFCASE,

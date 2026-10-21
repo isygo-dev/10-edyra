@@ -9,6 +9,7 @@ import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.ProfileCard;
+import eu.isygoit.ui.common.component.PhoneField;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -122,7 +123,7 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
     protected void buildBodyRows() {
         if (StringUtils.hasText(profile.getPhone())) {
             add(createIconRow(VaadinIcon.PHONE,
-                    I18n.t("parent.card.phone"), profile.getPhone()));
+                    I18n.t("parent.card.phone"), PhoneField.forDisplay(profile.getPhone())));
         }
     }
 

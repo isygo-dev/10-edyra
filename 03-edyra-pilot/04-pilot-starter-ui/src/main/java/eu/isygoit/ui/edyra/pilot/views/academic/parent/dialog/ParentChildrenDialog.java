@@ -15,6 +15,7 @@ import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.dialog.DialogLayout;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
@@ -120,7 +121,7 @@ public class ParentChildrenDialog extends DetailsViewDialog {
 
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("student.field.email"), child.getEmail(), false);
-        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("student.field.phone"), child.getPhone(), false);
+        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("student.field.phone"), PhoneField.forDisplay(child.getPhone()), false);
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("student.field.admission.number"),
                 child.getAdmissionNumber(), false);
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("student.field.registration.number"),

@@ -20,6 +20,7 @@ import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
@@ -286,7 +287,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
     private void addStaffContactTab() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("staff.field.email"), dash(staff.getEmail()));
-        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("staff.field.phone"), dash(staff.getPhone()));
+        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("staff.field.phone"), dash(PhoneField.forDisplay(staff.getPhone())));
         addFieldToGrid(grid, VaadinIcon.HOME, I18n.t("staff.field.address"), dash(staff.getAddress()));
         addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("staff.field.city"), dash(staff.getCity()));
         addFieldToGrid(grid, VaadinIcon.MAP_MARKER, I18n.t("staff.field.postalCode"), dash(staff.getPostalCode()));
@@ -294,7 +295,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.emergencyContactName"),
                 dash(staff.getEmergencyContactName()));
         addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("staff.field.emergencyContactPhone"),
-                dash(staff.getEmergencyContactPhone()));
+                dash(PhoneField.forDisplay(staff.getEmergencyContactPhone())));
         addTab(I18n.t("teacher.tab.contact"), createSection(I18n.t("teacher.tab.contact"), grid));
     }
 
