@@ -7,6 +7,7 @@ import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
+import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
@@ -28,7 +29,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * EDYRA Pilot — Gestion des enseignants (pagination côté serveur).
+ * EDYRA Pilot — Gestion des enseignants.
+ *
+ * <p>Following the DTO refactoring, teacher identity / contact fields are
+ * resolved through {@link TeacherMinDto#getStaffRef()}.
  */
 @Slf4j
 @RouteScope
@@ -40,10 +44,6 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     private final StaffFacadeServiceApi staffService;
     private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
 
-    // ══════════════════════════════════════════════════════════════
-    //  Contract
-    // ══════════════════════════════════════════════════════════════
-
     @Autowired
     public TeacherView(TeacherServiceApi service, StaffFacadeServiceApi staffService) {
         this.service = service;
@@ -53,6 +53,10 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
 
     private static String join(String first, String last) {
         return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
+    }
+
+    private static StaffDto staff(TeacherMinDto t) {
+        return t != null ? t.getStaffRef() : null;
     }
 
     @Override
@@ -86,19 +90,36 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         return new TeacherCard(this, item, staffService, this::refresh);
     }
 
-    /**
-     * Table mode: the same page as the cards; row actions are the ones of the card.
-     */
     @Override
     protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<TeacherMinDto> grid) {
-        PilotGridColumns.photoColumn(grid, t -> join(t.getFirstName(), t.getLastName()),
-                t -> t.getStaffRef() == null ? null : t.getStaffRef().getId(), this::downloadPhoto, photoCache);
-        grid.addColumn(TeacherMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true).setSortable(true);
-        grid.addColumn(t -> join(t.getFirstName(), t.getLastName())).setHeader(I18n.t("grid.col.name"))
+        PilotGridColumns.photoColumn(grid, t -> {
+                    StaffDto ref = staff(t);
+                    return ref == null ? "-" : join(ref.getFirstName(), ref.getLastName());
+                },
+                t -> staff(t) == null ? null : staff(t).getId(),
+                this::downloadPhoto, photoCache);
+
+        grid.addColumn(TeacherMinDto::getCode)
+                .setHeader(I18n.t("grid.col.code"))
+                .setAutoWidth(true).setSortable(true);
+
+        grid.addColumn(t -> {
+                    StaffDto ref = staff(t);
+                    return ref == null ? "-" : join(ref.getFirstName(), ref.getLastName());
+                })
+                .setHeader(I18n.t("grid.col.name"))
                 .setAutoWidth(true).setFlexGrow(1).setSortable(true);
-        grid.addColumn(TeacherMinDto::getEmail).setHeader(I18n.t("grid.col.email")).setAutoWidth(true);
-        grid.addColumn(TeacherMinDto::getPhone).setHeader(I18n.t("grid.col.phone")).setAutoWidth(true);
-        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), TeacherMinDto::getStatus, "teacher.status");
+
+        grid.addColumn(t -> staff(t) == null ? null : staff(t).getEmail())
+                .setHeader(I18n.t("grid.col.email"))
+                .setAutoWidth(true);
+
+        grid.addColumn(t -> staff(t) == null ? null : staff(t).getPhone())
+                .setHeader(I18n.t("grid.col.phone"))
+                .setAutoWidth(true);
+
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"),
+                TeacherMinDto::getStatus, "teacher.status");
         addCardActionsColumn(grid);
         return true;
     }
@@ -119,9 +140,10 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     protected boolean matchesSearch(TeacherMinDto t, String search) {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
-        return contains(t.getFirstName(), lower)
-                || contains(t.getLastName(), lower)
-                || contains(t.getEmail(), lower)
+        StaffDto ref = staff(t);
+        return contains(ref != null ? ref.getFirstName() : null, lower)
+                || contains(ref != null ? ref.getLastName() : null, lower)
+                || contains(ref != null ? ref.getEmail() : null, lower)
                 || contains(t.getCode(), lower);
     }
 
@@ -134,10 +156,6 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         new CreateTeacherDialog(this, service, staffService, this::refresh).open();
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  Optional hooks
-    // ══════════════════════════════════════════════════════════════
-
     @Override
     protected String[] getRootCssClasses() {
         return new String[]{"teacher-view"};
@@ -146,70 +164,24 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     @Override
     protected Component buildAdditionalToolbar() {
         Map<String, String> criteria = fetchCriteriaMetadata();
-
         FilterBar bar = new FilterBar(
                 criteria,
                 List.of(),
-                Map.of(
-                        "status", IEnumTeacherStatus.Types.class
-                ));
+                Map.of("status", IEnumTeacherStatus.Types.class));
         bar.setOnApply(this::applyCriteria);
         bar.setOnClear(this::clearCriteria);
         return bar;
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  i18n keys
-    // ══════════════════════════════════════════════════════════════
-
-    @Override
-    protected String getTitleKey() {
-        return "teacher.view.title";
-    }
-
-    @Override
-    protected String getSubtitleKey() {
-        return "teacher.view.subtitle";
-    }
-
-    @Override
-    protected String getCreateButtonKey() {
-        return "teacher.view.create.button";
-    }
-
-    @Override
-    protected String getSearchPlaceholderKey() {
-        return "teacher.view.search.placeholder";
-    }
-
-    @Override
-    protected String getEmptyTitleKey() {
-        return "teacher.view.empty.title";
-    }
-
-    @Override
-    protected String getEmptyDescriptionKey() {
-        return "teacher.view.empty.description";
-    }
-
-    @Override
-    protected VaadinIcon getEmptyIcon() {
-        return VaadinIcon.USER_STAR;
-    }
-
-    @Override
-    protected String getLoadErrorKey() {
-        return "teacher.view.load.error";
-    }
-
-    @Override
-    public String getPageTitle() {
-        return I18n.t("teacher.view.title");
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  Card action helpers
-    // ══════════════════════════════════════════════════════════════
+    @Override protected String getTitleKey() { return "teacher.view.title"; }
+    @Override protected String getSubtitleKey() { return "teacher.view.subtitle"; }
+    @Override protected String getCreateButtonKey() { return "teacher.view.create.button"; }
+    @Override protected String getSearchPlaceholderKey() { return "teacher.view.search.placeholder"; }
+    @Override protected String getEmptyTitleKey() { return "teacher.view.empty.title"; }
+    @Override protected String getEmptyDescriptionKey() { return "teacher.view.empty.description"; }
+    @Override protected VaadinIcon getEmptyIcon() { return VaadinIcon.USER_STAR; }
+    @Override protected String getLoadErrorKey() { return "teacher.view.load.error"; }
+    @Override public String getPageTitle() { return I18n.t("teacher.view.title"); }
 
     public void deleteTeacher(TeacherMinDto dto) {
         new DeleteTeacherDialog(this, service, dto, this::refresh).open();
@@ -235,11 +207,8 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         return TeacherDto.builder()
                 .id(dto.getId())
                 .code(dto.getCode())
-                .firstName(dto.getFirstName())
-                .lastName(dto.getLastName())
-                .email(dto.getEmail())
-                .phone(dto.getPhone())
                 .status(dto.getStatus())
+                .staffRef(dto.getStaffRef())
                 .build();
     }
 }

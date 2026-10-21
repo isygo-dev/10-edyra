@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -25,17 +24,16 @@ import java.util.List;
 
 /**
  * Shared form of the teacher create/update dialogs. One tab sheet holds the
- * teacher tab (code, status, specialization, hire date, qualifications) followed
- * by the tabs of the embedded {@link TeacherStaffEditor} (identity, contact,
- * professional, contract, teaching, files). {@code id} is never shown and both
+ * teacher tab (code, status, specialization, qualifications) followed by the
+ * tabs of the embedded {@link TeacherStaffEditor} (identity, contact,
+ * professional, contract, teaching, files). {@code id} is never shown, and both
  * the teacher and the staff {@code code} are read-only.
  *
- * <p>The teacher first name, last name, email and phone are not edited here: they
- * are copied from the linked staff on save, so they are edited in the staff tabs.
- * Subclasses decide how the staff and the teacher are persisted.
- *
- * <p>Subclasses must call {@link #buildForm(TeacherStaffEditor, Component)} once
- * their own fields are assigned.
+ * <p>Following the DTO refactoring, the teacher <b>no longer carries</b>
+ * {@code firstName}, {@code lastName}, {@code email}, {@code phone}, or
+ * {@code hireDate} — all of those belong to the linked {@link StaffDto}
+ * ({@link TeacherDto#getStaffRef()}). The staff editor edits them; the teacher
+ * save copies the code + reference through {@link #applyStaffLink(TeacherDto, StaffDto)}.
  */
 abstract class AbstractTeacherFormDialog extends PilotActionDialog {
 
@@ -43,14 +41,13 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
     final TeacherServiceApi service;
     final StaffFacadeServiceApi staffService;
 
-    /* teacher */
+    /* teacher-only fields */
     TextField codeField;
     ComboBox<IEnumTeacherStatus.Types> statusCombo;
     TextField specializationField;
-    DateTimePicker hireDatePicker;
     TextArea qualificationsField;
 
-    /* staff */
+    /* staff editor */
     TeacherStaffEditor staffEditor;
 
     /* tabs */
@@ -74,14 +71,13 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
      * ------------------------------------------------------------------ */
 
     /**
-     * Links the teacher to its staff and copies the staff identity (first/last name, email, phone).
+     * Links the teacher to its staff. Identity, contact and hire date are
+     * resolved from the staff reference — nothing is duplicated on the
+     * teacher DTO.
      */
     static void applyStaffLink(TeacherDto dto, StaffDto staff) {
         dto.setStaff(staff.getCode());
-        dto.setFirstName(staff.getFirstName());
-        dto.setLastName(staff.getLastName());
-        dto.setEmail(staff.getEmail());
-        dto.setPhone(staff.getPhone());
+        dto.setStaffRef(staff);
     }
 
     private static String nvl(String value) {
@@ -92,40 +88,17 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         return values == null ? "" : String.join(", ", values);
     }
 
-    /* ------------------------------------------------------------------
-     * Layout
-     * ------------------------------------------------------------------ */
-
     private static List<String> csv(String value) {
         if (value == null || value.isBlank()) return List.of();
         return Arrays.stream(value.split(",")).map(String::trim).filter(item -> !item.isEmpty()).toList();
     }
 
-    /**
-     * The DTO that receives the form values on save.
-     */
     abstract TeacherDto target();
 
-    /* ------------------------------------------------------------------
-     * DTO <-> form
-     * ------------------------------------------------------------------ */
-
-    /**
-     * Saves the staff and the teacher; returns true on success, false after appending an error.
-     */
     abstract boolean persist();
 
-    /**
-     * Reports an unexpected exception thrown by {@link #persist()}.
-     */
     abstract void onPersistError(Exception ex);
 
-    /**
-     * Builds the dialog content.
-     *
-     * @param editor the staff editor whose photo and tabs are embedded
-     * @param header optional component shown above the photo (may be {@code null})
-     */
     final void buildForm(TeacherStaffEditor editor, Component header) {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
         this.staffEditor = editor;
@@ -145,7 +118,7 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
     }
 
     /* ------------------------------------------------------------------
-     * Save
+     * Teacher tab
      * ------------------------------------------------------------------ */
 
     private Component buildTeacherTab() {
@@ -164,14 +137,12 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         specializationField = new TextField(I18n.t("teacher.field.specialization"));
         specializationField.setPlaceholder(I18n.t("teacher.field.specialization.placeholder"));
 
-        hireDatePicker = new DateTimePicker(I18n.t("teacher.field.hire.date"));
-
         qualificationsField = PilotDialogLayout.tall(new TextArea(I18n.t("teacher.field.qualifications")));
         qualificationsField.setPlaceholder(I18n.t("teacher.field.qualifications.placeholder"));
         qualificationsField.setHelperText(I18n.t("teacher.field.qualifications.helper"));
 
         form.add(codeField, statusCombo);
-        form.add(specializationField, hireDatePicker);
+        form.add(specializationField, 2);
         form.add(qualificationsField, 2);
 
         section.add(form);
@@ -179,23 +150,23 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
     }
 
     /**
-     * Fills the teacher fields from the DTO (update flow).
+     * Fills the teacher-only fields. Identity, contact and hire date are edited
+     * inside the staff tabs — they are not duplicated here.
      */
     final void fillTeacher(TeacherDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         statusCombo.setValue(dto.getStatus());
         specializationField.setValue(nvl(dto.getSpecialization()));
-        hireDatePicker.setValue(dto.getHireDate());
         qualificationsField.setValue(join(dto.getQualifications()));
     }
 
     /**
-     * Copies the teacher fields into the DTO. {@code id} and {@code code} are left untouched.
+     * Copies the teacher-only fields. {@code id}, {@code code} and the staff
+     * link are left untouched.
      */
     final void applyTeacher(TeacherDto dto) {
         dto.setStatus(statusCombo.getValue());
         dto.setSpecialization(specializationField.getValue());
-        dto.setHireDate(hireDatePicker.getValue());
         dto.setQualifications(csv(qualificationsField.getValue()));
     }
 
@@ -205,7 +176,6 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
             append(I18n.t("teacher.error.required.fields"));
             return false;
         }
-
         parentView.showLoading(true);
         try {
             return persist();

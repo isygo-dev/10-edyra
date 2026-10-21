@@ -13,9 +13,7 @@ import org.springframework.http.ResponseEntity;
 import java.util.List;
 
 /**
- * Edits the linked staff record and teacher record in one dialog. The form
- * itself lives in {@link AbstractTeacherFormDialog}; this class loads the linked
- * staff and saves staff then teacher.
+ * Edits the linked staff record and teacher record in one dialog.
  */
 @Slf4j
 public class UpdateTeacherDialog extends AbstractTeacherFormDialog {
@@ -26,7 +24,7 @@ public class UpdateTeacherDialog extends AbstractTeacherFormDialog {
 
     public UpdateTeacherDialog(TeacherView parentView, TeacherServiceApi service,
                                StaffFacadeServiceApi staffService, TeacherDto original, Runnable onSuccess) {
-        super(I18n.t("teacher.dialog.update.title", original.getFirstName() + " " + original.getLastName()),
+        super(I18n.t("teacher.dialog.update.title", displayName(original)),
                 onSuccess, parentView, service, staffService);
         this.original = original;
         setOkButtonText(I18n.t("teacher.dialog.update.button"));
@@ -34,6 +32,20 @@ public class UpdateTeacherDialog extends AbstractTeacherFormDialog {
         staff = loadStaff();
         buildForm(new TeacherStaffEditor(staff, true, staffService), null);
         fillTeacher(original);
+    }
+
+    /**
+     * Resolves a display name from the linked staff reference (the teacher no
+     * longer carries identity fields). Falls back to the teacher code.
+     */
+    private static String displayName(TeacherDto t) {
+        if (t == null) return "";
+        StaffDto ref = t.getStaffRef();
+        if (ref != null && (ref.getFirstName() != null || ref.getLastName() != null)) {
+            return ((ref.getFirstName() == null ? "" : ref.getFirstName()) + " "
+                    + (ref.getLastName() == null ? "" : ref.getLastName())).trim();
+        }
+        return t.getCode() != null ? t.getCode() : "";
     }
 
     @Override
@@ -97,7 +109,6 @@ public class UpdateTeacherDialog extends AbstractTeacherFormDialog {
         staffEditor.savePendingFiles(updatedStaff.getId());
 
         TeacherDto teacher = target();
-        teacher.setStaffRef(updatedStaff);
         applyStaffLink(teacher, updatedStaff);
         applyTeacher(teacher);
 

@@ -27,10 +27,6 @@ public class TeacherMockService implements TeacherServiceApi {
 
     private static void linkStaff(TeacherDto teacher, StaffDto staff) {
         teacher.setStaffRef(staff);
-        teacher.setFirstName(staff.getFirstName());
-        teacher.setLastName(staff.getLastName());
-        teacher.setEmail(staff.getEmail());
-        teacher.setPhone(staff.getPhone());
     }
 
     private TeacherDto saveInternal(TeacherDto d) {
@@ -138,9 +134,9 @@ public class TeacherMockService implements TeacherServiceApi {
     public List<TeacherDto> search(String query) {
         String lower = query.toLowerCase();
         return store.getTeachers().stream()
-                .filter(t -> t.getFirstName().toLowerCase().contains(lower)
-                        || t.getLastName().toLowerCase().contains(lower)
-                        || t.getEmail().toLowerCase().contains(lower)
+                .filter(t -> t.getStaffRef().getFirstName().toLowerCase().contains(lower)
+                        || t.getStaffRef().getLastName().toLowerCase().contains(lower)
+                        || t.getStaffRef().getEmail().toLowerCase().contains(lower)
                         || t.getSpecialization().toLowerCase().contains(lower))
                 .collect(Collectors.toList());
     }

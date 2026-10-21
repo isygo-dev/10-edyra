@@ -39,6 +39,14 @@ import java.util.function.Function;
  * </ul>
  * The slot has no {@code code} field.
  *
+ * <p><b>Teacher label resolution.</b> Following the DTO refactoring,
+ * {@link TeacherMinDto} carries only {@code code}, {@code status} and the linked
+ * {@link StaffDto} ({@link TeacherMinDto#getStaffRef()}). The teacher label and
+ * the derived {@code slot.owner} read the full name from
+ * {@link TeacherMinDto#getStaffRef()} and fall back to the teacher code when the
+ * staff reference is not populated. The email (also taken from the staff
+ * reference) is appended to the combo label to disambiguate same-named teachers.
+ *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
 abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
@@ -71,10 +79,39 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
+    /**
+     * Full name of the teacher, resolved from the linked {@link StaffDto}
+     * (teacher identity moved to the staff after the DTO refactoring).
+     * Falls back to the teacher code when the staff reference is missing or
+     * carries no first/last name.
+     */
     private static String teacherFullName(TeacherMinDto teacher) {
-        String firstName = teacher.getFirstName() != null ? teacher.getFirstName() : "";
-        String lastName = teacher.getLastName() != null ? teacher.getLastName() : "";
-        return (firstName + " " + lastName).trim();
+        if (teacher == null) return "";
+        StaffDto ref = teacher.getStaffRef();
+        if (ref != null) {
+            String firstName = ref.getFirstName() != null ? ref.getFirstName() : "";
+            String lastName = ref.getLastName() != null ? ref.getLastName() : "";
+            String name = (firstName + " " + lastName).trim();
+            if (!name.isEmpty()) return name;
+        }
+        return teacher.getCode() != null ? teacher.getCode() : "";
+    }
+
+    /**
+     * Combo label for a teacher: the resolved full name, followed by the
+     * staff email in parentheses when available. The email — read from
+     * {@link StaffDto#getEmail()} — lets the user pick between two teachers
+     * who share the same first/last name (the combo's default filter matches
+     * on the whole label, so email is also searchable).
+     */
+    private static String teacherLabel(TeacherMinDto teacher) {
+        String name = teacherFullName(teacher);
+        if (name.isEmpty()) return "";
+        StaffDto ref = teacher.getStaffRef();
+        if (ref != null && ref.getEmail() != null && !ref.getEmail().isBlank()) {
+            return name + " (" + ref.getEmail() + ")";
+        }
+        return name;
     }
 
     private static <T> List<T> safeList(List<T> list) {
@@ -143,9 +180,10 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         subjectCombo.setItemLabelGenerator(s -> s.getName() != null ? s.getName() : s.getCode());
         subjectCombo.setRequired(true);
 
+        // Teacher label goes through the staff reference — see teacherLabel(...)
         teacherCombo = new ComboBox<>(I18n.t("timetable.slot.field.teacher"));
         teacherCombo.setItems(safeList(teacherService.findAllList().getBody()));
-        teacherCombo.setItemLabelGenerator(AbstractTimetableSlotFormDialog::teacherFullName);
+        teacherCombo.setItemLabelGenerator(AbstractTimetableSlotFormDialog::teacherLabel);
         teacherCombo.setRequired(true);
 
         roomCombo = new ComboBox<>(I18n.t("timetable.slot.field.room"));

@@ -60,7 +60,6 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
 
         buildForm(new TeacherStaffEditor(null, true, staffService), buildStaffSelection());
         statusCombo.setValue(IEnumTeacherStatus.Types.ACTIVE);
-        hireDatePicker.setValue(LocalDateTime.now().withSecond(0).withNano(0));
         updateStaffMode();
         loadStaffChoices(null);
     }

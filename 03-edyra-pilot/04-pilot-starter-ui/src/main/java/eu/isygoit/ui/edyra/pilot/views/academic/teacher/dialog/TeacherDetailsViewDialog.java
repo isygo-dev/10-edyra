@@ -27,27 +27,29 @@ import org.springframework.http.ResponseEntity;
 
 import java.io.ByteArrayInputStream;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Read-only view of a {@link TeacherDto} and its linked {@link StaffDto}: every
- * field except the {@code id}s (never displayed) is shown, grouped in tabs. The
- * teacher audit is shown in the audit tab.
+ * Read-only view of a {@link TeacherDto} and its linked {@link StaffDto}.
  *
- * <p>The hero avatar is the linked staff member's, so it is <b>downloaded</b>
- * through {@link StaffFacadeServiceApi} (keyed by the staff id) rather than read
- * from {@link StaffDto#getImagePath()}; the path is only used as a fallback.
+ * <p>Following the DTO refactoring, the teacher tab shows only the
+ * <b>teacher-specific</b> fields — {@code code}, {@code status},
+ * {@code specialization}, {@code qualifications}, and the linked staff code.
+ * All identity, contact, professional, contract, teaching and file data lives
+ * on the linked {@link StaffDto} and is shown in its own dedicated tabs.
+ *
+ * <p>The hero avatar is the linked staff member's, downloaded through
+ * {@link StaffFacadeServiceApi}; the staff {@code imagePath} is only used as a
+ * fallback when the download yields nothing.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class TeacherDetailsViewDialog extends PilotDetailsDialog {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final TeacherDto teacher;
     private final StaffDto staff;
@@ -61,17 +63,16 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
 
     private TeacherDetailsViewDialog(Resolved resolved,
                                      StaffFacadeServiceApi staffService) {
-        super(I18n.t("teacher.dialog.details.title", fullName(resolved.teacher, resolved.staff)));
+        super(I18n.t("teacher.dialog.details.title", displayName(resolved.teacher, resolved.staff)));
         this.teacher = resolved.teacher;
         this.staff = resolved.staff;
         this.staffService = staffService;
-
         applyWidth(PilotDialogLayout.WIDTH_L);
         buildContent();
     }
 
     /* ------------------------------------------------------------------
-     * Content
+     * Resolution + helpers
      * ------------------------------------------------------------------ */
 
     private static Resolved resolve(TeacherDto teacher, TeacherServiceApi teacherService,
@@ -102,22 +103,27 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         return new Resolved(resolvedTeacher, resolvedStaff);
     }
 
-    private static String fullName(TeacherDto teacher, StaffDto staff) {
-        String first = teacher != null ? teacher.getFirstName() : null;
-        String last = teacher != null ? teacher.getLastName() : null;
-        if (first == null && last == null && staff != null) {
-            first = staff.getFirstName();
-            last = staff.getLastName();
+    /**
+     * Display name — preferred from the staff (which now owns identity), with
+     * the teacher code as a last-resort fallback.
+     */
+    private static String displayName(TeacherDto teacher, StaffDto staff) {
+        if (staff != null) {
+            String base = ((staff.getFirstName() == null ? "" : staff.getFirstName()) + " "
+                    + (staff.getLastName() == null ? "" : staff.getLastName())).trim();
+            if (!base.isEmpty()) {
+                return StringUtilsHasText(staff.getTitle()) ? staff.getTitle().trim() + " " + base : base;
+            }
         }
-        return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
+        return teacher != null && teacher.getCode() != null ? teacher.getCode() : "-";
+    }
+
+    private static boolean StringUtilsHasText(String s) {
+        return s != null && !s.isBlank();
     }
 
     private static String date(java.time.LocalDate value) {
         return value == null ? "-" : value.format(DATE_FMT);
-    }
-
-    private static String dateTime(TemporalAccessor value) {
-        return value == null ? "-" : DATE_TIME_FMT.format(value);
     }
 
     private static String subjects(List<SubjectDto> values) {
@@ -137,7 +143,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
     }
 
     /* ------------------------------------------------------------------
-     * Hero
+     * Content
      * ------------------------------------------------------------------ */
 
     private void buildContent() {
@@ -156,6 +162,17 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         }
     }
 
+    /**
+     * Teacher tab — teacher-specific fields only.
+     * <ul>
+     *   <li>Identity, contact and hire date belong to the linked staff (see
+     *       the Identity / Contact tabs).</li>
+     *   <li>{@code specialization} and teacher-level {@code qualifications}
+     *       are the fields the teacher owns.</li>
+     *   <li>{@code staff} is the linked staff's business code, shown for
+     *       traceability.</li>
+     * </ul>
+     */
     private void addTeacherTab() {
         VerticalLayout content = PilotDialogLayout.stack();
         if (teacher == null) {
@@ -168,17 +185,11 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("teacher.field.code"), dash(teacher.getCode()));
         PilotEnumTag.addDetailField(grid, VaadinIcon.CHECK_CIRCLE, I18n.t("teacher.field.status"),
                 teacher.getStatus(), "teacher.status");
-        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("teacher.field.first.name"), dash(teacher.getFirstName()));
-        addFieldToGrid(grid, VaadinIcon.USER, I18n.t("teacher.field.last.name"), dash(teacher.getLastName()));
-        addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("teacher.field.email"), dash(teacher.getEmail()));
-        addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("teacher.field.phone"), dash(teacher.getPhone()));
         addFieldToGrid(grid, VaadinIcon.CONNECT, I18n.t("teacher.field.staff"), dash(teacher.getStaff()));
         addFieldToGrid(grid, VaadinIcon.ACADEMY_CAP, I18n.t("teacher.field.specialization"),
                 dash(teacher.getSpecialization()));
         addFieldToGrid(grid, VaadinIcon.DIPLOMA, I18n.t("teacher.field.qualifications"),
                 join(teacher.getQualifications()));
-        addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("teacher.field.hire.date"),
-                dateTime(teacher.getHireDate()));
 
         content.add(buildHero(), createSection(I18n.t("teacher.section.teacher"), grid));
         if (staff == null) {
@@ -188,7 +199,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
     }
 
     /* ------------------------------------------------------------------
-     * Files (staff)
+     * Staff tabs
      * ------------------------------------------------------------------ */
 
     private void addStaffIdentityTab() {
@@ -203,10 +214,6 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.CREDIT_CARD, I18n.t("staff.field.nationalId"), dash(staff.getNationalId()));
         addTab(I18n.t("teacher.tab.identity"), createSection(I18n.t("teacher.tab.identity"), grid));
     }
-
-    /* ------------------------------------------------------------------
-     * Data loading
-     * ------------------------------------------------------------------ */
 
     private void addStaffContactTab() {
         Div grid = createDetailGrid();
@@ -223,10 +230,6 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("teacher.tab.contact"), createSection(I18n.t("teacher.tab.contact"), grid));
     }
 
-    /* ------------------------------------------------------------------
-     * Helpers
-     * ------------------------------------------------------------------ */
-
     private void addStaffProfessionalTab() {
         Div grid = createDetailGrid();
         PilotEnumTag.addDetailField(grid, VaadinIcon.USER_STAR, I18n.t("staff.field.role"),
@@ -236,7 +239,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("staff.field.staffCategory"), dash(staff.getStaffCategory()));
         addFieldToGrid(grid, VaadinIcon.BRIEFCASE, I18n.t("staff.field.jobTitle"), dash(staff.getJobTitle()));
         addFieldToGrid(grid, VaadinIcon.STAR, I18n.t("staff.field.grade"), dash(staff.getGrade()));
-        addFieldToGrid(grid, VaadinIcon.COG, I18n.t("staff.field.service"), dash(staff.getService()));
+        addFieldToGrid(grid, VaadinIcon.CUBES, I18n.t("staff.field.service"), dash(staff.getService()));
         addFieldToGrid(grid, VaadinIcon.MAP_MARKER, I18n.t("staff.field.site"), dash(staff.getSite()));
         addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("staff.field.department"), dash(staff.getDepartment()));
         addFieldToGrid(grid, VaadinIcon.USER, I18n.t("staff.field.manager"), dash(staff.getManagerId()));
@@ -292,8 +295,12 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("teacher.tab.teaching"), createSection(I18n.t("teacher.tab.teaching"), grid));
     }
 
+    /* ------------------------------------------------------------------
+     * Hero
+     * ------------------------------------------------------------------ */
+
     private Component buildHero() {
-        String name = fullName(teacher, staff);
+        String name = displayName(teacher, staff);
 
         List<Component> chips = new ArrayList<>();
         if (teacher.getCode() != null && !teacher.getCode().isBlank()) {
@@ -309,16 +316,13 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
             chips.add(PilotEnumTag.of(staff.getRole(), "staff.role"));
         }
 
-        String email = teacher.getEmail() != null ? teacher.getEmail() : staff == null ? null : staff.getEmail();
+        // Email always comes from the linked staff (teacher DTO no longer carries it).
+        String email = staff != null ? staff.getEmail() : null;
+
         return new DetailHero(downloadStaffAvatar(), staff == null ? null : staff.getImagePath(),
                 name, email, chips.toArray(Component[]::new));
     }
 
-    /**
-     * Downloads the linked staff member's avatar. Returns {@code null} when
-     * there is no staff reference or the download fails, so the hero falls
-     * back to {@link StaffDto#getImagePath()}.
-     */
     private StreamResource downloadStaffAvatar() {
         if (staffService == null || staff == null || staff.getId() == null) return null;
         try {
@@ -335,6 +339,10 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         }
         return null;
     }
+
+    /* ------------------------------------------------------------------
+     * Files (staff)
+     * ------------------------------------------------------------------ */
 
     private Component buildFilesSection() {
         VerticalLayout tab = PilotDialogLayout.stack();

@@ -678,11 +678,10 @@ public class MockStore {
 
         teachers.add(TeacherDto.builder()
                 .id(teacherIdGen.getAndIncrement())
-                .code(code).firstName(firstName).lastName(lastName).email(email)
-                .phone(staffRow.getPhone())
+                .code(code)
                 .specialization(specialization)
                 .qualifications(qualifications)
-                .status(status).hireDate(hireDate.atStartOfDay())
+                .status(status)
                 .staff(staffRow.getCode()).staffRef(staffRow)
                 .build());
     }
