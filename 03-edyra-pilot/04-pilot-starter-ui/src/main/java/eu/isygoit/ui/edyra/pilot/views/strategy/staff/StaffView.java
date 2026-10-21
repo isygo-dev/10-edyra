@@ -34,7 +34,17 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * EDYRA Pilot — Gestion du personnel (pagination côté serveur).
+ * EDYRA Pilot — Gestion du personnel.
+ *
+ * <p>The grid shows <b>the same fields as {@link StaffCard}</b>, in the same
+ * visual order:
+ * <ol>
+ *   <li>avatar · code · name (title + firstName lastName, matching the card
+ *       header) · email · phone</li>
+ *   <li>department (resolved name, code tooltip) · service (same) · site</li>
+ *   <li>gender · contract · role tags</li>
+ *   <li>status tag · actions</li>
+ * </ol>
  */
 @Slf4j
 @RouteScope
@@ -49,14 +59,9 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     private final DepartmentServiceApi departmentLookupApi;
     private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
 
-    /* Lookup caches for code → name resolution (lazy-loaded once per view). */
     private Map<String, String> departmentNameByCode = Map.of();
     private Map<String, String> serviceNameByCode = Map.of();
     private boolean lookupsLoaded = false;
-
-    // ══════════════════════════════════════════════════════════════
-    //  Contract
-    // ══════════════════════════════════════════════════════════════
 
     @Autowired
     public StaffView(StaffFacadeServiceApi service,
@@ -76,8 +81,22 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
     }
 
+    /**
+     * Card-aligned full name: honorific + first + last. Mirrors
+     * {@code StaffCard.profileFullName()}.
+     */
+    private static String fullName(StaffMinDto s) {
+        String base = join(s.getFirstName(), s.getLastName());
+        return s.getTitle() != null && !s.getTitle().isBlank()
+                ? s.getTitle().trim() + " " + base : base;
+    }
+
     private static String nz(String s) {
         return s == null || s.isBlank() ? "-" : s;
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
     }
 
     @Override
@@ -112,75 +131,79 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     }
 
     /**
-     * Table mode. The department and service columns show the <b>resolved
-     * name</b>; the raw stored code is surfaced through the column's tooltip.
+     * Table mode. Every field shown on {@link StaffCard} appears here, in the
+     * same order — department and service display their resolved name with the
+     * raw code exposed through the column tooltip.
      */
     @Override
     protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<StaffMinDto> grid) {
-        PilotGridColumns.photoColumn(grid, s -> join(s.getFirstName(), s.getLastName()), StaffMinDto::getId,
+        // ── Header block (mirrors card header) ──────────────────────
+        PilotGridColumns.photoColumn(grid, s -> fullName(s), StaffMinDto::getId,
                 this::downloadPhoto, photoCache);
-        grid.addColumn(StaffMinDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true).setSortable(true);
-        grid.addColumn(s -> join(s.getFirstName(), s.getLastName())).setHeader(I18n.t("grid.col.name"))
-                .setAutoWidth(true).setFlexGrow(1).setSortable(true);
-        grid.addColumn(StaffMinDto::getEmail).setHeader(I18n.t("grid.col.email")).setAutoWidth(true);
-        grid.addColumn(StaffMinDto::getPhone).setHeader(I18n.t("grid.col.phone")).setAutoWidth(true);
-        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.gender"), StaffMinDto::getGender, "staff.gender");
-        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.role"), StaffMinDto::getRole, "staff.role");
-        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.contract"), StaffMinDto::getContractType, "staff.contract");
-        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), StaffMinDto::getStatus, "staff.status");
+        grid.addColumn(StaffMinDto::getCode)
+                .setHeader(I18n.t("grid.col.code"))
+                .setAutoWidth(true).setSortable(true);
 
-        // Department: display resolved name, tooltip = stored code
+        // Name includes the title, matching the card header
+        grid.addColumn(StaffView::fullName)
+                .setHeader(I18n.t("grid.col.name"))
+                .setAutoWidth(true).setFlexGrow(1).setSortable(true);
+
+        grid.addColumn(StaffMinDto::getEmail)
+                .setHeader(I18n.t("grid.col.email"))
+                .setAutoWidth(true);
+
+        grid.addColumn(StaffMinDto::getPhone)
+                .setHeader(I18n.t("grid.col.phone"))
+                .setAutoWidth(true);
+
+        // ── Body rows (mirror card body order) ──────────────────────
         grid.addColumn(s -> nz(departmentName(s.getDepartment())))
                 .setHeader(I18n.t("grid.col.department"))
                 .setTooltipGenerator(s -> blankToNull(s.getDepartment()))
                 .setAutoWidth(true);
 
-        // Service: display resolved name, tooltip = stored code
         grid.addColumn(s -> nz(serviceName(s.getService())))
                 .setHeader(I18n.t("grid.col.service"))
                 .setTooltipGenerator(s -> blankToNull(s.getService()))
                 .setAutoWidth(true);
 
+        grid.addColumn(StaffMinDto::getSite)
+                .setHeader(I18n.t("grid.col.site"))
+                .setAutoWidth(true);
 
-        grid.addColumn(StaffMinDto::getSite).setHeader(I18n.t("grid.col.site")).setAutoWidth(true);
+        // ── Enum tags (mirror card tag row: gender · contract · role) ─
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.gender"),
+                StaffMinDto::getGender, "staff.gender");
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.contract"),
+                StaffMinDto::getContractType, "staff.contract");
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.role"),
+                StaffMinDto::getRole, "staff.role");
+
+        // ── Footer tag (mirror card footer) ─────────────────────────
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"),
+                StaffMinDto::getStatus, "staff.status");
+
         addCardActionsColumn(grid);
         return true;
-    }
-
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s;
     }
 
     /* ══════════════════════════════════════════════════════════════
      * Code → name resolvers — used by the card and the grid
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * Resolves a department <b>code</b> to its display name. Falls back to the
-     * raw value when the code is unknown (legacy records may already store a
-     * name) and returns {@code null} for blank input.
-     */
     public String departmentName(String code) {
         if (code == null || code.isBlank()) return null;
         ensureLookups();
         return departmentNameByCode.getOrDefault(code, code);
     }
 
-    /**
-     * Resolves a service <b>code</b> to its display name. Same fallback
-     * behaviour as {@link #departmentName(String)}.
-     */
     public String serviceName(String code) {
         if (code == null || code.isBlank()) return null;
         ensureLookups();
         return serviceNameByCode.getOrDefault(code, code);
     }
 
-    /**
-     * Loads the lookup maps once per view instance. Failures are logged and
-     * degrade to empty maps — in that case the resolvers simply return the
-     * raw stored value, which is safe.
-     */
     private void ensureLookups() {
         if (lookupsLoaded) return;
         lookupsLoaded = true;
@@ -246,10 +269,6 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
                 serviceLookupApi, departmentLookupApi, this::refresh).open();
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  Optional hooks
-    // ══════════════════════════════════════════════════════════════
-
     @Override
     protected String[] getRootCssClasses() {
         return new String[]{"staff-view"};
@@ -258,7 +277,6 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     @Override
     protected Component buildAdditionalToolbar() {
         Map<String, String> criteria = fetchCriteriaMetadata();
-
         FilterBar bar = new FilterBar(
                 criteria,
                 List.of(),
@@ -271,58 +289,15 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         return bar;
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  i18n keys
-    // ══════════════════════════════════════════════════════════════
-
-    @Override
-    protected String getTitleKey() {
-        return "staff.view.title";
-    }
-
-    @Override
-    protected String getSubtitleKey() {
-        return "staff.view.subtitle";
-    }
-
-    @Override
-    protected String getCreateButtonKey() {
-        return "staff.create.button";
-    }
-
-    @Override
-    protected String getSearchPlaceholderKey() {
-        return "staff.search.placeholder";
-    }
-
-    @Override
-    protected String getEmptyTitleKey() {
-        return "staff.empty.title";
-    }
-
-    @Override
-    protected String getEmptyDescriptionKey() {
-        return "staff.empty.description";
-    }
-
-    @Override
-    protected VaadinIcon getEmptyIcon() {
-        return VaadinIcon.USERS;
-    }
-
-    @Override
-    protected String getLoadErrorKey() {
-        return "staff.load.error";
-    }
-
-    @Override
-    public String getPageTitle() {
-        return I18n.t("staff.view.title");
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  Card action helpers
-    // ══════════════════════════════════════════════════════════════
+    @Override protected String getTitleKey() { return "staff.view.title"; }
+    @Override protected String getSubtitleKey() { return "staff.view.subtitle"; }
+    @Override protected String getCreateButtonKey() { return "staff.create.button"; }
+    @Override protected String getSearchPlaceholderKey() { return "staff.search.placeholder"; }
+    @Override protected String getEmptyTitleKey() { return "staff.empty.title"; }
+    @Override protected String getEmptyDescriptionKey() { return "staff.empty.description"; }
+    @Override protected VaadinIcon getEmptyIcon() { return VaadinIcon.USERS; }
+    @Override protected String getLoadErrorKey() { return "staff.load.error"; }
+    @Override public String getPageTitle() { return I18n.t("staff.view.title"); }
 
     public void deleteStaff(StaffMinDto dto) {
         new DeleteStaffDialog(this, service, dto, this::refresh).open();

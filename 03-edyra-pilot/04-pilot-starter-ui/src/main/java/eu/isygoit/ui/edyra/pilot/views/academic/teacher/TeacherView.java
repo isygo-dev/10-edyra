@@ -36,10 +36,10 @@ import java.util.stream.Collectors;
 /**
  * EDYRA Pilot — Gestion des enseignants.
  *
- * <p>Teacher identity / contact fields are resolved through
- * {@link TeacherMinDto#getStaffRef()}. Department and service names are resolved
- * lazily via {@link #departmentName(String)} / {@link #serviceName(String)},
- * consumed by the card and by the details dialog.
+ * <p>The grid shows <b>the same fields as {@link TeacherCard}</b>, in the same
+ * visual order. Teacher identity / contact / job data is resolved through
+ * {@link TeacherMinDto#getStaffRef()}; department and service names are
+ * resolved lazily via {@link #departmentName(String)} / {@link #serviceName(String)}.
  */
 @Slf4j
 @RouteScope
@@ -69,6 +69,8 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         initPaginatedView();
     }
 
+    /* ── Small helpers ──────────────────────────────────────────── */
+
     private static String join(String first, String last) {
         return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
     }
@@ -76,6 +78,38 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     private static StaffDto staff(TeacherMinDto t) {
         return t != null ? t.getStaffRef() : null;
     }
+
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
+    }
+
+    /**
+     * Card-aligned full name: honorific + first + last. Mirrors
+     * {@code TeacherCard.profileFullName()}.
+     */
+    private static String staffFullName(StaffDto ref) {
+        if (ref == null) return "-";
+        String base = join(ref.getFirstName(), ref.getLastName());
+        return ref.getTitle() != null && !ref.getTitle().isBlank()
+                ? ref.getTitle().trim() + " " + base : base;
+    }
+
+    /**
+     * Joins the {@link StaffDto#getQualifications()} list with {@code ", "} —
+     * mirrors {@code TeacherCard.buildBodyRows()}.
+     */
+    private static String joinQualifications(StaffDto ref) {
+        if (ref == null || ref.getQualifications() == null || ref.getQualifications().isEmpty()) {
+            return "-";
+        }
+        return String.join(", ", ref.getQualifications());
+    }
+
+    /* ── Paged data ─────────────────────────────────────────────── */
 
     @Override
     protected PaginatedResponseDto<TeacherMinDto> fetchPage(int page, int size) {
@@ -108,12 +142,17 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         return new TeacherCard(this, item, staffService, this::refresh);
     }
 
+    /**
+     * Table mode — every field shown on {@link TeacherCard} is present here, in
+     * the same order. Department and service display their resolved name with
+     * the raw code exposed through the column tooltip; the enum tag columns
+     * mirror the card's tag row (role · contract · gender).
+     */
     @Override
     protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<TeacherMinDto> grid) {
-        PilotGridColumns.photoColumn(grid, t -> {
-                    StaffDto ref = staff(t);
-                    return ref == null ? "-" : join(ref.getFirstName(), ref.getLastName());
-                },
+        // ── Header block (mirrors card header) ──────────────────────
+        PilotGridColumns.photoColumn(grid,
+                t -> staffFullName(staff(t)),
                 t -> staff(t) == null ? null : staff(t).getId(),
                 this::downloadPhoto, photoCache);
 
@@ -121,10 +160,7 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
                 .setHeader(I18n.t("grid.col.code"))
                 .setAutoWidth(true).setSortable(true);
 
-        grid.addColumn(t -> {
-                    StaffDto ref = staff(t);
-                    return ref == null ? "-" : join(ref.getFirstName(), ref.getLastName());
-                })
+        grid.addColumn(t -> staffFullName(staff(t)))
                 .setHeader(I18n.t("grid.col.name"))
                 .setAutoWidth(true).setFlexGrow(1).setSortable(true);
 
@@ -136,11 +172,72 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
                 .setHeader(I18n.t("grid.col.phone"))
                 .setAutoWidth(true);
 
+        // ── Body rows (mirror card body order) ──────────────────────
+        grid.addColumn(t -> {
+                    StaffDto ref = staff(t);
+                    return ref == null ? null : ref.getJobTitle();
+                })
+                .setHeader(I18n.t("grid.col.jobTitle"))
+                .setAutoWidth(true);
+
+        grid.addColumn(t -> {
+                    StaffDto ref = staff(t);
+                    return ref == null ? null : nz(departmentName(ref.getDepartment()));
+                })
+                .setHeader(I18n.t("grid.col.department"))
+                .setTooltipGenerator(t -> {
+                    StaffDto ref = staff(t);
+                    return ref == null ? null : blankToNull(ref.getDepartment());
+                })
+                .setAutoWidth(true);
+
+        grid.addColumn(t -> {
+                    StaffDto ref = staff(t);
+                    return ref == null ? null : nz(serviceName(ref.getService()));
+                })
+                .setHeader(I18n.t("grid.col.service"))
+                .setTooltipGenerator(t -> {
+                    StaffDto ref = staff(t);
+                    return ref == null ? null : blankToNull(ref.getService());
+                })
+                .setAutoWidth(true);
+
+        grid.addColumn(t -> staff(t) == null ? null : staff(t).getSite())
+                .setHeader(I18n.t("grid.col.site"))
+                .setAutoWidth(true);
+
+        grid.addColumn(t -> {
+                    StaffDto ref = staff(t);
+                    return ref == null || ref.getHireDate() == null
+                            ? "-" : ref.getHireDate().toString();
+                })
+                .setHeader(I18n.t("grid.col.hireDate"))
+                .setAutoWidth(true);
+
+        grid.addColumn(t -> joinQualifications(staff(t)))
+                .setHeader(I18n.t("grid.col.qualifications"))
+                .setAutoWidth(true).setFlexGrow(1);
+
+        // ── Enum tags (mirror card tag row: role · contract · gender) ─
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.role"),
+                t -> staff(t) == null ? null : staff(t).getRole(),
+                "staff.role");
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.contract"),
+                t -> staff(t) == null ? null : staff(t).getContractType(),
+                "staff.contract");
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.gender"),
+                t -> staff(t) == null ? null : staff(t).getGender(),
+                "staff.gender");
+
+        // ── Footer tag (mirror card footer) ─────────────────────────
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"),
                 TeacherMinDto::getStatus, "teacher.status");
+
         addCardActionsColumn(grid);
         return true;
     }
+
+    /* ── Photo ──────────────────────────────────────────────────── */
 
     private byte[] downloadPhoto(Long staffId) {
         try {
@@ -153,6 +250,8 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         }
         return null;
     }
+
+    /* ── Search ─────────────────────────────────────────────────── */
 
     @Override
     protected boolean matchesSearch(TeacherMinDto t, String search) {
@@ -168,6 +267,8 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     private boolean contains(String value, String lower) {
         return value != null && value.toLowerCase().contains(lower);
     }
+
+    /* ── Hooks ──────────────────────────────────────────────────── */
 
     @Override
     protected void openCreateDialog() {
@@ -250,9 +351,7 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         }
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Card / dialog helpers
-     * ══════════════════════════════════════════════════════════════ */
+    /* ── Card / dialog helpers ──────────────────────────────────── */
 
     public void deleteTeacher(TeacherMinDto dto) {
         new DeleteTeacherDialog(this, service, dto, this::refresh).open();
