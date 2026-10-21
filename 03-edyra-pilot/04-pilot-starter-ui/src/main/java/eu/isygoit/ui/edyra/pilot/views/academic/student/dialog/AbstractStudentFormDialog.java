@@ -152,10 +152,11 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         return field;
     }
 
+    private static final java.time.format.DateTimeFormatter DATE_FMT =
+            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private static String formatDate(LocalDate date) {
-        return date == null ? "" : date.format(
-                java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
-                        .withLocale(I18n.getCurrentLocale()));
+        return date == null ? "" : date.format(DATE_FMT);
     }
 
     private static TextField requiredText(String labelKey, String placeholderKey) {

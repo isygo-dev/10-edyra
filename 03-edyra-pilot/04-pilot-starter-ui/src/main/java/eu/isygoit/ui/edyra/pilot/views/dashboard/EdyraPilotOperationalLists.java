@@ -14,14 +14,13 @@ import eu.isygoit.i18n.I18n;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 
 public class EdyraPilotOperationalLists extends HorizontalLayout {
 
     private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("d MMM", Locale.getDefault());
+            DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME_FORMAT =
-            DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault());
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final DashboardStatsServiceApi dashboardStatsService;
     private final VerticalLayout activityList = buildPanel(

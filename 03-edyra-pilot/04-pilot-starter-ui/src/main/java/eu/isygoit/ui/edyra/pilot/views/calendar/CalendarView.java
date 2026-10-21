@@ -36,7 +36,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 
 /**
  * Main calendar page.
@@ -52,8 +51,6 @@ import java.util.Locale;
 @PermitAll
 public class CalendarView extends ManagementVerticalView implements HasDynamicTitle {
 
-    private static final DateTimeFormatter SUBTITLE_FMT =
-            DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault());
     private static final DateTimeFormatter DAY_FMT =
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -309,7 +306,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private void updateNavLabels() {
         String titleKey = "calendar.month." + currentDate.getMonth().name();
         String title = I18n.t(titleKey, String.valueOf(currentDate.getYear()));
-        String subtitle = currentDate.format(SUBTITLE_FMT);
+        String subtitle = currentDate.format(DAY_FMT);
 
         navTitle.setText(title);
         navSubtitle.setText(subtitle);

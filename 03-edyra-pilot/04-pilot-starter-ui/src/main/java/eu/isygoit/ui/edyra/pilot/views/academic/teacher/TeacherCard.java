@@ -10,6 +10,7 @@ import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.ProfileCard;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -154,7 +155,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
         }
         if (ref.getHireDate() != null) {
             add(createIconRow(VaadinIcon.CALENDAR,
-                    I18n.t("teacher.card.hire.date"), ref.getHireDate().toString()));
+                    I18n.t("teacher.card.hire.date"), PilotGridColumns.date(ref.getHireDate())));
         }
     }
 

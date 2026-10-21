@@ -31,7 +31,7 @@ import java.time.format.DateTimeFormatter;
  */
 public class RegulationDetailsViewDialog extends PilotDetailsDialog {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy");
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final RegulationDto dto;
 

@@ -14,7 +14,6 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -188,9 +187,10 @@ final class StudentRecordModel {
         return name.isEmpty() ? (StringUtils.hasText(s.getCode()) ? s.getCode() : "-") : name;
     }
 
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     static String date(LocalDate date) {
-        return date == null ? null
-                : date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(I18n.getCurrentLocale()));
+        return date == null ? null : date.format(DATE_FMT);
     }
 
     /* ══════════════════════════════════════════════════════════════

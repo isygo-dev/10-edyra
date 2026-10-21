@@ -198,7 +198,7 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         grid.addColumn(t -> {
                     StaffDto ref = staff(t);
                     return ref == null || ref.getHireDate() == null
-                            ? "-" : ref.getHireDate().toString();
+                            ? "-" : PilotGridColumns.date(ref.getHireDate());
                 })
                 .setHeader(I18n.t("grid.col.hireDate"))
                 .setAutoWidth(true);

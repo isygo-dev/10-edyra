@@ -9,6 +9,7 @@ import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.ProfileCard;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -141,9 +142,7 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         if (profile.getEnrollmentDate() != null) {
             add(createIconRow(VaadinIcon.CALENDAR,
                     I18n.t("student.card.enrollmentDate"),
-                    profile.getEnrollmentDate().format(java.time.format.DateTimeFormatter
-                            .ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
-                            .withLocale(I18n.getCurrentLocale()))));
+                    PilotGridColumns.date(profile.getEnrollmentDate())));
         }
     }
 
