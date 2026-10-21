@@ -2,12 +2,12 @@ package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
-import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
@@ -19,21 +19,24 @@ import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Shared form of the teacher create/update dialogs. One tab sheet holds the
  * teacher tab (code, status, specialization, qualifications) followed by the
- * tabs of the embedded {@link TeacherStaffEditor} (identity, contact,
- * professional, contract, teaching, files). {@code id} is never shown, and both
- * the teacher and the staff {@code code} are read-only.
+ * tabs of the embedded {@link TeacherStaffEditor}.
  *
  * <p>Following the DTO refactoring, the teacher <b>no longer carries</b>
  * {@code firstName}, {@code lastName}, {@code email}, {@code phone}, or
  * {@code hireDate} — all of those belong to the linked {@link StaffDto}
- * ({@link TeacherDto#getStaffRef()}). The staff editor edits them; the teacher
- * save copies the code + reference through {@link #applyStaffLink(TeacherDto, StaffDto)}.
+ * ({@link TeacherDto#getStaffRef()}).
+ *
+ * <p>The teacher-level {@code qualifications} field is a free-value chips
+ * input ({@link MultiSelectComboBox} with custom values allowed) matching the
+ * {@code List<String>} shape it has on {@link TeacherDto}.
  */
 abstract class AbstractTeacherFormDialog extends PilotActionDialog {
 
@@ -45,7 +48,7 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
     TextField codeField;
     ComboBox<IEnumTeacherStatus.Types> statusCombo;
     TextField specializationField;
-    TextArea qualificationsField;
+    MultiSelectComboBox<String> qualificationsField;
 
     /* staff editor */
     TeacherStaffEditor staffEditor;
@@ -70,11 +73,6 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
      * Hooks
      * ------------------------------------------------------------------ */
 
-    /**
-     * Links the teacher to its staff. Identity, contact and hire date are
-     * resolved from the staff reference — nothing is duplicated on the
-     * teacher DTO.
-     */
     static void applyStaffLink(TeacherDto dto, StaffDto staff) {
         dto.setStaff(staff.getCode());
         dto.setStaffRef(staff);
@@ -84,13 +82,39 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         return value == null ? "" : value;
     }
 
-    private static String join(List<String> values) {
-        return values == null ? "" : String.join(", ", values);
+    /** Configures a free-value chips field (custom values allowed). */
+    private static void configureChips(MultiSelectComboBox<String> field) {
+        field.setAllowCustomValue(true);
+        field.setItemLabelGenerator(value -> value);
+        field.setClearButtonVisible(true);
+        field.addCustomValueSetListener(event -> {
+            String newValue = event.getDetail();
+            if (newValue == null || newValue.isBlank()) return;
+            String trimmed = newValue.trim();
+            Set<String> items = new LinkedHashSet<>(field.getListDataView().getItems().toList());
+            items.add(trimmed);
+            field.setItems(items);
+            Set<String> selected = new LinkedHashSet<>(
+                    field.getValue() == null ? Set.of() : field.getValue());
+            selected.add(trimmed);
+            field.setValue(selected);
+        });
     }
 
-    private static List<String> csv(String value) {
-        if (value == null || value.isBlank()) return List.of();
-        return Arrays.stream(value.split(",")).map(String::trim).filter(item -> !item.isEmpty()).toList();
+    private static void populateChips(MultiSelectComboBox<String> field, List<String> values) {
+        Set<String> items = new LinkedHashSet<>();
+        if (values != null) {
+            for (String value : values) {
+                if (value != null && !value.isBlank()) items.add(value.trim());
+            }
+        }
+        field.setItems(items);
+        field.setValue(items);
+    }
+
+    private static List<String> chipsToList(MultiSelectComboBox<String> field) {
+        Set<String> value = field.getValue();
+        return value == null || value.isEmpty() ? List.of() : new ArrayList<>(value);
     }
 
     abstract TeacherDto target();
@@ -137,9 +161,10 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         specializationField = new TextField(I18n.t("teacher.field.specialization"));
         specializationField.setPlaceholder(I18n.t("teacher.field.specialization.placeholder"));
 
-        qualificationsField = PilotDialogLayout.tall(new TextArea(I18n.t("teacher.field.qualifications")));
-        qualificationsField.setPlaceholder(I18n.t("teacher.field.qualifications.placeholder"));
+        // Qualifications — free-value chips
+        qualificationsField = new MultiSelectComboBox<>(I18n.t("teacher.field.qualifications"));
         qualificationsField.setHelperText(I18n.t("teacher.field.qualifications.helper"));
+        configureChips(qualificationsField);
 
         form.add(codeField, statusCombo);
         form.add(specializationField, 2);
@@ -149,25 +174,19 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /**
-     * Fills the teacher-only fields. Identity, contact and hire date are edited
-     * inside the staff tabs — they are not duplicated here.
-     */
+    /** Fills the teacher-only fields (identity/contact/hireDate live in staff tabs). */
     final void fillTeacher(TeacherDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         statusCombo.setValue(dto.getStatus());
         specializationField.setValue(nvl(dto.getSpecialization()));
-        qualificationsField.setValue(join(dto.getQualifications()));
+        populateChips(qualificationsField, dto.getQualifications());
     }
 
-    /**
-     * Copies the teacher-only fields. {@code id}, {@code code} and the staff
-     * link are left untouched.
-     */
+    /** Copies the teacher-only fields; {@code id}, {@code code} and staff link are untouched. */
     final void applyTeacher(TeacherDto dto) {
         dto.setStatus(statusCombo.getValue());
         dto.setSpecialization(specializationField.getValue());
-        dto.setQualifications(csv(qualificationsField.getValue()));
+        dto.setQualifications(chipsToList(qualificationsField));
     }
 
     @Override

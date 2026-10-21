@@ -55,18 +55,17 @@ import java.util.stream.Collectors;
  *   <li><b>Manager</b> is picked from the existing staff list
  *       ({@link StaffFacadeServiceApi#findAllList()}); the current staff is
  *       excluded.</li>
- *   <li><b>Qualifications</b> is a chips input ({@link MultiSelectComboBox} with
- *       custom values allowed) instead of a comma-separated text field. It still
- *       serialises to a comma-separated string on {@link StaffDto#getQualifications()}
- *       because that field is a {@code String}.</li>
+ *   <li><b>Certifications</b>, <b>skills</b>, <b>qualifications</b> and
+ *       <b>trainings</b> are free-value chips
+ *       ({@link MultiSelectComboBox} with custom values allowed), matching the
+ *       {@code List<String>} shape they have on {@link StaffDto}.
+ *       <b>Languages</b> stays enum chips over {@link IEnumLanguage.Types}.</li>
  *   <li><b>Main subject</b> is a single-select picker; <b>secondary subjects</b>
- *       and <b>teaching levels</b> are multi-select pickers, both fed from their
- *       respective {@code findAllList()} endpoints.</li>
+ *       and <b>teaching levels</b> are multi-select pickers.</li>
  * </ul>
  *
- * <p>All four lookup APIs (Department / Service / Subject / SchoolLevel) are
- * resolved through {@link SpringContextUtil} — the dialog constructors keep
- * their existing signatures.
+ * <p>All four lookup APIs are resolved through {@link SpringContextUtil} — the
+ * dialog constructors keep their existing signatures.
  */
 @Slf4j
 final class TeacherStaffEditor {
@@ -129,13 +128,16 @@ final class TeacherStaffEditor {
     private final MultiSelectComboBox<IEnumLanguage.Types> languages =
             new MultiSelectComboBox<>(I18n.t("staff.field.languages"));
 
-    private final TextField certifications = new TextField(I18n.t("staff.field.certifications"));
-    private final TextField skills = new TextField(I18n.t("staff.field.skills"));
-
+    /* Free-value chips */
+    private final MultiSelectComboBox<String> certifications =
+            new MultiSelectComboBox<>(I18n.t("staff.field.certifications"));
+    private final MultiSelectComboBox<String> skills =
+            new MultiSelectComboBox<>(I18n.t("staff.field.skills"));
     private final MultiSelectComboBox<String> qualifications =
             new MultiSelectComboBox<>(I18n.t("staff.field.qualifications"));
+    private final MultiSelectComboBox<String> trainings =
+            new MultiSelectComboBox<>(I18n.t("staff.field.trainings"));
 
-    private final TextField trainings = new TextField(I18n.t("staff.field.trainings"));
     private final TextArea notes = PilotDialogLayout.tall(new TextArea(I18n.t("staff.field.notes")));
 
     private final ProfilePhotoSection photoSection;
@@ -188,21 +190,9 @@ final class TeacherStaffEditor {
         return value == null ? "" : value;
     }
 
-    private static String join(List<String> values) {
-        return values == null ? "" : String.join(", ", values);
-    }
-
     private static String label(String code, String name) {
         if (name != null && !name.isBlank()) return name;
         return code == null ? "" : code;
-    }
-
-    private static List<String> csv(String value) {
-        if (value == null || value.isBlank()) return List.of();
-        return Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(item -> !item.isEmpty())
-                .collect(Collectors.toList());
     }
 
     private static <T> void selectByCode(ComboBox<T> combo, String code, Function<T, String> codeFn) {
@@ -230,6 +220,41 @@ final class TeacherStaffEditor {
                 .id(l.getId()).code(l.getCode()).name(l.getName())
                 .cycle(l.getCycle()).orderIndex(l.getOrderIndex()).status(l.getStatus())
                 .build();
+    }
+
+    /** Configures a free-value chips field (custom values allowed). */
+    private static void configureChips(MultiSelectComboBox<String> field) {
+        field.setAllowCustomValue(true);
+        field.setItemLabelGenerator(value -> value);
+        field.setClearButtonVisible(true);
+        field.addCustomValueSetListener(event -> {
+            String newValue = event.getDetail();
+            if (newValue == null || newValue.isBlank()) return;
+            String trimmed = newValue.trim();
+            Set<String> items = new LinkedHashSet<>(field.getListDataView().getItems().toList());
+            items.add(trimmed);
+            field.setItems(items);
+            Set<String> selected = new LinkedHashSet<>(
+                    field.getValue() == null ? Set.of() : field.getValue());
+            selected.add(trimmed);
+            field.setValue(selected);
+        });
+    }
+
+    private static void populateChips(MultiSelectComboBox<String> field, List<String> values) {
+        Set<String> items = new LinkedHashSet<>();
+        if (values != null) {
+            for (String value : values) {
+                if (value != null && !value.isBlank()) items.add(value.trim());
+            }
+        }
+        field.setItems(items);
+        field.setValue(items);
+    }
+
+    private static List<String> chipsToList(MultiSelectComboBox<String> field) {
+        Set<String> value = field.getValue();
+        return value == null || value.isEmpty() ? List.of() : new ArrayList<>(value);
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -288,7 +313,6 @@ final class TeacherStaffEditor {
         staff.setGrade(grade.getValue());
         staff.setSite(site.getValue());
 
-        // List-based department / service / manager
         DepartmentMinDto dept = department.getValue();
         staff.setDepartment(dept == null ? null : dept.getCode());
         ServiceMinDto svc = service.getValue();
@@ -307,7 +331,6 @@ final class TeacherStaffEditor {
         staff.setWorkSchedule(workSchedule.getValue());
         staff.setRemainingLeaveDays(remainingLeave.getValue() == null ? null : remainingLeave.getValue().intValue());
 
-        // List-based teaching
         SubjectMinDto main = mainSubject.getValue();
         staff.setMainSubject(main == null ? null : main.getCode());
         staff.setMainSubjectRef(main == null ? null : toSubjectDto(main));
@@ -324,12 +347,13 @@ final class TeacherStaffEditor {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList()));
         staff.setLanguages(languages.getValue() == null ? List.of() : List.copyOf(languages.getValue()));
-        staff.setCertifications(csv(certifications.getValue()));
-        staff.setSkills(csv(skills.getValue()));
-        // qualifications is String on the DTO — chips serialise as comma-joined
-        Set<String> quals = qualifications.getValue();
-        staff.setQualifications(quals == null ? List.of() : new ArrayList<>(quals));
-        staff.setTrainings(csv(trainings.getValue()));
+
+        // Free-value chips → List<String> on the DTO
+        staff.setCertifications(chipsToList(certifications));
+        staff.setSkills(chipsToList(skills));
+        staff.setQualifications(chipsToList(qualifications));
+        staff.setTrainings(chipsToList(trainings));
+
         staff.setNotes(notes.getValue());
         return staff;
     }
@@ -398,7 +422,7 @@ final class TeacherStaffEditor {
         workSchedule.setPlaceholder(I18n.t("staff.field.workSchedule.placeholder"));
         staffCategory.setPlaceholder(I18n.t("staff.field.staffCategory.placeholder"));
 
-        // Department / Service (cascade)
+        // Department / Service cascade
         department.setItems(loadDepartments());
         department.setItemLabelGenerator(d -> label(d.getCode(), d.getName()));
         department.setClearButtonVisible(true);
@@ -409,7 +433,7 @@ final class TeacherStaffEditor {
         service.setItemLabelGenerator(s -> label(s.getCode(), s.getName()));
         service.setClearButtonVisible(true);
 
-        // Manager (from staff list, self excluded)
+        // Manager
         manager.setItems(loadStaffForManager());
         manager.setItemLabelGenerator(this::managerLabel);
         manager.setClearButtonVisible(true);
@@ -428,29 +452,21 @@ final class TeacherStaffEditor {
         teachingLevels.setItemLabelGenerator(l -> label(l.getCode(), l.getName()));
         teachingLevels.setClearButtonVisible(true);
 
-        // Languages
+        // Languages — enum chips
         languages.setItems(IEnumLanguage.Types.values());
         languages.setItemLabelGenerator(value -> I18n.t("language." + value.name()));
 
-        // Qualifications — chips, custom values allowed
-        qualifications.setAllowCustomValue(true);
-        qualifications.setItemLabelGenerator(value -> value);
-        qualifications.setClearButtonVisible(true);
-        qualifications.addCustomValueSetListener(event -> {
-            String newValue = event.getDetail();
-            if (newValue == null || newValue.isBlank()) return;
-            Set<String> items = new LinkedHashSet<>(qualifications.getListDataView().getItems().toList());
-            items.add(newValue);
-            qualifications.setItems(items);
-            Set<String> selected = new LinkedHashSet<>(
-                    qualifications.getValue() == null ? Set.of() : qualifications.getValue());
-            selected.add(newValue);
-            qualifications.setValue(selected);
-        });
-
+        // Free-value chips
         certifications.setPlaceholder(I18n.t("staff.field.certifications.placeholder"));
+        configureChips(certifications);
+
         skills.setPlaceholder(I18n.t("staff.field.skills.placeholder"));
+        configureChips(skills);
+
+        configureChips(qualifications);
+
         trainings.setPlaceholder(I18n.t("staff.field.trainings.placeholder"));
+        configureChips(trainings);
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -572,7 +588,7 @@ final class TeacherStaffEditor {
         form.add(role, status);
         form.add(staffCategory, jobTitle);
         form.add(grade, site);
-        form.add(department, service);      // same row, department first
+        form.add(department, service);
         form.add(manager, 2);
         section.add(form);
         return section;
@@ -597,7 +613,7 @@ final class TeacherStaffEditor {
         form.add(teachingLevels, languages);
         form.add(certifications, skills);
         form.add(trainings, 2);
-        form.add(qualifications, 2);        // chips
+        form.add(qualifications, 2);
         form.add(notes, 2);
         section.add(form);
         return section;
@@ -711,10 +727,8 @@ final class TeacherStaffEditor {
         grade.setValue(nvl(staff.getGrade()));
         site.setValue(nvl(staff.getSite()));
 
-        // Department before Service (cascade)
         selectDepartment(staff.getDepartment());
         selectService(staff.getService());
-
         selectManager(staff.getManagerId());
 
         hireDate.setValue(staff.getHireDate());
@@ -730,17 +744,18 @@ final class TeacherStaffEditor {
         remainingLeave.setValue(staff.getRemainingLeaveDays() == null
                 ? null : staff.getRemainingLeaveDays().doubleValue());
 
-        // Teaching
         selectMainSubject(staff);
         selectSecondarySubjects(staff.getSecondarySubjects());
         selectTeachingLevels(staff.getTeachingLevels());
         languages.setValue(staff.getLanguages() == null
                 ? new HashSet<>() : new HashSet<>(staff.getLanguages()));
 
-        certifications.setValue(join(staff.getCertifications()));
-        skills.setValue(join(staff.getSkills()));
-        populateQualifications(staff.getQualifications());   // String → chips
-        trainings.setValue(join(staff.getTrainings()));
+        // Free-value chips
+        populateChips(certifications, staff.getCertifications());
+        populateChips(skills, staff.getSkills());
+        populateChips(qualifications, staff.getQualifications());
+        populateChips(trainings, staff.getTrainings());
+
         notes.setValue(nvl(staff.getNotes()));
     }
 
@@ -755,7 +770,7 @@ final class TeacherStaffEditor {
             department.setItems(items);
             match = stub;
         }
-        department.setValue(match);   // fires filterServicesByDepartment
+        department.setValue(match);
     }
 
     private void selectService(String code) {
@@ -828,11 +843,5 @@ final class TeacherStaffEditor {
         }
         teachingLevels.setItems(items);
         teachingLevels.setValue(matches);
-    }
-
-    private void populateQualifications(List<String> existing) {
-        Set<String> items = new LinkedHashSet<>(existing == null ? List.of() : existing);
-        qualifications.setItems(items);
-        qualifications.setValue(items);
     }
 }

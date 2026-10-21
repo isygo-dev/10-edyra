@@ -42,53 +42,38 @@ import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 /**
  * Shared form of the staff create/update dialogs.
  * <p>
- * The teaching tab uses two subject pickers built on
- * {@link MultiSelectComboBox} so selected values render as chips:
- * <ul>
- *   <li>{@code mainSubjectPicker} — single-select, enforced by
- *       {@link StaffTeachingPickers#singleSubjectPicker}; writes both
- *       {@code mainSubject} (code) and {@code mainSubjectRef} (full DTO).</li>
- *   <li>{@code secondarySubjectsPicker} — multi-select, writes
- *       {@code secondarySubjects}.</li>
- * </ul>
+ * The teaching tab's free-text list fields — {@code certifications},
+ * {@code skills}, {@code qualifications} and {@code trainings} — are
+ * {@link MultiSelectComboBox}es with {@code setAllowCustomValue(true)}: every
+ * entered value becomes a chip, matching the {@code List<String>} shape they
+ * have on {@link StaffDto}. {@code languages} stays a
+ * {@link MultiSelectComboBox} over the {@link IEnumLanguage.Types} enum — enum
+ * chips, not free text.
  * <p>
  * The professional tab's {@code departmentField} and {@code serviceField}
- * are a single-select cascade driven by
- * {@link DepartmentServiceApi} and {@link ServiceServiceApi}:
- * <ul>
- *   <li><b>Department</b> is displayed first; the full {@link DepartmentServiceApi}
- *       catalogue populates it once at build time.</li>
- *   <li><b>Service</b> is filtered on the currently selected department's
- *       {@code code} — only services whose {@code departmentCode} matches are
- *       shown. When no department is selected, the whole catalogue is shown.</li>
- *   <li>Changing the department clears the service if it no longer belongs.</li>
- *   <li>Both pickers <b>store the code</b> on the DTO and <b>display the name</b>;
- *       a minimal stub is added when the persisted code is not in the list.</li>
- * </ul>
+ * are a single-select cascade driven by {@link DepartmentServiceApi} and
+ * {@link ServiceServiceApi}; the department is displayed first, the service is
+ * filtered on the selected department's {@code code}. Both pickers <b>store
+ * the code</b> on the DTO and <b>display the name</b>; a minimal stub is added
+ * when the persisted code is not in the list.
  * <p>
  * The <b>manager</b> is chosen from the existing staff through
- * {@link StaffFacadeServiceApi}: the current staff is automatically excluded
- * (no self-management) via {@link #excludedStaffId()}, labels display
- * {@code firstName lastName (email)}, and a stub {@code #id} label is used
- * when a persisted manager has since been deleted.
- * <p>
- * {@code qualificationsField} is a chips input ({@link MultiSelectComboBox} with
- * custom values allowed) matching the shape of
- * {@link StaffDto#getQualifications()} — a {@code List<String>}.
+ * {@link StaffFacadeServiceApi}: the current staff is excluded via
+ * {@link #excludedStaffId()}, labels display {@code firstName lastName (email)},
+ * and a stub {@code #id} label is used when a persisted manager has since been
+ * deleted.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -136,7 +121,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     ComboBox<DepartmentMinDto> departmentField;
     ComboBox<ServiceMinDto> serviceField;
     TextField siteField;
-    /** Manager of this staff member — picked from the existing staff. */
     ComboBox<StaffMinDto> managerField;
 
     /* contract */
@@ -156,11 +140,13 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     MultiSelectComboBox<SubjectMinDto> secondarySubjectsPicker;
     MultiSelectComboBox<SchoolLevelMinDto> teachingLevelsPicker;
     MultiSelectComboBox<IEnumLanguage.Types> languagesCombo;
-    TextField certificationsField;
-    TextField skillsField;
-    /** Chips — one entry per qualification; maps to {@code List<String>} on the DTO. */
+
+    /* free-value chips — one entry per value, custom values allowed */
+    MultiSelectComboBox<String> certificationsField;
+    MultiSelectComboBox<String> skillsField;
     MultiSelectComboBox<String> qualificationsField;
-    TextField trainingsField;
+    MultiSelectComboBox<String> trainingsField;
+
     TextArea notesField;
 
     /* files */
@@ -209,20 +195,53 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return value == null ? "" : value;
     }
 
-    private static String join(List<String> values) {
-        return values == null ? "" : String.join(", ", values);
-    }
-
     private static String joinNames(String first, String last) {
         return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
     }
 
-    private static List<String> csv(String value) {
-        if (value == null || value.isBlank()) return List.of();
-        return Arrays.stream(value.split(","))
-                .map(String::trim)
-                .filter(item -> !item.isEmpty())
-                .collect(Collectors.toList());
+    /**
+     * Configures a free-value chips field: custom values allowed, single-value
+     * labels, clear button visible, and a listener that adds every newly typed
+     * entry both to the available items and to the current selection.
+     */
+    private static void configureChips(MultiSelectComboBox<String> field) {
+        field.setAllowCustomValue(true);
+        field.setItemLabelGenerator(value -> value);
+        field.setClearButtonVisible(true);
+        field.addCustomValueSetListener(event -> {
+            String newValue = event.getDetail();
+            if (newValue == null || newValue.isBlank()) return;
+            String trimmed = newValue.trim();
+            Set<String> items = new LinkedHashSet<>(field.getListDataView().getItems().toList());
+            items.add(trimmed);
+            field.setItems(items);
+            Set<String> selected = new LinkedHashSet<>(
+                    field.getValue() == null ? Set.of() : field.getValue());
+            selected.add(trimmed);
+            field.setValue(selected);
+        });
+    }
+
+    /**
+     * Populates a free-value chips field from a {@code List<String>}. Blank or
+     * {@code null} entries are dropped, remaining values are trimmed. Each
+     * value becomes both an available item and a selected chip.
+     */
+    private static void populateChips(MultiSelectComboBox<String> field, List<String> values) {
+        Set<String> items = new LinkedHashSet<>();
+        if (values != null) {
+            for (String value : values) {
+                if (value != null && !value.isBlank()) items.add(value.trim());
+            }
+        }
+        field.setItems(items);
+        field.setValue(items);
+    }
+
+    /** Extracts the current chips as a non-null {@link List}. */
+    private static List<String> chipsToList(MultiSelectComboBox<String> field) {
+        Set<String> value = field.getValue();
+        return value == null || value.isEmpty() ? List.of() : new ArrayList<>(value);
     }
 
     abstract String photoButtonKey();
@@ -235,11 +254,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
 
     abstract int emptyLeaveDays();
 
-    /**
-     * Staff id that must <b>not</b> appear in the manager picker — normally the
-     * id of the staff currently being edited. Returns {@code null} for the
-     * create dialog (nothing to exclude).
-     */
     Long excludedStaffId() {
         return null;
     }
@@ -369,20 +383,17 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         gradeField = new TextField(I18n.t("staff.field.grade"));
         siteField = new TextField(I18n.t("staff.field.site"));
 
-        // ── Department (parent) ─────────────────────────────────────
         departmentField = new ComboBox<>(I18n.t("staff.field.department"));
         departmentField.setItems(loadDepartments());
         departmentField.setItemLabelGenerator(d -> label(d.getCode(), d.getName()));
         departmentField.setClearButtonVisible(true);
         departmentField.addValueChangeListener(e -> filterServicesByDepartment(e.getValue()));
 
-        // ── Service (child of Department) ───────────────────────────
         serviceField = new ComboBox<>(I18n.t("staff.field.service"));
-        serviceField.setItems(loadServices());           // populates allServices, then seeds the view
+        serviceField.setItems(loadServices());
         serviceField.setItemLabelGenerator(s -> label(s.getCode(), s.getName()));
         serviceField.setClearButtonVisible(true);
 
-        // ── Manager (picked from the existing staff) ────────────────
         managerField = new ComboBox<>(I18n.t("staff.field.manager"));
         managerField.setItems(loadStaffForManager());
         managerField.setItemLabelGenerator(this::managerLabel);
@@ -391,7 +402,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         form.add(roleCombo, statusCombo);
         form.add(staffCategoryField, jobTitleField);
         form.add(gradeField, siteField);
-        form.add(departmentField, serviceField);          // same row, department first
+        form.add(departmentField, serviceField);
         form.add(managerField, 2);
         section.add(form);
         return section;
@@ -448,36 +459,27 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         secondarySubjectsPicker = StaffTeachingPickers.subjectPicker(subjectService);
         teachingLevelsPicker = StaffTeachingPickers.levelPicker(levelService);
 
+        // Languages — enum chips (fixed option set, not free text)
         languagesCombo = new MultiSelectComboBox<>(I18n.t("staff.field.languages"));
         languagesCombo.setItems(IEnumLanguage.Types.values());
         languagesCombo.setItemLabelGenerator(l -> I18n.t("language." + l.name()));
 
-        certificationsField = new TextField(I18n.t("staff.field.certifications"));
+        // Free-value chips
+        certificationsField = new MultiSelectComboBox<>(I18n.t("staff.field.certifications"));
         certificationsField.setPlaceholder(I18n.t("staff.field.certifications.placeholder"));
-        skillsField = new TextField(I18n.t("staff.field.skills"));
+        configureChips(certificationsField);
+
+        skillsField = new MultiSelectComboBox<>(I18n.t("staff.field.skills"));
         skillsField.setPlaceholder(I18n.t("staff.field.skills.placeholder"));
+        configureChips(skillsField);
 
-        // ── Qualifications — chips, custom values allowed ───────────
-        // Mirrors TeacherStaffEditor and the List<String> shape on StaffDto.
         qualificationsField = new MultiSelectComboBox<>(I18n.t("staff.field.qualifications"));
-        qualificationsField.setAllowCustomValue(true);
-        qualificationsField.setItemLabelGenerator(value -> value);
-        qualificationsField.setClearButtonVisible(true);
-        qualificationsField.addCustomValueSetListener(event -> {
-            String newValue = event.getDetail();
-            if (newValue == null || newValue.isBlank()) return;
-            Set<String> items = new LinkedHashSet<>(
-                    qualificationsField.getListDataView().getItems().toList());
-            items.add(newValue);
-            qualificationsField.setItems(items);
-            Set<String> selected = new LinkedHashSet<>(
-                    qualificationsField.getValue() == null ? Set.of() : qualificationsField.getValue());
-            selected.add(newValue);
-            qualificationsField.setValue(selected);
-        });
+        configureChips(qualificationsField);
 
-        trainingsField = new TextField(I18n.t("staff.field.trainings"));
+        trainingsField = new MultiSelectComboBox<>(I18n.t("staff.field.trainings"));
         trainingsField.setPlaceholder(I18n.t("staff.field.trainings.placeholder"));
+        configureChips(trainingsField);
+
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("staff.field.notes")));
 
         form.add(mainSubjectPicker, secondarySubjectsPicker);
@@ -555,12 +557,8 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         gradeField.setValue(nvl(dto.getGrade()));
         siteField.setValue(nvl(dto.getSite()));
 
-        // Order matters: Department must be set BEFORE Service so the child
-        // picker is already filtered when the persisted service is resolved.
         selectDepartment(dto.getDepartment());
         selectService(dto.getService());
-
-        // Manager is independent of the department/service cascade.
         selectManager(dto.getManagerId());
 
         hireDatePicker.setValue(dto.getHireDate());
@@ -582,16 +580,13 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
 
         languagesCombo.setValue(dto.getLanguages() == null
                 ? new HashSet<>() : new HashSet<>(dto.getLanguages()));
-        certificationsField.setValue(join(dto.getCertifications()));
-        skillsField.setValue(join(dto.getSkills()));
 
-        // Qualifications — populate the chips from the List<String>
-        Set<String> quals = dto.getQualifications() == null
-                ? new LinkedHashSet<>() : new LinkedHashSet<>(dto.getQualifications());
-        qualificationsField.setItems(quals);
-        qualificationsField.setValue(quals);
+        // Free-value chips — populate from the List<String> fields
+        populateChips(certificationsField, dto.getCertifications());
+        populateChips(skillsField, dto.getSkills());
+        populateChips(qualificationsField, dto.getQualifications());
+        populateChips(trainingsField, dto.getTrainings());
 
-        trainingsField.setValue(join(dto.getTrainings()));
         notesField.setValue(nvl(dto.getNotes()));
 
         applyExistingPhoto(dto);
@@ -620,11 +615,8 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         dto.setJobTitle(jobTitleField.getValue());
         dto.setGrade(gradeField.getValue());
 
-        // Department must be written before Service — Service is derived from
-        // the selected Department, and the UI keeps the pair consistent.
         DepartmentMinDto selectedDepartment = departmentField.getValue();
         dto.setDepartment(selectedDepartment == null ? null : selectedDepartment.getCode());
-
         ServiceMinDto selectedService = serviceField.getValue();
         dto.setService(selectedService == null ? null : selectedService.getCode());
 
@@ -659,15 +651,13 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                 teachingLevelsPicker.getSelectedItems()));
         dto.setLanguages(languagesCombo.getValue() == null
                 ? List.of() : List.copyOf(languagesCombo.getValue()));
-        dto.setCertifications(csv(certificationsField.getValue()));
-        dto.setSkills(csv(skillsField.getValue()));
 
-        // Qualifications — Set<String> from chips → List<String> on the DTO
-        Set<String> quals = qualificationsField.getValue();
-        dto.setQualifications(quals == null || quals.isEmpty()
-                ? List.of() : new ArrayList<>(quals));
+        // Free-value chips → List<String> on the DTO
+        dto.setCertifications(chipsToList(certificationsField));
+        dto.setSkills(chipsToList(skillsField));
+        dto.setQualifications(chipsToList(qualificationsField));
+        dto.setTrainings(chipsToList(trainingsField));
 
-        dto.setTrainings(csv(trainingsField.getValue()));
         dto.setNotes(notesField.getValue());
     }
 
@@ -761,7 +751,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                 return;
             }
         }
-        departmentField.setValue(match);   // fires filterServicesByDepartment
+        departmentField.setValue(match);
     }
 
     private void selectService(String code) {
@@ -802,14 +792,9 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Manager picker — choose from the existing staff
+     * Manager picker
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * Loads the staff catalogue once for the manager picker, excluding the
-     * staff currently being edited ({@link #excludedStaffId()}) so a user can
-     * never set themselves as their own manager.
-     */
     private List<StaffMinDto> loadStaffForManager() {
         if (service == null) return List.of();
         List<StaffMinDto> all = new ArrayList<>();
@@ -826,11 +811,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return all;
     }
 
-    /**
-     * Label for the manager combo: {@code firstName lastName (email)} — the
-     * email disambiguates staff members with identical names. Falls back to the
-     * code, then to {@code #id}, so a chip is never empty.
-     */
     private String managerLabel(StaffMinDto s) {
         if (s == null) return "";
         String name = joinNames(s.getFirstName(), s.getLastName());
@@ -844,11 +824,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return name;
     }
 
-    /**
-     * Selects the manager matching {@code managerId}. When the id is not in
-     * the picker (manager since deleted), a minimal stub is added so the value
-     * survives a round-trip and is displayed as {@code #id}.
-     */
     private void selectManager(Long managerId) {
         if (managerId == null) {
             managerField.clear();
