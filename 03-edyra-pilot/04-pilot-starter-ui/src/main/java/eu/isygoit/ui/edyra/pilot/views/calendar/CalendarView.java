@@ -21,6 +21,7 @@ import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -303,15 +304,15 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private void updateNavLabels() {
         String titleKey = "calendar.month." + currentDate.getMonth().name();
         String title = I18n.t(titleKey, String.valueOf(currentDate.getYear()));
-        String subtitle = LocaleAwareDateFormat.format(currentDate);
+        String subtitle = BidiLtr.wrap(LocaleAwareDateFormat.format(currentDate));
 
         navTitle.setText(title);
         navSubtitle.setText(subtitle);
 
         datePicker.setLabel(switch (currentMode) {
             case MONTH -> title;
-            case WEEK -> I18n.t("calendar.week.label", LocaleAwareDateFormat.format(currentDate));
-            case DAY -> LocaleAwareDateFormat.format(currentDate);
+            case WEEK -> I18n.t("calendar.week.label", BidiLtr.wrap(LocaleAwareDateFormat.format(currentDate)));
+            case DAY -> BidiLtr.wrap(LocaleAwareDateFormat.format(currentDate));
         });
     }
 

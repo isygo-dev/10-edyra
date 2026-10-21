@@ -5,6 +5,6 @@ import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableReposito
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface TimeTableSlotRepository extends JpaPagingAndSortingTenantAssignableRepository<TimeTableSlot, Long> {
+public interface TimeTableSlotRepository extends JpaPagingAndSortingRepository<TimeTableSlot, Long> {
 
 }

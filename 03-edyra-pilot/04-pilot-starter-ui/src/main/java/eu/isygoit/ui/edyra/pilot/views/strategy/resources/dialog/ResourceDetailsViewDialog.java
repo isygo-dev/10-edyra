@@ -4,6 +4,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -27,7 +28,7 @@ public class ResourceDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String date(LocalDate value) {
-        return value == null ? "-" : LocaleAwareDateFormat.format(value);
+        return value == null ? "-" : BidiLtr.wrap(LocaleAwareDateFormat.format(value));
     }
 
     private static String formatId(Long id) {

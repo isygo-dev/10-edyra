@@ -14,6 +14,7 @@ import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels.RetentionPolicyPanel;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.retentionpolicy.dialog.DeleteRetentionPolicyDialog;
@@ -105,7 +106,7 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK,
                 I18n.t("retention.field.effectiveDate"),
                 policy.getEffectiveDate() != null
-                        ? LocaleAwareDateFormat.format(policy.getEffectiveDate())
+                        ? BidiLtr.wrap(LocaleAwareDateFormat.format(policy.getEffectiveDate()))
                         : "-"));
 
         boolean autoPurge = Boolean.TRUE.equals(policy.getAutoPurge());

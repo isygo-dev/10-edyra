@@ -30,7 +30,7 @@ import java.time.LocalTime;
                 @Index(name = SchemaIndexConstantName.IDX_SLOT_ROOM, columnList = SchemaColumnConstantName.C_ROOM)
         })
 public class TimeTableSlot extends AuditableEntity<Long>
-        implements ITenantAssignable, DayTimeSlot<LocalTime, IEnumTimeSlotStatus.Types>,
+        implements DayTimeSlot<LocalTime, IEnumTimeSlotStatus.Types>,
         IStatusAssignable<IEnumTimeSlotStatus.Types> {
 
     @Id
@@ -38,10 +38,6 @@ public class TimeTableSlot extends AuditableEntity<Long>
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "timetable_slot_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
-
-    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
-    private String tenant;
 
     @Column(name = SchemaColumnConstantName.C_TITLE, length = 100)
     private String title;

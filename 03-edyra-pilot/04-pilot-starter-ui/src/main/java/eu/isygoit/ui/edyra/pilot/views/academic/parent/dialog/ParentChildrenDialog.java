@@ -14,6 +14,7 @@ import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
@@ -127,7 +128,7 @@ public class ParentChildrenDialog extends DetailsViewDialog {
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("student.field.registration.number"),
                 child.getRegistrationNumber(), false);
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("student.field.enrollment.date"),
-                LocaleAwareDateFormat.format(child.getEnrollmentDate()), false);
+                BidiLtr.wrap(LocaleAwareDateFormat.format(child.getEnrollmentDate())), false);
         Div details = new Div(grid);
         details.addClassName("student-parent-card__details");
 

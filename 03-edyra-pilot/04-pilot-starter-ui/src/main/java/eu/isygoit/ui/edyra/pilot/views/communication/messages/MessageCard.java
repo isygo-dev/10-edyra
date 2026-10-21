@@ -16,6 +16,7 @@ import eu.isygoit.dto.data.MessageMinDto;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.util.List;
@@ -117,7 +118,7 @@ public class MessageCard extends BaseCard<MessageView, Void> {
 
         // Send date
         String sendDate = message.getSendDate() != null
-                ? LocaleAwareDateFormat.format(message.getSendDate())
+                ? BidiLtr.wrap(LocaleAwareDateFormat.format(message.getSendDate()))
                 : "-";
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("message.card.sendDate"), sendDate));
 

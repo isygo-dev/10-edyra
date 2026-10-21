@@ -14,6 +14,7 @@ import eu.isygoit.api.StudentImageServiceApi;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumParentSelection;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.DetailHero;
@@ -91,7 +92,7 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String date(LocalDate value) {
-        return value == null ? "-" : LocaleAwareDateFormat.format(value);
+        return value == null ? "-" : BidiLtr.wrap(LocaleAwareDateFormat.format(value));
     }
 
     private static String yesNo(Boolean value) {

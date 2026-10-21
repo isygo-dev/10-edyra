@@ -7,6 +7,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
@@ -37,7 +38,7 @@ public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String date(LocalDate value) {
-        return LocaleAwareDateFormat.format(value);
+        return BidiLtr.wrap(LocaleAwareDateFormat.format(value));
     }
 
     private static String formatAmount(BigDecimal amount) {

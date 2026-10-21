@@ -5,6 +5,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -64,7 +65,7 @@ public class ReportDetailsDialog extends PilotDetailsDialog {
         // Last generation (server-managed)
         Div genGrid = createDetailGrid();
         String lastGen = dto.getLastGeneratedAt() != null
-                ? LocaleAwareDateFormat.format(dto.getLastGeneratedAt())
+                ? BidiLtr.wrap(LocaleAwareDateFormat.format(dto.getLastGeneratedAt()))
                 : I18n.t("report.field.not.generated");
         addFieldToGrid(genGrid, VaadinIcon.CALENDAR, I18n.t("report.field.last.generated"), lastGen);
         addFieldToGrid(genGrid, VaadinIcon.USER, I18n.t("report.field.last.generated.by"),

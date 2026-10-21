@@ -10,6 +10,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.calendar.EventCard;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
@@ -33,7 +34,7 @@ public class DayEventsDialog extends PilotActionDialog {
                            List<CalendarEventMinDto> events,
                            Runnable onRefresh) {
         super(I18n.t("calendar.day.events.title",
-                        LocaleAwareDateFormat.format(date)),
+                        BidiLtr.wrap(LocaleAwareDateFormat.format(date))),
                 onRefresh);
         this.service = service;
         this.date = date;

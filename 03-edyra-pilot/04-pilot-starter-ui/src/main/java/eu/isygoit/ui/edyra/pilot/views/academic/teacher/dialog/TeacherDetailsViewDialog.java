@@ -19,6 +19,7 @@ import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.DetailHero;
@@ -130,7 +131,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String date(java.time.LocalDate value) {
-        return value == null ? "-" : LocaleAwareDateFormat.format(value);
+        return value == null ? "-" : BidiLtr.wrap(LocaleAwareDateFormat.format(value));
     }
 
     private static String subjectNames(List<SubjectDto> values) {

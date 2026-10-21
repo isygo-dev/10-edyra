@@ -21,6 +21,7 @@ import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.notification.AppNotifications;
@@ -184,7 +185,7 @@ public class StudentRecordView extends Div implements HasUrlParameter<Long>, Has
         facts.addClassName("record-hero__facts");
         addFact(facts, VaadinIcon.ENVELOPE, student.getEmail());
         addFact(facts, VaadinIcon.PHONE, PhoneField.forDisplay(student.getPhone()));
-        addFact(facts, VaadinIcon.CALENDAR, StudentRecordModel.date(student.getEnrollmentDate()));
+        addFact(facts, VaadinIcon.CALENDAR, BidiLtr.wrap(StudentRecordModel.date(student.getEnrollmentDate())));
         if (student.getClasses() != null && !student.getClasses().isEmpty()) {
             addFact(facts, VaadinIcon.GROUP, String.join(", ", student.getClasses().stream()
                     .map(c -> StringUtils.hasText(c.getName()) ? c.getName() : c.getCode())

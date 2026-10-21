@@ -5,6 +5,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.KpiDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -65,7 +66,7 @@ public class KpiDetailsDialog extends PilotDetailsDialog {
         addFieldToGrid(valuesGrid, VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("kpi.field.alertThreshold"),
                 withUnit(dto.getAlertThreshold(), dto.getUnit()));
         addFieldToGrid(valuesGrid, VaadinIcon.CALENDAR, I18n.t("kpi.field.lastCalculated"),
-                dto.getLastCalculated() != null ? LocaleAwareDateFormat.format(dto.getLastCalculated()) : "-");
+                dto.getLastCalculated() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(dto.getLastCalculated())) : "-");
         addTab(I18n.t("kpi.dialog.section.values"),
                 createSection(I18n.t("kpi.dialog.section.values"), valuesGrid));
 

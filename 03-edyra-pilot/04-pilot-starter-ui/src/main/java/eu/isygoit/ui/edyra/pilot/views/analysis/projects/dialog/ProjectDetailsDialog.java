@@ -7,6 +7,7 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.dto.data.MilestoneDto;
 import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -35,11 +36,11 @@ public class ProjectDetailsDialog extends PilotDetailsDialog {
     }
 
     private static String date(LocalDate d) {
-        return d == null ? "-" : LocaleAwareDateFormat.format(d);
+        return d == null ? "-" : BidiLtr.wrap(LocaleAwareDateFormat.format(d));
     }
 
     private static String dateTime(LocalDateTime value) {
-        return value != null ? LocaleAwareDateFormat.format(value) : "-";
+        return value != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(value)) : "-";
     }
 
     private void buildContent() {

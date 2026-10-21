@@ -9,6 +9,7 @@ import eu.isygoit.dto.data.AssignmentDto;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
@@ -43,11 +44,11 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
      * ══════════════════════════════════════════════════════════════ */
 
     private static String date(LocalDate value) {
-        return value == null ? "-" : LocaleAwareDateFormat.format(value);
+        return value == null ? "-" : BidiLtr.wrap(LocaleAwareDateFormat.format(value));
     }
 
     private static String dateTime(LocalDateTime value) {
-        return value == null ? "-" : LocaleAwareDateFormat.format(value);
+        return value == null ? "-" : BidiLtr.wrap(LocaleAwareDateFormat.format(value));
     }
 
     private static String yesNo(Boolean value) {
@@ -135,8 +136,8 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
             String period = a.getAssignmentDate() == null
                     ? "-"
                     : a.getEndDate() != null
-                    ? LocaleAwareDateFormat.format(a.getAssignmentDate()) + " → " + LocaleAwareDateFormat.format(a.getEndDate())
-                    : I18n.t("enrollment.details.assignment.active", LocaleAwareDateFormat.format(a.getAssignmentDate()));
+                    ? BidiLtr.wrap(LocaleAwareDateFormat.format(a.getAssignmentDate())) + " → " + BidiLtr.wrap(LocaleAwareDateFormat.format(a.getEndDate()))
+                    : I18n.t("enrollment.details.assignment.active", BidiLtr.wrap(LocaleAwareDateFormat.format(a.getAssignmentDate())));
 
             HorizontalLayout value = new HorizontalLayout();
             value.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -167,7 +168,7 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
 
             String amount = amount(p.getAmount() != null ? p.getAmount() : 0.0);
             String info = p.getPaymentDate() != null
-                    ? I18n.t("enrollment.details.payment.on", amount, LocaleAwareDateFormat.format(p.getPaymentDate()))
+                    ? I18n.t("enrollment.details.payment.on", amount, BidiLtr.wrap(LocaleAwareDateFormat.format(p.getPaymentDate())))
                     : amount;
 
             HorizontalLayout value = new HorizontalLayout();

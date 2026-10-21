@@ -13,6 +13,7 @@ import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog.DeleteIncidentDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog.UpdateIncidentDialog;
@@ -86,10 +87,10 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         bodyContainer.removeAll();
 
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("incident.field.reportedDate"),
-                incident.getReportedDate() != null ? LocaleAwareDateFormat.format(incident.getReportedDate()) : "-"));
+                incident.getReportedDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(incident.getReportedDate())) : "-"));
         if (incident.getResolvedDate() != null) {
             bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK, I18n.t("incident.field.resolvedDate"),
-                    LocaleAwareDateFormat.format(incident.getResolvedDate())));
+                    BidiLtr.wrap(LocaleAwareDateFormat.format(incident.getResolvedDate()))));
         }
         bodyContainer.add(createInfoRow(VaadinIcon.USER, I18n.t("incident.field.reportedBy"), incident.getReportedBy()));
         if (incident.getAssignedTo() != null && !incident.getAssignedTo().isBlank()) {

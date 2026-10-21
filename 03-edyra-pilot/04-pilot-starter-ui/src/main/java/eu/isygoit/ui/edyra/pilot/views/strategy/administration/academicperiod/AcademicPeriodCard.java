@@ -15,6 +15,7 @@ import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 import lombok.extern.slf4j.Slf4j;
@@ -132,8 +133,8 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
                 parentView.schoolYearLabel(period.getSchoolYear())
         ));
 
-        String start = period.getStartDate() != null ? LocaleAwareDateFormat.format(period.getStartDate()) : "-";
-        String end = period.getEndDate() != null ? LocaleAwareDateFormat.format(period.getEndDate()) : "-";
+        String start = period.getStartDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(period.getStartDate())) : "-";
+        String end = period.getEndDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(period.getEndDate())) : "-";
 
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("period.field.start"), start));
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("period.field.end"), end));

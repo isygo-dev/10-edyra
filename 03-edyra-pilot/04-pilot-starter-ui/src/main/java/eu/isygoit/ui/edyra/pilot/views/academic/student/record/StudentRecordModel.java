@@ -90,7 +90,7 @@ final class StudentRecordModel {
                 Entry.of("student.field.last.name", s.getLastName()),
                 Entry.of("student.field.gender", s.getGender() == null ? null
                         : PilotEnumTag.label(s.getGender(), "student.gender")),
-                Entry.of("student.field.birth.date", birthDate(s.getBirthDate())),
+                Entry.ltr("student.field.birth.date", birthDate(s.getBirthDate())),
                 Entry.of("student.field.birth.place", s.getBirthPlace()),
                 Entry.of("student.field.national.id", s.getNationalId()),
                 Entry.of("student.field.nationality", s.getNationality()));
@@ -99,7 +99,7 @@ final class StudentRecordModel {
     private static List<Entry> contact(StudentDto s) {
         return List.of(
                 Entry.of("student.field.email", s.getEmail()),
-                Entry.of("student.field.phone", s.getPhone()),
+                Entry.phone("student.field.phone", s.getPhone()),
                 Entry.wide("student.field.address", s.getAddress()),
                 Entry.of("student.field.city", s.getCity()),
                 Entry.of("student.field.postal.code", s.getPostalCode()),
@@ -120,7 +120,7 @@ final class StudentRecordModel {
                         ? StudentAcademicPickers.categoryLabel(s.getStudentCategory()) : null),
                 Entry.of("student.field.status", s.getStatus() == null ? null
                         : PilotEnumTag.label(s.getStatus(), "student.status")),
-                Entry.of("student.field.enrollment.date", date(s.getEnrollmentDate())),
+                Entry.ltr("student.field.enrollment.date", date(s.getEnrollmentDate())),
                 Entry.of("student.field.admission.number", s.getAdmissionNumber()),
                 Entry.of("student.field.registration.number", s.getRegistrationNumber()),
                 Entry.of("student.field.previous.school", s.getPreviousSchool()),
@@ -230,28 +230,41 @@ final class StudentRecordModel {
 
     /**
      * One displayed value. {@code label == null} makes a plain message, {@code heading} a sub-title inside a section,
-     * {@code wide} a value that takes the full width, {@code chips} a list rendered as tags.
+     * {@code wide} a value that takes the full width, {@code chips} a list rendered as tags, {@code forceLtr} a value
+     * (e.g. a phone number) that must never be bidi-reordered regardless of document/page direction.
      */
-    record Entry(String label, String value, List<String> chips, boolean wide, boolean heading) {
+    record Entry(String label, String value, List<String> chips, boolean wide, boolean heading, boolean forceLtr) {
 
         static Entry of(String labelKey, String value) {
-            return new Entry(I18n.t(labelKey), value, List.of(), false, false);
+            return new Entry(I18n.t(labelKey), value, List.of(), false, false, false);
+        }
+
+        /**
+         * A value with no strong-direction character of its own (a phone number, a date):
+         * must never be bidi-reordered, in a Vaadin screen or the shared PDF alike.
+         */
+        static Entry ltr(String labelKey, String value) {
+            return new Entry(I18n.t(labelKey), value, List.of(), false, false, true);
+        }
+
+        static Entry phone(String labelKey, String value) {
+            return ltr(labelKey, value);
         }
 
         static Entry wide(String labelKey, String value) {
-            return new Entry(I18n.t(labelKey), value, List.of(), true, false);
+            return new Entry(I18n.t(labelKey), value, List.of(), true, false, false);
         }
 
         static Entry chips(String labelKey, List<String> chips) {
-            return new Entry(I18n.t(labelKey), null, chips, true, false);
+            return new Entry(I18n.t(labelKey), null, chips, true, false, false);
         }
 
         static Entry heading(String text) {
-            return new Entry(text, null, List.of(), true, true);
+            return new Entry(text, null, List.of(), true, true, false);
         }
 
         static Entry message(String text) {
-            return new Entry(null, text, List.of(), true, false);
+            return new Entry(null, text, List.of(), true, false, false);
         }
     }
 

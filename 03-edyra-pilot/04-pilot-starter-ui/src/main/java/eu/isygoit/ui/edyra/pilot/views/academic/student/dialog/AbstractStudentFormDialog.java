@@ -26,6 +26,7 @@ import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.component.PhoneField;
@@ -154,7 +155,7 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
     }
 
     private static String formatDate(LocalDate date) {
-        return date == null ? "" : LocaleAwareDateFormat.format(date);
+        return date == null ? "" : BidiLtr.wrap(LocaleAwareDateFormat.format(date));
     }
 
     private static TextField requiredText(String labelKey, String placeholderKey) {

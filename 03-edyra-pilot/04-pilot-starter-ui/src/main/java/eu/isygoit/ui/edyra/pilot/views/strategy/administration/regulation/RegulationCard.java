@@ -14,6 +14,7 @@ import eu.isygoit.dto.data.RegulationMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
@@ -148,9 +149,9 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         LocalDate to = regulation.getEffectiveTo();
         if (from == null && to == null) return I18n.t("regulation.field.effective.always");
         StringBuilder sb = new StringBuilder();
-        sb.append(from != null ? LocaleAwareDateFormat.format(from) : "…");
+        sb.append(from != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(from)) : "…");
         sb.append(" → ");
-        sb.append(to != null ? LocaleAwareDateFormat.format(to) : "∞");
+        sb.append(to != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(to)) : "∞");
         return sb.toString();
     }
 

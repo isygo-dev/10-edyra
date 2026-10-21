@@ -8,6 +8,7 @@ import eu.isygoit.dto.data.QuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumQuestionType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -44,9 +45,9 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
                 dto.getTargetProfiles() != null && !dto.getTargetProfiles().isEmpty()
                         ? String.join(", ", dto.getTargetProfiles()) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("survey.field.startDate"),
-                dto.getStartDate() != null ? LocaleAwareDateFormat.format(dto.getStartDate()) : "-");
+                dto.getStartDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(dto.getStartDate())) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("survey.field.endDate"),
-                dto.getEndDate() != null ? LocaleAwareDateFormat.format(dto.getEndDate()) : "-");
+                dto.getEndDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(dto.getEndDate())) : "-");
         PilotEnumTag.addDetailField(infoGrid, VaadinIcon.TAG, I18n.t("survey.field.status"),
                 dto.getStatus(), "survey.status");
         addFieldToGrid(infoGrid, VaadinIcon.USERS, I18n.t("survey.field.responses"),
@@ -82,11 +83,11 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
                         + (q.getOptions() != null && !q.getOptions().isEmpty()
                         ? String.join(", ", q.getOptions()) : "-")));
                 qBlock.add(new Span(I18n.t("common.audit.createdAt") + ": "
-                        + (q.getCreateDate() != null ? LocaleAwareDateFormat.format(q.getCreateDate()) : "-")));
+                        + (q.getCreateDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(q.getCreateDate())) : "-")));
                 qBlock.add(new Span(I18n.t("common.audit.createdBy") + ": "
                         + (q.getCreatedBy() != null ? q.getCreatedBy() : "-")));
                 qBlock.add(new Span(I18n.t("common.audit.updatedAt") + ": "
-                        + (q.getUpdateDate() != null ? LocaleAwareDateFormat.format(q.getUpdateDate()) : "-")));
+                        + (q.getUpdateDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(q.getUpdateDate())) : "-")));
                 qBlock.add(new Span(I18n.t("common.audit.updatedBy") + ": "
                         + (q.getUpdatedBy() != null ? q.getUpdatedBy() : "-")));
 

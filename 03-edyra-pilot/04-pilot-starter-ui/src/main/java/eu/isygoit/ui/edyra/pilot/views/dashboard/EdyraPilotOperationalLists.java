@@ -10,6 +10,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.time.LocalDate;
@@ -141,11 +142,11 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
     }
 
     private String format(LocalDate date) {
-        return date == null ? "—" : LocaleAwareDateFormat.format(date);
+        return date == null ? "—" : BidiLtr.wrap(LocaleAwareDateFormat.format(date));
     }
 
     private String format(LocalDateTime dateTime) {
-        return dateTime == null ? "—" : LocaleAwareDateFormat.format(dateTime);
+        return dateTime == null ? "—" : BidiLtr.wrap(LocaleAwareDateFormat.format(dateTime));
     }
 
     private String valueOrDash(String value) {

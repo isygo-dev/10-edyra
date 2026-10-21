@@ -12,6 +12,7 @@ import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
@@ -83,8 +84,8 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        String start = year.getStartDate() != null ? LocaleAwareDateFormat.format(year.getStartDate()) : "-";
-        String end = year.getEndDate() != null ? LocaleAwareDateFormat.format(year.getEndDate()) : "-";
+        String start = year.getStartDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(year.getStartDate())) : "-";
+        String end = year.getEndDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(year.getEndDate())) : "-";
 
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("school.year.start"), start));
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("school.year.end"), end));

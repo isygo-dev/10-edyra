@@ -15,6 +15,7 @@ import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumRegulationMode;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.dialog.DialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
@@ -45,7 +46,7 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
      * ══════════════════════════════════════════════════════════════ */
 
     private static String formatDate(LocalDate date) {
-        return date != null ? LocaleAwareDateFormat.format(date) : "-";
+        return date != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(date)) : "-";
     }
 
     /* ══════════════════════════════════════════════════════════════

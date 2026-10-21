@@ -20,6 +20,7 @@ import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.RowCard;
 import eu.isygoit.ui.common.component.RowCardList;
@@ -98,7 +99,7 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String date(LocalDate value) {
-        return value == null ? "-" : LocaleAwareDateFormat.format(value);
+        return value == null ? "-" : BidiLtr.wrap(LocaleAwareDateFormat.format(value));
     }
 
     /* ══════════════════════════════════════════════════════════════

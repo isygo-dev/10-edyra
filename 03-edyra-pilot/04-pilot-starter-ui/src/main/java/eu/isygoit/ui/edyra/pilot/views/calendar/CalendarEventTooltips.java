@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.calendar;
 
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.time.LocalDateTime;
@@ -83,14 +84,14 @@ public final class CalendarEventTooltips {
         if (start == null && end == null) return null;
         if (start != null && end != null) {
             if (start.toLocalDate().equals(end.toLocalDate())) {
-                return LocaleAwareDateFormat.format(start.toLocalDate()) + " · "
+                return BidiLtr.wrap(LocaleAwareDateFormat.format(start.toLocalDate())) + " · "
                         + start.format(TIME_FMT) + " – " + end.format(TIME_FMT);
             }
-            return LocaleAwareDateFormat.format(start.toLocalDate()) + " " + start.format(TIME_FMT)
-                    + " → " + LocaleAwareDateFormat.format(end.toLocalDate()) + " " + end.format(TIME_FMT);
+            return BidiLtr.wrap(LocaleAwareDateFormat.format(start.toLocalDate())) + " " + start.format(TIME_FMT)
+                    + " → " + BidiLtr.wrap(LocaleAwareDateFormat.format(end.toLocalDate())) + " " + end.format(TIME_FMT);
         }
         LocalDateTime only = start != null ? start : end;
-        return LocaleAwareDateFormat.format(only.toLocalDate()) + " · " + only.format(TIME_FMT);
+        return BidiLtr.wrap(LocaleAwareDateFormat.format(only.toLocalDate())) + " · " + only.format(TIME_FMT);
     }
 
     private static String truncate(String s) {

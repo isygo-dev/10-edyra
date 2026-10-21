@@ -2,6 +2,7 @@ package eu.isygoit.controller;
 
 import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.TimeTableSlotServiceApi;
+import eu.isygoit.com.rest.controller.impl.MappedCrudController;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.dto.data.TimetableSlotMinDto;
@@ -26,6 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
         minMapper = TimeTableSlotMinMapper.class,
         service = TimeTableSlotService.class)
 public class TimeTableSlotController
-        extends MappedCrudTenantController<Long, TimeTableSlot, TimetableSlotMinDto, TimetableSlotDto, TimeTableSlotService>
+        extends MappedCrudController<Long, TimeTableSlot, TimetableSlotMinDto, TimetableSlotDto, TimeTableSlotService>
         implements TimeTableSlotServiceApi {
 }

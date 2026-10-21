@@ -1,6 +1,7 @@
 package eu.isygoit.service.impl;
 
 import eu.isygoit.annotation.InjectRepository;
+import eu.isygoit.com.rest.service.CrudService;
 import eu.isygoit.com.rest.service.tenancy.CrudTenantService;
 import eu.isygoit.model.TimeTableSlot;
 import eu.isygoit.repository.TimeTableSlotRepository;
@@ -14,6 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @InjectRepository(value = TimeTableSlotRepository.class)
 public class TimeTableSlotService
-        extends CrudTenantService<Long, TimeTableSlot, TimeTableSlotRepository>
+        extends CrudService<Long, TimeTableSlot, TimeTableSlotRepository>
         implements ITimeTableSlotService {
 }

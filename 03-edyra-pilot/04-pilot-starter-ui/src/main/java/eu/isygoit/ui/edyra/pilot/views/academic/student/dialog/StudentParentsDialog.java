@@ -18,6 +18,7 @@ import eu.isygoit.enums.IEnumParentSelection;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.dialog.DialogLayout;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
@@ -211,7 +212,7 @@ public class StudentParentsDialog extends DetailsViewDialog {
             addFieldToGrid(grid, VaadinIcon.FLAG, I18n.t("parent.field.nationality"), full.getNationality(), false);
             LocalDate birth = full.getBirthDate();
             addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("parent.field.birth.date"),
-                    LocaleAwareDateFormat.format(birth), false);
+                    BidiLtr.wrap(LocaleAwareDateFormat.format(birth)), false);
             addFieldToGrid(grid, VaadinIcon.CREDIT_CARD, I18n.t("parent.field.national.id"), full.getNationalId(), false);
         }
         Div wrapper = new Div(grid);

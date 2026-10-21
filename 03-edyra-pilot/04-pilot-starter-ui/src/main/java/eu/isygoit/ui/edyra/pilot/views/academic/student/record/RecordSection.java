@@ -8,6 +8,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PhoneField;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
@@ -103,7 +104,8 @@ class RecordSection extends Div {
             return field;
         }
         boolean blank = !StringUtils.hasText(entry.value());
-        Span value = new Span(blank ? EMPTY : entry.value());
+        Span value = new Span(blank ? EMPTY
+                : entry.forceLtr() ? PhoneField.forDisplay(entry.value()) : entry.value());
         value.addClassName("record-field__value");
         if (blank) {
             value.addClassName("record-field__value--empty");

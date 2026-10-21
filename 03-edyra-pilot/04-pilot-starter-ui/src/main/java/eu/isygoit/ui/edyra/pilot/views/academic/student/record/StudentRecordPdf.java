@@ -126,9 +126,21 @@ final class StudentRecordPdf {
         }
     }
 
-    private static void addFact(List<String[]> facts, String labelKey, String value) {
+    /**
+     * One label/value row of the facts strip. {@code forceLtr} is for values that must never
+     * be bidi-reordered regardless of document direction (e.g. a phone number) — see
+     * {@link #ltrValue(String, Font)}.
+     */
+    private record Fact(String label, String value, boolean forceLtr) {
+    }
+
+    private static void addFact(List<Fact> facts, String labelKey, String value) {
+        addFact(facts, labelKey, value, false);
+    }
+
+    private static void addFact(List<Fact> facts, String labelKey, String value, boolean forceLtr) {
         if (StringUtils.hasText(value)) {
-            facts.add(new String[]{I18n.t(labelKey), value});
+            facts.add(new Fact(I18n.t(labelKey), value, forceLtr));
         }
     }
 
@@ -386,11 +398,11 @@ final class StudentRecordPdf {
      * Light strip under the band with the key contact facts (email, phone, enrolment date, classes).
      */
     private PdfPTable facts(StudentDto student) {
-        List<String[]> facts = new java.util.ArrayList<>();
+        List<Fact> facts = new java.util.ArrayList<>();
         addFact(facts, "record.pdf.reference", reference);
         addFact(facts, "student.field.email", student.getEmail());
-        addFact(facts, "student.field.phone", student.getPhone());
-        addFact(facts, "student.field.enrollment.date", StudentRecordModel.date(student.getEnrollmentDate()));
+        addFact(facts, "student.field.phone", student.getPhone(), true);
+        addFact(facts, "student.field.enrollment.date", StudentRecordModel.date(student.getEnrollmentDate()), true);
         if (student.getClasses() != null) {
             addFact(facts, "student.field.classes", student.getClasses().stream()
                     .map(c -> StringUtils.hasText(c.getName()) ? c.getName() : c.getCode())
@@ -402,12 +414,17 @@ final class StudentRecordPdf {
         PdfPTable table = new PdfPTable(facts.size());
         table.setWidthPercentage(100);
         table.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
-        for (String[] fact : facts) {
+        Font valueFont = new Font(base, 9.5f, Font.NORMAL, INK);
+        for (Fact fact : facts) {
             PdfPCell cell = cell(BRAND_SOFT, 8);
             cell.setPaddingLeft(14);
             cell.setPaddingRight(14);
-            cell.addElement(paragraph(fact[0].toUpperCase(I18n.getCurrentLocale()), labelFont));
-            cell.addElement(paragraph(fact[1], new Font(base, 9.5f, Font.NORMAL, INK)));
+            cell.addElement(paragraph(fact.label().toUpperCase(I18n.getCurrentLocale()), labelFont));
+            if (fact.forceLtr() && rtl) {
+                cell.addElement(ltrValue(fact.value(), valueFont));
+            } else {
+                cell.addElement(paragraph(fact.value(), valueFont));
+            }
             table.addCell(cell);
         }
         return table;
@@ -492,7 +509,8 @@ final class StudentRecordPdf {
 
     private PdfPCell valueCell(StudentRecordModel.Entry entry, int colspan, BaseColor background) {
         String value = entry.chips().isEmpty() ? text(entry.value()) : String.join("   \u2022   ", entry.chips());
-        return span(ph(value, valueFont), colspan, background);
+        return entry.forceLtr() ? ltrSpan(ph(value, valueFont), colspan, background)
+                : span(ph(value, valueFont), colspan, background);
     }
 
     private PdfPCell span(Phrase phrase, int colspan, BaseColor background) {
@@ -503,6 +521,22 @@ final class StudentRecordPdf {
         cell.setBorderColor(LINE);
         cell.setPadding(5);
         cell.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
+        return cell;
+    }
+
+    /**
+     * Same as {@link #span(Phrase, int, BaseColor)} but always left-to-right, for a value
+     * (e.g. a phone number) that must never be bidi-reordered regardless of document direction.
+     */
+    private PdfPCell ltrSpan(Phrase phrase, int colspan, BaseColor background) {
+        PdfPCell cell = new PdfPCell(phrase);
+        cell.setColspan(colspan);
+        cell.setBackgroundColor(background);
+        cell.setBorder(Rectangle.BOTTOM);
+        cell.setBorderColor(LINE);
+        cell.setPadding(5);
+        cell.setHorizontalAlignment(Element.ALIGN_LEFT);
+        cell.setRunDirection(PdfWriter.RUN_DIRECTION_LTR);
         return cell;
     }
 
@@ -530,6 +564,25 @@ final class StudentRecordPdf {
         table.addCell(gap);
         table.addCell(parentCard(unit.mother()));
         return table;
+    }
+
+    /**
+     * A value that must stay left-to-right even inside a right-to-left (Arabic) cell —
+     * a phone number, say: a one-cell table carrying its own {@code RUN_DIRECTION_LTR},
+     * nested inside the surrounding cell, the same trick {@link #urlLine()} uses for the
+     * signature line. Unlike {@link #paragraph(String, Font)} this never follows {@link #rtl}.
+     */
+    private PdfPTable ltrValue(String text, Font font) {
+        PdfPTable value = new PdfPTable(1);
+        value.setWidthPercentage(100);
+        value.setRunDirection(PdfWriter.RUN_DIRECTION_LTR);
+        PdfPCell cell = new PdfPCell(new Phrase(text, font));
+        cell.setBorder(Rectangle.NO_BORDER);
+        cell.setPadding(0);
+        cell.setHorizontalAlignment(Element.ALIGN_LEFT);
+        cell.setRunDirection(PdfWriter.RUN_DIRECTION_LTR);
+        value.addCell(cell);
+        return value;
     }
 
     /**
@@ -632,9 +685,9 @@ final class StudentRecordPdf {
 
         // details
         BaseColor bg = BaseColor.WHITE;
-        for (String[] detail : parent.details()) {
-            card.addCell(detailCell(detail[0], labelFont, bg));
-            card.addCell(detailCell(detail[1], new Font(base, 9, Font.NORMAL, INK), bg));
+        for (StudentRecordFamily.Detail detail : parent.details()) {
+            card.addCell(detailCell(detail.label(), labelFont, bg));
+            card.addCell(detailCell(detail.value(), new Font(base, 9, Font.NORMAL, INK), bg, detail.forceLtr()));
             bg = bg == BaseColor.WHITE ? ZEBRA : BaseColor.WHITE;
         }
 
@@ -647,14 +700,23 @@ final class StudentRecordPdf {
     }
 
     private PdfPCell detailCell(String text, Font font, BaseColor background) {
+        return detailCell(text, font, background, false);
+    }
+
+    /**
+     * {@code forceLtr} is for a value (e.g. a phone number) that must stay left-to-right and
+     * left-aligned regardless of document direction — see {@link #ltrValue(String, Font)}.
+     */
+    private PdfPCell detailCell(String text, Font font, BaseColor background, boolean forceLtr) {
         PdfPCell cell = new PdfPCell(ph(text, font));
         cell.setBackgroundColor(background);
         cell.setBorder(Rectangle.BOTTOM);
         cell.setBorderColor(LINE);
         cell.setBorderWidthBottom(0.4f);
         cell.setPadding(5);
-        cell.setHorizontalAlignment(start());
-        cell.setRunDirection(rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR);
+        cell.setHorizontalAlignment(forceLtr ? Element.ALIGN_LEFT : start());
+        cell.setRunDirection(forceLtr ? PdfWriter.RUN_DIRECTION_LTR
+                : (rtl ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR));
         return cell;
     }
 

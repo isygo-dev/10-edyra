@@ -14,6 +14,7 @@ import eu.isygoit.dto.data.SurveyMinDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.util.List;
@@ -93,8 +94,8 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
 
         String dates = "-";
         if (survey.getStartDate() != null && survey.getEndDate() != null) {
-            dates = LocaleAwareDateFormat.format(survey.getStartDate())
-                    + " → " + LocaleAwareDateFormat.format(survey.getEndDate());
+            dates = BidiLtr.wrap(LocaleAwareDateFormat.format(survey.getStartDate()))
+                    + " → " + BidiLtr.wrap(LocaleAwareDateFormat.format(survey.getEndDate()));
         }
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("survey.card.dates"), dates));
 

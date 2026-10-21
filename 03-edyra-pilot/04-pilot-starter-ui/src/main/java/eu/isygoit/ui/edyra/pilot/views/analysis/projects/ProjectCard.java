@@ -16,6 +16,7 @@ import eu.isygoit.dto.data.ProjectMinDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.time.LocalDate;
@@ -41,7 +42,7 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
     }
 
     private static String date(LocalDate d) {
-        return d == null ? "-" : LocaleAwareDateFormat.format(d);
+        return d == null ? "-" : BidiLtr.wrap(LocaleAwareDateFormat.format(d));
     }
 
     @Override

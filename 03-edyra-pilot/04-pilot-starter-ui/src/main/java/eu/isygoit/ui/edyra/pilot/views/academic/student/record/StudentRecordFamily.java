@@ -12,6 +12,7 @@ import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentParentLinkDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PhoneField;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -83,24 +84,28 @@ final class StudentRecordFamily {
             }
         }
 
-        List<String[]> details = new ArrayList<>();
-        add(details, "parent.field.phone", parent.getPhone());
+        List<Detail> details = new ArrayList<>();
+        add(details, "parent.field.phone", parent.getPhone(), true);
         add(details, "parent.field.email", parent.getEmail());
         if (parent instanceof ParentDto full) {
-            add(details, "parent.field.phone.alt", full.getPhoneAlt());
+            add(details, "parent.field.phone.alt", full.getPhoneAlt(), true);
             add(details, "parent.field.occupation", full.getOccupation());
             add(details, "parent.field.employer", full.getEmployer());
             add(details, "parent.field.address", address(full));
             add(details, "parent.field.nationality", full.getNationality());
-            add(details, "parent.field.birth.date", StudentRecordModel.date(full.getBirthDate()));
+            add(details, "parent.field.birth.date", StudentRecordModel.date(full.getBirthDate()), true);
             add(details, "parent.field.national.id", full.getNationalId());
         }
         return new Parent(roleLabel, name(parent), parent.getCode(), photo, details, false);
     }
 
-    private static void add(List<String[]> details, String labelKey, String value) {
+    private static void add(List<Detail> details, String labelKey, String value) {
+        add(details, labelKey, value, false);
+    }
+
+    private static void add(List<Detail> details, String labelKey, String value, boolean forceLtr) {
         if (StringUtils.hasText(value)) {
-            details.add(new String[]{I18n.t(labelKey), value});
+            details.add(new Detail(I18n.t(labelKey), value, forceLtr));
         }
     }
 
@@ -164,10 +169,11 @@ final class StudentRecordFamily {
         if (!parent.details().isEmpty()) {
             Div fields = new Div();
             fields.addClassName("record-parent-card__details");
-            for (String[] detail : parent.details()) {
-                Span label = new Span(detail[0]);
+            for (Detail detail : parent.details()) {
+                Span label = new Span(detail.label());
                 label.addClassName("record-field__label");
-                Span value = new Span(detail[1]);
+                Span value = new Span(detail.forceLtr()
+                        ? PhoneField.forDisplay(detail.value()) : detail.value());
                 value.addClassName("record-field__value");
                 Div field = new Div(label, value);
                 field.addClassName("record-field");
@@ -198,7 +204,14 @@ final class StudentRecordFamily {
     /**
      * One parent card. {@code details} are label/value pairs (empty values already dropped).
      */
-    record Parent(String role, String name, String code, byte[] photo, List<String[]> details, boolean missing) {
+    record Parent(String role, String name, String code, byte[] photo, List<Detail> details, boolean missing) {
+    }
+
+    /**
+     * One label/value row of a parent card. {@code forceLtr} is for values that must never be
+     * bidi-reordered regardless of document/page direction (e.g. a phone number).
+     */
+    record Detail(String label, String value, boolean forceLtr) {
     }
 
     /**
