@@ -184,7 +184,7 @@ public class StaffDto extends StaffMinDto {
     /**
      * Free-form qualifications text.
      */
-    private String qualifications;
+    private List<String> qualifications;
 
     /**
      * Continuous professional development entries.

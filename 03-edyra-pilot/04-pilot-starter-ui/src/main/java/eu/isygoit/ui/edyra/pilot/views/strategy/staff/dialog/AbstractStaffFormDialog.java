@@ -45,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -84,6 +85,10 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * (no self-management) via {@link #excludedStaffId()}, labels display
  * {@code firstName lastName (email)}, and a stub {@code #id} label is used
  * when a persisted manager has since been deleted.
+ * <p>
+ * {@code qualificationsField} is a chips input ({@link MultiSelectComboBox} with
+ * custom values allowed) matching the shape of
+ * {@link StaffDto#getQualifications()} — a {@code List<String>}.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -153,7 +158,8 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     MultiSelectComboBox<IEnumLanguage.Types> languagesCombo;
     TextField certificationsField;
     TextField skillsField;
-    TextArea qualificationsField;
+    /** Chips — one entry per qualification; maps to {@code List<String>} on the DTO. */
+    MultiSelectComboBox<String> qualificationsField;
     TextField trainingsField;
     TextArea notesField;
 
@@ -364,7 +370,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         siteField = new TextField(I18n.t("staff.field.site"));
 
         // ── Department (parent) ─────────────────────────────────────
-        // Loaded once; no filtering logic lives on it beyond cascading to Service.
         departmentField = new ComboBox<>(I18n.t("staff.field.department"));
         departmentField.setItems(loadDepartments());
         departmentField.setItemLabelGenerator(d -> label(d.getCode(), d.getName()));
@@ -372,15 +377,12 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         departmentField.addValueChangeListener(e -> filterServicesByDepartment(e.getValue()));
 
         // ── Service (child of Department) ───────────────────────────
-        // Backed by the full catalogue; the visible items are a filtered view
-        // driven by departmentField's value.
         serviceField = new ComboBox<>(I18n.t("staff.field.service"));
         serviceField.setItems(loadServices());           // populates allServices, then seeds the view
         serviceField.setItemLabelGenerator(s -> label(s.getCode(), s.getName()));
         serviceField.setClearButtonVisible(true);
 
         // ── Manager (picked from the existing staff) ────────────────
-        // Self is excluded via excludedStaffId(); labels are "First Last (email)".
         managerField = new ComboBox<>(I18n.t("staff.field.manager"));
         managerField.setItems(loadStaffForManager());
         managerField.setItemLabelGenerator(this::managerLabel);
@@ -454,7 +456,26 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         certificationsField.setPlaceholder(I18n.t("staff.field.certifications.placeholder"));
         skillsField = new TextField(I18n.t("staff.field.skills"));
         skillsField.setPlaceholder(I18n.t("staff.field.skills.placeholder"));
-        qualificationsField = PilotDialogLayout.tall(new TextArea(I18n.t("staff.field.qualifications")));
+
+        // ── Qualifications — chips, custom values allowed ───────────
+        // Mirrors TeacherStaffEditor and the List<String> shape on StaffDto.
+        qualificationsField = new MultiSelectComboBox<>(I18n.t("staff.field.qualifications"));
+        qualificationsField.setAllowCustomValue(true);
+        qualificationsField.setItemLabelGenerator(value -> value);
+        qualificationsField.setClearButtonVisible(true);
+        qualificationsField.addCustomValueSetListener(event -> {
+            String newValue = event.getDetail();
+            if (newValue == null || newValue.isBlank()) return;
+            Set<String> items = new LinkedHashSet<>(
+                    qualificationsField.getListDataView().getItems().toList());
+            items.add(newValue);
+            qualificationsField.setItems(items);
+            Set<String> selected = new LinkedHashSet<>(
+                    qualificationsField.getValue() == null ? Set.of() : qualificationsField.getValue());
+            selected.add(newValue);
+            qualificationsField.setValue(selected);
+        });
+
         trainingsField = new TextField(I18n.t("staff.field.trainings"));
         trainingsField.setPlaceholder(I18n.t("staff.field.trainings.placeholder"));
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("staff.field.notes")));
@@ -563,7 +584,13 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                 ? new HashSet<>() : new HashSet<>(dto.getLanguages()));
         certificationsField.setValue(join(dto.getCertifications()));
         skillsField.setValue(join(dto.getSkills()));
-        qualificationsField.setValue(nvl(dto.getQualifications()));
+
+        // Qualifications — populate the chips from the List<String>
+        Set<String> quals = dto.getQualifications() == null
+                ? new LinkedHashSet<>() : new LinkedHashSet<>(dto.getQualifications());
+        qualificationsField.setItems(quals);
+        qualificationsField.setValue(quals);
+
         trainingsField.setValue(join(dto.getTrainings()));
         notesField.setValue(nvl(dto.getNotes()));
 
@@ -634,7 +661,12 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                 ? List.of() : List.copyOf(languagesCombo.getValue()));
         dto.setCertifications(csv(certificationsField.getValue()));
         dto.setSkills(csv(skillsField.getValue()));
-        dto.setQualifications(qualificationsField.getValue());
+
+        // Qualifications — Set<String> from chips → List<String> on the DTO
+        Set<String> quals = qualificationsField.getValue();
+        dto.setQualifications(quals == null || quals.isEmpty()
+                ? List.of() : new ArrayList<>(quals));
+
         dto.setTrainings(csv(trainingsField.getValue()));
         dto.setNotes(notesField.getValue());
     }

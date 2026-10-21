@@ -294,9 +294,15 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_SKILL, length = 100)
     private List<String> skills;
 
-    @Lob
-    @Column(name = SchemaColumnConstantName.C_QUALIFICATIONS)
-    private String qualifications;
+    @ElementCollection
+    @CollectionTable(
+            name = SchemaTableConstantName.T_STAFF_QUALIFICATIONS,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_STAFF,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_QUALIFS_REF_STAFF))
+    )
+    @Column(name = SchemaColumnConstantName.C_QUALIFICATION, length = 200)
+    private List<String> qualifications;
 
     @ElementCollection
     @CollectionTable(

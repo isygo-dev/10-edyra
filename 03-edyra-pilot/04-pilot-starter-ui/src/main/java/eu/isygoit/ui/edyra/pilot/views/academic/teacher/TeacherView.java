@@ -4,9 +4,13 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
+import eu.isygoit.api.DepartmentServiceApi;
+import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
+import eu.isygoit.dto.data.DepartmentMinDto;
+import eu.isygoit.dto.data.ServiceMinDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.dto.data.TeacherMinDto;
@@ -27,12 +31,15 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * EDYRA Pilot — Gestion des enseignants.
  *
- * <p>Following the DTO refactoring, teacher identity / contact fields are
- * resolved through {@link TeacherMinDto#getStaffRef()}.
+ * <p>Teacher identity / contact fields are resolved through
+ * {@link TeacherMinDto#getStaffRef()}. Department and service names are resolved
+ * lazily via {@link #departmentName(String)} / {@link #serviceName(String)},
+ * consumed by the card and by the details dialog.
  */
 @Slf4j
 @RouteScope
@@ -42,12 +49,23 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
 
     private final TeacherServiceApi service;
     private final StaffFacadeServiceApi staffService;
+    private final DepartmentServiceApi departmentLookupApi;
+    private final ServiceServiceApi serviceLookupApi;
     private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
 
+    private Map<String, String> departmentNameByCode = Map.of();
+    private Map<String, String> serviceNameByCode = Map.of();
+    private boolean lookupsLoaded = false;
+
     @Autowired
-    public TeacherView(TeacherServiceApi service, StaffFacadeServiceApi staffService) {
+    public TeacherView(TeacherServiceApi service,
+                       StaffFacadeServiceApi staffService,
+                       DepartmentServiceApi departmentLookupApi,
+                       ServiceServiceApi serviceLookupApi) {
         this.service = service;
         this.staffService = staffService;
+        this.departmentLookupApi = departmentLookupApi;
+        this.serviceLookupApi = serviceLookupApi;
         initPaginatedView();
     }
 
@@ -183,12 +201,66 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     @Override protected String getLoadErrorKey() { return "teacher.view.load.error"; }
     @Override public String getPageTitle() { return I18n.t("teacher.view.title"); }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Code → name resolvers (used by TeacherCard and details dialog)
+     * ══════════════════════════════════════════════════════════════ */
+
+    public String departmentName(String code) {
+        if (code == null || code.isBlank()) return null;
+        ensureLookups();
+        return departmentNameByCode.getOrDefault(code, code);
+    }
+
+    public String serviceName(String code) {
+        if (code == null || code.isBlank()) return null;
+        ensureLookups();
+        return serviceNameByCode.getOrDefault(code, code);
+    }
+
+    private void ensureLookups() {
+        if (lookupsLoaded) return;
+        lookupsLoaded = true;
+        try {
+            List<DepartmentMinDto> items = departmentLookupApi.findAllList().getBody();
+            if (items != null) {
+                departmentNameByCode = items.stream()
+                        .filter(d -> d.getCode() != null && !d.getCode().isBlank())
+                        .collect(Collectors.toMap(
+                                DepartmentMinDto::getCode,
+                                d -> (d.getName() != null && !d.getName().isBlank())
+                                        ? d.getName() : d.getCode(),
+                                (a, b) -> a));
+            }
+        } catch (Exception e) {
+            log.warn("Could not load departments for name resolution", e);
+        }
+        try {
+            List<ServiceMinDto> items = serviceLookupApi.findAllList().getBody();
+            if (items != null) {
+                serviceNameByCode = items.stream()
+                        .filter(s -> s.getCode() != null && !s.getCode().isBlank())
+                        .collect(Collectors.toMap(
+                                ServiceMinDto::getCode,
+                                s -> (s.getName() != null && !s.getName().isBlank())
+                                        ? s.getName() : s.getCode(),
+                                (a, b) -> a));
+            }
+        } catch (Exception e) {
+            log.warn("Could not load services for name resolution", e);
+        }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Card / dialog helpers
+     * ══════════════════════════════════════════════════════════════ */
+
     public void deleteTeacher(TeacherMinDto dto) {
         new DeleteTeacherDialog(this, service, dto, this::refresh).open();
     }
 
     public void openDetailsDialog(TeacherMinDto dto) {
-        new TeacherDetailsViewDialog(fetchFull(dto), service, staffService).open();
+        new TeacherDetailsViewDialog(fetchFull(dto), service, staffService,
+                departmentLookupApi, serviceLookupApi).open();
     }
 
     public void openUpdateDialog(TeacherMinDto dto) {

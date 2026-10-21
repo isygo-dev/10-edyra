@@ -19,22 +19,13 @@ import java.util.List;
 /**
  * Card view for a single {@link TeacherMinDto}.
  *
- * <p>Following the DTO refactoring, {@link TeacherMinDto} carries only
- * {@code code}, {@code status} and the linked {@link StaffDto} reference. All
- * staff-related data (name, email, phone, job title, service, site, hire date,
- * qualifications) is read from {@link TeacherMinDto#getStaffRef()}; the
- * teacher-specific fields {@code specialization} and teacher-level
- * {@code qualifications} are exposed by {@code TeacherDto} and shown in the
- * details dialog.
+ * <p>Department and service display their <b>resolved name</b> (via
+ * {@link TeacherView#departmentName(String)} / {@link TeacherView#serviceName(String)});
+ * the stored code is exposed through the native {@code title} attribute on the
+ * row (browser tooltip).
  *
- * <p>Layout (inherited from {@link ProfileCard}):
- * <ul>
- *   <li><b>Header</b> — code badge + staff title + full name over staff email.</li>
- *   <li><b>Body</b>   — icon rows: phone, job title, service, site, hire date,
- *       qualifications (all from the staff reference).</li>
- *   <li><b>Enum tags</b> — staff role + contract type + gender.</li>
- *   <li><b>Footer</b> — teacher status (left) + Details / Edit / Delete (right).</li>
- * </ul>
+ * <p>{@link StaffDto#getQualifications()} is a list — it is joined with
+ * {@code ", "} and the row is skipped entirely when the list is null or empty.
  */
 public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
 
@@ -61,6 +52,21 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
 
     private static String nz(String s) {
         return s == null || s.isBlank() ? "-" : s;
+    }
+
+    private static boolean hasEntries(List<String> values) {
+        return values != null && !values.isEmpty();
+    }
+
+    private Component iconRowWithTooltip(VaadinIcon icon, String label, String value, String tooltip) {
+        Component row = createIconRow(icon, label, value);
+        if (tooltip != null && !tooltip.isBlank()
+                && value != null && !value.isBlank()
+                && !tooltip.equals(value)) {
+            row.getElement().setAttribute("title", tooltip);
+            row.getElement().getStyle().set("cursor", "help");
+        }
+        return row;
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -92,10 +98,6 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
         };
     }
 
-    /**
-     * Uses the linked staff member's name — {@link TeacherMinDto} no longer
-     * carries {@code firstName}/{@code lastName}.
-     */
     @Override
     protected String profileFullName() {
         StaffDto ref = staff();
@@ -111,7 +113,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Body — teacher status + staff data
+     * Body
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -124,9 +126,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
     @Override
     protected void buildBodyRows() {
         StaffDto ref = staff();
-        if (ref == null) {
-            return;
-        }
+        if (ref == null) return;
 
         if (StringUtils.hasText(ref.getPhone())) {
             add(createIconRow(VaadinIcon.PHONE,
@@ -136,9 +136,17 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
             add(createIconRow(VaadinIcon.BRIEFCASE,
                     I18n.t("teacher.card.jobTitle"), ref.getJobTitle()));
         }
+        if (StringUtils.hasText(ref.getDepartment())) {
+            add(iconRowWithTooltip(VaadinIcon.BUILDING,
+                    I18n.t("staff.field.department"),
+                    parentView.departmentName(ref.getDepartment()),
+                    ref.getDepartment()));
+        }
         if (StringUtils.hasText(ref.getService())) {
-            add(createIconRow(VaadinIcon.CUBES,
-                    I18n.t("teacher.card.service"), ref.getService()));
+            add(iconRowWithTooltip(VaadinIcon.CUBES,
+                    I18n.t("staff.field.service"),
+                    parentView.serviceName(ref.getService()),
+                    ref.getService()));
         }
         if (StringUtils.hasText(ref.getSite())) {
             add(createIconRow(VaadinIcon.MAP_MARKER,
@@ -148,22 +156,22 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
             add(createIconRow(VaadinIcon.CALENDAR,
                     I18n.t("teacher.card.hire.date"), ref.getHireDate().toString()));
         }
-        if (StringUtils.hasText(ref.getQualifications())) {
+        // qualifications is a List<String> now — join before display, skip when empty
+        if (hasEntries(ref.getQualifications())) {
             add(createIconRow(VaadinIcon.DIPLOMA,
-                    I18n.t("teacher.card.qualifications"), ref.getQualifications()));
+                    I18n.t("teacher.card.qualifications"),
+                    String.join(", ", ref.getQualifications())));
         }
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Enum tags — staff role, contract, gender
+     * Enum tags
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
     protected Component buildEnumTags() {
         StaffDto ref = staff();
-        if (ref == null) {
-            return null;
-        }
+        if (ref == null) return null;
         Span role = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(ref.getRole(), "staff.role");
         Span contractType = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
                 ref.getContractType(), "staff.contract");
@@ -172,7 +180,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Actions — Details → Edit → Delete
+     * Actions
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
@@ -187,9 +195,6 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
-    /**
-     * Business code (teacher code) as the primary line of the card.
-     */
     @Override
     protected void buildHeader() {
         super.buildHeader();

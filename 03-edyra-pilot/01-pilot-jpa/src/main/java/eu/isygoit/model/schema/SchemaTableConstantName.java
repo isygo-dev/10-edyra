@@ -164,4 +164,5 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_SERVICE_FILE_TAGS = "T_SERVICE_FILE_TAGS";
     String T_DEPARTMENT_LINKED_FILE = "T_DEPARTMENT_LINKED_FILE";
     String T_SERVICE_LINKED_FILE = "T_SERVICE_LINKED_FILE";
+    String T_STAFF_QUALIFICATIONS = "T_STAFF_QUALIFICATIONS";
 }
