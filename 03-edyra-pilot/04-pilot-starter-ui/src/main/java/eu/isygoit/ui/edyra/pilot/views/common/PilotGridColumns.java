@@ -11,13 +11,13 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.async.ContextAwareAsync;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -30,10 +30,6 @@ import java.util.function.Function;
  */
 @Slf4j
 public final class PilotGridColumns {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
 
     private PilotGridColumns() {
     }
@@ -61,11 +57,11 @@ public final class PilotGridColumns {
     }
 
     public static String date(LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FMT);
+        return value == null ? "-" : LocaleAwareDateFormat.format(value);
     }
 
     public static String dateTime(LocalDateTime value) {
-        return value == null ? "-" : value.format(DATE_TIME_FMT);
+        return value == null ? "-" : LocaleAwareDateFormat.format(value);
     }
 
     /**

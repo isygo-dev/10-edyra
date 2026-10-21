@@ -16,14 +16,12 @@ import eu.isygoit.dto.data.ProjectMinDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class ProjectCard extends BaseCard<ProjectView, Void> {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final ProjectMinDto project;
     private final Runnable onRefresh;
@@ -43,7 +41,7 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
     }
 
     private static String date(LocalDate d) {
-        return d == null ? "-" : d.format(DATE_FMT);
+        return d == null ? "-" : LocaleAwareDateFormat.format(d);
     }
 
     @Override

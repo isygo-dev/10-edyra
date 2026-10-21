@@ -17,6 +17,7 @@ import eu.isygoit.dto.data.ServiceMinDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
@@ -29,7 +30,6 @@ import org.springframework.http.ResponseEntity;
 
 import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -57,8 +57,6 @@ import java.util.stream.Collectors;
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class StaffDetailsViewDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final StaffDto dto;
     private final StaffFacadeServiceApi service;
@@ -119,7 +117,7 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String date(LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FMT);
+        return value == null ? "-" : LocaleAwareDateFormat.format(value);
     }
 
     private static String subject(SubjectDto subject) {

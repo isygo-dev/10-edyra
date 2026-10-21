@@ -5,11 +5,10 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
-
-import java.time.format.DateTimeFormatter;
 
 /**
  * Read-only view of a {@link ReportDto}: every DTO field except {@code id}
@@ -17,8 +16,6 @@ import java.time.format.DateTimeFormatter;
  * their own tab.
  */
 public class ReportDetailsDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final ReportDto dto;
 
@@ -67,7 +64,7 @@ public class ReportDetailsDialog extends PilotDetailsDialog {
         // Last generation (server-managed)
         Div genGrid = createDetailGrid();
         String lastGen = dto.getLastGeneratedAt() != null
-                ? dto.getLastGeneratedAt().format(DATE_TIME_FORMATTER)
+                ? LocaleAwareDateFormat.format(dto.getLastGeneratedAt())
                 : I18n.t("report.field.not.generated");
         addFieldToGrid(genGrid, VaadinIcon.CALENDAR, I18n.t("report.field.last.generated"), lastGen);
         addFieldToGrid(genGrid, VaadinIcon.USER, I18n.t("report.field.last.generated.by"),

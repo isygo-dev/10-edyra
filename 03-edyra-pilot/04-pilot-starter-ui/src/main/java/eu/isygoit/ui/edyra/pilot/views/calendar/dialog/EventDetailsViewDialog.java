@@ -4,19 +4,17 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Read-only view of a {@link CalendarEventDto}: every field except {@code id} (never displayed).
  */
 public class EventDetailsViewDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final CalendarEventDto dto;
 
@@ -28,7 +26,7 @@ public class EventDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String dateTime(LocalDateTime value) {
-        return value == null ? "-" : value.format(DATE_TIME_FMT);
+        return value == null ? "-" : LocaleAwareDateFormat.format(value);
     }
 
     private static String yesNo(Boolean value) {

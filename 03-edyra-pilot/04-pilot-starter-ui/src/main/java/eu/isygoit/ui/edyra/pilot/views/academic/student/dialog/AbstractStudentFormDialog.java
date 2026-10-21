@@ -26,6 +26,7 @@ import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
@@ -152,11 +153,8 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         return field;
     }
 
-    private static final java.time.format.DateTimeFormatter DATE_FMT =
-            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
     private static String formatDate(LocalDate date) {
-        return date == null ? "" : date.format(DATE_FMT);
+        return date == null ? "" : LocaleAwareDateFormat.format(date);
     }
 
     private static TextField requiredText(String labelKey, String placeholderKey) {

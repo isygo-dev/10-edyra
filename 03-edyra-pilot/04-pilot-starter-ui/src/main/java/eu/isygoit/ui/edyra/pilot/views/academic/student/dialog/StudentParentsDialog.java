@@ -18,6 +18,7 @@ import eu.isygoit.enums.IEnumParentSelection;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.dialog.DialogLayout;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +29,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -45,8 +45,6 @@ import java.util.stream.Stream;
  */
 @Slf4j
 public class StudentParentsDialog extends DetailsViewDialog {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final ParentFacadeServiceApi parentService;
 
@@ -212,7 +210,7 @@ public class StudentParentsDialog extends DetailsViewDialog {
             addFieldToGrid(grid, VaadinIcon.FLAG, I18n.t("parent.field.nationality"), full.getNationality(), false);
             LocalDate birth = full.getBirthDate();
             addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("parent.field.birth.date"),
-                    birth == null ? null : birth.format(DATE_FMT.withLocale(I18n.getCurrentLocale())), false);
+                    LocaleAwareDateFormat.format(birth), false);
             addFieldToGrid(grid, VaadinIcon.CREDIT_CARD, I18n.t("parent.field.national.id"), full.getNationalId(), false);
         }
         Div wrapper = new Div(grid);

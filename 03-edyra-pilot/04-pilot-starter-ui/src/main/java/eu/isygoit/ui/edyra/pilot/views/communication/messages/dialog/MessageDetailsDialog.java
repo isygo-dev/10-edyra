@@ -7,12 +7,12 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.dto.data.ReceiptDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 
@@ -22,8 +22,6 @@ import java.util.List;
  * in their own tab.
  */
 public class MessageDetailsDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final MessageDto dto;
 
@@ -36,7 +34,7 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
     }
 
     private static String dateTime(LocalDateTime value) {
-        return value != null ? value.format(DATE_FORMATTER) : "-";
+        return value != null ? LocaleAwareDateFormat.format(value) : "-";
     }
 
     private static String joinOrDash(List<String> list) {

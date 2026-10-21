@@ -7,13 +7,13 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.dto.data.MilestoneDto;
 import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 
@@ -23,9 +23,6 @@ import java.util.List;
  * read-only; audit fields live in their own tab.
  */
 public class ProjectDetailsDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final ProjectDto dto;
 
@@ -38,11 +35,11 @@ public class ProjectDetailsDialog extends PilotDetailsDialog {
     }
 
     private static String date(LocalDate d) {
-        return d == null ? "-" : d.format(FORMATTER);
+        return d == null ? "-" : LocaleAwareDateFormat.format(d);
     }
 
     private static String dateTime(LocalDateTime value) {
-        return value != null ? value.format(DATE_TIME_FORMATTER) : "-";
+        return value != null ? LocaleAwareDateFormat.format(value) : "-";
     }
 
     private void buildContent() {

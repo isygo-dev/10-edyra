@@ -14,11 +14,11 @@ import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.compliance.dialog.DeleteComplianceDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.compliance.dialog.UpdateComplianceDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels.ComplianceListPanel;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
@@ -82,17 +82,16 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
         if (compliance.getAssessmentDate() != null) {
             bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR,
                     I18n.t("compliance.field.assessmentDate"),
-                    compliance.getAssessmentDate().format(formatter)));
+                    LocaleAwareDateFormat.format(compliance.getAssessmentDate())));
         }
         if (compliance.getNextAssessmentDate() != null) {
             bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK,
                     I18n.t("compliance.field.nextAssessment"),
-                    compliance.getNextAssessmentDate().format(formatter)));
+                    LocaleAwareDateFormat.format(compliance.getNextAssessmentDate())));
         }
         if (compliance.getResponsible() != null && !compliance.getResponsible().isBlank()) {
             bodyContainer.add(createInfoRow(VaadinIcon.USER,

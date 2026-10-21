@@ -13,16 +13,14 @@ import eu.isygoit.api.RiskAssessmentServiceApi;
 import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels.RiskAssessmentPanel;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.riskassessment.dialog.DeleteRiskAssessmentDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.riskassessment.dialog.UpdateRiskAssessmentDialog;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final RiskAssessmentDto risk;
     private final RiskAssessmentServiceApi service;
@@ -98,10 +96,10 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
                 I18n.t("risk.field.category"), nvl(risk.getCategory())));
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR,
                 I18n.t("risk.field.assessmentDate"),
-                risk.getAssessmentDate() != null ? risk.getAssessmentDate().format(DATE_FMT) : "-"));
+                risk.getAssessmentDate() != null ? LocaleAwareDateFormat.format(risk.getAssessmentDate()) : "-"));
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK,
                 I18n.t("risk.field.reviewDate"),
-                risk.getReviewDate() != null ? risk.getReviewDate().format(DATE_FMT) : "-"));
+                risk.getReviewDate() != null ? LocaleAwareDateFormat.format(risk.getReviewDate()) : "-"));
 
         if (risk.getMitigationPlan() != null && !risk.getMitigationPlan().isBlank()) {
             bodyContainer.add(createInfoRow(VaadinIcon.AMBULANCE,

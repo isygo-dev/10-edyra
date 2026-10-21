@@ -13,13 +13,12 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.EnrollmentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
 
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private final EnrollmentMinDto enrollment;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
@@ -110,7 +109,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         // Date d'inscription
         if (enrollment.getRegistrationDate() != null) {
             bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("enrollment.card.registration.date"),
-                    enrollment.getRegistrationDate().format(DATE_FORMATTER)));
+                    LocaleAwareDateFormat.format(enrollment.getRegistrationDate())));
         }
 
         // Année scolaire

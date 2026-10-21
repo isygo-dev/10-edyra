@@ -15,13 +15,13 @@ import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumRegulationMode;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.dialog.DialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Read-only view of a {@link RegulationDto}: every DTO field except {@code id}
@@ -30,8 +30,6 @@ import java.time.format.DateTimeFormatter;
  * chips; VALUE and SCRIPT payloads get dedicated code blocks.
  */
 public class RegulationDetailsViewDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final RegulationDto dto;
 
@@ -47,7 +45,7 @@ public class RegulationDetailsViewDialog extends PilotDetailsDialog {
      * ══════════════════════════════════════════════════════════════ */
 
     private static String formatDate(LocalDate date) {
-        return date != null ? date.format(DATE_FMT) : "-";
+        return date != null ? LocaleAwareDateFormat.format(date) : "-";
     }
 
     /* ══════════════════════════════════════════════════════════════

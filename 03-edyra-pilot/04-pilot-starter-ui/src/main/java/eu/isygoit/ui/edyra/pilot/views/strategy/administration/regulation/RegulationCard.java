@@ -14,15 +14,13 @@ import eu.isygoit.dto.data.RegulationMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class RegulationCard extends BaseCard<AdministrationView, Void> {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final RegulationMinDto regulation;
     private final Runnable onRefresh;
@@ -150,9 +148,9 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         LocalDate to = regulation.getEffectiveTo();
         if (from == null && to == null) return I18n.t("regulation.field.effective.always");
         StringBuilder sb = new StringBuilder();
-        sb.append(from != null ? from.format(DATE_FMT) : "…");
+        sb.append(from != null ? LocaleAwareDateFormat.format(from) : "…");
         sb.append(" → ");
-        sb.append(to != null ? to.format(DATE_FMT) : "∞");
+        sb.append(to != null ? LocaleAwareDateFormat.format(to) : "∞");
         return sb.toString();
     }
 

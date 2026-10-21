@@ -10,17 +10,12 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 public class EdyraPilotOperationalLists extends HorizontalLayout {
-
-    private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATE_TIME_FORMAT =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final DashboardStatsServiceApi dashboardStatsService;
     private final VerticalLayout activityList = buildPanel(
@@ -146,11 +141,11 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
     }
 
     private String format(LocalDate date) {
-        return date == null ? "—" : date.format(DATE_FORMAT);
+        return date == null ? "—" : LocaleAwareDateFormat.format(date);
     }
 
     private String format(LocalDateTime dateTime) {
-        return dateTime == null ? "—" : dateTime.format(DATE_TIME_FORMAT);
+        return dateTime == null ? "—" : LocaleAwareDateFormat.format(dateTime);
     }
 
     private String valueOrDash(String value) {

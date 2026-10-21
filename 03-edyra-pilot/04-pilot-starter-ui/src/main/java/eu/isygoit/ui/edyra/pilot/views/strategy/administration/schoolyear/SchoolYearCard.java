@@ -12,9 +12,9 @@ import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
@@ -83,9 +83,8 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        String start = year.getStartDate() != null ? year.getStartDate().format(formatter) : "-";
-        String end = year.getEndDate() != null ? year.getEndDate().format(formatter) : "-";
+        String start = year.getStartDate() != null ? LocaleAwareDateFormat.format(year.getStartDate()) : "-";
+        String end = year.getEndDate() != null ? LocaleAwareDateFormat.format(year.getEndDate()) : "-";
 
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("school.year.start"), start));
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("school.year.end"), end));

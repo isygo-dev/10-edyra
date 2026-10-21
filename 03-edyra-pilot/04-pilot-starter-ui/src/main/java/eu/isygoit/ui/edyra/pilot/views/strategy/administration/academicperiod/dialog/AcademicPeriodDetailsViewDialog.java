@@ -9,6 +9,7 @@ import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -16,7 +17,6 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Read-only view of an {@link AcademicPeriodDto}: every DTO field except
@@ -28,8 +28,6 @@ import java.time.format.DateTimeFormatter;
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final AcademicPeriodDto dto;
     private final AcademicPeriodFacadeServiceApi service;
@@ -67,7 +65,7 @@ public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String formatDate(LocalDate value) {
-        return value != null ? value.format(DATE_FORMATTER) : "-";
+        return value != null ? LocaleAwareDateFormat.format(value) : "-";
     }
 
     private void buildContent() {

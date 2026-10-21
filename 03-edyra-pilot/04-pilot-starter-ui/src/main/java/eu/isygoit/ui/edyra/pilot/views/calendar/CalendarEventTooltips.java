@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.calendar;
 
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -19,7 +20,6 @@ import java.util.List;
  */
 public final class CalendarEventTooltips {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
     private static final int MAX_DESCRIPTION_CHARS = 140;
 
@@ -83,14 +83,14 @@ public final class CalendarEventTooltips {
         if (start == null && end == null) return null;
         if (start != null && end != null) {
             if (start.toLocalDate().equals(end.toLocalDate())) {
-                return start.format(DATE_FMT) + " · "
+                return LocaleAwareDateFormat.format(start.toLocalDate()) + " · "
                         + start.format(TIME_FMT) + " – " + end.format(TIME_FMT);
             }
-            return start.format(DATE_FMT) + " " + start.format(TIME_FMT)
-                    + " → " + end.format(DATE_FMT) + " " + end.format(TIME_FMT);
+            return LocaleAwareDateFormat.format(start.toLocalDate()) + " " + start.format(TIME_FMT)
+                    + " → " + LocaleAwareDateFormat.format(end.toLocalDate()) + " " + end.format(TIME_FMT);
         }
         LocalDateTime only = start != null ? start : end;
-        return only.format(DATE_FMT) + " · " + only.format(TIME_FMT);
+        return LocaleAwareDateFormat.format(only.toLocalDate()) + " · " + only.format(TIME_FMT);
     }
 
     private static String truncate(String s) {

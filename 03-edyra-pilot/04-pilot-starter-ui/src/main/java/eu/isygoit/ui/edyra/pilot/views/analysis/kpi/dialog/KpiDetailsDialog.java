@@ -5,19 +5,16 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.KpiDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
-
-import java.time.format.DateTimeFormatter;
 
 /**
  * Read-only view of a {@link KpiDto}: every DTO field except {@code id}
  * (never displayed) is shown; audit fields live in their own tab.
  */
 public class KpiDetailsDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final KpiDto dto;
 
@@ -68,7 +65,7 @@ public class KpiDetailsDialog extends PilotDetailsDialog {
         addFieldToGrid(valuesGrid, VaadinIcon.EXCLAMATION_CIRCLE, I18n.t("kpi.field.alertThreshold"),
                 withUnit(dto.getAlertThreshold(), dto.getUnit()));
         addFieldToGrid(valuesGrid, VaadinIcon.CALENDAR, I18n.t("kpi.field.lastCalculated"),
-                dto.getLastCalculated() != null ? dto.getLastCalculated().format(FORMATTER) : "-");
+                dto.getLastCalculated() != null ? LocaleAwareDateFormat.format(dto.getLastCalculated()) : "-");
         addTab(I18n.t("kpi.dialog.section.values"),
                 createSection(I18n.t("kpi.dialog.section.values"), valuesGrid));
 

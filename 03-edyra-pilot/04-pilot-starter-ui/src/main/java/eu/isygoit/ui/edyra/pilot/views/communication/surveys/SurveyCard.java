@@ -14,8 +14,8 @@ import eu.isygoit.dto.data.SurveyMinDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class SurveyCard extends BaseCard<SurveyView, Void> {
@@ -23,7 +23,6 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
     private final SurveyMinDto survey;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
-    private final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public SurveyCard(SurveyView parentView, SurveyMinDto survey, Runnable onRefresh) {
         super(parentView, null);
@@ -94,8 +93,8 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
 
         String dates = "-";
         if (survey.getStartDate() != null && survey.getEndDate() != null) {
-            dates = survey.getStartDate().format(dateFormatter)
-                    + " → " + survey.getEndDate().format(dateFormatter);
+            dates = LocaleAwareDateFormat.format(survey.getStartDate())
+                    + " → " + LocaleAwareDateFormat.format(survey.getEndDate());
         }
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("survey.card.dates"), dates));
 

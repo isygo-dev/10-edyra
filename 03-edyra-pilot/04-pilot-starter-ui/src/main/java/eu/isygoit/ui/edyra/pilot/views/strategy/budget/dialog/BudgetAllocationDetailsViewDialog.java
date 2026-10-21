@@ -7,6 +7,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -15,7 +16,6 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Read-only view of a {@link BudgetAllocationDto}: every DTO field except
@@ -23,8 +23,6 @@ import java.time.format.DateTimeFormatter;
  */
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final BudgetAllocationDto dto;
     private final BudgetAllocationFacadeServiceApi service;
@@ -39,7 +37,7 @@ public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String date(LocalDate value) {
-        return value.format(DATE_FMT);
+        return LocaleAwareDateFormat.format(value);
     }
 
     private static String formatAmount(BigDecimal amount) {

@@ -7,13 +7,13 @@ import eu.isygoit.dto.data.StudentLinkedFileDto;
 import eu.isygoit.dto.data.StudentParentLinkDto;
 import eu.isygoit.enums.IEnumParentSelection;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentAcademicPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.Period;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -187,10 +187,8 @@ final class StudentRecordModel {
         return name.isEmpty() ? (StringUtils.hasText(s.getCode()) ? s.getCode() : "-") : name;
     }
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
     static String date(LocalDate date) {
-        return date == null ? null : date.format(DATE_FMT);
+        return LocaleAwareDateFormat.format(date);
     }
 
     /* ══════════════════════════════════════════════════════════════

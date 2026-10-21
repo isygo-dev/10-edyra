@@ -4,19 +4,17 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Read-only view of a {@link RetentionPolicyDto}: every field except {@code id} (never displayed).
  */
 public class RetentionPolicyDetailsViewDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final RetentionPolicyDto dto;
 
@@ -28,7 +26,7 @@ public class RetentionPolicyDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String date(LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FMT);
+        return value == null ? "-" : LocaleAwareDateFormat.format(value);
     }
 
     private void buildContent() {

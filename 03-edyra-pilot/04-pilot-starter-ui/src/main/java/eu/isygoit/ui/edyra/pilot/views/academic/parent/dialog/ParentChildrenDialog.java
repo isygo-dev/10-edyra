@@ -14,6 +14,7 @@ import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import eu.isygoit.ui.common.dialog.DialogLayout;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
@@ -125,8 +126,7 @@ public class ParentChildrenDialog extends DetailsViewDialog {
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("student.field.registration.number"),
                 child.getRegistrationNumber(), false);
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("student.field.enrollment.date"),
-                child.getEnrollmentDate() == null ? null : child.getEnrollmentDate().format(
-                        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")), false);
+                LocaleAwareDateFormat.format(child.getEnrollmentDate()), false);
         Div details = new Div(grid);
         details.addClassName("student-parent-card__details");
 

@@ -21,6 +21,7 @@ import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -35,7 +36,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Main calendar page.
@@ -50,9 +50,6 @@ import java.time.format.DateTimeFormatter;
 @Route(value = "edyra-pilot/calendar", layout = EdyraPilotMainLayout.class)
 @PermitAll
 public class CalendarView extends ManagementVerticalView implements HasDynamicTitle {
-
-    private static final DateTimeFormatter DAY_FMT =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final CalendarEventFacadeServiceApi calendarService;
 
@@ -306,15 +303,15 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private void updateNavLabels() {
         String titleKey = "calendar.month." + currentDate.getMonth().name();
         String title = I18n.t(titleKey, String.valueOf(currentDate.getYear()));
-        String subtitle = currentDate.format(DAY_FMT);
+        String subtitle = LocaleAwareDateFormat.format(currentDate);
 
         navTitle.setText(title);
         navSubtitle.setText(subtitle);
 
         datePicker.setLabel(switch (currentMode) {
             case MONTH -> title;
-            case WEEK -> I18n.t("calendar.week.label", currentDate.format(DAY_FMT));
-            case DAY -> currentDate.format(DAY_FMT);
+            case WEEK -> I18n.t("calendar.week.label", LocaleAwareDateFormat.format(currentDate));
+            case DAY -> LocaleAwareDateFormat.format(currentDate);
         });
     }
 

@@ -16,13 +16,11 @@ import eu.isygoit.dto.data.MessageMinDto;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class MessageCard extends BaseCard<MessageView, Void> {
-
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final MessageMinDto message;
     private final Runnable onRefresh;
@@ -119,7 +117,7 @@ public class MessageCard extends BaseCard<MessageView, Void> {
 
         // Send date
         String sendDate = message.getSendDate() != null
-                ? message.getSendDate().format(DATE_FORMATTER)
+                ? LocaleAwareDateFormat.format(message.getSendDate())
                 : "-";
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("message.card.sendDate"), sendDate));
 

@@ -8,13 +8,13 @@ import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Read-only view of a {@link SchoolYearDto}: every DTO field except {@code id}
@@ -22,8 +22,6 @@ import java.time.format.DateTimeFormatter;
  */
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class SchoolYearDetailsViewDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final SchoolYearDto dto;
     private final SchoolYearFacadeServiceApi service;
@@ -39,7 +37,7 @@ public class SchoolYearDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String formatDate(LocalDate value) {
-        return value != null ? value.format(DATE_FORMATTER) : "-";
+        return value != null ? LocaleAwareDateFormat.format(value) : "-";
     }
 
     private void buildContent() {

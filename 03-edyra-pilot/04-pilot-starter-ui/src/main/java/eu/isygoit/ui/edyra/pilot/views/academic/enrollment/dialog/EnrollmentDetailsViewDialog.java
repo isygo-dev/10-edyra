@@ -9,13 +9,13 @@ import eu.isygoit.dto.data.AssignmentDto;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Read-only view of an {@link EnrollmentDto}: every DTO field except {@code id}
@@ -23,9 +23,6 @@ import java.time.format.DateTimeFormatter;
  * Payments and assignments are listed when present.
  */
 public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final EnrollmentDto dto;
 
@@ -45,11 +42,11 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
      * ══════════════════════════════════════════════════════════════ */
 
     private static String date(LocalDate value) {
-        return value == null ? "-" : value.format(DATE_FORMATTER);
+        return value == null ? "-" : LocaleAwareDateFormat.format(value);
     }
 
     private static String dateTime(LocalDateTime value) {
-        return value == null ? "-" : value.format(DATE_TIME_FORMATTER);
+        return value == null ? "-" : LocaleAwareDateFormat.format(value);
     }
 
     private static String yesNo(Boolean value) {
@@ -137,8 +134,8 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
             String period = a.getAssignmentDate() == null
                     ? "-"
                     : a.getEndDate() != null
-                    ? a.getAssignmentDate().format(DATE_FORMATTER) + " → " + a.getEndDate().format(DATE_FORMATTER)
-                    : I18n.t("enrollment.details.assignment.active", a.getAssignmentDate().format(DATE_FORMATTER));
+                    ? LocaleAwareDateFormat.format(a.getAssignmentDate()) + " → " + LocaleAwareDateFormat.format(a.getEndDate())
+                    : I18n.t("enrollment.details.assignment.active", LocaleAwareDateFormat.format(a.getAssignmentDate()));
 
             HorizontalLayout value = new HorizontalLayout();
             value.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -169,7 +166,7 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
 
             String amount = amount(p.getAmount() != null ? p.getAmount() : 0.0);
             String info = p.getPaymentDate() != null
-                    ? I18n.t("enrollment.details.payment.on", amount, p.getPaymentDate().format(DATE_FORMATTER))
+                    ? I18n.t("enrollment.details.payment.on", amount, LocaleAwareDateFormat.format(p.getPaymentDate()))
                     : amount;
 
             HorizontalLayout value = new HorizontalLayout();

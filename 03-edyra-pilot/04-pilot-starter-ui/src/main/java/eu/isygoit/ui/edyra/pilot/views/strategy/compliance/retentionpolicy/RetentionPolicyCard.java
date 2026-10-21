@@ -14,16 +14,14 @@ import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels.RetentionPolicyPanel;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.retentionpolicy.dialog.DeleteRetentionPolicyDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.retentionpolicy.dialog.UpdateRetentionPolicyDialog;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final RetentionPolicyDto policy;
     private final RetentionPolicyServiceApi service;
@@ -107,7 +105,7 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR_CLOCK,
                 I18n.t("retention.field.effectiveDate"),
                 policy.getEffectiveDate() != null
-                        ? policy.getEffectiveDate().format(DATE_FMT)
+                        ? LocaleAwareDateFormat.format(policy.getEffectiveDate())
                         : "-"));
 
         boolean autoPurge = Boolean.TRUE.equals(policy.getAutoPurge());

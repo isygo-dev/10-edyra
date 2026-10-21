@@ -6,15 +6,12 @@ import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
-import java.time.format.DateTimeFormatter;
-
 public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final SchoolClassDto dto;
 
@@ -89,9 +86,9 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
         Div yearGrid = createDetailGrid();
         addFieldToGrid(yearGrid, VaadinIcon.CALENDAR, I18n.t("school.class.field.school.year"), yearLabel(dto));
         addFieldToGrid(yearGrid, VaadinIcon.CALENDAR, I18n.t("school.class.field.school.year.start"),
-                year != null && year.getStartDate() != null ? year.getStartDate().format(DATE_FMT) : "-");
+                year != null && year.getStartDate() != null ? LocaleAwareDateFormat.format(year.getStartDate()) : "-");
         addFieldToGrid(yearGrid, VaadinIcon.CALENDAR, I18n.t("school.class.field.school.year.end"),
-                year != null && year.getEndDate() != null ? year.getEndDate().format(DATE_FMT) : "-");
+                year != null && year.getEndDate() != null ? LocaleAwareDateFormat.format(year.getEndDate()) : "-");
         boolean schoolYearActive = year != null && Boolean.TRUE.equals(year.getStatus());
         PilotEnumTag.addTagDetailField(yearGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("school.class.field.school.year.active"),
                 PilotEnumTag.ofLabel(
