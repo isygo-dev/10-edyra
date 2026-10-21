@@ -10,6 +10,7 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.SchoolClassMinDto;
 import eu.isygoit.enums.IEnumAssignmentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -66,6 +67,7 @@ public class AssignClassDialog extends PilotActionDialog {
         classCombo.setRequired(true);
 
         assignmentDatePicker = new DatePicker(I18n.t("enrollment.field.assignment.date"));
+        MaskedDatePicker.applyMask(assignmentDatePicker);
         assignmentDatePicker.setValue(LocalDate.now());
         assignmentDatePicker.setRequired(true);
 

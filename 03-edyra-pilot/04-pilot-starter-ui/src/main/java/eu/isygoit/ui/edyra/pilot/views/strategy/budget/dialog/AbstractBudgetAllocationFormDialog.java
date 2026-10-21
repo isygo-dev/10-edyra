@@ -13,6 +13,7 @@ import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetAllocationLinkedFileDto;
 import eu.isygoit.enums.IEnumAllocationType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import org.springframework.http.ResponseEntity;
@@ -123,6 +124,7 @@ abstract class AbstractBudgetAllocationFormDialog
         percentageField.setStep(0.1);
 
         allocatedAtPicker = new DatePicker(I18n.t("budget.allocation.field.allocatedAt"));
+        MaskedDatePicker.applyMask(allocatedAtPicker);
 
         form.add(allocatedAmountField, percentageField);
         form.add(allocatedAtPicker);

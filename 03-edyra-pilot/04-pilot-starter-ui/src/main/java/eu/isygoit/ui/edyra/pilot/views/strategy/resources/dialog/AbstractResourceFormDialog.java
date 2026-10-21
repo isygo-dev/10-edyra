@@ -13,6 +13,7 @@ import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.resources.ResourcesView;
@@ -205,6 +206,7 @@ abstract class AbstractResourceFormDialog extends PilotActionDialog {
         FormLayout form = PilotDialogLayout.responsiveForm();
 
         acquisitionDatePicker = new DatePicker(I18n.t("resource.field.acquisitionDate"));
+        MaskedDatePicker.applyMask(acquisitionDatePicker);
 
         lifetimeYearsField = new NumberField(I18n.t("resource.field.lifetimeYears"));
         lifetimeYearsField.setMin(1);

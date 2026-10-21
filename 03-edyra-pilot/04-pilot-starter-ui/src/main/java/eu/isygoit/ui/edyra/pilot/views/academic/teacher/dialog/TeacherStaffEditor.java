@@ -13,6 +13,7 @@ import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.binder.ValueContext;
 import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.ServiceServiceApi;
@@ -29,10 +30,14 @@ import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.DatePeriodBinder;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import lombok.extern.slf4j.Slf4j;
@@ -89,14 +94,14 @@ final class TeacherStaffEditor {
     private final DatePicker birthDate = new DatePicker(I18n.t("staff.field.birthDate"));
     private final TextField nationalId = new TextField(I18n.t("staff.field.nationalId"));
     private final EmailField email = new EmailField(I18n.t("staff.field.email"));
-    private final TextField phone = new TextField(I18n.t("staff.field.phone"));
+    private final PhoneField phone = new PhoneField(I18n.t("staff.field.phone"));
 
     private final TextField address = new TextField(I18n.t("staff.field.address"));
     private final TextField city = new TextField(I18n.t("staff.field.city"));
     private final TextField postalCode = new TextField(I18n.t("staff.field.postalCode"));
     private final TextField country = new TextField(I18n.t("staff.field.country"));
     private final TextField emergencyContactName = new TextField(I18n.t("staff.field.emergencyContactName"));
-    private final TextField emergencyContactPhone = new TextField(I18n.t("staff.field.emergencyContactPhone"));
+    private final PhoneField emergencyContactPhone = new PhoneField(I18n.t("staff.field.emergencyContactPhone"));
 
     private final ComboBox<IEnumStaffRole.Types> role = new ComboBox<>(I18n.t("staff.field.role"));
     private final ComboBox<IEnumStaffStatus.Types> status = new ComboBox<>(I18n.t("staff.field.status"));
@@ -291,11 +296,33 @@ final class TeacherStaffEditor {
     }
 
     boolean isValid() {
-        return !firstName.getValue().isBlank()
-                && !lastName.getValue().isBlank()
-                && !email.getValue().isBlank()
-                && status.getValue() != null
-                && contractType.getValue() != null;
+        if (firstName.getValue().isBlank()
+                || lastName.getValue().isBlank()
+                || email.getValue().isBlank()
+                || status.getValue() == null
+                || contractType.getValue() == null) {
+            return false;
+        }
+        ValueContext ctx = new ValueContext();
+        if (CommonValidators.email("Invalid email address").apply(email.getValue(), ctx).isError()) {
+            return false;
+        }
+        if (CommonValidators.phone("Invalid phone number").apply(phone.getValue(), ctx).isError()
+                || CommonValidators.phone("Invalid phone number")
+                .apply(emergencyContactPhone.getValue(), ctx).isError()) {
+            return false;
+        }
+        if (CommonValidators.<LocalDate>notBefore(contractStartDate::getValue,
+                        "Contract end date must not be before contract start date")
+                .apply(contractEndDate.getValue(), ctx).isError()) {
+            return false;
+        }
+        if (CommonValidators.<LocalDate>notBefore(hireDate::getValue,
+                        "Probation end date must not be before hire date")
+                .apply(probationEndDate.getValue(), ctx).isError()) {
+            return false;
+        }
+        return true;
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -409,7 +436,14 @@ final class TeacherStaffEditor {
         email.setRequired(true);
         status.setRequired(true);
         contractType.setRequired(true);
+        MaskedDatePicker.applyMask(birthDate);
         birthDate.setMax(LocalDate.now());
+        MaskedDatePicker.applyMask(hireDate);
+        MaskedDatePicker.applyMask(contractStartDate);
+        MaskedDatePicker.applyMask(contractEndDate);
+        MaskedDatePicker.applyMask(probationEndDate);
+        DatePeriodBinder.bind(contractStartDate, contractEndDate);
+        DatePeriodBinder.bind(hireDate, probationEndDate);
         title.setPlaceholder(I18n.t("staff.field.title.placeholder"));
         phone.setPlaceholder(I18n.t("staff.field.phone.placeholder"));
         gender.setItems(IEnumGender.Types.values());

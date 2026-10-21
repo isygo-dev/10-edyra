@@ -28,6 +28,7 @@ import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
 import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -873,6 +874,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         layout.setSpacing(true);
 
         DatePicker datePicker = new DatePicker(I18n.t("timetable.close.version.date"));
+        MaskedDatePicker.applyMask(datePicker);
         datePicker.setValue(LocalDate.now());
         datePicker.setRequired(true);
         datePicker.setWidthFull();

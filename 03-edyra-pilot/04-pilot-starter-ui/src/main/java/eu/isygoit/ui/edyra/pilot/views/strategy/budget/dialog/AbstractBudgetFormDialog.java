@@ -18,6 +18,8 @@ import eu.isygoit.dto.data.BudgetLinkedFileDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.DatePeriodBinder;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.budget.BudgetView;
@@ -174,7 +176,10 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         actualAmountField = amountField("budget.field.actual");
 
         startDatePicker = new DatePicker(I18n.t("budget.field.startDate"));
+        MaskedDatePicker.applyMask(startDatePicker);
         endDatePicker = new DatePicker(I18n.t("budget.field.endDate"));
+        MaskedDatePicker.applyMask(endDatePicker);
+        DatePeriodBinder.bind(startDatePicker, endDatePicker);
 
         form.add(currencyField, accountCodeField);
         form.add(plannedAmountField, actualAmountField);
@@ -252,6 +257,11 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         }
         if (identityEditable() && yearField.getValue() == null) {
             append(I18n.t("budget.error.year.required"));
+            return false;
+        }
+        if (startDatePicker.getValue() != null && endDatePicker.getValue() != null
+                && endDatePicker.getValue().isBefore(startDatePicker.getValue())) {
+            append("End date must not be before start date");
             return false;
         }
         return true;

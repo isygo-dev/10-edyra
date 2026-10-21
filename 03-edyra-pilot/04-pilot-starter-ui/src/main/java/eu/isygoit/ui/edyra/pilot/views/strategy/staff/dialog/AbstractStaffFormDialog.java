@@ -14,6 +14,7 @@ import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.binder.ValueContext;
 import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.ServiceServiceApi;
@@ -31,12 +32,16 @@ import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
+import eu.isygoit.ui.common.component.DatePeriodBinder;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
+import eu.isygoit.ui.common.validation.CommonValidators;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -104,13 +109,13 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
 
     /* contact */
     EmailField emailField;
-    TextField phoneField;
+    PhoneField phoneField;
     TextField addressField;
     TextField cityField;
     TextField postalCodeField;
     TextField countryField;
     TextField emergencyContactNameField;
-    TextField emergencyContactPhoneField;
+    PhoneField emergencyContactPhoneField;
 
     /* professional */
     ComboBox<IEnumStaffRole.Types> roleCombo;
@@ -335,6 +340,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         genderCombo.setItemLabelGenerator(g -> I18n.t("staff.gender." + g.name()));
 
         birthDatePicker = new DatePicker(I18n.t("staff.field.birthDate"));
+        MaskedDatePicker.applyMask(birthDatePicker);
         birthDatePicker.setMax(LocalDate.now());
 
         nationalIdField = new TextField(I18n.t("staff.field.nationalId"));
@@ -354,7 +360,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         emailField = new EmailField(I18n.t("staff.field.email"));
         emailField.setRequired(true);
 
-        phoneField = new TextField(I18n.t("staff.field.phone"));
+        phoneField = new PhoneField(I18n.t("staff.field.phone"));
         phoneField.setPlaceholder(I18n.t("staff.field.phone.placeholder"));
 
         addressField = new TextField(I18n.t("staff.field.address"));
@@ -362,7 +368,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         postalCodeField = new TextField(I18n.t("staff.field.postalCode"));
         countryField = new TextField(I18n.t("staff.field.country"));
         emergencyContactNameField = new TextField(I18n.t("staff.field.emergencyContactName"));
-        emergencyContactPhoneField = new TextField(I18n.t("staff.field.emergencyContactPhone"));
+        emergencyContactPhoneField = new PhoneField(I18n.t("staff.field.emergencyContactPhone"));
 
         form.add(emailField, phoneField);
         form.add(addressField, 2);
@@ -423,9 +429,19 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         FormLayout form = PilotDialogLayout.responsiveForm();
 
         hireDatePicker = new DatePicker(I18n.t("staff.field.hireDate"));
+        MaskedDatePicker.applyMask(hireDatePicker);
         contractStartDatePicker = new DatePicker(I18n.t("staff.field.contractStartDate"));
+        MaskedDatePicker.applyMask(contractStartDatePicker);
         contractEndDatePicker = new DatePicker(I18n.t("staff.field.contractEndDate"));
+        MaskedDatePicker.applyMask(contractEndDatePicker);
         probationEndDatePicker = new DatePicker(I18n.t("staff.field.probationEndDate"));
+        MaskedDatePicker.applyMask(probationEndDatePicker);
+
+        // Period coherence: contract start/end, and hire date vs. probation end (UI-level guard;
+        // this dialog uses direct getValue()/setValue() wiring, not a Binder, so there is no
+        // binder chain to attach a notBefore validator to).
+        DatePeriodBinder.bind(contractStartDatePicker, contractEndDatePicker);
+        DatePeriodBinder.bind(hireDatePicker, probationEndDatePicker);
 
         contractCombo = new ComboBox<>(I18n.t("staff.field.contractType"));
         contractCombo.setItems(IEnumContractType.Types.values());
@@ -679,6 +695,32 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                 || statusCombo.getValue() == null
                 || contractCombo.getValue() == null) {
             append(I18n.t("staff.error.required.fields"));
+            return false;
+        }
+
+        ValueContext ctx = new ValueContext();
+        if (CommonValidators.email("Invalid email address")
+                .apply(emailField.getValue(), ctx).isError()) {
+            append("Invalid email address");
+            return false;
+        }
+        if (CommonValidators.phone("Invalid phone number")
+                .apply(phoneField.getValue(), ctx).isError()
+                || CommonValidators.phone("Invalid phone number")
+                .apply(emergencyContactPhoneField.getValue(), ctx).isError()) {
+            append("Invalid phone number");
+            return false;
+        }
+        if (CommonValidators.<LocalDate>notBefore(contractStartDatePicker::getValue,
+                        "Contract end date must not be before contract start date")
+                .apply(contractEndDatePicker.getValue(), ctx).isError()) {
+            append("Contract end date must not be before contract start date");
+            return false;
+        }
+        if (CommonValidators.<LocalDate>notBefore(hireDatePicker::getValue,
+                        "Probation end date must not be before hire date")
+                .apply(probationEndDatePicker.getValue(), ctx).isError()) {
+            append("Probation end date must not be before hire date");
             return false;
         }
         return true;

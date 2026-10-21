@@ -12,6 +12,8 @@ import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.DatePeriodBinder;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -112,9 +114,13 @@ abstract class AbstractSchoolYearFormDialog extends PilotActionDialog {
 
         startDatePicker = new DatePicker(I18n.t("school.year.field.start"));
         startDatePicker.setRequired(true);
+        MaskedDatePicker.applyMask(startDatePicker);
 
         endDatePicker = new DatePicker(I18n.t("school.year.field.end"));
         endDatePicker.setRequired(true);
+        MaskedDatePicker.applyMask(endDatePicker);
+
+        DatePeriodBinder.bind(startDatePicker, endDatePicker);
 
         activeCheckbox = new Checkbox(I18n.t("school.year.field.active"));
 

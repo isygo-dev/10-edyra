@@ -39,9 +39,12 @@ import eu.isygoit.dto.data.InstitutionProfileDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.common.validation.CommonValidators;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -96,8 +99,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private NumberField longitudeField;
 
     // ─── Contact ──────────────────────────────────────────────────────
-    private TextField phoneField;
-    private TextField phoneAltField;
+    private PhoneField phoneField;
+    private PhoneField phoneAltField;
     private TextField faxField;
     private EmailField contactEmailField;
     private EmailField emailAltField;
@@ -110,10 +113,10 @@ public class GeneralSettingsPanel extends VerticalLayout {
     // ─── Leadership ───────────────────────────────────────────────────
     private TextField principalNameField;
     private EmailField principalEmailField;
-    private TextField principalPhoneField;
+    private PhoneField principalPhoneField;
     private TextField vicePrincipalNameField;
     private EmailField vicePrincipalEmailField;
-    private TextField vicePrincipalPhoneField;
+    private PhoneField vicePrincipalPhoneField;
     private TextField academicDirectorNameField;
 
     // ─── Academic ─────────────────────────────────────────────────────
@@ -352,6 +355,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
         foundedYearField.setStepButtonsVisible(true);
 
         establishedDatePicker = new DatePicker(I18n.t("administration.institution.field.establishedDate"));
+        MaskedDatePicker.applyMask(establishedDatePicker);
 
         Div identitySection = createSection("administration.institution.section.identity",
                 VaadinIcon.BUILDING, new Field[]{
@@ -395,8 +399,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 });
 
         // ── Contact ─────────────────────────────────────────────────
-        phoneField = new TextField(I18n.t("administration.institution.field.phone"));
-        phoneAltField = new TextField(I18n.t("administration.institution.field.phoneAlt"));
+        phoneField = new PhoneField(I18n.t("administration.institution.field.phone"));
+        phoneAltField = new PhoneField(I18n.t("administration.institution.field.phoneAlt"));
         faxField = new TextField(I18n.t("administration.institution.field.fax"));
 
         contactEmailField = new EmailField(I18n.t("administration.institution.field.contactEmail"));
@@ -419,10 +423,10 @@ public class GeneralSettingsPanel extends VerticalLayout {
         // ── Leadership ──────────────────────────────────────────────
         principalNameField = new TextField(I18n.t("administration.institution.field.principalName"));
         principalEmailField = new EmailField(I18n.t("administration.institution.field.principalEmail"));
-        principalPhoneField = new TextField(I18n.t("administration.institution.field.principalPhone"));
+        principalPhoneField = new PhoneField(I18n.t("administration.institution.field.principalPhone"));
         vicePrincipalNameField = new TextField(I18n.t("administration.institution.field.vicePrincipalName"));
         vicePrincipalEmailField = new EmailField(I18n.t("administration.institution.field.vicePrincipalEmail"));
-        vicePrincipalPhoneField = new TextField(I18n.t("administration.institution.field.vicePrincipalPhone"));
+        vicePrincipalPhoneField = new PhoneField(I18n.t("administration.institution.field.vicePrincipalPhone"));
         academicDirectorNameField = new TextField(I18n.t("administration.institution.field.academicDirectorName"));
 
         Div leadershipSection = createSection("administration.institution.section.leadership",
@@ -981,15 +985,19 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 InstitutionProfileDto::getLongitude, InstitutionProfileDto::setLongitude);
 
         // ── Contact ─────────────────────────────────────────────────
-        bindProfile(binder.forField(phoneField),
+        bindProfile(binder.forField(phoneField)
+                        .withValidator(CommonValidators.phone("Invalid phone number")),
                 InstitutionProfileDto::getPhone, InstitutionProfileDto::setPhone);
-        bindProfile(binder.forField(phoneAltField),
+        bindProfile(binder.forField(phoneAltField)
+                        .withValidator(CommonValidators.phone("Invalid phone number")),
                 InstitutionProfileDto::getPhoneAlt, InstitutionProfileDto::setPhoneAlt);
         bindProfile(binder.forField(faxField),
                 InstitutionProfileDto::getFax, InstitutionProfileDto::setFax);
-        bindProfile(binder.forField(contactEmailField),
+        bindProfile(binder.forField(contactEmailField)
+                        .withValidator(CommonValidators.email("Invalid email address")),
                 InstitutionProfileDto::getContactEmail, InstitutionProfileDto::setContactEmail);
-        bindProfile(binder.forField(emailAltField),
+        bindProfile(binder.forField(emailAltField)
+                        .withValidator(CommonValidators.email("Invalid email address")),
                 InstitutionProfileDto::getEmailAlt, InstitutionProfileDto::setEmailAlt);
         bindProfile(binder.forField(websiteField)
                         .withValidator(urlValidator(true)),
@@ -1010,15 +1018,19 @@ public class GeneralSettingsPanel extends VerticalLayout {
         // ── Leadership ──────────────────────────────────────────────
         bindProfile(binder.forField(principalNameField),
                 InstitutionProfileDto::getPrincipalName, InstitutionProfileDto::setPrincipalName);
-        bindProfile(binder.forField(principalEmailField),
+        bindProfile(binder.forField(principalEmailField)
+                        .withValidator(CommonValidators.email("Invalid email address")),
                 InstitutionProfileDto::getPrincipalEmail, InstitutionProfileDto::setPrincipalEmail);
-        bindProfile(binder.forField(principalPhoneField),
+        bindProfile(binder.forField(principalPhoneField)
+                        .withValidator(CommonValidators.phone("Invalid phone number")),
                 InstitutionProfileDto::getPrincipalPhone, InstitutionProfileDto::setPrincipalPhone);
         bindProfile(binder.forField(vicePrincipalNameField),
                 InstitutionProfileDto::getVicePrincipalName, InstitutionProfileDto::setVicePrincipalName);
-        bindProfile(binder.forField(vicePrincipalEmailField),
+        bindProfile(binder.forField(vicePrincipalEmailField)
+                        .withValidator(CommonValidators.email("Invalid email address")),
                 InstitutionProfileDto::getVicePrincipalEmail, InstitutionProfileDto::setVicePrincipalEmail);
-        bindProfile(binder.forField(vicePrincipalPhoneField),
+        bindProfile(binder.forField(vicePrincipalPhoneField)
+                        .withValidator(CommonValidators.phone("Invalid phone number")),
                 InstitutionProfileDto::getVicePrincipalPhone, InstitutionProfileDto::setVicePrincipalPhone);
         bindProfile(binder.forField(academicDirectorNameField),
                 InstitutionProfileDto::getAcademicDirectorName, InstitutionProfileDto::setAcademicDirectorName);

@@ -14,6 +14,8 @@ import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
+import eu.isygoit.ui.common.component.DatePeriodBinder;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
@@ -120,14 +122,18 @@ abstract class AbstractProjectFormDialog extends PilotActionDialog {
         FormLayout form = PilotDialogLayout.responsiveForm();
 
         startDatePicker = new DatePicker(I18n.t("project.field.startDate"));
+        MaskedDatePicker.applyMask(startDatePicker);
         startDatePicker.setRequired(true);
         startDatePicker.setRequiredIndicatorVisible(true);
         startDatePicker.setWidthFull();
 
         endDatePicker = new DatePicker(I18n.t("project.field.endDate"));
+        MaskedDatePicker.applyMask(endDatePicker);
         endDatePicker.setRequired(true);
         endDatePicker.setRequiredIndicatorVisible(true);
         endDatePicker.setWidthFull();
+
+        DatePeriodBinder.bind(startDatePicker, endDatePicker);
 
         budgetField = new NumberField(I18n.t("project.field.budget"));
         budgetField.setRequired(true);

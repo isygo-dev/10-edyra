@@ -4,12 +4,12 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.IntegerField;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.validator.IntegerRangeValidator;
 import eu.isygoit.dto.data.SettingsDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.validation.CommonValidators;
 
 public class AdvancedSettingsPanel extends BaseSettingsPanel {
 
@@ -18,7 +18,7 @@ public class AdvancedSettingsPanel extends BaseSettingsPanel {
     private Checkbox auditTrailCheck;
     private IntegerField dataRetentionField;
     private ComboBox<String> backupScheduleCombo;
-    private TextField systemEmailField;
+    private EmailField systemEmailField;
     private Checkbox cachingCheck;
 
     public AdvancedSettingsPanel(SettingsDto settings) {
@@ -56,7 +56,7 @@ public class AdvancedSettingsPanel extends BaseSettingsPanel {
         backupScheduleCombo.setItemLabelGenerator(
                 schedule -> I18n.t("settings.advanced.backupSchedule." + schedule));
 
-        systemEmailField = new TextField(I18n.t("settings.advanced.systemEmail"));
+        systemEmailField = new EmailField(I18n.t("settings.advanced.systemEmail"));
         systemEmailField.setPlaceholder(I18n.t("settings.advanced.systemEmail.placeholder"));
 
         cachingCheck = new Checkbox(I18n.t("settings.advanced.enableCaching"));
@@ -81,12 +81,7 @@ public class AdvancedSettingsPanel extends BaseSettingsPanel {
                 .bind(SettingsDto::getDataRetentionDays, SettingsDto::setDataRetentionDays);
         binder.forField(backupScheduleCombo).bind(SettingsDto::getBackupSchedule, SettingsDto::setBackupSchedule);
         binder.forField(systemEmailField)
-                .withValidator((value, ctx) -> {
-                    if (value != null && !value.matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
-                        return ValidationResult.error(I18n.t("settings.error.invalidEmail"));
-                    }
-                    return ValidationResult.ok();
-                })
+                .withValidator(CommonValidators.email(I18n.t("settings.error.invalidEmail")))
                 .bind(SettingsDto::getSystemEmail, SettingsDto::setSystemEmail);
         binder.forField(cachingCheck).bind(SettingsDto::isEnableCaching, SettingsDto::setEnableCaching);
     }

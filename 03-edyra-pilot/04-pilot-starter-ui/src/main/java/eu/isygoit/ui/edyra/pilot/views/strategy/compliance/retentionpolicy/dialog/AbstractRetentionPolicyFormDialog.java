@@ -11,6 +11,7 @@ import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
@@ -83,6 +84,7 @@ abstract class AbstractRetentionPolicyFormDialog extends PilotActionDialog {
         autoPurgeCheckbox = new Checkbox(I18n.t("retention.field.autoPurge"));
 
         effectiveDatePicker = new DatePicker(I18n.t("retention.field.effectiveDate"));
+        MaskedDatePicker.applyMask(effectiveDatePicker);
         effectiveDatePicker.setRequired(true);
 
         activeCheckbox = new Checkbox(I18n.t("retention.field.active"));

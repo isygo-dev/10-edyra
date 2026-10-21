@@ -26,9 +26,12 @@ import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.StudentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -81,7 +84,7 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
 
     /* contact */
     EmailField emailField;
-    TextField phoneField;
+    PhoneField phoneField;
     TextField addressField;
     TextField cityField;
     TextField postalCodeField;
@@ -293,6 +296,7 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         lastNameField = requiredText("student.field.last.name", "student.field.last.name.placeholder");
 
         birthDatePicker = new DatePicker(I18n.t("student.field.birth.date"));
+        MaskedDatePicker.applyMask(birthDatePicker);
         birthDatePicker.setMax(LocalDate.now());
 
         birthPlaceField = new TextField(I18n.t("student.field.birth.place"));
@@ -319,7 +323,7 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         emailField.setRequired(true);
         emailField.setPlaceholder(I18n.t("student.field.email.placeholder"));
 
-        phoneField = new TextField(I18n.t("student.field.phone"));
+        phoneField = new PhoneField(I18n.t("student.field.phone"));
         phoneField.setPlaceholder(I18n.t("student.field.phone.placeholder"));
 
         addressField = new TextField(I18n.t("student.field.address"));
@@ -578,6 +582,17 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         }
         if (emailField.getValue().isBlank()) {
             append(I18n.t("student.error.email.required"));
+            return false;
+        }
+        if (CommonValidators.email("Invalid email address")
+                .apply(emailField.getValue(), null).isError()) {
+            append("Invalid email address");
+            return false;
+        }
+        if (!phoneField.getValue().isBlank()
+                && CommonValidators.phone("Invalid phone number")
+                .apply(phoneField.getValue(), null).isError()) {
+            append("Invalid phone number");
             return false;
         }
         if (statusCombo.getValue() == null) {

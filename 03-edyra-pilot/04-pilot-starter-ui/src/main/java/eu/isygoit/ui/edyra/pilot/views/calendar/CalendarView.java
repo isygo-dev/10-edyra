@@ -21,6 +21,7 @@ import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.calendar.component.DailyView;
@@ -207,6 +208,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         center.setAlignItems(Alignment.CENTER);
         center.addClassName("calendar-nav__center");
 
+        MaskedDatePicker.applyMask(datePicker);
         datePicker.setWidth("180px");
         datePicker.addClassName("calendar-nav__picker");
         datePicker.setPlaceholder(I18n.t("calendar.month.picker.placeholder"));

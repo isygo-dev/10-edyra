@@ -10,6 +10,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.dto.data.MilestoneDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.ArrayList;
@@ -71,6 +72,7 @@ final class ProjectMilestonesEditor extends VerticalLayout {
 
         private MilestoneRow(MilestoneDto milestone) {
             this.milestone = milestone;
+            MaskedDatePicker.applyMask(dueDate);
             name.setValue(milestone.getName() != null ? milestone.getName() : "");
             dueDate.setValue(milestone.getDueDate());
             completed.setValue(milestone.isCompleted());

@@ -10,6 +10,8 @@ import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.DatePeriodBinder;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
@@ -78,9 +80,12 @@ abstract class AbstractComplianceFormDialog extends PilotActionDialog {
         statusCombo.setRequired(true);
 
         assessmentDatePicker = new DatePicker(I18n.t("compliance.field.assessmentDate"));
+        MaskedDatePicker.applyMask(assessmentDatePicker);
         assessmentDatePicker.setRequired(true);
 
         nextAssessmentDatePicker = new DatePicker(I18n.t("compliance.field.nextAssessment"));
+        MaskedDatePicker.applyMask(nextAssessmentDatePicker);
+        DatePeriodBinder.bind(assessmentDatePicker, nextAssessmentDatePicker);
 
         responsibleField = new TextField(I18n.t("compliance.field.responsible"));
 
@@ -135,6 +140,11 @@ abstract class AbstractComplianceFormDialog extends PilotActionDialog {
         }
         if (assessmentDatePicker.getValue() == null) {
             append(I18n.t("compliance.error.assessmentDate.required"));
+            return false;
+        }
+        if (nextAssessmentDatePicker.getValue() != null
+                && nextAssessmentDatePicker.getValue().isBefore(assessmentDatePicker.getValue())) {
+            append("Next assessment date must not be before the assessment date");
             return false;
         }
         return true;

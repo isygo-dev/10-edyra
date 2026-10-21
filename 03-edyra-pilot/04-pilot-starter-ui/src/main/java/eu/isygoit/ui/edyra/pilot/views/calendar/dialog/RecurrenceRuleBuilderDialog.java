@@ -14,6 +14,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import com.vaadin.flow.component.textfield.IntegerField;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
@@ -174,6 +175,7 @@ public class RecurrenceRuleBuilderDialog extends PilotActionDialog {
 
         untilBox = new VerticalLayout();
         untilBox.setPadding(false);
+        MaskedDatePicker.applyMask(untilPicker);
         untilPicker.setWidthFull();
         untilPicker.addValueChangeListener(e -> refreshPreview());
         untilBox.add(untilPicker);

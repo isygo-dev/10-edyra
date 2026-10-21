@@ -16,6 +16,8 @@ import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.DatePeriodBinder;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -147,9 +149,13 @@ abstract class AbstractAcademicPeriodFormDialog extends PilotActionDialog {
 
         startDatePicker = new DatePicker(I18n.t("period.field.start"));
         startDatePicker.setRequired(true);
+        MaskedDatePicker.applyMask(startDatePicker);
 
         endDatePicker = new DatePicker(I18n.t("period.field.end"));
         endDatePicker.setRequired(true);
+        MaskedDatePicker.applyMask(endDatePicker);
+
+        DatePeriodBinder.bind(startDatePicker, endDatePicker);
 
         form.add(startDatePicker, endDatePicker);
         section.add(form);

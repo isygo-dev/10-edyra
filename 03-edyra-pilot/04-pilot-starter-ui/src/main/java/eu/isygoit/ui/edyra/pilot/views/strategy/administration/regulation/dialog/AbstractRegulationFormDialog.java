@@ -15,6 +15,8 @@ import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.DatePeriodBinder;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
@@ -316,10 +318,14 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
         effectiveFromPicker = new DatePicker(I18n.t("regulation.field.effectiveFrom"));
         effectiveFromPicker.setWidthFull();
         effectiveFromPicker.setHelperText(I18n.t("regulation.field.effectiveFrom.helper"));
+        MaskedDatePicker.applyMask(effectiveFromPicker);
 
         effectiveToPicker = new DatePicker(I18n.t("regulation.field.effectiveTo"));
         effectiveToPicker.setWidthFull();
         effectiveToPicker.setHelperText(I18n.t("regulation.field.effectiveTo.helper"));
+        MaskedDatePicker.applyMask(effectiveToPicker);
+
+        DatePeriodBinder.bind(effectiveFromPicker, effectiveToPicker);
 
         form.add(scopeTypeCombo, scopeRefField, effectiveFromPicker, effectiveToPicker);
         section.add(form);
@@ -432,6 +438,11 @@ abstract class AbstractRegulationFormDialog extends PilotActionDialog {
                 || isBlank(inputTypeField.getValue())
                 || isBlank(outputTypeField.getValue()))) {
             append(I18n.t("regulation.error.script.required"));
+            return false;
+        }
+        if (effectiveFromPicker.getValue() != null && effectiveToPicker.getValue() != null
+                && effectiveToPicker.getValue().isBefore(effectiveFromPicker.getValue())) {
+            append("Expiry date must not be before effective date");
             return false;
         }
         return true;

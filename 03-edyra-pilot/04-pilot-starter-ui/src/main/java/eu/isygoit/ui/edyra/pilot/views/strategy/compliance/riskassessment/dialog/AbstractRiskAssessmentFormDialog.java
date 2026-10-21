@@ -12,6 +12,8 @@ import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.enums.IEnumRiskAssessmentStatus;
 import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.DatePeriodBinder;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
@@ -106,9 +108,12 @@ abstract class AbstractRiskAssessmentFormDialog extends PilotActionDialog {
         FormLayout form = PilotDialogLayout.responsiveForm();
 
         assessmentDatePicker = new DatePicker(I18n.t("risk.field.assessmentDate"));
+        MaskedDatePicker.applyMask(assessmentDatePicker);
         assessmentDatePicker.setRequired(true);
 
         reviewDatePicker = new DatePicker(I18n.t("risk.field.reviewDate"));
+        MaskedDatePicker.applyMask(reviewDatePicker);
+        DatePeriodBinder.bind(assessmentDatePicker, reviewDatePicker);
 
         responsibleField = new TextField(I18n.t("risk.field.responsible"));
 
@@ -173,6 +178,11 @@ abstract class AbstractRiskAssessmentFormDialog extends PilotActionDialog {
         }
         if (assessmentDatePicker.getValue() == null) {
             append(I18n.t("risk.error.assessmentDate.required"));
+            return false;
+        }
+        if (reviewDatePicker.getValue() != null
+                && reviewDatePicker.getValue().isBefore(assessmentDatePicker.getValue())) {
+            append("Review date must not be before the assessment date");
             return false;
         }
         return true;

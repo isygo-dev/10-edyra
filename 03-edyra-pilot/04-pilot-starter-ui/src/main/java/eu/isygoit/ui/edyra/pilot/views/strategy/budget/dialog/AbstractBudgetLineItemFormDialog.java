@@ -15,6 +15,7 @@ import eu.isygoit.dto.data.BudgetLineLinkedFileDto;
 import eu.isygoit.enums.IEnumBudgetLineCategory;
 import eu.isygoit.enums.IEnumLineType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import org.springframework.http.ResponseEntity;
@@ -150,8 +151,11 @@ abstract class AbstractBudgetLineItemFormDialog
         FormLayout form = PilotDialogLayout.responsiveForm();
 
         dueDatePicker = new DatePicker(I18n.t("budget.line.field.dueDate"));
+        MaskedDatePicker.applyMask(dueDatePicker);
         incurredDatePicker = new DatePicker(I18n.t("budget.line.field.incurredDate"));
+        MaskedDatePicker.applyMask(incurredDatePicker);
         paymentDatePicker = new DatePicker(I18n.t("budget.line.field.paymentDate"));
+        MaskedDatePicker.applyMask(paymentDatePicker);
 
         form.add(dueDatePicker, incurredDatePicker);
         form.add(paymentDatePicker);

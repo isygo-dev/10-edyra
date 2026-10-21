@@ -19,9 +19,12 @@ import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.ParentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -73,8 +76,8 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
 
     /* contact */
     EmailField emailField;
-    TextField phoneField;
-    TextField phoneAltField;
+    PhoneField phoneField;
+    PhoneField phoneAltField;
     TextField addressField;
     TextField cityField;
     TextField postalCodeField;
@@ -258,6 +261,7 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
         lastNameField = requiredText("parent.field.last.name", "parent.field.last.name.placeholder");
 
         birthDatePicker = new DatePicker(I18n.t("parent.field.birth.date"));
+        MaskedDatePicker.applyMask(birthDatePicker);
         birthDatePicker.setMax(LocalDate.now());
 
         nationalIdField = new TextField(I18n.t("parent.field.national.id"));
@@ -284,10 +288,10 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
         emailField.setRequired(true);
         emailField.setPlaceholder(I18n.t("parent.field.email.placeholder"));
 
-        phoneField = new TextField(I18n.t("parent.field.phone"));
+        phoneField = new PhoneField(I18n.t("parent.field.phone"));
         phoneField.setPlaceholder(I18n.t("parent.field.phone.placeholder"));
 
-        phoneAltField = new TextField(I18n.t("parent.field.phone.alt"));
+        phoneAltField = new PhoneField(I18n.t("parent.field.phone.alt"));
         phoneAltField.setPlaceholder(I18n.t("parent.field.phone.placeholder"));
 
         addressField = new TextField(I18n.t("parent.field.address"));
@@ -466,6 +470,23 @@ abstract class AbstractParentFormDialog extends PilotActionDialog {
         }
         if (emailField.getValue().isBlank()) {
             append(I18n.t("parent.error.email.required"));
+            return false;
+        }
+        if (CommonValidators.email("Invalid email address")
+                .apply(emailField.getValue(), null).isError()) {
+            append("Invalid email address");
+            return false;
+        }
+        if (!phoneField.getValue().isBlank()
+                && CommonValidators.phone("Invalid phone number")
+                .apply(phoneField.getValue(), null).isError()) {
+            append("Invalid phone number");
+            return false;
+        }
+        if (!phoneAltField.getValue().isBlank()
+                && CommonValidators.phone("Invalid phone number")
+                .apply(phoneAltField.getValue(), null).isError()) {
+            append("Invalid phone number");
             return false;
         }
         return true;

@@ -11,6 +11,7 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.enums.IEnumPaymentMethod;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -62,6 +63,7 @@ public class AddPaymentDialog extends PilotActionDialog {
         amountField.setRequired(true);
 
         paymentDatePicker = new DatePicker(I18n.t("enrollment.field.payment.date"));
+        MaskedDatePicker.applyMask(paymentDatePicker);
         paymentDatePicker.setValue(LocalDate.now());
         paymentDatePicker.setRequired(true);
 

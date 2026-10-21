@@ -22,10 +22,13 @@ import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
+import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.LinkedFilesSupport;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.common.notification.AppNotifications;
+import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentAcademicPickers;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentParentsEditor;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -81,6 +84,7 @@ final class StudentRecordEditors {
         lastName.setValue(nvl(s.getLastName()));
 
         DatePicker birthDate = new DatePicker(I18n.t("student.field.birth.date"));
+        MaskedDatePicker.applyMask(birthDate);
         birthDate.setMax(LocalDate.now());
         birthDate.setValue(s.getBirthDate());
 
@@ -127,7 +131,7 @@ final class StudentRecordEditors {
         email.setPlaceholder(I18n.t("student.field.email.placeholder"));
         email.setValue(nvl(s.getEmail()));
 
-        TextField phone = new TextField(I18n.t("student.field.phone"));
+        PhoneField phone = new PhoneField(I18n.t("student.field.phone"));
         phone.setPlaceholder(I18n.t("student.field.phone.placeholder"));
         phone.setValue(nvl(s.getPhone()));
 
@@ -149,6 +153,17 @@ final class StudentRecordEditors {
         return RecordSection.Editor.of(form, dto -> {
             if (email.getValue().isBlank()) {
                 return invalid("student.error.email.required");
+            }
+            if (CommonValidators.email("Invalid email address")
+                    .apply(email.getValue(), null).isError()) {
+                AppNotifications.error("Invalid email address");
+                return false;
+            }
+            if (!phone.getValue().isBlank()
+                    && CommonValidators.phone("Invalid phone number")
+                    .apply(phone.getValue(), null).isError()) {
+                AppNotifications.error("Invalid phone number");
+                return false;
             }
             dto.setEmail(email.getValue().trim());
             dto.setPhone(phone.getValue());

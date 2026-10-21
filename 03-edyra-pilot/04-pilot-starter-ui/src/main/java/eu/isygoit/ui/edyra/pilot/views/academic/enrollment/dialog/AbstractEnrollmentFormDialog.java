@@ -21,6 +21,9 @@ import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
+import eu.isygoit.ui.common.component.PhoneField;
+import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -65,7 +68,7 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
     TextArea notesField;
 
     /* contact */
-    TextField contactPhone;
+    PhoneField contactPhone;
     EmailField contactEmail;
     TextField address;
     TextField emergencyContact;
@@ -158,6 +161,7 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
         registrationNumberField.setHelperText(I18n.t("enrollment.field.registration.number.help"));
 
         registrationDatePicker = new DatePicker(I18n.t("enrollment.field.registration.date"));
+        MaskedDatePicker.applyMask(registrationDatePicker);
         registrationDatePicker.setRequired(true);
 
         statusCombo = new ComboBox<>(I18n.t("enrollment.field.status"));
@@ -186,7 +190,7 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
                 I18n.t("enrollment.dialog.details.section.contact"), VaadinIcon.PHONE);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        contactPhone = new TextField(I18n.t("enrollment.field.contact.phone"));
+        contactPhone = new PhoneField(I18n.t("enrollment.field.contact.phone"));
         contactPhone.setPlaceholder(I18n.t("enrollment.field.contact.phone.placeholder"));
 
         contactEmail = new EmailField(I18n.t("enrollment.field.contact.email"));
@@ -298,6 +302,18 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
         }
         if (registrationDatePicker.getValue() == null) {
             append(I18n.t("enrollment.error.registration.date.required"));
+            return false;
+        }
+        if (!contactEmail.getValue().isBlank()
+                && CommonValidators.email("Invalid email address")
+                .apply(contactEmail.getValue(), null).isError()) {
+            append("Invalid email address");
+            return false;
+        }
+        if (!contactPhone.getValue().isBlank()
+                && CommonValidators.phone("Invalid phone number")
+                .apply(contactPhone.getValue(), null).isError()) {
+            append("Invalid phone number");
             return false;
         }
         return true;
