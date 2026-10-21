@@ -32,9 +32,15 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Read-only view of a {@link StaffDto}. The hero avatar is downloaded through
- * {@link StaffFacadeServiceApi}; the DTO's static {@code imagePath} is only used as
- * a fallback when the download fails.
+ * Read-only view of a {@link StaffDto}.
+ *
+ * <p>The teaching section shows <b>names only</b> for subjects and levels —
+ * codes are technical identifiers and are never surfaced (see
+ * {@link #subject(SubjectDto)} and {@link #levels(List)}).
+ *
+ * <p>The hero avatar is downloaded through {@link StaffFacadeServiceApi}; the
+ * DTO's static {@code imagePath} is only used as a fallback when the download
+ * fails.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -72,7 +78,7 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Content
+     * Formatting helpers — names only, no codes
      * ══════════════════════════════════════════════════════════════ */
 
     private static Span statusChip(Span span) {
@@ -85,21 +91,37 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         return value == null ? "-" : value.format(DATE_FMT);
     }
 
+    /**
+     * Displays the <b>subject name</b>; falls back to the code only if the name
+     * is missing (defensive — the picker on the form side never shows the code).
+     */
     private static String subject(SubjectDto subject) {
         if (subject == null) return "-";
-        if (subject.getCode() != null) return subject.getCode();
-        return subject.getName() != null ? subject.getName() : "-";
+        if (subject.getName() != null && !subject.getName().isBlank()) {
+            return subject.getName();
+        }
+        return subject.getCode() != null ? subject.getCode() : "-";
     }
 
     private static String subjects(List<SubjectDto> list) {
         if (list == null || list.isEmpty()) return "-";
-        return list.stream().map(StaffDetailsViewDialog::subject).collect(Collectors.joining(", "));
+        return list.stream()
+                .map(StaffDetailsViewDialog::subject)
+                .collect(Collectors.joining(", "));
     }
 
+    /**
+     * Displays the <b>level name</b>; falls back to the code only if the name
+     * is missing.
+     */
     private static String levels(List<SchoolLevelDto> list) {
         if (list == null || list.isEmpty()) return "-";
         return list.stream()
-                .map(l -> l.getCode() != null ? l.getCode() : l.getName())
+                .filter(Objects::nonNull)
+                .map(l -> {
+                    if (l.getName() != null && !l.getName().isBlank()) return l.getName();
+                    return l.getCode();
+                })
                 .filter(Objects::nonNull)
                 .collect(Collectors.joining(", "));
     }
@@ -109,7 +131,7 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Hero
+     * Content
      * ══════════════════════════════════════════════════════════════ */
 
     private void buildContent() {
@@ -162,10 +184,6 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("staff.dialog.details.section.contact"), grid));
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Files
-     * ══════════════════════════════════════════════════════════════ */
-
     private void addProfessionalTab() {
         Div grid = createDetailGrid();
         PilotEnumTag.addDetailField(grid, VaadinIcon.GROUP, I18n.t("staff.field.role"),
@@ -208,15 +226,25 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("staff.dialog.details.section.contract"), grid));
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Formatting helpers
-     * ══════════════════════════════════════════════════════════════ */
-
+    /**
+     * Teaching section. Subject and level names are shown, not codes.
+     * <ul>
+     *   <li><b>Main subject</b> — resolved from {@code mainSubjectRef} when
+     *       present, otherwise from the raw {@code mainSubject} code (only used
+     *       as a last resort when the ref is not preloaded).</li>
+     *   <li><b>Secondary subjects</b> — names joined with commas.</li>
+     *   <li><b>Teaching levels</b> — names joined with commas.</li>
+     * </ul>
+     */
     private void addTeachingTab() {
         Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.mainSubject"), dash(dto.getMainSubject()));
-        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.mainSubjectRef"),
-                subject(dto.getMainSubjectRef()));
+
+        // Main subject — one row, name only (ref preferred; raw code as fallback)
+        String mainSubjectDisplay = dto.getMainSubjectRef() != null
+                ? subject(dto.getMainSubjectRef())
+                : dash(dto.getMainSubject());
+        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.mainSubject"), mainSubjectDisplay);
+
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.secondarySubjects"),
                 subjects(dto.getSecondarySubjects()));
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.teachingLevels"),
@@ -241,6 +269,10 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("staff.dialog.details.section.teaching"),
                 createSection(I18n.t("staff.dialog.details.section.teaching"), grid));
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Hero
+     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildHero() {
         String fullName = (dash(dto.getFirstName()) + " " + dash(dto.getLastName())).trim();
@@ -279,6 +311,10 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         }
         return null;
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Files
+     * ══════════════════════════════════════════════════════════════ */
 
     private Component buildSingleFileSection() {
         String name = dto.getOriginalFileName();

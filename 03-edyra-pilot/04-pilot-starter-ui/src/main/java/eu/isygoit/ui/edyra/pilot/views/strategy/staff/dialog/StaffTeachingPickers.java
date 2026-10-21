@@ -22,6 +22,9 @@ import java.util.stream.Collectors;
  * <p>All three pickers are {@link MultiSelectComboBox} so the selected values
  * render as chips. The main subject picker enforces single selection through a
  * value-change listener.
+ *
+ * <p>Labels display the <b>name only</b> — codes are technical identifiers and
+ * are intentionally hidden from the user (the code is still stored on the DTO).
  */
 @Slf4j
 final class StaffTeachingPickers {
@@ -140,7 +143,7 @@ final class StaffTeachingPickers {
                 .build();
     }
 
-    /* ──── school levels (unchanged) ─────────────────────────────── */
+    /* ──── school levels ─────────────────────────────────────────── */
 
     static MultiSelectComboBox<SchoolLevelMinDto> levelPicker(SchoolLevelServiceApi service) {
         MultiSelectComboBox<SchoolLevelMinDto> picker =
@@ -185,11 +188,16 @@ final class StaffTeachingPickers {
         return id != null ? id : fallback;
     }
 
+    /**
+     * Display label for a subject / level: <b>name only</b>, no code.
+     * Falls back to the code when the name is missing (defensive — a picker
+     * chip must never be empty).
+     */
     private static String label(String code, String name) {
-        if (code == null || code.isBlank()) {
-            return Objects.toString(name, "");
+        if (name != null && !name.isBlank()) {
+            return name;
         }
-        return name == null || name.isBlank() ? code : code + " - " + name;
+        return Objects.toString(code, "");
     }
 
     private static <T> List<T> load(Supplier<List<T>> loader) {
