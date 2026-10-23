@@ -51,9 +51,3 @@
   color: var(--pilot-tag-neutral-fg);
   background: var(--pilot-tag-neutral-bg);
 }
-
-.wams-dialog-tabs {
-  --lumo-primary-color: #{$color-primary};
-  --lumo-primary-text-color: #{$color-primary};
-  --vaadin-tabs-border-color: #{$color-border};
-}

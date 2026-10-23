@@ -44,7 +44,7 @@ public class ManageQuestionsDialog extends PilotActionDialog {
         this.onSave = onSave;
 
         setOkButtonText(I18n.t("survey.manageQuestions.close"));
-        enableCancelButton(false);
+        enableCancelButton(true);
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
 
         if (survey.getQuestions() == null) {

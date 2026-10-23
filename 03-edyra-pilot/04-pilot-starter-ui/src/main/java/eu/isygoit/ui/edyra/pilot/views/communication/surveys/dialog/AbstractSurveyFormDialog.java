@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -7,15 +8,23 @@ import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.SurveyServiceApi;
+import eu.isygoit.dto.data.QuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.RowCard;
+import eu.isygoit.ui.common.component.RowCardList;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
 
 import java.util.ArrayList;
@@ -23,14 +32,20 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * Shared form of the survey create/update dialogs: every editable
- * {@link SurveyDto} field is declared here once. {@code id} is never shown,
- * {@code code} is always read-only, {@code totalResponses} and {@code results}
- * are server-managed (details dialog only). Questions are edited through
- * {@link ManageQuestionsDialog}. Subclasses only decide how the DTO is
- * persisted.
+ * Shared form of the survey create/update dialogs.
  *
- * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
+ * <p>Layout: a {@link TabSheet} with two tabs.
+ * <ul>
+ *   <li><b>General</b> — the survey's own fields.</li>
+ *   <li><b>Questions</b> — the {@code Manage questions} button at the top,
+ *       followed by a read-only preview of the questions currently held on
+ *       the DTO. The preview refreshes every time the manage dialog closes
+ *       (add / edit / delete / reorder are all applied to the DTO in memory).</li>
+ * </ul>
+ *
+ * <p>Questions are <b>not saved</b> until the survey is saved — everything
+ * lands in {@code target()} and goes to the backend in a single
+ * {@link #persist(SurveyDto)} call when the dialog's OK is pressed.
  */
 abstract class AbstractSurveyFormDialog extends PilotActionDialog {
 
@@ -48,6 +63,9 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
     DateTimePicker endDatePicker;
     ComboBox<IEnumSurveyStatus.Types> statusCombo;
 
+    /** Live preview of {@code target().getQuestions()}; refreshed by the manage dialog callback. */
+    private RowCardList<QuestionDto> questionsPreview;
+
     AbstractSurveyFormDialog(String title,
                              Runnable onSuccess,
                              String messagePrefix,
@@ -59,25 +77,25 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
         this.service = service;
     }
 
-    /**
-     * The DTO that receives the form values on save (and whose questions are managed).
-     */
     abstract SurveyDto target();
 
-    /**
-     * Persists the DTO; returns false after appending an error message.
-     */
     abstract boolean persist(SurveyDto dto);
 
     final void buildForm() {
-        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
 
-        VerticalLayout root = PilotDialogLayout.stack();
-        root.add(buildGeneralSection(), buildQuestionsSection());
-        add(root);
+        TabSheet tabs = new TabSheet();
+        tabs.setWidthFull();
+        tabs.add(new Tab(I18n.t("survey.dialog.details.section.general")), buildGeneralTab());
+        tabs.add(new Tab(I18n.t("pilot.dialog.tab.questions")), buildQuestionsTab());
+        add(tabs);
     }
 
-    private VerticalLayout buildGeneralSection() {
+    /* ══════════════════════════════════════════════════════════════
+     * General tab
+     * ══════════════════════════════════════════════════════════════ */
+
+    private VerticalLayout buildGeneralTab() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("survey.dialog.details.section.general"), VaadinIcon.CLIPBOARD_TEXT);
         FormLayout form = PilotDialogLayout.responsiveForm();
@@ -123,22 +141,75 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
         return section;
     }
 
-    private VerticalLayout buildQuestionsSection() {
-        VerticalLayout section = PilotDialogLayout.section(
-                I18n.t("pilot.dialog.tab.questions"), VaadinIcon.QUESTION_CIRCLE);
+    /* ══════════════════════════════════════════════════════════════
+     * Questions tab — manage button on top + live preview list
+     * ══════════════════════════════════════════════════════════════ */
 
-        Button manageQuestionsBtn = new Button(I18n.t("survey.dialog.create.manageQuestions"),
+    private VerticalLayout buildQuestionsTab() {
+        VerticalLayout content = PilotDialogLayout.stack();
+        content.setPadding(false);
+
+        Button manageQuestionsBtn = new Button(
+                I18n.t("survey.dialog.create.manageQuestions"),
                 VaadinIcon.LIST_OL.create(),
-                e -> new ManageQuestionsDialog(target(), () -> { /* in memory, persisted on OK */ }).open());
-        manageQuestionsBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+                e -> openManageQuestions());
+        manageQuestionsBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
 
-        section.add(manageQuestionsBtn);
-        return section;
+        HorizontalLayout header = new HorizontalLayout(manageQuestionsBtn);
+        header.setWidthFull();
+        header.setPadding(false);
+        header.setSpacing(false);
+        header.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+
+        questionsPreview = new RowCardList<QuestionDto>()
+                .emptyText(I18n.t("survey.question.empty"))
+                .cardFactory(this::buildQuestionPreviewCard);
+
+        content.add(header, questionsPreview);
+        refreshQuestionsPreview();
+        return content;
     }
 
     /**
-     * Fills the form from an existing survey.
+     * Read-only preview of a question. No actions — the manage dialog is
+     * the single entry point for editing.
      */
+    private RowCard buildQuestionPreviewCard(QuestionDto q) {
+        RowCard card = RowCard.create()
+                .title(q.getText() != null && !q.getText().isBlank()
+                        ? q.getText()
+                        : I18n.t("survey.question.untitled"))
+                .tag(PilotEnumTag.ofOrUnknown(q.getType(), "survey.question.type"))
+                .fact(I18n.t("survey.question.required"),
+                        q.isRequired() ? I18n.t("survey.question.required.yes")
+                                : I18n.t("survey.question.required.no"));
+        if (q.getOptions() != null && !q.getOptions().isEmpty()) {
+            card.fact(I18n.t("survey.question.options"), String.join(", ", q.getOptions()));
+        }
+        return card;
+    }
+
+    private void openManageQuestions() {
+        // Same DTO instance the parent will persist on OK. The manage dialog
+        // mutates it in place; every change refreshes the preview through
+        // the callback. No save happens here.
+        new ManageQuestionsDialog(target(), this::refreshQuestionsPreview).open();
+    }
+
+    /** Re-reads the DTO's question list into the preview. Called on every manage-dialog close. */
+    private void refreshQuestionsPreview() {
+        if (questionsPreview == null) return;
+        SurveyDto dto = target();
+        List<QuestionDto> questions = dto != null && dto.getQuestions() != null
+                ? new ArrayList<>(dto.getQuestions())
+                : new ArrayList<>();
+        questionsPreview.setItems(questions);
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
     final void fillFrom(SurveyDto dto) {
         titleField.setValue(dto.getTitle() != null ? dto.getTitle() : "");
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
@@ -148,11 +219,9 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
         startDatePicker.setValue(dto.getStartDate());
         endDatePicker.setValue(dto.getEndDate());
         statusCombo.setValue(dto.getStatus());
+        refreshQuestionsPreview();
     }
 
-    /**
-     * Copies the form values into the DTO ({@code id} and {@code code} are left untouched).
-     */
     private void applyTo(SurveyDto dto) {
         dto.setTitle(titleField.getValue().trim());
         dto.setDescription(descriptionField.getValue());
@@ -160,6 +229,7 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
         dto.setStartDate(startDatePicker.getValue());
         dto.setEndDate(endDatePicker.getValue());
         dto.setStatus(statusCombo.getValue());
+        // Questions are already on the DTO (added via manage dialog); no copy needed.
     }
 
     private boolean isValid() {

@@ -270,7 +270,50 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
     }
 
     public void openDetailsDialog(SurveyMinDto dto) {
-        new SurveyDetailsDialog(fetchFull(dto)).open();
+        SurveyDto full = fetchFull(dto);
+        if (full != null) {
+            openDetailsDialogInternal(full);
+        }
+    }
+
+    /**
+     * Opens the details dialog with the "Manage questions" button wired to
+     * {@link #openManageFromDetails(SurveyDto)}. After the manage dialog
+     * closes (OK or Cancel), the details dialog is reopened with fresh data.
+     */
+    private void openDetailsDialogInternal(SurveyDto full) {
+        new SurveyDetailsDialog(full, () -> openManageFromDetails(full)).open();
+    }
+
+    /**
+     * Opens the manage dialog. On OK, the survey (with its questions) is
+     * saved. When the manage dialog closes — whether or not the user saved —
+     * the details dialog is reopened with fresh data from the backend.
+     */
+    private void openManageFromDetails(SurveyDto full) {
+        ManageQuestionsDialog manage = new ManageQuestionsDialog(full, () -> {
+            try {
+                var response = service.update(full.getId(), full);
+                if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                    log.error("Failed to persist survey {} after question changes: {}",
+                            full.getId(),
+                            response == null ? "no response" : "HTTP " + response.getStatusCode());
+                } else {
+                    refresh();
+                }
+            } catch (Exception e) {
+                log.error("Failed to persist survey {} after question changes", full.getId(), e);
+            }
+        });
+        // Reopen the details dialog whenever the manage dialog closes,
+        // regardless of save or cancel — the user always lands back on the
+        // details view instead of a bare grid.
+        manage.addOpenedChangeListener(e -> {
+            if (!e.isOpened()) {
+                openDetailsDialogInternal(fetchFull(full));
+            }
+        });
+        manage.open();
     }
 
     public void openUpdateDialog(SurveyMinDto dto) {

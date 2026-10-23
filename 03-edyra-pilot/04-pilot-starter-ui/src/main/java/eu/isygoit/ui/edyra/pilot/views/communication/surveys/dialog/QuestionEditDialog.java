@@ -179,7 +179,7 @@ public class QuestionEditDialog extends PilotActionDialog {
             survey.getQuestions().add(question);
         }
 
-        append(I18n.t("survey.question.edit.saved"));
+        append(I18n.t("survey.question.edit.added"));
         return true;
     }
 }
