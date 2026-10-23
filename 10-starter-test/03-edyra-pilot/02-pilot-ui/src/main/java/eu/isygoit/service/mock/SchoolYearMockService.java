@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
@@ -63,8 +64,11 @@ public class SchoolYearMockService implements SchoolYearFacadeServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        return ResponseEntity.ok(Map.of("code", "String", "name", "String", "active", "Boolean"));
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("code", "String"),
+                new CriteriaFieldDto("name", "String"),
+                new CriteriaFieldDto("active", "Boolean")));
     }
 
     @Override

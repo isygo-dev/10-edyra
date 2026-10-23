@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolClassMinDto;
@@ -14,7 +15,10 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -77,7 +81,7 @@ public class SchoolClassMockService implements SchoolClassServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 

@@ -15,43 +15,25 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.ValueContext;
-import eu.isygoit.api.DepartmentServiceApi;
-import eu.isygoit.api.SchoolLevelServiceApi;
-import eu.isygoit.api.ServiceServiceApi;
-import eu.isygoit.api.StaffFacadeServiceApi;
-import eu.isygoit.api.SubjectServiceApi;
-import eu.isygoit.dto.data.DepartmentDto;
-import eu.isygoit.dto.data.DepartmentMinDto;
-import eu.isygoit.dto.data.SchoolLevelMinDto;
-import eu.isygoit.dto.data.ServiceDto;
-import eu.isygoit.dto.data.ServiceMinDto;
-import eu.isygoit.dto.data.StaffDto;
-import eu.isygoit.dto.data.StaffLinkedFileDto;
-import eu.isygoit.dto.data.StaffMinDto;
-import eu.isygoit.dto.data.SubjectDto;
-import eu.isygoit.dto.data.SubjectMinDto;
+import eu.isygoit.api.*;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
-import eu.isygoit.ui.common.validation.CommonValidators;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Consumer;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
@@ -91,13 +73,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     private final SubjectServiceApi subjectService;
     private final ServiceServiceApi serviceLookupApi;
     private final DepartmentServiceApi departmentLookupApi;
-
-    /**
-     * Full catalogue of services, loaded once. {@link #serviceField} shows a
-     * filtered view of this list (see {@link #filterServicesByDepartment}).
-     */
-    private List<ServiceMinDto> allServices = List.of();
-
     /* identity */
     TextField codeField;
     TextField titleField;
@@ -106,7 +81,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     ComboBox<IEnumGender.Types> genderCombo;
     DatePicker birthDatePicker;
     TextField nationalIdField;
-
     /* contact */
     EmailField emailField;
     PhoneField phoneField;
@@ -116,7 +90,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     TextField countryField;
     TextField emergencyContactNameField;
     PhoneField emergencyContactPhoneField;
-
     /* professional */
     ComboBox<IEnumStaffRole.Types> roleCombo;
     ComboBox<IEnumStaffStatus.Types> statusCombo;
@@ -127,7 +100,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     ComboBox<ServiceMinDto> serviceField;
     TextField siteField;
     ComboBox<StaffMinDto> managerField;
-
     /* contract */
     DatePicker hireDatePicker;
     DatePicker contractStartDatePicker;
@@ -139,25 +111,26 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     NumberField fteField;
     TextField workScheduleField;
     NumberField remainingLeaveField;
-
     /* teaching */
     MultiSelectComboBox<SubjectMinDto> mainSubjectPicker;
     MultiSelectComboBox<SubjectMinDto> secondarySubjectsPicker;
     MultiSelectComboBox<SchoolLevelMinDto> teachingLevelsPicker;
     MultiSelectComboBox<IEnumLanguage.Types> languagesCombo;
-
     /* free-value chips — one entry per value, custom values allowed */
     MultiSelectComboBox<String> certificationsField;
     MultiSelectComboBox<String> skillsField;
     MultiSelectComboBox<String> qualificationsField;
     MultiSelectComboBox<String> trainingsField;
-
     TextArea notesField;
-
     /* files */
     ProfilePhotoSection photoSection;
     OneFilesManager singleFileManager;
     AdditionalFilesManager<StaffLinkedFileDto> filesManager;
+    /**
+     * Full catalogue of services, loaded once. {@link #serviceField} shows a
+     * filtered view of this list (see {@link #filterServicesByDepartment}).
+     */
+    private List<ServiceMinDto> allServices = List.of();
 
     AbstractStaffFormDialog(String title,
                             Runnable onSuccess,
@@ -253,10 +226,17 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         field.setValue(items);
     }
 
-    /** Extracts the current chips as a non-null {@link List}. */
+    /**
+     * Extracts the current chips as a non-null {@link List}.
+     */
     private static List<String> chipsToList(MultiSelectComboBox<String> field) {
         Set<String> value = field.getValue();
         return value == null || value.isEmpty() ? List.of() : new ArrayList<>(value);
+    }
+
+    private static String label(String code, String name) {
+        if (name != null && !name.isBlank()) return name;
+        return code == null ? "" : code;
     }
 
     abstract String photoButtonKey();
@@ -285,13 +265,13 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     void afterSaved(StaffDto saved) {
     }
 
-    protected byte[] downloadProfileImage(Long id) {
-        return null;
-    }
-
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */
+
+    protected byte[] downloadProfileImage(Long id) {
+        return null;
+    }
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
@@ -539,6 +519,10 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return section;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildMultiFileSection() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("staff.field.additional.files"), VaadinIcon.FILE);
@@ -553,10 +537,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         section.add(PilotDialogLayout.help(I18n.t("staff.field.additional.files.help")), filesManager);
         return section;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
-     * ══════════════════════════════════════════════════════════════ */
 
     final void fillFrom(StaffDto dto) {
         codeField.setValue(nvl(dto.getCode()));
@@ -687,6 +667,10 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         dto.setNotes(notesField.getValue());
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Lookup pickers — Department → Service cascade
+     * ══════════════════════════════════════════════════════════════ */
+
     private boolean isValid() {
         if (firstNameField.getValue().isBlank()
                 || lastNameField.getValue().isBlank()
@@ -725,10 +709,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         }
         return true;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Lookup pickers — Department → Service cascade
-     * ══════════════════════════════════════════════════════════════ */
 
     private List<ServiceMinDto> loadServices() {
         if (serviceLookupApi == null) {
@@ -774,11 +754,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                 && !deptCode.equals(currentService.getDepartmentCode())) {
             serviceField.clear();
         }
-    }
-
-    private static String label(String code, String name) {
-        if (name != null && !name.isBlank()) return name;
-        return code == null ? "" : code;
     }
 
     private void selectDepartment(String code) {

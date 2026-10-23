@@ -1,6 +1,5 @@
 package eu.isygoit.model;
 
-import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.dto.common.DayTimeSlot;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
@@ -10,7 +9,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.DayOfWeek;

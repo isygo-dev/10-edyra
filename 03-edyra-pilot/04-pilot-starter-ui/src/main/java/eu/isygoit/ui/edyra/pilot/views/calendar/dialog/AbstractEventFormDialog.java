@@ -113,7 +113,9 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         return s == null ? "" : s;
     }
 
-    /** True when {@code time}'s minute is on the step grid and carries no seconds / nanos. */
+    /**
+     * True when {@code time}'s minute is on the step grid and carries no seconds / nanos.
+     */
     private static boolean isOnStep(LocalTime time) {
         if (time == null) return true;   // null handled by the required checks first
         return time.getMinute() % STEP_MINUTES == 0
@@ -121,7 +123,9 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
                 && time.getNano() == 0;
     }
 
-    /** Overload for {@link DateTimePicker} values. */
+    /**
+     * Overload for {@link DateTimePicker} values.
+     */
     private static boolean isOnStep(LocalDateTime time) {
         return time == null || isOnStep(time.toLocalTime());
     }

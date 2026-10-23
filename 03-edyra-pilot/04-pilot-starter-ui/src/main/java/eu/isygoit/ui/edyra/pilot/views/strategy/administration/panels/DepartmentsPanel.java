@@ -4,6 +4,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.grid.Grid;
 import eu.isygoit.api.DepartmentFacadeServiceApi;
 import eu.isygoit.api.ServiceFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.data.DepartmentDto;
 import eu.isygoit.dto.data.DepartmentMinDto;
 import eu.isygoit.enums.IEnumDepartmentType;
@@ -12,16 +13,16 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.DepartmentCard;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.dialog.CreateDepartmentDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.dialog.DeleteDepartmentDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.dialog.DepartmentDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.dialog.UpdateDepartmentDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.BaseAdministrationPanel;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.DepartmentCard;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -58,11 +59,17 @@ public class DepartmentsPanel extends BaseAdministrationPanel<DepartmentMinDto> 
     protected Map<String, String> fetchCriteriaMetadata() {
         try {
             var response = service.getAnnotatedCriteria();
-            if (response != null && response.getBody() != null) return response.getBody();
+            if (response != null && response.getBody() != null) {
+                LinkedHashMap<String, String> ordered = new LinkedHashMap<>(response.getBody().size());
+                for (CriteriaFieldDto field : response.getBody()) {
+                    ordered.put(field.name(), field.type());
+                }
+                return ordered;
+            }
         } catch (Exception e) {
-            log.warn("Cannot load department criteria metadata", e);
+            log.warn("Cannot load criteria metadata", e);
         }
-        return Map.of();
+        return new LinkedHashMap<>();
     }
 
     @Override
@@ -83,16 +90,24 @@ public class DepartmentsPanel extends BaseAdministrationPanel<DepartmentMinDto> 
     // ──────────────────────────────────────────────────────────────
 
     @Override
-    protected String getSearchPlaceholder() { return I18n.t("department.search.placeholder"); }
+    protected String getSearchPlaceholder() {
+        return I18n.t("department.search.placeholder");
+    }
 
     @Override
-    protected String getAddButtonLabel() { return I18n.t("department.create.button"); }
+    protected String getAddButtonLabel() {
+        return I18n.t("department.create.button");
+    }
 
     @Override
-    protected String getLoadErrorMessage() { return I18n.t("department.load.error"); }
+    protected String getLoadErrorMessage() {
+        return I18n.t("department.load.error");
+    }
 
     @Override
-    protected String getStatusI18nPrefix() { return "department.filter.status"; }
+    protected String getStatusI18nPrefix() {
+        return "department.filter.status";
+    }
 
     @Override
     protected boolean isActive(DepartmentMinDto item) {
@@ -112,7 +127,9 @@ public class DepartmentsPanel extends BaseAdministrationPanel<DepartmentMinDto> 
     }
 
     @Override
-    protected String getSearchKey(DepartmentMinDto item) { return item.getName(); }
+    protected String getSearchKey(DepartmentMinDto item) {
+        return item.getName();
+    }
 
     @Override
     protected boolean configureTable(Grid<DepartmentMinDto> grid) {
@@ -171,7 +188,9 @@ public class DepartmentsPanel extends BaseAdministrationPanel<DepartmentMinDto> 
         else showError(I18n.t("department.error.toggle", response.getStatusCode()));
     }
 
-    /** Opens the Services tab. */
+    /**
+     * Opens the Services tab.
+     */
     public void openServicesTab() {
         parentView.switchToServicesTab();
     }

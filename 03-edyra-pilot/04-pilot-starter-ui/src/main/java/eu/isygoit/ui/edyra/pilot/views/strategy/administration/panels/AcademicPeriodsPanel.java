@@ -4,6 +4,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
@@ -21,10 +22,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.academicperiod.di
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @Slf4j
 public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriodMinDto> {
@@ -75,12 +73,16 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
         try {
             var response = service.getAnnotatedCriteria();
             if (response != null && response.getBody() != null) {
-                return response.getBody();
+                LinkedHashMap<String, String> ordered = new LinkedHashMap<>(response.getBody().size());
+                for (CriteriaFieldDto field : response.getBody()) {
+                    ordered.put(field.name(), field.type());
+                }
+                return ordered;
             }
         } catch (Exception e) {
-            log.warn("Cannot load academic-period criteria metadata", e);
+            log.warn("Cannot load criteria metadata", e);
         }
-        return Map.of();
+        return new LinkedHashMap<>();
     }
 
     @Override

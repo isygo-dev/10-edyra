@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
@@ -63,12 +64,12 @@ public class AcademicPeriodMockService implements AcademicPeriodFacadeServiceApi
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        return ResponseEntity.ok(Map.of(
-                "code", "String (exact)",
-                "schoolYear", "String (school year code)",
-                "type", "Enum IEnumAcademicPeriodType",
-                "active", "Boolean"));
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("code", "String (exact)"),
+                new CriteriaFieldDto("schoolYear", "String (school year code)"),
+                new CriteriaFieldDto("type", "Enum IEnumAcademicPeriodType"),
+                new CriteriaFieldDto("active", "Boolean")));
     }
 
     @Override

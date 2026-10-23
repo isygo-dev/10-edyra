@@ -125,7 +125,9 @@ final class StaffTeachingPickers {
                 .collect(Collectors.toList());
     }
 
-    /** Returns the single selected subject as a full DTO, or {@code null}. */
+    /**
+     * Returns the single selected subject as a full DTO, or {@code null}.
+     */
     static SubjectDto toMainSubject(Set<SubjectMinDto> selected) {
         if (selected == null || selected.isEmpty()) return null;
         return toSubjectDto(selected.iterator().next());

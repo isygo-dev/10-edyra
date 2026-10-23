@@ -51,12 +51,12 @@ public class Survey extends AuditableEntity<Long>
     private String tenant;
 
     //@Convert(converter = LowerCaseConverter.class)
-    @Criteria
+    @Criteria(1)
     @Column(name = SchemaColumnConstantName.C_CODE,
             length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
-    @Criteria
+    @Criteria(2)
     @Column(name = SchemaColumnConstantName.C_TITLE, nullable = false, length = 200)
     private String title;
 
@@ -64,7 +64,7 @@ public class Survey extends AuditableEntity<Long>
             length = SchemaConstantSize.DESCRIPTION)
     private String description;
 
-    @Criteria
+    @Criteria(3)
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS,
             length = IEnumSurveyStatus.STR_ENUM_SIZE, nullable = false)
@@ -76,12 +76,12 @@ public class Survey extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_TARGET_PROFILE, length = 20)
     private List<String> targetProfiles;
 
-    @Criteria
+    @Criteria(4)
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = SchemaColumnConstantName.C_START_DATE)
     private LocalDateTime startDate;
 
-    @Criteria
+    @Criteria(5)
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = SchemaColumnConstantName.C_END_DATE)
     private LocalDateTime endDate;

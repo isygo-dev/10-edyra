@@ -4,7 +4,6 @@ import eu.isygoit.api.DepartmentFacadeServiceApi;
 import eu.isygoit.api.ServiceFacadeServiceApi;
 import eu.isygoit.dto.data.DepartmentDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.dialog.AbstractDepartmentFormDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.DepartmentsPanel;
 import org.springframework.http.ResponseEntity;
 

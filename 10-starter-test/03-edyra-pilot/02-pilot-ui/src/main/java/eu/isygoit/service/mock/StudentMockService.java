@@ -1,10 +1,11 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.StudentFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
+import eu.isygoit.dto.data.AddressMapDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentLinkedFileDto;
-import eu.isygoit.dto.data.AddressMapDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.util.CityCoordinates;
 import lombok.RequiredArgsConstructor;
@@ -65,11 +66,11 @@ public class StudentMockService implements StudentFacadeServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        return ResponseEntity.ok(Map.of(
-                "code", "String (exact)",
-                "status", "Enum IEnumStudentStatus",
-                "city", "String (contains)"));
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("code", "String (exact)"),
+                new CriteriaFieldDto("status", "Enum IEnumStudentStatus"),
+                new CriteriaFieldDto("city", "String (contains)")));
     }
 
     @Override

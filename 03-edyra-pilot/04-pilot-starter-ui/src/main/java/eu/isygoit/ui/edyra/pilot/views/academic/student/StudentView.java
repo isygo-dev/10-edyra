@@ -10,6 +10,7 @@ import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentMinDto;
@@ -27,6 +28,7 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -86,17 +88,36 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
         return response != null ? response.getBody() : null;
     }
 
+    /**
+     * Loads the criteria metadata (field name → field type) used by the
+     * metadata-driven {@link FilterBar}.
+     *
+     * <p><b>Ordering.</b> The backend returns the metadata as an ordered JSON
+     * array (see {@code IMappedCrudFetchApi.getAnnotatedCriteria} and
+     * {@code CriteriaHelper.getCriteriaData}). A JSON array's element order is
+     * fixed by RFC 8259, so it survives any {@code ObjectMapper} configuration
+     * (including {@code ORDER_MAP_ENTRIES_BY_KEYS}) and any Feign decoder.
+     * The list is rebuilt here into a {@link LinkedHashMap} so {@link FilterBar}
+     * — which expects a {@code Map} — iterates it in the exact order the backend
+     * declared, with no risk of the order being silently lost on a re-wrap.
+     *
+     * @return ordered map of field name → field type simple name
+     */
     @Override
     protected Map<String, String> fetchCriteriaMetadata() {
         try {
             var response = service.getAnnotatedCriteria();
             if (response != null && response.getBody() != null) {
-                return response.getBody();
+                LinkedHashMap<String, String> ordered = new LinkedHashMap<>(response.getBody().size());
+                for (CriteriaFieldDto field : response.getBody()) {
+                    ordered.put(field.name(), field.type());
+                }
+                return ordered;
             }
         } catch (Exception e) {
-            log.warn("Cannot load student criteria metadata", e);
+            log.warn("Cannot load criteria metadata", e);
         }
-        return Map.of();
+        return new LinkedHashMap<>();
     }
 
     @Override

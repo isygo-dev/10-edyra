@@ -94,6 +94,13 @@ public interface IEnumServiceType extends IEnum {
         // Aggregate helpers (analogue of Group.getMinAge/getMaxAge in SchoolCycle)
         // -----------------------------------------------------------------
 
+        /**
+         * Null-safe static convenience: {@code Group.contains(OPERATIONAL, LOGISTICAL)}.
+         */
+        public static boolean contains(Group group, Types type) {
+            return group != null && group.contains(type);
+        }
+
         public List<Types> getValues() {
             return Types.getValuesByGroup(this);
         }
@@ -104,11 +111,6 @@ public interface IEnumServiceType extends IEnum {
 
         public boolean contains(Types type) {
             return type != null && type.group() == this;
-        }
-
-        /** Null-safe static convenience: {@code Group.contains(OPERATIONAL, LOGISTICAL)}. */
-        public static boolean contains(Group group, Types type) {
-            return group != null && group.contains(type);
         }
     }
 }

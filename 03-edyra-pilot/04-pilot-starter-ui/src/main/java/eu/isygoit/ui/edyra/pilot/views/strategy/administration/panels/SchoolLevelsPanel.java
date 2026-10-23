@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels;
 
 import com.vaadin.flow.component.Component;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
@@ -18,6 +19,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel.dialo
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -57,12 +59,16 @@ public class SchoolLevelsPanel extends BaseAdministrationPanel<SchoolLevelMinDto
         try {
             var response = service.getAnnotatedCriteria();
             if (response != null && response.getBody() != null) {
-                return response.getBody();
+                LinkedHashMap<String, String> ordered = new LinkedHashMap<>(response.getBody().size());
+                for (CriteriaFieldDto field : response.getBody()) {
+                    ordered.put(field.name(), field.type());
+                }
+                return ordered;
             }
         } catch (Exception e) {
-            log.warn("Cannot load school-level criteria metadata", e);
+            log.warn("Cannot load criteria metadata", e);
         }
-        return Map.of();
+        return new LinkedHashMap<>();
     }
 
     @Override

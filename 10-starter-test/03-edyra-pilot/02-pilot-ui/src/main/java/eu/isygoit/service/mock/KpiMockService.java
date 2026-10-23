@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.KpiServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.KpiDto;
 import eu.isygoit.dto.data.KpiMinDto;
@@ -14,7 +15,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -85,7 +89,7 @@ public class KpiMockService implements KpiServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
         return MockResponses.emptyCriteria();
     }
 

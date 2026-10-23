@@ -5,7 +5,6 @@ import eu.isygoit.api.ServiceFacadeServiceApi;
 import eu.isygoit.dto.data.ServiceDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.ServicesPanel;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.ServicesPanel;
 import org.springframework.http.ResponseEntity;
 
 public class CreateServiceDialog extends AbstractServiceFormDialog {

@@ -9,6 +9,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.SurveyServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.dto.data.SurveyMinDto;
@@ -23,6 +24,7 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -73,12 +75,16 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
         try {
             var response = service.getAnnotatedCriteria();
             if (response != null && response.getBody() != null) {
-                return response.getBody();
+                LinkedHashMap<String, String> ordered = new LinkedHashMap<>(response.getBody().size());
+                for (CriteriaFieldDto field : response.getBody()) {
+                    ordered.put(field.name(), field.type());
+                }
+                return ordered;
             }
         } catch (Exception e) {
-            log.warn("Cannot load survey criteria metadata", e);
+            log.warn("Cannot load criteria metadata", e);
         }
-        return Map.of();
+        return new LinkedHashMap<>();
     }
 
     @Override

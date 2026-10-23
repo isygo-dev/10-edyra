@@ -69,6 +69,10 @@ public abstract class AbstractServiceFormDialog extends PilotActionDialog {
         this.departmentService = departmentService;
     }
 
+    private static String blankToNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
+    }
+
     abstract ServiceDto target();
 
     abstract Long persist(ServiceDto dto);
@@ -183,10 +187,6 @@ public abstract class AbstractServiceFormDialog extends PilotActionDialog {
             return false;
         }
         return true;
-    }
-
-    private static String blankToNull(String v) {
-        return v == null || v.isBlank() ? null : v.trim();
     }
 
     @Override

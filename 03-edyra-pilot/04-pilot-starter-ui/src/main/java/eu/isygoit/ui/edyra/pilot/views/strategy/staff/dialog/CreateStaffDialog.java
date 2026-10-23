@@ -1,10 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog;
 
-import eu.isygoit.api.DepartmentServiceApi;
-import eu.isygoit.api.SchoolLevelServiceApi;
-import eu.isygoit.api.ServiceServiceApi;
-import eu.isygoit.api.StaffFacadeServiceApi;
-import eu.isygoit.api.SubjectServiceApi;
+import eu.isygoit.api.*;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.enums.IEnumContractType;
 import eu.isygoit.enums.IEnumStaffStatus;

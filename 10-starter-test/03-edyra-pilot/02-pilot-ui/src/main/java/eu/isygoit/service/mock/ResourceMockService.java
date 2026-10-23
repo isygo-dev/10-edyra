@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.ResourceServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.dto.data.ResourceMinDto;
@@ -59,10 +60,12 @@ public class ResourceMockService implements ResourceServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        return ResponseEntity.ok(Map.of(
-                "category", "Enum " + Arrays.toString(IEnumResourceCategory.Types.values()),
-                "status", "Enum " + Arrays.toString(IEnumResourceStatus.Types.values())));
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("category",
+                        "Enum " + Arrays.toString(IEnumResourceCategory.Types.values())),
+                new CriteriaFieldDto("status",
+                        "Enum " + Arrays.toString(IEnumResourceStatus.Types.values()))));
     }
 
     @Override

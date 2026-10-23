@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.BudgetLineFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.BudgetLineItemDto;
 import eu.isygoit.dto.data.BudgetLineItemMinDto;
@@ -65,11 +66,13 @@ public class BudgetLineMockService implements BudgetLineFacadeServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        return ResponseEntity.ok(Map.of(
-                "budget", "String (business code)",
-                "category", "Enum " + Arrays.toString(IEnumBudgetLineCategory.Types.values()),
-                "type", "Enum " + Arrays.toString(IEnumLineType.Types.values())));
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("budget", "String (business code)"),
+                new CriteriaFieldDto("category",
+                        "Enum " + Arrays.toString(IEnumBudgetLineCategory.Types.values())),
+                new CriteriaFieldDto("type",
+                        "Enum " + Arrays.toString(IEnumLineType.Types.values()))));
     }
 
     @Override

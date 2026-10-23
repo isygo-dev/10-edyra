@@ -13,7 +13,9 @@ import org.hibernate.annotations.DynamicUpdate;
 
 import java.util.List;
 
-/** Single attached file of {@link Service}. Backed by the secondary table. */
+/**
+ * Single attached file of {@link Service}. Backed by the secondary table.
+ */
 @Data
 @SuperBuilder
 @NoArgsConstructor

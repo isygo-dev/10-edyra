@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
@@ -63,11 +64,11 @@ public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        return ResponseEntity.ok(Map.of(
-                "code", "String (exact)",
-                "cycle", "Enum IEnumSchoolCycle",
-                "active", "Boolean"));
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("code", "String (exact)"),
+                new CriteriaFieldDto("cycle", "Enum IEnumSchoolCycle"),
+                new CriteriaFieldDto("active", "Boolean")));
     }
 
     @Override

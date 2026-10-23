@@ -1,7 +1,5 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.enums.IEnumContractType;
-import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.enums.IEnumWorkload;
 import lombok.AllArgsConstructor;

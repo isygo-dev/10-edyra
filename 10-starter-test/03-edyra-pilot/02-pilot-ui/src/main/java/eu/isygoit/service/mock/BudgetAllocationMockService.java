@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetAllocationLinkedFileDto;
@@ -65,10 +66,11 @@ public class BudgetAllocationMockService implements BudgetAllocationFacadeServic
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        return ResponseEntity.ok(Map.of(
-                "budget", "String (business code)",
-                "allocationType", "Enum " + Arrays.toString(IEnumAllocationType.Types.values())));
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("budget", "String (business code)"),
+                new CriteriaFieldDto("allocationType",
+                        "Enum " + Arrays.toString(IEnumAllocationType.Types.values()))));
     }
 
     @Override

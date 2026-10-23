@@ -1,12 +1,12 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import eu.isygoit.api.DepartmentFacadeServiceApi;
 import eu.isygoit.api.ServiceFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.data.DepartmentMinDto;
 import eu.isygoit.dto.data.ServiceDto;
 import eu.isygoit.dto.data.ServiceMinDto;
@@ -24,10 +24,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.service.dialog.Up
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @Slf4j
 public class ServicesPanel extends BaseAdministrationPanel<ServiceMinDto> {
@@ -67,11 +64,17 @@ public class ServicesPanel extends BaseAdministrationPanel<ServiceMinDto> {
     protected Map<String, String> fetchCriteriaMetadata() {
         try {
             var response = service.getAnnotatedCriteria();
-            if (response != null && response.getBody() != null) return response.getBody();
+            if (response != null && response.getBody() != null) {
+                LinkedHashMap<String, String> ordered = new LinkedHashMap<>(response.getBody().size());
+                for (CriteriaFieldDto field : response.getBody()) {
+                    ordered.put(field.name(), field.type());
+                }
+                return ordered;
+            }
         } catch (Exception e) {
-            log.warn("Cannot load service criteria metadata", e);
+            log.warn("Cannot load criteria metadata", e);
         }
-        return Map.of();
+        return new LinkedHashMap<>();
     }
 
     @Override
@@ -92,16 +95,24 @@ public class ServicesPanel extends BaseAdministrationPanel<ServiceMinDto> {
     // ──────────────────────────────────────────────────────────────
 
     @Override
-    protected String getSearchPlaceholder() { return I18n.t("service.search.placeholder"); }
+    protected String getSearchPlaceholder() {
+        return I18n.t("service.search.placeholder");
+    }
 
     @Override
-    protected String getAddButtonLabel() { return I18n.t("service.create.button"); }
+    protected String getAddButtonLabel() {
+        return I18n.t("service.create.button");
+    }
 
     @Override
-    protected String getLoadErrorMessage() { return I18n.t("service.load.error"); }
+    protected String getLoadErrorMessage() {
+        return I18n.t("service.load.error");
+    }
 
     @Override
-    protected String getStatusI18nPrefix() { return "service.filter.status"; }
+    protected String getStatusI18nPrefix() {
+        return "service.filter.status";
+    }
 
     @Override
     protected boolean isActive(ServiceMinDto item) {
@@ -122,7 +133,9 @@ public class ServicesPanel extends BaseAdministrationPanel<ServiceMinDto> {
     }
 
     @Override
-    protected String getSearchKey(ServiceMinDto item) { return item.getName(); }
+    protected String getSearchKey(ServiceMinDto item) {
+        return item.getName();
+    }
 
     @Override
     protected boolean configureTable(Grid<ServiceMinDto> grid) {

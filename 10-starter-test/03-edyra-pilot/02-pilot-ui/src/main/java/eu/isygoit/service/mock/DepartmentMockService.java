@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.DepartmentFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.DepartmentDto;
 import eu.isygoit.dto.data.DepartmentLinkedFileDto;
@@ -68,12 +69,12 @@ public class DepartmentMockService implements DepartmentFacadeServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        return ResponseEntity.ok(Map.of(
-                "code", "String (exact)",
-                "name", "String (contains)",
-                "type", "Enum IEnumDepartmentType",
-                "status", "Enum IEnumEnabledBinaryStatus"));
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("code", "String (exact)"),
+                new CriteriaFieldDto("name", "String (contains)"),
+                new CriteriaFieldDto("type", "Enum IEnumDepartmentType"),
+                new CriteriaFieldDto("status", "Enum IEnumEnabledBinaryStatus")));
     }
 
     @Override

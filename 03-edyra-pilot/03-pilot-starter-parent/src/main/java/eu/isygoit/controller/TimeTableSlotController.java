@@ -3,7 +3,6 @@ package eu.isygoit.controller;
 import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.TimeTableSlotServiceApi;
 import eu.isygoit.com.rest.controller.impl.MappedCrudController;
-import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.dto.data.TimetableSlotMinDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;

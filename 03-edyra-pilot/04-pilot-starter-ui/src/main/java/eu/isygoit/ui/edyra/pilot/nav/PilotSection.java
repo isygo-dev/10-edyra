@@ -28,17 +28,6 @@ public enum PilotSection {
         this.icon = icon;
     }
 
-    /**
-     * First top-level route of this section, used as the breadcrumb target when clicking the section label.
-     */
-    public Optional<String> firstRoute(List<INavRegistry.NavTarget> registry) {
-        return registry.stream()
-                .filter(t -> this.labelKey.equals(t.sectionKey()))
-                .filter(t -> t.parentRoute() == null)
-                .map(INavRegistry.NavTarget::route)
-                .findFirst();
-    }
-
     public static Optional<PilotSection> fromKey(String sectionKey) {
         if (sectionKey == null) {
             return Optional.empty();
@@ -49,5 +38,16 @@ public enum PilotSection {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * First top-level route of this section, used as the breadcrumb target when clicking the section label.
+     */
+    public Optional<String> firstRoute(List<INavRegistry.NavTarget> registry) {
+        return registry.stream()
+                .filter(t -> this.labelKey.equals(t.sectionKey()))
+                .filter(t -> t.parentRoute() == null)
+                .map(INavRegistry.NavTarget::route)
+                .findFirst();
     }
 }

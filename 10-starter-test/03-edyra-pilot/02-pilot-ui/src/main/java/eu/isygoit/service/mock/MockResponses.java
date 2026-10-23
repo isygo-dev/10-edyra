@@ -1,12 +1,12 @@
 package eu.isygoit.service.mock;
 
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Shared ResponseEnvelope helpers for the mock services.
@@ -75,7 +75,7 @@ final class MockResponses {
         return ResponseEntity.ok(n);
     }
 
-    static ResponseEntity<Map<String, String>> emptyCriteria() {
-        return ResponseEntity.ok(Map.of());
+    static ResponseEntity<List<CriteriaFieldDto>> emptyCriteria() {
+        return ResponseEntity.ok(new ArrayList<>());
     }
 }

@@ -53,6 +53,18 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
         buildContent();
     }
 
+    private static SurveyDto.QuestionResultDto findResult(QuestionDto q, List<SurveyDto.QuestionResultDto> results) {
+        return results.stream()
+                .filter(r -> r != null
+                        && ((r.getQuestionId() != null && r.getQuestionId().equals(q.getId()))
+                        || (r.getQuestionText() != null && r.getQuestionText().equals(q.getText()))))
+                .findFirst().orElse(null);
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * General tab — unchanged content
+     * ══════════════════════════════════════════════════════════════ */
+
     private void buildContent() {
         addGeneralTab();
         addQuestionsTab();
@@ -60,7 +72,7 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * General tab — unchanged content
+     * Questions tab — manage button on top + list of question cards
      * ══════════════════════════════════════════════════════════════ */
 
     private void addGeneralTab() {
@@ -83,10 +95,6 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
         addTab(I18n.t("survey.dialog.details.section.general"),
                 createSection(I18n.t("survey.dialog.details.section.general"), infoGrid));
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Questions tab — manage button on top + list of question cards
-     * ══════════════════════════════════════════════════════════════ */
 
     private void addQuestionsTab() {
         VerticalLayout tab = PilotDialogLayout.stack();
@@ -146,15 +154,9 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
                 createSection(I18n.t("survey.dialog.details.section.questions"), tab));
     }
 
-    private static SurveyDto.QuestionResultDto findResult(QuestionDto q, List<SurveyDto.QuestionResultDto> results) {
-        return results.stream()
-                .filter(r -> r != null
-                        && ((r.getQuestionId() != null && r.getQuestionId().equals(q.getId()))
-                        || (r.getQuestionText() != null && r.getQuestionText().equals(q.getText()))))
-                .findFirst().orElse(null);
-    }
-
-    /** A question as a card: title + type tag + fixed facts + optional result summary. */
+    /**
+     * A question as a card: title + type tag + fixed facts + optional result summary.
+     */
     private RowCard buildQuestionCard(QuestionDto q, SurveyDto.QuestionResultDto result) {
         RowCard card = RowCard.create()
                 .title(q.getText() != null && !q.getText().isBlank() ? q.getText() : "-")
@@ -197,7 +199,9 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
         return card;
     }
 
-    /** A result that has no matching question — kept visible for completeness. */
+    /**
+     * A result that has no matching question — kept visible for completeness.
+     */
     private RowCard buildOrphanResultCard(SurveyDto.QuestionResultDto result) {
         RowCard card = RowCard.create()
                 .title(result.getQuestionText() != null ? result.getQuestionText() : "-")

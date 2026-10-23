@@ -56,9 +56,14 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
     final DepartmentsPanel parentView;
     final DepartmentFacadeServiceApi service;
     final ServiceFacadeServiceApi serviceService;
+    final List<ServiceDto> selectedServices = new ArrayList<>();
     private final String messagePrefix;
     private final boolean creating;
-
+    /**
+     * Ids of the services created during the current {@link #onOk()} attempt.
+     * Used to roll back if the department save fails afterwards.
+     */
+    private final List<Long> createdServiceIds = new ArrayList<>();
     // Form fields
     TextField nameField;
     TextField codeField;
@@ -68,16 +73,8 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
     TextArea descriptionField;
     Checkbox activeCheckbox;
     AdditionalFilesManager<DepartmentLinkedFileDto> filesManager;
-
     // Services editor
     VerticalLayout servicesList;
-    final List<ServiceDto> selectedServices = new ArrayList<>();
-
-    /**
-     * Ids of the services created during the current {@link #onOk()} attempt.
-     * Used to roll back if the department save fails afterwards.
-     */
-    private final List<Long> createdServiceIds = new ArrayList<>();
 
     AbstractDepartmentFormDialog(String title,
                                  Runnable onSuccess,
@@ -98,18 +95,22 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
+    private static String blankToNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
+    }
+
     abstract DepartmentDto target();
 
     abstract Long persist(DepartmentDto dto);
+
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
 
     AdditionalFilesManager<DepartmentLinkedFileDto> customizeFiles(
             AdditionalFilesManager<DepartmentLinkedFileDto> manager) {
         return manager;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Layout
-     * ══════════════════════════════════════════════════════════════ */
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
@@ -184,6 +185,10 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
         return section;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Services editor
+     * ══════════════════════════════════════════════════════════════ */
+
     private VerticalLayout buildFilesSection() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("department.field.additional.files"), VaadinIcon.FILE);
@@ -197,10 +202,6 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
         section.add(filesManager);
         return section;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Services editor
-     * ══════════════════════════════════════════════════════════════ */
 
     private void openAddServiceDialog(AddServiceToDepartmentDialog.Mode mode) {
         List<ServiceDto> pool = loadExistingServicePool();
@@ -248,6 +249,10 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
         }
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
     private HorizontalLayout buildServiceRow(ServiceDto svc) {
         HorizontalLayout row = new HorizontalLayout();
         row.setWidthFull();
@@ -292,10 +297,6 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
         return row;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
-     * ══════════════════════════════════════════════════════════════ */
-
     final void fillFrom(DepartmentDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
@@ -337,10 +338,6 @@ public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
             return false;
         }
         return true;
-    }
-
-    private static String blankToNull(String v) {
-        return v == null || v.isBlank() ? null : v.trim();
     }
 
     /* ══════════════════════════════════════════════════════════════

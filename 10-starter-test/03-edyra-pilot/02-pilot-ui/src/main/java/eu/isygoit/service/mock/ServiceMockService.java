@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.ServiceFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ServiceDto;
 import eu.isygoit.dto.data.ServiceLinkedFileDto;
@@ -67,13 +68,13 @@ public class ServiceMockService implements ServiceFacadeServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        return ResponseEntity.ok(Map.of(
-                "code", "String (exact)",
-                "name", "String (contains)",
-                "type", "Enum IEnumServiceType",
-                "status", "Enum IEnumEnabledBinaryStatus",
-                "departmentCode", "String (exact)"));
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("code", "String (exact)"),
+                new CriteriaFieldDto("name", "String (contains)"),
+                new CriteriaFieldDto("type", "Enum IEnumServiceType"),
+                new CriteriaFieldDto("status", "Enum IEnumEnabledBinaryStatus"),
+                new CriteriaFieldDto("departmentCode", "String (exact)")));
     }
 
     @Override

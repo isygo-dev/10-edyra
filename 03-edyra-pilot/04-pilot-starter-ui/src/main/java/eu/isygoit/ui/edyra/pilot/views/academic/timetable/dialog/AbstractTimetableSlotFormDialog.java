@@ -58,7 +58,9 @@ import java.util.function.Function;
  */
 abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
 
-    /** Granularity enforced by {@link #isValid()} on start / end times. */
+    /**
+     * Granularity enforced by {@link #isValid()} on start / end times.
+     */
     private static final int STEP_MINUTES = 5;
 
     final TimetableView parentView;

@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.surveys.dialog;
 
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -63,7 +62,9 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
     DateTimePicker endDatePicker;
     ComboBox<IEnumSurveyStatus.Types> statusCombo;
 
-    /** Live preview of {@code target().getQuestions()}; refreshed by the manage dialog callback. */
+    /**
+     * Live preview of {@code target().getQuestions()}; refreshed by the manage dialog callback.
+     */
     private RowCardList<QuestionDto> questionsPreview;
 
     AbstractSurveyFormDialog(String title,
@@ -196,7 +197,9 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
         new ManageQuestionsDialog(target(), this::refreshQuestionsPreview).open();
     }
 
-    /** Re-reads the DTO's question list into the preview. Called on every manage-dialog close. */
+    /**
+     * Re-reads the DTO's question list into the preview. Called on every manage-dialog close.
+     */
     private void refreshQuestionsPreview() {
         if (questionsPreview == null) return;
         SurveyDto dto = target();

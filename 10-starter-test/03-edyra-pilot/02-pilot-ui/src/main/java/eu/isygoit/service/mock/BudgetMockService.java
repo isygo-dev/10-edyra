@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.BudgetFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLinkedFileDto;
@@ -65,14 +66,15 @@ public class BudgetMockService implements BudgetFacadeServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        Map<String, String> c = new LinkedHashMap<>();
-        c.put("code", "String (exact)");
-        c.put("category", "Enum " + Arrays.toString(IEnumBudgetCategory.Types.values()));
-        c.put("status", "Enum " + Arrays.toString(IEnumBudgetStatus.Types.values()));
-        c.put("budgetYear", "Integer (exact)");
-        c.put("project", "String (business code)");
-        return ResponseEntity.ok(c);
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("code", "String (exact)"),
+                new CriteriaFieldDto("category",
+                        "Enum " + Arrays.toString(IEnumBudgetCategory.Types.values())),
+                new CriteriaFieldDto("status",
+                        "Enum " + Arrays.toString(IEnumBudgetStatus.Types.values())),
+                new CriteriaFieldDto("budgetYear", "Integer (exact)"),
+                new CriteriaFieldDto("project", "String (business code)")));
     }
 
     @Override

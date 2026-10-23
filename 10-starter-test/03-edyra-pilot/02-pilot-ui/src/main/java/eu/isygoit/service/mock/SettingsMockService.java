@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.SettingsServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SettingsDto;
 import lombok.RequiredArgsConstructor;
@@ -56,8 +57,10 @@ public class SettingsMockService implements SettingsServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        return ResponseEntity.ok(Map.of("timeFormat", "String", "defaultTheme", "String"));
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("timeFormat", "String"),
+                new CriteriaFieldDto("defaultTheme", "String")));
     }
 
     @Override

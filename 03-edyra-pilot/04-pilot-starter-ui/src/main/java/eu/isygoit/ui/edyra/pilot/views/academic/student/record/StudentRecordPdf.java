@@ -126,14 +126,6 @@ final class StudentRecordPdf {
         }
     }
 
-    /**
-     * One label/value row of the facts strip. {@code forceLtr} is for values that must never
-     * be bidi-reordered regardless of document direction (e.g. a phone number) — see
-     * {@link #ltrValue(String, Font)}.
-     */
-    private record Fact(String label, String value, boolean forceLtr) {
-    }
-
     private static void addFact(List<Fact> facts, String labelKey, String value) {
         addFact(facts, labelKey, value, false);
     }
@@ -602,13 +594,13 @@ final class StudentRecordPdf {
         return line;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Helpers
-     * ══════════════════════════════════════════════════════════════ */
-
     private int start() {
         return rtl ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT;
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Helpers
+     * ══════════════════════════════════════════════════════════════ */
 
     /**
      * One parent card: a tinted role header with an accent bar, then the photo (or rounded initials) beside the
@@ -821,6 +813,14 @@ final class StudentRecordPdf {
         return rtl
                 ? ColumnText.getWidth(ph(text, font), PdfWriter.RUN_DIRECTION_RTL, 0)
                 : base.getWidthPoint(text, size);
+    }
+
+    /**
+     * One label/value row of the facts strip. {@code forceLtr} is for values that must never
+     * be bidi-reordered regardless of document direction (e.g. a phone number) — see
+     * {@link #ltrValue(String, Font)}.
+     */
+    private record Fact(String label, String value, boolean forceLtr) {
     }
 
     /**

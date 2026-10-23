@@ -5,7 +5,6 @@ import eu.isygoit.dto.data.DepartmentMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.DeleteActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.DepartmentsPanel;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.DepartmentsPanel;
 
 public class DeleteDepartmentDialog extends DeleteActionDialog {
 

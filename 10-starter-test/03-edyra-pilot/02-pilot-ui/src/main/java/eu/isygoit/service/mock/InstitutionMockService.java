@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.InstitutionFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.InstitutionDto;
 import eu.isygoit.dto.data.InstitutionLinkedFileDto;
@@ -63,13 +64,12 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        Map<String, String> c = new LinkedHashMap<>();
-        c.put("code", "String (exact)");
-        c.put("active", "Boolean (true/false)");
-        c.put("institutionProfile.city", "String (contains)");
-        c.put("institutionProfile.country", "String (exact)");
-        return ResponseEntity.ok(c);
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("code", "String (exact)"),
+                new CriteriaFieldDto("active", "Boolean (true/false)"),
+                new CriteriaFieldDto("institutionProfile.city", "String (contains)"),
+                new CriteriaFieldDto("institutionProfile.country", "String (exact)")));
     }
 
     @Override

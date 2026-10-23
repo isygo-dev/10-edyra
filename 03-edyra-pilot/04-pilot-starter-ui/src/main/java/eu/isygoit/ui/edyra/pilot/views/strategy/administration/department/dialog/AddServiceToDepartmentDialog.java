@@ -32,23 +32,18 @@ import java.util.function.Consumer;
  */
 public class AddServiceToDepartmentDialog extends Dialog {
 
-    public enum Mode { EXISTING, NEW }
-
     private final Mode mode;
     private final List<ServiceDto> pool;
     private final ServiceFacadeServiceApi serviceService;
     private final Consumer<ServiceDto> onResult;
-
     // EXISTING state
     private ServiceDto selectedService;
-
     // NEW state
     private TextField newNameField;
     private ComboBox<IEnumServiceType.Types> newTypeField;
     private TextArea newDescriptionField;
     private TextField newResponsibleField;
     private TextField newSiteField;
-
     public AddServiceToDepartmentDialog(Mode mode,
                                         List<ServiceDto> pool,
                                         ServiceFacadeServiceApi serviceService,
@@ -184,4 +179,6 @@ public class AddServiceToDepartmentDialog extends Dialog {
             close();
         }
     }
+
+    public enum Mode {EXISTING, NEW}
 }

@@ -48,16 +48,16 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
      * Helpers
      * ══════════════════════════════════════════════════════════════ */
 
-    private StaffDto staff() {
-        return profile != null ? profile.getStaffRef() : null;
-    }
-
     private static String nz(String s) {
         return s == null || s.isBlank() ? "-" : s;
     }
 
     private static boolean hasEntries(List<String> values) {
         return values != null && !values.isEmpty();
+    }
+
+    private StaffDto staff() {
+        return profile != null ? profile.getStaffRef() : null;
     }
 
     private Component iconRowWithTooltip(VaadinIcon icon, String label, String value, String tooltip) {

@@ -1,9 +1,11 @@
 package eu.isygoit.model;
 
-import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumQuestionType;
 import eu.isygoit.model.jakarta.AuditableEntity;
-import eu.isygoit.model.schema.*;
+import eu.isygoit.model.schema.SchemaColumnConstantName;
+import eu.isygoit.model.schema.SchemaFkConstantName;
+import eu.isygoit.model.schema.SchemaIndexConstantName;
+import eu.isygoit.model.schema.SchemaTableConstantName;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

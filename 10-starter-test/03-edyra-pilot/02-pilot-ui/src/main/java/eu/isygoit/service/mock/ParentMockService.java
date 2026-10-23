@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.ParentFacadeServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.*;
 import lombok.RequiredArgsConstructor;
@@ -80,14 +81,13 @@ public class ParentMockService implements ParentFacadeServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        Map<String, String> c = new LinkedHashMap<>();
-        c.put("code", "String (exact)");
-        c.put("active", "Boolean");
-        c.put("firstName", "String (contains)");
-        c.put("lastName", "String (contains)");
-        c.put("city", "String (contains)");
-        return ResponseEntity.ok(c);
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("code", "String (exact)"),
+                new CriteriaFieldDto("active", "Boolean"),
+                new CriteriaFieldDto("firstName", "String (contains)"),
+                new CriteriaFieldDto("lastName", "String (contains)"),
+                new CriteriaFieldDto("city", "String (contains)")));
     }
 
     @Override

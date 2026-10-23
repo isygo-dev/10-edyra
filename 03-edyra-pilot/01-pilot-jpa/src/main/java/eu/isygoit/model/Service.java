@@ -8,7 +8,6 @@ import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -51,7 +50,7 @@ import java.util.List;
                 @Index(name = SchemaIndexConstantName.IDX_SERVICE_STATUS,
                         columnList = SchemaColumnConstantName.C_STATUS),
                 @Index(name = SchemaIndexConstantName.IDX_SERVICE_TYPE,
-                        columnList = SchemaColumnConstantName.C_TYPE)
+                        columnList = SchemaColumnConstantName.C_SERVICE_TYPE)
         }
 )
 @SecondaryTable(
@@ -107,7 +106,9 @@ public class Service extends AuditableEntity<Long>
             length = 20, nullable = false)
     private IEnumEnabledBinaryStatus.Types status;
 
-    /** Business code of the staff member heading this service (nullable). */
+    /**
+     * Business code of the staff member heading this service (nullable).
+     */
     @Column(name = SchemaColumnConstantName.C_RESPONSIBLE_STAFF_CODE,
             length = SchemaConstantSize.CODE)
     private String responsibleStaffCode;

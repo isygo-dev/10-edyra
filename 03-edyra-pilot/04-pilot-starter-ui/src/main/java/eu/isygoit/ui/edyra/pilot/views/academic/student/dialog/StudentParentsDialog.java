@@ -145,6 +145,15 @@ public class StudentParentsDialog extends DetailsViewDialog {
      * Row 1 — Father / mother info cards (photo, name, details)
      * ══════════════════════════════════════════════════════════════ */
 
+    /**
+     * Empty cell used to keep column alignment when one side has no files.
+     */
+    private static Div spacer() {
+        Div placeholder = new Div();
+        placeholder.addClassName("student-parent-files-card--empty");
+        return placeholder;
+    }
+
     private Component buildParentCard(IEnumParentSelection.Types role, ParentMinDto parent) {
         Div card = new Div();
         card.addClassName("student-parent-card");
@@ -218,6 +227,10 @@ public class StudentParentsDialog extends DetailsViewDialog {
         Notification.show(I18n.t("student.parents.photo.error"), 4000, Notification.Position.BOTTOM_END);
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Row 2 — files cards (principal document + additional files)
+     * ══════════════════════════════════════════════════════════════ */
+
     private Component buildDetails(ParentMinDto parent) {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("parent.field.phone"), PhoneField.forDisplay(parent.getPhone()), false);
@@ -237,10 +250,6 @@ public class StudentParentsDialog extends DetailsViewDialog {
         wrapper.addClassName("student-parent-card__details");
         return wrapper;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Row 2 — files cards (principal document + additional files)
-     * ══════════════════════════════════════════════════════════════ */
 
     /**
      * Builds the files grid — two columns, one per parent, aligned with the
@@ -316,13 +325,6 @@ public class StudentParentsDialog extends DetailsViewDialog {
         }
 
         return card;
-    }
-
-    /** Empty cell used to keep column alignment when one side has no files. */
-    private static Div spacer() {
-        Div placeholder = new Div();
-        placeholder.addClassName("student-parent-files-card--empty");
-        return placeholder;
     }
 
     /* ══════════════════════════════════════════════════════════════

@@ -19,11 +19,7 @@ import eu.isygoit.ui.common.layout.BaseMainLayout;
 import eu.isygoit.ui.edyra.pilot.nav.EdyraPilotNavRegistry;
 import eu.isygoit.ui.edyra.pilot.nav.PilotSection;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 @CssImport(value = "./styles/scss/main.scss")
 public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigationObserver {
@@ -56,7 +52,9 @@ public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigat
         return registry().stream().filter(t -> t.route().equals(route)).findFirst();
     }
 
-    /** Longest registry route matching the given path (exact or prefix followed by "/"). */
+    /**
+     * Longest registry route matching the given path (exact or prefix followed by "/").
+     */
     private Optional<NavTarget> longestMatch(String path) {
         return registry().stream()
                 .filter(t -> path.equals(t.route()) || path.startsWith(t.route() + "/"))

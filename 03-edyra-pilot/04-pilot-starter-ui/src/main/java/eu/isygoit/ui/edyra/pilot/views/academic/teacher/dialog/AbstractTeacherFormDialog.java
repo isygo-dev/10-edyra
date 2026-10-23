@@ -188,7 +188,9 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /** Fills the teacher-only fields (identity/contact/hireDate live in staff tabs). */
+    /**
+     * Fills the teacher-only fields (identity/contact/hireDate live in staff tabs).
+     */
     final void fillTeacher(TeacherDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         statusCombo.setValue(dto.getStatus());
@@ -196,7 +198,9 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
         populateChips(qualificationsField, dto.getQualifications());
     }
 
-    /** Copies the teacher-only fields; {@code id}, {@code code} and staff link are untouched. */
+    /**
+     * Copies the teacher-only fields; {@code id}, {@code code} and staff link are untouched.
+     */
     final void applyTeacher(TeacherDto dto) {
         dto.setStatus(statusCombo.getValue());
         dto.setSpecialization(specializationField.getValue());

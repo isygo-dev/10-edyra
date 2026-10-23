@@ -2,7 +2,6 @@ package eu.isygoit.service.impl;
 
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.CrudService;
-import eu.isygoit.com.rest.service.tenancy.CrudTenantService;
 import eu.isygoit.model.StudentParentLink;
 import eu.isygoit.repository.StudentParentLinkRepository;
 import eu.isygoit.service.IStudentParentLinkService;

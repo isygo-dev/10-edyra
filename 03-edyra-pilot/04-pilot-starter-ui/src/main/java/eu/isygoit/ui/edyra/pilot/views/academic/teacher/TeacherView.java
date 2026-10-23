@@ -8,12 +8,9 @@ import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.DepartmentMinDto;
-import eu.isygoit.dto.data.ServiceMinDto;
-import eu.isygoit.dto.data.StaffDto;
-import eu.isygoit.dto.data.TeacherDto;
-import eu.isygoit.dto.data.TeacherMinDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.PhoneField;
@@ -30,6 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -119,12 +117,16 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         try {
             var response = service.getAnnotatedCriteria();
             if (response != null && response.getBody() != null) {
-                return response.getBody();
+                LinkedHashMap<String, String> ordered = new LinkedHashMap<>(response.getBody().size());
+                for (CriteriaFieldDto field : response.getBody()) {
+                    ordered.put(field.name(), field.type());
+                }
+                return ordered;
             }
         } catch (Exception e) {
-            log.warn("Cannot load teacher criteria metadata", e);
+            log.warn("Cannot load criteria metadata", e);
         }
-        return Map.of();
+        return new LinkedHashMap<>();
     }
 
     @Override
@@ -278,15 +280,50 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
         return bar;
     }
 
-    @Override protected String getTitleKey() { return "teacher.view.title"; }
-    @Override protected String getSubtitleKey() { return "teacher.view.subtitle"; }
-    @Override protected String getCreateButtonKey() { return "teacher.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "teacher.view.search.placeholder"; }
-    @Override protected String getEmptyTitleKey() { return "teacher.view.empty.title"; }
-    @Override protected String getEmptyDescriptionKey() { return "teacher.view.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon() { return VaadinIcon.USER_STAR; }
-    @Override protected String getLoadErrorKey() { return "teacher.view.load.error"; }
-    @Override public String getPageTitle() { return I18n.t("teacher.view.title"); }
+    @Override
+    protected String getTitleKey() {
+        return "teacher.view.title";
+    }
+
+    @Override
+    protected String getSubtitleKey() {
+        return "teacher.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "teacher.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "teacher.view.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "teacher.view.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "teacher.view.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.USER_STAR;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "teacher.view.load.error";
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("teacher.view.title");
+    }
 
     /* ══════════════════════════════════════════════════════════════
      * Code → name resolvers (used by TeacherCard and details dialog)

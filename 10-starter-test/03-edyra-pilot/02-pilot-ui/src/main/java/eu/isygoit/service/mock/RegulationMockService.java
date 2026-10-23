@@ -1,6 +1,7 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.RegulationServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.RegulationMinDto;
@@ -61,13 +62,15 @@ public class RegulationMockService implements RegulationServiceApi {
     }
 
     @Override
-    public ResponseEntity<Map<String, String>> getAnnotatedCriteria() {
-        Map<String, String> c = new LinkedHashMap<>();
-        c.put("category", "Enum " + Arrays.toString(IEnumRegulationCategory.Types.values()));
-        c.put("key", "String");
-        c.put("mode", "Enum " + Arrays.toString(IEnumRegulationMode.Types.values()));
-        c.put("scopeType", "Enum " + Arrays.toString(IEnumRegulationScopeType.Types.values()));
-        return ResponseEntity.ok(c);
+    public ResponseEntity<List<CriteriaFieldDto>> getAnnotatedCriteria() {
+        return ResponseEntity.ok(List.of(
+                new CriteriaFieldDto("category",
+                        "Enum " + Arrays.toString(IEnumRegulationCategory.Types.values())),
+                new CriteriaFieldDto("key", "String"),
+                new CriteriaFieldDto("mode",
+                        "Enum " + Arrays.toString(IEnumRegulationMode.Types.values())),
+                new CriteriaFieldDto("scopeType",
+                        "Enum " + Arrays.toString(IEnumRegulationScopeType.Types.values()))));
     }
 
     @Override

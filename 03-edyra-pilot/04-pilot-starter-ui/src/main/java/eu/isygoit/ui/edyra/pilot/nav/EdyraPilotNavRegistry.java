@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.nav;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.ui.common.component.INavRegistry;
-import eu.isygoit.ui.common.component.INavRegistry.NavTarget;
 
 import java.util.List;
 

@@ -37,7 +37,9 @@ public class ServiceCard extends BaseCard<AdministrationView, Void> {
     }
 
     @Override
-    protected String cardCssClassName() { return "card"; }
+    protected String cardCssClassName() {
+        return "card";
+    }
 
     @Override
     protected Component buildTitle() {
@@ -119,7 +121,8 @@ public class ServiceCard extends BaseCard<AdministrationView, Void> {
     }
 
     @Override
-    protected void onCardAttach(AttachEvent event) { }
+    protected void onCardAttach(AttachEvent event) {
+    }
 
     @Override
     protected void buildHeader() {

@@ -14,20 +14,8 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.ValueContext;
-import eu.isygoit.api.DepartmentServiceApi;
-import eu.isygoit.api.SchoolLevelServiceApi;
-import eu.isygoit.api.ServiceServiceApi;
-import eu.isygoit.api.StaffFacadeServiceApi;
-import eu.isygoit.api.SubjectServiceApi;
-import eu.isygoit.dto.data.DepartmentMinDto;
-import eu.isygoit.dto.data.SchoolLevelDto;
-import eu.isygoit.dto.data.SchoolLevelMinDto;
-import eu.isygoit.dto.data.ServiceMinDto;
-import eu.isygoit.dto.data.StaffDto;
-import eu.isygoit.dto.data.StaffLinkedFileDto;
-import eu.isygoit.dto.data.StaffMinDto;
-import eu.isygoit.dto.data.SubjectDto;
-import eu.isygoit.dto.data.SubjectMinDto;
+import eu.isygoit.api.*;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
@@ -83,9 +71,6 @@ final class TeacherStaffEditor {
     private final ServiceServiceApi serviceLookupApi = SpringContextUtil.getBean(ServiceServiceApi.class);
     private final SubjectServiceApi subjectServiceApi = SpringContextUtil.getBean(SubjectServiceApi.class);
     private final SchoolLevelServiceApi levelServiceApi = SpringContextUtil.getBean(SchoolLevelServiceApi.class);
-
-    private List<ServiceMinDto> allServices = List.of();
-
     private final TextField code = new TextField(I18n.t("staff.field.code"));
     private final TextField title = new TextField(I18n.t("staff.field.title"));
     private final TextField firstName = new TextField(I18n.t("staff.field.firstName"));
@@ -95,25 +80,21 @@ final class TeacherStaffEditor {
     private final TextField nationalId = new TextField(I18n.t("staff.field.nationalId"));
     private final EmailField email = new EmailField(I18n.t("staff.field.email"));
     private final PhoneField phone = new PhoneField(I18n.t("staff.field.phone"));
-
     private final TextField address = new TextField(I18n.t("staff.field.address"));
     private final TextField city = new TextField(I18n.t("staff.field.city"));
     private final TextField postalCode = new TextField(I18n.t("staff.field.postalCode"));
     private final TextField country = new TextField(I18n.t("staff.field.country"));
     private final TextField emergencyContactName = new TextField(I18n.t("staff.field.emergencyContactName"));
     private final PhoneField emergencyContactPhone = new PhoneField(I18n.t("staff.field.emergencyContactPhone"));
-
     private final ComboBox<IEnumStaffRole.Types> role = new ComboBox<>(I18n.t("staff.field.role"));
     private final ComboBox<IEnumStaffStatus.Types> status = new ComboBox<>(I18n.t("staff.field.status"));
     private final TextField staffCategory = new TextField(I18n.t("staff.field.staffCategory"));
     private final TextField jobTitle = new TextField(I18n.t("staff.field.jobTitle"));
     private final TextField grade = new TextField(I18n.t("staff.field.grade"));
     private final TextField site = new TextField(I18n.t("staff.field.site"));
-
     private final ComboBox<DepartmentMinDto> department = new ComboBox<>(I18n.t("staff.field.department"));
     private final ComboBox<ServiceMinDto> service = new ComboBox<>(I18n.t("staff.field.service"));
     private final ComboBox<StaffMinDto> manager = new ComboBox<>(I18n.t("staff.field.manager"));
-
     private final DatePicker hireDate = new DatePicker(I18n.t("staff.field.hireDate"));
     private final DatePicker contractStartDate = new DatePicker(I18n.t("staff.field.contractStartDate"));
     private final DatePicker contractEndDate = new DatePicker(I18n.t("staff.field.contractEndDate"));
@@ -124,7 +105,6 @@ final class TeacherStaffEditor {
     private final NumberField fte = new NumberField(I18n.t("staff.field.fte"));
     private final TextField workSchedule = new TextField(I18n.t("staff.field.workSchedule"));
     private final NumberField remainingLeave = new NumberField(I18n.t("staff.field.remainingLeave"));
-
     private final ComboBox<SubjectMinDto> mainSubject = new ComboBox<>(I18n.t("staff.field.mainSubject"));
     private final MultiSelectComboBox<SubjectMinDto> secondarySubjects =
             new MultiSelectComboBox<>(I18n.t("staff.field.secondarySubjects"));
@@ -132,7 +112,6 @@ final class TeacherStaffEditor {
             new MultiSelectComboBox<>(I18n.t("staff.field.teachingLevels"));
     private final MultiSelectComboBox<IEnumLanguage.Types> languages =
             new MultiSelectComboBox<>(I18n.t("staff.field.languages"));
-
     /* Free-value chips */
     private final MultiSelectComboBox<String> certifications =
             new MultiSelectComboBox<>(I18n.t("staff.field.certifications"));
@@ -142,10 +121,9 @@ final class TeacherStaffEditor {
             new MultiSelectComboBox<>(I18n.t("staff.field.qualifications"));
     private final MultiSelectComboBox<String> trainings =
             new MultiSelectComboBox<>(I18n.t("staff.field.trainings"));
-
     private final TextArea notes = PilotDialogLayout.tall(new TextArea(I18n.t("staff.field.notes")));
-
     private final ProfilePhotoSection photoSection;
+    private List<ServiceMinDto> allServices = List.of();
     private OneFilesManager primaryFile;
     private AdditionalFilesManager<StaffLinkedFileDto> additionalFiles;
 
@@ -201,7 +179,10 @@ final class TeacherStaffEditor {
     }
 
     private static <T> void selectByCode(ComboBox<T> combo, String code, Function<T, String> codeFn) {
-        if (code == null || code.isBlank()) { combo.clear(); return; }
+        if (code == null || code.isBlank()) {
+            combo.clear();
+            return;
+        }
         combo.getListDataView().getItems()
                 .filter(i -> code.equals(codeFn.apply(i)))
                 .findFirst()
@@ -464,9 +445,13 @@ final class TeacherStaffEditor {
         workload.setItems(IEnumWorkload.Types.values());
         workload.setItemLabelGenerator(value -> I18n.t("staff.workload." + value.name()));
         workload.setValue(IEnumWorkload.Types.FULL_TIME);
-        weeklyHours.setMin(0); weeklyHours.setStep(0.5);
-        fte.setMin(0); fte.setMax(1); fte.setStep(0.05);
-        remainingLeave.setMin(0); remainingLeave.setStep(1);
+        weeklyHours.setMin(0);
+        weeklyHours.setStep(0.5);
+        fte.setMin(0);
+        fte.setMax(1);
+        fte.setStep(0.05);
+        remainingLeave.setMin(0);
+        remainingLeave.setStep(1);
         workSchedule.setPlaceholder(I18n.t("staff.field.workSchedule.placeholder"));
         staffCategory.setPlaceholder(I18n.t("staff.field.staffCategory.placeholder"));
 
@@ -808,7 +793,10 @@ final class TeacherStaffEditor {
     }
 
     private void selectDepartment(String code) {
-        if (code == null || code.isBlank()) { department.clear(); return; }
+        if (code == null || code.isBlank()) {
+            department.clear();
+            return;
+        }
         DepartmentMinDto match = department.getListDataView().getItems()
                 .filter(d -> code.equals(d.getCode())).findFirst().orElse(null);
         if (match == null) {
@@ -822,7 +810,10 @@ final class TeacherStaffEditor {
     }
 
     private void selectService(String code) {
-        if (code == null || code.isBlank()) { service.clear(); return; }
+        if (code == null || code.isBlank()) {
+            service.clear();
+            return;
+        }
         ServiceMinDto match = service.getListDataView().getItems()
                 .filter(s -> code.equals(s.getCode())).findFirst()
                 .orElseGet(() -> allServices.stream()
@@ -838,7 +829,10 @@ final class TeacherStaffEditor {
     }
 
     private void selectManager(Long managerId) {
-        if (managerId == null) { manager.clear(); return; }
+        if (managerId == null) {
+            manager.clear();
+            return;
+        }
         StaffMinDto match = manager.getListDataView().getItems()
                 .filter(s -> managerId.equals(s.getId())).findFirst().orElse(null);
         if (match == null) {
@@ -858,7 +852,10 @@ final class TeacherStaffEditor {
     }
 
     private void selectSecondarySubjects(List<SubjectDto> current) {
-        if (current == null || current.isEmpty()) { secondarySubjects.clear(); return; }
+        if (current == null || current.isEmpty()) {
+            secondarySubjects.clear();
+            return;
+        }
         List<SubjectMinDto> items = new ArrayList<>(secondarySubjects.getListDataView().getItems().toList());
         Set<SubjectMinDto> matches = new LinkedHashSet<>();
         for (SubjectDto s : current) {
@@ -876,7 +873,10 @@ final class TeacherStaffEditor {
     }
 
     private void selectTeachingLevels(List<SchoolLevelDto> current) {
-        if (current == null || current.isEmpty()) { teachingLevels.clear(); return; }
+        if (current == null || current.isEmpty()) {
+            teachingLevels.clear();
+            return;
+        }
         List<SchoolLevelMinDto> items = new ArrayList<>(teachingLevels.getListDataView().getItems().toList());
         Set<SchoolLevelMinDto> matches = new LinkedHashSet<>();
         for (SchoolLevelDto l : current) {

@@ -9,7 +9,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-/** Additional (multi) linked file of {@link Department}. */
+/**
+ * Additional (multi) linked file of {@link Department}.
+ */
 @Data
 @SuperBuilder
 @AllArgsConstructor

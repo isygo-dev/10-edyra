@@ -4,11 +4,8 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
-import eu.isygoit.api.DepartmentServiceApi;
-import eu.isygoit.api.SchoolLevelServiceApi;
-import eu.isygoit.api.ServiceServiceApi;
-import eu.isygoit.api.StaffFacadeServiceApi;
-import eu.isygoit.api.SubjectServiceApi;
+import eu.isygoit.api.*;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.DepartmentMinDto;
 import eu.isygoit.dto.data.ServiceMinDto;
@@ -30,6 +27,7 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -118,12 +116,16 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         try {
             var response = service.getAnnotatedCriteria();
             if (response != null && response.getBody() != null) {
-                return response.getBody();
+                LinkedHashMap<String, String> ordered = new LinkedHashMap<>(response.getBody().size());
+                for (CriteriaFieldDto field : response.getBody()) {
+                    ordered.put(field.name(), field.type());
+                }
+                return ordered;
             }
         } catch (Exception e) {
-            log.warn("Cannot load staff criteria metadata", e);
+            log.warn("Cannot load criteria metadata", e);
         }
-        return Map.of();
+        return new LinkedHashMap<>();
     }
 
     @Override
@@ -290,15 +292,50 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         return bar;
     }
 
-    @Override protected String getTitleKey() { return "staff.view.title"; }
-    @Override protected String getSubtitleKey() { return "staff.view.subtitle"; }
-    @Override protected String getCreateButtonKey() { return "staff.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "staff.search.placeholder"; }
-    @Override protected String getEmptyTitleKey() { return "staff.empty.title"; }
-    @Override protected String getEmptyDescriptionKey() { return "staff.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon() { return VaadinIcon.USERS; }
-    @Override protected String getLoadErrorKey() { return "staff.load.error"; }
-    @Override public String getPageTitle() { return I18n.t("staff.view.title"); }
+    @Override
+    protected String getTitleKey() {
+        return "staff.view.title";
+    }
+
+    @Override
+    protected String getSubtitleKey() {
+        return "staff.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "staff.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "staff.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "staff.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "staff.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.USERS;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "staff.load.error";
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("staff.view.title");
+    }
 
     public void deleteStaff(StaffMinDto dto) {
         new DeleteStaffDialog(this, service, dto, this::refresh).open();

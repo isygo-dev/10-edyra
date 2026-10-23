@@ -8,6 +8,7 @@ import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.api.StudentServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.EnrollmentMinDto;
@@ -22,6 +23,7 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,7 +40,7 @@ import java.util.Map;
 @PermitAll
 public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
 
-    private final EnrollmentServiceApi enrollmentService;
+    private final EnrollmentServiceApi service;
     private final StudentServiceApi studentService;
     private final SchoolClassServiceApi schoolClassServiceApi;
     private final SchoolYearServiceApi schoolYearService;
@@ -48,7 +50,7 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
                           StudentServiceApi studentService,
                           SchoolClassServiceApi schoolClassServiceApi,
                           SchoolYearServiceApi schoolYearService) {
-        this.enrollmentService = enrollmentService;
+        this.service = enrollmentService;
         this.studentService = studentService;
         this.schoolClassServiceApi = schoolClassServiceApi;
         this.schoolYearService = schoolYearService;
@@ -62,28 +64,47 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
 
     @Override
     protected PaginatedResponseDto<EnrollmentMinDto> fetchPage(int page, int size) {
-        var r = enrollmentService.findAll(page, size);
+        var r = service.findAll(page, size);
         return r != null ? r.getBody() : null;
     }
 
     @Override
     protected PaginatedResponseDto<? extends EnrollmentMinDto> fetchFilteredPage(
             String criteria, int page, int size) {
-        var r = enrollmentService.findAllFilteredByCriteria(criteria, page, size);
+        var r = service.findAllFilteredByCriteria(criteria, page, size);
         return r != null ? r.getBody() : null;
     }
 
+    /**
+     * Loads the criteria metadata (field name → field type) used by the
+     * metadata-driven {@link FilterBar}.
+     *
+     * <p><b>Ordering.</b> The backend returns the metadata as an ordered JSON
+     * array (see {@code IMappedCrudFetchApi.getAnnotatedCriteria} and
+     * {@code CriteriaHelper.getCriteriaData}). A JSON array's element order is
+     * fixed by RFC 8259, so it survives any {@code ObjectMapper} configuration
+     * (including {@code ORDER_MAP_ENTRIES_BY_KEYS}) and any Feign decoder.
+     * The list is rebuilt here into a {@link LinkedHashMap} so {@link FilterBar}
+     * — which expects a {@code Map} — iterates it in the exact order the backend
+     * declared, with no risk of the order being silently lost on a re-wrap.
+     *
+     * @return ordered map of field name → field type simple name
+     */
     @Override
     protected Map<String, String> fetchCriteriaMetadata() {
         try {
-            var response = enrollmentService.getAnnotatedCriteria();
+            var response = service.getAnnotatedCriteria();
             if (response != null && response.getBody() != null) {
-                return response.getBody();
+                LinkedHashMap<String, String> ordered = new LinkedHashMap<>(response.getBody().size());
+                for (CriteriaFieldDto field : response.getBody()) {
+                    ordered.put(field.name(), field.type());
+                }
+                return ordered;
             }
         } catch (Exception e) {
-            log.warn("Cannot load enrollment criteria metadata", e);
+            log.warn("Cannot load criteria metadata", e);
         }
-        return Map.of();
+        return new LinkedHashMap<>();
     }
 
     @Override
@@ -123,7 +144,7 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
 
     @Override
     protected void openCreateDialog() {
-        new CreateEnrollmentDialog(this, enrollmentService, studentService, schoolYearService,
+        new CreateEnrollmentDialog(this, service, studentService, schoolYearService,
                 this::refresh).open();
     }
 
@@ -214,7 +235,7 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     // ══════════════════════════════════════════════════════════════
 
     public void deleteEnrollment(EnrollmentMinDto dto) {
-        new DeleteEnrollmentDialog(this, enrollmentService, dto, this::refresh).open();
+        new DeleteEnrollmentDialog(this, service, dto, this::refresh).open();
     }
 
     public void openDetailsDialog(EnrollmentMinDto dto) {
@@ -222,27 +243,27 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     }
 
     public void openUpdateDialog(EnrollmentMinDto dto) {
-        new UpdateEnrollmentDialog(this, enrollmentService, studentService, schoolYearService,
+        new UpdateEnrollmentDialog(this, service, studentService, schoolYearService,
                 fetchFull(dto), this::refresh).open();
     }
 
     public void openChangeStatusDialog(EnrollmentMinDto dto) {
-        new ChangeEnrollmentStatusDialog(this, enrollmentService, fetchFull(dto),
+        new ChangeEnrollmentStatusDialog(this, service, fetchFull(dto),
                 this::refresh).open();
     }
 
     public void openAssignClassDialog(EnrollmentMinDto dto) {
-        new AssignClassDialog(this, enrollmentService, schoolClassServiceApi,
+        new AssignClassDialog(this, service, schoolClassServiceApi,
                 fetchFull(dto), this::refresh).open();
     }
 
     public void openAddPaymentDialog(EnrollmentMinDto dto) {
-        new AddPaymentDialog(this, enrollmentService, fetchFull(dto), this::refresh).open();
+        new AddPaymentDialog(this, service, fetchFull(dto), this::refresh).open();
     }
 
     private EnrollmentDto fetchFull(EnrollmentMinDto dto) {
         try {
-            var response = enrollmentService.findById(dto.getId());
+            var response = service.findById(dto.getId());
             if (response != null && response.getBody() != null) {
                 return response.getBody();
             }
