@@ -2,6 +2,7 @@ package eu.isygoit.controller;
 
 import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.QuestionServiceApi;
+import eu.isygoit.com.rest.controller.impl.MappedCrudController;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.QuestionDto;
 import eu.isygoit.dto.data.QuestionMinDto;
@@ -26,6 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
         minMapper = QuestionMinMapper.class,
         service = QuestionService.class)
 public class QuestionController
-        extends MappedCrudTenantController<Long, Question, QuestionMinDto, QuestionDto, QuestionService>
+        extends MappedCrudController<Long, Question, QuestionMinDto, QuestionDto, QuestionService>
         implements QuestionServiceApi {
 }

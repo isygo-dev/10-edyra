@@ -1,6 +1,7 @@
 package eu.isygoit.service.impl;
 
 import eu.isygoit.annotation.InjectRepository;
+import eu.isygoit.com.rest.service.CrudService;
 import eu.isygoit.com.rest.service.tenancy.CrudTenantService;
 import eu.isygoit.model.Question;
 import eu.isygoit.repository.QuestionRepository;
@@ -14,6 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @InjectRepository(value = QuestionRepository.class)
 public class QuestionService
-        extends CrudTenantService<Long, Question, QuestionRepository>
+        extends CrudService<Long, Question, QuestionRepository>
         implements IQuestionService {
 }

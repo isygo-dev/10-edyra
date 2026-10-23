@@ -23,15 +23,27 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 
 /**
- * Create / edit form of one {@link QuestionDto}. {@code id} is never shown
- * ({@code id} of a new question is generated as before), {@code survey} is the
- * link to the parent survey and is not editable. The question is applied to the
- * survey in memory; the caller decides when the survey itself is persisted.
+ * Create / edit form of one {@link QuestionDto}. {@code id} is never shown.
+ *
+ * <p><b>New questions carry no id.</b> The {@link QuestionDto} is added to
+ * {@link SurveyDto#getQuestions()} with a {@code null} id; the backend
+ * generates the real one when the survey is persisted (JPA cascade). A
+ * fabricated client-side id would make the backend treat the row as an
+ * existing one to update — which fails because the row does not exist yet.
+ *
+ * <p><b>Existing questions are edited in place.</b> The dialog receives the
+ * same reference that already lives in {@link SurveyDto#getQuestions()}, so
+ * the binder's {@code writeBean(...)} updates it in the parent DTO directly.
+ * No re-insertion is needed.
+ *
+ * <p>The question is applied to the survey in memory; the caller decides when
+ * the survey itself is persisted.
  */
 public class QuestionEditDialog extends PilotActionDialog {
 
     private final QuestionDto question;
     private final SurveyDto survey;
+    private final boolean isNew;
 
     private final Binder<QuestionDto> binder = new Binder<>();
     private TextField textField;
@@ -42,10 +54,11 @@ public class QuestionEditDialog extends PilotActionDialog {
     public QuestionEditDialog(QuestionDto existing, SurveyDto survey, Runnable onSave) {
         super(I18n.t(existing == null ? "survey.question.edit.new" : "survey.question.edit.existing"), onSave);
         this.survey = survey;
+        this.isNew = existing == null;
 
-        if (existing == null) {
+        if (isNew) {
+            // No fabricated id — the backend assigns it during the survey save.
             this.question = QuestionDto.builder()
-                    .id(System.currentTimeMillis())
                     .text("")
                     .type(IEnumQuestionType.Types.RATING)
                     .options(new ArrayList<>())
@@ -141,7 +154,6 @@ public class QuestionEditDialog extends PilotActionDialog {
         binder.forField(requiredCheckbox)
                 .bind(QuestionDto::isRequired, QuestionDto::setRequired);
 
-        // Initial data
         binder.readBean(question);
         updateOptionsVisibility();
     }
@@ -158,10 +170,15 @@ public class QuestionEditDialog extends PilotActionDialog {
             e.getFieldValidationErrors().forEach(status -> status.getMessage().ifPresent(this::append));
             return false;
         }
-        // If new, add to survey
-        if (!survey.getQuestions().contains(question)) {
+
+        // New question → add the (id-less) object to the parent DTO; the backend
+        // inserts it when the survey is saved.
+        // Existing question → already in the list (same reference); the binder
+        // has just mutated it in place, nothing to add.
+        if (isNew) {
             survey.getQuestions().add(question);
         }
+
         append(I18n.t("survey.question.edit.saved"));
         return true;
     }

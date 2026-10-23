@@ -280,14 +280,27 @@ public class SurveyView extends AbstractPaginatedView<SurveyMinDto> {
     public void openManageQuestionsDialog(SurveyMinDto survey) {
         try {
             SurveyDto full = fetchFull(survey);
+            if (full == null) {
+                log.warn("Cannot load survey {} for questions management", survey.getId());
+                return;
+            }
             new ManageQuestionsDialog(full, () -> {
                 try {
-                    service.update(full.getId(), full);
+                    // Save the survey with its questions in one request — same
+                    // save action as the create/update dialog. The backend
+                    // cascade persists questions first, then the survey.
+                    var response = service.update(full.getId(), full);
+                    if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                        log.error("Failed to persist survey {} after question changes: {}",
+                                full.getId(),
+                                response == null ? "no response" : "HTTP " + response.getStatusCode());
+                    } else {
+                        refresh();
+                    }
                 } catch (Exception e) {
                     log.error("Failed to persist survey {} after question changes",
                             full.getId(), e);
                 }
-                refresh();
             }).open();
         } catch (Exception e) {
             log.warn("Cannot load survey {} for questions management", survey.getId(), e);

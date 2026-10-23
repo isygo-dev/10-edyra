@@ -23,17 +23,13 @@ import java.util.List;
 @Entity
 @Table(name = SchemaTableConstantName.T_QUESTION,
         indexes = @Index(name = SchemaIndexConstantName.IDX_QUESTION_SURVEY, columnList = SchemaColumnConstantName.C_SURVEY))
-public class Question extends AuditableEntity<Long> implements ITenantAssignable {
+public class Question extends AuditableEntity<Long> {
 
     @Id
     @SequenceGenerator(name = "question_seq_generator", sequenceName = "question_sequence", allocationSize = 1)
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "question_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
-
-    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
-    private String tenant;
 
     /**
      * Write-side of the {@code survey} link: the foreign key id.

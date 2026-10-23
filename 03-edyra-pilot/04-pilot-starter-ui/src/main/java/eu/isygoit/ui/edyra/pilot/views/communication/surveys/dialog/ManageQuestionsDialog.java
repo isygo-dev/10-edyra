@@ -18,20 +18,30 @@ import java.util.List;
 
 /**
  * Question manager of a survey. Questions are added, edited, removed and
- * re-ordered in place on the given {@link SurveyDto}; {@code onUpdate} runs
- * after every change. Viewer-style footer: Close is the only action (OK),
- * Cancel stays disabled because changes are applied immediately.
+ * re-ordered in place on the given {@link SurveyDto}; the survey (with its
+ * questions) is <b>only persisted when the user clicks OK</b> — the exact same
+ * single-save semantics as the parent create/update dialog.
+ *
+ * <p>The persistence callback {@code onSave} is invoked once, from
+ * {@link #onOk()}, after every in-memory change has been applied to the DTO.
+ * In the create/update dialog this callback is a no-op — the parent dialog
+ * handles the save. In the card action it performs the update.
+ *
+ * <p>Per-change notifications are gone: adding, editing, deleting or moving a
+ * question refreshes the local list but does not persist anything. This matches
+ * the create/update behaviour and avoids a partial-save race between the two
+ * dialogs.
  */
 public class ManageQuestionsDialog extends PilotActionDialog {
 
     private final SurveyDto survey;
-    private final Runnable onUpdate;
+    private final Runnable onSave;
     private final RowCardList<QuestionDto> list;
 
-    public ManageQuestionsDialog(SurveyDto survey, Runnable onUpdate) {
+    public ManageQuestionsDialog(SurveyDto survey, Runnable onSave) {
         super(I18n.t("survey.manageQuestions.title", survey.getTitle()));
         this.survey = survey;
-        this.onUpdate = onUpdate;
+        this.onSave = onSave;
 
         setOkButtonText(I18n.t("survey.manageQuestions.close"));
         enableCancelButton(false);
@@ -79,7 +89,6 @@ public class ManageQuestionsDialog extends PilotActionDialog {
                 .dangerAction(VaadinIcon.TRASH, I18n.t("survey.question.delete"), () -> {
                     survey.getQuestions().remove(q);
                     refreshGrid();
-                    notifyUpdate();
                 });
     }
 
@@ -94,14 +103,10 @@ public class ManageQuestionsDialog extends PilotActionDialog {
 
         survey.setQuestions(items);
         refreshGrid();
-        notifyUpdate();
     }
 
     private void openEditDialog(QuestionDto existing) {
-        QuestionEditDialog dialog = new QuestionEditDialog(existing, survey, () -> {
-            refreshGrid();
-            notifyUpdate();
-        });
+        QuestionEditDialog dialog = new QuestionEditDialog(existing, survey, this::refreshGrid);
         dialog.open();
     }
 
@@ -109,13 +114,14 @@ public class ManageQuestionsDialog extends PilotActionDialog {
         list.setItems(new ArrayList<>(survey.getQuestions()));
     }
 
-    private void notifyUpdate() {
-        if (onUpdate != null) onUpdate.run();
-    }
-
     @Override
     protected boolean onOk() {
-        // Changes are already applied: OK only closes the dialog.
+        // The single save point. In the create/update dialog this is a no-op
+        // (the parent dialog persists everything on its own OK); in the card
+        // action it runs the service update. Either way: one save, on OK.
+        if (onSave != null) {
+            onSave.run();
+        }
         append(I18n.t("survey.manageQuestions.done"));
         return true;
     }
