@@ -8,6 +8,7 @@ import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentDto;
@@ -16,12 +17,15 @@ import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentParentLinkDto;
 import eu.isygoit.enums.IEnumParentSelection;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
-import eu.isygoit.ui.common.dialog.DialogLayout;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.PhoneField;
+import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.common.dialog.DialogLayout;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
@@ -37,13 +41,20 @@ import java.util.stream.Stream;
 /**
  * Read-only view of a student's parents.
  *
- * <p>Two cards side by side, one for the father and one for the mother, each with a large, square, rounded photo,
- * the name and the parent's details. Below them, a card per family unit ({@link StudentParentLinkDto}) with the
- * parental situation, who is the primary contact, financially responsible, legal guardian and emergency contact,
- * and the notes. A missing father or mother still gets its card, saying so.
+ * <p>Layout:
+ * <ol>
+ *   <li>Row 1 — two info cards side by side (father · mother): large square
+ *       photo with a change button, name, role/code chips, and the parent's
+ *       details. A missing parent still gets its card, saying so.</li>
+ *   <li>Row 2 — <b>files cards</b>, one per parent, aligned with the info cards
+ *       above. Each shows the <b>principal document</b> and the
+ *       <b>additional files</b> (read-only). The whole row is omitted when
+ *       neither parent has any file.</li>
+ *   <li>Row 3+ — one family unit card per {@link StudentParentLinkDto}.</li>
+ * </ol>
  *
- * <p>The father and the mother come from the first family unit that names one. Photos and details are fetched when
- * the dialog is built, like the other details dialogs.
+ * <p>Parents are resolved once and the resolved {@link ParentDto} feeds both
+ * the info card and the files card — no double {@code findById} call.
  */
 @Slf4j
 public class StudentParentsDialog extends DetailsViewDialog {
@@ -58,24 +69,32 @@ public class StudentParentsDialog extends DetailsViewDialog {
 
         List<StudentParentLinkDto> links = student.getParents() == null ? List.of() : student.getParents();
 
-        ParentMinDto father = null;
-        ParentMinDto mother = null;
+        // ── Resolve father and mother ONCE (used by info card + files card) ──
+        ParentMinDto fatherSlot = null;
+        ParentMinDto motherSlot = null;
         for (StudentParentLinkDto link : links) {
-            if (father == null) {
-                father = parentOf(link.getFatherRef(), link.getFather());
-            }
-            if (mother == null) {
-                mother = parentOf(link.getMotherRef(), link.getMother());
-            }
+            if (fatherSlot == null) fatherSlot = parentOf(link.getFatherRef(), link.getFather());
+            if (motherSlot == null) motherSlot = parentOf(link.getMotherRef(), link.getMother());
         }
+        ParentMinDto father = fatherSlot != null ? withDetails(fatherSlot) : null;
+        ParentMinDto mother = motherSlot != null ? withDetails(motherSlot) : null;
 
+        // ── Row 1: info cards ───────────────────────────────────────
         Div parentCards = new Div();
         parentCards.addClassName("student-parents-grid");
         parentCards.add(buildParentCard(IEnumParentSelection.Types.FATHER, father),
                 buildParentCard(IEnumParentSelection.Types.MOTHER, mother));
 
+        // ── Row 2: files cards (only when relevant) ─────────────────
+        Div parentFilesGrid = buildParentFilesGrid(father, mother);
+
         Div content = new Div(parentCards);
         content.addClassName("student-parents-content");
+        if (parentFilesGrid != null) {
+            content.add(parentFilesGrid);
+        }
+
+        // ── Row 3+: family units ────────────────────────────────────
         if (links.isEmpty()) {
             content.add(emptyUnitsCard());
         } else {
@@ -123,10 +142,10 @@ public class StudentParentsDialog extends DetailsViewDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Father / mother cards
+     * Row 1 — Father / mother info cards (photo, name, details)
      * ══════════════════════════════════════════════════════════════ */
 
-    private Component buildParentCard(IEnumParentSelection.Types role, ParentMinDto slotParent) {
+    private Component buildParentCard(IEnumParentSelection.Types role, ParentMinDto parent) {
         Div card = new Div();
         card.addClassName("student-parent-card");
 
@@ -134,14 +153,13 @@ public class StudentParentsDialog extends DetailsViewDialog {
         roleChip.addClassName("status-chip");
         roleChip.addClassName("status-chip--info");
 
-        if (slotParent == null) {
+        if (parent == null) {
             Span empty = new Span(I18n.t("student.parents.dialog.none"));
             empty.addClassName("student-parent-card__empty");
             card.add(roleChip, photo(null, null, ""), empty);
             return card;
         }
 
-        ParentMinDto parent = withDetails(slotParent);
         String name = displayName(parent);
 
         Span nameSpan = new Span(name);
@@ -221,7 +239,94 @@ public class StudentParentsDialog extends DetailsViewDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Family unit card(s): situation, responsibilities, notes
+     * Row 2 — files cards (principal document + additional files)
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Builds the files grid — two columns, one per parent, aligned with the
+     * info cards above. Returns {@code null} when <b>neither</b> parent has
+     * any file (the whole row disappears from the dialog).
+     */
+    private Div buildParentFilesGrid(ParentMinDto father, ParentMinDto mother) {
+        Component fatherFiles = buildParentFilesCard(IEnumParentSelection.Types.FATHER, father);
+        Component motherFiles = buildParentFilesCard(IEnumParentSelection.Types.MOTHER, mother);
+        if (fatherFiles == null && motherFiles == null) {
+            return null;
+        }
+
+        Div grid = new Div();
+        grid.addClassName("student-parents-files-grid");
+        // Keep both columns aligned with the info cards above: when a parent
+        // has no files, still emit a placeholder cell for that column.
+        grid.add(fatherFiles != null ? fatherFiles : spacer(),
+                motherFiles != null ? motherFiles : spacer());
+        return grid;
+    }
+
+    /**
+     * Builds the read-only files card for one parent. Returns {@code null}
+     * when the parent has no files at all, or when the parent isn't a fully
+     * resolved {@link ParentDto} with an id (nothing to fetch against).
+     */
+    private Component buildParentFilesCard(IEnumParentSelection.Types role, ParentMinDto parent) {
+        if (!(parent instanceof ParentDto full)) return null;
+        if (full.getId() == null || parentService == null) return null;
+
+        boolean hasPrimary = StringUtils.hasText(full.getOriginalFileName());
+        boolean hasAdditional = full.getAdditionalFiles() != null && !full.getAdditionalFiles().isEmpty();
+        if (!hasPrimary && !hasAdditional) return null;
+
+        Div card = new Div();
+        card.addClassName("student-parent-files-card");
+
+        Span roleChip = new Span(I18n.t("parent.selection." + role.name()));
+        roleChip.addClassName("status-chip");
+        roleChip.addClassName("status-chip--info");
+        card.add(roleChip);
+
+        // ── Principal (primary) document ────────────────────────────
+        if (hasPrimary) {
+            VerticalLayout primary = PilotDialogLayout.section(
+                    I18n.t("parent.dialog.details.section.primary.document"), VaadinIcon.FILE_TEXT_O);
+
+            OneFilesManager primaryFile = OneFilesManager.create()
+                    .readOnly(true)
+                    .downloader((fileId, version) -> parentService.downloadFile(full.getId(), null))
+                    .build();
+            primaryFile.setFile(full.getOriginalFileName(), full.getType(), full.getId());
+
+            primary.add(primaryFile);
+            card.add(primary);
+        }
+
+        // ── Additional files ────────────────────────────────────────
+        if (hasAdditional) {
+            VerticalLayout multi = PilotDialogLayout.section(
+                    I18n.t("parent.dialog.details.section.additional.files"), VaadinIcon.FILE);
+
+            AdditionalFilesManager<?> additionalFiles = AdditionalFilesManager
+                    .from(full.getAdditionalFiles())
+                    .emptyMessage(I18n.t("parent.dialog.details.files.empty"))
+                    .readOnly(true)
+                    .downloader((fileId, version) -> parentService.download(full.getId(), fileId, version))
+                    .build();
+
+            multi.add(additionalFiles);
+            card.add(multi);
+        }
+
+        return card;
+    }
+
+    /** Empty cell used to keep column alignment when one side has no files. */
+    private static Div spacer() {
+        Div placeholder = new Div();
+        placeholder.addClassName("student-parent-files-card--empty");
+        return placeholder;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Row 3+ — Family unit card(s): situation, responsibilities, notes
      * ══════════════════════════════════════════════════════════════ */
 
     private Component buildLinkCard(StudentParentLinkDto link, int index, int total) {
