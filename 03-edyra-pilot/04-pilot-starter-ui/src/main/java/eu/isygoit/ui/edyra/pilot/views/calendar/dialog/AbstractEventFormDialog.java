@@ -35,7 +35,6 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -51,43 +50,24 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * files). {@code id} is never shown.
  *
  * <p><b>Time step.</b> {@code startTime} and {@code endTime} must be aligned on
- * a {@value #STEP_MINUTES}-minute boundary. The {@link DateTimePicker} step
- * produces aligned values through its UI; {@link #isValid()} is the actual
- * barrier that rejects any value whose minute is not a multiple of
- * {@value #STEP_MINUTES} — the picker alone does not prevent typed values.
- *
- * <p>The constructor takes a single {@link CalendarEventFacadeServiceApi}
- * because the facade extends both {@link CalendarEventServiceApi} and
- * {@link CalendarEventMultiFileServiceApi}. Internally the two narrower views
- * are still stored separately so the abstract stays decoupled from the
- * concrete facade type.
- *
- * <p>The recurrence tab exposes the raw iCalendar RRULE and a live
- * <b>human-readable summary</b> produced by {@link RecurrenceRuleDescriber}.
- * There is no dedicated "recurrence end" picker: the end of the recurrence
- * belongs to the RRULE itself ({@code UNTIL=…} or {@code COUNT=…}) and is
- * edited through {@link RecurrenceRuleBuilderDialog}.
- *
- * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
- * once their own fields are assigned.
+ * a {@value #STEP_MINUTES}-minute boundary. The {@link DateTimePicker}
+ * deliberately does <b>not</b> set a step — a step on the underlying time
+ * picker locks the dropdown in several Vaadin versions. {@link #isValid()}
+ * enforces the rule instead; a non-5-minute value is rejected on save with a
+ * clear message. {@link CreateEventDialog} snaps the initial start time to the
+ * same grid so a fresh dialog opens on an accepted value.
  */
 @Slf4j
 abstract class AbstractEventFormDialog extends PilotActionDialog {
 
     /**
-     * Granularity of the start and end times, in minutes. Package-visible so
-     * subclasses ({@link CreateEventDialog}) can snap their default values on
-     * the same grid without duplicating the constant.
+     * Granularity enforced by {@link #isValid()} on start / end times.
+     * Package-visible so {@link CreateEventDialog} snaps its default on the
+     * same grid without duplicating the constant.
      */
     static final int STEP_MINUTES = 5;
 
-    /** Duration wrapper matching {@link #STEP_MINUTES}; used by the pickers. */
-    private static final Duration STEP = Duration.ofMinutes(STEP_MINUTES);
-
     final CalendarEventServiceApi service;
-    /**
-     * Same facade instance as {@link #service}, viewed as the multi-file API.
-     */
     final CalendarEventMultiFileServiceApi fileService;
 
     private final String messagePrefix;
@@ -133,12 +113,7 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         return s == null ? "" : s;
     }
 
-    /**
-     * True when {@code time}'s minute is on the {@value #STEP_MINUTES}-minute
-     * grid and carries no seconds / nanos. The picker normally produces
-     * minute-precision values, but a hand-typed or programmatic value may
-     * carry seconds — the check is defensive.
-     */
+    /** True when {@code time}'s minute is on the step grid and carries no seconds / nanos. */
     private static boolean isOnStep(LocalTime time) {
         if (time == null) return true;   // null handled by the required checks first
         return time.getMinute() % STEP_MINUTES == 0
@@ -155,9 +130,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
 
     abstract boolean persist(CalendarEventDto dto);
 
-    /**
-     * Hook for subclasses that want downloads/deletes on the attachments manager.
-     */
     AdditionalFilesManager<CalendarEventLinkedFileDto> customizeMultiFile(
             AdditionalFilesManager<CalendarEventLinkedFileDto> manager) {
         return manager;
@@ -232,16 +204,16 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
                 I18n.t("calendar.dialog.section.schedule"), VaadinIcon.CLOCK);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        // ── Start / end: 5-minute step. The picker step produces aligned
-        //    values through the spinner; isValid() is the actual barrier.
+        // ── Start / end ────────────────────────────────────────────
+        // No setStep(...) here — a step on the picker locks the dropdown
+        // in several Vaadin versions. The 5-minute rule is enforced by
+        // isValid() below with a clear error message.
         startPicker = new DateTimePicker(I18n.t("calendar.field.start"));
         startPicker.setRequiredIndicatorVisible(true);
-        startPicker.setStep(STEP);
         startPicker.setWidthFull();
 
         endPicker = new DateTimePicker(I18n.t("calendar.field.end"));
         endPicker.setRequiredIndicatorVisible(true);
-        endPicker.setStep(STEP);
         endPicker.setWidthFull();
 
         allDayCheckbox = new Checkbox(I18n.t("calendar.field.allDay"));
@@ -268,7 +240,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         recurrenceRuleField = new TextField(I18n.t("calendar.field.recurrenceRule"));
         recurrenceRuleField.setPlaceholder(I18n.t("calendar.field.recurrenceRule.placeholder"));
         recurrenceRuleField.setWidthFull();
-
         recurrenceRuleField.addValueChangeListener(e -> refreshRecurrenceSummary());
 
         Button buildRuleBtn = new Button(VaadinIcon.MAGIC.create());
@@ -419,8 +390,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         }
 
         // ── 5-minute step validation ────────────────────────────────
-        // The DateTimePicker step only affects the spinner. Users can still
-        // type arbitrary values, so this check is the actual barrier.
         if (!isOnStep(startPicker.getValue())) {
             append(I18n.t("calendar.error.start.time.step", STEP_MINUTES));
             return false;

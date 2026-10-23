@@ -16,7 +16,6 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.time.DayOfWeek;
-import java.time.Duration;
 import java.time.LocalTime;
 import java.util.Collections;
 import java.util.List;
@@ -40,17 +39,17 @@ import java.util.function.Function;
  * </ul>
  * The slot has no {@code code} field.
  *
- * <p><b>Time step.</b> {@link #STEP_MINUTES start} and {@link #STEP_MINUTES end}
- * times must be aligned on a {@value #STEP_MINUTES}-minute boundary. The
- * {@link TimePicker} step produces aligned values through its UI, and
- * {@link #isValid()} is the actual barrier that rejects any value whose minute
- * is not a multiple of {@value #STEP_MINUTES} — the picker alone does not
- * prevent typed values.
+ * <p><b>Time step.</b> {@code startTime} and {@code endTime} must be aligned on
+ * a {@value #STEP_MINUTES}-minute boundary. The {@link TimePicker} deliberately
+ * does <b>not</b> set a step (see {@code setStep} issues on some Vaadin versions
+ * — a step on the picker can lock the dropdown). {@link #isValid()} is the
+ * actual barrier: any minute that is not a multiple of {@value #STEP_MINUTES}
+ * is rejected with a clear message on save.
  *
- * <p><b>Teacher label resolution.</b> Following the DTO refactoring,
- * {@link TeacherMinDto} carries only {@code code}, {@code status} and the linked
- * {@link StaffDto} ({@link TeacherMinDto#getStaffRef()}). The teacher label and
- * the derived {@code slot.owner} read the full name from
+ * <p><b>Teacher label resolution.</b> {@link TeacherMinDto} carries only
+ * {@code code}, {@code status} and the linked {@link StaffDto}
+ * ({@link TeacherMinDto#getStaffRef()}). The teacher label and the derived
+ * {@code slot.owner} read the full name from
  * {@link TeacherMinDto#getStaffRef()} and fall back to the teacher code when the
  * staff reference is not populated. The email (also taken from the staff
  * reference) is appended to the combo label to disambiguate same-named teachers.
@@ -59,11 +58,8 @@ import java.util.function.Function;
  */
 abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
 
-    /** Granularity of the start and end times, in minutes. */
+    /** Granularity enforced by {@link #isValid()} on start / end times. */
     private static final int STEP_MINUTES = 5;
-
-    /** Duration wrapper matching {@link #STEP_MINUTES}; used by the pickers. */
-    private static final Duration STEP = Duration.ofMinutes(STEP_MINUTES);
 
     final TimetableView parentView;
     final TimetableDto timetable;
@@ -93,12 +89,6 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * Full name of the teacher, resolved from the linked {@link StaffDto}
-     * (teacher identity moved to the staff after the DTO refactoring).
-     * Falls back to the teacher code when the staff reference is missing or
-     * carries no first/last name.
-     */
     private static String teacherFullName(TeacherMinDto teacher) {
         if (teacher == null) return "";
         StaffDto ref = teacher.getStaffRef();
@@ -111,13 +101,6 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         return teacher.getCode() != null ? teacher.getCode() : "";
     }
 
-    /**
-     * Combo label for a teacher: the resolved full name, followed by the
-     * staff email in parentheses when available. The email — read from
-     * {@link StaffDto#getEmail()} — lets the user pick between two teachers
-     * who share the same first/last name (the combo's default filter matches
-     * on the whole label, so email is also searchable).
-     */
     private static String teacherLabel(TeacherMinDto teacher) {
         String name = teacherFullName(teacher);
         if (name.isEmpty()) return "";
@@ -133,13 +116,13 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
     }
 
     /**
-     * True when {@code time} is on the {@value #STEP_MINUTES}-minute grid:
-     * {@code minute % STEP_MINUTES == 0}, and {@code second == 0} / {@code nano == 0}
-     * (defensive — a {@link TimePicker} normally produces minute-precision values,
-     * but a hand-typed or programmatic value may carry seconds).
+     * True when {@code time}'s minute is on the {@value #STEP_MINUTES}-minute
+     * grid and carries no seconds / nanos. The picker normally produces
+     * minute-precision values, but a hand-typed or programmatic value may
+     * carry seconds — the check is defensive.
      */
     private static boolean isOnStep(LocalTime time) {
-        if (time == null) return true;   // null handled by the required-checks before this one
+        if (time == null) return true;   // null is handled by the required checks first
         return time.getMinute() % STEP_MINUTES == 0
                 && time.getSecond() == 0
                 && time.getNano() == 0;
@@ -149,9 +132,6 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
      * Layout
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * Selects the item of the combo's already-loaded list that has the given business code.
-     */
     private static <T> void selectByCode(ComboBox<T> combo, String code, Function<T, String> codeExtractor) {
         if (code == null) return;
         combo.getListDataView().getItems()
@@ -164,14 +144,8 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
      * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * The slot that receives the form values on save.
-     */
     abstract TimetableSlotDto target();
 
-    /**
-     * Persists the slot through the parent view (which updates the parent timetable).
-     */
     abstract void persist(TimetableSlotDto slot);
 
     final void buildForm() {
@@ -189,18 +163,16 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         statusCombo.setItemLabelGenerator(status -> I18n.t("timetable.slot.status." + status.name()));
         statusCombo.setRequired(true);
 
-        // ── Start time: 5-minute grid ─────────────────────────────
+        // ── Start / end time ───────────────────────────────────────
+        // No setStep(...) here — on some Vaadin versions a step on the
+        // picker locks the dropdown. The 5-minute rule is enforced by
+        // isValid() below with a clear error message.
         startTime = new TimePicker(I18n.t("timetable.slot.field.start.time"));
         startTime.setRequired(true);
-        startTime.setStep(STEP);
-        // Re-align any typed value to the step and reject on save (see isValid).
 
-        // ── End time: 5-minute grid ───────────────────────────────
         endTime = new TimePicker(I18n.t("timetable.slot.field.end.time"));
         endTime.setRequired(true);
-        endTime.setStep(STEP);
 
-        // Options come from the inherited IMappedCrudApi.findAllList() of each referenced entity
         SubjectServiceApi subjectService = SpringContextUtil.getBean(SubjectServiceApi.class);
         TeacherServiceApi teacherService = SpringContextUtil.getBean(TeacherServiceApi.class);
         RoomServiceApi roomService = SpringContextUtil.getBean(RoomServiceApi.class);
@@ -210,7 +182,6 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         subjectCombo.setItemLabelGenerator(s -> s.getName() != null ? s.getName() : s.getCode());
         subjectCombo.setRequired(true);
 
-        // Teacher label goes through the staff reference — see teacherLabel(...)
         teacherCombo = new ComboBox<>(I18n.t("timetable.slot.field.teacher"));
         teacherCombo.setItems(safeList(teacherService.findAllList().getBody()));
         teacherCombo.setItemLabelGenerator(AbstractTimetableSlotFormDialog::teacherLabel);
@@ -236,16 +207,12 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
      * Save
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * Fills every field from the slot (update flow).
-     */
     final void fillFrom(TimetableSlotDto slot) {
         dayCombo.setValue(slot.getDayOfWeek());
         startTime.setValue(slot.getStartTime());
         endTime.setValue(slot.getEndTime());
         statusCombo.setValue(slot.getStatus());
 
-        // The slot holds business codes for subject/teacher/room
         selectByCode(subjectCombo, slot.getSubject(), SubjectMinDto::getCode);
         selectByCode(teacherCombo, slot.getTeacher(), TeacherMinDto::getCode);
         selectByCode(roomCombo, slot.getRoom(), RoomMinDto::getCode);
@@ -257,9 +224,6 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
      * Helpers
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * Copies the form into the slot; {@code id}, {@code timetable} and audit fields are left untouched.
-     */
     private void applyTo(TimetableSlotDto slot) {
         SubjectMinDto subject = subjectCombo.getValue();
         TeacherMinDto teacher = teacherCombo.getValue();
@@ -269,11 +233,9 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         slot.setStartTime(startTime.getValue());
         slot.setEndTime(endTime.getValue());
         slot.setStatus(statusCombo.getValue());
-        // write-side business codes
         slot.setSubject(subject.getCode());
         slot.setTeacher(teacher.getCode());
         slot.setRoom(room.getCode());
-        // display-only values derived from the picked references
         slot.setTitle(subject.getName());
         slot.setOwner(teacherFullName(teacher));
         slot.setLocation(room.getName());
@@ -291,8 +253,6 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         }
 
         // ── 5-minute step validation ────────────────────────────────
-        // The TimePicker step only affects the spinner. Users can still type
-        // arbitrary values, so this check is the actual barrier.
         if (!isOnStep(startTime.getValue())) {
             append(I18n.t("timetable.slot.error.start.time.step", STEP_MINUTES));
             return false;
