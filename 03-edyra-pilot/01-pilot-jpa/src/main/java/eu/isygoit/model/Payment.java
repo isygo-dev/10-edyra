@@ -12,6 +12,8 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 
@@ -69,7 +71,7 @@ public class Payment extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_REFERENCE, length = 50)
     private String reference;
 
-    @Lob
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     @Column(name = SchemaColumnConstantName.C_NOTES)
     private String notes;
 }

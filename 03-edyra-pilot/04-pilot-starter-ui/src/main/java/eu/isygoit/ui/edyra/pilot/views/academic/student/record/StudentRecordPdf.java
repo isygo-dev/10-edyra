@@ -612,7 +612,8 @@ final class StudentRecordPdf {
 
     /**
      * One parent card: a tinted role header with an accent bar, then the photo (or rounded initials) beside the
-     * name and code, then every detail as a label / value row.
+     * name and code, then every detail as a label / value row, then the files (primary document + additional
+     * files) as further label / value rows.
      */
     private PdfPCell parentCard(StudentRecordFamily.Parent parent) {
         PdfPTable card = new PdfPTable(w(1.15f, 2.6f));
@@ -689,6 +690,32 @@ final class StudentRecordPdf {
             card.addCell(detailCell(detail.label(), labelFont, bg));
             card.addCell(detailCell(detail.value(), new Font(base, 9, Font.NORMAL, INK), bg, detail.forceLtr()));
             bg = bg == BaseColor.WHITE ? ZEBRA : BaseColor.WHITE;
+        }
+
+        // ── Files (primary document + additional files) ──
+        if (parent.files() != null && !parent.missing() && parent.files().hasAny()) {
+            StudentRecordFamily.Files files = parent.files();
+
+            // divider
+            PdfPCell divider = span(ph(I18n.t("record.section.documents"), new Font(base, 8.5f, Font.BOLD, BRAND)),
+                    2, BRAND_SOFT);
+            divider.setPadding(5);
+            card.addCell(divider);
+
+            if (StringUtils.hasText(files.primaryFileName())) {
+                card.addCell(detailCell(I18n.t("student.field.primary.document"), labelFont, bg));
+                card.addCell(detailCell(files.primaryFileName(),
+                        new Font(base, 9, Font.NORMAL, INK), bg, false));
+                bg = bg == BaseColor.WHITE ? ZEBRA : BaseColor.WHITE;
+            }
+            if (files.additional() != null) {
+                for (StudentRecordFamily.FileEntry file : files.additional()) {
+                    card.addCell(detailCell(I18n.t("student.field.additional.files"), labelFont, bg));
+                    card.addCell(detailCell(file.name(),
+                            new Font(base, 9, Font.NORMAL, INK), bg, false));
+                    bg = bg == BaseColor.WHITE ? ZEBRA : BaseColor.WHITE;
+                }
+            }
         }
 
         PdfPCell frame = new PdfPCell();

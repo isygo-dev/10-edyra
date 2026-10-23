@@ -12,6 +12,8 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * Family unit attached to a {@link Student}.
@@ -156,6 +158,7 @@ public class StudentParentLink extends AuditableEntity<Long> {
      * Notes
      * ================================================================== */
 
-    @Column(name = SchemaColumnConstantName.C_NOTES, length = 1000)
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = SchemaColumnConstantName.C_NOTES)
     private String notes;
 }

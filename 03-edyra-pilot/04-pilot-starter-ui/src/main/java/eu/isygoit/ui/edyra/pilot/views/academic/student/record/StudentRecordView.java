@@ -252,7 +252,7 @@ public class StudentRecordView extends Div implements HasUrlParameter<Long>, Has
     private Supplier<Component> lead(String id) {
         return switch (id) {
             case StudentRecordModel.FAMILY ->
-                    () -> StudentRecordFamily.view(StudentRecordFamily.load(student, parentService));
+                    () -> StudentRecordFamily.view(StudentRecordFamily.load(student, parentService), parentService);
             case StudentRecordModel.DOCUMENTS -> () -> StudentRecordDocuments.view(student, service);
             default -> null;
         };

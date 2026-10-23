@@ -13,6 +13,8 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -110,7 +112,7 @@ public class Enrollment extends AuditableEntity<Long>
             length = IEnumEnrollmentStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumEnrollmentStatus.Types status;
 
-    @Lob
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     @Column(name = SchemaColumnConstantName.C_NOTES)
     private String notes;
 

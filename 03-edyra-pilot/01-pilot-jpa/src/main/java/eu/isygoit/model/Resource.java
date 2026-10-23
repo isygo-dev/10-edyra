@@ -13,6 +13,8 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -147,6 +149,7 @@ public class Resource extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_SERIAL_NUMBER, length = 100)
     private String serialNumber;
 
-    @Column(name = SchemaColumnConstantName.C_NOTES, length = 4000)
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = SchemaColumnConstantName.C_NOTES)
     private String notes;
 }

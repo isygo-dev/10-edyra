@@ -13,6 +13,8 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -145,7 +147,8 @@ public class BudgetLineItem extends AuditableEntity<Long> implements ITenantAssi
     @Column(name = SchemaColumnConstantName.C_POSITION)
     private Integer position;
 
-    @Column(name = SchemaColumnConstantName.C_NOTES, length = 4000)
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = SchemaColumnConstantName.C_NOTES)
     private String notes;
 
     // ------------------------------------------------------------------

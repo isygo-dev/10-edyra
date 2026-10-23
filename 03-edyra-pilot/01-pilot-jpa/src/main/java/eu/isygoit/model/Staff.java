@@ -12,6 +12,8 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -314,7 +316,7 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_TRAINING, length = 200)
     private List<String> trainings;
 
-    @Lob
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     @Column(name = SchemaColumnConstantName.C_NOTES)
     private String notes;
 
