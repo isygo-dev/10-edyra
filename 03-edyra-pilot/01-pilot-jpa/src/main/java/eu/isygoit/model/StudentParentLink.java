@@ -56,8 +56,7 @@ import org.hibernate.annotations.DynamicUpdate;
                         columnList = SchemaColumnConstantName.C_MOTHER)
         }
 )
-public class StudentParentLink extends AuditableEntity<Long>
-        implements ITenantAssignable {
+public class StudentParentLink extends AuditableEntity<Long> {
 
     @Id
     @SequenceGenerator(name = "student_parent_link_seq_generator",
@@ -65,12 +64,6 @@ public class StudentParentLink extends AuditableEntity<Long>
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "student_parent_link_seq_generator")
     @Column(name = SchemaColumnConstantName.C_ID, updatable = false, nullable = false)
     private Long id;
-
-    @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
-    @Column(name = SchemaColumnConstantName.C_TENANT,
-            length = SchemaConstantSize.TENANT,
-            updatable = false, nullable = false)
-    private String tenant;
 
     /* ==================================================================
      * Father — write side holds the Parent business code

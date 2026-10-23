@@ -1,6 +1,7 @@
 package eu.isygoit.service.impl;
 
 import eu.isygoit.annotation.InjectRepository;
+import eu.isygoit.com.rest.service.CrudService;
 import eu.isygoit.com.rest.service.tenancy.CrudTenantService;
 import eu.isygoit.model.StudentParentLink;
 import eu.isygoit.repository.StudentParentLinkRepository;
@@ -14,6 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @InjectRepository(value = StudentParentLinkRepository.class)
 public class StudentParentLinkService
-        extends CrudTenantService<Long, StudentParentLink, StudentParentLinkRepository>
+        extends CrudService<Long, StudentParentLink, StudentParentLinkRepository>
         implements IStudentParentLinkService {
 }

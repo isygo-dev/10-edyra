@@ -5,6 +5,6 @@ import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableReposito
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface StudentParentLinkRepository extends JpaPagingAndSortingTenantAssignableRepository<StudentParentLink, Long> {
+public interface StudentParentLinkRepository extends JpaPagingAndSortingRepository<StudentParentLink, Long> {
 
 }
