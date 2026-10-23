@@ -35,6 +35,9 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -46,6 +49,12 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * {@code AbstractStudentFormDialog}: the entire {@link CalendarEventDto} is
  * edited here once, in five tabs (general, schedule, recurrence, details,
  * files). {@code id} is never shown.
+ *
+ * <p><b>Time step.</b> {@code startTime} and {@code endTime} must be aligned on
+ * a {@value #STEP_MINUTES}-minute boundary. The {@link DateTimePicker} step
+ * produces aligned values through its UI; {@link #isValid()} is the actual
+ * barrier that rejects any value whose minute is not a multiple of
+ * {@value #STEP_MINUTES} — the picker alone does not prevent typed values.
  *
  * <p>The constructor takes a single {@link CalendarEventFacadeServiceApi}
  * because the facade extends both {@link CalendarEventServiceApi} and
@@ -64,6 +73,16 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  */
 @Slf4j
 abstract class AbstractEventFormDialog extends PilotActionDialog {
+
+    /**
+     * Granularity of the start and end times, in minutes. Package-visible so
+     * subclasses ({@link CreateEventDialog}) can snap their default values on
+     * the same grid without duplicating the constant.
+     */
+    static final int STEP_MINUTES = 5;
+
+    /** Duration wrapper matching {@link #STEP_MINUTES}; used by the pickers. */
+    private static final Duration STEP = Duration.ofMinutes(STEP_MINUTES);
 
     final CalendarEventServiceApi service;
     /**
@@ -89,7 +108,7 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
 
     /* recurrence */
     TextField recurrenceRuleField;
-    Span recurrenceSummarySpan;                    // <-- was DateTimePicker recurrenceEndPicker
+    Span recurrenceSummarySpan;
 
     /* details */
     TextField ownerField;
@@ -112,6 +131,24 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
 
     private static String nvl(String s) {
         return s == null ? "" : s;
+    }
+
+    /**
+     * True when {@code time}'s minute is on the {@value #STEP_MINUTES}-minute
+     * grid and carries no seconds / nanos. The picker normally produces
+     * minute-precision values, but a hand-typed or programmatic value may
+     * carry seconds — the check is defensive.
+     */
+    private static boolean isOnStep(LocalTime time) {
+        if (time == null) return true;   // null handled by the required checks first
+        return time.getMinute() % STEP_MINUTES == 0
+                && time.getSecond() == 0
+                && time.getNano() == 0;
+    }
+
+    /** Overload for {@link DateTimePicker} values. */
+    private static boolean isOnStep(LocalDateTime time) {
+        return time == null || isOnStep(time.toLocalTime());
     }
 
     abstract CalendarEventDto target();
@@ -195,12 +232,16 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
                 I18n.t("calendar.dialog.section.schedule"), VaadinIcon.CLOCK);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
+        // ── Start / end: 5-minute step. The picker step produces aligned
+        //    values through the spinner; isValid() is the actual barrier.
         startPicker = new DateTimePicker(I18n.t("calendar.field.start"));
         startPicker.setRequiredIndicatorVisible(true);
+        startPicker.setStep(STEP);
         startPicker.setWidthFull();
 
         endPicker = new DateTimePicker(I18n.t("calendar.field.end"));
         endPicker.setRequiredIndicatorVisible(true);
+        endPicker.setStep(STEP);
         endPicker.setWidthFull();
 
         allDayCheckbox = new Checkbox(I18n.t("calendar.field.allDay"));
@@ -228,7 +269,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         recurrenceRuleField.setPlaceholder(I18n.t("calendar.field.recurrenceRule.placeholder"));
         recurrenceRuleField.setWidthFull();
 
-        // Live summary — reflects the rule as the user edits it or uses the builder.
         recurrenceRuleField.addValueChangeListener(e -> refreshRecurrenceSummary());
 
         Button buildRuleBtn = new Button(VaadinIcon.MAGIC.create());
@@ -248,7 +288,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
 
         form.add(recurrenceRow, 2);
 
-        // ── Human-readable summary — replaces the removed recurrence-end picker ──
         recurrenceSummarySpan = new Span();
         recurrenceSummarySpan.getStyle()
                 .set("display", "block")
@@ -265,9 +304,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /**
-     * Recomputes the human-readable summary from the current rule field value.
-     */
     private void refreshRecurrenceSummary() {
         if (recurrenceSummarySpan == null) return;
         String rule = recurrenceRuleField != null ? recurrenceRuleField.getValue() : null;
@@ -358,8 +394,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         String rule = recurrenceRuleField.getValue();
         dto.setRecurrenceRule(rule);
         dto.setRecurring(rule != null && !rule.isBlank());
-        // The recurrence end is carried by the RRULE (UNTIL=…) — mirror it into
-        // the DTO field so downstream code that reads recurrenceEnd stays consistent.
         dto.setRecurrenceEnd(RecurrenceRuleDescriber.extractUntil(rule));
 
         dto.setOwner(ownerField.getValue());
@@ -383,6 +417,19 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
             append(I18n.t("calendar.error.date.time.required"));
             return false;
         }
+
+        // ── 5-minute step validation ────────────────────────────────
+        // The DateTimePicker step only affects the spinner. Users can still
+        // type arbitrary values, so this check is the actual barrier.
+        if (!isOnStep(startPicker.getValue())) {
+            append(I18n.t("calendar.error.start.time.step", STEP_MINUTES));
+            return false;
+        }
+        if (!isOnStep(endPicker.getValue())) {
+            append(I18n.t("calendar.error.end.time.step", STEP_MINUTES));
+            return false;
+        }
+
         if (endPicker.getValue().isBefore(startPicker.getValue())) {
             append(I18n.t("calendar.error.end.before.start"));
             return false;

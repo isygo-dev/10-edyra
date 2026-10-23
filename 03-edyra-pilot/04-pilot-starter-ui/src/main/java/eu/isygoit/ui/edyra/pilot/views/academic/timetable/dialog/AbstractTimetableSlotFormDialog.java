@@ -17,6 +17,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.LocalTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
@@ -39,6 +40,13 @@ import java.util.function.Function;
  * </ul>
  * The slot has no {@code code} field.
  *
+ * <p><b>Time step.</b> {@link #STEP_MINUTES start} and {@link #STEP_MINUTES end}
+ * times must be aligned on a {@value #STEP_MINUTES}-minute boundary. The
+ * {@link TimePicker} step produces aligned values through its UI, and
+ * {@link #isValid()} is the actual barrier that rejects any value whose minute
+ * is not a multiple of {@value #STEP_MINUTES} — the picker alone does not
+ * prevent typed values.
+ *
  * <p><b>Teacher label resolution.</b> Following the DTO refactoring,
  * {@link TeacherMinDto} carries only {@code code}, {@code status} and the linked
  * {@link StaffDto} ({@link TeacherMinDto#getStaffRef()}). The teacher label and
@@ -50,6 +58,12 @@ import java.util.function.Function;
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
 abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
+
+    /** Granularity of the start and end times, in minutes. */
+    private static final int STEP_MINUTES = 5;
+
+    /** Duration wrapper matching {@link #STEP_MINUTES}; used by the pickers. */
+    private static final Duration STEP = Duration.ofMinutes(STEP_MINUTES);
 
     final TimetableView parentView;
     final TimetableDto timetable;
@@ -118,6 +132,19 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         return list != null ? list : Collections.emptyList();
     }
 
+    /**
+     * True when {@code time} is on the {@value #STEP_MINUTES}-minute grid:
+     * {@code minute % STEP_MINUTES == 0}, and {@code second == 0} / {@code nano == 0}
+     * (defensive — a {@link TimePicker} normally produces minute-precision values,
+     * but a hand-typed or programmatic value may carry seconds).
+     */
+    private static boolean isOnStep(LocalTime time) {
+        if (time == null) return true;   // null handled by the required-checks before this one
+        return time.getMinute() % STEP_MINUTES == 0
+                && time.getSecond() == 0
+                && time.getNano() == 0;
+    }
+
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */
@@ -162,13 +189,16 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         statusCombo.setItemLabelGenerator(status -> I18n.t("timetable.slot.status." + status.name()));
         statusCombo.setRequired(true);
 
+        // ── Start time: 5-minute grid ─────────────────────────────
         startTime = new TimePicker(I18n.t("timetable.slot.field.start.time"));
         startTime.setRequired(true);
-        startTime.setStep(Duration.ofMinutes(30));
+        startTime.setStep(STEP);
+        // Re-align any typed value to the step and reject on save (see isValid).
 
+        // ── End time: 5-minute grid ───────────────────────────────
         endTime = new TimePicker(I18n.t("timetable.slot.field.end.time"));
         endTime.setRequired(true);
-        endTime.setStep(Duration.ofMinutes(30));
+        endTime.setStep(STEP);
 
         // Options come from the inherited IMappedCrudApi.findAllList() of each referenced entity
         SubjectServiceApi subjectService = SpringContextUtil.getBean(SubjectServiceApi.class);
@@ -259,6 +289,19 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
             append(I18n.t("timetable.slot.error.time.required"));
             return false;
         }
+
+        // ── 5-minute step validation ────────────────────────────────
+        // The TimePicker step only affects the spinner. Users can still type
+        // arbitrary values, so this check is the actual barrier.
+        if (!isOnStep(startTime.getValue())) {
+            append(I18n.t("timetable.slot.error.start.time.step", STEP_MINUTES));
+            return false;
+        }
+        if (!isOnStep(endTime.getValue())) {
+            append(I18n.t("timetable.slot.error.end.time.step", STEP_MINUTES));
+            return false;
+        }
+
         if (!startTime.getValue().isBefore(endTime.getValue())) {
             append(I18n.t("timetable.slot.error.time.invalid"));
             return false;

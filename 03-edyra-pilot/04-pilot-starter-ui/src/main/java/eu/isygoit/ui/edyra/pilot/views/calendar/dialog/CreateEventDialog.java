@@ -15,6 +15,11 @@ import java.time.LocalTime;
  * Create dialog for {@link CalendarEventDto}. The form itself lives in
  * {@link AbstractEventFormDialog}; this class only creates the event and
  * uploads the pending attachments afterwards.
+ *
+ * <p>The default start time is snapped to a {@value AbstractEventFormDialog#STEP_MINUTES}-minute
+ * boundary so a fresh event opens on a value the validation accepts. Without
+ * the snap, {@code LocalTime.now()} (truncated to the minute, e.g. 11:37)
+ * would immediately fail the step check.
  */
 public class CreateEventDialog extends AbstractEventFormDialog {
 
@@ -27,9 +32,13 @@ public class CreateEventDialog extends AbstractEventFormDialog {
         buildForm();
 
         LocalDate date = defaultDate != null ? defaultDate : LocalDate.now();
-        LocalDateTime base = LocalDateTime.of(date, LocalTime.now().withSecond(0).withNano(0));
+        LocalTime now = LocalTime.now();
+        int snappedMinute = (now.getMinute() / STEP_MINUTES) * STEP_MINUTES;
+        LocalTime baseTime = now.withMinute(snappedMinute).withSecond(0).withNano(0);
+        LocalDateTime base = LocalDateTime.of(date, baseTime);
+
         startPicker.setValue(base);
-        endPicker.setValue(base.plusHours(1));
+        endPicker.setValue(base.plusHours(1));     // stays on the grid
         colorField.setValue(PilotUiPalette.PRIMARY);
         categoryCombo.setValue(IEnumEventCategory.Types.MEETING);
         statusCombo.setValue(IEnumTimeSlotStatus.Types.SCHEDULED);

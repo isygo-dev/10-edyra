@@ -79,8 +79,8 @@ public class DailyView extends VerticalLayout {
 
                 .withIsEditable(e -> true)
                 .withStartHour(7)
-                .withEndHour(21)
-                .withStepMinutes(30)
+                .withEndHour(20)
+                .withStepMinutes(5)
                 .withShowNowIndicator(true)
                 .withPalette(PilotUiPalette.calendarEventPalette())
                 .build();

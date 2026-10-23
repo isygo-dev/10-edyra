@@ -303,7 +303,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 .withIsTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
                 .withStartHour(7)
                 .withEndHour(20)
-                .withStepMinutes(30)
+                .withStepMinutes(5)
                 .withPalette(PilotUiPalette.calendarEventPalette())
                 .withShowNowIndicator(true)
                 .withSlotContentPopulator((content, slot) -> {
