@@ -16,5 +16,6 @@ public class TeacherMinDto extends AuditableIdAssignableDto<Long> {
     private Long id;
     private String code;
     private IEnumTeacherStatus.Types status;
+
     private StaffDto staffRef;
 }

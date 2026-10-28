@@ -1,5 +1,6 @@
 package eu.isygoit.dto.data;
 
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

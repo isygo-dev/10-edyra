@@ -78,6 +78,16 @@ public class CalendarEvent extends AuditableEntity<Long> implements ITenantAssig
     @Column(name = SchemaColumnConstantName.C_OWNER, length = 100)
     private String owner;
 
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = SchemaColumnConstantName.C_OWNER,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_CAL_EVENT_REF_OWNER_STAFF)
+    )
+    private Staff ownerRef;
+
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = SchemaColumnConstantName.C_START_TIME, nullable = false)
     private LocalDateTime startTime;

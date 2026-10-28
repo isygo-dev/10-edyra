@@ -45,7 +45,10 @@ public class CalendarEventMinDto extends AuditableIdAssignableDto<Long>
 
     // ── Contexte court ───────────────────────────────────────────────────
     private String location;                     // affiché en sous-titre (tronqué)
-    private String owner;                        // « organisé par … »
+
+    private String owner;
+
+    private StaffDto ownerRef;      // « organisé par … »
 
     // ── Présentation ─────────────────────────────────────────────────────
     private String color;                        // couleur de la carte / bordure
