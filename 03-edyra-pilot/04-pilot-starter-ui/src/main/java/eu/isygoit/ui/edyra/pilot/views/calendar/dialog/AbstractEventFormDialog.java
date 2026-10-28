@@ -5,6 +5,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
@@ -16,17 +17,22 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.provider.DataProvider;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.api.CalendarEventMultiFileServiceApi;
 import eu.isygoit.api.CalendarEventServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventLinkedFileDto;
+import eu.isygoit.dto.data.ParentMinDto;
+import eu.isygoit.dto.data.StaffDto;
+import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumEventPriority;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
-import eu.isygoit.ui.common.component.ParticipantsChipField;
 import eu.isygoit.ui.common.component.RecurrenceRuleDescriber;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
@@ -39,38 +45,28 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
-/**
- * Shared form of the calendar-event create/update dialogs. Mirrors
- * {@code AbstractStudentFormDialog}: the entire {@link CalendarEventDto} is
- * edited here once, in five tabs (general, schedule, recurrence, details,
- * files). {@code id} is never shown.
- *
- * <p><b>Time step.</b> {@code startTime} and {@code endTime} must be aligned on
- * a {@value #STEP_MINUTES}-minute boundary. The {@link DateTimePicker}
- * deliberately does <b>not</b> set a step — a step on the underlying time
- * picker locks the dropdown in several Vaadin versions. {@link #isValid()}
- * enforces the rule instead; a non-5-minute value is rejected on save with a
- * clear message. {@link CreateEventDialog} snaps the initial start time to the
- * same grid so a fresh dialog opens on an accepted value.
- */
 @Slf4j
 abstract class AbstractEventFormDialog extends PilotActionDialog {
 
-    /**
-     * Granularity enforced by {@link #isValid()} on start / end times.
-     * Package-visible so {@link CreateEventDialog} snaps its default on the
-     * same grid without duplicating the constant.
-     */
     static final int STEP_MINUTES = 5;
+    private static final int MAX_LOOKUP_ITEMS = 5000;
 
     final CalendarEventServiceApi service;
     final CalendarEventMultiFileServiceApi fileService;
-
     private final String messagePrefix;
+
+    /* staff / parent lookups — constructor-injected, cached per dialog */
+    private final StaffServiceApi staffService;
+    private final ParentServiceApi parentService;
+    private List<StaffMinDto> staffCache;
+    private List<ParentMinDto> parentCache;
 
     /* general */
     TextField titleField;
@@ -91,9 +87,9 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
     Span recurrenceSummarySpan;
 
     /* details */
-    TextField ownerField;
+    ComboBox<PartyOption> ownerField;
     HexColorPicker colorField;
-    ParticipantsChipField participantsField;
+    MultiSelectComboBox<PartyOption> participantsField;
     TextArea cancellationReasonArea;
 
     /* files */
@@ -102,30 +98,25 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
     AbstractEventFormDialog(String title,
                             Runnable onSuccess,
                             String messagePrefix,
-                            CalendarEventFacadeServiceApi facade) {
+                            CalendarEventFacadeServiceApi facade,
+                            StaffServiceApi staffService,
+                            ParentServiceApi parentService) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.service = facade;
         this.fileService = facade;
+        this.staffService = staffService;
+        this.parentService = parentService;
     }
 
-    private static String nvl(String s) {
-        return s == null ? "" : s;
-    }
+    private static String nvl(String s) { return s == null ? "" : s; }
 
-    /**
-     * True when {@code time}'s minute is on the step grid and carries no seconds / nanos.
-     */
     private static boolean isOnStep(LocalTime time) {
-        if (time == null) return true;   // null handled by the required checks first
+        if (time == null) return true;
         return time.getMinute() % STEP_MINUTES == 0
-                && time.getSecond() == 0
-                && time.getNano() == 0;
+                && time.getSecond() == 0 && time.getNano() == 0;
     }
 
-    /**
-     * Overload for {@link DateTimePicker} values.
-     */
     private static boolean isOnStep(LocalDateTime time) {
         return time == null || isOnStep(time.toLocalTime());
     }
@@ -159,9 +150,7 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         return tabs;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Tabs
-     * ══════════════════════════════════════════════════════════════ */
+    /* ── General / schedule / recurrence — unchanged ─────────────── */
 
     private Component buildGeneralTab() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -208,10 +197,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
                 I18n.t("calendar.dialog.section.schedule"), VaadinIcon.CLOCK);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        // ── Start / end ────────────────────────────────────────────
-        // No setStep(...) here — a step on the picker locks the dropdown
-        // in several Vaadin versions. The 5-minute rule is enforced by
-        // isValid() below with a clear error message.
         startPicker = new DateTimePicker(I18n.t("calendar.field.start"));
         startPicker.setRequiredIndicatorVisible(true);
         startPicker.setWidthFull();
@@ -285,20 +270,18 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         recurrenceSummarySpan.setText(RecurrenceRuleDescriber.describe(rule));
     }
 
+    /* ── Details — staff picker for owner, staff+parent for participants ── */
+
     private Component buildDetailsTab() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("calendar.dialog.section.details"), VaadinIcon.USERS);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        ownerField = new TextField(I18n.t("calendar.field.owner"));
-        ownerField.setWidthFull();
-
+        ownerField = buildOwnerField();
         colorField = new HexColorPicker(I18n.t("calendar.field.color"));
         colorField.setWidthFull();
 
-        participantsField = new ParticipantsChipField(I18n.t("calendar.field.participants"));
-        participantsField.setWidthFull();
-
+        participantsField = buildParticipantsField();
         cancellationReasonArea = PilotDialogLayout.tall(
                 new TextArea(I18n.t("calendar.field.cancellationReason")));
         cancellationReasonArea.setPlaceholder(I18n.t("calendar.field.cancellationReason.placeholder"));
@@ -309,6 +292,185 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         section.add(form);
         return section;
     }
+
+    private ComboBox<PartyOption> buildOwnerField() {
+        ComboBox<PartyOption> combo = new ComboBox<>(I18n.t("calendar.field.owner"));
+        combo.setWidthFull();
+        combo.setClearButtonVisible(true);
+        combo.setAllowCustomValue(false);
+        combo.setItemLabelGenerator(PartyOption::labelWithCode);
+        combo.setItems(DataProvider.fromFilteringCallbacks(
+                q -> fetchOwnerOptions(q.getFilter().orElse(""), q.getOffset(), q.getLimit()),
+                q -> countOwnerOptions(q.getFilter().orElse(""))
+        ));
+        return combo;
+    }
+
+    private MultiSelectComboBox<PartyOption> buildParticipantsField() {
+        MultiSelectComboBox<PartyOption> combo =
+                new MultiSelectComboBox<>(I18n.t("calendar.field.participants"));
+        combo.setWidthFull();
+        combo.setItemLabelGenerator(PartyOption::label);
+        combo.setItems(DataProvider.fromFilteringCallbacks(
+                q -> fetchParticipantOptions(q.getFilter().orElse(""), q.getOffset(), q.getLimit()),
+                q -> countParticipantOptions(q.getFilter().orElse(""))
+        ));
+        return combo;
+    }
+
+    private Stream<PartyOption> fetchOwnerOptions(String filter, int offset, int limit) {
+        String f = filter == null ? "" : filter.trim().toLowerCase();
+        return allStaff().stream()
+                .filter(s -> matchesStaff(s, f))
+                .map(PartyOption::staff)
+                .skip(offset)
+                .limit(limit);
+    }
+
+    private int countOwnerOptions(String filter) {
+        String f = filter == null ? "" : filter.trim().toLowerCase();
+        return (int) allStaff().stream().filter(s -> matchesStaff(s, f)).count();
+    }
+
+    private Stream<PartyOption> fetchParticipantOptions(String filter, int offset, int limit) {
+        String f = filter == null ? "" : filter.trim().toLowerCase();
+        Stream<PartyOption> staffStream = allStaff().stream()
+                .filter(s -> matchesStaff(s, f))
+                .map(PartyOption::staff);
+        Stream<PartyOption> parentStream = allParents().stream()
+                .filter(p -> matchesParent(p, f))
+                .map(p -> PartyOption.parent(p.getId(), p.getCode(),
+                        p.getFirstName(), p.getLastName(), p.getEmail()));
+        return Stream.concat(staffStream, parentStream).skip(offset).limit(limit);
+    }
+
+    private int countParticipantOptions(String filter) {
+        String f = filter == null ? "" : filter.trim().toLowerCase();
+        return (int) (allStaff().stream().filter(s -> matchesStaff(s, f)).count()
+                + allParents().stream().filter(p -> matchesParent(p, f)).count());
+    }
+
+    /* ── matching helpers ──────────────────────────────────────── */
+
+    private boolean matchesStaff(StaffMinDto s, String f) {
+        return f.isEmpty()
+                || contains(s.getFirstName(), f) || contains(s.getLastName(), f)
+                || contains(s.getCode(), f) || contains(s.getEmail(), f);
+    }
+
+    private boolean matchesParent(ParentMinDto p, String f) {
+        return f.isEmpty()
+                || contains(p.getFirstName(), f) || contains(p.getLastName(), f)
+                || contains(p.getCode(), f) || contains(p.getEmail(), f);
+    }
+
+    private static boolean contains(String value, String lowerFilter) {
+        return value != null && value.toLowerCase().contains(lowerFilter);
+    }
+
+    /* ── lazy cache — backed by constructor-injected services ───── */
+
+    private List<StaffMinDto> allStaff() {
+        if (staffCache == null) {
+            staffCache = List.of();
+            if (staffService != null) {
+                try {
+                    var resp = staffService.findAllList();
+                    if (resp != null && resp.getBody() != null) {
+                        List<StaffMinDto> list = resp.getBody();
+                        if (list.size() > MAX_LOOKUP_ITEMS) {
+                            log.warn("Staff list has {} items, truncating to {}",
+                                    list.size(), MAX_LOOKUP_ITEMS);
+                            list = list.subList(0, MAX_LOOKUP_ITEMS);
+                        }
+                        staffCache = list;
+                    }
+                } catch (Exception e) {
+                    log.warn("Cannot load staff list", e);
+                }
+            }
+        }
+        return staffCache;
+    }
+
+    private List<ParentMinDto> allParents() {
+        if (parentCache == null) {
+            parentCache = List.of();
+            if (parentService != null) {
+                try {
+                    var resp = parentService.findAllList();
+                    if (resp != null && resp.getBody() != null) {
+                        List<ParentMinDto> list = resp.getBody();
+                        if (list.size() > MAX_LOOKUP_ITEMS) {
+                            log.warn("Parent list has {} items, truncating to {}",
+                                    list.size(), MAX_LOOKUP_ITEMS);
+                            list = list.subList(0, MAX_LOOKUP_ITEMS);
+                        }
+                        parentCache = list;
+                    }
+                } catch (Exception e) {
+                    log.warn("Cannot load parent list", e);
+                }
+            }
+        }
+        return parentCache;
+    }
+
+    /* ── DTO ↔ picker helpers ──────────────────────────────────── */
+
+    private PartyOption resolveOwner(String value) {
+        if (value == null || value.isBlank()) return null;
+        for (StaffMinDto s : allStaff()) {
+            if (value.equalsIgnoreCase(s.getCode())
+                    || value.equalsIgnoreCase(s.getEmail())
+                    || value.equals(PartyOption.staff(s).labelWithCode())) {
+                return PartyOption.staff(s);
+            }
+        }
+        return null;
+    }
+
+    private PartyOption resolveParticipant(String value) {
+        if (value == null || value.isBlank()) return null;
+        for (StaffMinDto s : allStaff()) {
+            PartyOption opt = PartyOption.staff(s);
+            if (value.equals(opt.label()) || value.equalsIgnoreCase(s.getEmail())
+                    || value.equalsIgnoreCase(s.getCode())) {
+                return opt;
+            }
+        }
+        for (ParentMinDto p : allParents()) {
+            PartyOption opt = PartyOption.parent(p.getId(), p.getCode(),
+                    p.getFirstName(), p.getLastName(), p.getEmail());
+            if (value.equals(opt.label()) || value.equalsIgnoreCase(p.getEmail())
+                    || value.equalsIgnoreCase(p.getCode())) {
+                return opt;
+            }
+        }
+        return null;
+    }
+
+    private static StaffMinDto staffFromDto(StaffDto dto) {
+        return StaffMinDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .firstName(dto.getFirstName())
+                .lastName(dto.getLastName())
+                .email(dto.getEmail())
+                .build();
+    }
+
+    private static StaffDto toStaffDto(PartyOption opt) {
+        return StaffDto.builder()
+                .id(opt.id())
+                .code(opt.code())
+                .firstName(opt.firstName())
+                .lastName(opt.lastName())
+                .email(opt.email())
+                .build();
+    }
+
+    /* ── Files tab — unchanged ─────────────────────────────────── */
 
     private Component buildFilesTab() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -325,9 +487,7 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         return section;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
-     * ══════════════════════════════════════════════════════════════ */
+    /* ── DTO ↔ form — unchanged ────────────────────────────────── */
 
     final void fillFrom(CalendarEventDto dto) {
         titleField.setValue(nvl(dto.getTitle()));
@@ -345,11 +505,24 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         recurrenceRuleField.setValue(nvl(dto.getRecurrenceRule()));
         refreshRecurrenceSummary();
 
-        ownerField.setValue(nvl(dto.getOwner()));
+        if (dto.getOwnerRef() != null) {
+            ownerField.setValue(PartyOption.staff(staffFromDto(dto.getOwnerRef())));
+        } else if (dto.getOwner() != null && !dto.getOwner().isBlank()) {
+            PartyOption resolved = resolveOwner(dto.getOwner());
+            ownerField.setValue(resolved != null ? resolved : PartyOption.detached(dto.getOwner()));
+        }
+
+        Set<PartyOption> participantOptions = new LinkedHashSet<>();
+        if (dto.getParticipants() != null) {
+            for (String p : dto.getParticipants()) {
+                if (p == null || p.isBlank()) continue;
+                PartyOption resolved = resolveParticipant(p);
+                participantOptions.add(resolved != null ? resolved : PartyOption.detached(p));
+            }
+        }
+        participantsField.setValue(participantOptions);
+
         colorField.setValue(dto.getColor());
-        participantsField.setValue(dto.getParticipants() == null
-                ? Collections.emptyList()
-                : new ArrayList<>(dto.getParticipants()));
         cancellationReasonArea.setValue(nvl(dto.getCancellationReason()));
     }
 
@@ -371,17 +544,33 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         dto.setRecurring(rule != null && !rule.isBlank());
         dto.setRecurrenceEnd(RecurrenceRuleDescriber.extractUntil(rule));
 
-        dto.setOwner(ownerField.getValue());
+        PartyOption ownerOpt = ownerField.getValue();
+        if (ownerOpt == null) {
+            dto.setOwner(null);
+            dto.setOwnerRef(null);
+        } else if (ownerOpt.isDetached()) {
+            dto.setOwner(ownerOpt.detachedValue());
+            dto.setOwnerRef(null);
+        } else {
+            String key = ownerOpt.code() != null && !ownerOpt.code().isBlank()
+                    ? ownerOpt.code() : ownerOpt.email();
+            dto.setOwner(key);
+            dto.setOwnerRef(toStaffDto(ownerOpt));
+        }
+
+        List<String> values = new ArrayList<>();
+        if (participantsField.getValue() != null) {
+            for (PartyOption p : participantsField.getValue()) {
+                if (p != null) values.add(p.participantValue());
+            }
+        }
+        dto.setParticipants(values);
+
         dto.setColor(colorField.getValue());
-        dto.setParticipants(participantsField.getValue() == null
-                ? Collections.emptyList()
-                : new ArrayList<>(participantsField.getValue()));
         dto.setCancellationReason(cancellationReasonArea.getValue());
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Save
-     * ══════════════════════════════════════════════════════════════ */
+    /* ── Save — unchanged ──────────────────────────────────────── */
 
     private boolean isValid() {
         if (titleField.getValue() == null || titleField.getValue().isBlank()) {
@@ -392,8 +581,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
             append(I18n.t("calendar.error.date.time.required"));
             return false;
         }
-
-        // ── 5-minute step validation ────────────────────────────────
         if (!isOnStep(startPicker.getValue())) {
             append(I18n.t("calendar.error.start.time.step", STEP_MINUTES));
             return false;
@@ -402,7 +589,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
             append(I18n.t("calendar.error.end.time.step", STEP_MINUTES));
             return false;
         }
-
         if (endPicker.getValue().isBefore(startPicker.getValue())) {
             append(I18n.t("calendar.error.end.before.start"));
             return false;

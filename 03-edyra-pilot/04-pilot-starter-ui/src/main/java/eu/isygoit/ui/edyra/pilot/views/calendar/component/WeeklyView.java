@@ -3,6 +3,8 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
@@ -27,13 +29,19 @@ public class WeeklyView extends VerticalLayout {
 
     private final WeeklyTableGrid<CalendarEventMinDto> grid;
     private final CalendarEventFacadeServiceApi service;
+    private final StaffServiceApi staffService;
+    private final ParentServiceApi parentService;
     private final Consumer<LocalDate> onDayClick;
     private final Runnable onRefresh;
 
     public WeeklyView(CalendarEventFacadeServiceApi service,
+                      StaffServiceApi staffService,
+                      ParentServiceApi parentService,
                       Consumer<LocalDate> onDayClick,
                       Runnable onRefresh) {
         this.service = service;
+        this.staffService = staffService;
+        this.parentService = parentService;
         this.onDayClick = onDayClick;
         this.onRefresh = onRefresh;
         setPadding(false);
@@ -64,7 +72,8 @@ public class WeeklyView extends VerticalLayout {
                 .withOnEventDelete(event -> new DeleteEventDialog(service, event, onRefresh).open())
                 .withOnEmptyCellClick((day, start) -> {
                     LocalDate date = LocalDate.now().with(day);
-                    new CreateEventDialog(service, date, onRefresh).open();
+                    new CreateEventDialog(service, date, onRefresh,
+                            staffService, parentService).open();
                 })
 
                 .withDaysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
@@ -140,7 +149,8 @@ public class WeeklyView extends VerticalLayout {
         try {
             CalendarEventDto full = service.findById(event.getId()).getBody();
             if (full != null) {
-                new UpdateEventDialog(service, full, onRefresh).open();
+                new UpdateEventDialog(service, full, onRefresh,
+                        staffService, parentService).open();
             }
         } catch (Exception ignored) {
         }

@@ -8,6 +8,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
@@ -23,6 +25,8 @@ import java.util.List;
 public class DayEventsDialog extends PilotActionDialog {
 
     private final CalendarEventFacadeServiceApi service;
+    private final StaffServiceApi staffService;
+    private final ParentServiceApi parentService;
     private final LocalDate date;
     private final List<CalendarEventMinDto> events;
     private final Runnable onRefresh;
@@ -30,6 +34,8 @@ public class DayEventsDialog extends PilotActionDialog {
     private final VerticalLayout contentLayout = new VerticalLayout();
 
     public DayEventsDialog(CalendarEventFacadeServiceApi service,
+                           StaffServiceApi staffService,
+                           ParentServiceApi parentService,
                            LocalDate date,
                            List<CalendarEventMinDto> events,
                            Runnable onRefresh) {
@@ -37,6 +43,8 @@ public class DayEventsDialog extends PilotActionDialog {
                         BidiLtr.wrap(LocaleAwareDateFormat.format(date))),
                 onRefresh);
         this.service = service;
+        this.staffService = staffService;
+        this.parentService = parentService;
         this.date = date;
         this.events = events != null ? events : Collections.emptyList();
         this.onRefresh = onRefresh;
@@ -60,7 +68,8 @@ public class DayEventsDialog extends PilotActionDialog {
             contentLayout.add(empty);
         } else {
             for (CalendarEventMinDto evt : events) {
-                contentLayout.add(new EventCard(evt, service, this::refreshAndClose));
+                contentLayout.add(new EventCard(evt, service, staffService, parentService,
+                        this::refreshAndClose));
             }
         }
 
@@ -69,7 +78,7 @@ public class DayEventsDialog extends PilotActionDialog {
         addBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addBtn.addClickListener(e -> {
             close();
-            new CreateEventDialog(service, date, onRefresh).open();
+            new CreateEventDialog(service, date, onRefresh, staffService, parentService).open();
         });
 
         HorizontalLayout actions = new HorizontalLayout(addBtn);

@@ -19,6 +19,8 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
@@ -45,6 +47,12 @@ import java.time.YearMonth;
  * and the multi-file API are available and can be handed down to the
  * create/update/day dialogs (the facade extends both
  * {@code CalendarEventServiceApi} and {@code CalendarEventMultiFileServiceApi}).
+ *
+ * <p>{@link StaffServiceApi} and {@link ParentServiceApi} are injected as well
+ * so the event form can offer staff/parent pickers for {@code owner} and
+ * {@code participants}. They are forwarded unchanged to
+ * {@link CreateEventDialog}, {@link UpdateEventDialog} and the three calendar
+ * component views ({@link MonthlyView}, {@link WeeklyView}, {@link DailyView}).
  */
 @Slf4j
 @RouteScope
@@ -53,6 +61,8 @@ import java.time.YearMonth;
 public class CalendarView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final CalendarEventFacadeServiceApi calendarService;
+    private final StaffServiceApi staffService;
+    private final ParentServiceApi parentService;
 
     // ── Navigation widgets ───────────────────────────────────────────────
     private final DatePicker datePicker = new DatePicker();
@@ -79,8 +89,12 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private CalendarViewMode currentMode = CalendarViewMode.MONTH;
 
     @Autowired
-    public CalendarView(CalendarEventFacadeServiceApi calendarService) {
+    public CalendarView(CalendarEventFacadeServiceApi calendarService,
+                        StaffServiceApi staffService,
+                        ParentServiceApi parentService) {
         this.calendarService = calendarService;
+        this.staffService = staffService;
+        this.parentService = parentService;
 
         setSizeFull();
         setPadding(true);
@@ -242,9 +256,12 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     /* ================================================================== */
 
     private void initializeViews() {
-        monthlyView = new MonthlyView(calendarService, this::onDayClick, this::refreshCurrentView);
-        weeklyView = new WeeklyView(calendarService, this::onDayClick, this::refreshCurrentView);
-        dailyView = new DailyView(calendarService, this::refreshCurrentView);
+        monthlyView = new MonthlyView(calendarService, staffService, parentService,
+                this::onDayClick, this::refreshCurrentView);
+        weeklyView = new WeeklyView(calendarService, staffService, parentService,
+                this::onDayClick, this::refreshCurrentView);
+        dailyView = new DailyView(calendarService, staffService, parentService,
+                this::refreshCurrentView);
         viewContainer.add(monthlyView, weeklyView, dailyView);
         monthlyView.setVisible(true);
         weeklyView.setVisible(false);
@@ -342,11 +359,19 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     public void openCreateEventDialog(LocalDate date) {
         new CreateEventDialog(calendarService,
                 date != null ? date : currentDate,
-                this::refreshCurrentView).open();
+                this::refreshCurrentView,
+                staffService,
+                parentService)
+                .open();
     }
 
     public void openUpdateDialog(CalendarEventDto event) {
-        new UpdateEventDialog(calendarService, event, this::refreshCurrentView).open();
+        new UpdateEventDialog(calendarService,
+                event,
+                this::refreshCurrentView,
+                staffService,
+                parentService)
+                .open();
     }
 
     @Override

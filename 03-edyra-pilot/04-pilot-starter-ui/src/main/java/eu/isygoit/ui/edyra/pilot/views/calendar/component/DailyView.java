@@ -3,6 +3,8 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.ui.common.time.DailyTableGrid;
@@ -23,12 +25,19 @@ import java.util.stream.Collectors;
 public class DailyView extends VerticalLayout {
 
     private final CalendarEventFacadeServiceApi service;
+    private final StaffServiceApi staffService;
+    private final ParentServiceApi parentService;
     private final Runnable onRefresh;
     private final DailyTableGrid<CalendarEventMinDto> dailyGrid;
     private LocalDate currentDate = LocalDate.now();
 
-    public DailyView(CalendarEventFacadeServiceApi service, Runnable onRefresh) {
+    public DailyView(CalendarEventFacadeServiceApi service,
+                     StaffServiceApi staffService,
+                     ParentServiceApi parentService,
+                     Runnable onRefresh) {
         this.service = service;
+        this.staffService = staffService;
+        this.parentService = parentService;
         this.onRefresh = onRefresh;
 
         setPadding(false);
@@ -42,8 +51,8 @@ public class DailyView extends VerticalLayout {
                 .withLocationExtractor(e -> e.getLocation() != null ? e.getLocation() : "")
                 // same tooltip as the weekly and monthly grids
                 .withTooltipExtractor(CalendarEventTooltips::build)
-                // Owner line, also used by the native tooltip.
-                .withOwnerExtractor(e -> e.getOwner() != null ? e.getOwner() : "")
+                // Owner line — full name (ownerRef) instead of the raw code
+                .withOwnerExtractor(CalendarEventTooltips::ownerDisplayName)
                 .withCategoryKeyExtractor(e -> e.getCategory() != null ? e.getCategory().name() : "OTHER")
 
                 .withColorExtractor(e -> {
@@ -55,7 +64,8 @@ public class DailyView extends VerticalLayout {
                 .withOnEventEdit(this::openUpdate)
                 .withOnEventDelete(event -> new DeleteEventDialog(service, event, onRefresh).open())
                 .withOnEmptyCellClick((start, end) ->
-                        new CreateEventDialog(service, currentDate, onRefresh).open())
+                        new CreateEventDialog(service, currentDate, onRefresh,
+                                staffService, parentService).open())
 
                 .withSlotContentPopulator((component, evt) -> {
                     Span title = new Span(evt.getTitle() != null ? evt.getTitle() : "");
@@ -120,7 +130,8 @@ public class DailyView extends VerticalLayout {
         try {
             CalendarEventDto full = service.findById(event.getId()).getBody();
             if (full != null) {
-                new UpdateEventDialog(service, full, onRefresh).open();
+                new UpdateEventDialog(service, full, onRefresh,
+                        staffService, parentService).open();
             }
         } catch (Exception ignored) {
         }

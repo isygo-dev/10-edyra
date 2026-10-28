@@ -1,6 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.calendar.dialog;
 
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventLinkedFileDto;
 import eu.isygoit.i18n.I18n;
@@ -9,20 +11,17 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 
-/**
- * Update dialog for {@link CalendarEventDto}. The form itself lives in
- * {@link AbstractEventFormDialog}; this class only updates the event and
- * wires the attachments manager to the existing files.
- */
 public class UpdateEventDialog extends AbstractEventFormDialog {
 
     private final CalendarEventDto original;
 
     public UpdateEventDialog(CalendarEventFacadeServiceApi service,
                              CalendarEventDto original,
-                             Runnable onSuccess) {
+                             Runnable onSuccess,
+                             StaffServiceApi staffService,
+                             ParentServiceApi parentService) {
         super(I18n.t("calendar.dialog.update.title", original.getTitle()), onSuccess,
-                "calendar.dialog.update", service);
+                "calendar.dialog.update", service, staffService, parentService);
         this.original = original;
         setOkButtonText(I18n.t("calendar.dialog.update.button"));
 

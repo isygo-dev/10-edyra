@@ -2,6 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.ui.common.time.MonthlyTableGrid;
@@ -23,13 +25,19 @@ public class MonthlyView extends VerticalLayout {
 
     private final MonthlyTableGrid<CalendarEventMinDto> grid;
     private final CalendarEventFacadeServiceApi service;
+    private final StaffServiceApi staffService;
+    private final ParentServiceApi parentService;
     private final Consumer<LocalDate> onDayClick;
     private final Runnable onRefresh;
 
     public MonthlyView(CalendarEventFacadeServiceApi service,
+                       StaffServiceApi staffService,
+                       ParentServiceApi parentService,
                        Consumer<LocalDate> onDayClick,
                        Runnable onRefresh) {
         this.service = service;
+        this.staffService = staffService;
+        this.parentService = parentService;
         this.onDayClick = onDayClick;
         this.onRefresh = onRefresh;
         setPadding(false);
@@ -83,7 +91,8 @@ public class MonthlyView extends VerticalLayout {
         try {
             CalendarEventDto full = service.findById(event.getId()).getBody();
             if (full != null) {
-                new UpdateEventDialog(service, full, onRefresh).open();
+                new UpdateEventDialog(service, full, onRefresh,
+                        staffService, parentService).open();
             }
         } catch (Exception ignored) {
         }

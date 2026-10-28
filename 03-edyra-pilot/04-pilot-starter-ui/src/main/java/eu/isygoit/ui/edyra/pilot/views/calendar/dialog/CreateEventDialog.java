@@ -1,6 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.calendar.dialog;
 
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
@@ -11,22 +13,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-/**
- * Create dialog for {@link CalendarEventDto}. The form itself lives in
- * {@link AbstractEventFormDialog}; this class only creates the event and
- * uploads the pending attachments afterwards.
- *
- * <p>The default start time is snapped to a {@value AbstractEventFormDialog#STEP_MINUTES}-minute
- * boundary so a fresh event opens on a value the validation accepts. Without
- * the snap, {@code LocalTime.now()} (truncated to the minute, e.g. 11:37)
- * would immediately fail the step check.
- */
 public class CreateEventDialog extends AbstractEventFormDialog {
 
     public CreateEventDialog(CalendarEventFacadeServiceApi service,
                              LocalDate defaultDate,
-                             Runnable onSuccess) {
-        super(I18n.t("calendar.dialog.create.title"), onSuccess, "calendar.dialog.create", service);
+                             Runnable onSuccess,
+                             StaffServiceApi staffService,
+                             ParentServiceApi parentService) {
+        super(I18n.t("calendar.dialog.create.title"), onSuccess, "calendar.dialog.create",
+                service, staffService, parentService);
         setOkButtonText(I18n.t("calendar.dialog.create.button"));
 
         buildForm();
@@ -38,7 +33,7 @@ public class CreateEventDialog extends AbstractEventFormDialog {
         LocalDateTime base = LocalDateTime.of(date, baseTime);
 
         startPicker.setValue(base);
-        endPicker.setValue(base.plusHours(1));     // stays on the grid
+        endPicker.setValue(base.plusHours(1));
         colorField.setValue(PilotUiPalette.PRIMARY);
         categoryCombo.setValue(IEnumEventCategory.Types.MEETING);
         statusCombo.setValue(IEnumTimeSlotStatus.Types.SCHEDULED);
@@ -60,7 +55,6 @@ public class CreateEventDialog extends AbstractEventFormDialog {
                     response == null ? "no response" : "HTTP " + response.getStatusCode()));
             return false;
         }
-        // Needed by uploadAttachments(...)
         dto.setId(response.getBody().getId());
         return true;
     }

@@ -12,6 +12,8 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventMinDto;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
@@ -23,28 +25,27 @@ import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/**
- * Enhanced event card with modern design and tooltip.
- *
- * <p>Uses {@link CalendarEventFacadeServiceApi} (which extends both the CRUD
- * API and the multi-file API) so the same dependency can be forwarded to
- * {@link UpdateEventDialog} / {@link DeleteEventDialog}.
- */
 public class EventCard extends BaseCard<CalendarView, Void> {
 
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
     private final CalendarEventMinDto event;
     private final CalendarEventFacadeServiceApi service;
+    private final StaffServiceApi staffService;
+    private final ParentServiceApi parentService;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public EventCard(CalendarEventMinDto event,
                      CalendarEventFacadeServiceApi service,
+                     StaffServiceApi staffService,
+                     ParentServiceApi parentService,
                      Runnable onRefresh) {
         super(null, null);
         this.event = event;
         this.service = service;
+        this.staffService = staffService;
+        this.parentService = parentService;
         this.onRefresh = onRefresh;
 
         bodyContainer.addClassName("card__meta");
@@ -70,10 +71,6 @@ public class EventCard extends BaseCard<CalendarView, Void> {
     protected String cardCssClassName() {
         return "card";
     }
-
-    /* ==================================================================
-     * Header
-     * ================================================================== */
 
     @Override
     protected Component buildTitle() {
@@ -111,19 +108,15 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         return titleRow;
     }
 
-    /* ==================================================================
-     * Action buttons
-     * ================================================================== */
-
     @Override
     protected List<Button> buildActionButtons() {
-        Button detailsBtn = eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons.eye(createDetailsButton(I18n.t("calendar.details.tooltip"),
-                () -> openDetails()));
+        Button detailsBtn = eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons.eye(createDetailsButton(
+                I18n.t("calendar.details.tooltip"), this::openDetails));
 
         Button editBtn = createEditButton(I18n.t("calendar.edit.tooltip"), () -> {
             CalendarEventDto full = fetchFull();
             if (full != null) {
-                new UpdateEventDialog(service, full, onRefresh).open();
+                new UpdateEventDialog(service, full, onRefresh, staffService, parentService).open();
             }
         });
 
@@ -134,10 +127,6 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
-    /* ==================================================================
-     * Body
-     * ================================================================== */
-
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
@@ -145,7 +134,6 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         if (event.getLocation() != null && !event.getLocation().isBlank()) {
             bodyContainer.add(createInfoRow(VaadinIcon.MAP_MARKER, event.getLocation()));
         }
-        // Rich multi-line tooltip on the whole card
         Tooltip.forComponent(this).setText(CalendarEventTooltips.build(event));
     }
 
