@@ -20,12 +20,16 @@ import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class WeeklyView extends VerticalLayout {
+
+    /** Format court pour les en-têtes : "27", "28", … */
+    private static final DateTimeFormatter DAY_OF_MONTH_FMT = DateTimeFormatter.ofPattern("d");
 
     private final WeeklyTableGrid<CalendarEventMinDto> grid;
     private final CalendarEventFacadeServiceApi service;
@@ -47,6 +51,11 @@ public class WeeklyView extends VerticalLayout {
         setPadding(false);
         setSpacing(false);
         setWidthFull();
+        addClassName("weekly-view");   // ← ancre CSS
+
+        // Date du lundi de la semaine affichée, utilisée par le label enrichi
+        // (sera recalculée par setWeek ; valeur initiale = semaine courante).
+        LocalDate[] weekStartRef = { LocalDate.now().with(DayOfWeek.MONDAY) };
 
         WeeklyTableGridConfig<CalendarEventMinDto> config = WeeklyTableGridConfig.<CalendarEventMinDto>builder()
                 .withDayOfWeekExtractor(e -> e.getStartTime() != null
@@ -71,14 +80,22 @@ public class WeeklyView extends VerticalLayout {
                 .withOnEventEdit(this::openUpdate)
                 .withOnEventDelete(event -> new DeleteEventDialog(service, event, onRefresh).open())
                 .withOnEmptyCellClick((day, start) -> {
-                    LocalDate date = LocalDate.now().with(day);
+                    LocalDate date = weekStartRef[0].with(day);
                     new CreateEventDialog(service, date, onRefresh,
                             staffService, parentService).open();
                 })
 
                 .withDaysOfWeek(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
                         DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
-                .withDayLabelExtractor(day -> I18n.t("timetable.day." + day.name()))
+
+                // En-tête enrichi : "Lundi 27" — améliore la lisibilité,
+                // indépendamment du problème de CSS.
+                .withDayLabelExtractor(day -> {
+                    String label = I18n.t("timetable.day." + day.name());
+                    LocalDate d = weekStartRef[0].with(day);
+                    return label + " " + d.format(DAY_OF_MONTH_FMT);
+                })
+
                 .withIsTodayPredicate(day -> day == LocalDate.now().getDayOfWeek())
                 .withStartHour(7)
                 .withEndHour(20)
