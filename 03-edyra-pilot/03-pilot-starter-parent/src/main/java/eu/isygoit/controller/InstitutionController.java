@@ -5,7 +5,7 @@ import eu.isygoit.api.InstitutionServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.InstitutionDto;
 import eu.isygoit.dto.data.InstitutionMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.InstitutionMapper;
 import eu.isygoit.mapper.InstitutionMinMapper;
 import eu.isygoit.model.Institution;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Institution", description = "Endpoints for managing institution")
 @RestController
 @RequestMapping(path = "/api/v1/private/institution")
-@InjectMapperAndService(handler = KmsExceptionHandler.class, mapper = InstitutionMapper.class, minMapper = InstitutionMinMapper.class, service = InstitutionService.class)
+@InjectMapperAndService(handler = PilotExceptionHandler.class, mapper = InstitutionMapper.class, minMapper = InstitutionMinMapper.class, service = InstitutionService.class)
 public class InstitutionController extends MappedCrudTenantController<Long, Institution, InstitutionMinDto, InstitutionDto, InstitutionService>
         implements InstitutionServiceApi {
 

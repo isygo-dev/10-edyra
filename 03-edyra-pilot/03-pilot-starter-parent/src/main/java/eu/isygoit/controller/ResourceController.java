@@ -5,7 +5,7 @@ import eu.isygoit.api.ResourceServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.ResourceDto;
 import eu.isygoit.dto.data.ResourceMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.ResourceMapper;
 import eu.isygoit.mapper.ResourceMinMapper;
 import eu.isygoit.model.Resource;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Resource", description = "Endpoints for managing resource")
 @RestController
 @RequestMapping(path = "/api/v1/private/resource")
-@InjectMapperAndService(handler = KmsExceptionHandler.class, mapper = ResourceMapper.class, minMapper = ResourceMinMapper.class, service = ResourceService.class)
+@InjectMapperAndService(handler = PilotExceptionHandler.class, mapper = ResourceMapper.class, minMapper = ResourceMinMapper.class, service = ResourceService.class)
 public class ResourceController extends MappedCrudTenantController<Long, Resource, ResourceMinDto, ResourceDto, ResourceService>
         implements ResourceServiceApi {
 

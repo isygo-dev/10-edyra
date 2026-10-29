@@ -8,7 +8,7 @@ import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.AddressMapDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.StudentMapper;
 import eu.isygoit.mapper.StudentMinMapper;
 import eu.isygoit.model.Student;
@@ -32,7 +32,7 @@ import java.util.List;
 @Tag(name = "Student", description = "Endpoints for managing students")
 @RestController
 @RequestMapping(path = "/api/v1/private/student")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = StudentMapper.class,
         minMapper = StudentMinMapper.class,
         service = StudentService.class)

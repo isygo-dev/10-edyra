@@ -5,7 +5,7 @@ import eu.isygoit.api.BudgetAllocationServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.BudgetAllocationDto;
 import eu.isygoit.dto.data.BudgetAllocationMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.BudgetAllocationMapper;
 import eu.isygoit.mapper.BudgetAllocationMinMapper;
 import eu.isygoit.model.BudgetAllocation;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "BudgetAllocation", description = "Endpoints for managing BudgetAllocation")
 @RestController
 @RequestMapping(path = "/api/v1/private/budget-allocation")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = BudgetAllocationMapper.class,
         minMapper = BudgetAllocationMinMapper.class,
         service = BudgetAllocationService.class)

@@ -4,7 +4,7 @@ import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.SettingsServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.SettingsDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.SettingsMapper;
 import eu.isygoit.model.Settings;
 import eu.isygoit.service.impl.SettingsService;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Settings", description = "Endpoints for managing settings")
 @RestController
 @RequestMapping(path = "/api/v1/private/settings")
-@InjectMapperAndService(handler = KmsExceptionHandler.class, mapper = SettingsMapper.class, minMapper = SettingsMapper.class, service = SettingsService.class)
+@InjectMapperAndService(handler = PilotExceptionHandler.class, mapper = SettingsMapper.class, minMapper = SettingsMapper.class, service = SettingsService.class)
 public class SettingsController extends MappedCrudTenantController<Long, Settings, SettingsDto, SettingsDto, SettingsService>
         implements SettingsServiceApi {
 

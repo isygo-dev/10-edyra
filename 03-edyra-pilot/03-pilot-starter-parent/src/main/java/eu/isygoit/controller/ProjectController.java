@@ -5,7 +5,7 @@ import eu.isygoit.api.ProjectServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.dto.data.ProjectMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.ProjectMapper;
 import eu.isygoit.mapper.ProjectMinMapper;
 import eu.isygoit.model.Project;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Project", description = "Endpoints for managing projects")
 @RestController
 @RequestMapping(path = "/api/v1/private/project")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = ProjectMapper.class,
         minMapper = ProjectMinMapper.class,
         service = ProjectService.class)

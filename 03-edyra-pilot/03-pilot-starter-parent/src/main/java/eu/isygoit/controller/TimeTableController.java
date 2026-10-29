@@ -5,7 +5,7 @@ import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.TimeTableMapper;
 import eu.isygoit.mapper.TimetableMinMapper;
 import eu.isygoit.model.TimeTable;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "TimeTable", description = "Endpoints for managing timetables")
 @RestController
 @RequestMapping(path = "/api/v1/private/timetable")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = TimeTableMapper.class,
         minMapper = TimetableMinMapper.class,
         service = TimeTableService.class)

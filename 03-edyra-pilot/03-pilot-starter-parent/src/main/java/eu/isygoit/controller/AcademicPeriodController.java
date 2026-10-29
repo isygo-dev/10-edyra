@@ -5,7 +5,7 @@ import eu.isygoit.api.AcademicPeriodServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.AcademicPeriodMapper;
 import eu.isygoit.mapper.AcademicPeriodMinMapper;
 import eu.isygoit.model.AcademicPeriod;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "AcademicPeriod", description = "Endpoints for managing AcademicPeriod")
 @RestController
 @RequestMapping(path = "/api/v1/private/academicperiod")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = AcademicPeriodMapper.class,
         minMapper = AcademicPeriodMinMapper.class,
         service = AcademicPeriodService.class)

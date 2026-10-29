@@ -5,7 +5,7 @@ import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.StaffMapper;
 import eu.isygoit.mapper.StaffMinMapper;
 import eu.isygoit.model.Staff;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Staff", description = "Endpoints for managing staff members")
 @RestController
 @RequestMapping(path = "/api/v1/private/staff")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = StaffMapper.class,
         minMapper = StaffMinMapper.class,
         service = StaffService.class)

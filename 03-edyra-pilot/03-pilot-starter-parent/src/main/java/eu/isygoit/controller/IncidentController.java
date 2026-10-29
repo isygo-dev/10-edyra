@@ -5,7 +5,7 @@ import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.dto.data.IncidentMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.IncidentMapper;
 import eu.isygoit.mapper.IncidentMinMapper;
 import eu.isygoit.model.Incident;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Incident", description = "Endpoints for managing incidents")
 @RestController
 @RequestMapping(path = "/api/v1/private/incident")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = IncidentMapper.class,
         minMapper = IncidentMinMapper.class,
         service = IncidentService.class)

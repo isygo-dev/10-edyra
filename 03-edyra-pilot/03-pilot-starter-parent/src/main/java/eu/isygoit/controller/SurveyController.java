@@ -5,7 +5,7 @@ import eu.isygoit.api.SurveyServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.dto.data.SurveyMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.SurveyMapper;
 import eu.isygoit.mapper.SurveyMinMapper;
 import eu.isygoit.model.Survey;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Survey", description = "Endpoints for managing surveys")
 @RestController
 @RequestMapping(path = "/api/v1/private/survey")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = SurveyMapper.class,
         minMapper = SurveyMinMapper.class,
         service = SurveyService.class)

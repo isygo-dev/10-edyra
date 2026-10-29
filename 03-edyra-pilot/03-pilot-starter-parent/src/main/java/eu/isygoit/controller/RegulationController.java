@@ -5,7 +5,7 @@ import eu.isygoit.api.RegulationServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.RegulationDto;
 import eu.isygoit.dto.data.RegulationMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.RegulationMapper;
 import eu.isygoit.mapper.RegulationMinMapper;
 import eu.isygoit.model.Regulation;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Regulation", description = "Endpoints for managing regulation")
 @RestController
 @RequestMapping(path = "/api/v1/private/regulation")
-@InjectMapperAndService(handler = KmsExceptionHandler.class, mapper = RegulationMapper.class, minMapper = RegulationMinMapper.class, service = RegulationService.class)
+@InjectMapperAndService(handler = PilotExceptionHandler.class, mapper = RegulationMapper.class, minMapper = RegulationMinMapper.class, service = RegulationService.class)
 public class RegulationController extends MappedCrudTenantController<Long, Regulation, RegulationMinDto, RegulationDto, RegulationService>
         implements RegulationServiceApi {
 

@@ -5,7 +5,7 @@ import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.SubjectMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.SubjectMapper;
 import eu.isygoit.mapper.SubjectMinMapper;
 import eu.isygoit.model.Subject;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Subject", description = "Endpoints for managing subjects")
 @RestController
 @RequestMapping(path = "/api/v1/private/subject")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = SubjectMapper.class,
         minMapper = SubjectMinMapper.class,
         service = SubjectService.class)

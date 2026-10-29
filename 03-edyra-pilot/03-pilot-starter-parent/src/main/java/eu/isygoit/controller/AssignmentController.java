@@ -5,7 +5,7 @@ import eu.isygoit.api.AssignmentServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.AssignmentDto;
 import eu.isygoit.dto.data.AssignmentMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.AssignmentMapper;
 import eu.isygoit.mapper.AssignmentMinMapper;
 import eu.isygoit.model.Assignment;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Assignment", description = "Endpoints for managing assignments")
 @RestController
 @RequestMapping(path = "/api/v1/private/assignment")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = AssignmentMapper.class,
         minMapper = AssignmentMinMapper.class,
         service = AssignmentService.class)

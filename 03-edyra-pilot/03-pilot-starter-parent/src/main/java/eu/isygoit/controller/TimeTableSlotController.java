@@ -5,7 +5,7 @@ import eu.isygoit.api.TimeTableSlotServiceApi;
 import eu.isygoit.com.rest.controller.impl.MappedCrudController;
 import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.dto.data.TimetableSlotMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.TimeTableSlotMapper;
 import eu.isygoit.mapper.TimeTableSlotMinMapper;
 import eu.isygoit.model.TimeTableSlot;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "TimeTableSlot", description = "Endpoints for managing timetable slots")
 @RestController
 @RequestMapping(path = "/api/v1/private/timetable-slot")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = TimeTableSlotMapper.class,
         minMapper = TimeTableSlotMinMapper.class,
         service = TimeTableSlotService.class)

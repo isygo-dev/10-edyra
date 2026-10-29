@@ -5,7 +5,7 @@ import eu.isygoit.api.RiskAssessmentServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.RiskAssessmentDto;
 import eu.isygoit.dto.data.RiskAssessmentMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.RiskAssessmentMapper;
 import eu.isygoit.mapper.RiskAssessmentMinMapper;
 import eu.isygoit.model.RiskAssessment;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "RiskAssessment", description = "Endpoints for managing risk assessments")
 @RestController
 @RequestMapping(path = "/api/v1/private/risk-assessment")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = RiskAssessmentMapper.class,
         minMapper = RiskAssessmentMinMapper.class,
         service = RiskAssessmentService.class)

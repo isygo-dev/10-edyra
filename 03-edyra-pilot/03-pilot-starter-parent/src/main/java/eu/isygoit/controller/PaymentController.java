@@ -5,7 +5,7 @@ import eu.isygoit.api.PaymentServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.dto.data.PaymentMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.PaymentMapper;
 import eu.isygoit.mapper.PaymentMinMapper;
 import eu.isygoit.model.Payment;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Payment", description = "Endpoints for managing payments")
 @RestController
 @RequestMapping(path = "/api/v1/private/payment")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = PaymentMapper.class,
         minMapper = PaymentMinMapper.class,
         service = PaymentService.class)

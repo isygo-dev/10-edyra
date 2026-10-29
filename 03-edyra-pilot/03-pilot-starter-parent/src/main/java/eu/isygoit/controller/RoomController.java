@@ -5,7 +5,7 @@ import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.RoomDto;
 import eu.isygoit.dto.data.RoomMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.RoomMapper;
 import eu.isygoit.mapper.RoomMinMapper;
 import eu.isygoit.model.Room;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Room", description = "Endpoints for managing rooms")
 @RestController
 @RequestMapping(path = "/api/v1/private/room")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = RoomMapper.class,
         minMapper = RoomMinMapper.class,
         service = RoomService.class)

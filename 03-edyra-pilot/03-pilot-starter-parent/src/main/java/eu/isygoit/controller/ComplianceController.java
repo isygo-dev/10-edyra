@@ -5,7 +5,7 @@ import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.dto.data.ComplianceMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.ComplianceMapper;
 import eu.isygoit.mapper.ComplianceMinMapper;
 import eu.isygoit.model.Compliance;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Compliance", description = "Endpoints for managing compliance records")
 @RestController
 @RequestMapping(path = "/api/v1/private/compliance")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = ComplianceMapper.class,
         minMapper = ComplianceMinMapper.class,
         service = ComplianceService.class)

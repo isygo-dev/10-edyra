@@ -5,7 +5,7 @@ import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.DepartmentDto;
 import eu.isygoit.dto.data.DepartmentMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.DepartmentMapper;
 import eu.isygoit.mapper.DepartmentMinMapper;
 import eu.isygoit.model.Department;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Department", description = "Endpoints for managing departments and services")
 @RestController
 @RequestMapping(path = "/api/v1/private/department")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = DepartmentMapper.class,
         minMapper = DepartmentMinMapper.class,
         service = DepartmentService.class)

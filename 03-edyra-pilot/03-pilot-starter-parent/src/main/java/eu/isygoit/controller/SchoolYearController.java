@@ -5,7 +5,7 @@ import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.SchoolYearMapper;
 import eu.isygoit.mapper.SchoolYearMinMapper;
 import eu.isygoit.model.SchoolYear;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "School Year", description = "Endpoints for managing School Year")
 @RestController
 @RequestMapping(path = "/api/v1/private/school-year")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = SchoolYearMapper.class,
         minMapper = SchoolYearMinMapper.class,
         service = SchoolYearService.class)

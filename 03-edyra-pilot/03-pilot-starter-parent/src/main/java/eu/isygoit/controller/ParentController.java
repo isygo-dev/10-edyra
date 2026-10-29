@@ -8,7 +8,7 @@ import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.dto.data.ParentMinDto;
 import eu.isygoit.dto.data.StudentMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.ParentMapper;
 import eu.isygoit.mapper.ParentMinMapper;
 import eu.isygoit.mapper.StudentMinMapper;
@@ -34,7 +34,7 @@ import java.util.List;
 @Tag(name = "Parent", description = "Endpoints for managing parents")
 @RestController
 @RequestMapping(path = "/api/v1/private/parent")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = ParentMapper.class,
         minMapper = ParentMinMapper.class,
         service = ParentService.class)

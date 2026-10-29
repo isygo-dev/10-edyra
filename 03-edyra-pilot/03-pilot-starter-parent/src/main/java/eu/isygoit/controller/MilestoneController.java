@@ -5,7 +5,7 @@ import eu.isygoit.api.MilestoneServiceApi;
 import eu.isygoit.com.rest.controller.impl.MappedCrudController;
 import eu.isygoit.dto.data.MilestoneDto;
 import eu.isygoit.dto.data.MilestoneMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.MilestoneMapper;
 import eu.isygoit.mapper.MilestoneMinMapper;
 import eu.isygoit.model.Milestone;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Milestone", description = "Endpoints for managing project milestones")
 @RestController
 @RequestMapping(path = "/api/v1/private/milestone")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = MilestoneMapper.class,
         minMapper = MilestoneMinMapper.class,
         service = MilestoneService.class)

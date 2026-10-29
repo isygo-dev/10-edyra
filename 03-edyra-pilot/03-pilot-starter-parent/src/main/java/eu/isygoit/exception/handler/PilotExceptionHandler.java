@@ -22,7 +22,7 @@ import java.util.Map;
  */
 @Slf4j
 @Component
-public class KmsExceptionHandler extends ControllerExceptionHandler {
+public class PilotExceptionHandler extends ControllerExceptionHandler {
 
     private final AppProperties appProperties;
 
@@ -37,7 +37,7 @@ public class KmsExceptionHandler extends ControllerExceptionHandler {
      *
      * @param appProperties the app properties
      */
-    public KmsExceptionHandler(AppProperties appProperties) {
+    public PilotExceptionHandler(AppProperties appProperties) {
         this.appProperties = appProperties;
     }
 

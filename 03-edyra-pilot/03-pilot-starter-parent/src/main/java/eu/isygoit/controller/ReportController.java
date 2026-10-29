@@ -5,7 +5,7 @@ import eu.isygoit.api.ReportServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.dto.data.ReportMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.ReportMapper;
 import eu.isygoit.mapper.ReportMinMapper;
 import eu.isygoit.model.Report;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Report", description = "Endpoints for managing reports")
 @RestController
 @RequestMapping(path = "/api/v1/private/report")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = ReportMapper.class,
         minMapper = ReportMinMapper.class,
         service = ReportService.class)

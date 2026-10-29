@@ -5,7 +5,7 @@ import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.dto.data.TeacherMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.TeacherMapper;
 import eu.isygoit.mapper.TeacherMinMapper;
 import eu.isygoit.model.Teacher;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Teacher", description = "Endpoints for managing teachers")
 @RestController
 @RequestMapping(path = "/api/v1/private/teacher")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = TeacherMapper.class,
         minMapper = TeacherMinMapper.class,
         service = TeacherService.class)

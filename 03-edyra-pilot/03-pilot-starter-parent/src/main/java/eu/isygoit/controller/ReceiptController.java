@@ -5,7 +5,7 @@ import eu.isygoit.api.ReceiptServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.ReceiptDto;
 import eu.isygoit.dto.data.ReceiptMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.ReceiptMapper;
 import eu.isygoit.mapper.ReceiptMinMapper;
 import eu.isygoit.model.Receipt;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Receipt", description = "Endpoints for managing message receipts")
 @RestController
 @RequestMapping(path = "/api/v1/private/receipt")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = ReceiptMapper.class,
         minMapper = ReceiptMinMapper.class,
         service = ReceiptService.class)

@@ -4,7 +4,7 @@ import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.InstitutionProfileServiceApi;
 import eu.isygoit.com.rest.controller.impl.MappedCrudController;
 import eu.isygoit.dto.data.InstitutionProfileDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.InstitutionProfileMapper;
 import eu.isygoit.model.InstitutionProfile;
 import eu.isygoit.service.impl.InstitutionProfileService;
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "InstitutionProfile", description = "Endpoints for managing institution profile")
 @RestController
 @RequestMapping(path = "/api/v1/private/institution-profile")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = InstitutionProfileMapper.class,
         minMapper = InstitutionProfileMapper.class,
         service = InstitutionProfileService.class)

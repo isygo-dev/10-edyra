@@ -5,7 +5,7 @@ import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.ServiceDto;
 import eu.isygoit.dto.data.ServiceMinDto;
-import eu.isygoit.exception.handler.KmsExceptionHandler;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.ServiceMapper;
 import eu.isygoit.mapper.ServiceMinMapper;
 import eu.isygoit.service.impl.ServiceService;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Service", description = "Endpoints for managing services")
 @RestController
 @RequestMapping(path = "/api/v1/private/service")
-@InjectMapperAndService(handler = KmsExceptionHandler.class,
+@InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = ServiceMapper.class,
         minMapper = ServiceMinMapper.class,
         service = ServiceService.class)
