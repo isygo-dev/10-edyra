@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.dialog;
 
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolSectionServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.i18n.I18n;
@@ -19,10 +20,11 @@ public class UpdateSchoolClassDialog extends AbstractSchoolClassFormDialog {
                                    SchoolClassServiceApi service,
                                    SchoolLevelServiceApi levelService,
                                    SchoolYearServiceApi yearService,
+                                   SchoolSectionServiceApi sectionService,
                                    SchoolClassDto original,
                                    Runnable onSuccess) {
         super(I18n.t("school.class.dialog.update.title", original.getName()), onSuccess,
-                "school.class.dialog.update", parentView, service, levelService, yearService);
+                "school.class.dialog.update", parentView, service, levelService, yearService, sectionService);
         this.original = original;
         setOkButtonText(I18n.t("school.class.dialog.update.button"));
 
@@ -37,7 +39,6 @@ public class UpdateSchoolClassDialog extends AbstractSchoolClassFormDialog {
 
     @Override
     boolean persist(SchoolClassDto dto) {
-        // IMappedCrudApi.update(Long, SchoolClassDto) -> ResponseEntity<SchoolClassDto>
         var response = service.update(dto.getId(), dto);
         if (!response.getStatusCode().is2xxSuccessful()) {
             append(I18n.t("school.class.dialog.update.error", "HTTP " + response.getStatusCode().value()));

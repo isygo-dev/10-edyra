@@ -42,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
@@ -61,10 +62,32 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * {@link #downloadProfileImage(Long)} hook (implemented by the update dialog
  * using the matching image service) rather than read from the DTO's static
  * {@code imagePath}; the path is only used as a fallback.
+ *
+ * <p>Blood type is chosen from the eight canonical ABO/Rh groups. Each value
+ * is stored as its short code ({@code "A+"}, {@code "O-"}, …) and displayed
+ * with a translated description; the following i18n keys are expected:
+ * <pre>
+ * student.blood.type.A_POS   = Groupe A positif
+ * student.blood.type.A_NEG   = Groupe A négatif
+ * student.blood.type.B_POS   = Groupe B positif
+ * student.blood.type.B_NEG   = Groupe B négatif
+ * student.blood.type.AB_POS  = Groupe AB positif
+ * student.blood.type.AB_NEG  = Groupe AB négatif
+ * student.blood.type.O_POS   = Groupe O positif
+ * student.blood.type.O_NEG   = Groupe O négatif
+ * </pre>
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 abstract class AbstractStudentFormDialog extends PilotActionDialog {
+
+    /**
+     * Canonical ABO/Rh blood types offered by the picker. The set is closed:
+     * the backend is expected to only ever return one of these values (or
+     * {@code null}).
+     */
+    private static final List<String> BLOOD_TYPES = List.of(
+            "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-");
 
     final StudentView parentView;
     final StudentFacadeServiceApi service;
@@ -113,7 +136,7 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
     TextArea specialNeedsDescriptionArea;
     Checkbox hasScholarshipCheck;
     TextField scholarshipReferenceField;
-    TextField bloodTypeField;
+    ComboBox<String> bloodTypeField;
     TextField allergiesField;
     TextArea medicalNotesArea;
     TextArea notesArea;
@@ -185,6 +208,37 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
 
     private static String nvl(String value) {
         return value == null ? "" : value;
+    }
+
+    /**
+     * Maps a blank string to {@code null}; needed because a non-custom
+     * {@link ComboBox} silently drops the empty string.
+     */
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
+    }
+
+    /**
+     * Builds the display label for a blood type code: the code followed by the
+     * translated ABO/Rh description (e.g. {@code "A+ — Groupe A positif"}).
+     * Unknown legacy values are returned verbatim so they stay visible.
+     */
+    private static String bloodTypeLabel(String code) {
+        if (code == null) {
+            return "";
+        }
+        String key = switch (code) {
+            case "A+"  -> "student.blood.type.A_POS";
+            case "A-"  -> "student.blood.type.A_NEG";
+            case "B+"  -> "student.blood.type.B_POS";
+            case "B-"  -> "student.blood.type.B_NEG";
+            case "AB+" -> "student.blood.type.AB_POS";
+            case "AB-" -> "student.blood.type.AB_NEG";
+            case "O+"  -> "student.blood.type.O_POS";
+            case "O-"  -> "student.blood.type.O_NEG";
+            default    -> null;
+        };
+        return key == null ? code : code + " — " + I18n.t(key);
     }
 
     /**
@@ -396,8 +450,12 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         languagesCombo.setItemLabelGenerator(l -> I18n.t("language." + l.name()));
         languagesCombo.setWidthFull();
 
-        bloodTypeField = new TextField(I18n.t("student.field.blood.type"));
+        bloodTypeField = new ComboBox<>(I18n.t("student.field.blood.type"));
+        bloodTypeField.setItems(BLOOD_TYPES);
+        bloodTypeField.setItemLabelGenerator(AbstractStudentFormDialog::bloodTypeLabel);
         bloodTypeField.setPlaceholder(I18n.t("student.field.blood.type.placeholder"));
+        bloodTypeField.setClearButtonVisible(true);
+        bloodTypeField.setAllowCustomValue(false);
 
         allergiesField = new TextField(I18n.t("student.field.allergies"));
         allergiesField.setPlaceholder(I18n.t("student.field.allergies.placeholder"));
@@ -506,12 +564,32 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
         specialNeedsDescriptionArea.setValue(nvl(dto.getSpecialNeedsDescription()));
         hasScholarshipCheck.setValue(Boolean.TRUE.equals(dto.getHasScholarship()));
         scholarshipReferenceField.setValue(nvl(dto.getScholarshipReference()));
-        bloodTypeField.setValue(nvl(dto.getBloodType()));
+        applyBloodType(dto.getBloodType());
         allergiesField.setValue(nvl(dto.getAllergies()));
         medicalNotesArea.setValue(nvl(dto.getMedicalNotes()));
         notesArea.setValue(nvl(dto.getNotes()));
 
         applyExistingPhoto(dto);
+    }
+
+    /**
+     * Selects the stored blood type on the picker. If the backend still holds
+     * a value that is not one of the eight canonical codes (legacy free-text),
+     * it is appended to the items so the value is displayed and preserved on
+     * save.
+     */
+    private void applyBloodType(String bloodType) {
+        String value = blankToNull(bloodType);
+        if (value == null) {
+            bloodTypeField.setValue(null);
+            return;
+        }
+        if (!BLOOD_TYPES.contains(value)) {
+            List<String> items = new ArrayList<>(BLOOD_TYPES);
+            items.add(value);
+            bloodTypeField.setItems(items);
+        }
+        bloodTypeField.setValue(value);
     }
 
     /**

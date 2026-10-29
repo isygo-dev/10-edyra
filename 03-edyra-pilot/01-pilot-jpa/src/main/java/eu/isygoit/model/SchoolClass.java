@@ -14,8 +14,8 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
 /**
- * A concrete class (group of students) for a given school level and school
- * year within a tenant.
+ * A concrete class (group of students) for a given school level, section and
+ * school year within a tenant.
  * <p>
  * Example: "6A" (Grade 6, section A) for the 2025-2026 school year.
  * <p>
@@ -24,6 +24,9 @@ import org.hibernate.annotations.DynamicUpdate;
  * {@code schoolLevel}, {@code schoolYear}, {@code status}.
  * Free-text search over the remaining fields is handled client-side by
  * {@code SchoolClassView.matchesSearch(...)}.
+ *
+ * <p>The {@code section} column stores the business code of a
+ * {@link SchoolSection}; {@link #getSectionRef()} exposes the resolved entity.
  */
 @Data
 @SuperBuilder
@@ -39,6 +42,7 @@ import org.hibernate.annotations.DynamicUpdate;
                         columnNames = {
                                 SchemaColumnConstantName.C_TENANT,
                                 SchemaColumnConstantName.C_NAME,
+                                SchemaColumnConstantName.C_SECTION,
                                 SchemaColumnConstantName.C_SCHOOL_YEAR
                         }
                 ),
@@ -52,17 +56,15 @@ import org.hibernate.annotations.DynamicUpdate;
                 @Index(name = SchemaIndexConstantName.IDX_SCHOOL_CLASS_LEVEL,
                         columnList = SchemaColumnConstantName.C_SCHOOL_LEVEL),
                 @Index(name = SchemaIndexConstantName.IDX_SCHOOL_CLASS_YEAR,
-                        columnList = SchemaColumnConstantName.C_SCHOOL_YEAR)
+                        columnList = SchemaColumnConstantName.C_SCHOOL_YEAR),
+                @Index(name = SchemaIndexConstantName.IDX_SCHOOL_CLASS_SECTION,
+                        columnList = SchemaColumnConstantName.C_SECTION)
         }
 )
 public class SchoolClass extends AuditableEntity<Long>
         implements ITenantAssignable,
         ICodeAssignable,
         IStatusAssignable<IEnumClassStatus.Types> {
-
-    /* ==================================================================
-     * Primary key / tenancy
-     * ================================================================== */
 
     @Id
     @SequenceGenerator(name = "school_class_seq_generator",
@@ -76,25 +78,14 @@ public class SchoolClass extends AuditableEntity<Long>
             length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
-    /* ── Criteria #1 : unique identifier ─────────────────────── */
-
-    //@Convert(converter = LowerCaseConverter.class)
     @Criteria
     @Column(name = SchemaColumnConstantName.C_CODE,
             length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
-    /* ==================================================================
-     * Identification
-     * ================================================================== */
-
     @Criteria
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 50)
     private String name;
-
-    @Criteria
-    @Column(name = SchemaColumnConstantName.C_SECTION, length = 50)
-    private String section;
 
     @Column(name = SchemaColumnConstantName.C_DESCRIPTION,
             length = SchemaConstantSize.DESCRIPTION)
@@ -102,10 +93,6 @@ public class SchoolClass extends AuditableEntity<Long>
 
     @Column(name = SchemaColumnConstantName.C_MAX_STUDENTS)
     private Integer maxStudents;
-
-    /* ==================================================================
-     * Level — write side holds the SchoolLevel business code
-     * ================================================================== */
 
     @Column(name = SchemaColumnConstantName.C_SCHOOL_LEVEL, length = SchemaConstantSize.CODE)
     private String schoolLevel;
@@ -119,6 +106,20 @@ public class SchoolClass extends AuditableEntity<Long>
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SCHOOL_CLASS_REF_LEVEL)
     )
     private SchoolLevel schoolLevelRef;
+
+    @Criteria
+    @Column(name = SchemaColumnConstantName.C_SECTION, length = SchemaConstantSize.CODE)
+    private String section;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = SchemaColumnConstantName.C_SECTION,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SCHOOL_CLASS_REF_SECTION)
+    )
+    private SchoolSection sectionRef;
 
     /* ==================================================================
      * School year — write side holds the SchoolYear business code

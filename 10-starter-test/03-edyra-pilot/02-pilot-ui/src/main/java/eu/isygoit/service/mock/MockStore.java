@@ -131,6 +131,7 @@ public class MockStore {
     final AtomicLong academicPeriodIdGen = new AtomicLong(1L);
     final AtomicLong schoolYearIdGen = new AtomicLong(1L);
     final AtomicLong schoolLevelIdGen = new AtomicLong(1L);
+    final AtomicLong schoolSectionIdGen = new AtomicLong(1L);
     final AtomicLong schoolClassIdGen = new AtomicLong(1L);
     final AtomicLong parentIdGen = new AtomicLong(1L);
     final AtomicLong studentIdGen = new AtomicLong(1L);
@@ -178,6 +179,7 @@ public class MockStore {
     final List<AcademicPeriodDto> academicPeriods = new ArrayList<>();
     final List<SchoolYearDto> schoolYears = new ArrayList<>();
     final List<SchoolLevelDto> schoolLevels = new ArrayList<>();
+    final List<SchoolSectionDto> schoolSections = new ArrayList<>();
     final List<SchoolClassDto> schoolClasses = new ArrayList<>();
     final List<ParentDto> parents = new ArrayList<>();
     final List<StudentDto> students = new ArrayList<>();
@@ -297,6 +299,7 @@ public class MockStore {
     void init() {
         initInstitutions();
         initSchoolYearsAndLevels();
+        initSchoolSections();
         initAcademicPeriods();
         initSchoolClasses();
         initSubjectsAndTeachers();
@@ -329,7 +332,8 @@ public class MockStore {
 
         log.info("MockStore ready (data anchor={}, calendar anchor={}) — "
                         + "{} students / {} parents / {} families / "
-                        + "{} staff ({} teaching + {} non-teaching) / {} teachers / {} classes / "
+                        + "{} staff ({} teaching + {} non-teaching) / {} teachers / "
+                        + "{} sections / {} classes / "
                         + "{} enrollments / {} payments / {} budgets / {} projects / "
                         + "{} timetables ({} slots) / {} events / {} audits / {} performances / "
                         + "{} surveys ({} questions, {} answers) / {} messages ({} receipts) / "
@@ -337,7 +341,8 @@ public class MockStore {
                 SEED_TODAY, TODAY,
                 students.size(), parents.size(), TOTAL_FAMILIES,
                 staff.size(), teaching, staff.size() - teaching,
-                teachers.size(), schoolClasses.size(),
+                teachers.size(),
+                schoolSections.size(), schoolClasses.size(),
                 enrollments.size(), payments.size(), budgets.size(), projects.size(),
                 timetables.size(), timetableSlots.size(),
                 calendarEvents.size(), auditLogs.size(), performances.size(),
@@ -442,6 +447,30 @@ public class MockStore {
     }
 
     /* ════════════════════════════════════════════════════════════════
+     * SCHOOL SECTIONS
+     *
+     * Divisions of a level-year (A, B, C, D). The {@code section} column on
+     * {@link SchoolClassDto} stores the business {@code code} of the section;
+     * the class seed resolves it into {@code sectionRef}.
+     * ════════════════════════════════════════════════════════════════ */
+
+    private void initSchoolSections() {
+        schoolSection("A", "Section A", 1);
+        schoolSection("B", "Section B", 2);
+        schoolSection("C", "Section C", 3);
+        schoolSection("D", "Section D", 4);
+    }
+
+    private void schoolSection(String code, String name, int sortOrder) {
+        schoolSections.add(SchoolSectionDto.builder()
+                .id(schoolSectionIdGen.getAndIncrement())
+                .code(code).name(name)
+                .description(name + " — division des classes")
+                .status(IEnumSectionStatus.Types.ACTIVE)
+                .build());
+    }
+
+    /* ════════════════════════════════════════════════════════════════
      * ACADEMIC PERIODS
      * ════════════════════════════════════════════════════════════════ */
 
@@ -524,50 +553,55 @@ public class MockStore {
 
     private void initSchoolClasses() {
         // Historical — SY2024
-        schoolClass("CP-A-2024", "CP A 2024", "CP", "SY2024", "Générale",
+        schoolClass("CP-A-2024", "CP A 2024", "CP", "SY2024", "A",
                 STUDENTS_PER_CLASS, STUDENTS_PER_CLASS, IEnumClassStatus.Types.ARCHIVED);
-        schoolClass("CE1-A-2024", "CE1 A 2024", "CE1", "SY2024", "Générale",
+        schoolClass("CE1-A-2024", "CE1 A 2024", "CE1", "SY2024", "A",
                 STUDENTS_PER_CLASS, STUDENTS_PER_CLASS, IEnumClassStatus.Types.ARCHIVED);
-        schoolClass("CM2-A-2024", "CM2 A 2024", "CM2", "SY2024", "Générale",
+        schoolClass("CM2-A-2024", "CM2 A 2024", "CM2", "SY2024", "A",
                 STUDENTS_PER_CLASS, STUDENTS_PER_CLASS, IEnumClassStatus.Types.GRADUATED);
 
         // Current — SY2025
         String[][] defs2025 = {
-                {"CP-A", "CP A", "CP"}, {"CP-B", "CP B", "CP"},
-                {"CE1-A", "CE1 A", "CE1"}, {"CE1-B", "CE1 B", "CE1"},
-                {"CE2-A", "CE2 A", "CE2"}, {"CE2-B", "CE2 B", "CE2"},
-                {"CM1-A", "CM1 A", "CM1"}, {"CM1-B", "CM1 B", "CM1"},
-                {"CM2-A", "CM2 A", "CM2"}, {"CM2-B", "CM2 B", "CM2"},
+                {"CP-A", "CP A", "CP", "A"}, {"CP-B", "CP B", "CP", "B"},
+                {"CE1-A", "CE1 A", "CE1", "A"}, {"CE1-B", "CE1 B", "CE1", "B"},
+                {"CE2-A", "CE2 A", "CE2", "A"}, {"CE2-B", "CE2 B", "CE2", "B"},
+                {"CM1-A", "CM1 A", "CM1", "A"}, {"CM1-B", "CM1 B", "CM1", "B"},
+                {"CM2-A", "CM2 A", "CM2", "A"}, {"CM2-B", "CM2 B", "CM2", "B"},
         };
         for (String[] d : defs2025) {
-            schoolClass(d[0], d[1], d[2], "SY2025", "Générale",
+            schoolClass(d[0], d[1], d[2], "SY2025", d[3],
                     STUDENTS_PER_CLASS, STUDENTS_PER_CLASS, IEnumClassStatus.Types.ACTIVE);
         }
 
         // Upcoming — SY2027 (planning)
         String[][] defs2027 = {
-                {"CP-A-2027", "CP A 2027", "CP"}, {"CP-B-2027", "CP B 2027", "CP"},
-                {"CE1-A-2027", "CE1 A 2027", "CE1"}, {"CE1-B-2027", "CE1 B 2027", "CE1"},
-                {"CE2-A-2027", "CE2 A 2027", "CE2"}, {"CE2-B-2027", "CE2 B 2027", "CE2"},
-                {"CM1-A-2027", "CM1 A 2027", "CM1"}, {"CM1-B-2027", "CM1 B 2027", "CM1"},
-                {"CM2-A-2027", "CM2 A 2027", "CM2"}, {"CM2-B-2027", "CM2 B 2027", "CM2"},
+                {"CP-A-2027", "CP A 2027", "CP", "A"}, {"CP-B-2027", "CP B 2027", "CP", "B"},
+                {"CE1-A-2027", "CE1 A 2027", "CE1", "A"}, {"CE1-B-2027", "CE1 B 2027", "CE1", "B"},
+                {"CE2-A-2027", "CE2 A 2027", "CE2", "A"}, {"CE2-B-2027", "CE2 B 2027", "CE2", "B"},
+                {"CM1-A-2027", "CM1 A 2027", "CM1", "A"}, {"CM1-B-2027", "CM1 B 2027", "CM1", "B"},
+                {"CM2-A-2027", "CM2 A 2027", "CM2", "A"}, {"CM2-B-2027", "CM2 B 2027", "CM2", "B"},
         };
         for (String[] d : defs2027) {
-            schoolClass(d[0], d[1], d[2], "SY2027", "Générale",
+            schoolClass(d[0], d[1], d[2], "SY2027", d[3],
                     STUDENTS_PER_CLASS, STUDENTS_PER_CLASS, IEnumClassStatus.Types.ACTIVE);
         }
     }
 
     private void schoolClass(String code, String name, String levelCode, String yearCode,
-                             String section, int max, int count,
+                             String sectionCode, int max, int count,
                              IEnumClassStatus.Types status) {
         SchoolLevelDto level = schoolLevels.stream()
                 .filter(l -> l.getCode().equals(levelCode)).findFirst().orElseThrow();
         SchoolYearDto year = schoolYears.stream()
                 .filter(y -> y.getCode().equals(yearCode)).findFirst().orElseThrow();
+        SchoolSectionDto section = schoolSections.stream()
+                .filter(s -> s.getCode().equals(sectionCode)).findFirst().orElse(null);
+
         schoolClasses.add(SchoolClassDto.builder()
                 .id(schoolClassIdGen.getAndIncrement())
-                .code(code).name(name).section(section).maxStudents(max)
+                .code(code).name(name)
+                .section(sectionCode).sectionRef(section)
+                .maxStudents(max)
                 .schoolLevel(levelCode).schoolLevelRef(level)
                 .schoolYear(yearCode).schoolYearRef(year)
                 .status(status).studentCount(count).build());
@@ -3187,6 +3221,9 @@ public class MockStore {
         int studentLevelRefs = (int) students.stream()
                 .filter(s -> s.getLevels() != null && !s.getLevels().isEmpty()).count();
 
+        int classSectionRefs = (int) schoolClasses.stream()
+                .filter(c -> c.getSectionRef() != null).count();
+
         log.info("Reference resolution summary:");
         log.info("  staff.mainSubjectRef       : {} / {}", staffSubjectRefs, staff.size());
         log.info("  teacher.staffRef           : {} / {}", teacherStaffRefs, teachers.size());
@@ -3203,6 +3240,7 @@ public class MockStore {
         log.info("  budgetLineItem.budget ref  : {} / {}", lineBudgetRefs, budgetLineItems.size());
         log.info("  budgetAllocation.budget ref: {} / {}", allocBudgetRefs, budgetAllocations.size());
         log.info("  payment.enrollment ref     : {} / {}", paymentEnrollmentRefs, payments.size());
+        log.info("  schoolClass.sectionRef     : {} / {}", classSectionRefs, schoolClasses.size());
         log.info("  student.classes/levels     : {} / {} students", studentClassRefs, studentLevelRefs);
     }
 
@@ -3821,6 +3859,28 @@ public class MockStore {
 
     public Optional<SchoolYearDto> findSchoolYear(Long id) {
         return schoolYears.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<SchoolSectionDto> findSchoolSection(Long id) {
+        return schoolSections.stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
+    public Optional<SchoolSectionDto> findSchoolSectionByCode(String code) {
+        return schoolSections.stream().filter(s -> s.getCode().equals(code)).findFirst();
+    }
+
+    /**
+     * Sections currently usable as class divisions, sorted by {@code sortOrder}
+     * (nulls last) then {@code code}.
+     */
+    public List<SchoolSectionDto> findActiveSectionsOrdered() {
+        return schoolSections.stream()
+                .filter(s -> s.getStatus() == null
+                        || s.getStatus() == IEnumSectionStatus.Types.ACTIVE)
+                .sorted(Comparator
+                        .comparing(SchoolSectionDto::getCode,
+                                Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
     }
 
     public Optional<SchoolClassDto> findSchoolClass(Long id) {

@@ -7,9 +7,11 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolSectionServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.SchoolSectionMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
@@ -17,7 +19,9 @@ import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
 
@@ -37,6 +41,7 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
     final SchoolClassServiceApi service;
     private final SchoolLevelServiceApi levelService;
     private final SchoolYearServiceApi yearService;
+    private final SchoolSectionServiceApi sectionService;
     private final String messagePrefix;
 
     TextField codeField;
@@ -53,19 +58,27 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
      */
     List<SchoolYearMinDto> years = Collections.emptyList();
 
+    /**
+     * Sections the picker can resolve into a label. The combo stores the section
+     * {@code code} only — this list is used to render {@code name (code)}.
+     */
+    List<SchoolSectionMinDto> sections = Collections.emptyList();
+
     AbstractSchoolClassFormDialog(String title,
                                   Runnable onSuccess,
                                   String messagePrefix,
                                   SchoolClassView parentView,
                                   SchoolClassServiceApi service,
                                   SchoolLevelServiceApi levelService,
-                                  SchoolYearServiceApi yearService) {
+                                  SchoolYearServiceApi yearService,
+                                  SchoolSectionServiceApi sectionService) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.parentView = parentView;
         this.service = service;
         this.levelService = levelService;
         this.yearService = yearService;
+        this.sectionService = sectionService;
     }
 
     /**
@@ -111,13 +124,20 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
         schoolYearCombo.setRequiredIndicatorVisible(true);
         schoolYearCombo.setWidthFull();
 
+        // Section - the combo stores the section code; the labels are resolved from SchoolSectionMinDto.
         sectionCombo = new ComboBox<>(I18n.t("school.class.field.section"));
-        sectionCombo.setItems("Générale", "Technologique", "Professionnelle",
-                "Sportive", "Bilingue", "Internationale");
-        sectionCombo.setItemLabelGenerator(this::sectionLabel);
-        sectionCombo.setAllowCustomValue(true);
-        sectionCombo.addCustomValueSetListener(e -> sectionCombo.setValue(e.getDetail()));
+        List<SchoolSectionMinDto> loadedSections = sectionService.findAllList().getBody();
+        sections = loadedSections != null
+                ? loadedSections.stream()
+                .sorted(Comparator.comparing(
+                        SchoolSectionMinDto::getCode,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList()
+                : Collections.emptyList();
+        sectionCombo.setItems(sections.stream().map(SchoolSectionMinDto::getCode).toList());
+        sectionCombo.setItemLabelGenerator(this::sectionCodeLabel);
         sectionCombo.setPlaceholder(I18n.t("school.class.field.section.placeholder"));
+        sectionCombo.setClearButtonVisible(true);
         sectionCombo.setWidthFull();
 
         maxStudentsField = new IntegerField(I18n.t("school.class.field.max.students"));
@@ -150,10 +170,9 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
     final void fillFrom(SchoolClassDto dto) {
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        // Write side holds the business code; the combo item matches on that code.
         selectByCode(levelCombo, dto.getSchoolLevel(), SchoolLevelMinDto::getCode);
         selectByCode(schoolYearCombo, dto.getSchoolYear(), SchoolYearMinDto::getCode);
-        sectionCombo.setValue(dto.getSection());
+        setSectionCode(dto.getSection());
         maxStudentsField.setValue(dto.getMaxStudents());
         statusCombo.setValue(dto.getStatus());
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
@@ -168,6 +187,24 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
                 .filter(item -> code.equals(codeExtractor.apply(item)))
                 .findFirst()
                 .ifPresent(combo::setValue);
+    }
+
+    /**
+     * Selects the section by its business code. Legacy values (free-text codes
+     * that predate the {@code SchoolSection} table) are appended to the items so
+     * they stay visible and preserved on save.
+     */
+    private void setSectionCode(String code) {
+        if (code == null || code.isBlank()) {
+            sectionCombo.setValue(null);
+            return;
+        }
+        List<String> codes = new ArrayList<>(sectionCombo.getListDataView().getItems().toList());
+        if (!codes.contains(code)) {
+            codes.add(code);
+            sectionCombo.setItems(codes);
+        }
+        sectionCombo.setValue(code);
     }
 
     /**
@@ -231,16 +268,20 @@ abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
         }
     }
 
-    private String sectionLabel(String section) {
-        return switch (section) {
-            case "Générale" -> I18n.t("school.class.section.GENERAL");
-            case "Technologique" -> I18n.t("school.class.section.TECHNOLOGICAL");
-            case "Professionnelle" -> I18n.t("school.class.section.VOCATIONAL");
-            case "Sportive" -> I18n.t("school.class.section.SPORTS");
-            case "Bilingue" -> I18n.t("school.class.section.BILINGUAL");
-            case "Internationale" -> I18n.t("school.class.section.INTERNATIONAL");
-            default -> section;
-        };
+    /**
+     * Renders {@code name (code)} for a section code. Falls back to the raw code
+     * when the section is no longer present in the loaded list (legacy value).
+     */
+    private String sectionCodeLabel(String code) {
+        if (code == null || code.isBlank()) return "";
+        return sections.stream()
+                .filter(s -> code.equals(s.getCode()))
+                .findFirst()
+                .map(s -> {
+                    String name = s.getName() != null ? s.getName() : "";
+                    return name.isBlank() ? code : name + " (" + code + ")";
+                })
+                .orElse(code);
     }
 
     private String levelLabel(SchoolLevelMinDto level) {

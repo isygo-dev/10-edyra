@@ -4,6 +4,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.dto.data.SchoolSectionDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
@@ -32,9 +33,6 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
         return o == null ? "-" : String.valueOf(o);
     }
 
-    /**
-     * Read-only level name — falls back to the business code.
-     */
     private static String levelLabel(SchoolClassDto c) {
         SchoolLevelDto lvl = c.getSchoolLevelRef();
         if (lvl != null) {
@@ -48,8 +46,21 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
     }
 
     /**
-     * Read-only school year name — falls back to the business code.
+     * Read-only section label — prefers the resolved {@code sectionRef}, falls
+     * back to the raw business code when only the write-side value is known.
      */
+    private static String sectionLabel(SchoolClassDto c) {
+        SchoolSectionDto s = c.getSectionRef();
+        if (s != null) {
+            String name = s.getName() != null ? s.getName() : "";
+            String code = s.getCode() != null ? s.getCode() : "";
+            if (!name.isBlank() && !code.isBlank()) return name + " (" + code + ")";
+            if (!name.isBlank()) return name;
+            if (!code.isBlank()) return code;
+        }
+        return c.getSection() != null ? c.getSection() : "-";
+    }
+
     private static String yearLabel(SchoolClassDto c) {
         SchoolYearDto y = c.getSchoolYearRef();
         if (y != null) {
@@ -67,7 +78,7 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("school.class.field.code"), nz(dto.getCode()));
         addFieldToGrid(idGrid, VaadinIcon.TAG, I18n.t("school.class.field.name"), nz(dto.getName()));
-        addFieldToGrid(idGrid, VaadinIcon.GRID, I18n.t("school.class.field.section"), nz(dto.getSection()));
+        addFieldToGrid(idGrid, VaadinIcon.GRID, I18n.t("school.class.field.section"), sectionLabel(dto));
         addTab(I18n.t("school.class.dialog.details.section.identification"),
                 createSection(I18n.t("school.class.dialog.details.section.identification"), idGrid));
 

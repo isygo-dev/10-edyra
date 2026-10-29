@@ -28,6 +28,12 @@ public class SchoolClassDto extends SchoolClassMinDto {
     private SchoolLevelDto schoolLevelRef;
 
     /**
+     * Read-only navigation to the full {@link SchoolSectionDto}, mapped to the
+     * same column as {@code section}. Ignored on the DTO → entity direction.
+     */
+    private SchoolSectionDto sectionRef;
+
+    /**
      * Read-only navigation to the full {@link SchoolYearDto}, mapped to the
      * same column as {@code schoolYear}. Ignored on the DTO → entity
      * direction.

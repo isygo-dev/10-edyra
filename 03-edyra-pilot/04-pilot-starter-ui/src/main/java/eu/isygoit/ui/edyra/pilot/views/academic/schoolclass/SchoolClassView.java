@@ -8,6 +8,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolSectionServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
@@ -38,6 +39,10 @@ import java.util.UUID;
  * Metadata-driven filter bar. The single enum criterion ({@code status})
  * is resolved through a per-field hint, so the bar shows a combo with
  * ACTIVE / ARCHIVED choices.
+ * <p>
+ * The section picker in the create/update dialogs is fed by
+ * {@link SchoolSectionServiceApi}: the user selects from the configured
+ * section list rather than free text.
  */
 @Slf4j
 @RouteScope
@@ -48,14 +53,17 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
     private final SchoolClassServiceApi service;
     private final SchoolLevelServiceApi levelService;
     private final SchoolYearServiceApi yearService;
+    private final SchoolSectionServiceApi sectionService;
 
     @Autowired
     public SchoolClassView(SchoolClassServiceApi service,
                            SchoolLevelServiceApi levelService,
-                           SchoolYearServiceApi yearService) {
+                           SchoolYearServiceApi yearService,
+                           SchoolSectionServiceApi sectionService) {
         this.service = service;
         this.levelService = levelService;
         this.yearService = yearService;
+        this.sectionService = sectionService;
 
         initPaginatedView();
     }
@@ -144,7 +152,7 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
 
     @Override
     protected void openCreateDialog() {
-        new CreateSchoolClassDialog(this, service, levelService, yearService,
+        new CreateSchoolClassDialog(this, service, levelService, yearService, sectionService,
                 this::refresh).open();
     }
 
@@ -306,7 +314,7 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
     }
 
     public void updateClass(SchoolClassMinDto dto) {
-        new UpdateSchoolClassDialog(this, service, levelService, yearService,
+        new UpdateSchoolClassDialog(this, service, levelService, yearService, sectionService,
                 fetchFull(dto), this::refresh).open();
     }
 

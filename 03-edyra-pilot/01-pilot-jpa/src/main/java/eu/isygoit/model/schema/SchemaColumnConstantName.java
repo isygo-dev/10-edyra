@@ -552,4 +552,5 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_PARENT_DEPARTMENT = "PARENT_DEPARTMENT";
     String C_DEPARTMENT_TYPE = "DEPARTMENT_TYPE";
     String C_SERVICE_TYPE = "SERVICE_TYPE";
+    String C_ORDER = "ORDER";
 }

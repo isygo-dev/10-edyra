@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.dialog;
 
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolSectionServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.enums.IEnumClassStatus;
@@ -18,9 +19,10 @@ public class CreateSchoolClassDialog extends AbstractSchoolClassFormDialog {
                                    SchoolClassServiceApi service,
                                    SchoolLevelServiceApi levelService,
                                    SchoolYearServiceApi yearService,
+                                   SchoolSectionServiceApi sectionService,
                                    Runnable onSuccess) {
         super(I18n.t("school.class.dialog.create.title"), onSuccess, "school.class.dialog.create",
-                parentView, service, levelService, yearService);
+                parentView, service, levelService, yearService, sectionService);
         setOkButtonText(I18n.t("school.class.dialog.create.button"));
 
         buildForm();
@@ -41,7 +43,6 @@ public class CreateSchoolClassDialog extends AbstractSchoolClassFormDialog {
 
     @Override
     boolean persist(SchoolClassDto dto) {
-        // IMappedCrudApi.create(SchoolClassDto) -> ResponseEntity<SchoolClassDto>
         var response = service.create(dto);
         if (!response.getStatusCode().is2xxSuccessful()) {
             append(I18n.t("school.class.dialog.create.error", "HTTP " + response.getStatusCode().value()));

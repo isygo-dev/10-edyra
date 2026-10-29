@@ -61,9 +61,9 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         left.setSpacing(true);
         left.addClassName("card__title-row");
 
-        // Null-safe: levelDisplayName falls back to the write-side code
-        String levelName = SchoolClassView.levelDisplayName(schoolClass);
-        String displayName = nz(schoolClass.getName()) + " (" + levelName + ")";
+        // Title is now just the class name; the level is shown as its own row below
+        // (previously it was concatenated here as "name (level)").
+        String displayName = nz(schoolClass.getName());
         titleSpan = buildTitleSpan(displayName, displayName);
 
         statusChip = schoolClass.getStatus() != null
@@ -105,17 +105,40 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("school.class.card.school.year"),
+        // Level — the write-side code (falls back to the resolved name when the
+        // card is fed with a full DTO; SchoolClassMinDto only carries the code).
+        bodyContainer.add(createIconRow(VaadinIcon.ACADEMY_CAP,
+                I18n.t("school.class.card.level"),
+                levelDisplay()));
+
+        // School year — write-side code, prefixed with its name when the parent
+        // view already resolved it.
+        bodyContainer.add(createIconRow(VaadinIcon.CALENDAR,
+                I18n.t("school.class.card.school.year"),
                 SchoolClassView.yearDisplayName(schoolClass)));
 
-        bodyContainer.add(createIconRow(VaadinIcon.GRID, I18n.t("school.class.card.section"),
+        // Section — code of the linked SchoolSection.
+        bodyContainer.add(createIconRow(VaadinIcon.TAG,
+                I18n.t("school.class.card.section"),
                 nz(schoolClass.getSection())));
 
+        // Headcount.
         int students = schoolClass.getStudentCount() != null ? schoolClass.getStudentCount() : 0;
         String studentCount = students + " / "
                 + (schoolClass.getMaxStudents() != null ? schoolClass.getMaxStudents() : "?");
-        bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("school.class.card.students"), studentCount));
+        bodyContainer.add(createIconRow(VaadinIcon.USERS,
+                I18n.t("school.class.card.students"), studentCount));
+    }
 
+    /**
+     * Level label for the card. {@link SchoolClassMinDto} only exposes the
+     * write-side business code — the resolved {@code SchoolLevelDto} lives on
+     * the detail DTO — so this returns the code and the parent view's helper
+     * decides whether to prefix it.
+     */
+    private String levelDisplay() {
+        String code = SchoolClassView.levelDisplayName(schoolClass);
+        return nz(code);
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
