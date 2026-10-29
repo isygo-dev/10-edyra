@@ -1,4 +1,4 @@
-package eu.isygoit.ui.edyra.pilot.views.strategy.administration.section.dialog;
+package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolsection.dialog;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.dependency.CssImport;
@@ -13,7 +13,7 @@ import eu.isygoit.enums.IEnumSectionStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SectionsPanel;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolSectionsPanel;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -28,7 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 abstract class AbstractSchoolSectionFormDialog extends PilotActionDialog {
 
-    final SectionsPanel parentView;
+    final SchoolSectionsPanel parentView;
     final SchoolSectionServiceApi service;
     private final String messagePrefix;
     private final boolean creating;
@@ -42,7 +42,7 @@ abstract class AbstractSchoolSectionFormDialog extends PilotActionDialog {
                                     Runnable onSuccess,
                                     String messagePrefix,
                                     boolean creating,
-                                    SectionsPanel parentView,
+                                    SchoolSectionsPanel parentView,
                                     SchoolSectionServiceApi service) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;

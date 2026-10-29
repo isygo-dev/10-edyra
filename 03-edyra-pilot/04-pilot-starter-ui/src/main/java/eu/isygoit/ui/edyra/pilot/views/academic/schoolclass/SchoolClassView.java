@@ -28,6 +28,7 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,9 +41,10 @@ import java.util.UUID;
  * is resolved through a per-field hint, so the bar shows a combo with
  * ACTIVE / ARCHIVED choices.
  * <p>
- * The section picker in the create/update dialogs is fed by
- * {@link SchoolSectionServiceApi}: the user selects from the configured
- * section list rather than free text.
+ * The class list only carries the <b>codes</b> of the linked level, year and
+ * section. This view resolves each code to its display name once per page load
+ * (see {@link #levelName}/{@link #yearName}/{@link #sectionName}) and hands the
+ * maps to the card and grid, so both surfaces show names rather than codes.
  */
 @Slf4j
 @RouteScope
@@ -55,6 +57,11 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
     private final SchoolYearServiceApi yearService;
     private final SchoolSectionServiceApi sectionService;
 
+    /** Resolved display names — populated once by {@link #loadLookups()}. */
+    private final Map<String, String> levelNames = new HashMap<>();
+    private final Map<String, String> yearNames = new HashMap<>();
+    private final Map<String, String> sectionNames = new HashMap<>();
+
     @Autowired
     public SchoolClassView(SchoolClassServiceApi service,
                            SchoolLevelServiceApi levelService,
@@ -65,20 +72,99 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
         this.yearService = yearService;
         this.sectionService = sectionService;
 
+        // Resolve code → name before the first render so the cards / grid can
+        // display names immediately.
+        loadLookups();
+
         initPaginatedView();
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  Code → name resolution
+    // ══════════════════════════════════════════════════════════════
+
+    private void loadLookups() {
+        loadLevels();
+        loadYears();
+        loadSections();
+    }
+
+    private void loadLevels() {
+        try {
+            var r = levelService.findAllList();
+            if (r != null && r.getBody() != null) {
+                for (var l : r.getBody()) {
+                    if (l.getCode() != null) {
+                        levelNames.put(l.getCode(), l.getName());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load school levels for name resolution", e);
+        }
+    }
+
+    private void loadYears() {
+        try {
+            var r = yearService.findAllList();
+            if (r != null && r.getBody() != null) {
+                for (var y : r.getBody()) {
+                    if (y.getCode() != null) {
+                        yearNames.put(y.getCode(), y.getName());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load school years for name resolution", e);
+        }
+    }
+
+    private void loadSections() {
+        try {
+            var r = sectionService.findAllList();
+            if (r != null && r.getBody() != null) {
+                for (var s : r.getBody()) {
+                    if (s.getCode() != null) {
+                        sectionNames.put(s.getCode(), s.getName());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load school sections for name resolution", e);
+        }
+    }
+
+    /**
+     * Resolves a level code to its display name; falls back to the code if the
+     * lookup yielded nothing.
+     */
+    public String levelName(String code) {
+        return resolveName(levelNames, code);
+    }
+
+    /**
+     * Resolves a school year code to its display name; falls back to the code.
+     */
+    public String yearName(String code) {
+        return resolveName(yearNames, code);
+    }
+
+    /**
+     * Resolves a section code to its display name; falls back to the code.
+     */
+    public String sectionName(String code) {
+        return resolveName(sectionNames, code);
+    }
+
+    private String resolveName(Map<String, String> lookup, String code) {
+        if (code == null || code.isBlank()) return "-";
+        String name = lookup.get(code);
+        return name != null && !name.isBlank() ? name : code;
     }
 
     // ══════════════════════════════════════════════════════════════
     //  Contract — fetch / render / filter / create
     // ══════════════════════════════════════════════════════════════
-
-    static String levelDisplayName(SchoolClassMinDto c) {
-        return c.getSchoolLevel() != null ? c.getSchoolLevel() : "-";
-    }
-
-    static String yearDisplayName(SchoolClassMinDto c) {
-        return c.getSchoolYear() != null ? c.getSchoolYear() : "-";
-    }
 
     @Override
     protected PaginatedResponseDto<SchoolClassMinDto> fetchPage(int page, int size) {
@@ -117,6 +203,7 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
 
     /**
      * Table mode: the same page as the cards; row actions are the ones of the card.
+     * Level, year and section columns render the resolved display names.
      */
     @Override
     protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<SchoolClassMinDto> grid) {
@@ -124,9 +211,9 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
                 .setSortable(true);
         grid.addColumn(SchoolClassMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true)
                 .setFlexGrow(1).setSortable(true);
-        grid.addColumn(SchoolClassMinDto::getSection).setHeader(I18n.t("grid.col.section")).setAutoWidth(true);
-        grid.addColumn(SchoolClassMinDto::getSchoolLevel).setHeader(I18n.t("grid.col.level")).setAutoWidth(true);
-        grid.addColumn(SchoolClassMinDto::getSchoolYear).setHeader(I18n.t("grid.col.year")).setAutoWidth(true);
+        grid.addColumn(c -> sectionName(c.getSection())).setHeader(I18n.t("grid.col.section")).setAutoWidth(true);
+        grid.addColumn(c -> levelName(c.getSchoolLevel())).setHeader(I18n.t("grid.col.level")).setAutoWidth(true);
+        grid.addColumn(c -> yearName(c.getSchoolYear())).setHeader(I18n.t("grid.col.year")).setAutoWidth(true);
         grid.addColumn(c -> (c.getStudentCount() == null ? "-" : c.getStudentCount())
                         + " / " + (c.getMaxStudents() == null ? "-" : c.getMaxStudents()))
                 .setHeader(I18n.t("grid.col.students")).setAutoWidth(true);
@@ -141,8 +228,9 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
         return contains(c.getName(), lower)
-                || contains(levelDisplayName(c), lower)
-                || contains(c.getSection(), lower)
+                || contains(levelName(c.getSchoolLevel()), lower)
+                || contains(yearName(c.getSchoolYear()), lower)
+                || contains(sectionName(c.getSection()), lower)
                 || contains(c.getCode(), lower);
     }
 

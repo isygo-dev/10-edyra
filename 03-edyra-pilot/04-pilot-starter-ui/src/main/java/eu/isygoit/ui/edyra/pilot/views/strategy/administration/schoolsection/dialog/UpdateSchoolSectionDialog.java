@@ -1,9 +1,9 @@
-package eu.isygoit.ui.edyra.pilot.views.strategy.administration.section.dialog;
+package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolsection.dialog;
 
 import eu.isygoit.api.SchoolSectionServiceApi;
 import eu.isygoit.dto.data.SchoolSectionDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SectionsPanel;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolSectionsPanel;
 import org.springframework.http.ResponseEntity;
 
 /**
@@ -14,7 +14,7 @@ public class UpdateSchoolSectionDialog extends AbstractSchoolSectionFormDialog {
 
     private final SchoolSectionDto original;
 
-    public UpdateSchoolSectionDialog(SectionsPanel parentView,
+    public UpdateSchoolSectionDialog(SchoolSectionsPanel parentView,
                                      SchoolSectionServiceApi service,
                                      SchoolSectionDto original,
                                      Runnable onSuccess) {

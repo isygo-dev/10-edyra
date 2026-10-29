@@ -10,11 +10,11 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.section.SectionCard;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.section.dialog.CreateSchoolSectionDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.section.dialog.DeleteSchoolSectionDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.section.dialog.SchoolSectionDetailsViewDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.section.dialog.UpdateSchoolSectionDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolsection.SchoolSectionCard;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolsection.dialog.CreateSchoolSectionDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolsection.dialog.DeleteSchoolSectionDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolsection.dialog.SchoolSectionDetailsViewDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolsection.dialog.UpdateSchoolSectionDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -24,14 +24,14 @@ import java.util.List;
 import java.util.Map;
 
 @Slf4j
-public class SectionsPanel extends BaseAdministrationPanel<SchoolSectionMinDto> {
+public class SchoolSectionsPanel extends BaseAdministrationPanel<SchoolSectionMinDto> {
 
     private final SchoolSectionServiceApi service;
     private final AdministrationView parentView;
 
-    public SectionsPanel(AdministrationView parentView,
-                         SchoolSectionServiceApi service,
-                         Runnable onRefreshCallback) {
+    public SchoolSectionsPanel(AdministrationView parentView,
+                               SchoolSectionServiceApi service,
+                               Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;
         this.service = service;
@@ -142,7 +142,7 @@ public class SectionsPanel extends BaseAdministrationPanel<SchoolSectionMinDto> 
 
     @Override
     protected Component createCard(SchoolSectionMinDto item) {
-        return new SectionCard(parentView, item, this::refresh);
+        return new SchoolSectionCard(parentView, item, this::refresh);
     }
 
     @Override

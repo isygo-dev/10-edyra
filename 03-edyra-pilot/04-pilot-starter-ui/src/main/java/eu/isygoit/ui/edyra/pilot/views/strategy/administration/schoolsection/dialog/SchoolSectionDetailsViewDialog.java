@@ -1,4 +1,4 @@
-package eu.isygoit.ui.edyra.pilot.views.strategy.administration.section.dialog;
+package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolsection.dialog;
 
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;

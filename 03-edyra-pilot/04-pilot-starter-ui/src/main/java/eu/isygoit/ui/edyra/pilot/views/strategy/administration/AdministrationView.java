@@ -47,7 +47,7 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
     private final RegulationsPanel regulationsPanel;
     private final DepartmentsPanel departmentsPanel;
     private final ServicesPanel servicesPanel;
-    private final SectionsPanel sectionsPanel;                  // NEW
+    private final SchoolSectionsPanel schoolSectionsPanel;                  // NEW
 
     // Stats row
     private final HorizontalLayout statsRow = new HorizontalLayout();
@@ -107,7 +107,7 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         regulationsPanel = new RegulationsPanel(this, regulationService, statsUpdater);
         departmentsPanel = new DepartmentsPanel(this, departmentService, serviceService, statsUpdater);
         servicesPanel = new ServicesPanel(this, serviceService, departmentService, statsUpdater);
-        sectionsPanel = new SectionsPanel(this, schoolSectionService, statsUpdater);   // NEW
+        schoolSectionsPanel = new SchoolSectionsPanel(this, schoolSectionService, statsUpdater);   // NEW
 
         // Tabs
         tabs = new Tabs();
@@ -155,8 +155,8 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
                 tabContent.add(servicesPanel);
                 servicesPanel.refresh();
             } else if (selected.equals(sectionsTab)) {          // NEW
-                tabContent.add(sectionsPanel);
-                sectionsPanel.refresh();
+                tabContent.add(schoolSectionsPanel);
+                schoolSectionsPanel.refresh();
             }
         });
 
@@ -196,7 +196,7 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         int regulationsCount = regulationsPanel.currentItems.size();
         int departmentsCount = departmentsPanel.currentItems.size();
         int servicesCount = servicesPanel.currentItems.size();
-        int sectionsCount = sectionsPanel.currentItems.size();     // NEW
+        int sectionsCount = schoolSectionsPanel.currentItems.size();     // NEW
 
         statsRow.add(createStatCard(I18n.t("administration.stats.years"),
                 String.valueOf(yearsCount), VaadinIcon.CALENDAR));
@@ -245,7 +245,7 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         regulationsPanel.refresh();
         departmentsPanel.refresh();
         servicesPanel.refresh();
-        sectionsPanel.refresh();                                   // NEW
+        schoolSectionsPanel.refresh();                                   // NEW
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -328,10 +328,10 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
     // Delegation — Section (NEW)
     // ──────────────────────────────────────────────────────────────
 
-    public void openSectionDetailsDialog(SchoolSectionMinDto s) { sectionsPanel.viewItem(s); }
-    public void deleteSection(SchoolSectionMinDto s) { sectionsPanel.deleteItem(s); }
-    public void openSectionUpdateDialog(SchoolSectionMinDto s) { sectionsPanel.updateItem(s); }
-    public void toggleActiveSection(SchoolSectionMinDto s) { sectionsPanel.toggleActive(s); }
+    public void openSectionDetailsDialog(SchoolSectionMinDto s) { schoolSectionsPanel.viewItem(s); }
+    public void deleteSection(SchoolSectionMinDto s) { schoolSectionsPanel.deleteItem(s); }
+    public void openSectionUpdateDialog(SchoolSectionMinDto s) { schoolSectionsPanel.updateItem(s); }
+    public void toggleActiveSection(SchoolSectionMinDto s) { schoolSectionsPanel.toggleActive(s); }
 
     public void switchToServicesTab() {
         tabs.setSelectedTab(servicesTab);

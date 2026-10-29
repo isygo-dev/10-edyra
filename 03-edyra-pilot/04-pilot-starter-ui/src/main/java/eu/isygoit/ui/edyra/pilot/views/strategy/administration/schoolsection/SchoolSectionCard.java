@@ -1,4 +1,4 @@
-package eu.isygoit.ui.edyra.pilot.views.strategy.administration.section;
+package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolsection;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -15,13 +15,13 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationVie
 
 import java.util.List;
 
-public class SectionCard extends BaseCard<AdministrationView, Void> {
+public class SchoolSectionCard extends BaseCard<AdministrationView, Void> {
 
     private final SchoolSectionMinDto section;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
-    public SectionCard(AdministrationView parentView, SchoolSectionMinDto section, Runnable onRefresh) {
+    public SchoolSectionCard(AdministrationView parentView, SchoolSectionMinDto section, Runnable onRefresh) {
         super(parentView, null);
         this.section = section;
         this.onRefresh = onRefresh;

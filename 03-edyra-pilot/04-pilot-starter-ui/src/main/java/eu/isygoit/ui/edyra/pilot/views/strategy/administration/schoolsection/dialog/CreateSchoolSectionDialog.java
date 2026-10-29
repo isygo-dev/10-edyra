@@ -1,9 +1,9 @@
-package eu.isygoit.ui.edyra.pilot.views.strategy.administration.section.dialog;
+package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolsection.dialog;
 
 import eu.isygoit.api.SchoolSectionServiceApi;
 import eu.isygoit.dto.data.SchoolSectionDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SectionsPanel;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolSectionsPanel;
 import org.springframework.http.ResponseEntity;
 
 /**
@@ -12,7 +12,7 @@ import org.springframework.http.ResponseEntity;
  */
 public class CreateSchoolSectionDialog extends AbstractSchoolSectionFormDialog {
 
-    public CreateSchoolSectionDialog(SectionsPanel parentView,
+    public CreateSchoolSectionDialog(SchoolSectionsPanel parentView,
                                      SchoolSectionServiceApi service,
                                      Runnable onSuccess) {
         super(I18n.t("school.section.dialog.create.title"), onSuccess,
