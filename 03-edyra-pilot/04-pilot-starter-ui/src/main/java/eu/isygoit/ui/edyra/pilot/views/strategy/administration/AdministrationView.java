@@ -25,10 +25,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * Administration hub. Departments and Services are tabs alongside the
- * existing General / Years / Levels / Periods / Regulations / Sections tabs,
- * because a service cannot exist outside a department — keeping both in the
- * same screen avoids cross-view navigation.
+ * Administration hub. Departments, Services, Sections and Annexes are tabs
+ * alongside the existing General / Years / Levels / Periods / Regulations
+ * tabs, keeping all administration data in the same screen.
  */
 @Slf4j
 @RouteScope
@@ -47,7 +46,8 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
     private final RegulationsPanel regulationsPanel;
     private final DepartmentsPanel departmentsPanel;
     private final ServicesPanel servicesPanel;
-    private final SchoolSectionsPanel schoolSectionsPanel;                  // NEW
+    private final SchoolSectionsPanel schoolSectionsPanel;
+    private final AnnexesPanel annexesPanel;                    // NEW
 
     // Stats row
     private final HorizontalLayout statsRow = new HorizontalLayout();
@@ -65,7 +65,8 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
     private Tab regulationsTab;
     private Tab departmentsTab;
     private Tab servicesTab;
-    private Tab sectionsTab;                                    // NEW
+    private Tab sectionsTab;
+    private Tab annexesTab;                                     // NEW
 
     @Autowired
     public AdministrationView(SchoolYearFacadeServiceApi schoolYearService,
@@ -75,7 +76,8 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
                               RegulationServiceApi regulationService,
                               DepartmentFacadeServiceApi departmentService,
                               ServiceFacadeServiceApi serviceService,
-                              SchoolSectionServiceApi schoolSectionService) {  // NEW
+                              SchoolSectionServiceApi schoolSectionService,
+                              AnnexServiceApi annexService) {   // NEW
         this.schoolYearService = schoolYearService;
 
         setSizeFull();
@@ -107,7 +109,8 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         regulationsPanel = new RegulationsPanel(this, regulationService, statsUpdater);
         departmentsPanel = new DepartmentsPanel(this, departmentService, serviceService, statsUpdater);
         servicesPanel = new ServicesPanel(this, serviceService, departmentService, statsUpdater);
-        schoolSectionsPanel = new SchoolSectionsPanel(this, schoolSectionService, statsUpdater);   // NEW
+        schoolSectionsPanel = new SchoolSectionsPanel(this, schoolSectionService, statsUpdater);
+        annexesPanel = new AnnexesPanel(this, annexService, statsUpdater);                 // NEW
 
         // Tabs
         tabs = new Tabs();
@@ -119,9 +122,10 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         regulationsTab = buildTab(VaadinIcon.LIST, I18n.t("administration.tab.regulations"));
         departmentsTab = buildTab(VaadinIcon.SITEMAP, I18n.t("administration.tab.departments"));
         servicesTab = buildTab(VaadinIcon.CLUSTER, I18n.t("administration.tab.services"));
-        sectionsTab = buildTab(VaadinIcon.TAG, I18n.t("administration.tab.sections"));  // NEW
+        sectionsTab = buildTab(VaadinIcon.TAG, I18n.t("administration.tab.sections"));
+        annexesTab = buildTab(VaadinIcon.BOOKMARK, I18n.t("administration.tab.annexes"));  // NEW
         tabs.add(generalTab, yearsTab, levelsTab, periodsTab, regulationsTab,
-                departmentsTab, servicesTab, sectionsTab);
+                departmentsTab, servicesTab, sectionsTab, annexesTab);
         tabs.setSelectedTab(generalTab);
 
         // Content
@@ -142,6 +146,9 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
             } else if (selected.equals(levelsTab)) {
                 tabContent.add(levelsPanel);
                 levelsPanel.refresh();
+            } else if (selected.equals(sectionsTab)) {
+                tabContent.add(schoolSectionsPanel);
+                schoolSectionsPanel.refresh();
             } else if (selected.equals(periodsTab)) {
                 tabContent.add(periodsPanel);
                 periodsPanel.refresh();
@@ -154,9 +161,9 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
             } else if (selected.equals(servicesTab)) {
                 tabContent.add(servicesPanel);
                 servicesPanel.refresh();
-            } else if (selected.equals(sectionsTab)) {          // NEW
-                tabContent.add(schoolSectionsPanel);
-                schoolSectionsPanel.refresh();
+            } else if (selected.equals(annexesTab)) {
+                tabContent.add(annexesPanel);
+                annexesPanel.refresh();
             }
         });
 
@@ -196,7 +203,8 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         int regulationsCount = regulationsPanel.currentItems.size();
         int departmentsCount = departmentsPanel.currentItems.size();
         int servicesCount = servicesPanel.currentItems.size();
-        int sectionsCount = schoolSectionsPanel.currentItems.size();     // NEW
+        int sectionsCount = schoolSectionsPanel.currentItems.size();
+        int annexesCount = annexesPanel.currentItems.size();      // NEW
 
         statsRow.add(createStatCard(I18n.t("administration.stats.years"),
                 String.valueOf(yearsCount), VaadinIcon.CALENDAR));
@@ -211,7 +219,9 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         statsRow.add(createStatCard(I18n.t("administration.stats.services"),
                 String.valueOf(servicesCount), VaadinIcon.CLUSTER));
         statsRow.add(createStatCard(I18n.t("administration.stats.sections"),
-                String.valueOf(sectionsCount), VaadinIcon.TAG));   // NEW
+                String.valueOf(sectionsCount), VaadinIcon.TAG));
+        statsRow.add(createStatCard(I18n.t("administration.stats.annexes"),
+                String.valueOf(annexesCount), VaadinIcon.BOOKMARK));  // NEW
     }
 
     private Component createStatCard(String label, String value, VaadinIcon icon) {
@@ -245,7 +255,8 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         regulationsPanel.refresh();
         departmentsPanel.refresh();
         servicesPanel.refresh();
-        schoolSectionsPanel.refresh();                                   // NEW
+        schoolSectionsPanel.refresh();
+        annexesPanel.refresh();                                    // NEW
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -325,13 +336,21 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
     public void toggleActiveService(ServiceMinDto s) { servicesPanel.toggleActive(s); }
 
     // ──────────────────────────────────────────────────────────────
-    // Delegation — Section (NEW)
+    // Delegation — Section
     // ──────────────────────────────────────────────────────────────
 
     public void openSectionDetailsDialog(SchoolSectionMinDto s) { schoolSectionsPanel.viewItem(s); }
     public void deleteSection(SchoolSectionMinDto s) { schoolSectionsPanel.deleteItem(s); }
     public void openSectionUpdateDialog(SchoolSectionMinDto s) { schoolSectionsPanel.updateItem(s); }
     public void toggleActiveSection(SchoolSectionMinDto s) { schoolSectionsPanel.toggleActive(s); }
+
+    // ──────────────────────────────────────────────────────────────
+    // Delegation — Annex (NEW)
+    // ──────────────────────────────────────────────────────────────
+
+    public void openAnnexDetailsDialog(AnnexDto a) { annexesPanel.viewItem(a); }
+    public void deleteAnnex(AnnexDto a) { annexesPanel.deleteItem(a); }
+    public void openAnnexUpdateDialog(AnnexDto a) { annexesPanel.updateItem(a); }
 
     public void switchToServicesTab() {
         tabs.setSelectedTab(servicesTab);
