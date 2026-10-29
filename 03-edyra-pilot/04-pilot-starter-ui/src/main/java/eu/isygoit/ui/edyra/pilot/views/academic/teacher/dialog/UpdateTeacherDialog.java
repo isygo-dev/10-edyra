@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.StaffDto;
@@ -22,10 +23,14 @@ public class UpdateTeacherDialog extends AbstractTeacherFormDialog {
     private StaffDto staff;
     private boolean staffSaved;
 
-    public UpdateTeacherDialog(TeacherView parentView, TeacherServiceApi service,
-                               StaffFacadeServiceApi staffService, TeacherDto original, Runnable onSuccess) {
+    public UpdateTeacherDialog(TeacherView parentView,
+                               TeacherServiceApi service,
+                               StaffFacadeServiceApi staffService,
+                               AnnexServiceApi annexService,
+                               TeacherDto original,
+                               Runnable onSuccess) {
         super(I18n.t("teacher.dialog.update.title", displayName(original)),
-                onSuccess, parentView, service, staffService);
+                onSuccess, parentView, service, staffService, annexService);
         this.original = original;
         setOkButtonText(I18n.t("teacher.dialog.update.button"));
 
@@ -34,10 +39,6 @@ public class UpdateTeacherDialog extends AbstractTeacherFormDialog {
         fillTeacher(original);
     }
 
-    /**
-     * Resolves a display name from the linked staff reference (the teacher no
-     * longer carries identity fields). Falls back to the teacher code.
-     */
     private static String displayName(TeacherDto t) {
         if (t == null) return "";
         StaffDto ref = t.getStaffRef();

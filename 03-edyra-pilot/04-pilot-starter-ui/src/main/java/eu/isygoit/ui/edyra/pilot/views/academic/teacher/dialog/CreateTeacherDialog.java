@@ -11,6 +11,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.server.StreamResource;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.StaffDto;
@@ -32,13 +33,7 @@ import java.util.List;
 
 /**
  * Creates a teacher for an existing teacher-role staff member or staff entered
- * directly in this dialog. The form itself lives in
- * {@link AbstractTeacherFormDialog}; this class handles the staff selection and
- * creates staff then teacher.
- *
- * <p>The avatar shown for an already-selected staff member is <b>downloaded</b>
- * through {@link StaffFacadeServiceApi} rather than read from the DTO's static
- * {@code imagePath}.
+ * directly in this dialog.
  */
 @Slf4j
 public class CreateTeacherDialog extends AbstractTeacherFormDialog {
@@ -53,8 +48,9 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
     public CreateTeacherDialog(TeacherView parentView,
                                TeacherServiceApi service,
                                StaffFacadeServiceApi staffService,
+                               AnnexServiceApi annexService,
                                Runnable onSuccess) {
-        super(I18n.t("teacher.dialog.create.title"), onSuccess, parentView, service, staffService);
+        super(I18n.t("teacher.dialog.create.title"), onSuccess, parentView, service, staffService, annexService);
         setOkButtonText(I18n.t("teacher.dialog.create.button"));
 
         buildForm(new TeacherStaffEditor(null, true, staffService), buildStaffSelection());
@@ -99,7 +95,6 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
 
         HorizontalLayout selection = new HorizontalLayout(staffCombo, createStaffButton);
         selection.setWidthFull();
-        // END aligns the button with the input box: the combo only has a label above it.
         selection.setAlignItems(FlexComponent.Alignment.END);
         selection.expand(staffCombo);
 
@@ -135,10 +130,6 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
         }
     }
 
-    /**
-     * Existing staff selected: only the teacher tab is shown. New staff: photo and
-     * all tabs are shown. Nothing chosen yet: only the selection is shown.
-     */
     private void updateStaffMode() {
         StaffMinDto selected = staffCombo.getValue();
         boolean hasSelectedStaff = selected != null;
@@ -184,11 +175,6 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
                 fullName(selected), email, chips.toArray(Component[]::new));
     }
 
-    /**
-     * Downloads the selected staff member's avatar via {@link StaffFacadeServiceApi}.
-     * Returns {@code null} when the download yields nothing, so the hero can
-     * fall back to {@link StaffMinDto#getImagePath()}.
-     */
     private StreamResource downloadSelectedStaffAvatar(StaffMinDto selected) {
         if (staffService == null || selected == null || selected.getId() == null) return null;
         try {

@@ -4,6 +4,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
@@ -39,6 +40,9 @@ import java.util.stream.Collectors;
  * visual order. Teacher identity / contact / job data is resolved through
  * {@link TeacherMinDto#getStaffRef()}; department and service names are
  * resolved lazily via {@link #departmentName(String)} / {@link #serviceName(String)}.
+ *
+ * <p>Both the create and the update dialogs use {@link AnnexServiceApi} to feed
+ * the {@code specialization} picker from the {@code "TEACHSPEC"} annex table.
  */
 @Slf4j
 @RouteScope
@@ -50,6 +54,7 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     private final StaffFacadeServiceApi staffService;
     private final DepartmentServiceApi departmentLookupApi;
     private final ServiceServiceApi serviceLookupApi;
+    private final AnnexServiceApi annexService;
     private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
 
     private Map<String, String> departmentNameByCode = Map.of();
@@ -60,11 +65,13 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     public TeacherView(TeacherServiceApi service,
                        StaffFacadeServiceApi staffService,
                        DepartmentServiceApi departmentLookupApi,
-                       ServiceServiceApi serviceLookupApi) {
+                       ServiceServiceApi serviceLookupApi,
+                       AnnexServiceApi annexService) {
         this.service = service;
         this.staffService = staffService;
         this.departmentLookupApi = departmentLookupApi;
         this.serviceLookupApi = serviceLookupApi;
+        this.annexService = annexService;
         initPaginatedView();
     }
 
@@ -260,7 +267,8 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
 
     @Override
     protected void openCreateDialog() {
-        new CreateTeacherDialog(this, service, staffService, this::refresh).open();
+        new CreateTeacherDialog(this, service, staffService, annexService,
+                this::refresh).open();
     }
 
     @Override
@@ -386,7 +394,8 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     }
 
     public void openUpdateDialog(TeacherMinDto dto) {
-        new UpdateTeacherDialog(this, service, staffService, fetchFull(dto), this::refresh).open();
+        new UpdateTeacherDialog(this, service, staffService, annexService,
+                fetchFull(dto), this::refresh).open();
     }
 
     private TeacherDto fetchFull(TeacherMinDto dto) {
