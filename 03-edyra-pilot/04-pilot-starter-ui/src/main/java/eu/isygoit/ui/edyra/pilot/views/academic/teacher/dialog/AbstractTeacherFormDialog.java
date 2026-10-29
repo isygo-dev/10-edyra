@@ -230,7 +230,7 @@ abstract class AbstractTeacherFormDialog extends PilotActionDialog {
                             .comparing(AnnexDto::getAnnexOrder,
                                     Comparator.nullsLast(Comparator.naturalOrder()))
                             .thenComparing(AnnexDto::getValue))
-                    .map(AnnexDto::getValue)
+                    .map(AnnexDto::getTranslated)
                     .distinct()
                     .toList();
         } catch (Exception e) {
