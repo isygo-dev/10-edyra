@@ -3,13 +3,13 @@ package eu.isygoit.controller;
 import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.QuestionServiceApi;
 import eu.isygoit.com.rest.controller.impl.MappedCrudController;
-import eu.isygoit.dto.data.QuestionDto;
-import eu.isygoit.dto.data.QuestionMinDto;
+import eu.isygoit.dto.data.SurveyQuestionDto;
+import eu.isygoit.dto.data.SurveyQuestionMinDto;
 import eu.isygoit.exception.handler.KmsExceptionHandler;
-import eu.isygoit.mapper.QuestionMapper;
-import eu.isygoit.mapper.QuestionMinMapper;
-import eu.isygoit.model.Question;
-import eu.isygoit.service.impl.QuestionService;
+import eu.isygoit.mapper.SurveyQuestionMapper;
+import eu.isygoit.mapper.SurveyQuestionMinMapper;
+import eu.isygoit.model.SurveyQuestion;
+import eu.isygoit.service.impl.SurveyQuestionService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
@@ -20,12 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @Tag(name = "Question", description = "Endpoints for managing survey questions")
 @RestController
-@RequestMapping(path = "/api/v1/private/question")
+@RequestMapping(path = "/api/v1/private/survey-question")
 @InjectMapperAndService(handler = KmsExceptionHandler.class,
-        mapper = QuestionMapper.class,
-        minMapper = QuestionMinMapper.class,
-        service = QuestionService.class)
-public class QuestionController
-        extends MappedCrudController<Long, Question, QuestionMinDto, QuestionDto, QuestionService>
+        mapper = SurveyQuestionMapper.class,
+        minMapper = SurveyQuestionMinMapper.class,
+        service = SurveyQuestionService.class)
+public class SurveyQuestionController
+        extends MappedCrudController<Long, SurveyQuestion, SurveyQuestionMinDto, SurveyQuestionDto, SurveyQuestionService>
         implements QuestionServiceApi {
 }

@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @Tag(name = "School Level", description = "Endpoints for managing School Level")
 @RestController
-@RequestMapping(path = "/api/v1/private/schoollevel")
+@RequestMapping(path = "/api/v1/private/school-level")
 @InjectMapperAndService(handler = KmsExceptionHandler.class,
         mapper = SchoolLevelMapper.class,
         minMapper = SchoolLevelMinMapper.class,

@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @Tag(name = "School Year", description = "Endpoints for managing School Year")
 @RestController
-@RequestMapping(path = "/api/v1/private/schoolyear")
+@RequestMapping(path = "/api/v1/private/school-year")
 @InjectMapperAndService(handler = KmsExceptionHandler.class,
         mapper = SchoolYearMapper.class,
         minMapper = SchoolYearMinMapper.class,

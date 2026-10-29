@@ -2,9 +2,9 @@ package eu.isygoit.service.impl;
 
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.CrudService;
-import eu.isygoit.model.Question;
+import eu.isygoit.model.SurveyQuestion;
 import eu.isygoit.repository.QuestionRepository;
-import eu.isygoit.service.IQuestionService;
+import eu.isygoit.service.ISurveyQuestionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 @InjectRepository(value = QuestionRepository.class)
-public class QuestionService
-        extends CrudService<Long, Question, QuestionRepository>
-        implements IQuestionService {
+public class SurveyQuestionService
+        extends CrudService<Long, SurveyQuestion, QuestionRepository>
+        implements ISurveyQuestionService {
 }

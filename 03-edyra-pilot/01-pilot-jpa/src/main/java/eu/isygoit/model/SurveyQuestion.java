@@ -25,7 +25,7 @@ import java.util.List;
 @Entity
 @Table(name = SchemaTableConstantName.T_QUESTION,
         indexes = @Index(name = SchemaIndexConstantName.IDX_QUESTION_SURVEY, columnList = SchemaColumnConstantName.C_SURVEY))
-public class Question extends AuditableEntity<Long> {
+public class SurveyQuestion extends AuditableEntity<Long> {
 
     @Id
     @SequenceGenerator(name = "question_seq_generator", sequenceName = "question_sequence", allocationSize = 1)

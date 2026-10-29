@@ -4,7 +4,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.data.QuestionDto;
+import eu.isygoit.dto.data.SurveyQuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.RowCard;
@@ -36,7 +36,7 @@ public class ManageQuestionsDialog extends PilotActionDialog {
 
     private final SurveyDto survey;
     private final Runnable onSave;
-    private final RowCardList<QuestionDto> list;
+    private final RowCardList<SurveyQuestionDto> list;
 
     public ManageQuestionsDialog(SurveyDto survey, Runnable onSave) {
         super(I18n.t("survey.manageQuestions.title", survey.getTitle()));
@@ -51,7 +51,7 @@ public class ManageQuestionsDialog extends PilotActionDialog {
             survey.setQuestions(new ArrayList<>());
         }
 
-        list = new RowCardList<QuestionDto>()
+        list = new RowCardList<SurveyQuestionDto>()
                 .emptyText(I18n.t("common.empty.title"))
                 .cardFactory(this::buildQuestionCard)
                 .items(new ArrayList<>(survey.getQuestions()));
@@ -69,8 +69,8 @@ public class ManageQuestionsDialog extends PilotActionDialog {
         add(root);
     }
 
-    private RowCard buildQuestionCard(QuestionDto q) {
-        List<QuestionDto> questions = survey.getQuestions();
+    private RowCard buildQuestionCard(SurveyQuestionDto q) {
+        List<SurveyQuestionDto> questions = survey.getQuestions();
         int index = questions.indexOf(q);
         RowCard card = RowCard.create()
                 .title(q.getText())
@@ -92,8 +92,8 @@ public class ManageQuestionsDialog extends PilotActionDialog {
                 });
     }
 
-    private void moveQuestion(QuestionDto question, int offset) {
-        List<QuestionDto> items = new ArrayList<>(survey.getQuestions());
+    private void moveQuestion(SurveyQuestionDto question, int offset) {
+        List<SurveyQuestionDto> items = new ArrayList<>(survey.getQuestions());
         int fromIndex = items.indexOf(question);
         int toIndex = fromIndex + offset;
         if (fromIndex == -1 || toIndex < 0 || toIndex >= items.size()) return;
@@ -105,7 +105,7 @@ public class ManageQuestionsDialog extends PilotActionDialog {
         refreshGrid();
     }
 
-    private void openEditDialog(QuestionDto existing) {
+    private void openEditDialog(SurveyQuestionDto existing) {
         QuestionEditDialog dialog = new QuestionEditDialog(existing, survey, this::refreshGrid);
         dialog.open();
     }

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @InjectMapper(mapper = SchoolLevelMapper.class, minMapper = SchoolLevelMinMapper.class)
 @InjectService(SchoolLevelMultiFileService.class)
 @RestController
-@RequestMapping("/api/v1/private/schoollevel")
+@RequestMapping("/api/v1/private/school-level")
 public class SchoolLevelMultiFileController
         extends MappedMultiFileTenatController<Long, SchoolLevel, SchoolLevelLinkedFileDto,
         SchoolLevelMinDto, SchoolLevelDto, SchoolLevelMultiFileService>

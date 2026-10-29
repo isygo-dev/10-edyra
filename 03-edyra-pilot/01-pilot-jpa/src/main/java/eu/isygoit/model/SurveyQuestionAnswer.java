@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = SchemaTableConstantName.T_ANSWER,
         indexes = @Index(name = SchemaIndexConstantName.IDX_ANSWER_QUESTION, columnList = SchemaColumnConstantName.C_QUESTION))
-public class Answer extends AuditableEntity<Long> implements ITenantAssignable {
+public class SurveyQuestionAnswer extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
     @SequenceGenerator(name = "answer_seq_generator", sequenceName = "answer_sequence", allocationSize = 1)
@@ -47,7 +47,7 @@ public class Answer extends AuditableEntity<Long> implements ITenantAssignable {
             insertable = false,
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ANSWER_REF_QUESTION))
-    private Question questionRef;
+    private SurveyQuestion surveyQuestionRef;
 
     @Column(name = SchemaColumnConstantName.C_RESPONDENT_PROFILE, length = 20)
     private String respondentProfile;

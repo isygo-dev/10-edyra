@@ -200,8 +200,8 @@ public class MockStore {
     final List<MessageDto> messages = new ArrayList<>();
     final List<ReceiptDto> receipts = new ArrayList<>();
     final List<SurveyDto> surveys = new ArrayList<>();
-    final List<QuestionDto> questions = new ArrayList<>();
-    final List<AnswerDto> answers = new ArrayList<>();
+    final List<SurveyQuestionDto> questions = new ArrayList<>();
+    final List<SurveyQuestionSurveyQuestionAnswerDto> answers = new ArrayList<>();
     final List<CalendarEventDto> calendarEvents = new ArrayList<>();
     final List<KpiDto> kpis = new ArrayList<>();
     final List<ComplianceDto> compliances = new ArrayList<>();
@@ -1826,19 +1826,19 @@ public class MockStore {
                 IEnumSurveyStatus.Types.ACTIVE,
                 List.of("FAMILY", "TEACHER", "STAFF"),
                 SEED_NOW.minusDays(10), SEED_NOW.plusDays(20));
-        QuestionDto s1q1 = question(s1,
+        SurveyQuestionDto s1q1 = question(s1,
                 "Notez la qualité des relations entre élèves.",
                 IEnumQuestionType.Types.RATING, true, null);
-        QuestionDto s1q2 = question(s1,
+        SurveyQuestionDto s1q2 = question(s1,
                 "Notez la qualité des relations élèves-enseignants.",
                 IEnumQuestionType.Types.RATING, true, null);
-        QuestionDto s1q3 = question(s1,
+        SurveyQuestionDto s1q3 = question(s1,
                 "Notez la qualité des infrastructures.",
                 IEnumQuestionType.Types.RATING, true, null);
-        QuestionDto s1q4 = question(s1,
+        SurveyQuestionDto s1q4 = question(s1,
                 "Que pensez-vous des installations sportives ?",
                 IEnumQuestionType.Types.TEXT, false, null);
-        QuestionDto s1q5 = question(s1,
+        SurveyQuestionDto s1q5 = question(s1,
                 "Quel est le principal point à améliorer ?",
                 IEnumQuestionType.Types.CHOICE, true,
                 List.of("Relations", "Infrastructures", "Communication", "Restauration", "Autre"));
@@ -1861,12 +1861,12 @@ public class MockStore {
                 IEnumSurveyStatus.Types.CLOSED,
                 List.of("FAMILY"),
                 SEED_NOW.minusDays(60), SEED_NOW.minusDays(10));
-        QuestionDto s2q1 = question(s2, "Êtes-vous satisfait de la communication ?",
+        SurveyQuestionDto s2q1 = question(s2, "Êtes-vous satisfait de la communication ?",
                 IEnumQuestionType.Types.RATING, true, null);
-        QuestionDto s2q2 = question(s2, "Quel service devrait être amélioré ?",
+        SurveyQuestionDto s2q2 = question(s2, "Quel service devrait être amélioré ?",
                 IEnumQuestionType.Types.CHOICE, true,
                 List.of("Restauration", "Accueil", "Infirmerie", "Autre"));
-        QuestionDto s2q3 = question(s2, "Recommanderiez-vous l'école ?",
+        SurveyQuestionDto s2q3 = question(s2, "Recommanderiez-vous l'école ?",
                 IEnumQuestionType.Types.CHOICE, true, null);
         for (int i = 1; i <= 40; i++) {
             answer(s2q1.getId(), "FAMILY", 3 + (i % 3), null);
@@ -1881,9 +1881,9 @@ public class MockStore {
                 List.of("FAMILY"),
                 LocalDate.of(2024, 12, 1).atStartOfDay(),
                 LocalDate.of(2025, 1, 15).atStartOfDay());
-        QuestionDto s3q1 = question(s3, "Notez la qualité des repas.",
+        SurveyQuestionDto s3q1 = question(s3, "Notez la qualité des repas.",
                 IEnumQuestionType.Types.RATING, true, null);
-        QuestionDto s3q2 = question(s3, "Notez l'accueil au self.",
+        SurveyQuestionDto s3q2 = question(s3, "Notez l'accueil au self.",
                 IEnumQuestionType.Types.RATING, true, null);
         for (int i = 1; i <= 50; i++) {
             answer(s3q1.getId(), "FAMILY", 2 + (i % 4), null);
@@ -1895,11 +1895,11 @@ public class MockStore {
                 IEnumSurveyStatus.Types.ACTIVE,
                 List.of("TEACHER", "STAFF"),
                 SEED_NOW.minusDays(5), SEED_NOW.plusDays(15));
-        QuestionDto s4q1 = question(s4, "Notez votre charge de travail.",
+        SurveyQuestionDto s4q1 = question(s4, "Notez votre charge de travail.",
                 IEnumQuestionType.Types.RATING, true, null);
-        QuestionDto s4q2 = question(s4, "Notez la qualité des relations professionnelles.",
+        SurveyQuestionDto s4q2 = question(s4, "Notez la qualité des relations professionnelles.",
                 IEnumQuestionType.Types.RATING, true, null);
-        QuestionDto s4q3 = question(s4, "Souhaitez-vous plus de formations ?",
+        SurveyQuestionDto s4q3 = question(s4, "Souhaitez-vous plus de formations ?",
                 IEnumQuestionType.Types.CHOICE, false, null);
         for (int i = 1; i <= 18; i++) {
             String resp = (i % 4 == 0) ? "STAFF" : "TEACHER";
@@ -1925,7 +1925,7 @@ public class MockStore {
                 List.of("FAMILY"),
                 LocalDate.of(2023, 9, 15).atStartOfDay(),
                 LocalDate.of(2023, 10, 15).atStartOfDay());
-        QuestionDto s6q1 = question(s6, "Notez l'accueil de la rentrée.",
+        SurveyQuestionDto s6q1 = question(s6, "Notez l'accueil de la rentrée.",
                 IEnumQuestionType.Types.RATING, true, null);
         for (int i = 1; i <= 30; i++) {
             answer(s6q1.getId(), "FAMILY", 3 + (i % 3), null);
@@ -1937,14 +1937,14 @@ public class MockStore {
                 IEnumSurveyStatus.Types.ACTIVE,
                 List.of("FAMILY"),
                 SEED_NOW.minusDays(3), SEED_NOW.plusDays(45));
-        QuestionDto s7q1 = question(s7,
+        SurveyQuestionDto s7q1 = question(s7,
                 "Souhaitez-vous inscrire votre enfant en CP pour 2027 ?",
                 IEnumQuestionType.Types.CHOICE, true,
                 List.of("Oui", "Non", "Peut-être"));
-        QuestionDto s7q2 = question(s7,
+        SurveyQuestionDto s7q2 = question(s7,
                 "Notez votre satisfaction globale (prévisionnelle).",
                 IEnumQuestionType.Types.RATING, false, null);
-        QuestionDto s7q3 = question(s7,
+        SurveyQuestionDto s7q3 = question(s7,
                 "Points d'amélioration souhaités pour 2027-2028 ?",
                 IEnumQuestionType.Types.TEXT, false, null);
         for (int i = 1; i <= 20; i++) {
@@ -1969,10 +1969,10 @@ public class MockStore {
         return dto;
     }
 
-    private QuestionDto question(SurveyDto parent, String text,
-                                 IEnumQuestionType.Types type,
-                                 boolean required, List<String> options) {
-        QuestionDto q = QuestionDto.builder()
+    private SurveyQuestionDto question(SurveyDto parent, String text,
+                                       IEnumQuestionType.Types type,
+                                       boolean required, List<String> options) {
+        SurveyQuestionDto q = SurveyQuestionDto.builder()
                 .id(questionIdGen.getAndIncrement())
                 .text(text).type(type).required(required).options(options).build();
         parent.getQuestions().add(q);
@@ -1981,7 +1981,7 @@ public class MockStore {
     }
 
     private void answer(Long questionId, String respondent, int rating, String text) {
-        AnswerDto a = AnswerDto.builder()
+        SurveyQuestionSurveyQuestionAnswerDto a = SurveyQuestionSurveyQuestionAnswerDto.builder()
                 .questionId(questionId)
                 .respondentProfile(respondent)
                 .respondentId("Anonymous " + respondent)
@@ -4018,7 +4018,7 @@ public class MockStore {
                 .collect(Collectors.toList());
     }
 
-    public List<AnswerDto> findAnswersByQuestion(Long questionId) {
+    public List<SurveyQuestionSurveyQuestionAnswerDto> findAnswersByQuestion(Long questionId) {
         return answers.stream()
                 .filter(a -> Objects.equals(a.getQuestionId(), questionId))
                 .collect(Collectors.toList());

@@ -9,7 +9,7 @@ import org.mapstruct.NullValueCheckStrategy;
  * Mapper for {@link Survey} ↔ {@link SurveyDto}.
  * <p>
  * The {@code questions} collection is mapped via
- * {@link QuestionMapper}, targeting the nested
+ * {@link SurveyQuestionMapper}, targeting the nested
  * {@code QuestionDto}.
  */
 @Mapper(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS, componentModel = "spring")

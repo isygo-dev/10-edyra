@@ -1780,20 +1780,20 @@ VALUES (nextval('"edyra-pilot".question_sequence'), true, 'RATING', '2025-11-05 
        (nextval('"edyra-pilot".question_sequence'), true, 'RATING', '2025-11-10 10:00:00', '2025-11-10 10:00:00',
         'super-tenant', 'Notez votre charge de travail.', 'SRV-004', 'system', 'system');
 
-INSERT INTO "edyra-pilot".t_question_options (question, option)
+INSERT INTO "edyra-pilot".t_question_options (surveyQuestion, option)
 SELECT q.id, v.opt
 FROM "edyra-pilot".t_question q
          CROSS JOIN LATERAL (VALUES ('Relations'), ('Infrastructures'), ('Communication')) AS v(opt)
 WHERE q.text LIKE '%principal point%';
 
-INSERT INTO "edyra-pilot".t_question_options (question, option)
+INSERT INTO "edyra-pilot".t_question_options (surveyQuestion, option)
 SELECT q.id, v.opt
 FROM "edyra-pilot".t_question q
          CROSS JOIN LATERAL (VALUES ('Restauration'), ('Accueil'), ('Infirmerie')) AS v(opt)
 WHERE q.text LIKE '%service devrait%';
 
 INSERT INTO "edyra-pilot".t_answer (id, submitted_at, create_date, update_date, respondent_profile, respondent,
-                                    tenant, question, value, created_by, updated_by)
+                                    tenant, surveyQuestion, value, created_by, updated_by)
 SELECT nextval('"edyra-pilot".answer_sequence'),
        '2025-11-10 10:00:00',
        '2025-11-10 10:00:00',
@@ -1806,7 +1806,7 @@ FROM "edyra-pilot".t_question q CROSS JOIN generate_series(1, 20) gs
 WHERE q.type = 'RATING';
 
 INSERT INTO "edyra-pilot".t_answer (id, submitted_at, create_date, update_date, respondent_profile, respondent,
-                                    tenant, question, value, created_by, updated_by)
+                                    tenant, surveyQuestion, value, created_by, updated_by)
 SELECT nextval('"edyra-pilot".answer_sequence'),
        '2025-11-10 10:00:00',
        '2025-11-10 10:00:00',
@@ -2016,13 +2016,13 @@ UNION ALL
 SELECT 'survey', count(*)
 FROM "edyra-pilot".t_survey
 UNION ALL
-SELECT 'question', count(*)
+SELECT 'surveyQuestion', count(*)
 FROM "edyra-pilot".t_question
 UNION ALL
 SELECT 'question_options', count(*)
 FROM "edyra-pilot".t_question_options
 UNION ALL
-SELECT 'answer', count(*)
+SELECT 'surveyQuestionAnswer', count(*)
 FROM "edyra-pilot".t_answer
 UNION ALL
 SELECT 'calendar_event', count(*)

@@ -8,7 +8,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.data.QuestionDto;
+import eu.isygoit.dto.data.SurveyQuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumQuestionType;
 import eu.isygoit.i18n.I18n;
@@ -53,7 +53,7 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
         buildContent();
     }
 
-    private static SurveyDto.QuestionResultDto findResult(QuestionDto q, List<SurveyDto.QuestionResultDto> results) {
+    private static SurveyDto.QuestionResultDto findResult(SurveyQuestionDto q, List<SurveyDto.QuestionResultDto> results) {
         return results.stream()
                 .filter(r -> r != null
                         && ((r.getQuestionId() != null && r.getQuestionId().equals(q.getId()))
@@ -122,17 +122,17 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
             tab.add(header);
         }
 
-        List<QuestionDto> questions = dto.getQuestions() != null ? dto.getQuestions() : Collections.emptyList();
+        List<SurveyQuestionDto> questions = dto.getQuestions() != null ? dto.getQuestions() : Collections.emptyList();
         List<SurveyDto.QuestionResultDto> results = dto.getResults() != null ? dto.getResults() : Collections.emptyList();
 
         List<SurveyDto.QuestionResultDto> renderedResults = new ArrayList<>();
 
         // Questions as RowCards, with result facts appended where available
-        List<QuestionDto> items = new ArrayList<>(questions);
+        List<SurveyQuestionDto> items = new ArrayList<>(questions);
         if (items.isEmpty() && results.isEmpty()) {
             tab.add(new Span(I18n.t("survey.dialog.details.noData")));
         } else {
-            RowCardList<QuestionDto> list = new RowCardList<QuestionDto>()
+            RowCardList<SurveyQuestionDto> list = new RowCardList<SurveyQuestionDto>()
                     .emptyText(I18n.t("survey.dialog.details.noData"))
                     .cardFactory(q -> {
                         SurveyDto.QuestionResultDto r = findResult(q, results);
@@ -157,7 +157,7 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
     /**
      * A question as a card: title + type tag + fixed facts + optional result summary.
      */
-    private RowCard buildQuestionCard(QuestionDto q, SurveyDto.QuestionResultDto result) {
+    private RowCard buildQuestionCard(SurveyQuestionDto q, SurveyDto.QuestionResultDto result) {
         RowCard card = RowCard.create()
                 .title(q.getText() != null && !q.getText().isBlank() ? q.getText() : "-")
                 .tag(PilotEnumTag.ofOrUnknown(q.getType(), "survey.question.type"))

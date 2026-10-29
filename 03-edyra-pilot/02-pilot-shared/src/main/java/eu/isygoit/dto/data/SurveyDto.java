@@ -18,7 +18,7 @@ public class SurveyDto extends SurveyMinDto {
     private List<String> targetProfiles;
 
     @Builder.Default
-    private List<QuestionDto> questions = new ArrayList<>();
+    private List<SurveyQuestionDto> questions = new ArrayList<>();
 
     @Builder.Default
     private List<QuestionResultDto> results = new ArrayList<>();

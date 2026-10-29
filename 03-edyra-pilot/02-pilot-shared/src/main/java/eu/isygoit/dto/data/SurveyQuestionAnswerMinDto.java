@@ -1,21 +1,23 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
-import eu.isygoit.enums.IEnumQuestionType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.time.LocalDateTime;
+
 @Data
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class QuestionMinDto extends AuditableIdAssignableDto<Long> {
+public class SurveyQuestionAnswerMinDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
-    private String survey;
-    private String text;
-    private IEnumQuestionType.Types type;
-    private boolean required;
+    private Long questionId;
+    private String respondentProfile;
+    private String respondentId;
+    private String respondent;
+    private LocalDateTime submittedAt;
 }

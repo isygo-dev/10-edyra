@@ -15,7 +15,7 @@ import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.SurveyServiceApi;
-import eu.isygoit.dto.data.QuestionDto;
+import eu.isygoit.dto.data.SurveyQuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
@@ -65,7 +65,7 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
     /**
      * Live preview of {@code target().getQuestions()}; refreshed by the manage dialog callback.
      */
-    private RowCardList<QuestionDto> questionsPreview;
+    private RowCardList<SurveyQuestionDto> questionsPreview;
 
     AbstractSurveyFormDialog(String title,
                              Runnable onSuccess,
@@ -162,7 +162,7 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
         header.setSpacing(false);
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
 
-        questionsPreview = new RowCardList<QuestionDto>()
+        questionsPreview = new RowCardList<SurveyQuestionDto>()
                 .emptyText(I18n.t("survey.question.empty"))
                 .cardFactory(this::buildQuestionPreviewCard);
 
@@ -175,7 +175,7 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
      * Read-only preview of a question. No actions — the manage dialog is
      * the single entry point for editing.
      */
-    private RowCard buildQuestionPreviewCard(QuestionDto q) {
+    private RowCard buildQuestionPreviewCard(SurveyQuestionDto q) {
         RowCard card = RowCard.create()
                 .title(q.getText() != null && !q.getText().isBlank()
                         ? q.getText()
@@ -203,7 +203,7 @@ abstract class AbstractSurveyFormDialog extends PilotActionDialog {
     private void refreshQuestionsPreview() {
         if (questionsPreview == null) return;
         SurveyDto dto = target();
-        List<QuestionDto> questions = dto != null && dto.getQuestions() != null
+        List<SurveyQuestionDto> questions = dto != null && dto.getQuestions() != null
                 ? new ArrayList<>(dto.getQuestions())
                 : new ArrayList<>();
         questionsPreview.setItems(questions);

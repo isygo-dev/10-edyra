@@ -11,7 +11,7 @@ import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.binder.Validator;
-import eu.isygoit.dto.data.QuestionDto;
+import eu.isygoit.dto.data.SurveyQuestionDto;
 import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.enums.IEnumQuestionType;
 import eu.isygoit.i18n.I18n;
@@ -23,9 +23,9 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 
 /**
- * Create / edit form of one {@link QuestionDto}. {@code id} is never shown.
+ * Create / edit form of one {@link SurveyQuestionDto}. {@code id} is never shown.
  *
- * <p><b>New questions carry no id.</b> The {@link QuestionDto} is added to
+ * <p><b>New questions carry no id.</b> The {@link SurveyQuestionDto} is added to
  * {@link SurveyDto#getQuestions()} with a {@code null} id; the backend
  * generates the real one when the survey is persisted (JPA cascade). A
  * fabricated client-side id would make the backend treat the row as an
@@ -41,24 +41,24 @@ import java.util.stream.Collectors;
  */
 public class QuestionEditDialog extends PilotActionDialog {
 
-    private final QuestionDto question;
+    private final SurveyQuestionDto question;
     private final SurveyDto survey;
     private final boolean isNew;
 
-    private final Binder<QuestionDto> binder = new Binder<>();
+    private final Binder<SurveyQuestionDto> binder = new Binder<>();
     private TextField textField;
     private ComboBox<IEnumQuestionType.Types> typeCombo;
     private TextArea optionsArea;
     private Checkbox requiredCheckbox;
 
-    public QuestionEditDialog(QuestionDto existing, SurveyDto survey, Runnable onSave) {
+    public QuestionEditDialog(SurveyQuestionDto existing, SurveyDto survey, Runnable onSave) {
         super(I18n.t(existing == null ? "survey.question.edit.new" : "survey.question.edit.existing"), onSave);
         this.survey = survey;
         this.isNew = existing == null;
 
         if (isNew) {
             // No fabricated id — the backend assigns it during the survey save.
-            this.question = QuestionDto.builder()
+            this.question = SurveyQuestionDto.builder()
                     .text("")
                     .type(IEnumQuestionType.Types.RATING)
                     .options(new ArrayList<>())
@@ -116,11 +116,11 @@ public class QuestionEditDialog extends PilotActionDialog {
     private void bindFields() {
         binder.forField(textField)
                 .asRequired(I18n.t("survey.question.error.text.required"))
-                .bind(QuestionDto::getText, QuestionDto::setText);
+                .bind(SurveyQuestionDto::getText, SurveyQuestionDto::setText);
 
         binder.forField(typeCombo)
                 .asRequired(I18n.t("survey.question.error.type.required"))
-                .bind(QuestionDto::getType, QuestionDto::setType);
+                .bind(SurveyQuestionDto::getType, SurveyQuestionDto::setType);
 
         binder.forField(optionsArea)
                 .withValidator((Validator<String>) (value, context) -> {
@@ -152,7 +152,7 @@ public class QuestionEditDialog extends PilotActionDialog {
                 });
 
         binder.forField(requiredCheckbox)
-                .bind(QuestionDto::isRequired, QuestionDto::setRequired);
+                .bind(SurveyQuestionDto::isRequired, SurveyQuestionDto::setRequired);
 
         binder.readBean(question);
         updateOptionsVisibility();

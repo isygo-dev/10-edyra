@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Profile;
         configuration = FeignConfig.class,
         name = "edyra-pilot-service",
         contextId = "edyra-pilot-question",
-        path = "/api/v1/private/question"
+        path = "/api/v1/private/survey-question"
 )
 public interface QuestionFeignService extends QuestionServiceApi {
 }

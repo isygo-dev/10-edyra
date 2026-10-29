@@ -13,7 +13,7 @@ import java.util.List;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class QuestionDto extends QuestionMinDto {
+public class SurveyQuestionDto extends SurveyQuestionMinDto {
 
     private List<String> options;
 }

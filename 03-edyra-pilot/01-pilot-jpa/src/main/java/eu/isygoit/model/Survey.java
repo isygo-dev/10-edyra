@@ -93,5 +93,5 @@ public class Survey extends AuditableEntity<Long>
     @JoinColumn(name = SchemaColumnConstantName.C_SURVEY,
             referencedColumnName = SchemaColumnConstantName.C_CODE,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_QUESTION_REF_SURVEY))
-    private List<Question> questions = new ArrayList<>();
+    private List<SurveyQuestion> surveyQuestions = new ArrayList<>();
 }
