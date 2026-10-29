@@ -16,10 +16,18 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.AnnexesPanel;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Shared form of the annex create/update dialogs. {@code id} and {@code tenant}
  * are never shown. {@code tableCode}, {@code language} and {@code value} are
  * required; the rest is optional.
+ *
+ * <p>The {@code tableCode} is a <b>free-text picker</b>: the list of distinct
+ * codes already stored (see {@link AnnexServiceApi#getDistinctTableCodes()})
+ * is offered as a dropdown, and the user may type a brand-new code — it is
+ * captured through {@code setAllowCustomValue(true)}.
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
@@ -31,7 +39,7 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
     private final String messagePrefix;
     private final boolean creating;
 
-    TextField tableCodeField;
+    ComboBox<String> tableCodeField;
     ComboBox<IEnumLanguage.Types> languageCombo;
     TextArea valueField;
     TextArea descriptionField;
@@ -76,10 +84,16 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
                 I18n.t("annex.dialog.section.content"), VaadinIcon.BOOKMARK);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        tableCodeField = new TextField(I18n.t("annex.field.table.code"));
+        // tableCode — selectable from existing codes AND freely editable.
+        tableCodeField = new ComboBox<>(I18n.t("annex.field.table.code"));
+        tableCodeField.setItems(loadExistingTableCodes());
+        tableCodeField.setAllowCustomValue(true);
+        tableCodeField.addCustomValueSetListener(e -> tableCodeField.setValue(e.getDetail()));
         tableCodeField.setRequired(true);
         tableCodeField.setRequiredIndicatorVisible(true);
         tableCodeField.setPlaceholder(I18n.t("annex.field.table.code.placeholder"));
+        tableCodeField.setHelperText(I18n.t("annex.field.table.code.help"));
+        tableCodeField.setClearButtonVisible(true);
         tableCodeField.setWidthFull();
 
         languageCombo = new ComboBox<>(I18n.t("annex.field.language"));
@@ -118,12 +132,32 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
         return section;
     }
 
+    /**
+     * Loads the distinct table codes already stored, to seed the picker.
+     * A 204 (no content) or a transport error yields an empty list — the
+     * user can still type a new code.
+     */
+    private List<String> loadExistingTableCodes() {
+        try {
+            var response = service
+                    .getDistinctTableCodes();
+            if (response != null
+                    && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null) {
+                return new ArrayList<>(response.getBody());
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load distinct annex table codes", e);
+        }
+        return new ArrayList<>();
+    }
+
     /* ══════════════════════════════════════════════════════════════
      * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
 
     final void fillFrom(AnnexDto dto) {
-        tableCodeField.setValue(dto.getTableCode() != null ? dto.getTableCode() : "");
+        setTableCodeValue(dto.getTableCode());
         languageCombo.setValue(dto.getLanguage());
         valueField.setValue(dto.getValue() != null ? dto.getValue() : "");
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
@@ -131,8 +165,27 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
         orderField.setValue(dto.getAnnexOrder());
     }
 
+    /**
+     * Selects the code on the picker. A code that is not yet part of the
+     * loaded list (e.g. a code that was removed from every other annex) is
+     * appended to the items so it stays visible and round-trips on save.
+     */
+    private void setTableCodeValue(String code) {
+        if (code == null || code.isBlank()) {
+            tableCodeField.setValue(null);
+            return;
+        }
+        List<String> current = new ArrayList<>(tableCodeField.getListDataView().getItems().toList());
+        if (!current.contains(code)) {
+            current.add(code);
+            tableCodeField.setItems(current);
+        }
+        tableCodeField.setValue(code);
+    }
+
     private void applyTo(AnnexDto dto) {
-        dto.setTableCode(tableCodeField.getValue().trim());
+        String code = tableCodeField.getValue();
+        dto.setTableCode(code != null ? code.trim() : null);
         dto.setLanguage(languageCombo.getValue());
         dto.setValue(valueField.getValue().trim());
         dto.setDescription(blankToNull(descriptionField.getValue()));
