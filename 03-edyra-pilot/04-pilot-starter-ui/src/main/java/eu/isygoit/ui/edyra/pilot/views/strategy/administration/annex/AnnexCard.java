@@ -18,6 +18,15 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationVie
 
 import java.util.List;
 
+/**
+ * Card view of an {@link AnnexDto}.
+ *
+ * <p>Every DTO field is shown except {@code tenant} (technical) and
+ * {@code description} (too long / informational — see the details dialog).
+ * The header badge carries {@code tableCode}, the title shows the
+ * (translated) display text, and the language chip sits next to it.
+ * Body rows list {@code value}, {@code reference} and {@code annexOrder}.
+ */
 public class AnnexCard extends BaseCard<AdministrationView, Void> {
 
     private final AnnexDto annex;
@@ -33,6 +42,10 @@ public class AnnexCard extends BaseCard<AdministrationView, Void> {
         add(bodyContainer);
 
         initCard();
+    }
+
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     @Override
@@ -78,18 +91,24 @@ public class AnnexCard extends BaseCard<AdministrationView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
+        // Value (the raw stored value / key for this language row)
+        bodyContainer.add(createInfoRow(VaadinIcon.TEXT_INPUT,
+                I18n.t("annex.field.value"), nz(annex.getValue())));
+
+        // Reference (stable external code, when present)
         if (annex.getReference() != null && !annex.getReference().isBlank()) {
             bodyContainer.add(createInfoRow(VaadinIcon.BOOKMARK,
                     I18n.t("annex.field.reference"), annex.getReference()));
         }
-        if (annex.getDescription() != null && !annex.getDescription().isBlank()) {
-            bodyContainer.add(createInfoRow(VaadinIcon.FILE_TEXT,
-                    I18n.t("annex.field.description"), annex.getDescription()));
-        }
+
+        // Order (when present)
         if (annex.getAnnexOrder() != null) {
             bodyContainer.add(createInfoRow(VaadinIcon.SORT,
                     I18n.t("annex.field.annex.order"), String.valueOf(annex.getAnnexOrder())));
         }
+
+        // NOTE: description and tenant are intentionally not shown here — see
+        // the details dialog for the full record.
     }
 
     private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
@@ -125,12 +144,20 @@ public class AnnexCard extends BaseCard<AdministrationView, Void> {
         }
     }
 
+    /**
+     * Title chain: {@code translated} first (the human-readable display), then
+     * {@code value} as a fallback, then {@code tableCode} as a last resort.
+     */
     private static String displayTitle(AnnexDto a) {
         if (a == null) return "-";
-        if (a.getReference() != null && !a.getReference().isBlank()) {
-            return a.getReference();
+        String translated = a.getTranslated();
+        if (translated != null && !translated.isBlank()) {
+            return translated;
         }
         String value = a.getValue() != null ? a.getValue() : "";
-        return value.length() > 60 ? value.substring(0, 57) + "…" : value;
+        if (!value.isBlank()) {
+            return value.length() > 60 ? value.substring(0, 57) + "…" : value;
+        }
+        return a.getTableCode() != null ? a.getTableCode() : "-";
     }
 }

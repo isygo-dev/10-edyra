@@ -9,7 +9,8 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 /**
  * Read-only view of an {@link AnnexDto}: every DTO field except {@code id} and
- * {@code tenant} is shown.
+ * {@code tenant} is shown. {@code description} is kept here because the details
+ * dialog is the exhaustive surface; the card/grid are the abbreviated ones.
  */
 public class AnnexDetailsViewDialog extends PilotDetailsDialog {
 
@@ -39,8 +40,10 @@ public class AnnexDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("annex.dialog.details.section.identification"), idGrid));
 
         Div contentGrid = createDetailGrid();
-        addFieldToGrid(contentGrid, VaadinIcon.FILE_TEXT,
+        addFieldToGrid(contentGrid, VaadinIcon.TEXT_INPUT,
                 I18n.t("annex.field.value"), dash(dto.getValue()));
+        addFieldToGrid(contentGrid, VaadinIcon.SWORD,
+                I18n.t("annex.field.translated"), dash(dto.getTranslated()));
         addFieldToGrid(contentGrid, VaadinIcon.FILE_TEXT,
                 I18n.t("annex.field.description"), dash(dto.getDescription()));
         addTab(I18n.t("annex.dialog.details.section.content"),

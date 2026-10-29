@@ -118,7 +118,8 @@ public class AnnexesPanel extends BaseAdministrationPanel<AnnexDto> {
     protected String getSearchKey(AnnexDto item) {
         return (item.getTableCode() != null ? item.getTableCode() : "")
                 + " " + (item.getReference() != null ? item.getReference() : "")
-                + " " + (item.getValue() != null ? item.getValue() : "");
+                + " " + (item.getValue() != null ? item.getValue() : "")
+                + " " + (item.getTranslated() != null ? item.getTranslated() : "");
     }
 
     @Override
@@ -130,6 +131,8 @@ public class AnnexesPanel extends BaseAdministrationPanel<AnnexDto> {
                         ? I18n.t("language." + a.getLanguage().name()) : "-")
                 .setHeader(I18n.t("grid.col.language")).setAutoWidth(true);
         grid.addColumn(AnnexDto::getValue).setHeader(I18n.t("grid.col.value"))
+                .setAutoWidth(true).setFlexGrow(1);
+        grid.addColumn(AnnexDto::getTranslated).setHeader(I18n.t("grid.col.translated"))
                 .setAutoWidth(true).setFlexGrow(1);
         grid.addColumn(AnnexDto::getReference).setHeader(I18n.t("grid.col.reference"))
                 .setAutoWidth(true);

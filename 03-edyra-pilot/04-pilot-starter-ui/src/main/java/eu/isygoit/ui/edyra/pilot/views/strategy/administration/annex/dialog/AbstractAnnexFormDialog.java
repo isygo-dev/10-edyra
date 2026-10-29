@@ -21,8 +21,8 @@ import java.util.List;
 
 /**
  * Shared form of the annex create/update dialogs. {@code id} and {@code tenant}
- * are never shown. {@code tableCode}, {@code language} and {@code value} are
- * required; the rest is optional.
+ * are never shown. {@code tableCode}, {@code language}, {@code value} and
+ * {@code translated} are required; the rest is optional.
  *
  * <p>The {@code tableCode} is a <b>free-text picker</b>: the list of distinct
  * codes already stored (see {@link AnnexServiceApi#getDistinctTableCodes()})
@@ -42,6 +42,7 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
     ComboBox<String> tableCodeField;
     ComboBox<IEnumLanguage.Types> languageCombo;
     TextArea valueField;
+    TextArea translatedField;
     TextArea descriptionField;
     TextField referenceField;
     IntegerField orderField;
@@ -119,6 +120,14 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
         valueField.setMinHeight("100px");
         valueField.setMaxLength(2000);
 
+        translatedField = new TextArea(I18n.t("annex.field.translated"));
+        translatedField.setRequired(true);
+        translatedField.setRequiredIndicatorVisible(true);
+        translatedField.setPlaceholder(I18n.t("annex.field.translated.placeholder"));
+        translatedField.setHelperText(I18n.t("annex.field.translated.help"));
+        translatedField.setMinHeight("100px");
+        translatedField.setMaxLength(2000);
+
         descriptionField = new TextArea(I18n.t("annex.field.description"));
         descriptionField.setPlaceholder(I18n.t("annex.field.description.placeholder"));
         descriptionField.setMinHeight("70px");
@@ -126,6 +135,7 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
 
         form.add(tableCodeField, languageCombo, referenceField, orderField);
         form.add(valueField, 2);
+        form.add(translatedField, 2);
         form.add(descriptionField, 2);
 
         section.add(form);
@@ -139,8 +149,7 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
      */
     private List<String> loadExistingTableCodes() {
         try {
-            var response = service
-                    .getDistinctTableCodes();
+            var response = service.getDistinctTableCodes();
             if (response != null
                     && response.getStatusCode().is2xxSuccessful()
                     && response.getBody() != null) {
@@ -160,6 +169,7 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
         setTableCodeValue(dto.getTableCode());
         languageCombo.setValue(dto.getLanguage());
         valueField.setValue(dto.getValue() != null ? dto.getValue() : "");
+        translatedField.setValue(dto.getTranslated() != null ? dto.getTranslated() : "");
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
         referenceField.setValue(dto.getReference() != null ? dto.getReference() : "");
         orderField.setValue(dto.getAnnexOrder());
@@ -188,6 +198,7 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
         dto.setTableCode(code != null ? code.trim() : null);
         dto.setLanguage(languageCombo.getValue());
         dto.setValue(valueField.getValue().trim());
+        dto.setTranslated(translatedField.getValue().trim());
         dto.setDescription(blankToNull(descriptionField.getValue()));
         dto.setReference(blankToNull(referenceField.getValue()));
         dto.setAnnexOrder(orderField.getValue());
@@ -208,6 +219,10 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
         }
         if (valueField.getValue() == null || valueField.getValue().isBlank()) {
             append(I18n.t("annex.error.value.required"));
+            return false;
+        }
+        if (translatedField.getValue() == null || translatedField.getValue().isBlank()) {
+            append(I18n.t("annex.error.translated.required"));
             return false;
         }
         if (orderField.getValue() != null && orderField.getValue() < 0) {
