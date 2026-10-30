@@ -37,10 +37,11 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
                              SubjectServiceApi subjectService,
                              ServiceServiceApi serviceLookupApi,
                              DepartmentServiceApi departmentLookupApi,
+                             AnnexServiceApi annexService,
                              StaffDto original,
                              Runnable onSuccess) {
         this(service, levelService, subjectService, serviceLookupApi, departmentLookupApi,
-                original, onSuccess,
+                annexService, original, onSuccess,
                 parentView == null ? null : parentView::showLoading);
     }
 
@@ -49,18 +50,19 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
                              SubjectServiceApi subjectService,
                              ServiceServiceApi serviceLookupApi,
                              DepartmentServiceApi departmentLookupApi,
+                             AnnexServiceApi annexService,
                              StaffDto original,
                              Runnable onSuccess,
                              Consumer<Boolean> loadingHandler) {
         super(I18n.t("staff.dialog.update.title", original.getFirstName() + " " + original.getLastName()),
                 onSuccess, "staff.dialog.update", loadingHandler,
                 service, levelService, subjectService,
-                serviceLookupApi, departmentLookupApi);
+                serviceLookupApi, departmentLookupApi, annexService);
         this.original = original;
         setOkButtonText(I18n.t("staff.dialog.update.button"));
 
         buildForm();
-        fillFrom(original);   // department is filled before service — see AbstractStaffFormDialog
+        fillFrom(original);
         if (original.getOriginalFileName() != null && !original.getOriginalFileName().isBlank()) {
             singleFileManager.setFile(original.getOriginalFileName(), original.getType(), original.getId());
         }
@@ -82,9 +84,6 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
         return 0;
     }
 
-    /**
-     * Excludes the staff being edited from the manager picker.
-     */
     @Override
     Long excludedStaffId() {
         return original == null ? null : original.getId();

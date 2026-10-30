@@ -26,6 +26,7 @@ import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.common.validation.CommonValidators;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import lombok.extern.slf4j.Slf4j;
@@ -55,10 +56,15 @@ import java.util.stream.Collectors;
  *       <b>Languages</b> stays enum chips over {@link IEnumLanguage.Types}.</li>
  *   <li><b>Main subject</b> is a single-select picker; <b>secondary subjects</b>
  *       and <b>teaching levels</b> are multi-select pickers.</li>
+ *   <li><b>Staff category</b>, <b>job title</b> and <b>grade</b> are annex-backed
+ *       pickers ({@link AnnexPickers}) fed respectively from
+ *       {@code STAFFCAT}, {@code STAFFJOB} and {@code STAFFGRADE}. A brand-new
+ *       value entered by the user is persisted to the annex with the current
+ *       UI language.</li>
  * </ul>
  *
- * <p>All four lookup APIs are resolved through {@link SpringContextUtil} — the
- * dialog constructors keep their existing signatures.
+ * <p>Lookup APIs are resolved through {@link SpringContextUtil} — the dialog
+ * constructors keep their existing signatures.
  */
 @Slf4j
 final class TeacherStaffEditor {
@@ -71,6 +77,8 @@ final class TeacherStaffEditor {
     private final ServiceServiceApi serviceLookupApi = SpringContextUtil.getBean(ServiceServiceApi.class);
     private final SubjectServiceApi subjectServiceApi = SpringContextUtil.getBean(SubjectServiceApi.class);
     private final SchoolLevelServiceApi levelServiceApi = SpringContextUtil.getBean(SchoolLevelServiceApi.class);
+    private final AnnexServiceApi annexService = SpringContextUtil.getBean(AnnexServiceApi.class);
+
     private final TextField code = new TextField(I18n.t("staff.field.code"));
     private final TextField title = new TextField(I18n.t("staff.field.title"));
     private final TextField firstName = new TextField(I18n.t("staff.field.firstName"));
@@ -88,9 +96,15 @@ final class TeacherStaffEditor {
     private final PhoneField emergencyContactPhone = new PhoneField(I18n.t("staff.field.emergencyContactPhone"));
     private final ComboBox<IEnumStaffRole.Types> role = new ComboBox<>(I18n.t("staff.field.role"));
     private final ComboBox<IEnumStaffStatus.Types> status = new ComboBox<>(I18n.t("staff.field.status"));
-    private final TextField staffCategory = new TextField(I18n.t("staff.field.staffCategory"));
-    private final TextField jobTitle = new TextField(I18n.t("staff.field.jobTitle"));
-    private final TextField grade = new TextField(I18n.t("staff.field.grade"));
+
+    /* Annex-backed pickers — custom values are persisted to the annex table. */
+    private final ComboBox<String> staffCategory = AnnexPickers.picker(
+            "staff.field.staffCategory", "STAFFCAT", annexService, AnnexPickers.currentLanguage());
+    private final ComboBox<String> jobTitle = AnnexPickers.picker(
+            "staff.field.jobTitle", "STAFFJOB", annexService, AnnexPickers.currentLanguage());
+    private final ComboBox<String> grade = AnnexPickers.picker(
+            "staff.field.grade", "STAFFGRADE", annexService, AnnexPickers.currentLanguage());
+
     private final TextField site = new TextField(I18n.t("staff.field.site"));
     private final ComboBox<DepartmentMinDto> department = new ComboBox<>(I18n.t("staff.field.department"));
     private final ComboBox<ServiceMinDto> service = new ComboBox<>(I18n.t("staff.field.service"));
@@ -208,15 +222,6 @@ final class TeacherStaffEditor {
                 .build();
     }
 
-    /**
-     * Configures a free-value chips field (custom values allowed).
-     *
-     * <p><b>Important:</b> the current selection is captured <b>before</b>
-     * {@link MultiSelectComboBox#setItems} is called, because that method resets
-     * the current value. Reading {@code getValue()} after {@code setItems(...)}
-     * would return an empty set, causing every previously entered chip to be
-     * dropped on each new custom value.
-     */
     private static void configureChips(MultiSelectComboBox<String> field) {
         field.setAllowCustomValue(true);
         field.setItemLabelGenerator(value -> value);
@@ -226,17 +231,13 @@ final class TeacherStaffEditor {
             if (newValue == null || newValue.isBlank()) return;
             String trimmed = newValue.trim();
 
-            // 1. Capture the current selection FIRST — setItems(...) below resets it.
             Set<String> selected = new LinkedHashSet<>(
                     field.getValue() == null ? Set.of() : field.getValue());
             selected.add(trimmed);
 
-            // 2. Extend the item list with the new value
             Set<String> items = new LinkedHashSet<>(field.getListDataView().getItems().toList());
             items.add(trimmed);
             field.setItems(items);
-
-            // 3. Reapply the combined selection
             field.setValue(selected);
         });
     }
@@ -453,7 +454,6 @@ final class TeacherStaffEditor {
         remainingLeave.setMin(0);
         remainingLeave.setStep(1);
         workSchedule.setPlaceholder(I18n.t("staff.field.workSchedule.placeholder"));
-        staffCategory.setPlaceholder(I18n.t("staff.field.staffCategory.placeholder"));
 
         // Department / Service cascade
         department.setItems(loadDepartments());
@@ -755,9 +755,11 @@ final class TeacherStaffEditor {
         emergencyContactPhone.setValue(nvl(staff.getEmergencyContactPhone()));
         role.setValue(staff.getRole() == null ? IEnumStaffRole.Types.TEACHER : staff.getRole());
         status.setValue(staff.getStatus() == null ? IEnumStaffStatus.Types.ACTIVE : staff.getStatus());
-        staffCategory.setValue(nvl(staff.getStaffCategory()));
-        jobTitle.setValue(nvl(staff.getJobTitle()));
-        grade.setValue(nvl(staff.getGrade()));
+
+        AnnexPickers.select(staffCategory, staff.getStaffCategory());
+        AnnexPickers.select(jobTitle, staff.getJobTitle());
+        AnnexPickers.select(grade, staff.getGrade());
+
         site.setValue(nvl(staff.getSite()));
 
         selectDepartment(staff.getDepartment());

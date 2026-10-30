@@ -1,0 +1,164 @@
+package eu.isygoit.ui.edyra.pilot.views.common;
+
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.combobox.ComboBox;
+import eu.isygoit.api.AnnexServiceApi;
+import eu.isygoit.dto.data.AnnexDto;
+import eu.isygoit.enums.IEnumLanguage;
+import eu.isygoit.i18n.I18n;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Builds a {@link ComboBox} fed from an annex table and persisted through
+ * {@link AnnexServiceApi}. The picker displays the {@code translated} value
+ * (per the annex fallback in {@code AnnexModel#getTranslated()}), filters
+ * rows on the current UI language, and — when the user enters a value that
+ * is not yet present — creates a new annex row with:
+ * <ul>
+ *   <li>{@code tableCode} = the table code passed to {@link #picker},</li>
+ *   <li>{@code language}  = the current UI language,</li>
+ *   <li>{@code value}     = the user-entered string,</li>
+ *   <li>{@code translated}= the same string (so the display is stable).</li>
+ * </ul>
+ *
+ * <p>{@link #select(ComboBox, String)} is used by the form when populating an
+ * existing entity: a stored value that is not in the current picker list
+ * (e.g. a legacy free-text value, or a translation recorded under another
+ * language) is appended so it stays visible and round-trips on save.
+ */
+@Slf4j
+public final class AnnexPickers {
+
+    private AnnexPickers() {
+    }
+
+    /**
+     * Builds the picker. Reuses an empty item list when the annex lookup
+     * fails, so the caller's form never blocks on a transient error — the
+     * user can still type a value.
+     */
+    public static ComboBox<String> picker(String labelKey,
+                                          String tableCode,
+                                          AnnexServiceApi annexService,
+                                          IEnumLanguage.Types language) {
+        ComboBox<String> picker = new ComboBox<>(I18n.t(labelKey));
+        picker.setItems(loadValues(annexService, tableCode, language));
+        picker.setAllowCustomValue(true);
+        picker.setClearButtonVisible(true);
+
+        picker.addCustomValueSetListener(event -> {
+            String raw = event.getDetail();
+            if (raw == null || raw.isBlank()) return;
+            String value = raw.trim();
+
+            List<String> current = picker.getListDataView().getItems().toList();
+            boolean isNew = !current.contains(value);
+
+            if (isNew) {
+                List<String> extended = new ArrayList<>(current);
+                extended.add(value);
+                picker.setItems(extended);
+            }
+            picker.setValue(value);
+
+            if (isNew) {
+                persist(annexService, tableCode, value, language);
+            }
+        });
+        return picker;
+    }
+
+    /**
+     * Selects a stored value on the picker; appends it to the items when it
+     * is not already present. {@code null}/blank clears the picker.
+     */
+    public static void select(ComboBox<String> picker, String value) {
+        if (picker == null) return;
+        if (value == null || value.isBlank()) {
+            picker.setValue(null);
+            return;
+        }
+        List<String> current = new ArrayList<>(picker.getListDataView().getItems().toList());
+        if (!current.contains(value)) {
+            current.add(value);
+            picker.setItems(current);
+        }
+        picker.setValue(value);
+    }
+
+    /**
+     * Maps the current Vaadin UI locale to the corresponding annex language.
+     * Falls back to {@link IEnumLanguage.Types#FR} when no locale is set.
+     */
+    public static IEnumLanguage.Types currentLanguage() {
+        try {
+            Locale locale = UI.getCurrent() != null ? UI.getCurrent().getLocale() : null;
+            if (locale != null && locale.getLanguage() != null) {
+                return switch (locale.getLanguage()) {
+                    case "en" -> IEnumLanguage.Types.EN;
+                    case "ar" -> IEnumLanguage.Types.AR;
+                    case "it" -> IEnumLanguage.Types.IT;
+                    case "es", "sp" -> IEnumLanguage.Types.SP;
+                    case "de" -> IEnumLanguage.Types.DE;
+                    default -> IEnumLanguage.Types.FR;
+                };
+            }
+        } catch (Exception ignored) {
+            // fall through to FR
+        }
+        return IEnumLanguage.Types.FR;
+    }
+
+    private static List<String> loadValues(AnnexServiceApi annexService,
+                                           String tableCode,
+                                           IEnumLanguage.Types language) {
+        if (annexService == null) return new ArrayList<>();
+        try {
+            var response = annexService.getAnnexByTableCode(tableCode);
+            if (response == null
+                    || !response.getStatusCode().is2xxSuccessful()
+                    || response.getBody() == null) {
+                return new ArrayList<>();
+            }
+            return response.getBody().stream()
+                    .filter(a -> a.getLanguage() == null || a.getLanguage() == language)
+                    .filter(a -> {
+                        String v = a.getTranslated();
+                        return v != null && !v.isBlank();
+                    })
+                    .sorted(Comparator
+                            .comparing(AnnexDto::getAnnexOrder,
+                                    Comparator.nullsLast(Comparator.naturalOrder()))
+                            .thenComparing(AnnexDto::getTranslated))
+                    .map(AnnexDto::getTranslated)
+                    .distinct()
+                    .toList();
+        } catch (Exception e) {
+            log.warn("Failed to load annex '{}' values for picker", tableCode, e);
+            return new ArrayList<>();
+        }
+    }
+
+    private static void persist(AnnexServiceApi annexService,
+                                String tableCode,
+                                String value,
+                                IEnumLanguage.Types language) {
+        if (annexService == null) return;
+        try {
+            AnnexDto dto = AnnexDto.builder()
+                    .tableCode(tableCode)
+                    .language(language)
+                    .value(value)
+                    .translated(value)
+                    .build();
+            annexService.create(dto);
+        } catch (Exception e) {
+            log.warn("Failed to persist new annex entry for '{}': {}", tableCode, value, e);
+        }
+    }
+}

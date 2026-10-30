@@ -27,9 +27,10 @@ public class CreateStaffDialog extends AbstractStaffFormDialog {
                              SubjectServiceApi subjectService,
                              ServiceServiceApi serviceLookupApi,
                              DepartmentServiceApi departmentLookupApi,
+                             AnnexServiceApi annexService,
                              Runnable onSuccess) {
         this(service, levelService, subjectService, serviceLookupApi, departmentLookupApi,
-                onSuccess, null,
+                annexService, onSuccess, null,
                 parentView == null ? null : parentView::showLoading);
     }
 
@@ -38,10 +39,11 @@ public class CreateStaffDialog extends AbstractStaffFormDialog {
                              SubjectServiceApi subjectService,
                              ServiceServiceApi serviceLookupApi,
                              DepartmentServiceApi departmentLookupApi,
+                             AnnexServiceApi annexService,
                              Consumer<StaffDto> onStaffCreated,
                              Consumer<Boolean> loadingHandler) {
         this(service, levelService, subjectService, serviceLookupApi, departmentLookupApi,
-                null, onStaffCreated, loadingHandler);
+                annexService, null, onStaffCreated, loadingHandler);
     }
 
     private CreateStaffDialog(StaffFacadeServiceApi service,
@@ -49,12 +51,13 @@ public class CreateStaffDialog extends AbstractStaffFormDialog {
                               SubjectServiceApi subjectService,
                               ServiceServiceApi serviceLookupApi,
                               DepartmentServiceApi departmentLookupApi,
+                              AnnexServiceApi annexService,
                               Runnable onSuccess,
                               Consumer<StaffDto> onStaffCreated,
                               Consumer<Boolean> loadingHandler) {
         super(I18n.t("staff.dialog.create.title"), onSuccess, "staff.dialog.create",
                 loadingHandler, service, levelService, subjectService,
-                serviceLookupApi, departmentLookupApi);
+                serviceLookupApi, departmentLookupApi, annexService);
         this.onStaffCreated = onStaffCreated;
         setOkButtonText(I18n.t("staff.dialog.create.button"));
 

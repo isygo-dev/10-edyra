@@ -26,6 +26,7 @@ import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.common.validation.CommonValidators;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
@@ -61,6 +62,12 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * {@link #excludedStaffId()}, labels display {@code firstName lastName (email)},
  * and a stub {@code #id} label is used when a persisted manager has since been
  * deleted.
+ * <p>
+ * The professional tab's <b>staff category</b>, <b>job title</b> and
+ * <b>grade</b> are annex-backed pickers (see {@link AnnexPickers}) fed
+ * respectively from {@code STAFFCAT}, {@code STAFFJOB} and
+ * {@code STAFFGRADE}. A brand-new value typed by the user is persisted to the
+ * annex with the current UI language.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -73,6 +80,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     private final SubjectServiceApi subjectService;
     private final ServiceServiceApi serviceLookupApi;
     private final DepartmentServiceApi departmentLookupApi;
+    private final AnnexServiceApi annexService;
     /* identity */
     TextField codeField;
     TextField titleField;
@@ -93,9 +101,9 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
     /* professional */
     ComboBox<IEnumStaffRole.Types> roleCombo;
     ComboBox<IEnumStaffStatus.Types> statusCombo;
-    TextField staffCategoryField;
-    TextField jobTitleField;
-    TextField gradeField;
+    ComboBox<String> staffCategoryField;
+    ComboBox<String> jobTitleField;
+    ComboBox<String> gradeField;
     ComboBox<DepartmentMinDto> departmentField;
     ComboBox<ServiceMinDto> serviceField;
     TextField siteField;
@@ -140,7 +148,8 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                             SchoolLevelServiceApi levelService,
                             SubjectServiceApi subjectService,
                             ServiceServiceApi serviceLookupApi,
-                            DepartmentServiceApi departmentLookupApi) {
+                            DepartmentServiceApi departmentLookupApi,
+                            AnnexServiceApi annexService) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.loadingHandler = loadingHandler;
@@ -149,6 +158,7 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         this.subjectService = subjectService;
         this.serviceLookupApi = serviceLookupApi;
         this.departmentLookupApi = departmentLookupApi;
+        this.annexService = annexService;
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -177,15 +187,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
     }
 
-    /**
-     * Configures a free-value chips field (custom values allowed).
-     *
-     * <p><b>Important:</b> the current selection is captured <b>before</b>
-     * {@link MultiSelectComboBox#setItems} is called, because that method
-     * resets the current value. Reading {@code getValue()} after
-     * {@code setItems(...)} would return an empty set, causing every previously
-     * entered chip to be dropped on each new custom value.
-     */
     private static void configureChips(MultiSelectComboBox<String> field) {
         field.setAllowCustomValue(true);
         field.setItemLabelGenerator(value -> value);
@@ -195,26 +196,17 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
             if (newValue == null || newValue.isBlank()) return;
             String trimmed = newValue.trim();
 
-            // 1. Capture the current selection FIRST — setItems(...) below resets it.
             Set<String> selected = new LinkedHashSet<>(
                     field.getValue() == null ? Set.of() : field.getValue());
             selected.add(trimmed);
 
-            // 2. Extend the item list with the new value
             Set<String> items = new LinkedHashSet<>(field.getListDataView().getItems().toList());
             items.add(trimmed);
             field.setItems(items);
-
-            // 3. Reapply the combined selection
             field.setValue(selected);
         });
     }
 
-    /**
-     * Populates a free-value chips field from a {@code List<String>}. Blank or
-     * {@code null} entries are dropped, remaining values are trimmed. Each
-     * value becomes both an available item and a selected chip.
-     */
     private static void populateChips(MultiSelectComboBox<String> field, List<String> values) {
         Set<String> items = new LinkedHashSet<>();
         if (values != null) {
@@ -226,9 +218,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         field.setValue(items);
     }
 
-    /**
-     * Extracts the current chips as a non-null {@link List}.
-     */
     private static List<String> chipsToList(MultiSelectComboBox<String> field) {
         Set<String> value = field.getValue();
         return value == null || value.isEmpty() ? List.of() : new ArrayList<>(value);
@@ -373,10 +362,21 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         statusCombo.setRequired(true);
         statusCombo.setItemLabelGenerator(s -> I18n.t("staff.status." + s.name()));
 
-        staffCategoryField = new TextField(I18n.t("staff.field.staffCategory"));
+        // Annex-backed pickers — brand-new values are persisted to the annex
+        // with the current UI language (see AnnexPickers).
+        staffCategoryField = AnnexPickers.picker(
+                "staff.field.staffCategory", "STAFFCAT",
+                annexService, AnnexPickers.currentLanguage());
         staffCategoryField.setPlaceholder(I18n.t("staff.field.staffCategory.placeholder"));
-        jobTitleField = new TextField(I18n.t("staff.field.jobTitle"));
-        gradeField = new TextField(I18n.t("staff.field.grade"));
+
+        jobTitleField = AnnexPickers.picker(
+                "staff.field.jobTitle", "STAFFJOB",
+                annexService, AnnexPickers.currentLanguage());
+
+        gradeField = AnnexPickers.picker(
+                "staff.field.grade", "STAFFGRADE",
+                annexService, AnnexPickers.currentLanguage());
+
         siteField = new TextField(I18n.t("staff.field.site"));
 
         departmentField = new ComboBox<>(I18n.t("staff.field.department"));
@@ -417,9 +417,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         probationEndDatePicker = new DatePicker(I18n.t("staff.field.probationEndDate"));
         MaskedDatePicker.applyMask(probationEndDatePicker);
 
-        // Period coherence: contract start/end, and hire date vs. probation end (UI-level guard;
-        // this dialog uses direct getValue()/setValue() wiring, not a Binder, so there is no
-        // binder chain to attach a notBefore validator to).
         DatePeriodBinder.bind(contractStartDatePicker, contractEndDatePicker);
         DatePeriodBinder.bind(hireDatePicker, probationEndDatePicker);
 
@@ -465,12 +462,10 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         secondarySubjectsPicker = StaffTeachingPickers.subjectPicker(subjectService);
         teachingLevelsPicker = StaffTeachingPickers.levelPicker(levelService);
 
-        // Languages — enum chips (fixed option set, not free text)
         languagesCombo = new MultiSelectComboBox<>(I18n.t("staff.field.languages"));
         languagesCombo.setItems(IEnumLanguage.Types.values());
         languagesCombo.setItemLabelGenerator(l -> I18n.t("language." + l.name()));
 
-        // Free-value chips
         certificationsField = new MultiSelectComboBox<>(I18n.t("staff.field.certifications"));
         certificationsField.setPlaceholder(I18n.t("staff.field.certifications.placeholder"));
         configureChips(certificationsField);
@@ -558,9 +553,13 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
 
         roleCombo.setValue(dto.getRole());
         statusCombo.setValue(dto.getStatus());
-        staffCategoryField.setValue(nvl(dto.getStaffCategory()));
-        jobTitleField.setValue(nvl(dto.getJobTitle()));
-        gradeField.setValue(nvl(dto.getGrade()));
+
+        // Annex-backed pickers — a stored value not in the current list is
+        // appended so it stays visible and round-trips on save.
+        AnnexPickers.select(staffCategoryField, dto.getStaffCategory());
+        AnnexPickers.select(jobTitleField, dto.getJobTitle());
+        AnnexPickers.select(gradeField, dto.getGrade());
+
         siteField.setValue(nvl(dto.getSite()));
 
         selectDepartment(dto.getDepartment());
@@ -587,7 +586,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         languagesCombo.setValue(dto.getLanguages() == null
                 ? new HashSet<>() : new HashSet<>(dto.getLanguages()));
 
-        // Free-value chips — populate from the List<String> fields
         populateChips(certificationsField, dto.getCertifications());
         populateChips(skillsField, dto.getSkills());
         populateChips(qualificationsField, dto.getQualifications());
@@ -658,7 +656,6 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         dto.setLanguages(languagesCombo.getValue() == null
                 ? List.of() : List.copyOf(languagesCombo.getValue()));
 
-        // Free-value chips → List<String> on the DTO
         dto.setCertifications(chipsToList(certificationsField));
         dto.setSkills(chipsToList(skillsField));
         dto.setQualifications(chipsToList(qualificationsField));

@@ -36,14 +36,11 @@ import java.util.stream.Collectors;
  * EDYRA Pilot — Gestion du personnel.
  *
  * <p>The grid shows <b>the same fields as {@link StaffCard}</b>, in the same
- * visual order:
- * <ol>
- *   <li>avatar · code · name (title + firstName lastName, matching the card
- *       header) · email · phone</li>
- *   <li>department (resolved name, code tooltip) · service (same) · site</li>
- *   <li>gender · contract · role tags</li>
- *   <li>status tag · actions</li>
- * </ol>
+ * visual order.
+ *
+ * <p>Both the create and the update dialogs use {@link AnnexServiceApi} to
+ * feed the {@code staffCategory}, {@code jobTitle} and {@code grade} pickers
+ * (annex tables {@code STAFFCAT}, {@code STAFFJOB}, {@code STAFFGRADE}).
  */
 @Slf4j
 @RouteScope
@@ -56,6 +53,7 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     private final SubjectServiceApi subjectService;
     private final ServiceServiceApi serviceLookupApi;
     private final DepartmentServiceApi departmentLookupApi;
+    private final AnnexServiceApi annexService;
     private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
 
     private Map<String, String> departmentNameByCode = Map.of();
@@ -67,12 +65,14 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
                      SchoolLevelServiceApi levelService,
                      SubjectServiceApi subjectService,
                      ServiceServiceApi serviceLookupApi,
-                     DepartmentServiceApi departmentLookupApi) {
+                     DepartmentServiceApi departmentLookupApi,
+                     AnnexServiceApi annexService) {
         this.service = service;
         this.levelService = levelService;
         this.subjectService = subjectService;
         this.serviceLookupApi = serviceLookupApi;
         this.departmentLookupApi = departmentLookupApi;
+        this.annexService = annexService;
         initPaginatedView();
     }
 
@@ -80,10 +80,6 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         return ((first == null ? "" : first) + " " + (last == null ? "" : last)).trim();
     }
 
-    /**
-     * Card-aligned full name: honorific + first + last. Mirrors
-     * {@code StaffCard.profileFullName()}.
-     */
     private static String fullName(StaffMinDto s) {
         String base = join(s.getFirstName(), s.getLastName());
         return s.getTitle() != null && !s.getTitle().isBlank()
@@ -133,21 +129,14 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         return new StaffCard(this, item, service, this::refresh);
     }
 
-    /**
-     * Table mode. Every field shown on {@link StaffCard} appears here, in the
-     * same order — department and service display their resolved name with the
-     * raw code exposed through the column tooltip.
-     */
     @Override
     protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<StaffMinDto> grid) {
-        // ── Header block (mirrors card header) ──────────────────────
-        PilotGridColumns.photoColumn(grid, s -> fullName(s), StaffMinDto::getId,
+        PilotGridColumns.photoColumn(grid, StaffView::fullName, StaffMinDto::getId,
                 this::downloadPhoto, photoCache);
         grid.addColumn(StaffMinDto::getCode)
                 .setHeader(I18n.t("grid.col.code"))
                 .setAutoWidth(true).setSortable(true);
 
-        // Name includes the title, matching the card header
         grid.addColumn(StaffView::fullName)
                 .setHeader(I18n.t("grid.col.name"))
                 .setAutoWidth(true).setFlexGrow(1).setSortable(true);
@@ -160,7 +149,6 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
                 .setHeader(I18n.t("grid.col.phone"))
                 .setAutoWidth(true);
 
-        // ── Body rows (mirror card body order) ──────────────────────
         grid.addColumn(s -> nz(departmentName(s.getDepartment())))
                 .setHeader(I18n.t("grid.col.department"))
                 .setTooltipGenerator(s -> blankToNull(s.getDepartment()))
@@ -175,7 +163,6 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
                 .setHeader(I18n.t("grid.col.site"))
                 .setAutoWidth(true);
 
-        // ── Enum tags (mirror card tag row: gender · contract · role) ─
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.gender"),
                 StaffMinDto::getGender, "staff.gender");
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.contract"),
@@ -183,7 +170,6 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.role"),
                 StaffMinDto::getRole, "staff.role");
 
-        // ── Footer tag (mirror card footer) ─────────────────────────
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"),
                 StaffMinDto::getStatus, "staff.status");
 
@@ -269,7 +255,7 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     @Override
     protected void openCreateDialog() {
         new CreateStaffDialog(this, service, levelService, subjectService,
-                serviceLookupApi, departmentLookupApi, this::refresh).open();
+                serviceLookupApi, departmentLookupApi, annexService, this::refresh).open();
     }
 
     @Override
@@ -343,7 +329,7 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
 
     public void openUpdateDialog(StaffMinDto dto) {
         new UpdateStaffDialog(this, service, levelService, subjectService,
-                serviceLookupApi, departmentLookupApi,
+                serviceLookupApi, departmentLookupApi, annexService,
                 fetchFull(dto), this::refresh).open();
     }
 
