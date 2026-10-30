@@ -76,7 +76,7 @@ public class EdyraPilotMainView extends ManagementVerticalView implements HasDyn
                         new DashboardShortcutsBar.Shortcut(
                                 VaadinIcon.BOOK,
                                 I18n.t("edyra.pilot.dashboard.quick.actions.classes"),
-                                () -> UI.getCurrent().navigate("edyra-pilot/classes")
+                                () -> UI.getCurrent().navigate("edyra-pilot/school-classes")   // was edyra-pilot/classes
                         ),
                         new DashboardShortcutsBar.Shortcut(
                                 VaadinIcon.MEGAPHONE,

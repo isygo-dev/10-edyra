@@ -100,6 +100,8 @@ public final class EdyraPilotNavRegistry implements INavRegistry {
             // ═══════════════════════════════════════════════════════════
             new NavTarget("edyra.pilot.nav.messages", "edyra-pilot/messages",
                     VaadinIcon.MEGAPHONE, "edyra-pilot", PilotSection.COMMUNICATION.labelKey, null),
+            new NavTarget("edyra.pilot.nav.recipient-groups", "edyra-pilot/recipient-groups",
+                    VaadinIcon.USERS, "edyra-pilot", PilotSection.COMMUNICATION.labelKey, null),
             new NavTarget("edyra.pilot.nav.surveys", "edyra-pilot/surveys",
                     VaadinIcon.CLIPBOARD_CHECK, "edyra-pilot", PilotSection.COMMUNICATION.labelKey, null),
 
