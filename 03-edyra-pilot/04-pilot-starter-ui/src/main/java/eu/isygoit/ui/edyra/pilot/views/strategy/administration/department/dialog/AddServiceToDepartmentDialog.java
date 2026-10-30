@@ -44,6 +44,7 @@ public class AddServiceToDepartmentDialog extends Dialog {
     private TextArea newDescriptionField;
     private TextField newResponsibleField;
     private TextField newSiteField;
+
     public AddServiceToDepartmentDialog(Mode mode,
                                         List<ServiceDto> pool,
                                         ServiceFacadeServiceApi serviceService,

@@ -1,6 +1,5 @@
 package eu.isygoit.edyra.feign.pilot;
 
-import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.config.FeignConfig;
 import org.springframework.cloud.openfeign.FeignClient;

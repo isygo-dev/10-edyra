@@ -18,16 +18,8 @@ import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.provider.DataProvider;
-import eu.isygoit.api.CalendarEventFacadeServiceApi;
-import eu.isygoit.api.CalendarEventMultiFileServiceApi;
-import eu.isygoit.api.CalendarEventServiceApi;
-import eu.isygoit.api.ParentServiceApi;
-import eu.isygoit.api.StaffServiceApi;
-import eu.isygoit.dto.data.CalendarEventDto;
-import eu.isygoit.dto.data.CalendarEventLinkedFileDto;
-import eu.isygoit.dto.data.ParentMinDto;
-import eu.isygoit.dto.data.StaffDto;
-import eu.isygoit.dto.data.StaffMinDto;
+import eu.isygoit.api.*;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.enums.IEnumEventPriority;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
@@ -44,7 +36,6 @@ import org.springframework.http.ResponseEntity;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -65,35 +56,30 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
     /* staff / parent lookups — constructor-injected, cached per dialog */
     private final StaffServiceApi staffService;
     private final ParentServiceApi parentService;
-    private List<StaffMinDto> staffCache;
-    private List<ParentMinDto> parentCache;
-
     /* general */
     TextField titleField;
     ComboBox<IEnumEventCategory.Types> categoryCombo;
     ComboBox<IEnumTimeSlotStatus.Types> statusCombo;
     ComboBox<IEnumEventPriority.Types> priorityCombo;
     TextArea descriptionField;
-
     /* schedule */
     DateTimePicker startPicker;
     DateTimePicker endPicker;
     Checkbox allDayCheckbox;
     TextField locationField;
     TextField videoConferenceUrlField;
-
     /* recurrence */
     TextField recurrenceRuleField;
     Span recurrenceSummarySpan;
-
     /* details */
     ComboBox<PartyOption> ownerField;
     HexColorPicker colorField;
     MultiSelectComboBox<PartyOption> participantsField;
     TextArea cancellationReasonArea;
-
     /* files */
     AdditionalFilesManager<CalendarEventLinkedFileDto> filesManager;
+    private List<StaffMinDto> staffCache;
+    private List<ParentMinDto> parentCache;
 
     AbstractEventFormDialog(String title,
                             Runnable onSuccess,
@@ -109,7 +95,9 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         this.parentService = parentService;
     }
 
-    private static String nvl(String s) { return s == null ? "" : s; }
+    private static String nvl(String s) {
+        return s == null ? "" : s;
+    }
 
     private static boolean isOnStep(LocalTime time) {
         if (time == null) return true;
@@ -121,9 +109,35 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         return time == null || isOnStep(time.toLocalTime());
     }
 
+    private static boolean contains(String value, String lowerFilter) {
+        return value != null && value.toLowerCase().contains(lowerFilter);
+    }
+
+    private static StaffMinDto staffFromDto(StaffDto dto) {
+        return StaffMinDto.builder()
+                .id(dto.getId())
+                .code(dto.getCode())
+                .firstName(dto.getFirstName())
+                .lastName(dto.getLastName())
+                .email(dto.getEmail())
+                .build();
+    }
+
+    private static StaffDto toStaffDto(PartyOption opt) {
+        return StaffDto.builder()
+                .id(opt.id())
+                .code(opt.code())
+                .firstName(opt.firstName())
+                .lastName(opt.lastName())
+                .email(opt.email())
+                .build();
+    }
+
     abstract CalendarEventDto target();
 
     abstract boolean persist(CalendarEventDto dto);
+
+    /* ── General / schedule / recurrence — unchanged ─────────────── */
 
     AdditionalFilesManager<CalendarEventLinkedFileDto> customizeMultiFile(
             AdditionalFilesManager<CalendarEventLinkedFileDto> manager) {
@@ -149,8 +163,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         }
         return tabs;
     }
-
-    /* ── General / schedule / recurrence — unchanged ─────────────── */
 
     private Component buildGeneralTab() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -191,6 +203,8 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         section.add(form);
         return section;
     }
+
+    /* ── Details — staff picker for owner, staff+parent for participants ── */
 
     private Component buildScheduleTab() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -270,8 +284,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         recurrenceSummarySpan.setText(RecurrenceRuleDescriber.describe(rule));
     }
 
-    /* ── Details — staff picker for owner, staff+parent for participants ── */
-
     private Component buildDetailsTab() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("calendar.dialog.section.details"), VaadinIcon.USERS);
@@ -327,6 +339,8 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
                 .limit(limit);
     }
 
+    /* ── matching helpers ──────────────────────────────────────── */
+
     private int countOwnerOptions(String filter) {
         String f = filter == null ? "" : filter.trim().toLowerCase();
         return (int) allStaff().stream().filter(s -> matchesStaff(s, f)).count();
@@ -350,7 +364,7 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
                 + allParents().stream().filter(p -> matchesParent(p, f)).count());
     }
 
-    /* ── matching helpers ──────────────────────────────────────── */
+    /* ── lazy cache — backed by constructor-injected services ───── */
 
     private boolean matchesStaff(StaffMinDto s, String f) {
         return f.isEmpty()
@@ -364,11 +378,7 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
                 || contains(p.getCode(), f) || contains(p.getEmail(), f);
     }
 
-    private static boolean contains(String value, String lowerFilter) {
-        return value != null && value.toLowerCase().contains(lowerFilter);
-    }
-
-    /* ── lazy cache — backed by constructor-injected services ───── */
+    /* ── DTO ↔ picker helpers ──────────────────────────────────── */
 
     private List<StaffMinDto> allStaff() {
         if (staffCache == null) {
@@ -416,8 +426,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         return parentCache;
     }
 
-    /* ── DTO ↔ picker helpers ──────────────────────────────────── */
-
     private PartyOption resolveOwner(String value) {
         if (value == null || value.isBlank()) return null;
         for (StaffMinDto s : allStaff()) {
@@ -448,26 +456,6 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
             }
         }
         return null;
-    }
-
-    private static StaffMinDto staffFromDto(StaffDto dto) {
-        return StaffMinDto.builder()
-                .id(dto.getId())
-                .code(dto.getCode())
-                .firstName(dto.getFirstName())
-                .lastName(dto.getLastName())
-                .email(dto.getEmail())
-                .build();
-    }
-
-    private static StaffDto toStaffDto(PartyOption opt) {
-        return StaffDto.builder()
-                .id(opt.id())
-                .code(opt.code())
-                .firstName(opt.firstName())
-                .lastName(opt.lastName())
-                .email(opt.email())
-                .build();
     }
 
     /* ── Files tab — unchanged ─────────────────────────────────── */

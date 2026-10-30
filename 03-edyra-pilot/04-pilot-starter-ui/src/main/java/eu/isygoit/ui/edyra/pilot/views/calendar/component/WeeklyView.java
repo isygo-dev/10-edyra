@@ -28,7 +28,9 @@ import java.util.stream.Collectors;
 
 public class WeeklyView extends VerticalLayout {
 
-    /** Format court pour les en-têtes : "27", "28", … */
+    /**
+     * Format court pour les en-têtes : "27", "28", …
+     */
     private static final DateTimeFormatter DAY_OF_MONTH_FMT = DateTimeFormatter.ofPattern("d");
 
     private final WeeklyTableGrid<CalendarEventMinDto> grid;
@@ -55,7 +57,7 @@ public class WeeklyView extends VerticalLayout {
 
         // Date du lundi de la semaine affichée, utilisée par le label enrichi
         // (sera recalculée par setWeek ; valeur initiale = semaine courante).
-        LocalDate[] weekStartRef = { LocalDate.now().with(DayOfWeek.MONDAY) };
+        LocalDate[] weekStartRef = {LocalDate.now().with(DayOfWeek.MONDAY)};
 
         WeeklyTableGridConfig<CalendarEventMinDto> config = WeeklyTableGridConfig.<CalendarEventMinDto>builder()
                 .withDayOfWeekExtractor(e -> e.getStartTime() != null

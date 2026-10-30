@@ -286,71 +286,153 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
     // Delegation — School Year
     // ──────────────────────────────────────────────────────────────
 
-    public void openDetailsDialog(SchoolYearMinDto year) { schoolYearsPanel.viewItem(year); }
-    public void deleteSchoolYear(SchoolYearMinDto year) { schoolYearsPanel.deleteItem(year); }
-    public void openUpdateDialog(SchoolYearMinDto year) { schoolYearsPanel.updateItem(year); }
-    public void toggleActiveSchoolYear(SchoolYearMinDto year) { schoolYearsPanel.toggleActive(year); }
+    public void openDetailsDialog(SchoolYearMinDto year) {
+        schoolYearsPanel.viewItem(year);
+    }
+
+    public void deleteSchoolYear(SchoolYearMinDto year) {
+        schoolYearsPanel.deleteItem(year);
+    }
+
+    public void openUpdateDialog(SchoolYearMinDto year) {
+        schoolYearsPanel.updateItem(year);
+    }
+
+    public void toggleActiveSchoolYear(SchoolYearMinDto year) {
+        schoolYearsPanel.toggleActive(year);
+    }
 
     // ──────────────────────────────────────────────────────────────
     // Delegation — School Level
     // ──────────────────────────────────────────────────────────────
 
-    public void openDetailsDialog(SchoolLevelMinDto level) { levelsPanel.viewItem(level); }
-    public void deleteLevel(SchoolLevelMinDto level) { levelsPanel.deleteItem(level); }
-    public void openLevelUpdateDialog(SchoolLevelMinDto level) { levelsPanel.updateItem(level); }
-    public void toggleActiveSchoolLevel(SchoolLevelMinDto level) { levelsPanel.toggleActive(level); }
+    public void openDetailsDialog(SchoolLevelMinDto level) {
+        levelsPanel.viewItem(level);
+    }
+
+    public void deleteLevel(SchoolLevelMinDto level) {
+        levelsPanel.deleteItem(level);
+    }
+
+    public void openLevelUpdateDialog(SchoolLevelMinDto level) {
+        levelsPanel.updateItem(level);
+    }
+
+    public void toggleActiveSchoolLevel(SchoolLevelMinDto level) {
+        levelsPanel.toggleActive(level);
+    }
 
     // ──────────────────────────────────────────────────────────────
     // Delegation — Academic Period
     // ──────────────────────────────────────────────────────────────
 
-    public void openDetailsDialog(AcademicPeriodMinDto period) { periodsPanel.viewItem(period); }
-    public void deletePeriod(AcademicPeriodMinDto period) { periodsPanel.deleteItem(period); }
-    public void openPeriodUpdateDialog(AcademicPeriodMinDto period) { periodsPanel.updateItem(period); }
-    public void toggleActivePeriod(AcademicPeriodMinDto period) { periodsPanel.toggleActive(period); }
+    public void openDetailsDialog(AcademicPeriodMinDto period) {
+        periodsPanel.viewItem(period);
+    }
+
+    public void deletePeriod(AcademicPeriodMinDto period) {
+        periodsPanel.deleteItem(period);
+    }
+
+    public void openPeriodUpdateDialog(AcademicPeriodMinDto period) {
+        periodsPanel.updateItem(period);
+    }
+
+    public void toggleActivePeriod(AcademicPeriodMinDto period) {
+        periodsPanel.toggleActive(period);
+    }
 
     // ──────────────────────────────────────────────────────────────
     // Delegation — Regulation
     // ──────────────────────────────────────────────────────────────
 
-    public void openDetailsDialog(RegulationMinDto regulation) { regulationsPanel.viewItem(regulation); }
-    public void deleteRegulation(RegulationMinDto regulation) { regulationsPanel.deleteItem(regulation); }
-    public void openRegulationUpdateDialog(RegulationMinDto regulation) { regulationsPanel.updateItem(regulation); }
+    public void openDetailsDialog(RegulationMinDto regulation) {
+        regulationsPanel.viewItem(regulation);
+    }
+
+    public void deleteRegulation(RegulationMinDto regulation) {
+        regulationsPanel.deleteItem(regulation);
+    }
+
+    public void openRegulationUpdateDialog(RegulationMinDto regulation) {
+        regulationsPanel.updateItem(regulation);
+    }
 
     // ──────────────────────────────────────────────────────────────
     // Delegation — Department
     // ──────────────────────────────────────────────────────────────
 
-    public void openDepartmentDetailsDialog(DepartmentMinDto d) { departmentsPanel.viewItem(d); }
-    public void deleteDepartment(DepartmentMinDto d) { departmentsPanel.deleteItem(d); }
-    public void openDepartmentUpdateDialog(DepartmentMinDto d) { departmentsPanel.updateItem(d); }
-    public void toggleActiveDepartment(DepartmentMinDto d) { departmentsPanel.toggleActive(d); }
+    public void openDepartmentDetailsDialog(DepartmentMinDto d) {
+        departmentsPanel.viewItem(d);
+    }
+
+    public void deleteDepartment(DepartmentMinDto d) {
+        departmentsPanel.deleteItem(d);
+    }
+
+    public void openDepartmentUpdateDialog(DepartmentMinDto d) {
+        departmentsPanel.updateItem(d);
+    }
+
+    public void toggleActiveDepartment(DepartmentMinDto d) {
+        departmentsPanel.toggleActive(d);
+    }
 
     // ──────────────────────────────────────────────────────────────
     // Delegation — Service
     // ──────────────────────────────────────────────────────────────
 
-    public void openServiceDetailsDialog(ServiceMinDto s) { servicesPanel.viewItem(s); }
-    public void deleteService(ServiceMinDto s) { servicesPanel.deleteItem(s); }
-    public void openServiceUpdateDialog(ServiceMinDto s) { servicesPanel.updateItem(s); }
-    public void toggleActiveService(ServiceMinDto s) { servicesPanel.toggleActive(s); }
+    public void openServiceDetailsDialog(ServiceMinDto s) {
+        servicesPanel.viewItem(s);
+    }
+
+    public void deleteService(ServiceMinDto s) {
+        servicesPanel.deleteItem(s);
+    }
+
+    public void openServiceUpdateDialog(ServiceMinDto s) {
+        servicesPanel.updateItem(s);
+    }
+
+    public void toggleActiveService(ServiceMinDto s) {
+        servicesPanel.toggleActive(s);
+    }
 
     // ──────────────────────────────────────────────────────────────
     // Delegation — Section
     // ──────────────────────────────────────────────────────────────
 
-    public void openSectionDetailsDialog(SchoolSectionMinDto s) { schoolSectionsPanel.viewItem(s); }
-    public void deleteSection(SchoolSectionMinDto s) { schoolSectionsPanel.deleteItem(s); }
-    public void openSectionUpdateDialog(SchoolSectionMinDto s) { schoolSectionsPanel.updateItem(s); }
-    public void toggleActiveSection(SchoolSectionMinDto s) { schoolSectionsPanel.toggleActive(s); }
+    public void openSectionDetailsDialog(SchoolSectionMinDto s) {
+        schoolSectionsPanel.viewItem(s);
+    }
+
+    public void deleteSection(SchoolSectionMinDto s) {
+        schoolSectionsPanel.deleteItem(s);
+    }
+
+    public void openSectionUpdateDialog(SchoolSectionMinDto s) {
+        schoolSectionsPanel.updateItem(s);
+    }
+
+    public void toggleActiveSection(SchoolSectionMinDto s) {
+        schoolSectionsPanel.toggleActive(s);
+    }
 
     // ──────────────────────────────────────────────────────────────
     // Delegation — Annex (NEW)
     // ──────────────────────────────────────────────────────────────
 
-    public void openAnnexDetailsDialog(AnnexDto a) { annexesPanel.viewItem(a); }
-    public void deleteAnnex(AnnexDto a) { annexesPanel.deleteItem(a); }
-    public void openAnnexUpdateDialog(AnnexDto a) { annexesPanel.updateItem(a); }
+    public void openAnnexDetailsDialog(AnnexDto a) {
+        annexesPanel.viewItem(a);
+    }
+
+    public void deleteAnnex(AnnexDto a) {
+        annexesPanel.deleteItem(a);
+    }
+
+    public void openAnnexUpdateDialog(AnnexDto a) {
+        annexesPanel.updateItem(a);
+    }
 
     public void switchToServicesTab() {
         tabs.setSelectedTab(servicesTab);

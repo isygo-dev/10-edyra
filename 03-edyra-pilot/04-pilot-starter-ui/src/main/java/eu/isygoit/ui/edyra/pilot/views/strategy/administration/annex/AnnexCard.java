@@ -48,6 +48,23 @@ public class AnnexCard extends BaseCard<AdministrationView, Void> {
         return s == null || s.isBlank() ? "-" : s;
     }
 
+    /**
+     * Title chain: {@code translated} first (the human-readable display), then
+     * {@code value} as a fallback, then {@code tableCode} as a last resort.
+     */
+    private static String displayTitle(AnnexDto a) {
+        if (a == null) return "-";
+        String translated = a.getTranslated();
+        if (translated != null && !translated.isBlank()) {
+            return translated;
+        }
+        String value = a.getValue() != null ? a.getValue() : "";
+        if (!value.isBlank()) {
+            return value.length() > 60 ? value.substring(0, 57) + "…" : value;
+        }
+        return a.getTableCode() != null ? a.getTableCode() : "-";
+    }
+
     @Override
     protected String cardCssClassName() {
         return "card";
@@ -142,22 +159,5 @@ public class AnnexCard extends BaseCard<AdministrationView, Void> {
         if (annex.getTableCode() != null && !annex.getTableCode().isBlank()) {
             PilotCodeBadge.prepend(headerLeft, annex.getTableCode());
         }
-    }
-
-    /**
-     * Title chain: {@code translated} first (the human-readable display), then
-     * {@code value} as a fallback, then {@code tableCode} as a last resort.
-     */
-    private static String displayTitle(AnnexDto a) {
-        if (a == null) return "-";
-        String translated = a.getTranslated();
-        if (translated != null && !translated.isBlank()) {
-            return translated;
-        }
-        String value = a.getValue() != null ? a.getValue() : "";
-        if (!value.isBlank()) {
-            return value.length() > 60 ? value.substring(0, 57) + "…" : value;
-        }
-        return a.getTableCode() != null ? a.getTableCode() : "-";
     }
 }

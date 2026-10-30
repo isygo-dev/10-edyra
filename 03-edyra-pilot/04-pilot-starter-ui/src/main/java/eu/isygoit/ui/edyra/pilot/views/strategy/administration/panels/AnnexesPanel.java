@@ -10,18 +10,14 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.annex.AnnexCard;
+import eu.isygoit.ui.edyra.pilot.views.strategy.administration.annex.dialog.AnnexDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.annex.dialog.CreateAnnexDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.annex.dialog.DeleteAnnexDialog;
-import eu.isygoit.ui.edyra.pilot.views.strategy.administration.annex.dialog.AnnexDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.annex.dialog.UpdateAnnexDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @Slf4j
 public class AnnexesPanel extends BaseAdministrationPanel<AnnexDto> {

@@ -64,13 +64,17 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
      * Hooks
      * ══════════════════════════════════════════════════════════════ */
 
-    abstract AnnexDto target();
+    private static String blankToNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
+    }
 
-    abstract Long persist(AnnexDto dto);
+    abstract AnnexDto target();
 
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */
+
+    abstract Long persist(AnnexDto dto);
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
@@ -142,6 +146,10 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
         return section;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * DTO <-> form
+     * ══════════════════════════════════════════════════════════════ */
+
     /**
      * Loads the distinct table codes already stored, to seed the picker.
      * A 204 (no content) or a transport error yields an empty list — the
@@ -160,10 +168,6 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
         }
         return new ArrayList<>();
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * DTO <-> form
-     * ══════════════════════════════════════════════════════════════ */
 
     final void fillFrom(AnnexDto dto) {
         setTableCodeValue(dto.getTableCode());
@@ -202,10 +206,6 @@ abstract class AbstractAnnexFormDialog extends PilotActionDialog {
         dto.setDescription(blankToNull(descriptionField.getValue()));
         dto.setReference(blankToNull(referenceField.getValue()));
         dto.setAnnexOrder(orderField.getValue());
-    }
-
-    private static String blankToNull(String v) {
-        return v == null || v.isBlank() ? null : v.trim();
     }
 
     private boolean isValid() {

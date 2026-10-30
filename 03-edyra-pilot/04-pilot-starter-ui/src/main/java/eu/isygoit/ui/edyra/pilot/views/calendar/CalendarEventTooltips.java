@@ -102,8 +102,8 @@ public final class CalendarEventTooltips {
         StaffDto ref = event.getOwnerRef();
         if (ref != null) {
             String first = ref.getFirstName() == null ? "" : ref.getFirstName().trim();
-            String last  = ref.getLastName()  == null ? "" : ref.getLastName().trim();
-            String base  = (first + " " + last).trim();
+            String last = ref.getLastName() == null ? "" : ref.getLastName().trim();
+            String base = (first + " " + last).trim();
             if (!base.isEmpty()) {
                 String title = ref.getTitle();
                 return (title != null && !title.isBlank())

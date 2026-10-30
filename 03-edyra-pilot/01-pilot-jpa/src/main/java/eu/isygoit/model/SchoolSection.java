@@ -2,7 +2,6 @@ package eu.isygoit.model;
 
 import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
-import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.enums.IEnumSectionStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;

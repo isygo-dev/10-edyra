@@ -45,7 +45,9 @@ import java.util.Set;
 @Slf4j
 abstract class AbstractTeacherFormDialog extends PilotActionDialog {
 
-    /** Annex table code the specialization picker is fed from. */
+    /**
+     * Annex table code the specialization picker is fed from.
+     */
     private static final String TEACHSPEC_TABLE_CODE = "TEACHSPEC";
 
     final TeacherView parentView;

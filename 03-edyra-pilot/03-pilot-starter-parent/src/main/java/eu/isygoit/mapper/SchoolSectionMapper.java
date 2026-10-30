@@ -1,8 +1,6 @@
 package eu.isygoit.mapper;
 
-import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolSectionDto;
-import eu.isygoit.model.SchoolClass;
 import eu.isygoit.model.SchoolSection;
 import org.mapstruct.Mapper;
 import org.mapstruct.NullValueCheckStrategy;

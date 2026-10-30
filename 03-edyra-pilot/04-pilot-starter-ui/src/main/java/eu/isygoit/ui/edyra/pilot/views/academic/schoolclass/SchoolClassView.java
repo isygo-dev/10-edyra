@@ -28,11 +28,7 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * EDYRA Pilot — Gestion des classes (pagination côté serveur).
@@ -57,7 +53,9 @@ public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
     private final SchoolYearServiceApi yearService;
     private final SchoolSectionServiceApi sectionService;
 
-    /** Resolved display names — populated once by {@link #loadLookups()}. */
+    /**
+     * Resolved display names — populated once by {@link #loadLookups()}.
+     */
     private final Map<String, String> levelNames = new HashMap<>();
     private final Map<String, String> yearNames = new HashMap<>();
     private final Map<String, String> sectionNames = new HashMap<>();

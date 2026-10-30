@@ -228,15 +228,15 @@ abstract class AbstractStudentFormDialog extends PilotActionDialog {
             return "";
         }
         String key = switch (code) {
-            case "A+"  -> "student.blood.type.A_POS";
-            case "A-"  -> "student.blood.type.A_NEG";
-            case "B+"  -> "student.blood.type.B_POS";
-            case "B-"  -> "student.blood.type.B_NEG";
+            case "A+" -> "student.blood.type.A_POS";
+            case "A-" -> "student.blood.type.A_NEG";
+            case "B+" -> "student.blood.type.B_POS";
+            case "B-" -> "student.blood.type.B_NEG";
             case "AB+" -> "student.blood.type.AB_POS";
             case "AB-" -> "student.blood.type.AB_NEG";
-            case "O+"  -> "student.blood.type.O_POS";
-            case "O-"  -> "student.blood.type.O_NEG";
-            default    -> null;
+            case "O+" -> "student.blood.type.O_POS";
+            case "O-" -> "student.blood.type.O_NEG";
+            default -> null;
         };
         return key == null ? code : code + " — " + I18n.t(key);
     }

@@ -19,8 +19,6 @@ import eu.isygoit.dto.data.StaffMinDto;
 public record PartyOption(Type type, Long id, String code, String firstName,
                           String lastName, String email, String detachedValue) {
 
-    public enum Type { STAFF, PARENT }
-
     public static PartyOption staff(StaffMinDto s) {
         return new PartyOption(Type.STAFF, s.getId(), s.getCode(),
                 s.getFirstName(), s.getLastName(), s.getEmail(), null);
@@ -47,7 +45,9 @@ public record PartyOption(Type type, Long id, String code, String firstName,
         return joined.isEmpty() ? "?" : joined;
     }
 
-    /** Chip label — "Name &lt;email&gt;". */
+    /**
+     * Chip label — "Name &lt;email&gt;".
+     */
     public String label() {
         if (detachedValue != null) return detachedValue;
         String name = fullName();
@@ -55,7 +55,9 @@ public record PartyOption(Type type, Long id, String code, String firstName,
         return name + " <" + email + ">";
     }
 
-    /** Dropdown label for the owner combo — "Name (code)". */
+    /**
+     * Dropdown label for the owner combo — "Name (code)".
+     */
     public String labelWithCode() {
         if (detachedValue != null) return detachedValue;
         String name = fullName();
@@ -64,7 +66,9 @@ public record PartyOption(Type type, Long id, String code, String firstName,
         return name + " (" + tag + ")";
     }
 
-    /** Value written to {@code CalendarEventDto.participants}. */
+    /**
+     * Value written to {@code CalendarEventDto.participants}.
+     */
     public String participantValue() {
         return label();
     }
@@ -73,4 +77,6 @@ public record PartyOption(Type type, Long id, String code, String firstName,
     public String toString() {
         return label();
     }
+
+    public enum Type {STAFF, PARENT}
 }
