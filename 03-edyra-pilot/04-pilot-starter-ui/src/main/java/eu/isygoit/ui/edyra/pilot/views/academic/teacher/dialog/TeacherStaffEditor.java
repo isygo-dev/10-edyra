@@ -579,13 +579,20 @@ final class TeacherStaffEditor {
         }
     }
 
+    /**
+     * Label for the manager picker: {@code name (code)} when both exist,
+     * falling back through {@code name} → {@code code} → {@code #id}.
+     */
     private String managerLabel(StaffMinDto s) {
         if (s == null) return "";
         String name = ((s.getFirstName() == null ? "" : s.getFirstName()) + " "
                 + (s.getLastName() == null ? "" : s.getLastName())).trim();
-        if (name.isEmpty()) return s.getCode() == null ? "#" + s.getId() : s.getCode();
-        return s.getEmail() == null || s.getEmail().isBlank()
-                ? name : name + " (" + s.getEmail() + ")";
+        String code = s.getCode() == null || s.getCode().isBlank() ? null : s.getCode();
+        if (!name.isEmpty()) {
+            return code == null ? name : name + " (" + code + ")";
+        }
+        if (code != null) return code;
+        return s.getId() == null ? "" : "#" + s.getId();
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -830,6 +837,13 @@ final class TeacherStaffEditor {
         service.setValue(match);
     }
 
+    /**
+     * Selects the manager on the picker. When the stored manager is not in the
+     * loaded staff list, the full record is fetched by ID so the picker
+     * displays their real name instead of a {@code #id} stub. If the fetch
+     * fails, a {@code #id} stub is still inserted so the assignment survives
+     * on save.
+     */
     private void selectManager(Long managerId) {
         if (managerId == null) {
             manager.clear();
@@ -838,13 +852,43 @@ final class TeacherStaffEditor {
         StaffMinDto match = manager.getListDataView().getItems()
                 .filter(s -> managerId.equals(s.getId())).findFirst().orElse(null);
         if (match == null) {
-            StaffMinDto stub = StaffMinDto.builder().id(managerId).build();
+            match = fetchStaffById(managerId);
             List<StaffMinDto> items = new ArrayList<>(manager.getListDataView().getItems().toList());
-            items.add(stub);
+            items.add(match);
             manager.setItems(items);
-            match = stub;
         }
         manager.setValue(match);
+    }
+
+    /**
+     * Fetches a staff record by ID and returns a minimal projection suitable
+     * for display in the manager picker. Falls back to a {@code #id} stub when
+     * the record no longer exists or the call fails.
+     */
+    private StaffMinDto fetchStaffById(Long id) {
+        if (id == null) return StaffMinDto.builder().build();
+        if (staffService == null) return StaffMinDto.builder().id(id).build();
+        try {
+            ResponseEntity<StaffDto> response = staffService.findById(id);
+            if (response != null
+                    && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null) {
+                StaffDto full = response.getBody();
+                return StaffMinDto.builder()
+                        .id(full.getId())
+                        .code(full.getCode())
+                        .firstName(full.getFirstName())
+                        .lastName(full.getLastName())
+                        .email(full.getEmail())
+                        .phone(full.getPhone())
+                        .role(full.getRole())
+                        .status(full.getStatus())
+                        .build();
+            }
+        } catch (Exception e) {
+            log.warn("Failed to fetch manager {} by id", id, e);
+        }
+        return StaffMinDto.builder().id(id).build();
     }
 
     private void selectMainSubject(StaffDto staff) {

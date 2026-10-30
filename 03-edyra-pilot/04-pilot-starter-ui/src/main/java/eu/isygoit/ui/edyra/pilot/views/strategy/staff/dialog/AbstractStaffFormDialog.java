@@ -835,19 +835,31 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
         return all;
     }
 
+    /**
+     * Label for the manager picker: {@code name (code)} when both exist,
+     * falling back through {@code name} → {@code code} → {@code #id}. The
+     * code is the tenant-unique business identifier, so it disambiguates
+     * staff with the same name far better than the email.
+     */
     private String managerLabel(StaffMinDto s) {
         if (s == null) return "";
         String name = joinNames(s.getFirstName(), s.getLastName());
-        if (name.isEmpty()) {
-            if (s.getCode() != null && !s.getCode().isBlank()) return s.getCode();
-            return s.getId() == null ? "" : "#" + s.getId();
+        String code = s.getCode() == null || s.getCode().isBlank() ? null : s.getCode();
+        if (!name.isEmpty()) {
+            return code == null ? name : name + " (" + code + ")";
         }
-        if (s.getEmail() != null && !s.getEmail().isBlank()) {
-            return name + " (" + s.getEmail() + ")";
-        }
-        return name;
+        if (code != null) return code;
+        return s.getId() == null ? "" : "#" + s.getId();
     }
 
+    /**
+     * Selects the manager on the picker. When the stored manager is not part of
+     * the loaded staff list (archived, tenant-scoped out, or simply not in the
+     * default page of the picker), the full record is fetched by ID so the
+     * picker displays their real name instead of a {@code #id} stub. If the
+     * fetch fails, a {@code #id} stub is still inserted so the assignment is
+     * not silently dropped on save.
+     */
     private void selectManager(Long managerId) {
         if (managerId == null) {
             managerField.clear();
@@ -858,19 +870,43 @@ abstract class AbstractStaffFormDialog extends PilotActionDialog {
                 .findFirst()
                 .orElse(null);
         if (match == null) {
-            try {
-                match = StaffMinDto.builder().id(managerId).build();
-                List<StaffMinDto> items = new ArrayList<>(
-                        managerField.getListDataView().getItems().toList());
-                items.add(match);
-                managerField.setItems(items);
-            } catch (Exception e) {
-                log.warn("Could not build placeholder manager for id {}", managerId, e);
-                managerField.clear();
-                return;
-            }
+            match = fetchStaffById(managerId);
+            List<StaffMinDto> items = new ArrayList<>(
+                    managerField.getListDataView().getItems().toList());
+            items.add(match);
+            managerField.setItems(items);
         }
         managerField.setValue(match);
+    }
+
+    /**
+     * Fetches a staff record by ID and returns a minimal projection suitable
+     * for display in the manager picker. Falls back to a {@code #id} stub when
+     * the record no longer exists or the call fails.
+     */
+    private StaffMinDto fetchStaffById(Long id) {
+        if (id == null) return StaffMinDto.builder().build();
+        try {
+            ResponseEntity<StaffDto> response = service.findById(id);
+            if (response != null
+                    && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null) {
+                StaffDto full = response.getBody();
+                return StaffMinDto.builder()
+                        .id(full.getId())
+                        .code(full.getCode())
+                        .firstName(full.getFirstName())
+                        .lastName(full.getLastName())
+                        .email(full.getEmail())
+                        .phone(full.getPhone())
+                        .role(full.getRole())
+                        .status(full.getStatus())
+                        .build();
+            }
+        } catch (Exception e) {
+            log.warn("Failed to fetch manager {} by id", id, e);
+        }
+        return StaffMinDto.builder().id(id).build();
     }
 
     /* ══════════════════════════════════════════════════════════════
