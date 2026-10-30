@@ -5,10 +5,7 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
-import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.model.schema.SchemaConstantSize;
-import eu.isygoit.model.schema.SchemaTableConstantName;
-import eu.isygoit.model.schema.SchemaUcConstantName;
+import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -17,14 +14,21 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * A subject taught in the school (e.g. Mathematics, History).
- * <p>
- * Server-side filterable fields (see {@code @Criteria}) are limited to the
- * 5 most useful for school administration: {@code code}, {@code name},
- * {@code category}, {@code coefficient}, {@code status}.
- * Free-text search over the remaining fields is handled client-side by
- * {@code SubjectView.matchesSearch(...)}.
+ * A subject taught in the school — the <b>catalogue</b> entry
+ * (e.g. Mathematics, History).
+ *
+ * <p>The hours/coefficient that apply at each {@link SchoolLevel} live on
+ * {@link SubjectForLevel}. A class inherits the subject mix through its own
+ * {@code schoolLevel} — every class of the same level follows the same plan.
+ *
+ * <p>The {@link #subjectForLevels} collection is the <b>owning side</b> of the
+ * unidirectional relationship: the FK column {@code subject} on
+ * {@code subject_for_level} is written by JPA from
+ * {@code referencedColumnName = "code"} on this side.
  */
 @Data
 @SuperBuilder
@@ -58,7 +62,6 @@ public class Subject extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 100)
     private String name;
 
-    //@Convert(converter = LowerCaseConverter.class)
     @Criteria
     @Column(name = SchemaColumnConstantName.C_CODE,
             length = SchemaConstantSize.CODE, updatable = false, nullable = false)
@@ -67,12 +70,6 @@ public class Subject extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_DESCRIPTION,
             length = SchemaConstantSize.DESCRIPTION)
     private String description;
-
-    @Column(name = SchemaColumnConstantName.C_WEEKLY_HOURS)
-    private Integer weeklyHours;
-
-    @Column(name = SchemaColumnConstantName.C_COEFFICIENT)
-    private Integer coefficient;
 
     @Criteria
     @Enumerated(EnumType.STRING)
@@ -85,4 +82,28 @@ public class Subject extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_STATUS,
             length = IEnumSubjectStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumSubjectStatus.Types status;
+
+    /* ── Per-level plan (owning side) ──────────────────────────────── */
+
+    /**
+     * Hours and weight for each {@link SchoolLevel} at which this subject is
+     * taught.
+     *
+     * <p><b>Owning side</b> of a unidirectional {@code @OneToMany}. The
+     * FK column {@code subject_for_level.subject} is written by JPA from
+     * {@code this.code} (via {@code referencedColumnName = "code"}). The
+     * child has no field for that column — JPA reads it back through this
+     * collection.
+     *
+     * <p>{@code cascade = ALL} makes save/update/delete of the parent
+     * cascade to the children; {@code orphanRemoval = true} makes a child
+     * removed from the list get deleted on the parent's next save.
+     */
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(
+            name = SchemaColumnConstantName.C_SUBJECT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SUBJECT_FOR_LEVEL_REF_SUBJECT)
+    )
+    private List<SubjectForLevel> subjectForLevels = new ArrayList<>();
 }
