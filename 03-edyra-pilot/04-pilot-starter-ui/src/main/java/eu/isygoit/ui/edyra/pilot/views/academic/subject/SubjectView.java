@@ -6,12 +6,12 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.SubjectMinDto;
-import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -35,10 +35,14 @@ import java.util.UUID;
 /**
  * EDYRA Pilot — Gestion des matières (pagination côté serveur).
  *
- * <p>Metadata-driven filter bar. Both enum criteria ({@code category} and
- * {@code status}) are resolved through per-field hints. {@code coefficient}
- * is no longer a criterion — it lives per level and is edited in the subject
- * dialog's Levels tab.
+ * <p>Metadata-driven filter bar. {@code status} is still an enum criterion
+ * and is resolved through a per-field hint; {@code category} is stored as a
+ * code of the {@code SUBCAT} annex table and is filtered as free text.
+ * {@code coefficient} is no longer a criterion — it lives per level and is
+ * edited in the subject dialog's Levels tab.
+ *
+ * <p>{@code category} values are stored as codes of the {@code SUBCAT} annex
+ * table; the dialog manages creation, this view displays the raw stored code.
  */
 @Slf4j
 @RouteScope
@@ -47,10 +51,12 @@ import java.util.UUID;
 public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
 
     private final SubjectServiceApi service;
+    private final AnnexServiceApi annexService;
 
     @Autowired
-    public SubjectView(SubjectServiceApi service) {
+    public SubjectView(SubjectServiceApi service, AnnexServiceApi annexService) {
         this.service = service;
+        this.annexService = annexService;
         initPaginatedView();
     }
 
@@ -104,7 +110,7 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
                 .setSortable(true);
         grid.addColumn(SubjectMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true).setFlexGrow(1)
                 .setSortable(true);
-        grid.addColumn(s -> SubjectCategoryLabels.label(s.getCategory())).setHeader(I18n.t("grid.col.category"))
+        grid.addColumn(s -> nz(s.getCategory())).setHeader(I18n.t("grid.col.category"))
                 .setAutoWidth(true);
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), SubjectMinDto::getStatus, "subject.status");
         addCardActionsColumn(grid);
@@ -117,19 +123,20 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
         String lower = search.toLowerCase();
         return contains(s.getName(), lower)
                 || contains(s.getCode(), lower)
-                || (s.getCategory() != null
-                && (contains(s.getCategory().name(), lower)
-                || contains(s.getCategory().meaning(), lower)
-                || contains(SubjectCategoryLabels.label(s.getCategory()), lower)));
+                || contains(s.getCategory(), lower);
     }
 
     private boolean contains(String value, String lower) {
         return value != null && value.toLowerCase().contains(lower);
     }
 
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
+
     @Override
     protected void openCreateDialog() {
-        new CreateSubjectDialog(this, service, this::refresh).open();
+        new CreateSubjectDialog(this, service, annexService, this::refresh).open();
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -142,8 +149,13 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
     }
 
     /**
-     * Metadata-driven filter bar. The two enum criteria share the nested
-     * simple name {@code "Types"}, so per-field hints disambiguate them.
+     * Metadata-driven filter bar. {@code status} is still an enum criterion —
+     * its nested simple name {@code "Types"} needs the explicit hint.
+     * {@code category} is stored as a {@code SUBCAT} annex code (plain
+     * {@link String}); the {@link FilterBar} hint map is enum-only, so it is
+     * intentionally not hinted here — the field falls through to the default
+     * {@code TextField} control and is filtered as free text (contains
+     * match, see {@code buildClause}).
      * {@code coefficient} is no longer a criterion — it lives per level.
      */
     @Override
@@ -154,7 +166,6 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
                 criteria,
                 List.of(),
                 Map.of(
-                        "category", IEnumSubjectCategory.Types.class,
                         "status", IEnumSubjectStatus.Types.class
                 ));
         bar.setOnApply(this::applyCriteria);
@@ -295,7 +306,7 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
     }
 
     public void updateSubject(SubjectMinDto dto) {
-        new UpdateSubjectDialog(this, service, fetchFull(dto), this::refresh).open();
+        new UpdateSubjectDialog(this, service, annexService, fetchFull(dto), this::refresh).open();
     }
 
     public void openUpdateDialog(SubjectMinDto dto) {

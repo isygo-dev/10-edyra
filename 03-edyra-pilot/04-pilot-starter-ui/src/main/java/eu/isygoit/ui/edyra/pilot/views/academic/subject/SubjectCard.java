@@ -24,6 +24,10 @@ import java.util.List;
  * <p>The catalogue row no longer shows {@code coefficient} or
  * {@code weeklyHours} — those are per-level and live in the details view
  * (Levels tab) and the edit dialog (Levels tab).
+ *
+ * <p>{@code category} is displayed as the raw {@code SUBCAT} annex code
+ * stored on the DTO — same as staff's {@code staffCategory} display in the
+ * details dialog.
  */
 public class SubjectCard extends BaseCard<SubjectView, Void> {
 
@@ -108,10 +112,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
 
         bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("subject.card.code"), nz(subject.getCode())));
         bodyContainer.add(createIconRow(VaadinIcon.FOLDER, I18n.t("subject.card.category"),
-                subject.getCategory() != null
-                        ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
-                        SubjectCategoryLabels.label(subject.getCategory()), subject.getCategory().name())
-                        : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN")));
+                nz(subject.getCategory())));
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {

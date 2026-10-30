@@ -11,17 +11,17 @@ import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.SubjectForLevelDto;
-import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
-import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectCategoryLabels;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import lombok.extern.slf4j.Slf4j;
@@ -35,13 +35,20 @@ import java.util.Map;
  * Shared form of the subject create/update dialogs. Two tabs:
  * <ol>
  *   <li><b>Catalogue</b> — {@code code} (read-only), {@code name},
- *       {@code category}, {@code status}, {@code description}.</li>
+ *       {@code category} (SUBCAT annex picker), {@code status},
+ *       {@code description}.</li>
  *   <li><b>Levels</b> — one row per {@link SchoolLevelMinDto} with editable
  *       {@code weeklyHours} / {@code coefficient}. A row is considered
  *       "taught" when <b>both</b> are filled; those rows become the
  *       {@link SubjectDto#getSubjectForLevels()} list on save. A row with one
  *       field only is rejected at save.</li>
  * </ol>
+ *
+ * <p>The {@code category} picker is fed from the {@code SUBCAT} annex table
+ * via {@link AnnexPickers} — the same pattern used by staff's
+ * {@code staffCategory} / {@code jobTitle} / {@code grade}. A brand-new value
+ * typed by the user is persisted to the annex with the current UI language,
+ * and its code is stored on {@code Subject.category}.
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
@@ -53,12 +60,13 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
 
     final SubjectView parentView;
     final SubjectServiceApi service;
+    private final AnnexServiceApi annexService;
     private final String messagePrefix;
 
     /* ── catalogue tab ─────────────────────────────────────────────── */
     TextField codeField;
     TextField nameField;
-    ComboBox<IEnumSubjectCategory.Types> categoryCombo;
+    ComboBox<String> categoryField;
     ComboBox<IEnumSubjectStatus.Types> statusCombo;
     TextArea descriptionField;
 
@@ -71,11 +79,13 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
                               Runnable onSuccess,
                               String messagePrefix,
                               SubjectView parentView,
-                              SubjectServiceApi service) {
+                              SubjectServiceApi service,
+                              AnnexServiceApi annexService) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.parentView = parentView;
         this.service = service;
+        this.annexService = annexService;
     }
 
     /**
@@ -122,12 +132,14 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
         nameField.setPlaceholder(I18n.t("subject.field.name.placeholder"));
         nameField.setWidthFull();
 
-        categoryCombo = new ComboBox<>(I18n.t("subject.field.category"));
-        categoryCombo.setItems(IEnumSubjectCategory.Types.values());
-        categoryCombo.setItemLabelGenerator(SubjectCategoryLabels::label);
-        categoryCombo.setRequired(true);
-        categoryCombo.setRequiredIndicatorVisible(true);
-        categoryCombo.setWidthFull();
+        // SUBCAT annex picker — brand-new values are persisted to the annex
+        // with the current UI language (see AnnexPickers).
+        categoryField = AnnexPickers.picker(
+                "subject.field.category", "SUBCAT",
+                annexService, AnnexPickers.currentLanguage());
+        categoryField.setRequired(true);
+        categoryField.setRequiredIndicatorVisible(true);
+        categoryField.setWidthFull();
 
         statusCombo = new ComboBox<>(I18n.t("subject.field.status"));
         statusCombo.setItems(IEnumSubjectStatus.Types.values());
@@ -140,7 +152,7 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
         descriptionField.setMaxLength(500);
 
         form.add(codeField, nameField);
-        form.add(categoryCombo, statusCombo);
+        form.add(categoryField, statusCombo);
         form.add(descriptionField, 2);
 
         section.add(form);
@@ -197,7 +209,11 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
     final void fillFrom(SubjectDto dto) {
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        categoryCombo.setValue(dto.getCategory());
+
+        // Annex-backed picker — a stored value not in the current list is
+        // appended so it stays visible and round-trips on save.
+        AnnexPickers.select(categoryField, dto.getCategory());
+
         statusCombo.setValue(dto.getStatus());
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
 
@@ -235,7 +251,7 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
      */
     private void applyTo(SubjectDto dto) {
         dto.setName(nameField.getValue().trim());
-        dto.setCategory(categoryCombo.getValue());
+        dto.setCategory(categoryField.getValue());
         dto.setStatus(statusCombo.getValue());
         dto.setDescription(descriptionField.getValue());
 
@@ -253,7 +269,7 @@ abstract class AbstractSubjectFormDialog extends PilotActionDialog {
             append(I18n.t("subject.error.name.required"));
             return false;
         }
-        if (categoryCombo.getValue() == null) {
+        if (categoryField.getValue() == null || categoryField.getValue().isBlank()) {
             append(I18n.t("subject.error.category.required"));
             return false;
         }

@@ -7,7 +7,6 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.SubjectForLevelDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectCategoryLabels;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
@@ -19,6 +18,9 @@ import java.util.List;
  *
  * <p>The "Levels" tab is shown only when the subject has at least one
  * per-level row; the catalogue-only subject renders exactly as before.
+ *
+ * <p>{@code category} is rendered as the raw {@code SUBCAT} annex code —
+ * same as staff's {@code staffCategory} display.
  */
 public class SubjectDetailsViewDialog extends PilotDetailsDialog {
 
@@ -37,10 +39,8 @@ public class SubjectDetailsViewDialog extends PilotDetailsDialog {
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("subject.field.code"), dash(dto.getCode()));
         addFieldToGrid(idGrid, VaadinIcon.BOOK, I18n.t("subject.field.name"), dash(dto.getName()));
-        PilotEnumTag.addTagDetailField(idGrid, VaadinIcon.FOLDER, I18n.t("subject.field.category"),
-                PilotEnumTag.ofLabel(
-                        SubjectCategoryLabels.label(dto.getCategory()),
-                        dto.getCategory() != null ? dto.getCategory().name() : "UNKNOWN"));
+        addFieldToGrid(idGrid, VaadinIcon.FOLDER, I18n.t("subject.field.category"),
+                dash(dto.getCategory()));
         PilotEnumTag.addDetailField(idGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("subject.field.status"),
                 dto.getStatus(), "subject.status");
         addTab(I18n.t("subject.dialog.details.section.identification"),

@@ -2,7 +2,6 @@ package eu.isygoit.model;
 
 import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
-import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
@@ -72,10 +71,8 @@ public class Subject extends AuditableEntity<Long>
     private String description;
 
     @Criteria
-    @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_CATEGORY,
-            length = IEnumSubjectCategory.STR_ENUM_SIZE)
-    private IEnumSubjectCategory.Types category;
+    @Column(name = SchemaColumnConstantName.C_CATEGORY)
+    private String category;
 
     @Criteria
     @Enumerated(EnumType.STRING)

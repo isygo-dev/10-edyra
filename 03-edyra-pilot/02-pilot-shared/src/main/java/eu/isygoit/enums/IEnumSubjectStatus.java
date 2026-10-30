@@ -9,7 +9,8 @@ public interface IEnumSubjectStatus {
 
     enum Types implements IEnum {
         ACTIVE("ACTIVE"),
-        ARCHIVED("ARCHIVED");
+        ARCHIVED("ARCHIVED"),
+        INACTIVE("INACTIVE");
 
         private final String meaning;
 

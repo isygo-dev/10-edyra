@@ -1,7 +1,6 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
-import eu.isygoit.enums.IEnumSubjectCategory;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -23,6 +22,6 @@ public class SubjectMinDto extends AuditableIdAssignableDto<Long> {
     private String tenant;
     private String code;
     private String name;
-    private IEnumSubjectCategory.Types category;
+    private String category;
     private IEnumSubjectStatus.Types status;
 }

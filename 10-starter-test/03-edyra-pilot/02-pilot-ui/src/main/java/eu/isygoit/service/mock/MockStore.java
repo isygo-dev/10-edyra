@@ -612,16 +612,16 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initSubjectsAndTeachers() {
-        subject("FRAN", "Français", 5, IEnumSubjectCategory.Types.FUNDAMENTALS, 10);
-        subject("MATHS", "Mathématiques", 5, IEnumSubjectCategory.Types.FUNDAMENTALS, 5);
-        subject("SCIV", "Questionner le monde", 2, IEnumSubjectCategory.Types.SCIENTIFIC, 3);
-        subject("HIST", "Histoire-Géographie", 2, IEnumSubjectCategory.Types.HUMANITIES, 3);
-        subject("EMC", "Enseignement moral et civique", 1, IEnumSubjectCategory.Types.HUMANITIES, 1);
-        subject("ANG", "Anglais", 2, IEnumSubjectCategory.Types.LANGUAGES, 2);
-        subject("EPS", "Éducation physique et sportive", 1, IEnumSubjectCategory.Types.SPORT, 3);
-        subject("ARTS", "Arts plastiques", 1, IEnumSubjectCategory.Types.ARTISTIC, 1);
-        subject("MUS", "Éducation musicale", 1, IEnumSubjectCategory.Types.ARTISTIC, 1);
-        subject("INFO", "Informatique", 1, IEnumSubjectCategory.Types.TECHNOLOGICAL, 1);
+        subject("FRAN", "Français", 5, "FUNDAMENTALS", 10);
+        subject("MATHS", "Mathématiques", 5, "FUNDAMENTALS", 5);
+        subject("SCIV", "Questionner le monde", 2, "SCIENTIFIC", 3);
+        subject("HIST", "Histoire-Géographie", 2, "HUMANITIES", 3);
+        subject("EMC", "Enseignement moral et civique", 1, "HUMANITIES", 1);
+        subject("ANG", "Anglais", 2, "LANGUAGES", 2);
+        subject("EPS", "Éducation physique et sportive", 1, "SPORT", 3);
+        subject("ARTS", "Arts plastiques", 1, "ARTISTIC", 1);
+        subject("MUS", "Éducation musicale", 1, "ARTISTIC", 1);
+        subject("INFO", "Informatique", 1, "TECHNOLOGICAL", 1);
 
         for (int i = 0; i < ACTIVE_CLASS_CODES.length; i++) {
             boolean female = (i % 2 == 0);
@@ -687,11 +687,11 @@ public class MockStore {
     }
 
     private void subject(String code, String name, int coefficient,
-                         IEnumSubjectCategory.Types category, int weeklyHours) {
+                         String category, int weeklyHours) {
         subjects.add(SubjectDto.builder()
                 .id(subjectIdGen.getAndIncrement())
                 .code(code).name(name)
-                .description(name + " — " + category.meaning())
+                .description(name + " — " + category)
                 .category(category)
                 .status(IEnumSubjectStatus.Types.ACTIVE).build());
     }
