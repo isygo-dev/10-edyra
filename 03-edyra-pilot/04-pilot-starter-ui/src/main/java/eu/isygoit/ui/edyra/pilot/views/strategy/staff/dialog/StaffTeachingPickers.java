@@ -25,6 +25,13 @@ import java.util.stream.Collectors;
  *
  * <p>Labels display the <b>name only</b> — codes are technical identifiers and
  * are intentionally hidden from the user (the code is still stored on the DTO).
+ *
+ * <p><b>Note on per-level data.</b> Following the Subject redesign,
+ * {@link SubjectMinDto} no longer carries {@code weeklyHours} or
+ * {@code coefficient} — those are now on
+ * {@link eu.isygoit.dto.data.SubjectForLevelDto}. The picker therefore stores
+ * only the subject code / name / category / status on the DTO; the per-level
+ * plan is managed in the Subject editor, not here.
  */
 @Slf4j
 final class StaffTeachingPickers {
@@ -133,13 +140,22 @@ final class StaffTeachingPickers {
         return toSubjectDto(selected.iterator().next());
     }
 
+    /**
+     * Widens a picker item to a {@link SubjectDto}.
+     *
+     * <p>{@code weeklyHours} and {@code coefficient} are <b>not</b> copied —
+     * they were removed from {@link SubjectMinDto} when the per-level plan
+     * moved to {@link eu.isygoit.dto.data.SubjectForLevelDto}. Copying them
+     * was wrong even before the redesign: the picker's item is a catalogue
+     * projection and has no per-level context.
+     */
     private static SubjectDto toSubjectDto(SubjectMinDto s) {
-        return s instanceof SubjectDto full ? full : SubjectDto.builder()
+        if (s == null) return null;
+        if (s instanceof SubjectDto full) return full;
+        return SubjectDto.builder()
                 .id(s.getId())
                 .code(s.getCode())
                 .name(s.getName())
-                .weeklyHours(s.getWeeklyHours())
-                .coefficient(s.getCoefficient())
                 .category(s.getCategory())
                 .status(s.getStatus())
                 .build();

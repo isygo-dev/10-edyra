@@ -8,6 +8,11 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+/**
+ * Transport representation of {@link eu.isygoit.model.Subject} — catalogue
+ * entry. Per-level hours and coefficients live on
+ * {@link SubjectForLevelDto}, exposed through {@link SubjectDto#getSubjectForLevels()}.
+ */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -15,10 +20,9 @@ import lombok.experimental.SuperBuilder;
 public class SubjectMinDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
+    private String tenant;
     private String code;
     private String name;
-    private Integer weeklyHours;
-    private Integer coefficient;
     private IEnumSubjectCategory.Types category;
     private IEnumSubjectStatus.Types status;
 }

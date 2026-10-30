@@ -10,6 +10,9 @@ import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
 /**
  * Create dialog for {@link SubjectDto}. The form itself lives in
  * {@link AbstractSubjectFormDialog}; this class only creates the subject.
+ *
+ * <p>Level rows are pre-seeded by the form; no level data is submitted
+ * until the user fills in {@code weeklyHours} / {@code coefficient}.
  */
 public class CreateSubjectDialog extends AbstractSubjectFormDialog {
 
@@ -20,7 +23,6 @@ public class CreateSubjectDialog extends AbstractSubjectFormDialog {
         setOkButtonText(I18n.t("subject.dialog.create.button"));
 
         buildForm();
-        coefficientField.setValue(3);
         categoryCombo.setValue(IEnumSubjectCategory.Types.values()[0]);
         statusCombo.setValue(IEnumSubjectStatus.Types.ACTIVE);
     }
@@ -32,7 +34,6 @@ public class CreateSubjectDialog extends AbstractSubjectFormDialog {
 
     @Override
     boolean persist(SubjectDto dto) {
-        // IMappedCrudApi.create(SubjectDto) -> ResponseEntity<SubjectDto>
         var response = service.create(dto);
         if (!response.getStatusCode().is2xxSuccessful()) {
             append(I18n.t("subject.dialog.create.error", "HTTP " + response.getStatusCode().value()));

@@ -18,13 +18,18 @@ import eu.isygoit.ui.common.card.BaseCard;
 
 import java.util.List;
 
+/**
+ * Card view for a single {@link SubjectMinDto}.
+ *
+ * <p>The catalogue row no longer shows {@code coefficient} or
+ * {@code weeklyHours} — those are per-level and live in the details view
+ * (Levels tab) and the edit dialog (Levels tab).
+ */
 public class SubjectCard extends BaseCard<SubjectView, Void> {
 
     private final SubjectMinDto subject;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
-    private Span titleSpan;
-    private Span statusChip;
 
     public SubjectCard(SubjectView parentView, SubjectMinDto subject, Runnable onRefresh) {
         super(parentView, null);
@@ -56,7 +61,6 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         left.setSpacing(true);
         left.addClassName("card__title-row");
 
-        // Null-safe display: fall back to whichever of code / name is present
         String code = subject.getCode();
         String name = subject.getName();
         String displayName = (code != null ? code : "") + " - " + (name != null ? name : "");
@@ -64,9 +68,9 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
             displayName = "-";
         }
 
-        titleSpan = buildTitleSpan(displayName, displayName);
+        Span titleSpan = buildTitleSpan(displayName, displayName);
 
-        statusChip = subject.getStatus() != null
+        Span statusChip = subject.getStatus() != null
                 ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
                 subject.getStatus(), "subject.status")
                 : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
@@ -103,14 +107,11 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         bodyContainer.removeAll();
 
         bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("subject.card.code"), nz(subject.getCode())));
-        bodyContainer.add(createIconRow(VaadinIcon.CHART, I18n.t("subject.card.coefficient"),
-                subject.getCoefficient() != null ? String.valueOf(subject.getCoefficient()) : "-"));
         bodyContainer.add(createIconRow(VaadinIcon.FOLDER, I18n.t("subject.card.category"),
                 subject.getCategory() != null
                         ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
                         SubjectCategoryLabels.label(subject.getCategory()), subject.getCategory().name())
                         : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN")));
-
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {
@@ -147,9 +148,6 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
     protected void buildHeader() {
         super.buildHeader();

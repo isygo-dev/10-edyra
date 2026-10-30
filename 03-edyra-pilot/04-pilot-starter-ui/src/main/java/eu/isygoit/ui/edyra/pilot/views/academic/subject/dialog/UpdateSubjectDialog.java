@@ -33,7 +33,6 @@ public class UpdateSubjectDialog extends AbstractSubjectFormDialog {
 
     @Override
     boolean persist(SubjectDto dto) {
-        // IMappedCrudApi.update(Long, SubjectDto) -> ResponseEntity<SubjectDto>
         var response = service.update(dto.getId(), dto);
         if (!response.getStatusCode().is2xxSuccessful()) {
             append(I18n.t("subject.dialog.update.error", "HTTP " + response.getStatusCode().value()));

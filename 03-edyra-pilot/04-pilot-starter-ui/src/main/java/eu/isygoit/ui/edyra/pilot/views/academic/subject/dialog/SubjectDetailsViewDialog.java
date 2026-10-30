@@ -1,17 +1,24 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.subject.dialog;
 
+import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.dto.data.SubjectForLevelDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectCategoryLabels;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
+import java.util.List;
+
 /**
- * Read-only view of a {@link SubjectDto}: every DTO field except {@code id}
- * (never displayed) is shown. {@code code} is read-only.
+ * Read-only view of a {@link SubjectDto}: catalogue fields + per-level plan.
+ *
+ * <p>The "Levels" tab is shown only when the subject has at least one
+ * per-level row; the catalogue-only subject renders exactly as before.
  */
 public class SubjectDetailsViewDialog extends PilotDetailsDialog {
 
@@ -26,11 +33,10 @@ public class SubjectDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private void buildContent() {
+        /* ── Catalogue ─────────────────────────────────────────────── */
         Div idGrid = createDetailGrid();
         addFieldToGrid(idGrid, VaadinIcon.CODE, I18n.t("subject.field.code"), dash(dto.getCode()));
         addFieldToGrid(idGrid, VaadinIcon.BOOK, I18n.t("subject.field.name"), dash(dto.getName()));
-        addFieldToGrid(idGrid, VaadinIcon.CLOCK, I18n.t("subject.field.weekly.hours"), dash(dto.getWeeklyHours()));
-        addFieldToGrid(idGrid, VaadinIcon.CHART, I18n.t("subject.field.coefficient"), dash(dto.getCoefficient()));
         PilotEnumTag.addTagDetailField(idGrid, VaadinIcon.FOLDER, I18n.t("subject.field.category"),
                 PilotEnumTag.ofLabel(
                         SubjectCategoryLabels.label(dto.getCategory()),
@@ -40,13 +46,42 @@ public class SubjectDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("subject.dialog.details.section.identification"),
                 createSection(I18n.t("subject.dialog.details.section.identification"), idGrid));
 
+        /* ── Description ───────────────────────────────────────────── */
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
             Div descGrid = createDetailGrid();
-            addFieldToGrid(descGrid, VaadinIcon.FILE_TEXT, I18n.t("subject.field.description"), dto.getDescription());
+            addFieldToGrid(descGrid, VaadinIcon.FILE_TEXT, I18n.t("subject.field.description"),
+                    dto.getDescription());
             addTab(I18n.t("subject.dialog.details.section.description"),
                     createSection(I18n.t("subject.dialog.details.section.description"), descGrid));
         }
 
+        /* ── Levels (read-only grid) ───────────────────────────────── */
+        List<SubjectForLevelDto> levels = dto.getSubjectForLevels();
+        if (levels != null && !levels.isEmpty()) {
+            VerticalLayout levelsTab = PilotDialogLayout.stack();
+            levelsTab.add(buildLevelsGrid(levels));
+            addTab(I18n.t("subject.dialog.details.section.levels"), levelsTab);
+        }
+
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
+    }
+
+    private Grid<SubjectForLevelDto> buildLevelsGrid(List<SubjectForLevelDto> levels) {
+        Grid<SubjectForLevelDto> grid = new Grid<>();
+        grid.setWidthFull();
+        grid.setItems(levels);
+        grid.addColumn(l -> dash(l.getSchoolLevelName() != null && !l.getSchoolLevelName().isBlank()
+                        ? l.getSchoolLevelName() : l.getSchoolLevel()))
+                .setHeader(I18n.t("subject.field.level"))
+                .setAutoWidth(true).setFlexGrow(1);
+        grid.addColumn(l -> l.getWeeklyHours() != null
+                        ? String.valueOf(l.getWeeklyHours()) : "-")
+                .setHeader(I18n.t("subject.field.weekly.hours"))
+                .setAutoWidth(true);
+        grid.addColumn(l -> l.getCoefficient() != null
+                        ? String.valueOf(l.getCoefficient()) : "-")
+                .setHeader(I18n.t("subject.field.coefficient"))
+                .setAutoWidth(true);
+        return grid;
     }
 }

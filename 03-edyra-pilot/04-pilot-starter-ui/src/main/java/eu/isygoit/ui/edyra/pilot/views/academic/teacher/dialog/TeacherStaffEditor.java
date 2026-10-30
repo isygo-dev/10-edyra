@@ -63,6 +63,13 @@ import java.util.stream.Collectors;
  *       UI language.</li>
  * </ul>
  *
+ * <p><b>Per-level subject data.</b> Following the Subject redesign,
+ * {@link SubjectMinDto} carries only catalogue fields — {@code weeklyHours}
+ * and {@code coefficient} live on {@link SubjectForLevelDto} and are managed
+ * in the Subject editor, never here. The {@code mainSubjectRef} /
+ * {@code secondarySubjects} written by this form are display-only references
+ * with those two fields null.
+ *
  * <p>Lookup APIs are resolved through {@link SpringContextUtil} — the dialog
  * constructors keep their existing signatures.
  */
@@ -203,12 +210,19 @@ final class TeacherStaffEditor {
                 .ifPresentOrElse(combo::setValue, combo::clear);
     }
 
+    /**
+     * Widens a picker item to a {@link SubjectDto}.
+     *
+     * <p>{@code weeklyHours} and {@code coefficient} are <b>not</b> copied —
+     * they were removed from {@link SubjectMinDto} when the per-level plan
+     * moved to {@link SubjectForLevelDto}. They are only meaningful for a
+     * (subject, level) pair, never for a standalone catalogue reference.
+     */
     private static SubjectDto toSubjectDto(SubjectMinDto s) {
         if (s == null) return null;
         if (s instanceof SubjectDto dto) return dto;
         return SubjectDto.builder()
                 .id(s.getId()).code(s.getCode()).name(s.getName())
-                .weeklyHours(s.getWeeklyHours()).coefficient(s.getCoefficient())
                 .category(s.getCategory()).status(s.getStatus())
                 .build();
     }

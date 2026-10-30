@@ -133,7 +133,6 @@ public class SubjectMockService implements SubjectServiceApi {
                 .code(s.getCode() + "_copy")
                 .name(s.getName() + " (copie)")
                 .description(s.getDescription() + " (copie)")
-                .coefficient(s.getCoefficient())
                 .category(s.getCategory())
                 .status(IEnumSubjectStatus.Types.ACTIVE)
                 .build());

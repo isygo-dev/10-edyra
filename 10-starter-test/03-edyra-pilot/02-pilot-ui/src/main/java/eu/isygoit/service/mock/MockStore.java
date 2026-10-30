@@ -692,7 +692,6 @@ public class MockStore {
                 .id(subjectIdGen.getAndIncrement())
                 .code(code).name(name)
                 .description(name + " — " + category.meaning())
-                .coefficient(coefficient).weeklyHours(weeklyHours)
                 .category(category)
                 .status(IEnumSubjectStatus.Types.ACTIVE).build());
     }

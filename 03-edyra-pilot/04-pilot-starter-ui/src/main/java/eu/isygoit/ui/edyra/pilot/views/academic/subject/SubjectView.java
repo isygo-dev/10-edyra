@@ -26,6 +26,7 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,11 +34,11 @@ import java.util.UUID;
 
 /**
  * EDYRA Pilot — Gestion des matières (pagination côté serveur).
- * <p>
- * Metadata-driven filter bar. Both enum criteria ({@code category} and
- * {@code status}) are resolved through per-field hints, so the bar shows
- * two combos. The numeric criterion ({@code coefficient}) renders as an
- * IntegerField with step buttons.
+ *
+ * <p>Metadata-driven filter bar. Both enum criteria ({@code category} and
+ * {@code status}) are resolved through per-field hints. {@code coefficient}
+ * is no longer a criterion — it lives per level and is edited in the subject
+ * dialog's Levels tab.
  */
 @Slf4j
 @RouteScope
@@ -94,6 +95,8 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
 
     /**
      * Table mode: the same page as the cards; row actions are the ones of the card.
+     * The removed {@code weeklyHours} / {@code coefficient} columns are
+     * replaced by their per-level counterparts in the details dialog.
      */
     @Override
     protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<SubjectMinDto> grid) {
@@ -103,8 +106,6 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
                 .setSortable(true);
         grid.addColumn(s -> SubjectCategoryLabels.label(s.getCategory())).setHeader(I18n.t("grid.col.category"))
                 .setAutoWidth(true);
-        grid.addColumn(SubjectMinDto::getWeeklyHours).setHeader(I18n.t("grid.col.weekly.hours")).setAutoWidth(true);
-        grid.addColumn(SubjectMinDto::getCoefficient).setHeader(I18n.t("grid.col.coefficient")).setAutoWidth(true);
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), SubjectMinDto::getStatus, "subject.status");
         addCardActionsColumn(grid);
         return true;
@@ -141,12 +142,9 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
     }
 
     /**
-     * Metadata-driven filter bar.
-     * <p>
-     * Two enum criteria share the nested simple name {@code "Types"}, so
-     * per-field hints disambiguate them. The remaining criteria are
-     * {@code code}, {@code name} (both strings) and {@code coefficient}
-     * (numeric — rendered as IntegerField).
+     * Metadata-driven filter bar. The two enum criteria share the nested
+     * simple name {@code "Types"}, so per-field hints disambiguate them.
+     * {@code coefficient} is no longer a criterion — it lives per level.
      */
     @Override
     protected Component buildAdditionalToolbar() {
@@ -240,15 +238,22 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
         }
     }
 
+    /**
+     * Creates a copy of the catalogue entry. The per-level plan is copied
+     * as well — the new subject gets the same {@code weeklyHours} /
+     * {@code coefficient} per level until the user edits them.
+     */
     public void duplicateSubject(SubjectMinDto dto) {
         showLoading(true);
         try {
+            SubjectDto original = fetchFull(dto);
             SubjectDto copy = SubjectDto.builder()
                     .code(buildDuplicatedCode(dto.getCode()))
                     .name(dto.getName() != null ? dto.getName() + " (copie)" : "Copie")
                     .category(dto.getCategory())
-                    .coefficient(dto.getCoefficient())
                     .status(IEnumSubjectStatus.Types.ACTIVE)
+                    .description(original.getDescription())
+                    .subjectForLevels(copyLevels(original))
                     .build();
 
             service.create(copy);
@@ -263,6 +268,20 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
         } finally {
             showLoading(false);
         }
+    }
+
+    private List<eu.isygoit.dto.data.SubjectForLevelDto> copyLevels(SubjectDto original) {
+        List<eu.isygoit.dto.data.SubjectForLevelDto> copy = new ArrayList<>();
+        if (original.getSubjectForLevels() == null) return copy;
+        for (var sfl : original.getSubjectForLevels()) {
+            copy.add(eu.isygoit.dto.data.SubjectForLevelDto.builder()
+                    .schoolLevel(sfl.getSchoolLevel())
+                    .schoolLevelName(sfl.getSchoolLevelName())
+                    .weeklyHours(sfl.getWeeklyHours())
+                    .coefficient(sfl.getCoefficient())
+                    .build());
+        }
+        return copy;
     }
 
     private String buildDuplicatedCode(String original) {
@@ -296,9 +315,9 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
                 .id(dto.getId())
                 .code(dto.getCode())
                 .name(dto.getName())
-                .coefficient(dto.getCoefficient())
                 .category(dto.getCategory())
                 .status(dto.getStatus())
+                .subjectForLevels(new ArrayList<>())
                 .build();
     }
 }
