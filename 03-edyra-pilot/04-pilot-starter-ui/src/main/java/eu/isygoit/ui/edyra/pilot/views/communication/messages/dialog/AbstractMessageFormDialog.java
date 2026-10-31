@@ -21,6 +21,7 @@ import eu.isygoit.enums.IEnumMessagePriority;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.enums.IEnumMessageType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.RichTextEditor;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
@@ -37,21 +38,14 @@ import java.util.Set;
 /**
  * Shared form of the message create/update dialogs.
  *
- * <p>Every editable {@link MessageDto} field is declared here once.
- * {@code id} and audit fields are never shown.
+ * <p>The form is organized into three tabs — <em>Content</em> (title, sender
+ * picker, rich-text body), <em>Delivery</em> (dates, priority / type / status)
+ * and <em>Targeting</em> (recipient groups + attachments).
  *
- * <p>The form is organized into <b>three tabs</b> — <em>Content</em>
- * (title, sender picker, body), <em>Delivery</em> (send / expiry dates,
- * priority / type / status) and <em>Targeting</em> (recipient groups +
- * attachments).
- *
- * <p>The <b>sender</b> is picked from the existing staff list
- * ({@link StaffFacadeServiceApi#findAllList()}). The picker stores the
- * staff {@code code} on {@link MessageDto#getSender()} — a stable identifier
- * that survives renames; the display form {@code firstName lastName (CODE)}
- * is re-resolved in the card and details dialogs.
- *
- * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
+ * <p>The content field is a {@link RichTextEditor}: the value round-trips as
+ * HTML, so bold / underline / colors / font sizes survive save + reload. The
+ * editor validates on the <b>plain-text</b> projection — a body containing
+ * only empty tags is rejected as missing content.
  */
 @Slf4j
 abstract class AbstractMessageFormDialog extends PilotActionDialog {
@@ -63,7 +57,7 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
     private final String messagePrefix;
 
     TextField titleField;
-    TextArea contentField;
+    RichTextEditor contentField;
     ComboBox<StaffMinDto> senderCombo;
     DateTimePicker sendDatePicker;
     DateTimePicker expiryDatePicker;
@@ -103,7 +97,6 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         return g.getCode() != null ? g.getCode() : "";
     }
 
-    /** {@code firstName lastName (CODE)} — falls back gracefully when any piece is missing. */
     private static String staffLabel(StaffMinDto s) {
         if (s == null) return "";
         String first = s.getFirstName() == null ? "" : s.getFirstName();
@@ -125,7 +118,7 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
      * ══════════════════════════════════════════════════════════════ */
 
     final void buildForm() {
-        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
 
         TabSheet tabs = new TabSheet();
         tabs.setWidthFull();
@@ -154,10 +147,13 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         senderCombo.setPlaceholder(I18n.t("message.field.sender.placeholder"));
         senderCombo.setWidthFull();
 
-        contentField = PilotDialogLayout.tall(new TextArea(I18n.t("message.field.content")));
-        contentField.setRequired(true);
-        contentField.setRequiredIndicatorVisible(true);
+        contentField = new RichTextEditor();
+        contentField.setLabel(I18n.t("message.field.content"));
         contentField.setPlaceholder(I18n.t("message.field.content.placeholder"));
+        contentField.setMinHeight("260px");
+        contentField.setMaxHeight("480px");
+        contentField.setRequiredIndicatorVisible(true);
+        contentField.setWidthFull();
 
         form.add(titleField, senderCombo);
         form.add(contentField, 2);
@@ -278,7 +274,6 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
                 .findFirst()
                 .orElse(null);
         if (match == null) {
-            // Historic row with a raw value (name / id) — stub so it round-trips.
             match = StaffMinDto.builder().code(code).build();
             List<StaffMinDto> items = new ArrayList<>(senderCombo.getListDataView().getItems().toList());
             items.add(match);
@@ -335,7 +330,9 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
             append(I18n.t("message.error.title.required"));
             return false;
         }
-        if (contentField.getValue() == null || contentField.getValue().isBlank()) {
+        // Rich-text body: emptiness is measured on the plain-text projection,
+        // so a body containing only empty tags is rejected.
+        if (contentField.isEffectivelyEmpty()) {
             append(I18n.t("message.error.content.required"));
             return false;
         }
