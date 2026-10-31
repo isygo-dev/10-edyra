@@ -9,6 +9,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.MessageServiceApi;
+import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.dto.data.MessageMinDto;
@@ -42,6 +43,8 @@ import java.time.LocalTime;
 public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
     private final MessageServiceApi service;
+    private final RecipientGroupServiceApi recipientGroupService;
+
     // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
@@ -55,8 +58,10 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     private DateRangeFilter sendDateFilter;
 
     @Autowired
-    public MessageView(MessageServiceApi service) {
+    public MessageView(MessageServiceApi service,
+                       RecipientGroupServiceApi recipientGroupService) {
         this.service = service;
+        this.recipientGroupService = recipientGroupService;
         initPaginatedView();
     }
 
@@ -75,9 +80,6 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
         return new MessageCard(this, item, this::refresh);
     }
 
-    /**
-     * Table mode: the same page as the cards; row actions are the ones of the card.
-     */
     @Override
     protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<MessageMinDto> grid) {
         grid.addColumn(MessageMinDto::getTitle).setHeader(I18n.t("grid.col.title")).setAutoWidth(true)
@@ -88,8 +90,6 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.priority"), MessageMinDto::getPriority, "message.priority");
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.type"), MessageMinDto::getType, "message.type");
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), MessageMinDto::getStatus, "message.status");
-        grid.addColumn(m -> m.getReadCount() + " / " + m.getTotalRecipients()).setHeader(I18n.t("grid.col.read"))
-                .setAutoWidth(true);
         addCardActionsColumn(grid);
         return true;
     }
@@ -117,7 +117,7 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
     @Override
     protected void openCreateDialog() {
-        new CreateMessageDialog(this, service, this::refresh).open();
+        new CreateMessageDialog(this, service, recipientGroupService, this::refresh).open();
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -139,7 +139,7 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
         statsRow.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
         statsRow.addClassName("stats-row");
         statsContainer.add(statsRow);
-        updateStats();          // initial placeholder render
+        updateStats();
         return statsContainer;
     }
 
@@ -193,8 +193,6 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
     private void updateStats() {
         statsRow.removeAll();
-        // NOTE: with server‑side pagination these are page‑level figures.
-        //       Replace with a dedicated /stats endpoint for real aggregates.
         long total = currentItems.size();
         long sent = currentItems.stream()
                 .filter(m -> m.getStatus() == IEnumMessageStatus.Types.SENT).count();
@@ -298,7 +296,7 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     }
 
     public void openUpdateDialog(MessageMinDto dto) {
-        new UpdateMessageDialog(this, service, fetchFull(dto), this::refresh).open();
+        new UpdateMessageDialog(this, service, recipientGroupService, fetchFull(dto), this::refresh).open();
     }
 
     private MessageDto fetchFull(MessageMinDto dto) {

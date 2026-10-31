@@ -8,7 +8,10 @@ import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 
 public class DeleteMessageDialog extends DeleteActionDialog {
 
-    public DeleteMessageDialog(MessageView parentView, MessageServiceApi service, MessageMinDto message, Runnable onSuccess) {
+    public DeleteMessageDialog(MessageView parentView,
+                               MessageServiceApi service,
+                               MessageMinDto message,
+                               Runnable onSuccess) {
         super(new DeleteActionDialog.Texts(
                         I18n.t("message.dialog.delete.title"),
                         I18n.t("message.dialog.delete.confirmation", message.getTitle()),

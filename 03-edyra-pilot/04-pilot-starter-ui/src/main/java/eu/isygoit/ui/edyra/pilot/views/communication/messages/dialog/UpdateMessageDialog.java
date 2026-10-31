@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.messages.dialog;
 
 import eu.isygoit.api.MessageServiceApi;
+import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
@@ -15,10 +16,11 @@ public class UpdateMessageDialog extends AbstractMessageFormDialog {
 
     public UpdateMessageDialog(MessageView parentView,
                                MessageServiceApi service,
+                               RecipientGroupServiceApi recipientGroupService,
                                MessageDto original,
                                Runnable onSuccess) {
         super(I18n.t("message.dialog.update.title", original.getTitle()), onSuccess,
-                "message.dialog.update", parentView, service);
+                "message.dialog.update", parentView, service, recipientGroupService);
         this.original = original;
         setOkButtonText(I18n.t("message.dialog.update.button"));
 
@@ -33,8 +35,6 @@ public class UpdateMessageDialog extends AbstractMessageFormDialog {
 
     @Override
     boolean persist(MessageDto dto) {
-        // Bug fix: this dialog used to call service.create(original).
-        // IMappedCrudApi.update(Long, MessageDto) -> ResponseEntity<MessageDto>
         var response = service.update(dto.getId(), dto);
         if (!response.getStatusCode().is2xxSuccessful()) {
             append(I18n.t("message.dialog.update.error", "HTTP " + response.getStatusCode().value()));

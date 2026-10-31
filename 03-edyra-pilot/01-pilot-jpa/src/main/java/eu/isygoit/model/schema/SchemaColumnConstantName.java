@@ -556,4 +556,5 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_KIND = "KIND";
     String C_SCOPE = "SCOPE";
     String C_RECIPIENT_GROUP = "RECIPIENT_GROUP";
+    String C_TARGET_GROUP = "TARGET_GROUP";
 }

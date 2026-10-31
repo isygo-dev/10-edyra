@@ -10,10 +10,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.MessageMinDto;
-import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.common.component.BidiLtr;
@@ -21,6 +19,12 @@ import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.util.List;
 
+/**
+ * Card view of a {@link MessageMinDto}.
+ *
+ * <p>Header: envelope icon + title + priority badge + status badge.
+ * Body: sender, send date, type.
+ */
 public class MessageCard extends BaseCard<MessageView, Void> {
 
     private final MessageMinDto message;
@@ -41,26 +45,13 @@ public class MessageCard extends BaseCard<MessageView, Void> {
     }
 
     /* ==================================================================
-     * Small formatters / null-safe helpers
+     * Header
      * ================================================================== */
 
     @Override
     protected String cardCssClassName() {
         return "card";
     }
-
-    /**
-     * Mirrors {@code MessageDto.getReadRate()}, which is not available on the min DTO.
-     */
-    private double computeReadRate() {
-        int total = message.getTotalRecipients();
-        if (total == 0) return 0;
-        return (double) message.getReadCount() / total * 100;
-    }
-
-    /* ==================================================================
-     * Header
-     * ================================================================== */
 
     @Override
     protected Component buildTitle() {
@@ -75,12 +66,10 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         Span titleSpan = buildTitleSpan(nz(message.getTitle()), nz(message.getTitle()));
         titleSpan.addClassName("card__title-text");
 
-        // Priority badge — null-safe
         Span priorityChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
                 message.getPriority(), "message.priority");
         priorityChip.addClassName("priority-badge");
 
-        // Status badge — null-safe
         Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
                 message.getStatus(), "message.status");
         statusChip.addClassName("status-badge");
@@ -112,57 +101,17 @@ public class MessageCard extends BaseCard<MessageView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        // Sender
         bodyContainer.add(createIconRow(VaadinIcon.USER, I18n.t("message.card.sender"),
                 nz(message.getSender())));
 
-        // Send date
         String sendDate = message.getSendDate() != null
                 ? BidiLtr.wrap(LocaleAwareDateFormat.format(message.getSendDate()))
                 : "-";
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("message.card.sendDate"), sendDate));
 
-        // Type
         bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("message.card.type"),
                 eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
                         message.getType(), "message.type")));
-
-        // Read rate (only for SENT)
-        if (IEnumMessageStatus.Types.SENT.equals(message.getStatus())) {
-            bodyContainer.add(buildReadRateRow());
-        }
-    }
-
-    private HorizontalLayout buildReadRateRow() {
-        double rate = computeReadRate();
-
-        HorizontalLayout progressRow = new HorizontalLayout();
-        progressRow.setAlignItems(FlexComponent.Alignment.CENTER);
-        progressRow.setSpacing(true);
-        progressRow.setWidthFull();
-        progressRow.addClassName("meta-row");
-
-        Icon progressIcon = VaadinIcon.CHART_LINE.create();
-        progressIcon.addClassName("card__row-icon");
-
-        Span progressLabel = new Span(I18n.t("message.card.readRate") + ":");
-        progressLabel.addClassName(LumoUtility.FontWeight.SEMIBOLD);
-        progressLabel.addClassName(LumoUtility.FontSize.XSMALL);
-        progressLabel.addClassName("card__row-label");
-
-        ProgressBar progressBar = new ProgressBar();
-        // ProgressBar rejects values outside [0, 1]: the rate can exceed 100 (more reads than recipients) or be NaN
-        progressBar.setValue(Double.isNaN(rate) ? 0.0 : Math.max(0.0, Math.min(1.0, rate / 100.0)));
-        progressBar.setWidth("100px");
-        progressBar.addClassName("progress-bar-small");
-
-        Span progressValue = new Span(String.format("%.0f%% (%d/%d)",
-                rate, message.getReadCount(), message.getTotalRecipients()));
-        progressValue.addClassName(LumoUtility.FontSize.XSMALL);
-        progressValue.addClassName(LumoUtility.FontWeight.SEMIBOLD);
-
-        progressRow.add(progressIcon, progressLabel, progressBar, progressValue);
-        return progressRow;
     }
 
     private HorizontalLayout createIconRow(VaadinIcon icon, String label, String value) {

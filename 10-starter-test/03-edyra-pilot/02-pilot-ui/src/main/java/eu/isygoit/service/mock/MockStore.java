@@ -198,7 +198,6 @@ public class MockStore {
     final List<AssignmentDto> assignments = new ArrayList<>();
     final List<PaymentDto> payments = new ArrayList<>();
     final List<MessageDto> messages = new ArrayList<>();
-    final List<ReceiptDto> receipts = new ArrayList<>();
     final List<SurveyDto> surveys = new ArrayList<>();
     final List<SurveyQuestionDto> questions = new ArrayList<>();
     final List<SurveyQuestionSurveyQuestionAnswerDto> answers = new ArrayList<>();
@@ -347,7 +346,6 @@ public class MockStore {
                 timetables.size(), timetableSlots.size(),
                 calendarEvents.size(), auditLogs.size(), performances.size(),
                 surveys.size(), questions.size(), answers.size(),
-                messages.size(), receipts.size(),
                 incidents.size(), riskAssessments.size(),
                 schoolYears.size(), academicPeriods.size());
     }
@@ -1503,12 +1501,6 @@ public class MockStore {
                 .notes(note).build();
         payments.add(p);
 
-        receipts.add(ReceiptDto.builder()
-                .id(receiptIdGen.getAndIncrement())
-                .recipientName(parent.getStudentName())
-                .recipientProfile("FAMILY")
-                .read(true)
-                .readDate(date.atStartOfDay()).build());
         return p;
     }
 
@@ -1792,27 +1784,8 @@ public class MockStore {
                 .title(title).content(content).sender(sender)
                 .sendDate(sendDate).expiryDate(sendDate.plusDays(30))
                 .priority(priority).type(type).status(status)
-                .targetProfiles(new ArrayList<>(profiles))
-                .targetLevels(new ArrayList<>(levels))
-                .targetClasses(new ArrayList<>())
-                .totalRecipients(total).readCount(read)
-                .receipts(new ArrayList<>()).attachments(new ArrayList<>())
                 .build();
         messages.add(dto);
-
-        int sampleCount = Math.min(6, total);
-        for (int i = 0; i < sampleCount; i++) {
-            boolean wasRead = (i * 6) < (read * 6.0 / Math.max(1, sampleCount));
-            ReceiptDto r = ReceiptDto.builder()
-                    .id(receiptIdGen.getAndIncrement())
-                    .recipientName("Destinataire " + (i + 1))
-                    .recipientProfile(profiles.get(i % profiles.size()))
-                    .read(wasRead)
-                    .readDate(wasRead ? sendDate.plusDays(1) : null)
-                    .build();
-            dto.getReceipts().add(r);
-            receipts.add(r);
-        }
     }
 
     /* ════════════════════════════════════════════════════════════════

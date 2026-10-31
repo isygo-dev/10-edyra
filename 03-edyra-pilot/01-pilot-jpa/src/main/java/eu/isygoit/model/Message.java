@@ -73,38 +73,10 @@ public class Message extends AuditableEntity<Long> implements ITenantAssignable,
     private IEnumMessageStatus.Types status;
 
     @ElementCollection
-    @CollectionTable(name = SchemaTableConstantName.T_MESSAGE_TARGET_PROFILES,
+    @CollectionTable(name = SchemaTableConstantName.T_MESSAGE_TARGET_GROUPS,
             joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE))
-    @Column(name = SchemaColumnConstantName.C_TARGET_PROFILE, length = 20)
-    private List<String> targetProfiles;
-
-    @ElementCollection
-    @CollectionTable(name = SchemaTableConstantName.T_MESSAGE_TARGET_LEVELS,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE))
-    @Column(name = SchemaColumnConstantName.C_TARGET_LEVEL, length = 20)
-    private List<String> targetLevels;
-
-    @ElementCollection
-    @CollectionTable(name = SchemaTableConstantName.T_MESSAGE_TARGET_CLASSES,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE))
-    @Column(name = SchemaColumnConstantName.C_TARGET_CLASS, length = 20)
-    private List<String> targetClasses;
-
-    @Builder.Default
-    @ColumnDefault("'0'")
-    @Column(name = SchemaColumnConstantName.C_TOTAL_RECIPIENTS, nullable = false)
-    private Integer totalRecipients = 0;
-
-    @Builder.Default
-    @ColumnDefault("'0'")
-    @Column(name = SchemaColumnConstantName.C_READ_COUNT, nullable = false)
-    private Integer readCount = 0;
-
-    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
-            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_RECEIPT_REF_MESSAGE))
-    private List<Receipt> receipts = new ArrayList<>();
+    @Column(name = SchemaColumnConstantName.C_TARGET_GROUP, length = SchemaConstantSize.CODE)
+    private List<String> targetGroups;
 
     @ElementCollection
     @CollectionTable(name = SchemaTableConstantName.T_MESSAGE_ATTACHMENTS,

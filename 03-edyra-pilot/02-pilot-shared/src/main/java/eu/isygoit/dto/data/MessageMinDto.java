@@ -11,6 +11,16 @@ import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
+/**
+ * Transport representation of {@link eu.isygoit.model.Message} — list
+ * projection. Mirrors the entity's business fields that the list/cards/grid
+ * render; the {@code content} body, the {@code targetGroups} and the
+ * {@code attachments} live on the detail DTO.
+ *
+ * <p>Only server-populated counters ({@code totalRecipients}, {@code readCount})
+ * are omitted — the entity no longer carries them; the read-receipts
+ * infrastructure is being tracked separately.
+ */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -26,7 +36,4 @@ public class MessageMinDto extends AuditableIdAssignableDto<Long> {
     private IEnumMessagePriority.Types priority;
     private IEnumMessageType.Types type;
     private IEnumMessageStatus.Types status;
-
-    private int totalRecipients;
-    private int readCount;
 }

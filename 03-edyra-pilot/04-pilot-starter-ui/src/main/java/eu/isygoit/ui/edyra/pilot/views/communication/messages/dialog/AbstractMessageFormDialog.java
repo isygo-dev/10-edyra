@@ -9,7 +9,9 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.MessageServiceApi;
+import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.dto.data.MessageDto;
+import eu.isygoit.dto.data.RecipientGroupMinDto;
 import eu.isygoit.enums.IEnumMessagePriority;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.enums.IEnumMessageType;
@@ -18,22 +20,34 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
+import lombok.extern.slf4j.Slf4j;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
- * Shared form of the message create/update dialogs: every editable
- * {@link MessageDto} field is declared here once. {@code id} and audit fields
- * are never shown; {@code totalRecipients}, {@code readCount}, {@code readRate}
- * and {@code receipts} are server-managed (details dialog only). Subclasses
- * only decide how the DTO is persisted.
+ * Shared form of the message create/update dialogs.
+ *
+ * <p>Every editable {@link MessageDto} field is declared here once.
+ * {@code id} and audit fields are never shown. Subclasses only decide how
+ * the DTO is persisted.
+ *
+ * <p>The targeting section leads with {@link RecipientGroupMinDto}s — reusable
+ * audiences. Attachments are the only other targeting-related field currently
+ * on the model.
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
+@Slf4j
 abstract class AbstractMessageFormDialog extends PilotActionDialog {
 
     final MessageView parentView;
     final MessageServiceApi service;
+    final RecipientGroupServiceApi recipientGroupService;
     private final String messagePrefix;
 
     TextField titleField;
@@ -44,29 +58,21 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
     ComboBox<IEnumMessagePriority.Types> priorityCombo;
     ComboBox<IEnumMessageType.Types> typeCombo;
     ComboBox<IEnumMessageStatus.Types> statusCombo;
-    MultiSelectComboBox<String> profilesCombo;
-    MultiSelectComboBox<String> levelsCombo;
-    MultiSelectComboBox<String> classesCombo;
+
+    MultiSelectComboBox<RecipientGroupMinDto> targetGroupsCombo;
     TextArea attachmentsField;
 
     AbstractMessageFormDialog(String title,
                               Runnable onSuccess,
                               String messagePrefix,
                               MessageView parentView,
-                              MessageServiceApi service) {
+                              MessageServiceApi service,
+                              RecipientGroupServiceApi recipientGroupService) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.parentView = parentView;
         this.service = service;
-    }
-
-    /* Null-safe conversion of a MultiSelectComboBox value (Set) to List */
-    private static List<String> toList(Set<String> values) {
-        return values == null ? new ArrayList<>() : new ArrayList<>(values);
-    }
-
-    private static Set<String> toSet(List<String> values) {
-        return values == null ? new HashSet<>() : new HashSet<>(values);
+        this.recipientGroupService = recipientGroupService;
     }
 
     private static List<String> parseList(String value) {
@@ -79,6 +85,12 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
                 .toList();
     }
 
+    private static String groupLabel(RecipientGroupMinDto g) {
+        if (g == null) return "";
+        if (g.getName() != null && !g.getName().isBlank()) return g.getName();
+        return g.getCode() != null ? g.getCode() : "";
+    }
+
     /**
      * The DTO that receives the form values on save.
      */
@@ -88,6 +100,10 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
      * Persists the DTO; returns false after appending an error message.
      */
     abstract boolean persist(MessageDto dto);
+
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
@@ -166,30 +182,37 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
                 I18n.t("message.dialog.details.section.targeting"), VaadinIcon.GROUP);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        profilesCombo = new MultiSelectComboBox<>(I18n.t("message.field.targetProfiles"));
-        profilesCombo.setItems(service.getAvailableProfiles());
-        profilesCombo.setPlaceholder(I18n.t("message.field.targetProfiles.placeholder"));
-        profilesCombo.setWidthFull();
-
-        levelsCombo = new MultiSelectComboBox<>(I18n.t("message.field.targetLevels"));
-        levelsCombo.setItems(service.getAvailableLevels());
-        levelsCombo.setPlaceholder(I18n.t("message.field.targetLevels.placeholder"));
-        levelsCombo.setWidthFull();
-
-        classesCombo = new MultiSelectComboBox<>(I18n.t("message.field.targetClasses"));
-        classesCombo.setItems(service.getAvailableClasses());
-        classesCombo.setPlaceholder(I18n.t("message.field.targetClasses.placeholder"));
-        classesCombo.setWidthFull();
+        targetGroupsCombo = new MultiSelectComboBox<>(I18n.t("message.field.targetGroups"));
+        targetGroupsCombo.setItems(loadRecipientGroups());
+        targetGroupsCombo.setItemLabelGenerator(AbstractMessageFormDialog::groupLabel);
+        targetGroupsCombo.setPlaceholder(I18n.t("message.field.targetGroups.placeholder"));
+        targetGroupsCombo.setWidthFull();
 
         attachmentsField = PilotDialogLayout.tall(new TextArea(I18n.t("calendar.field.documents")));
         attachmentsField.setPlaceholder(I18n.t("calendar.field.documents.placeholder"));
 
-        form.add(profilesCombo, levelsCombo, classesCombo, attachmentsField);
-        form.setColspan(classesCombo, 2);
-        form.setColspan(attachmentsField, 2);
+        form.add(targetGroupsCombo, 2);
+        form.add(attachmentsField, 2);
         section.add(form);
         return section;
     }
+
+    private List<RecipientGroupMinDto> loadRecipientGroups() {
+        if (recipientGroupService == null) return List.of();
+        try {
+            var response = recipientGroupService.findAllList();
+            return response != null && response.getBody() != null
+                    ? response.getBody()
+                    : List.of();
+        } catch (Exception e) {
+            log.warn("Cannot load recipient groups for the message form", e);
+            return List.of();
+        }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO ↔ form
+     * ══════════════════════════════════════════════════════════════ */
 
     /**
      * Fills the form from an existing message.
@@ -203,11 +226,35 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         priorityCombo.setValue(dto.getPriority());
         typeCombo.setValue(dto.getType());
         statusCombo.setValue(dto.getStatus());
-        profilesCombo.setValue(toSet(dto.getTargetProfiles()));
-        levelsCombo.setValue(toSet(dto.getTargetLevels()));
-        classesCombo.setValue(toSet(dto.getTargetClasses()));
+
+        selectRecipientGroups(dto.getTargetGroups());
+
         attachmentsField.setValue(dto.getAttachments() == null
                 ? "" : String.join(", ", dto.getAttachments()));
+    }
+
+    /**
+     * Resolves the stored group codes to picker items. Codes whose group has
+     * been archived or deleted are stubbed (code = name) so the assignment
+     * round-trips on save instead of being silently dropped.
+     */
+    private void selectRecipientGroups(List<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            targetGroupsCombo.clear();
+            return;
+        }
+        List<RecipientGroupMinDto> items = new ArrayList<>(
+                targetGroupsCombo.getListDataView().getItems().toList());
+        for (String code : codes) {
+            boolean present = items.stream().anyMatch(g -> code.equals(g.getCode()));
+            if (!present) {
+                items.add(RecipientGroupMinDto.builder().code(code).name(code).build());
+            }
+        }
+        targetGroupsCombo.setItems(items);
+        targetGroupsCombo.select(items.stream()
+                .filter(g -> codes.contains(g.getCode()))
+                .toList());
     }
 
     /**
@@ -222,9 +269,16 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         dto.setPriority(priorityCombo.getValue());
         dto.setType(typeCombo.getValue());
         dto.setStatus(statusCombo.getValue());
-        dto.setTargetProfiles(toList(profilesCombo.getValue()));
-        dto.setTargetLevels(toList(levelsCombo.getValue()));
-        dto.setTargetClasses(toList(classesCombo.getValue()));
+
+        Set<RecipientGroupMinDto> groups = targetGroupsCombo.getValue();
+        List<String> codes = groups == null || groups.isEmpty()
+                ? new ArrayList<>()
+                : new ArrayList<>(new LinkedHashSet<>(groups.stream()
+                .map(RecipientGroupMinDto::getCode)
+                .filter(Objects::nonNull)
+                .toList()));
+        dto.setTargetGroups(codes);
+
         dto.setAttachments(parseList(attachmentsField.getValue()));
     }
 
@@ -253,8 +307,16 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
             append(I18n.t("message.error.type.required"));
             return false;
         }
+        if (targetGroupsCombo.getValue() == null || targetGroupsCombo.getValue().isEmpty()) {
+            append(I18n.t("message.error.audience.required"));
+            return false;
+        }
         return true;
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
 
     @Override
     protected final boolean onOk() {
@@ -272,6 +334,7 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
             append(I18n.t(messagePrefix + ".success"));
             return true;
         } catch (Exception e) {
+            log.error("Error saving message", e);
             append(I18n.t(messagePrefix + ".error", e.getMessage()));
             return false;
         } finally {
