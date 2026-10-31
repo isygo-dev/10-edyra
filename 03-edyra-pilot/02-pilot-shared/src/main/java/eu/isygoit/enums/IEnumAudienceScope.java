@@ -16,9 +16,20 @@ public interface IEnumAudienceScope {
 
     int STR_ENUM_SIZE = 20;
 
-    enum Types {
-        ALL,
-        LEVEL,
-        CLASS
+    enum Types implements IEnum {
+        ALL("ALL"),
+        LEVEL("LEVEL"),
+        CLASS("CLASS");
+
+        private final String meaning;
+
+        Types(String meaning) {
+            this.meaning = meaning;
+        }
+
+        @Override
+        public String meaning() {
+            return meaning;
+        }
     }
 }

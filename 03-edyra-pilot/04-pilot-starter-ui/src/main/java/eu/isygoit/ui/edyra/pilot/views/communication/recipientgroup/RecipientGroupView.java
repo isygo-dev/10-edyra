@@ -11,6 +11,7 @@ import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.RecipientGroupDto;
 import eu.isygoit.dto.data.RecipientGroupMinDto;
@@ -24,10 +25,13 @@ import eu.isygoit.ui.edyra.pilot.views.communication.recipientgroup.dialog.Creat
 import eu.isygoit.ui.edyra.pilot.views.communication.recipientgroup.dialog.DeleteRecipientGroupDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.recipientgroup.dialog.RecipientGroupDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.communication.recipientgroup.dialog.UpdateRecipientGroupDialog;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * EDYRA Pilot — Groupes destinataires (pagination côté serveur).
@@ -36,6 +40,14 @@ import org.springframework.beans.factory.annotation.Autowired;
  * {@code (kind, scope) → one of schoolLevels / schoolClasses / emails}.
  * This view manages the catalogue; the sending pipeline resolves a group
  * into concrete recipient emails when it delivers a message.
+ *
+ * <p>The filter bar is <b>metadata-driven</b> — it reflects the four
+ * {@code @Criteria}-annotated fields on {@link eu.isygoit.model.RecipientGroup}
+ * ({@code code}, {@code name}, {@code kind}, {@code scope}) in the order
+ * given by their {@code @Criteria(n)} value. The two enum fields are hinted
+ * so they render as {@code ComboBox}; {@code code} / {@code name} fall through
+ * to the {@code FilterBar}'s default {@code TextField}. Filtering runs
+ * server-side through {@link RecipientGroupServiceApi#findAllFilteredByCriteria}.
  */
 @Slf4j
 @RouteScope
@@ -46,10 +58,6 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
     private final RecipientGroupServiceApi service;
     private final SchoolLevelServiceApi levelService;
     private final SchoolClassServiceApi classService;
-
-    /* ─── Filters ─────────────────────────────────────────────────── */
-    private IEnumRecipientKind.Types currentKind;
-    private IEnumAudienceScope.Types currentScope;
 
     /* ─── Stats ───────────────────────────────────────────────────── */
     private final HorizontalLayout statsRow = new HorizontalLayout();
@@ -73,6 +81,40 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
     protected PaginatedResponseDto<RecipientGroupMinDto> fetchPage(int page, int size) {
         var r = service.findAll(page, size);
         return r != null ? r.getBody() : null;
+    }
+
+    /**
+     * Server-side criteria filter — used by {@link FilterBar}'s Apply action
+     * (wired through {@code bar.setOnApply(this::applyCriteria)}).
+     */
+    @Override
+    protected PaginatedResponseDto<? extends RecipientGroupMinDto> fetchFilteredPage(
+            String criteria, int page, int size) {
+        var response = service.findAllFilteredByCriteria(criteria, page, size);
+        return response != null ? response.getBody() : null;
+    }
+
+    /**
+     * Reads the {@code @Criteria}-annotated fields off the entity (via the
+     * REST API) in the order they were declared. The response is already
+     * ordered by the {@code @Criteria(n)} value, so a {@link LinkedHashMap}
+     * preserves that order in the filter bar.
+     */
+    @Override
+    protected Map<String, String> fetchCriteriaMetadata() {
+        try {
+            var response = service.getAnnotatedCriteria();
+            if (response != null && response.getBody() != null) {
+                LinkedHashMap<String, String> ordered = new LinkedHashMap<>(response.getBody().size());
+                for (CriteriaFieldDto field : response.getBody()) {
+                    ordered.put(field.name(), field.type());
+                }
+                return ordered;
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load criteria metadata", e);
+        }
+        return new LinkedHashMap<>();
     }
 
     @Override
@@ -109,13 +151,6 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
         return contains(g.getName(), lower) || contains(g.getCode(), lower);
     }
 
-    @Override
-    protected boolean matchesAdditionalFilters(RecipientGroupMinDto g) {
-        if (currentKind != null && !currentKind.equals(g.getKind())) return false;
-        if (currentScope != null && !currentScope.equals(g.getScope())) return false;
-        return true;
-    }
-
     private boolean contains(String value, String lower) {
         return value != null && value.toLowerCase().contains(lower);
     }
@@ -148,26 +183,38 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
         return statsContainer;
     }
 
+    /**
+     * Metadata-driven filter bar. Criteria (in {@code @Criteria(n)} order):
+     * <ol>
+     *   <li>{@code code} — text</li>
+     *   <li>{@code name} — text</li>
+     *   <li>{@code kind} — enum dropdown ({@code IEnumRecipientKind.Types})</li>
+     *   <li>{@code scope} — enum dropdown ({@code IEnumAudienceScope.Types})</li>
+     * </ol>
+     *
+     * <p>Apply → {@code applyCriteria(criteria)} → server-side
+     * {@link #fetchFilteredPage(String, int, int)}; Clear → {@code clearCriteria()}
+     * → reload the unfiltered page.
+     */
     @Override
     protected Component buildAdditionalToolbar() {
-        FilterBar bar = new FilterBar();
-        bar.setOnRefresh(this::refresh);
-
-        bar.addEnumFilter("recipient.group.filter.kind", IEnumRecipientKind.Types.values(),
-                k -> I18n.t("recipient.group.kind." + k.name()),
-                v -> {
-                    currentKind = v;
-                    applyLocalFilter();
-                });
-
-        bar.addEnumFilter("recipient.group.filter.scope", IEnumAudienceScope.Types.values(),
-                s -> I18n.t("recipient.group.scope." + s.name()),
-                v -> {
-                    currentScope = v;
-                    applyLocalFilter();
-                });
-
+        FilterBar bar = new FilterBar(fetchCriteriaMetadata(), List.of(), getEnumHints());
+        bar.setOnApply(this::applyCriteria);
+        bar.setOnClear(this::clearCriteria);
         return bar;
+    }
+
+    /**
+     * The {@link FilterBar} hint map is {@code Map<String, Class<? extends Enum<?>>>} —
+     * it can only hint enum fields (which then render as {@code ComboBox}).
+     * Text criteria ({@code code}, {@code name}) must <b>not</b> be hinted —
+     * the {@code FilterBar}'s default branch renders them as a {@code TextField}.
+     */
+    private Map<String, Class<? extends Enum<?>>> getEnumHints() {
+        return Map.of(
+                "kind", IEnumRecipientKind.Types.class,
+                "scope", IEnumAudienceScope.Types.class
+        );
     }
 
     @Override

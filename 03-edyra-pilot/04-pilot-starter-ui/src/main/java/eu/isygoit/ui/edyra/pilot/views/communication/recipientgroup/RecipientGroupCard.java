@@ -19,11 +19,16 @@ import java.util.List;
 /**
  * Card view of a {@link RecipientGroupMinDto}.
  *
- * <p>Header: code badge + name (only — the kind / scope chips that used to
- * sit next to the title duplicated the body rows and are gone).
- * Body: one line per {@code kind} / {@code scope}, each rendered as a
- * {@link PilotEnumTag} chip — so the two enum values are shown <b>once</b>,
- * on their own lines.
+ * <p><b>Header</b> — code badge + name (the kind / scope chips that used to
+ * sit next to the title duplicated the body and have been removed).
+ *
+ * <p><b>Body</b> — a shared {@code .wams-card__facts-grid} lays out
+ * {@code [icon] [label:] [tag]} as three columns. Because both facts
+ * contribute their cells to the <b>same grid container</b>, the label column
+ * sizes itself to the widest label across both rows ({@code "Type:"} /
+ * {@code "Scope:"} in EN, {@code "النوع:"} / {@code "النطاق:"} in AR), and
+ * the tag column starts at exactly the same x-position on every row — in
+ * every language, without hard-coded pixel widths.
  *
  * <p>The full audience list (levels / classes / emails) is on the details
  * dialog; the min DTO does not carry it.
@@ -50,14 +55,14 @@ public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
         return s == null || s.isBlank() ? "-" : s;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Header — name only
+     * ══════════════════════════════════════════════════════════════ */
+
     @Override
     protected String cardCssClassName() {
         return "card";
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Header — name only
-     * ══════════════════════════════════════════════════════════════ */
 
     @Override
     protected Component buildTitle() {
@@ -90,49 +95,49 @@ public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Body — kind / scope, one tag per row
+     * Body — one grid, tags aligned across rows
      * ══════════════════════════════════════════════════════════════ */
 
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        bodyContainer.add(createTagRow(VaadinIcon.TAG,
+        VerticalLayout facts = new VerticalLayout();
+        facts.setPadding(false);
+        facts.setSpacing(false);
+        facts.setWidthFull();
+        facts.addClassName("wams-card__facts-grid");
+
+        addFactCells(facts, VaadinIcon.TAG,
                 I18n.t("recipient.group.field.kind"),
                 group.getKind() != null
                         ? PilotEnumTag.of(group.getKind(), "recipient.group.kind")
-                        : PilotEnumTag.ofLabel("-", "UNKNOWN")));
+                        : PilotEnumTag.ofLabel("-", "UNKNOWN"));
 
-        bodyContainer.add(createTagRow(VaadinIcon.FILTER,
+        addFactCells(facts, VaadinIcon.FILTER,
                 I18n.t("recipient.group.field.scope"),
                 group.getScope() != null
                         ? PilotEnumTag.of(group.getScope(), "recipient.group.scope")
-                        : PilotEnumTag.ofLabel("-", "UNKNOWN")));
+                        : PilotEnumTag.ofLabel("-", "UNKNOWN"));
+
+        bodyContainer.add(facts);
     }
 
     /**
-     * Builds a {@code [icon] label: [tag]} row. The {@code tag} is placed as
-     * the row's value; {@code expand(tag)} gives it the remaining width so
-     * that a long tag never pushes the label off the card.
+     * Appends one fact row's three cells ({@code [icon] [label:] [value]})
+     * to the shared grid container. The container owns the column layout,
+     * so the value column lines up across all rows automatically.
      */
-    private HorizontalLayout createTagRow(VaadinIcon icon, String label, Component tag) {
-        HorizontalLayout row = new HorizontalLayout();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.setSpacing(true);
-        row.setWidthFull();
-        row.addClassName("meta-row");
-
+    private void addFactCells(VerticalLayout facts, VaadinIcon icon, String label, Component value) {
         Icon iconComponent = icon.create();
-        iconComponent.addClassName("card__row-icon");
+        iconComponent.addClassName("wams-card__fact-icon");
 
         Span labelSpan = new Span(label + ":");
-        labelSpan.addClassName("card__row-label");
+        labelSpan.addClassName("wams-card__fact-label");
 
-        tag.addClassName("card__row-value");
+        value.addClassName("wams-card__fact-value");
 
-        row.add(iconComponent, labelSpan, tag);
-        row.expand(tag);
-        return row;
+        facts.add(iconComponent, labelSpan, value);
     }
 
     @Override

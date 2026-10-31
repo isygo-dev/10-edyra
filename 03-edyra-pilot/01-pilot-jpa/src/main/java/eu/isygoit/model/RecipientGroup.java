@@ -46,12 +46,12 @@ public class RecipientGroup extends AuditableEntity<Long>
             length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
 
-    @Criteria
+    @Criteria(1)
     @Column(name = SchemaColumnConstantName.C_CODE,
             length = SchemaConstantSize.CODE, updatable = false, nullable = false)
     private String code;
 
-    @Criteria
+    @Criteria(2)
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 100)
     private String name;
 
@@ -59,11 +59,13 @@ public class RecipientGroup extends AuditableEntity<Long>
             length = SchemaConstantSize.DESCRIPTION)
     private String description;
 
+    @Criteria(3)
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_KIND,
             nullable = false, length = IEnumRecipientKind.STR_ENUM_SIZE)
     private IEnumRecipientKind.Types kind;
 
+    @Criteria(4)
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_SCOPE,
             nullable = false, length = IEnumAudienceScope.STR_ENUM_SIZE)

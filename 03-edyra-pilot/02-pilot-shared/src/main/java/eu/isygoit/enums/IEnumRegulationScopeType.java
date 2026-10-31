@@ -7,14 +7,25 @@ public interface IEnumRegulationScopeType {
     /**
      * Resolution order: from the most specific to the most generic.
      */
-    enum Types {
-        CLASS,
-        LEVEL,
-        SCHOOL_YEAR,
-        INSTITUTION,
-        STUDENT,
-        TEACHER,
-        STAFF,
-        TENANT
+    enum Types implements IEnum {
+        CLASS("CLASS"),
+        LEVEL("LEVEL"),
+        SCHOOL_YEAR("SCHOOL_YEAR"),
+        INSTITUTION("INSTITUTION"),
+        STUDENT("STUDENT"),
+        TEACHER("TEACHER"),
+        STAFF("STAFF"),
+        TENANT("TENANT");
+
+        private final String meaning;
+
+        Types(String meaning) {
+            this.meaning = meaning;
+        }
+
+        @Override
+        public String meaning() {
+            return meaning;
+        }
     }
 }
