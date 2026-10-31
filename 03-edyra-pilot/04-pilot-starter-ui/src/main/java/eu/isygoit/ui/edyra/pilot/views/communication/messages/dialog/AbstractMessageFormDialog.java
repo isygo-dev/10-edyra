@@ -153,6 +153,8 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         contentField.setMinHeight("260px");
         contentField.setMaxHeight("480px");
         contentField.setRequiredIndicatorVisible(true);
+        contentField.setAllowInlineImages(true);
+        contentField.setMaxImageBytes(1_000_000L);       // ~750 KB image per payload
         contentField.setWidthFull();
 
         form.add(titleField, senderCombo);
