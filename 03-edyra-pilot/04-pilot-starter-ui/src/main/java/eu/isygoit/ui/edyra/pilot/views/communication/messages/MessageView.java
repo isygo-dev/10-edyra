@@ -10,9 +10,11 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.api.RecipientGroupServiceApi;
+import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.dto.data.MessageMinDto;
+import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumMessagePriority;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.enums.IEnumMessageType;
@@ -32,6 +34,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * EDYRA Pilot — Messages (pagination côté serveur).
@@ -44,6 +48,11 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
     private final MessageServiceApi service;
     private final RecipientGroupServiceApi recipientGroupService;
+    private final StaffFacadeServiceApi staffService;
+
+    // ─── Staff code → record cache (for sender name resolution) ────
+    private Map<String, StaffMinDto> staffByCode = Map.of();
+    private boolean staffLookupsLoaded = false;
 
     // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();
@@ -59,9 +68,11 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
     @Autowired
     public MessageView(MessageServiceApi service,
-                       RecipientGroupServiceApi recipientGroupService) {
+                       RecipientGroupServiceApi recipientGroupService,
+                       StaffFacadeServiceApi staffService) {
         this.service = service;
         this.recipientGroupService = recipientGroupService;
+        this.staffService = staffService;
         initPaginatedView();
     }
 
@@ -84,7 +95,8 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     protected boolean configureGrid(com.vaadin.flow.component.grid.Grid<MessageMinDto> grid) {
         grid.addColumn(MessageMinDto::getTitle).setHeader(I18n.t("grid.col.title")).setAutoWidth(true)
                 .setFlexGrow(1).setSortable(true);
-        grid.addColumn(MessageMinDto::getSender).setHeader(I18n.t("grid.col.sender")).setAutoWidth(true);
+        grid.addColumn(m -> senderName(m.getSender()))
+                .setHeader(I18n.t("grid.col.sender")).setAutoWidth(true);
         grid.addColumn(m -> PilotGridColumns.dateTime(m.getSendDate())).setHeader(I18n.t("grid.col.sent"))
                 .setAutoWidth(true);
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.priority"), MessageMinDto::getPriority, "message.priority");
@@ -98,7 +110,9 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     protected boolean matchesSearch(MessageMinDto m, String search) {
         if (search == null || search.isBlank()) return true;
         String lower = search.toLowerCase();
-        return contains(m.getTitle(), lower) || contains(m.getSender(), lower);
+        return contains(m.getTitle(), lower)
+                || contains(m.getSender(), lower)
+                || contains(senderName(m.getSender()), lower);
     }
 
     @Override
@@ -117,7 +131,43 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
     @Override
     protected void openCreateDialog() {
-        new CreateMessageDialog(this, service, recipientGroupService, this::refresh).open();
+        new CreateMessageDialog(this, service, recipientGroupService, staffService, this::refresh).open();
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  Sender name resolution (used by the grid, search, card)
+    // ══════════════════════════════════════════════════════════════
+
+    /**
+     * Resolves a stored {@code sender} value to {@code firstName lastName (CODE)}.
+     * Falls back to the raw value when the code has no matching staff row
+     * (historic data, archived staff) so the UI never shows an empty cell.
+     */
+    public String senderName(String code) {
+        if (code == null || code.isBlank()) return null;
+        ensureStaffLookups();
+        StaffMinDto s = staffByCode.get(code);
+        if (s == null) return code;
+        String first = s.getFirstName() == null ? "" : s.getFirstName();
+        String last = s.getLastName() == null ? "" : s.getLastName();
+        String name = (first + " " + last).trim();
+        return name.isEmpty() ? code : name + " (" + code + ")";
+    }
+
+    private void ensureStaffLookups() {
+        if (staffLookupsLoaded) return;
+        staffLookupsLoaded = true;
+        if (staffService == null) return;
+        try {
+            var r = staffService.findAllList();
+            if (r != null && r.getBody() != null) {
+                staffByCode = r.getBody().stream()
+                        .filter(s -> s.getCode() != null)
+                        .collect(Collectors.toMap(StaffMinDto::getCode, s -> s, (a, b) -> a));
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load staff for sender name resolution", e);
+        }
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -150,24 +200,15 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
         bar.addEnumFilter("message.filter.status", IEnumMessageStatus.Types.values(),
                 s -> I18n.t("message.status." + s),
-                v -> {
-                    currentStatus = v;
-                    applyLocalFilter();
-                });
+                v -> { currentStatus = v; applyLocalFilter(); });
 
         bar.addEnumFilter("message.filter.priority", IEnumMessagePriority.Types.values(),
                 p -> I18n.t("message.priority." + p),
-                v -> {
-                    currentPriority = v;
-                    applyLocalFilter();
-                });
+                v -> { currentPriority = v; applyLocalFilter(); });
 
         bar.addEnumFilter("message.filter.type", IEnumMessageType.Types.values(),
                 t -> I18n.t("message.type." + t),
-                v -> {
-                    currentType = v;
-                    applyLocalFilter();
-                });
+                v -> { currentType = v; applyLocalFilter(); });
 
         sendDateFilter = bar.addDateRangeFilter(
                 "message.filter.period",
@@ -194,12 +235,9 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     private void updateStats() {
         statsRow.removeAll();
         long total = currentItems.size();
-        long sent = currentItems.stream()
-                .filter(m -> m.getStatus() == IEnumMessageStatus.Types.SENT).count();
-        long draft = currentItems.stream()
-                .filter(m -> m.getStatus() == IEnumMessageStatus.Types.DRAFT).count();
-        long archived = currentItems.stream()
-                .filter(m -> m.getStatus() == IEnumMessageStatus.Types.ARCHIVED).count();
+        long sent = currentItems.stream().filter(m -> m.getStatus() == IEnumMessageStatus.Types.SENT).count();
+        long draft = currentItems.stream().filter(m -> m.getStatus() == IEnumMessageStatus.Types.DRAFT).count();
+        long archived = currentItems.stream().filter(m -> m.getStatus() == IEnumMessageStatus.Types.ARCHIVED).count();
 
         statsRow.add(createStatCard(I18n.t("message.stats.total"),
                 String.valueOf(total), VaadinIcon.ENVELOPE, "primary"));
@@ -215,16 +253,12 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
         Div card = new Div();
         card.addClassName("stat-card");
         if (theme != null) card.addClassName("stat-card-" + theme);
-
         Div iconWrap = new Div(icon.create());
         iconWrap.addClassName("stat-card__icon");
-
         Div valueDiv = new Div(value);
         valueDiv.addClassName("stat-card__value");
-
         Div labelDiv = new Div(label);
         labelDiv.addClassName("stat-card__label");
-
         VerticalLayout layout = new VerticalLayout(iconWrap, valueDiv, labelDiv);
         layout.addClassName("stat-card__content");
         layout.setPadding(false);
@@ -238,50 +272,15 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override
-    protected String getTitleKey() {
-        return "message.view.title";
-    }
-
-    @Override
-    protected String getSubtitleKey() {
-        return "message.view.subtitle";
-    }
-
-    @Override
-    protected String getCreateButtonKey() {
-        return "message.view.create.button";
-    }
-
-    @Override
-    protected String getSearchPlaceholderKey() {
-        return "message.search.placeholder";
-    }
-
-    @Override
-    protected String getEmptyTitleKey() {
-        return "message.empty.title";
-    }
-
-    @Override
-    protected String getEmptyDescriptionKey() {
-        return "message.empty.description";
-    }
-
-    @Override
-    protected VaadinIcon getEmptyIcon() {
-        return VaadinIcon.ENVELOPE;
-    }
-
-    @Override
-    protected String getLoadErrorKey() {
-        return "message.load.error";
-    }
-
-    @Override
-    public String getPageTitle() {
-        return I18n.t("message.view.title");
-    }
+    @Override protected String getTitleKey()             { return "message.view.title"; }
+    @Override protected String getSubtitleKey()          { return "message.view.subtitle"; }
+    @Override protected String getCreateButtonKey()      { return "message.view.create.button"; }
+    @Override protected String getSearchPlaceholderKey() { return "message.search.placeholder"; }
+    @Override protected String getEmptyTitleKey()        { return "message.empty.title"; }
+    @Override protected String getEmptyDescriptionKey()  { return "message.empty.description"; }
+    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.ENVELOPE; }
+    @Override protected String getLoadErrorKey()         { return "message.load.error"; }
+    @Override public    String getPageTitle()            { return I18n.t("message.view.title"); }
 
     // ══════════════════════════════════════════════════════════════
     //  Card action helpers
@@ -292,11 +291,17 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     }
 
     public void openDetailsDialog(MessageMinDto dto) {
-        new MessageDetailsDialog(fetchFull(dto)).open();
+        MessageDto full = fetchFull(dto);
+        if (full != null) {
+            new MessageDetailsDialog(full, staffService, recipientGroupService).open();
+        }
     }
 
     public void openUpdateDialog(MessageMinDto dto) {
-        new UpdateMessageDialog(this, service, recipientGroupService, fetchFull(dto), this::refresh).open();
+        MessageDto full = fetchFull(dto);
+        if (full != null) {
+            new UpdateMessageDialog(this, service, recipientGroupService, staffService, full, this::refresh).open();
+        }
     }
 
     private MessageDto fetchFull(MessageMinDto dto) {

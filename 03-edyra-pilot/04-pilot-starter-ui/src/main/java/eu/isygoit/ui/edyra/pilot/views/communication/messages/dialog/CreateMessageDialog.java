@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.communication.messages.dialog;
 
 import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.api.RecipientGroupServiceApi;
+import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.enums.IEnumMessagePriority;
 import eu.isygoit.enums.IEnumMessageStatus;
@@ -20,9 +21,10 @@ public class CreateMessageDialog extends AbstractMessageFormDialog {
     public CreateMessageDialog(MessageView parentView,
                                MessageServiceApi service,
                                RecipientGroupServiceApi recipientGroupService,
+                               StaffFacadeServiceApi staffService,
                                Runnable onSuccess) {
         super(I18n.t("message.dialog.create.title"), onSuccess, "message.dialog.create",
-                parentView, service, recipientGroupService);
+                parentView, service, recipientGroupService, staffService);
         setOkButtonText(I18n.t("message.dialog.create.button"));
 
         buildForm();

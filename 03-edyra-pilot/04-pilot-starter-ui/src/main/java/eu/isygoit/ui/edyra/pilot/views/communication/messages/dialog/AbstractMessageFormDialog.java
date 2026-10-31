@@ -1,17 +1,22 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.messages.dialog;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.api.RecipientGroupServiceApi;
+import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.dto.data.RecipientGroupMinDto;
+import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumMessagePriority;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.enums.IEnumMessageType;
@@ -33,12 +38,18 @@ import java.util.Set;
  * Shared form of the message create/update dialogs.
  *
  * <p>Every editable {@link MessageDto} field is declared here once.
- * {@code id} and audit fields are never shown. Subclasses only decide how
- * the DTO is persisted.
+ * {@code id} and audit fields are never shown.
  *
- * <p>The targeting section leads with {@link RecipientGroupMinDto}s — reusable
- * audiences. Attachments are the only other targeting-related field currently
- * on the model.
+ * <p>The form is organized into <b>three tabs</b> — <em>Content</em>
+ * (title, sender picker, body), <em>Delivery</em> (send / expiry dates,
+ * priority / type / status) and <em>Targeting</em> (recipient groups +
+ * attachments).
+ *
+ * <p>The <b>sender</b> is picked from the existing staff list
+ * ({@link StaffFacadeServiceApi#findAllList()}). The picker stores the
+ * staff {@code code} on {@link MessageDto#getSender()} — a stable identifier
+ * that survives renames; the display form {@code firstName lastName (CODE)}
+ * is re-resolved in the card and details dialogs.
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
@@ -48,11 +59,12 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
     final MessageView parentView;
     final MessageServiceApi service;
     final RecipientGroupServiceApi recipientGroupService;
+    final StaffFacadeServiceApi staffService;
     private final String messagePrefix;
 
     TextField titleField;
     TextArea contentField;
-    TextField senderField;
+    ComboBox<StaffMinDto> senderCombo;
     DateTimePicker sendDatePicker;
     DateTimePicker expiryDatePicker;
     ComboBox<IEnumMessagePriority.Types> priorityCombo;
@@ -67,18 +79,18 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
                               String messagePrefix,
                               MessageView parentView,
                               MessageServiceApi service,
-                              RecipientGroupServiceApi recipientGroupService) {
+                              RecipientGroupServiceApi recipientGroupService,
+                              StaffFacadeServiceApi staffService) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.parentView = parentView;
         this.service = service;
         this.recipientGroupService = recipientGroupService;
+        this.staffService = staffService;
     }
 
     private static List<String> parseList(String value) {
-        if (value == null || value.isBlank()) {
-            return new ArrayList<>();
-        }
+        if (value == null || value.isBlank()) return new ArrayList<>();
         return Arrays.stream(value.split("[,\\r\\n]"))
                 .map(String::trim)
                 .filter(item -> !item.isEmpty())
@@ -91,29 +103,39 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         return g.getCode() != null ? g.getCode() : "";
     }
 
-    /**
-     * The DTO that receives the form values on save.
-     */
+    /** {@code firstName lastName (CODE)} — falls back gracefully when any piece is missing. */
+    private static String staffLabel(StaffMinDto s) {
+        if (s == null) return "";
+        String first = s.getFirstName() == null ? "" : s.getFirstName();
+        String last = s.getLastName() == null ? "" : s.getLastName();
+        String name = (first + " " + last).trim();
+        String code = s.getCode() == null || s.getCode().isBlank() ? null : s.getCode();
+        if (name.isEmpty() && code == null) return s.getId() == null ? "" : "#" + s.getId();
+        if (name.isEmpty()) return code;
+        if (code == null) return name;
+        return name + " (" + code + ")";
+    }
+
     abstract MessageDto target();
 
-    /**
-     * Persists the DTO; returns false after appending an error message.
-     */
     abstract boolean persist(MessageDto dto);
 
     /* ══════════════════════════════════════════════════════════════
-     * Layout
+     * Layout — one tab per section
      * ══════════════════════════════════════════════════════════════ */
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
 
-        VerticalLayout root = PilotDialogLayout.stack();
-        root.add(buildContentSection(), buildDeliverySection(), buildTargetingSection());
-        add(root);
+        TabSheet tabs = new TabSheet();
+        tabs.setWidthFull();
+        tabs.add(new Tab(I18n.t("message.tab.content")), buildContentSection());
+        tabs.add(new Tab(I18n.t("message.tab.delivery")), buildDeliverySection());
+        tabs.add(new Tab(I18n.t("message.tab.targeting")), buildTargetingSection());
+        add(tabs);
     }
 
-    private VerticalLayout buildContentSection() {
+    private Component buildContentSection() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("message.dialog.details.section.general"), VaadinIcon.ENVELOPE);
         FormLayout form = PilotDialogLayout.responsiveForm();
@@ -124,24 +146,27 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         titleField.setPlaceholder(I18n.t("message.field.title.placeholder"));
         titleField.setWidthFull();
 
-        senderField = new TextField(I18n.t("message.field.sender"));
-        senderField.setRequired(true);
-        senderField.setRequiredIndicatorVisible(true);
-        senderField.setPlaceholder(I18n.t("message.field.sender.placeholder"));
-        senderField.setWidthFull();
+        senderCombo = new ComboBox<>(I18n.t("message.field.sender"));
+        senderCombo.setItems(loadStaff());
+        senderCombo.setItemLabelGenerator(AbstractMessageFormDialog::staffLabel);
+        senderCombo.setRequired(true);
+        senderCombo.setRequiredIndicatorVisible(true);
+        senderCombo.setPlaceholder(I18n.t("message.field.sender.placeholder"));
+        senderCombo.setWidthFull();
 
         contentField = PilotDialogLayout.tall(new TextArea(I18n.t("message.field.content")));
         contentField.setRequired(true);
         contentField.setRequiredIndicatorVisible(true);
         contentField.setPlaceholder(I18n.t("message.field.content.placeholder"));
 
-        form.add(titleField, senderField, contentField);
+        form.add(titleField, senderCombo);
+        form.add(contentField, 2);
         form.setColspan(contentField, 2);
         section.add(form);
         return section;
     }
 
-    private VerticalLayout buildDeliverySection() {
+    private Component buildDeliverySection() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("message.dialog.section.delivery"), VaadinIcon.CALENDAR_CLOCK);
         FormLayout form = PilotDialogLayout.responsiveForm();
@@ -177,7 +202,7 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         return section;
     }
 
-    private VerticalLayout buildTargetingSection() {
+    private Component buildTargetingSection() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("message.dialog.details.section.targeting"), VaadinIcon.GROUP);
         FormLayout form = PilotDialogLayout.responsiveForm();
@@ -197,15 +222,28 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         return section;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Lookups
+     * ══════════════════════════════════════════════════════════════ */
+
     private List<RecipientGroupMinDto> loadRecipientGroups() {
         if (recipientGroupService == null) return List.of();
         try {
             var response = recipientGroupService.findAllList();
-            return response != null && response.getBody() != null
-                    ? response.getBody()
-                    : List.of();
+            return response != null && response.getBody() != null ? response.getBody() : List.of();
         } catch (Exception e) {
             log.warn("Cannot load recipient groups for the message form", e);
+            return List.of();
+        }
+    }
+
+    private List<StaffMinDto> loadStaff() {
+        if (staffService == null) return List.of();
+        try {
+            var response = staffService.findAllList();
+            return response != null && response.getBody() != null ? response.getBody() : List.of();
+        } catch (Exception e) {
+            log.warn("Cannot load staff for the message form", e);
             return List.of();
         }
     }
@@ -214,30 +252,41 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
      * DTO ↔ form
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * Fills the form from an existing message.
-     */
     final void fillFrom(MessageDto dto) {
         titleField.setValue(dto.getTitle() != null ? dto.getTitle() : "");
         contentField.setValue(dto.getContent() != null ? dto.getContent() : "");
-        senderField.setValue(dto.getSender() != null ? dto.getSender() : "");
         sendDatePicker.setValue(dto.getSendDate());
         expiryDatePicker.setValue(dto.getExpiryDate());
         priorityCombo.setValue(dto.getPriority());
         typeCombo.setValue(dto.getType());
         statusCombo.setValue(dto.getStatus());
 
+        selectSender(dto.getSender());
         selectRecipientGroups(dto.getTargetGroups());
 
         attachmentsField.setValue(dto.getAttachments() == null
                 ? "" : String.join(", ", dto.getAttachments()));
     }
 
-    /**
-     * Resolves the stored group codes to picker items. Codes whose group has
-     * been archived or deleted are stubbed (code = name) so the assignment
-     * round-trips on save instead of being silently dropped.
-     */
+    private void selectSender(String code) {
+        if (code == null || code.isBlank()) {
+            senderCombo.clear();
+            return;
+        }
+        StaffMinDto match = senderCombo.getListDataView().getItems()
+                .filter(s -> code.equals(s.getCode()))
+                .findFirst()
+                .orElse(null);
+        if (match == null) {
+            // Historic row with a raw value (name / id) — stub so it round-trips.
+            match = StaffMinDto.builder().code(code).build();
+            List<StaffMinDto> items = new ArrayList<>(senderCombo.getListDataView().getItems().toList());
+            items.add(match);
+            senderCombo.setItems(items);
+        }
+        senderCombo.setValue(match);
+    }
+
     private void selectRecipientGroups(List<String> codes) {
         if (codes == null || codes.isEmpty()) {
             targetGroupsCombo.clear();
@@ -257,18 +306,17 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
                 .toList());
     }
 
-    /**
-     * Copies the form values into the DTO ({@code id} is left untouched).
-     */
     private void applyTo(MessageDto dto) {
         dto.setTitle(titleField.getValue().trim());
         dto.setContent(contentField.getValue());
-        dto.setSender(senderField.getValue().trim());
         dto.setSendDate(sendDatePicker.getValue());
         dto.setExpiryDate(expiryDatePicker.getValue());
         dto.setPriority(priorityCombo.getValue());
         dto.setType(typeCombo.getValue());
         dto.setStatus(statusCombo.getValue());
+
+        StaffMinDto sender = senderCombo.getValue();
+        dto.setSender(sender == null ? null : sender.getCode());
 
         Set<RecipientGroupMinDto> groups = targetGroupsCombo.getValue();
         List<String> codes = groups == null || groups.isEmpty()
@@ -291,7 +339,7 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
             append(I18n.t("message.error.content.required"));
             return false;
         }
-        if (senderField.getValue() == null || senderField.getValue().isBlank()) {
+        if (senderCombo.getValue() == null) {
             append(I18n.t("message.error.sender.required"));
             return false;
         }
@@ -314,23 +362,15 @@ abstract class AbstractMessageFormDialog extends PilotActionDialog {
         return true;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Save
-     * ══════════════════════════════════════════════════════════════ */
-
     @Override
     protected final boolean onOk() {
-        if (!isValid()) {
-            return false;
-        }
+        if (!isValid()) return false;
 
         parentView.showLoading(true);
         try {
             MessageDto dto = target();
             applyTo(dto);
-            if (!persist(dto)) {
-                return false;
-            }
+            if (!persist(dto)) return false;
             append(I18n.t(messagePrefix + ".success"));
             return true;
         } catch (Exception e) {

@@ -23,7 +23,9 @@ import java.util.List;
  * Card view of a {@link MessageMinDto}.
  *
  * <p>Header: envelope icon + title + priority badge + status badge.
- * Body: sender, send date, type.
+ * Body: sender, send date, type. The sender is resolved by the parent view
+ * ({@link MessageView#senderName(String)}) so the card always shows
+ * {@code firstName lastName (CODE)} even though the DTO stores the code.
  */
 public class MessageCard extends BaseCard<MessageView, Void> {
 
@@ -43,10 +45,6 @@ public class MessageCard extends BaseCard<MessageView, Void> {
     private static String nz(String s) {
         return s == null || s.isBlank() ? "-" : s;
     }
-
-    /* ==================================================================
-     * Header
-     * ================================================================== */
 
     @Override
     protected String cardCssClassName() {
@@ -93,16 +91,14 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
-    /* ==================================================================
-     * Body
-     * ================================================================== */
-
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
+        // Sender — resolved via parentView so cards show firstName lastName (CODE).
+        String senderDisplay = parentView.senderName(message.getSender());
         bodyContainer.add(createIconRow(VaadinIcon.USER, I18n.t("message.card.sender"),
-                nz(message.getSender())));
+                nz(senderDisplay)));
 
         String sendDate = message.getSendDate() != null
                 ? BidiLtr.wrap(LocaleAwareDateFormat.format(message.getSendDate()))
