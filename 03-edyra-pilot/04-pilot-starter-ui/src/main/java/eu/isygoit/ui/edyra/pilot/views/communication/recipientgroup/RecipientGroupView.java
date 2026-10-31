@@ -280,9 +280,15 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
         new DeleteRecipientGroupDialog(this, service, dto, this::refresh).open();
     }
 
+    /**
+     * Opens the read-only details dialog. Passes the level / class services
+     * so the dialog can render the audience as {@code Name (CODE)}.
+     */
     public void openDetailsDialog(RecipientGroupMinDto dto) {
         RecipientGroupDto full = fetchFull(dto);
-        if (full != null) new RecipientGroupDetailsViewDialog(full).open();
+        if (full != null) {
+            new RecipientGroupDetailsViewDialog(full, levelService, classService).open();
+        }
     }
 
     public void openUpdateDialog(RecipientGroupMinDto dto) {

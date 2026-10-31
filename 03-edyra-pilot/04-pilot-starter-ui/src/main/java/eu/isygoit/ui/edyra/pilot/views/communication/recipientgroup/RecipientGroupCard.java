@@ -19,10 +19,14 @@ import java.util.List;
 /**
  * Card view of a {@link RecipientGroupMinDto}.
  *
- * <p>Header: code badge + name + {@code kind} / {@code scope} chips.
- * Body: kind / scope summary — the audience lists are not on the min DTO
- * (see {@link eu.isygoit.ui.edyra.pilot.views.communication.recipientgroup.dialog.RecipientGroupDetailsViewDialog}
- * for the full audience).
+ * <p>Header: code badge + name (only — the kind / scope chips that used to
+ * sit next to the title duplicated the body rows and are gone).
+ * Body: one line per {@code kind} / {@code scope}, each rendered as a
+ * {@link PilotEnumTag} chip — so the two enum values are shown <b>once</b>,
+ * on their own lines.
+ *
+ * <p>The full audience list (levels / classes / emails) is on the details
+ * dialog; the min DTO does not carry it.
  */
 public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
 
@@ -51,6 +55,10 @@ public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
         return "card";
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Header — name only
+     * ══════════════════════════════════════════════════════════════ */
+
     @Override
     protected Component buildTitle() {
         HorizontalLayout titleRow = new HorizontalLayout();
@@ -62,15 +70,7 @@ public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
         Span nameSpan = buildTitleSpan(title, title);
         nameSpan.addClassName("card__title");
 
-        Span kindChip = group.getKind() != null
-                ? PilotEnumTag.of(group.getKind(), "recipient.group.kind")
-                : PilotEnumTag.ofLabel("-", "UNKNOWN");
-
-        Span scopeChip = group.getScope() != null
-                ? PilotEnumTag.of(group.getScope(), "recipient.group.scope")
-                : PilotEnumTag.ofLabel("-", "UNKNOWN");
-
-        titleRow.add(nameSpan, kindChip, scopeChip);
+        titleRow.add(nameSpan);
         titleRow.expand(nameSpan);
         return titleRow;
     }
@@ -89,25 +89,37 @@ public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Body — kind / scope, one tag per row
+     * ══════════════════════════════════════════════════════════════ */
+
     @Override
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        bodyContainer.add(createInfoRow(VaadinIcon.TAG,
+        bodyContainer.add(createTagRow(VaadinIcon.TAG,
                 I18n.t("recipient.group.field.kind"),
                 group.getKind() != null
-                        ? I18n.t("recipient.group.kind." + group.getKind().name()) : "-"));
+                        ? PilotEnumTag.of(group.getKind(), "recipient.group.kind")
+                        : PilotEnumTag.ofLabel("-", "UNKNOWN")));
 
-        bodyContainer.add(createInfoRow(VaadinIcon.FILTER,
+        bodyContainer.add(createTagRow(VaadinIcon.FILTER,
                 I18n.t("recipient.group.field.scope"),
                 group.getScope() != null
-                        ? I18n.t("recipient.group.scope." + group.getScope().name()) : "-"));
+                        ? PilotEnumTag.of(group.getScope(), "recipient.group.scope")
+                        : PilotEnumTag.ofLabel("-", "UNKNOWN")));
     }
 
-    private HorizontalLayout createInfoRow(VaadinIcon icon, String label, String value) {
+    /**
+     * Builds a {@code [icon] label: [tag]} row. The {@code tag} is placed as
+     * the row's value; {@code expand(tag)} gives it the remaining width so
+     * that a long tag never pushes the label off the card.
+     */
+    private HorizontalLayout createTagRow(VaadinIcon icon, String label, Component tag) {
         HorizontalLayout row = new HorizontalLayout();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
+        row.setWidthFull();
         row.addClassName("meta-row");
 
         Icon iconComponent = icon.create();
@@ -116,11 +128,10 @@ public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
         Span labelSpan = new Span(label + ":");
         labelSpan.addClassName("card__row-label");
 
-        Span valueSpan = new Span(value == null ? "-" : value);
-        valueSpan.addClassName("card__row-value");
+        tag.addClassName("card__row-value");
 
-        row.add(iconComponent, labelSpan, valueSpan);
-        row.expand(valueSpan);
+        row.add(iconComponent, labelSpan, tag);
+        row.expand(tag);
         return row;
     }
 
