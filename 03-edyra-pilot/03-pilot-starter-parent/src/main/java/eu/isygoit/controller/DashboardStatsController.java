@@ -43,9 +43,13 @@ public class DashboardStatsController extends ControllerUtils implements Dashboa
     public ResponseEntity<DashboardResponseEnvelopeDto<EnrollmentStatsDto>> getEnrollmentStats(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        LocalDate today = LocalDate.now();
+        LocalDate startDate = from != null ? from : today.withDayOfYear(1);
+        LocalDate endDate = to != null ? to : today;
+        if (startDate.isAfter(endDate)) {
+            return ResponseEntity.badRequest().<DashboardResponseEnvelopeDto<EnrollmentStatsDto>>build();
+        }
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
-        LocalDate startDate = from != null ? from : LocalDate.now().withDayOfYear(1);
-        LocalDate endDate = to != null ? to : LocalDate.now();
         EnrollmentStatsDto data = dashboardStatsService.getEnrollmentStats(tenant, startDate, endDate);
         return ResponseFactory.responseOk(createEnvelope(data, startDate + " to " + endDate));
     }
@@ -61,9 +65,13 @@ public class DashboardStatsController extends ControllerUtils implements Dashboa
     public ResponseEntity<DashboardResponseEnvelopeDto<FinanceStatsDto>> getFinanceStats(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        LocalDate today = LocalDate.now();
+        LocalDate startDate = from != null ? from : today.withDayOfYear(1);
+        LocalDate endDate = to != null ? to : today;
+        if (startDate.isAfter(endDate)) {
+            return ResponseEntity.badRequest().<DashboardResponseEnvelopeDto<FinanceStatsDto>>build();
+        }
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
-        LocalDate startDate = from != null ? from : LocalDate.now().withDayOfYear(1);
-        LocalDate endDate = to != null ? to : LocalDate.now();
         FinanceStatsDto data = dashboardStatsService.getFinanceStats(tenant, startDate, endDate);
         return ResponseFactory.responseOk(createEnvelope(data, startDate + " to " + endDate));
     }

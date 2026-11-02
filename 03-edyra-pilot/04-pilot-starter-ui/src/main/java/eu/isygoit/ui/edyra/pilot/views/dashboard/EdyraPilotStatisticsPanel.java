@@ -12,10 +12,10 @@ import eu.isygoit.dto.data.StudentGeographicStatsDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatisticsPanel;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -61,31 +61,21 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         registerLoadingIndicator(geographicStats);
 
         Div dashboardGrid = new Div();
-        dashboardGrid.addClassName("dashboard-grid");
-        dashboardGrid.getStyle().set("display", "grid");
-        dashboardGrid.getStyle().set("grid-template-columns", "repeat(12, 1fr)");
-        dashboardGrid.getStyle().set("gap", "var(--lumo-space-l)");
-        dashboardGrid.getStyle().set("padding", "var(--lumo-space-m)");
+        dashboardGrid.addClassName("edyra-dashboard-grid");
 
         // --- Row 1: overview KPIs (full width now for better impact) -----
-        overviewStats.addClassName("dashboard-span-12");
-        overviewStats.getStyle().set("grid-column", "span 12");
+        overviewStats.addClassName("edyra-dashboard-span-12");
 
         // --- Row 2: academic KPIs | enrollment chart ----------------------
-        academicStats.addClassName("dashboard-span-8");
-        academicStats.getStyle().set("grid-column", "span 8");
-        enrollmentStatusChart.addClassName("dashboard-span-4");
-        enrollmentStatusChart.getStyle().set("grid-column", "span 4");
+        academicStats.addClassName("edyra-dashboard-span-8");
+        enrollmentStatusChart.addClassName("edyra-dashboard-span-4");
 
         // --- Row 3: resource KPIs + chart ---------------------------------
-        resourceStats.addClassName("dashboard-span-12");
-        resourceStats.getStyle().set("grid-column", "span 12");
+        resourceStats.addClassName("edyra-dashboard-span-12");
 
         // --- Row 4: operational lists (left) | geographic map (right) ----
-        operationalLists.addClassName("dashboard-span-6");
-        operationalLists.getStyle().set("grid-column", "span 6");
-        geographicStats.addClassName("dashboard-span-6");
-        geographicStats.getStyle().set("grid-column", "span 6");
+        operationalLists.addClassName("edyra-dashboard-span-6");
+        geographicStats.addClassName("edyra-dashboard-span-6");
 
         overviewStats.setWidthFull();
         academicStats.setWidthFull();
@@ -102,7 +92,6 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         // Looking at their code, enrollmentStatusChart and operationalLists panels DO call applySurface.
         
         this.addClassName("dashboard-root");
-        this.getStyle().set("background-color", "var(--lumo-contrast-5pct)");
         this.getStyle().set("min-height", "100vh");
 
         dashboardGrid.add(
@@ -129,24 +118,24 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         long generation = loadGeneration.get();
         AtomicInteger remaining = new AtomicInteger(9);
         loadSection(overviewStats, dashboardStatsService::getExecutiveOverview,
-                obj -> overviewStats.loadStatistics((eu.isygoit.dto.data.ExecutiveOverviewStatsDto) obj), generation, remaining);
+                overviewStats::loadStatistics, generation, remaining);
         loadSection(academicStats, dashboardStatsService::getAcademicStats,
-                obj -> academicStats.loadStatistics((eu.isygoit.dto.data.AcademicStatsDto) obj), generation, remaining);
+                academicStats::loadStatistics, generation, remaining);
         loadSection(enrollmentStatusChart, () -> dashboardStatsService.getEnrollmentStats(null, null),
-                obj -> enrollmentStatusChart.loadStatistics((eu.isygoit.dto.data.EnrollmentStatsDto) obj), generation, remaining);
+                enrollmentStatusChart::loadStatistics, generation, remaining);
         loadSection(resourceStats, () -> dashboardStatsService.getFinanceStats(null, null),
-                obj -> resourceStats.loadFinanceStatistics((eu.isygoit.dto.data.FinanceStatsDto) obj), generation, remaining);
+                resourceStats::loadFinanceStatistics, generation, remaining);
         // Resource stats also needs staff stats
         loadSection(resourceStats, dashboardStatsService::getStaffStats,
-                obj -> resourceStats.loadStaffStatistics((eu.isygoit.dto.data.StaffStatsDto) obj), generation, remaining);
+                resourceStats::loadStaffStatistics, generation, remaining);
         loadSection(operationalLists, dashboardStatsService::getOperationsStats,
-                obj -> operationalLists.loadStatistics((eu.isygoit.dto.data.OperationsStatsDto) obj), generation, remaining);
+                operationalLists::loadStatistics, generation, remaining);
         loadSection(geographicStats, dashboardStatsService::getStudentGeographicStats,
-                obj -> geographicStats.loadStudentStatistics((eu.isygoit.dto.data.StudentGeographicStatsDto) obj), generation, remaining);
+                geographicStats::loadStudentStatistics, generation, remaining);
         loadSection(geographicStats, dashboardStatsService::getTeacherGeographicStats,
-                obj -> geographicStats.loadTeacherStatistics((eu.isygoit.dto.data.TeacherGeographicStatsDto) obj), generation, remaining);
+                geographicStats::loadTeacherStatistics, generation, remaining);
         loadSection(geographicStats, dashboardStatsService::getStaffGeographicStats,
-                obj -> geographicStats.loadStaffStatistics((eu.isygoit.dto.data.StaffGeographicStatsDto) obj), generation, remaining);
+                geographicStats::loadStaffStatistics, generation, remaining);
     }
 
     @Override
@@ -166,70 +155,50 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         loadingIndicators.put(component, DashboardStatLoadingIndicator.attachTo(component));
     }
 
-    private <T extends Component & HasComponents> void loadSection(Component component,
-                                                            Supplier<org.springframework.http.ResponseEntity<?>> query,
-                                                            Consumer<Object> renderer,
-                                                            long generation,
-                                                            AtomicInteger remaining) {
-        loadingIndicators.get(component).setLoading(true);
-        ContextAwareAsync.supplyAsync(() -> {
-            try {
-                Object body = query.get().getBody();
-                if (body instanceof eu.isygoit.dto.data.DashboardResponseEnvelopeDto<?> envelope) {
-                    return envelope;
-                }
-                return null;
-            } catch (Exception e) {
-                log.error("Error fetching dashboard section", e);
-                return null;
-            }
-        }).whenComplete((envelope, failure) -> ui.access(() -> {
-            if (generation != loadGeneration.get()) {
-                return;
-            }
-            loadingIndicators.get(component).setLoading(false);
-            if (failure != null || envelope == null) {
-                log.error("Failed to load {} dashboard statistics", component.getClass().getSimpleName(), failure);
-                Notification.show(I18n.t("common.stats.load.error"), 3000, Notification.Position.BOTTOM_END)
-                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
-            } else {
-                try {
-                    renderer.accept(envelope.getData());
-                    if (envelope.getWarnings() != null && !envelope.getWarnings().isEmpty()) {
-                        // Optionally show warnings
-                        log.warn("Warnings for {}: {}", component.getClass().getSimpleName(), envelope.getWarnings());
+    private <T> void loadSection(Component component,
+                                 Supplier<ResponseEntity<eu.isygoit.dto.data.DashboardResponseEnvelopeDto<T>>> query,
+                                 Consumer<T> renderer,
+                                 long generation,
+                                 AtomicInteger remaining) {
+        loadingIndicators.get(component).beginLoading();
+        ContextAwareAsync.supplyAsync(query::get)
+                .thenApply(response -> {
+                    if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                        throw new IllegalStateException("Dashboard statistics request returned no successful response");
                     }
-                } catch (RuntimeException ex) {
-                    log.error("Failed to render {} dashboard statistics", component.getClass().getSimpleName(), ex);
-                }
-            }
-            if (remaining.decrementAndGet() <= 0) {
-                loadingBar.setVisible(false);
-                refreshButton.setEnabled(true);
-            }
-        }));
-    }
-
-    private <T extends Component & HasComponents> void loadSection(Component component,
-                                                            Supplier<Object> query,
-                                                            Consumer<Object> renderer,
-                                                            long generation,
-                                                            AtomicInteger remaining,
-                                                            boolean nonStandard) {
-        // Overload for geographicStats which doesn't use the standard envelope yet
-        loadingIndicators.get(component).setLoading(true);
-        ContextAwareAsync.supplyAsync(query)
-                .whenComplete((stats, failure) -> ui.access(() -> {
+                    eu.isygoit.dto.data.DashboardResponseEnvelopeDto<T> envelope = response.getBody();
+                    if (envelope == null || envelope.getData() == null) {
+                        throw new IllegalStateException("Dashboard statistics response did not contain data");
+                    }
+                    return envelope;
+                })
+                .whenComplete((envelope, failure) -> ui.access(() -> {
+                    loadingIndicators.get(component).endLoading();
                     if (generation != loadGeneration.get()) {
                         return;
                     }
-                    loadingIndicators.get(component).setLoading(false);
-                    if (failure == null) {
-                        renderer.accept(stats);
-                    }
-                    if (remaining.decrementAndGet() <= 0) {
-                        loadingBar.setVisible(false);
-                        refreshButton.setEnabled(true);
+                    try {
+                        if (failure != null) {
+                            Throwable cause = failure.getCause() == null ? failure : failure.getCause();
+                            log.error("Failed to load {} dashboard statistics",
+                                    component.getClass().getSimpleName(), cause);
+                            Notification.show(I18n.t("common.stats.load.error"), 3000, Notification.Position.BOTTOM_END)
+                                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                        } else {
+                            renderer.accept(envelope.getData());
+                            if (envelope.getWarnings() != null && !envelope.getWarnings().isEmpty()) {
+                                log.warn("Warnings for {}: {}", component.getClass().getSimpleName(), envelope.getWarnings());
+                            }
+                        }
+                    } catch (RuntimeException ex) {
+                        log.error("Failed to render {} dashboard statistics", component.getClass().getSimpleName(), ex);
+                        Notification.show(I18n.t("common.stats.load.error"), 3000, Notification.Position.BOTTOM_END)
+                                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                    } finally {
+                        if (remaining.decrementAndGet() <= 0) {
+                            loadingBar.setVisible(false);
+                            refreshButton.setEnabled(true);
+                        }
                     }
                 }));
     }

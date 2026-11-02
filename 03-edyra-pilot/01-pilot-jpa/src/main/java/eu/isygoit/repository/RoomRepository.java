@@ -11,4 +11,7 @@ public interface RoomRepository extends JpaPagingAndSortingTenantAndCodeAssignab
 
     @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(:tenant)")
     long countByTenant(@Param("tenant") String tenant);
+
+    @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(:tenant) AND r.status = :status")
+    long countByTenantAndStatus(@Param("tenant") String tenant, @Param("status") eu.isygoit.enums.IEnumRoomStatus.Types status);
 }

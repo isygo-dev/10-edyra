@@ -14,6 +14,8 @@ import java.util.List;
 @AllArgsConstructor
 public class FinanceStatsDto {
     private BigDecimal totalRevenue;
+    private BigDecimal previousPeriodRevenue;
+    private Double revenueChangePercentage;
     private BigDecimal plannedBudget;
     private BigDecimal actualBudget;
     private double budgetUsedPercentage;

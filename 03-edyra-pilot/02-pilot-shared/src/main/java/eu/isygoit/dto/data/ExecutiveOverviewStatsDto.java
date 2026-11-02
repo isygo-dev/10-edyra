@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -18,8 +18,7 @@ public class ExecutiveOverviewStatsDto {
     private long totalClasses;
     private long activeIncidents;
     private long pendingTasks;
-    /**
-     * @deprecated MISSING: Attendance entity not yet implemented in JPA model.
-     */
     private Double attendanceRate; 
+    private LocalDate attendancePeriodStart;
+    private LocalDate attendancePeriodEnd;
 }

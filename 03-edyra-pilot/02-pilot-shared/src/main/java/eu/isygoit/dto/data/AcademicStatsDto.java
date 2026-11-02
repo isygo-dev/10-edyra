@@ -11,13 +11,14 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AcademicStatsDto {
     /**
-     * @deprecated MISSING: No Grade/Result entity in JPA model.
+     * Null until the application has a grade/result data source.
      */
     private Double averageGrade;
     /**
-     * @deprecated MISSING: No SuccessRate calculation source in JPA model.
+     * Null until the application has a grade/result data source.
      */
     private Double successRate;
+    private long activeEnrollments;
     private long totalSubjects;
     private long totalRooms;
     private long activeTimetables;

@@ -12,8 +12,18 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EnrollmentStatsDto {
-    private double yield;
-    private double retentionRate;
+    /**
+     * Share of applications in the selected registration-date window that have reached confirmation/payment.
+     */
+    private Double yield;
+    /**
+     * Reserved for a true year-over-year cohort retention calculation; null until a cohort baseline is available.
+     */
+    private Double retentionRate;
+    private long totalApplications;
+    private long confirmedEnrollments;
+    private Double previousPeriodYield;
+    private Double yieldChangePoints;
     private List<StatusCount> statusBreakdown;
     private List<LevelCount> enrollmentByLevel;
 

@@ -1,7 +1,9 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.storedobject.chart.*;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -47,14 +49,17 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
     private void render(EnrollmentStatsDto stats) {
         chartContainer.removeAll();
         if (stats.getStatusBreakdown() == null || stats.getStatusBreakdown().isEmpty()) {
-            chartContainer.add(EdyraPilotDashboardStyles.emptyState(
-                    VaadinIcon.CHART, I18n.t("edyra.pilot.dashboard.enrollment.mix.empty")));
+            chartContainer.add(buildConversionSummary(stats),
+                    EdyraPilotDashboardStyles.emptyState(
+                            VaadinIcon.CHART, I18n.t("edyra.pilot.dashboard.enrollment.mix.empty")),
+                    buildConversionTrend(stats),
+                    buildLevelBreakdown(stats));
             return;
         }
 
         SOChart chart = new SOChart();
         chart.setWidthFull();
-        chart.setHeight(EdyraPilotDashboardStyles.DEFAULT_CHART_HEIGHT);
+        chart.setHeight("240px");
         chart.addClassName("dashboard-chart");
         chart.getElement().setAttribute("aria-label", I18n.t("edyra.pilot.dashboard.enrollment.mix.title"));
         chart.disableDefaultLegend();
@@ -63,6 +68,7 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
         List<String> labels = new ArrayList<>();
         List<Number> values = new ArrayList<>();
         VerticalLayout legend = new VerticalLayout();
+        legend.setWidthFull();
         legend.setPadding(false);
         legend.setSpacing(false);
         legend.addClassName("dashboard-chart-legend");
@@ -87,7 +93,95 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
         HorizontalLayout chartLayout = new HorizontalLayout(chart, legend);
         chartLayout.setWidthFull();
         chartLayout.setSpacing(true);
+        chartLayout.setAlignItems(Alignment.CENTER);
         chartLayout.addClassName("dashboard-enrollment-layout");
-        chartContainer.add(chartLayout);
+        VerticalLayout content = new VerticalLayout();
+        content.setPadding(false);
+        content.setSpacing(true);
+        content.setWidthFull();
+        content.add(buildConversionSummary(stats), chartLayout, buildConversionTrend(stats),
+                buildLevelBreakdown(stats));
+        chartContainer.add(content);
+    }
+
+    private HorizontalLayout buildConversionSummary(EnrollmentStatsDto stats) {
+        HorizontalLayout summary = new HorizontalLayout();
+        summary.setWidthFull();
+        summary.setAlignItems(Alignment.CENTER);
+        summary.addClassName("edyra-dashboard-conversion-summary");
+        summary.add(EdyraPilotDashboardStyles.chartLegendRow(
+                I18n.t("edyra.pilot.dashboard.enrollment.conversion"),
+                stats.getYield() == null ? "—"
+                        : String.format(java.util.Locale.getDefault(), "%.1f%%", stats.getYield() * 100), 1));
+        summary.add(EdyraPilotDashboardStyles.chartLegendRow(
+                I18n.t("edyra.pilot.dashboard.enrollment.change"),
+                stats.getYieldChangePoints() == null ? "—"
+                        : String.format(java.util.Locale.getDefault(), "%+.1f %s",
+                        stats.getYieldChangePoints(), I18n.t("edyra.pilot.dashboard.enrollment.change.unit")), 4));
+        return summary;
+    }
+
+    private Component buildConversionTrend(EnrollmentStatsDto stats) {
+        if (stats.getYield() == null || stats.getPreviousPeriodYield() == null) {
+            return EdyraPilotDashboardStyles.emptyState(
+                    VaadinIcon.CHART_LINE, I18n.t("edyra.pilot.dashboard.enrollment.trend.unavailable"));
+        }
+
+        CategoryData periods = new CategoryData(
+                I18n.t("edyra.pilot.dashboard.enrollment.previous"),
+                I18n.t("edyra.pilot.dashboard.enrollment.current"));
+        XAxis xAxis = new XAxis(periods);
+        EdyraPilotDashboardStyles.styleAxis(xAxis,
+                I18n.t("edyra.pilot.dashboard.enrollment.period"), false);
+        EdyraPilotDashboardStyles.crosshair(xAxis);
+        YAxis yAxis = new YAxis(DataType.NUMBER);
+        EdyraPilotDashboardStyles.styleAxis(yAxis, "%", true);
+        yAxis.setMin(0);
+        yAxis.setMax(100);
+        RectangularCoordinate coordinate = new RectangularCoordinate(xAxis, yAxis);
+
+        LineChart series = new LineChart(periods, new Data(new Number[]{
+                stats.getPreviousPeriodYield() * 100, stats.getYield() * 100}));
+        series.setName(I18n.t("edyra.pilot.dashboard.enrollment.conversion"));
+        series.setSmoothness(true);
+        Color accent = EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-primary-text-color)");
+        series.getLineStyle(true).setColor(accent);
+        series.getLineStyle(true).setWidth(3);
+        series.getPointSymbol(true).setType(PointSymbolType.CIRCLE);
+        series.getPointSymbol(true).setSize(9);
+        series.getAreaStyle(true).setColor(accent);
+        series.getAreaStyle(true).setOpacity(12);
+        series.plotOn(coordinate);
+
+        SOChart chart = new SOChart();
+        chart.setWidthFull();
+        chart.setHeight("180px");
+        chart.addClassName("dashboard-chart");
+        chart.getElement().setAttribute("aria-label",
+                I18n.t("edyra.pilot.dashboard.enrollment.conversion.trend"));
+        chart.disableDefaultLegend();
+        chart.getDefaultTooltip().setType(Tooltip.Type.Axis);
+        chart.add(coordinate, series);
+        return chart;
+    }
+
+    private Component buildLevelBreakdown(EnrollmentStatsDto stats) {
+        if (stats.getEnrollmentByLevel() == null || stats.getEnrollmentByLevel().isEmpty()) {
+            return new Div();
+        }
+        H5 title = new H5(I18n.t("edyra.pilot.dashboard.enrollment.levels"));
+        title.addClassName("dashboard-card__subtitle");
+        VerticalLayout rows = new VerticalLayout();
+        rows.setPadding(false);
+        rows.setSpacing(false);
+        rows.add(title);
+        int colorIndex = 0;
+        for (EnrollmentStatsDto.LevelCount level : stats.getEnrollmentByLevel()) {
+            rows.add(EdyraPilotDashboardStyles.chartLegendRow(
+                    level.getLevel() == null ? "—" : level.getLevel(),
+                    Long.toString(level.getCount()), colorIndex++ % CHART_COLORS.size()));
+        }
+        rows.addClassName("edyra-dashboard-level-breakdown");
+        return rows;
     }
 }

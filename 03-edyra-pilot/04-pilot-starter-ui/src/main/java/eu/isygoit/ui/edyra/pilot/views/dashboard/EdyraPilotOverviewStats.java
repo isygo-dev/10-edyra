@@ -65,9 +65,13 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
 
         if (stats.getAttendanceRate() != null) {
             setCardValue(attendanceRateCard, String.format(Locale.getDefault(), "%.1f%%", stats.getAttendanceRate()));
+            attendanceRateCard.getElement().setAttribute("title",
+                    I18n.t("edyra.pilot.stats.attendance.rate.tooltip") + " "
+                            + stats.getAttendancePeriodStart() + " – " + stats.getAttendancePeriodEnd());
         } else {
             setCardValue(attendanceRateCard, "—");
-            attendanceRateCard.getElement().setAttribute("title", "Attendance data missing in JPA model");
+            attendanceRateCard.getElement().setAttribute("title",
+                    I18n.t("edyra.pilot.stats.attendance.rate.no-data"));
         }
         renderAttentionList(stats);
     }

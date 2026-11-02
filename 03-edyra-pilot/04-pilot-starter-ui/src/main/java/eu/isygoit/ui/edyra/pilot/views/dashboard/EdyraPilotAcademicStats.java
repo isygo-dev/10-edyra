@@ -50,11 +50,7 @@ public class EdyraPilotAcademicStats extends AbstractStatSection {
         setCardValue(totalSubjectsCard, formatCount(stats.getTotalSubjects()));
         setCardValue(timetablesCard, formatCount(stats.getActiveTimetables()));
         setCardValue(roomsCard, formatCount(stats.getTotalRooms()));
-        // Note: enrollmentsCard was mapping to activeEnrollments, 
-        // which might need to come from EnrollmentStatsDto or we keep it here if available in DTO
-        // Actually AcademicStatsDto has totalSubjects, totalRooms, activeTimetables.
-        // It's missing activeEnrollments now.
-        setCardValue(enrollmentsCard, "—"); 
+        setCardValue(enrollmentsCard, formatCount(stats.getActiveEnrollments()));
     }
 
     private String formatCount(long value) {

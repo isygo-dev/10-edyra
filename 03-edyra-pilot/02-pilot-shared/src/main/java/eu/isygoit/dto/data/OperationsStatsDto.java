@@ -12,9 +12,9 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OperationsStatsDto {
-    private double roomUtilizationRate;
+    private Double roomUtilizationRate;
     private long activeProjects;
-    private double averageProjectProgress;
+    private Double averageProjectProgress;
     private List<RecentActivity> recentActivities;
 
     @Data

@@ -14,6 +14,7 @@ import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 public class EdyraPilotOperationalLists extends HorizontalLayout {
 
@@ -83,13 +84,14 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
         rows.setWidthFull();
         // Use this space for room utilization or projects as pending enrollment is missing in OperationsStatsDto
         rows.add(buildRow(VaadinIcon.BUILDING,
-                "Room Utilization",
-                String.format("%.1f%%", stats.getRoomUtilizationRate()),
-                "Current"));
+                I18n.t("edyra.pilot.dashboard.room.occupancy"),
+                formatPercentage(stats.getRoomUtilizationRate()),
+                I18n.t("edyra.pilot.dashboard.room.occupancy.basis")));
         rows.add(buildRow(VaadinIcon.ROCKET,
-                "Active Projects",
-                stats.getActiveProjects() + " active",
-                String.format("%.1f%% avg progress", stats.getAverageProjectProgress())));
+                I18n.t("edyra.pilot.dashboard.projects.active"),
+                Long.toString(stats.getActiveProjects()),
+                I18n.t("edyra.pilot.dashboard.projects.progress") + " "
+                        + formatPercentage(stats.getAverageProjectProgress())));
         enrollmentList.add(rows);
     }
 
@@ -157,5 +159,9 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
 
     private String valueOrDash(String value) {
         return value == null || value.isBlank() ? "—" : value;
+    }
+
+    private String formatPercentage(Double value) {
+        return value == null ? "—" : String.format(Locale.getDefault(), "%.1f%%", value);
     }
 }

@@ -10,12 +10,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AttendanceStatsDto {
-    /**
-     * @deprecated MISSING: No Student Attendance entity in JPA model.
-     */
     private Double studentAttendanceRate;
     /**
-     * @deprecated MISSING: No Teacher Attendance entity in JPA model.
+     * Teacher attendance is not tracked by the current JPA model.
      */
     private Double teacherAttendanceRate;
     private String warning;

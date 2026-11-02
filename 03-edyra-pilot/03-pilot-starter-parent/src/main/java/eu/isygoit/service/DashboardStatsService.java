@@ -2,6 +2,7 @@ package eu.isygoit.service;
 
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
+import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.repository.*;
 import eu.isygoit.repository.StudentRepository.StudentLocationCountView;
 import eu.isygoit.repository.TeacherRepository.TeacherLocationCountView;
@@ -14,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -35,6 +35,8 @@ public class DashboardStatsService {
     @Autowired
     private EnrollmentRepository enrollmentRepository;
     @Autowired
+    private StudentAttendanceRepository studentAttendanceRepository;
+    @Autowired
     private PaymentRepository paymentRepository;
     @Autowired
     private BudgetRepository budgetRepository;
@@ -51,50 +53,63 @@ public class DashboardStatsService {
     @Autowired
     private ProjectRepository projectRepository;
 
-    @Cacheable(value = "dashboard_executive", key = "#tenant")
+    @Cacheable(value = "dashboard_executive", key = "#tenant + '_' + T(java.time.LocalDate).now()")
     public ExecutiveOverviewStatsDto getExecutiveOverview(String tenant) {
+        LocalDate periodEnd = LocalDate.now();
+        LocalDate periodStart = periodEnd.minusDays(29);
+        long attendanceRecords = studentAttendanceRepository.countByTenantAndDateRange(tenant, periodStart, periodEnd);
+        long attendedRecords = studentAttendanceRepository.countPresentByTenantAndDateRange(tenant, periodStart, periodEnd);
         return ExecutiveOverviewStatsDto.builder()
                 .totalStudents(studentRepository.countActiveStudents(tenant))
                 .totalTeachers(teacherRepository.countActiveTeachers(tenant))
                 .totalClasses(schoolClassRepository.countActiveByTenant(tenant))
                 .activeIncidents(incidentRepository.countActiveIncidents(tenant))
                 .pendingTasks(calculatePendingTasks(tenant))
-                .attendanceRate(null) // MISSING
+                .attendanceRate(attendanceRecords == 0 ? null : rate(attendedRecords, attendanceRecords))
+                .attendancePeriodStart(periodStart)
+                .attendancePeriodEnd(periodEnd)
                 .build();
     }
 
     public EnrollmentStatsDto getEnrollmentStats(String tenant, LocalDate from, LocalDate to) {
-        List<EnrollmentRepository.StatusCountView> statusCounts = enrollmentRepository.countByStatus(tenant);
-        
-        long confirmed = 0;
-        long totalApplied = 0;
-        for (EnrollmentRepository.StatusCountView view : statusCounts) {
-            if (IEnumEnrollmentStatus.Types.CONFIRMED.name().equals(view.getStatus()) ||
-                IEnumEnrollmentStatus.Types.PAID.name().equals(view.getStatus()) ||
-                IEnumEnrollmentStatus.Types.PARTIALLY_PAID.name().equals(view.getStatus())) {
-                confirmed += view.getCount();
-            }
-            totalApplied += view.getCount();
-        }
+        List<EnrollmentRepository.StatusCountView> statusCounts =
+                enrollmentRepository.countByStatusAndRegistrationDate(tenant, from, to);
+        EnrollmentSummary summary = summarizeEnrollments(statusCounts);
 
-        double yield = totalApplied > 0 ? (double) confirmed / totalApplied : 0;
+        LocalDate previousStart = from.minusYears(1);
+        LocalDate previousEnd = to.minusYears(1);
+        EnrollmentSummary previousSummary = summarizeEnrollments(
+                enrollmentRepository.countByStatusAndRegistrationDate(tenant, previousStart, previousEnd));
 
         return EnrollmentStatsDto.builder()
-                .yield(yield)
-                .retentionRate(0.0) // Requires historical comparison logic
+                .yield(summary.yield())
+                .retentionRate(null)
+                .totalApplications(summary.total())
+                .confirmedEnrollments(summary.confirmed())
+                .previousPeriodYield(previousSummary.yield())
+                .yieldChangePoints(summary.yield() == null || previousSummary.yield() == null
+                        ? null : (summary.yield() - previousSummary.yield()) * 100.0)
                 .statusBreakdown(statusCounts.stream()
                         .map(v -> new EnrollmentStatsDto.StatusCount(v.getStatus(), v.getCount()))
                         .collect(Collectors.toList()))
-                .enrollmentByLevel(enrollmentRepository.countByLevel(tenant).stream()
+                .enrollmentByLevel(enrollmentRepository.countByLevelAndRegistrationDate(tenant, from, to).stream()
                         .map(v -> new EnrollmentStatsDto.LevelCount(v.getLevel(), v.getCount()))
+                        .sorted(java.util.Comparator.comparingLong(EnrollmentStatsDto.LevelCount::getCount).reversed())
                         .collect(Collectors.toList()))
                 .build();
     }
 
     public AcademicStatsDto getAcademicStats(String tenant) {
+        long activeEnrollments = enrollmentRepository.countByStatus(tenant).stream()
+                .filter(v -> IEnumEnrollmentStatus.Types.CONFIRMED.name().equals(v.getStatus())
+                        || IEnumEnrollmentStatus.Types.PARTIALLY_PAID.name().equals(v.getStatus())
+                        || IEnumEnrollmentStatus.Types.PAID.name().equals(v.getStatus()))
+                .mapToLong(EnrollmentRepository.StatusCountView::getCount)
+                .sum();
         return AcademicStatsDto.builder()
-                .averageGrade(null) // MISSING
-                .successRate(null) // MISSING
+                .averageGrade(null)
+                .successRate(null)
+                .activeEnrollments(activeEnrollments)
                 .totalSubjects(subjectRepository.countByTenant(tenant))
                 .totalRooms(roomRepository.countByTenant(tenant))
                 .activeTimetables(timeTableRepository.countActiveByTenant(tenant))
@@ -102,22 +117,34 @@ public class DashboardStatsService {
     }
 
     public FinanceStatsDto getFinanceStats(String tenant, LocalDate from, LocalDate to) {
-        BigDecimal revenue = paymentRepository.sumAmountByTenant(tenant, from, to);
+        BigDecimal revenue = amount(paymentRepository.sumAmountByTenant(tenant, from, to));
+        LocalDate previousStart = from.minusYears(1);
+        LocalDate previousEnd = to.minusYears(1);
+        BigDecimal previousRevenue = amount(paymentRepository.sumAmountByTenant(tenant, previousStart, previousEnd));
         BudgetRepository.BudgetSummaryView budgetSummary = budgetRepository.findSummaryByTenant(tenant);
         
-        BigDecimal planned = budgetSummary != null ? budgetSummary.getPlanned() : BigDecimal.ZERO;
-        BigDecimal actual = budgetSummary != null ? budgetSummary.getActual() : BigDecimal.ZERO;
-        double usedPct = (planned != null && planned.compareTo(BigDecimal.ZERO) > 0) 
+        BigDecimal planned = budgetSummary == null || budgetSummary.getPlanned() == null
+                ? BigDecimal.ZERO : budgetSummary.getPlanned();
+        BigDecimal actual = budgetSummary == null || budgetSummary.getActual() == null
+                ? BigDecimal.ZERO : budgetSummary.getActual();
+        double usedPct = (planned.compareTo(BigDecimal.ZERO) > 0)
                 ? actual.multiply(new BigDecimal(100)).divide(planned, 2, RoundingMode.HALF_UP).doubleValue() 
                 : 0;
+        Double revenueChange = previousRevenue.compareTo(BigDecimal.ZERO) == 0
+                ? null
+                : revenue.subtract(previousRevenue).multiply(BigDecimal.valueOf(100))
+                        .divide(previousRevenue, 2, RoundingMode.HALF_UP).doubleValue();
 
         return FinanceStatsDto.builder()
-                .totalRevenue(revenue != null ? revenue : BigDecimal.ZERO)
+                .totalRevenue(revenue)
+                .previousPeriodRevenue(previousRevenue)
+                .revenueChangePercentage(revenueChange)
                 .plannedBudget(planned)
                 .actualBudget(actual)
                 .budgetUsedPercentage(usedPct)
                 .budgetTrends(budgetRepository.findTrendsByTenant(tenant).stream()
                         .map(v -> new FinanceStatsDto.BudgetTrend(v.getYear(), v.getPlanned(), v.getActual()))
+                        .sorted(java.util.Comparator.comparingInt(FinanceStatsDto.BudgetTrend::getYear))
                         .collect(Collectors.toList()))
                 .build();
     }
@@ -133,12 +160,14 @@ public class DashboardStatsService {
     }
 
     public OperationsStatsDto getOperationsStats(String tenant) {
-        // Room utilization would ideally be based on TimeTableSlot room occupancy vs capacity
-        // For now, simplified placeholder
+        long openRooms = roomRepository.countByTenantAndStatus(tenant, IEnumRoomStatus.Types.AVAILABLE)
+                + roomRepository.countByTenantAndStatus(tenant, IEnumRoomStatus.Types.OCCUPIED);
+        long occupiedRooms = roomRepository.countByTenantAndStatus(tenant, IEnumRoomStatus.Types.OCCUPIED);
+        Double averageProgress = projectRepository.averageProgressByTenant(tenant);
         return OperationsStatsDto.builder()
-                .roomUtilizationRate(0.0) // MISSING capacity field in Room to calculate this properly
-                .activeProjects(projectRepository.count()) // Assumed project count for tenant
-                .averageProjectProgress(0.0)
+                .roomUtilizationRate(openRooms == 0 ? null : rate(occupiedRooms, openRooms))
+                .activeProjects(projectRepository.countActiveByTenant(tenant))
+                .averageProjectProgress(averageProgress)
                 .recentActivities(new ArrayList<>())
                 .build();
     }
@@ -208,5 +237,31 @@ public class DashboardStatsService {
                              IEnumEnrollmentStatus.Types.WAITING_LIST.name().equals(v.getStatus()))
                 .mapToLong(EnrollmentRepository.StatusCountView::getCount)
                 .sum();
+    }
+
+    private EnrollmentSummary summarizeEnrollments(List<EnrollmentRepository.StatusCountView> counts) {
+        long total = 0;
+        long confirmed = 0;
+        for (EnrollmentRepository.StatusCountView count : counts) {
+            long value = count.getCount() == null ? 0 : count.getCount();
+            total += value;
+            if (IEnumEnrollmentStatus.Types.CONFIRMED.name().equals(count.getStatus())
+                    || IEnumEnrollmentStatus.Types.PAID.name().equals(count.getStatus())
+                    || IEnumEnrollmentStatus.Types.PARTIALLY_PAID.name().equals(count.getStatus())) {
+                confirmed += value;
+            }
+        }
+        return new EnrollmentSummary(total, confirmed, total == 0 ? null : confirmed / (double) total);
+    }
+
+    private double rate(long numerator, long denominator) {
+        return denominator == 0 ? 0.0 : numerator * 100.0 / denominator;
+    }
+
+    private BigDecimal amount(Double value) {
+        return value == null ? BigDecimal.ZERO : BigDecimal.valueOf(value);
+    }
+
+    private record EnrollmentSummary(long total, long confirmed, Double yield) {
     }
 }

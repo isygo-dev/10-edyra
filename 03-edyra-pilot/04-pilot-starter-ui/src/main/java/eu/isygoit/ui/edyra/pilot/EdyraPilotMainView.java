@@ -1,6 +1,9 @@
 package eu.isygoit.ui.edyra.pilot;
 
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
@@ -38,21 +41,22 @@ public class EdyraPilotMainView extends ManagementVerticalView implements HasDyn
         setSpacing(true);
         addClassName("management-view");
 
+        add(buildHeader());
         add(buildShortcutsBar());
-        //add(buildHeader());
 
         statsPanel = new EdyraPilotStatisticsPanel(ui, dashboardStatsService);
         add(statsPanel);
     }
 
-    /*
-    private H2 buildHeader() {
-        H2 title = new H2(I18n.t("edyra.pilot.dashboard.title"));
-        title.addClassName(LumoUtility.FontSize.XXLARGE);
-        title.addClassName("edyra-pilot-dashboard-title");
-        return title;
+    private Div buildHeader() {
+        H1 title = new H1(I18n.t("edyra.pilot.dashboard.title"));
+        title.addClassName("edyra-dashboard-page-header__title");
+        Span subtitle = new Span(I18n.t("edyra.pilot.dashboard.subtitle"));
+        subtitle.addClassName("edyra-dashboard-page-header__subtitle");
+        Div header = new Div(title, subtitle);
+        header.addClassName("edyra-dashboard-page-header");
+        return header;
     }
-     */
 
     private DashboardShortcutsBar buildShortcutsBar() {
         return new DashboardShortcutsBar(

@@ -12,7 +12,9 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
 
@@ -25,8 +27,8 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
     private final Div budgetChartContainer = new Div();
     private StatCard budgetCard;
     private StatCard staffCard;
-    private StatCard resourcesCard;
-    private StatCard complianceCard;
+    private StatCard revenueCard;
+    private StatCard actualBudgetCard;
 
     public EdyraPilotResourceStats() {
         super("edyra.pilot.stats.section.resources");
@@ -43,10 +45,10 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
                 "edyra.pilot.stats.budget", null);
         staffCard = addCard(VaadinIcon.USERS, StatCard.Variant.SUCCESS,
                 "edyra.pilot.stats.staff", null);
-        resourcesCard = addCard(VaadinIcon.OFFICE, StatCard.Variant.WARNING,
-                "edyra.pilot.stats.resources", null);
-        complianceCard = addCard(VaadinIcon.DIPLOMA, StatCard.Variant.PRIMARY,
-                "edyra.pilot.stats.compliance", null);
+        revenueCard = addCard(VaadinIcon.CASH, StatCard.Variant.WARNING,
+                "edyra.pilot.stats.revenue", null);
+        actualBudgetCard = addCard(VaadinIcon.BAR_CHART, StatCard.Variant.PRIMARY,
+                "edyra.pilot.stats.actual.budget", null);
 
         budgetChartContainer.setWidthFull();
         budgetChartContainer.addClassName("dashboard-chart-container");
@@ -61,15 +63,17 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
 
     public void loadFinanceStatistics(FinanceStatsDto stats) {
         setCardValue(budgetCard, String.format(Locale.getDefault(), "%.1f%%", stats.getBudgetUsedPercentage()));
+        setCardValue(revenueCard, formatAmount(stats.getTotalRevenue()));
+        setCardValue(actualBudgetCard, formatAmount(stats.getActualBudget()));
+        revenueCard.getElement().setAttribute("title",
+                I18n.t("edyra.pilot.stats.revenue.change.tooltip") + " "
+                        + (stats.getRevenueChangePercentage() == null ? "—"
+                        : String.format(Locale.getDefault(), "%+.1f%%", stats.getRevenueChangePercentage())));
         renderBudgetTrend(stats.getBudgetTrends());
     }
 
     public void loadStaffStatistics(StaffStatsDto stats) {
         setCardValue(staffCard, formatCount(stats.getTotalStaff()));
-        // Note: resourcesCard and complianceCard are not in StaffStatsDto or FinanceStatsDto
-        // We might want to set placeholders or find where they should come from
-        setCardValue(resourcesCard, "—");
-        setCardValue(complianceCard, "—");
     }
 
     private void renderBudgetTrend(List<FinanceStatsDto.BudgetTrend> trends) {
@@ -103,14 +107,14 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
         RectangularCoordinate coordinate = new RectangularCoordinate(xAxis, yAxis);
 
         BarChart plannedSeries = new BarChart(years, new Data(trends.stream()
-                .map(trend -> trend.getPlannedAmount().doubleValue()).toArray(Double[]::new)));
+                .map(trend -> amountValue(trend.getPlannedAmount())).toArray(Double[]::new)));
         plannedSeries.setName(I18n.t("edyra.pilot.stats.budget.planned"));
         plannedSeries.setColors(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-info-color)"));
         EdyraPilotDashboardStyles.roundBars(plannedSeries, 4);
         plannedSeries.plotOn(coordinate);
 
         BarChart actualSeries = new BarChart(years, new Data(trends.stream()
-                .map(trend -> trend.getActualAmount().doubleValue()).toArray(Double[]::new)));
+                .map(trend -> amountValue(trend.getActualAmount())).toArray(Double[]::new)));
         actualSeries.setName(I18n.t("edyra.pilot.stats.budget.actual"));
         actualSeries.setColors(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-warning-text-color)"));
         EdyraPilotDashboardStyles.roundBars(actualSeries, 4);
@@ -125,9 +129,9 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
         legend.addClassName("dashboard-chart-legend");
         legend.addClassName("dashboard-chart-legend--inline");
         legend.add(EdyraPilotDashboardStyles.chartLegendRow(
-                I18n.t("edyra.pilot.stats.budget.planned"), formatAmount(latest.getPlannedAmount().doubleValue()), 4));
+                I18n.t("edyra.pilot.stats.budget.planned"), formatAmount(latest.getPlannedAmount()), 4));
         legend.add(EdyraPilotDashboardStyles.chartLegendRow(
-                I18n.t("edyra.pilot.stats.budget.actual"), formatAmount(latest.getActualAmount().doubleValue()), 0));
+                I18n.t("edyra.pilot.stats.budget.actual"), formatAmount(latest.getActualAmount()), 0));
 
         VerticalLayout chartWithLegend = new VerticalLayout(chart, legend);
         chartWithLegend.setPadding(false);
@@ -140,7 +144,13 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
         return NumberFormat.getIntegerInstance(Locale.getDefault()).format(value);
     }
 
-    private String formatAmount(double value) {
-        return NumberFormat.getNumberInstance(Locale.getDefault()).format(value) + " EUR";
+    private String formatAmount(BigDecimal value) {
+        NumberFormat format = NumberFormat.getCurrencyInstance(Locale.getDefault());
+        format.setCurrency(Currency.getInstance("EUR"));
+        return format.format(value == null ? BigDecimal.ZERO : value);
+    }
+
+    private double amountValue(BigDecimal value) {
+        return value == null ? 0.0 : value.doubleValue();
     }
 }

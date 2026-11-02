@@ -6,18 +6,30 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Repository
 public interface EnrollmentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Enrollment, Long> {
 
-    @Query("SELECT e.status as status, COUNT(e) as count FROM Enrollment e WHERE lower(e.tenant) = lower(:tenant) GROUP BY e.status")
+    @Query("SELECT e.status as status, COUNT(e) as count FROM Enrollment e " +
+            "WHERE lower(e.tenant) = lower(:tenant) GROUP BY e.status")
     List<StatusCountView> countByStatus(@Param("tenant") String tenant);
 
-    @Query("SELECT c.schoolLevel as level, COUNT(e) as count " +
+    @Query("SELECT e.status as status, COUNT(e) as count FROM Enrollment e " +
+            "WHERE lower(e.tenant) = lower(:tenant) AND e.registrationDate BETWEEN :from AND :to " +
+            "GROUP BY e.status")
+    List<StatusCountView> countByStatusAndRegistrationDate(@Param("tenant") String tenant,
+                                                           @Param("from") LocalDate from,
+                                                           @Param("to") LocalDate to);
+
+    @Query("SELECT c.schoolLevel as level, COUNT(DISTINCT e) as count " +
             "FROM Enrollment e JOIN e.assignments a JOIN a.schoolClassRef c " +
-            "WHERE lower(e.tenant) = lower(:tenant) GROUP BY c.schoolLevel")
-    List<LevelCountView> countByLevel(@Param("tenant") String tenant);
+            "WHERE lower(e.tenant) = lower(:tenant) AND e.registrationDate BETWEEN :from AND :to " +
+            "GROUP BY c.schoolLevel")
+    List<LevelCountView> countByLevelAndRegistrationDate(@Param("tenant") String tenant,
+                                                         @Param("from") LocalDate from,
+                                                         @Param("to") LocalDate to);
 
     interface StatusCountView {
         String getStatus();
