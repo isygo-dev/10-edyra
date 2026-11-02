@@ -10,7 +10,10 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
-import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import com.vaadin.flow.component.select.Select;
+import eu.isygoit.dto.data.StaffGeographicStatsDto;
+import eu.isygoit.dto.data.StudentGeographicStatsDto;
+import eu.isygoit.dto.data.TeacherGeographicStatsDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.LeafletMap;
 import org.springframework.web.util.HtmlUtils;
@@ -36,14 +39,19 @@ import java.util.Locale;
 public class EdyraPilotGeographicMapComponent extends VerticalLayout {
 
     private static final String LOCATION_LIST_ID = "dashboard-location-list";
+    private static final String STUDENT_LAYER = "STUDENT";
+    private static final String TEACHER_LAYER = "TEACHER";
+    private static final String STAFF_LAYER = "STAFF";
 
     private final Presentation presentation;
     private final Div mapContainer = new Div();
     private final Div locationList = new Div();
     private final Span summary = new Span();
+    private final Select<String> typeFilter = new Select<>();
     private final Button viewAllButton =
             new Button(I18n.t("common.action.view"), VaadinIcon.ANGLE_DOWN.create());
     private final ProgressBar loadingBar = new ProgressBar();
+    private String selectedLayer = STUDENT_LAYER;
 
     public EdyraPilotGeographicMapComponent(Presentation presentation) {
         this.presentation = presentation;
@@ -54,6 +62,18 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
 
         // --- Shared building blocks ---------------------------------------
         summary.addClassName("edyra-dashboard-geographic-stats-summary-a2c2539");
+
+        typeFilter.setLabel(I18n.t("edyra.pilot.dashboard.locations.filter"));
+        typeFilter.setItems(STUDENT_LAYER, TEACHER_LAYER, STAFF_LAYER);
+        typeFilter.setItemLabelGenerator(this::layerLabel);
+        typeFilter.setValue(selectedLayer);
+        typeFilter.setWidth("14rem");
+        typeFilter.addValueChangeListener(event -> {
+            if (event.getValue() != null && !event.getValue().equals(selectedLayer)) {
+                selectedLayer = event.getValue();
+                renderSelectedLayer();
+            }
+        });
 
         mapContainer.setWidthFull();
         mapContainer.addClassName("edyra-dashboard-location-map");
@@ -97,9 +117,10 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
                 I18n.t("edyra.pilot.dashboard.locations.title"));
 
         // Compact single-line summary bar
-        HorizontalLayout summaryBar = new HorizontalLayout(summary);
+        HorizontalLayout summaryBar = new HorizontalLayout(summary, typeFilter);
         summaryBar.setWidthFull();
         summaryBar.setAlignItems(FlexComponent.Alignment.CENTER);
+        summaryBar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         summaryBar.setSpacing(true);
         summaryBar.addClassName("student-location-map-page__summary-bar");
 
@@ -138,7 +159,13 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         mapContainer.addClassName("dashboard-map");
         addClassName("student-geographic-map-content--dashboard");
 
-        add(heading, subtitle, summary, locationList, mapContainer);
+        HorizontalLayout summaryBar = new HorizontalLayout(summary, typeFilter);
+        summaryBar.setWidthFull();
+        summaryBar.setAlignItems(FlexComponent.Alignment.CENTER);
+        summaryBar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        summaryBar.setSpacing(true);
+
+        add(heading, subtitle, summaryBar, locationList, mapContainer);
     }
 
     // -----------------------------------------------------------------------
@@ -156,69 +183,165 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         showEmptyState(mapContainer, message);
     }
 
-    public void loadStatistics(DashboardStatsDto stats) {
-        List<DashboardStatsDto.StudentLocationCount> locations = stats.getStudentLocationBreakdown();
-        List<DashboardStatsDto.StudentLocationCount> mappableLocations = locations.stream()
-                .filter(this::hasValidCoordinates)
-                .toList();
-        long totalStudents = locations.stream()
-                .mapToLong(DashboardStatsDto.StudentLocationCount::getCount)
-                .sum();
-        summary.setText(NumberFormat.getIntegerInstance(Locale.getDefault()).format(totalStudents)
-                + " " + I18n.t("edyra.pilot.dashboard.locations.students")
-                + " · " + NumberFormat.getIntegerInstance(Locale.getDefault()).format(locations.size())
-                + " " + I18n.t("edyra.pilot.dashboard.locations.localities"));
+    public void loadStudentStatistics(StudentGeographicStatsDto stats) {
+        loadLayer(STUDENT_LAYER, stats.getLocationBreakdown());
+    }
 
-        if (mappableLocations.isEmpty()) {
-            String key = locations.isEmpty()
-                    ? "edyra.pilot.dashboard.locations.empty"
-                    : "edyra.pilot.dashboard.locations.map.unmapped";
-            showEmptyState(mapContainer, I18n.t(key));
-        } else {
-            LeafletMap map = new LeafletMap();
-            map.setSizeFull();
-            fitMap(map, mappableLocations);
-            mappableLocations.forEach(location -> map.addMarker(
-                    location.getLatitude(), location.getLongitude(), popupHtml(location)));
+    public void loadTeacherStatistics(TeacherGeographicStatsDto stats) {
+        loadLayer(TEACHER_LAYER, stats.getLocationBreakdown());
+    }
+
+    public void loadStaffStatistics(StaffGeographicStatsDto stats) {
+        loadLayer(STAFF_LAYER, stats.getLocationBreakdown());
+    }
+
+    private synchronized void loadLayer(String type, List<?> locations) {
+        dataLayers.put(type, locations == null ? List.of() : locations);
+
+        if (activeMap == null) {
+            activeMap = new LeafletMap();
+            activeMap.setSizeFull();
             mapContainer.removeAll();
-            mapContainer.add(map);
+            mapContainer.add(activeMap);
         }
 
-        renderLocationList(locations, totalStudents);
+        renderSelectedLayer();
     }
 
-    // -----------------------------------------------------------------------
-    // Internal helpers
-    // -----------------------------------------------------------------------
+    private synchronized void renderSelectedLayer() {
+        if (activeMap == null) {
+            activeMap = new LeafletMap();
+            activeMap.setSizeFull();
+            mapContainer.removeAll();
+            mapContainer.add(activeMap);
+        }
 
-    private void renderLocationList(List<DashboardStatsDto.StudentLocationCount> locations,
-                                    long totalStudents) {
+        activeMap.clearMarkers();
+
+        List<?> locations = dataLayers.getOrDefault(selectedLayer, List.of());
+        String color = switch (selectedLayer) {
+            case STUDENT_LAYER -> LeafletMap.GREEN_MARKER_URL;
+            case TEACHER_LAYER -> LeafletMap.BLUE_MARKER_URL;
+            case STAFF_LAYER -> LeafletMap.ORANGE_MARKER_URL;
+            default -> LeafletMap.BLUE_MARKER_URL;
+        };
+        locations.forEach(loc -> {
+            if (STUDENT_LAYER.equals(selectedLayer) && loc instanceof StudentGeographicStatsDto.LocationCount s) {
+                if (hasValidCoords(s.getLatitude(), s.getLongitude())) {
+                    activeMap.addMarker(s.getLatitude(), s.getLongitude(), popupHtml(s), color);
+                }
+            } else if (TEACHER_LAYER.equals(selectedLayer)
+                    && loc instanceof TeacherGeographicStatsDto.LocationCount t) {
+                if (hasValidCoords(t.getLatitude(), t.getLongitude())) {
+                    activeMap.addMarker(t.getLatitude(), t.getLongitude(), popupTeacherHtml(t), color);
+                }
+            } else if (STAFF_LAYER.equals(selectedLayer) && loc instanceof StaffGeographicStatsDto.LocationCount st) {
+                if (hasValidCoords(st.getLatitude(), st.getLongitude())) {
+                    activeMap.addMarker(st.getLatitude(), st.getLongitude(), popupStaffHtml(st), color);
+                }
+            }
+        });
+
+        fitMapToLocations(activeMap, locations);
+        renderSelectedLocationList(locations);
+    }
+
+    private LeafletMap activeMap;
+    private final java.util.Map<String, List<?>> dataLayers = new java.util.HashMap<>();
+
+    private boolean hasValidCoords(Double lat, Double lon) {
+        return lat != null && lon != null
+                && Double.isFinite(lat) && lat >= -90 && lat <= 90
+                && Double.isFinite(lon) && lon >= -180 && lon <= 180;
+    }
+
+    private void fitMapToLocations(LeafletMap map, List<?> locations) {
+        DoubleSummaryStatistics latitudes = new DoubleSummaryStatistics();
+        DoubleSummaryStatistics longitudes = new DoubleSummaryStatistics();
+
+        locations.forEach(loc -> {
+            Double lat = null;
+            Double lon = null;
+            if (loc instanceof StudentGeographicStatsDto.LocationCount s) {
+                lat = s.getLatitude();
+                lon = s.getLongitude();
+            } else if (loc instanceof TeacherGeographicStatsDto.LocationCount t) {
+                lat = t.getLatitude();
+                lon = t.getLongitude();
+            } else if (loc instanceof StaffGeographicStatsDto.LocationCount st) {
+                lat = st.getLatitude();
+                lon = st.getLongitude();
+            }
+
+            if (hasValidCoords(lat, lon)) {
+                latitudes.accept(lat);
+                longitudes.accept(lon);
+            }
+        });
+
+        if (latitudes.getCount() > 0) {
+            double centerLatitude = (latitudes.getMin() + latitudes.getMax()) / 2;
+            double centerLongitude = (longitudes.getMin() + longitudes.getMax()) / 2;
+            double span = Math.max(latitudes.getMax() - latitudes.getMin(),
+                    (longitudes.getMax() - longitudes.getMin()) * Math.cos(Math.toRadians(centerLatitude)));
+            int zoom = span == 0 ? 12
+                    : Math.max(3, Math.min(13, (int) Math.floor(Math.log(360 / span) / Math.log(2)) - 1));
+            map.setCenter(centerLatitude, centerLongitude);
+            map.setZoom(zoom);
+        }
+    }
+
+    private void renderSelectedLocationList(List<?> locations) {
         locationList.removeAll();
-        if (locations.isEmpty()) {
-            locationList.add(emptyState(I18n.t("edyra.pilot.dashboard.locations.empty")));
-            return;
-        }
+        long totalCount = getTotalCount(locations);
+        summary.setText(NumberFormat.getIntegerInstance(Locale.getDefault()).format(totalCount)
+                + " " + layerLabel(selectedLayer));
 
-        locations.forEach(location -> locationList.add(buildLocationRow(location, totalStudents)));
+        locations.forEach(loc -> {
+            if (STUDENT_LAYER.equals(selectedLayer) && loc instanceof StudentGeographicStatsDto.LocationCount s) {
+                locationList.add(buildLocationRow(s, totalCount));
+            } else if (TEACHER_LAYER.equals(selectedLayer)
+                    && loc instanceof TeacherGeographicStatsDto.LocationCount t) {
+                locationList.add(buildTeacherLocationRow(t, totalCount));
+            } else if (STAFF_LAYER.equals(selectedLayer) && loc instanceof StaffGeographicStatsDto.LocationCount st) {
+                locationList.add(buildStaffLocationRow(st, totalCount));
+            }
+        });
 
-        // The full-page sidebar is always fully expanded; only the dashboard
-        // embed uses the "view all" toggle.
-        if (presentation == Presentation.FULL_PAGE) {
-            viewAllButton.setVisible(false);
-            return;
-        }
-
-        viewAllButton.setVisible(locations.size() > 5);
-        locationList.getElement().getClassList().remove("dashboard-location-list--expanded");
-        viewAllButton.getElement().setAttribute("aria-expanded", "false");
-        viewAllButton.setIcon(VaadinIcon.ANGLE_DOWN.create());
-        if (viewAllButton.isVisible()) {
-            locationList.add(viewAllButton);
+        if (presentation != Presentation.FULL_PAGE) {
+            viewAllButton.setVisible(locationList.getComponentCount() > 5);
+            if (viewAllButton.isVisible()) {
+                locationList.add(viewAllButton);
+            }
         }
     }
 
-    private VerticalLayout buildLocationRow(DashboardStatsDto.StudentLocationCount location,
-                                            long totalStudents) {
+    private long getTotalCount(List<?> locations) {
+        return locations.stream().mapToLong(loc -> {
+            if (loc instanceof StudentGeographicStatsDto.LocationCount s) return s.getCount();
+            if (loc instanceof TeacherGeographicStatsDto.LocationCount t) return t.getCount();
+            if (loc instanceof StaffGeographicStatsDto.LocationCount st) return st.getCount();
+            return 0;
+        }).sum();
+    }
+
+    private String layerLabel(String type) {
+        return switch (type) {
+            case STUDENT_LAYER -> I18n.t("edyra.pilot.dashboard.locations.students");
+            case TEACHER_LAYER -> I18n.t("edyra.pilot.dashboard.locations.teachers");
+            case STAFF_LAYER -> I18n.t("edyra.pilot.dashboard.locations.staff");
+            default -> type;
+        };
+    }
+
+    private VerticalLayout buildStaffLocationRow(StaffGeographicStatsDto.LocationCount location, long totalCount) {
+        VerticalLayout row = buildBaseLocationRow(location.getCity(), location.getPostalCode(), location.getCountry(), location.getCount(), totalCount);
+        row.getChildren().filter(c -> c instanceof ProgressBar).map(c -> (ProgressBar) c)
+                .forEach(pb -> pb.getElement().setAttribute("theme", "contrast"));
+        return row;
+    }
+
+    private VerticalLayout buildBaseLocationRow(String cityName, String postalCode, String country, long countVal, long totalCount) {
         VerticalLayout row = new VerticalLayout();
         row.addClassName("edyra-dashboard-location-row");
         row.addClassName("dashboard-row");
@@ -230,39 +353,52 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         details.setWidthFull();
         details.setAlignItems(FlexComponent.Alignment.CENTER);
         details.setSpacing(true);
-        details.addClassName("edyra-dashboard-geographic-stats-details-f0298ab");
 
-        Span city = new Span(location.getCity());
+        Span city = new Span(cityName);
         city.addClassName("edyra-dashboard-geographic-stats-city-cfd18b0");
-        city.getElement().setAttribute("title", location.getCity());
 
-        String locality = joinLocationParts(location.getPostalCode(), location.getCountry());
+        String locality = joinLocationParts(postalCode, country);
         Span address = new Span(locality);
         address.addClassName("edyra-dashboard-geographic-stats-address-7f1c457");
-        address.getElement().setAttribute("title", locality);
 
-        double percentage = totalStudents == 0 ? 0 : 100.0 * location.getCount() / totalStudents;
-        Span count = new Span(NumberFormat.getIntegerInstance(Locale.getDefault()).format(location.getCount())
+        double percentage = totalCount == 0 ? 0 : 100.0 * countVal / totalCount;
+        Span count = new Span(NumberFormat.getIntegerInstance(Locale.getDefault()).format(countVal)
                 + " · " + String.format(Locale.getDefault(), "%.0f%%", percentage));
         count.addClassName("edyra-dashboard-geographic-stats-count-71b8bbf");
-        count.getElement().setAttribute("title", count.getText());
 
         VerticalLayout cityLabel = new VerticalLayout(city, address);
         cityLabel.setPadding(false);
         cityLabel.setSpacing(false);
-        cityLabel.addClassName("edyra-dashboard-geographic-stats-city-label-862e430");
 
         details.add(cityLabel, count);
         details.expand(cityLabel);
 
         ProgressBar share = new ProgressBar(0, 1);
-        share.setValue(totalStudents == 0 ? 0 : (double) location.getCount() / totalStudents);
+        share.setValue(totalCount == 0 ? 0 : (double) countVal / totalCount);
         share.setWidthFull();
-        share.getElement().setAttribute("theme", "primary");
-        share.getElement().setAttribute("aria-label",
-                city.getText() + " " + String.format(Locale.getDefault(), "%.0f%%", percentage));
 
         row.add(details, share);
+        return row;
+    }
+
+    // -----------------------------------------------------------------------
+    // Internal helpers
+    // -----------------------------------------------------------------------
+
+
+    private VerticalLayout buildLocationRow(StudentGeographicStatsDto.LocationCount location,
+                                            long totalCount) {
+        VerticalLayout row = buildBaseLocationRow(location.getCity(), location.getPostalCode(), location.getCountry(), location.getCount(), totalCount);
+        row.getChildren().filter(c -> c instanceof ProgressBar).map(c -> (ProgressBar) c)
+                .forEach(pb -> pb.getElement().setAttribute("theme", "success"));
+        return row;
+    }
+
+    private VerticalLayout buildTeacherLocationRow(TeacherGeographicStatsDto.LocationCount location,
+                                                   long totalCount) {
+        VerticalLayout row = buildBaseLocationRow(location.getCity(), location.getPostalCode(), location.getCountry(), location.getCount(), totalCount);
+        row.getChildren().filter(c -> c instanceof ProgressBar).map(c -> (ProgressBar) c)
+                .forEach(pb -> pb.getElement().setAttribute("theme", "primary"));
         return row;
     }
 
@@ -278,34 +414,25 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         viewAllButton.setIcon(expanded ? VaadinIcon.ANGLE_DOWN.create() : VaadinIcon.ANGLE_UP.create());
     }
 
-    private boolean hasValidCoordinates(DashboardStatsDto.StudentLocationCount location) {
-        Double latitude = location.getLatitude();
-        Double longitude = location.getLongitude();
-        return latitude != null && longitude != null
-                && Double.isFinite(latitude) && latitude >= -90 && latitude <= 90
-                && Double.isFinite(longitude) && longitude >= -180 && longitude <= 180;
-    }
-
-    private void fitMap(LeafletMap map, List<DashboardStatsDto.StudentLocationCount> locations) {
-        DoubleSummaryStatistics latitudes = locations.stream()
-                .mapToDouble(DashboardStatsDto.StudentLocationCount::getLatitude).summaryStatistics();
-        DoubleSummaryStatistics longitudes = locations.stream()
-                .mapToDouble(DashboardStatsDto.StudentLocationCount::getLongitude).summaryStatistics();
-        double centerLatitude = (latitudes.getMin() + latitudes.getMax()) / 2;
-        double centerLongitude = (longitudes.getMin() + longitudes.getMax()) / 2;
-        double span = Math.max(latitudes.getMax() - latitudes.getMin(),
-                (longitudes.getMax() - longitudes.getMin()) * Math.cos(Math.toRadians(centerLatitude)));
-        int zoom = span == 0 ? 14
-                : Math.max(3, Math.min(14, (int) Math.floor(Math.log(360 / span) / Math.log(2)) - 1));
-        map.setCenter(centerLatitude, centerLongitude);
-        map.setZoom(zoom);
-    }
-
-    private String popupHtml(DashboardStatsDto.StudentLocationCount location) {
+    private String popupHtml(StudentGeographicStatsDto.LocationCount location) {
         String city = HtmlUtils.htmlEscape(location.getCity());
         String count = NumberFormat.getIntegerInstance(Locale.getDefault()).format(location.getCount());
         return "<strong>" + city + "</strong><br>" + count + " "
                 + HtmlUtils.htmlEscape(I18n.t("edyra.pilot.dashboard.locations.students"));
+    }
+
+    private String popupTeacherHtml(TeacherGeographicStatsDto.LocationCount location) {
+        String city = HtmlUtils.htmlEscape(location.getCity());
+        String count = NumberFormat.getIntegerInstance(Locale.getDefault()).format(location.getCount());
+        return "<strong>" + city + "</strong><br>" + count + " "
+                + HtmlUtils.htmlEscape(I18n.t("edyra.pilot.dashboard.locations.teachers"));
+    }
+
+    private String popupStaffHtml(StaffGeographicStatsDto.LocationCount location) {
+        String city = HtmlUtils.htmlEscape(location.getCity());
+        String count = NumberFormat.getIntegerInstance(Locale.getDefault()).format(location.getCount());
+        return "<strong>" + city + "</strong><br>" + count + " "
+                + HtmlUtils.htmlEscape(I18n.t("edyra.pilot.dashboard.locations.staff"));
     }
 
     private String joinLocationParts(String postalCode, String country) {

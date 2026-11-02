@@ -1,6 +1,5 @@
 package eu.isygoit.service.mock;
 
-import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.*;
 import jakarta.annotation.PostConstruct;
@@ -3214,59 +3213,6 @@ public class MockStore {
         log.info("  payment.enrollment ref     : {} / {}", paymentEnrollmentRefs, payments.size());
         log.info("  schoolClass.sectionRef     : {} / {}", classSectionRefs, schoolClasses.size());
         log.info("  student.classes/levels     : {} / {} students", studentClassRefs, studentLevelRefs);
-    }
-
-    /* ════════════════════════════════════════════════════════════════
-     * DASHBOARD STATS
-     * ════════════════════════════════════════════════════════════════ */
-
-    public DashboardStatsDto getDashboardStats() {
-        long activeStudents = students.stream()
-                .filter(s -> s.getStatus() == IEnumStudentStatus.Types.ACTIVE).count();
-        long activeTeachers = teachers.stream()
-                .filter(t -> t.getStatus() == IEnumTeacherStatus.Types.ACTIVE).count();
-        long activeClasses = schoolClasses.stream()
-                .filter(c -> c.getStatus() == IEnumClassStatus.Types.ACTIVE
-                        && !c.getCode().endsWith("-2027")).count();
-
-        double avgSuccess = performances.stream()
-                .filter(p -> p.getYear() == 2025)
-                .mapToDouble(PerformanceDto::getPassRate).average().orElse(0.0);
-        double attendance = 100.0 - kpis.stream()
-                .filter(k -> IEnumKpiCategory.Types.ATTENDANCE.equals(k.getCategory()))
-                .mapToDouble(KpiDto::getCurrentValue).findFirst().orElse(0.0);
-
-        long pending = enrollments.stream()
-                .filter(e -> e.getStatus() == IEnumEnrollmentStatus.Types.PRE_ENROLLED
-                        || e.getStatus() == IEnumEnrollmentStatus.Types.PROMISE
-                        || e.getStatus() == IEnumEnrollmentStatus.Types.PARTIALLY_PAID)
-                .count();
-
-        BigDecimal planned = budgets.stream()
-                .map(BudgetMinDto::getPlannedAmount).filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal actual = budgets.stream()
-                .map(BudgetMinDto::getActualAmount).filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        double budgetUsed = planned.signum() == 0 ? 0.0
-                : actual.multiply(BigDecimal.valueOf(100))
-                .divide(planned, 2, RoundingMode.HALF_UP).doubleValue();
-
-        long activeIncidents = incidents.stream()
-                .filter(i -> i.getStatus() == IEnumIncidentStatus.Types.REPORTED
-                        || i.getStatus() == IEnumIncidentStatus.Types.INVESTIGATING)
-                .count();
-
-        return DashboardStatsDto.builder()
-                .totalStudents(activeStudents)
-                .totalTeachers(activeTeachers)
-                .totalClasses(activeClasses)
-                .averageSuccessRate(round2(avgSuccess))
-                .attendanceRate(round2(attendance))
-                .pendingTasks(pending)
-                .budgetUsedPercentage(round2(budgetUsed))
-                .activeIncidents(activeIncidents)
-                .build();
     }
 
     /* ════════════════════════════════════════════════════════════════

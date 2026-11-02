@@ -41,7 +41,7 @@ public class EdyraPilotMainView extends ManagementVerticalView implements HasDyn
         add(buildShortcutsBar());
         //add(buildHeader());
 
-        statsPanel = new EdyraPilotStatisticsPanel(ui, dashboardStatsService, studentService);
+        statsPanel = new EdyraPilotStatisticsPanel(ui, dashboardStatsService);
         add(statsPanel);
     }
 

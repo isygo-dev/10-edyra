@@ -52,8 +52,23 @@ public final class EdyraPilotDashboardStyles {
     }
 
     static void applySurface(Component component) {
-        component.addClassName("edyra-dashboard-surface");
         component.addClassName("dashboard-card");
+        component.getElement().getStyle().set("border-radius", "16px");
+        component.getElement().getStyle().set("box-shadow", "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)");
+        component.getElement().getStyle().set("background-color", "var(--lumo-base-color)");
+        component.getElement().getStyle().set("border", "1px solid var(--lumo-contrast-10pct)");
+        component.getElement().getStyle().set("transition", "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)");
+        component.getElement().getStyle().set("overflow", "hidden");
+        component.getElement().executeJs("this.onmouseenter = () => { " +
+                "  this.style.transform = 'translateY(-4px)'; " +
+                "  this.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'; " +
+                "  this.style.borderColor = 'var(--lumo-primary-color-50pct)'; " +
+                "};" +
+                "this.onmouseleave = () => { " +
+                "  this.style.transform = 'translateY(0)'; " +
+                "  this.style.boxShadow = '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)'; " +
+                "  this.style.borderColor = 'var(--lumo-contrast-10pct)'; " +
+                "};");
     }
 
     static void applySectionHeader(AbstractStatSection section, VaadinIcon icon) {
@@ -75,12 +90,20 @@ public final class EdyraPilotDashboardStyles {
         Icon iconComponent = icon.create();
         iconComponent.getElement().setAttribute("aria-hidden", "true");
         iconComponent.addClassName("dashboard-card__header-icon");
+        iconComponent.setColor("var(--lumo-primary-color)");
+        iconComponent.getStyle().set("padding", "8px");
+        iconComponent.getStyle().set("background", "var(--lumo-primary-color-10pct)");
+        iconComponent.getStyle().set("border-radius", "8px");
 
         HorizontalLayout header = new HorizontalLayout(iconComponent, title);
         header.setWidthFull();
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.setSpacing(true);
         header.addClassName("dashboard-card__header");
+        header.getStyle().set("border-bottom", "1px solid var(--lumo-contrast-5pct)");
+        header.getStyle().set("padding", "var(--lumo-space-m) var(--lumo-space-l)");
+        header.getStyle().set("margin-bottom", "var(--lumo-space-m)");
+        header.getStyle().set("background", "linear-gradient(to right, var(--lumo-contrast-5pct), transparent)");
         return header;
     }
 

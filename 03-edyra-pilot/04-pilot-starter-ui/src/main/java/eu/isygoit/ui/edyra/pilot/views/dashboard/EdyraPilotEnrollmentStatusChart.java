@@ -5,8 +5,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.api.DashboardStatsServiceApi;
-import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.dto.data.EnrollmentStatsDto;
 import eu.isygoit.i18n.I18n;
 
 import java.util.ArrayList;
@@ -21,35 +20,33 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
             EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-error-text-color)"),
             EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-info-text-color)"));
 
-    private final DashboardStatsServiceApi dashboardStatsService;
     private final Div chartContainer = new Div();
 
-    public EdyraPilotEnrollmentStatusChart(DashboardStatsServiceApi dashboardStatsService) {
-        this.dashboardStatsService = dashboardStatsService;
+    public EdyraPilotEnrollmentStatusChart() {
         setWidthFull();
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         EdyraPilotDashboardStyles.applySurface(this);
 
         add(EdyraPilotDashboardStyles.sectionHeader(
-                VaadinIcon.CHART, I18n.t("edyra.pilot.dashboard.enrollment.mix.title")));
+                VaadinIcon.PIE_CHART, I18n.t("edyra.pilot.dashboard.enrollment.mix.title")));
         chartContainer.setWidthFull();
-        chartContainer.addClassName("edyra-dashboard-enrollment-status-chart-chart-container-8d7c423");
         chartContainer.addClassName("dashboard-chart-container");
+        chartContainer.getStyle().set("padding", "var(--lumo-space-l)");
         add(chartContainer);
     }
 
     public void loadStatistics() {
-        loadStatistics(dashboardStatsService.getEnrollmentStats());
+        // Now loaded via parent panel
     }
 
-    public void loadStatistics(DashboardStatsDto stats) {
+    public void loadStatistics(EnrollmentStatsDto stats) {
         render(stats);
     }
 
-    private void render(DashboardStatsDto stats) {
+    private void render(EnrollmentStatsDto stats) {
         chartContainer.removeAll();
-        if (stats.getEnrollmentStatusBreakdown().isEmpty()) {
+        if (stats.getStatusBreakdown() == null || stats.getStatusBreakdown().isEmpty()) {
             chartContainer.add(EdyraPilotDashboardStyles.emptyState(
                     VaadinIcon.CHART, I18n.t("edyra.pilot.dashboard.enrollment.mix.empty")));
             return;
@@ -71,7 +68,7 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
         legend.addClassName("dashboard-chart-legend");
 
         int colorIndex = 0;
-        for (DashboardStatsDto.EnrollmentStatusCount status : stats.getEnrollmentStatusBreakdown()) {
+        for (EnrollmentStatsDto.StatusCount status : stats.getStatusBreakdown()) {
             String label = I18n.t("enrollment.status." + status.getStatus());
             int paletteIndex = Math.min(colorIndex, CHART_COLORS.size() - 1);
             labels.add(label);

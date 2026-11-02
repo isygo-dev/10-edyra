@@ -6,8 +6,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.api.DashboardStatsServiceApi;
-import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.dto.data.ExecutiveOverviewStatsDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
@@ -21,47 +20,55 @@ import java.util.Locale;
  */
 public class EdyraPilotOverviewStats extends AbstractStatSection {
 
-    private final DashboardStatsServiceApi dashboardStatsService;
     private final Div attentionListContainer = new Div();
     private StatCard totalStudentsCard;
     private StatCard totalTeachersCard;
     private StatCard totalClassesCard;
     private StatCard attendanceRateCard;
 
-    public EdyraPilotOverviewStats(DashboardStatsServiceApi dashboardStatsService) {
+    public EdyraPilotOverviewStats() {
         super("edyra.pilot.stats.section.overview");
-        this.dashboardStatsService = dashboardStatsService;
-        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.CHART);
-        ((HorizontalLayout) getComponentAt(1)).addClassName("dashboard-kpis");
+        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.DASHBOARD);
+        HorizontalLayout kpis = (HorizontalLayout) getComponentAt(1);
+        kpis.addClassName("dashboard-kpis");
+        kpis.getStyle().set("display", "grid");
+        kpis.getStyle().set("grid-template-columns", "repeat(auto-fit, minmax(240px, 1fr))");
+        kpis.getStyle().set("gap", "var(--lumo-space-l)");
+        kpis.getStyle().set("padding", "var(--lumo-space-l)");
+        kpis.setWidthFull();
 
         // Initialize cards
-        totalStudentsCard = addCard(VaadinIcon.USER, StatCard.Variant.PRIMARY,
+        totalStudentsCard = addCard(VaadinIcon.USERS, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.total.students", null);
         totalTeachersCard = addCard(VaadinIcon.USER_STAR, StatCard.Variant.SUCCESS,
                 "edyra.pilot.stats.total.teachers", null);
-        totalClassesCard = addCard(VaadinIcon.BOOK, StatCard.Variant.WARNING,
+        totalClassesCard = addCard(VaadinIcon.ACADEMY_CAP, StatCard.Variant.WARNING,
                 "edyra.pilot.stats.total.classes", null);
-        attendanceRateCard = addCard(VaadinIcon.CHECK_CIRCLE, StatCard.Variant.PRIMARY,
+        attendanceRateCard = addCard(VaadinIcon.CALENDAR_USER, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.attendance.rate", null);
 
         attentionListContainer.setWidthFull();
         attentionListContainer.addClassName("dashboard-attention-list");
+        attentionListContainer.getStyle().set("padding", "0 var(--lumo-space-l) var(--lumo-space-l) var(--lumo-space-l)");
         add(attentionListContainer);
     }
 
     @Override
     public void loadStatistics() {
-        loadStatistics(dashboardStatsService.getOverviewStats());
+        // Now loaded via parent panel
     }
 
-    public void loadStatistics(DashboardStatsDto stats) {
+    public void loadStatistics(ExecutiveOverviewStatsDto stats) {
         setCardValue(totalStudentsCard, formatCount(stats.getTotalStudents()));
-
         setCardValue(totalTeachersCard, formatCount(stats.getTotalTeachers()));
-
         setCardValue(totalClassesCard, formatCount(stats.getTotalClasses()));
 
-        setCardValue(attendanceRateCard, String.format(Locale.getDefault(), "%.1f%%", stats.getAttendanceRate()));
+        if (stats.getAttendanceRate() != null) {
+            setCardValue(attendanceRateCard, String.format(Locale.getDefault(), "%.1f%%", stats.getAttendanceRate()));
+        } else {
+            setCardValue(attendanceRateCard, "—");
+            attendanceRateCard.getElement().setAttribute("title", "Attendance data missing in JPA model");
+        }
         renderAttentionList(stats);
     }
 
@@ -69,7 +76,7 @@ public class EdyraPilotOverviewStats extends AbstractStatSection {
         return NumberFormat.getIntegerInstance(Locale.getDefault()).format(value);
     }
 
-    private void renderAttentionList(DashboardStatsDto stats) {
+    private void renderAttentionList(ExecutiveOverviewStatsDto stats) {
         attentionListContainer.removeAll();
         H5 title = new H5(I18n.t("edyra.pilot.stats.attention.title"));
         title.addClassName("dashboard-card__subtitle");

@@ -29,4 +29,20 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
             + "where lower(s.tenant) = lower(:tenant) and (l.father = :parentCode or l.mother = :parentCode) "
             + "order by s.lastName, s.firstName")
     List<Student> findChildrenOfParent(@Param("tenant") String tenant, @Param("parentCode") String parentCode);
+
+    @Query("SELECT COUNT(s) FROM Student s WHERE lower(s.tenant) = lower(:tenant) AND s.status = 'ACTIVE'")
+    long countActiveStudents(@Param("tenant") String tenant);
+
+    @Query("select s.city as city, s.postalCode as postalCode, s.country as country, count(s) as count "
+            + "from Student s "
+            + "where lower(s.tenant) = lower(:tenant) and s.city is not null and trim(s.city) <> '' "
+            + "group by s.city, s.postalCode, s.country")
+    List<StudentLocationCountView> findLocationCountsByTenant(@Param("tenant") String tenant);
+
+    interface StudentLocationCountView {
+        String getCity();
+        String getPostalCode();
+        String getCountry();
+        long getCount();
+    }
 }

@@ -2,9 +2,28 @@ package eu.isygoit.repository;
 
 import eu.isygoit.model.Teacher;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 @Repository
 public interface TeacherRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Teacher, Long> {
 
+    @Query("SELECT COUNT(t) FROM Teacher t JOIN t.staffRef s WHERE lower(t.tenant) = lower(:tenant) AND s.status = 'ACTIVE'")
+    long countActiveTeachers(@Param("tenant") String tenant);
+
+    @Query("select s.city as city, s.postalCode as postalCode, s.country as country, count(t) as count "
+            + "from Teacher t join t.staffRef s "
+            + "where lower(t.tenant) = lower(:tenant) and s.city is not null and trim(s.city) <> '' "
+            + "group by s.city, s.postalCode, s.country")
+    List<TeacherLocationCountView> findLocationCountsByTenant(@Param("tenant") String tenant);
+
+    interface TeacherLocationCountView {
+        String getCity();
+        String getPostalCode();
+        String getCountry();
+        long getCount();
+    }
 }

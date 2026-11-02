@@ -1,8 +1,11 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
-import eu.isygoit.api.StudentServiceApi;
-import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.data.AddressMapDto;
+import eu.isygoit.dto.data.DashboardResponseEnvelopeDto;
+import eu.isygoit.dto.data.StaffGeographicStatsDto;
+import eu.isygoit.dto.data.StudentGeographicStatsDto;
+import eu.isygoit.dto.data.TeacherGeographicStatsDto;
 import org.springframework.http.ResponseEntity;
 
 import java.util.Comparator;
@@ -20,22 +23,44 @@ public final class StudentLocationStats {
     }
 
     /**
-     * Fetches every student location from the student API and groups them by city.
+     * Fetches every student location from the dashboard stats API.
      *
      * @throws IllegalStateException when the API call fails (callers show their own error state)
      */
-    public static DashboardStatsDto fetch(StudentServiceApi studentService) {
-        ResponseEntity<List<AddressMapDto>> response = studentService.getStudentLocations();
-        if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+    public static StudentGeographicStatsDto fetch(DashboardStatsServiceApi dashboardStatsService) {
+        ResponseEntity<DashboardResponseEnvelopeDto<StudentGeographicStatsDto>> response = dashboardStatsService.getStudentGeographicStats();
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
             throw new IllegalStateException("Student locations could not be loaded");
         }
-        return toStats(response.getBody() == null ? List.of() : response.getBody());
+        return response.getBody().getData();
+    }
+
+    /**
+     * Fetches every teacher location from the dashboard stats API.
+     */
+    public static TeacherGeographicStatsDto fetchTeachers(DashboardStatsServiceApi dashboardStatsService) {
+        ResponseEntity<DashboardResponseEnvelopeDto<TeacherGeographicStatsDto>> response = dashboardStatsService.getTeacherGeographicStats();
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalStateException("Teacher locations could not be loaded");
+        }
+        return response.getBody().getData();
+    }
+
+    /**
+     * Fetches every staff location from the dashboard stats API.
+     */
+    public static StaffGeographicStatsDto fetchStaff(DashboardStatsServiceApi dashboardStatsService) {
+        ResponseEntity<DashboardResponseEnvelopeDto<StaffGeographicStatsDto>> response = dashboardStatsService.getStaffGeographicStats();
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalStateException("Staff locations could not be loaded");
+        }
+        return response.getBody().getData();
     }
 
     /**
      * Groups students by (city, postal code, country): one map point per group, sized by the student count.
      */
-    public static DashboardStatsDto toStats(List<AddressMapDto> locations) {
+    public static StudentGeographicStatsDto toStats(List<AddressMapDto> locations) {
         Map<Key, List<AddressMapDto>> grouped = locations.stream()
                 .filter(location -> location.getCity() != null && !location.getCity().isBlank())
                 .collect(Collectors.groupingBy(location -> new Key(
@@ -43,11 +68,11 @@ public final class StudentLocationStats {
                         blankToEmpty(location.getPostalCode()),
                         blankToEmpty(location.getCountry()))));
 
-        List<DashboardStatsDto.StudentLocationCount> breakdown = grouped.entrySet().stream()
+        List<StudentGeographicStatsDto.LocationCount> breakdown = grouped.entrySet().stream()
                 .map(entry -> {
                     // Every student of a group shares the same city, hence the same centroid.
                     AddressMapDto first = entry.getValue().get(0);
-                    return DashboardStatsDto.StudentLocationCount.builder()
+                    return StudentGeographicStatsDto.LocationCount.builder()
                             .city(entry.getKey().city())
                             .postalCode(entry.getKey().postalCode())
                             .country(entry.getKey().country())
@@ -56,11 +81,11 @@ public final class StudentLocationStats {
                             .count(entry.getValue().size())
                             .build();
                 })
-                .sorted(Comparator.comparingLong(DashboardStatsDto.StudentLocationCount::getCount).reversed()
-                        .thenComparing(DashboardStatsDto.StudentLocationCount::getCity))
+                .sorted(Comparator.comparingLong(StudentGeographicStatsDto.LocationCount::getCount).reversed()
+                        .thenComparing(StudentGeographicStatsDto.LocationCount::getCity))
                 .toList();
 
-        return DashboardStatsDto.builder().studentLocationBreakdown(breakdown).build();
+        return StudentGeographicStatsDto.builder().locationBreakdown(breakdown).build();
     }
 
     private static String blankToEmpty(String value) {

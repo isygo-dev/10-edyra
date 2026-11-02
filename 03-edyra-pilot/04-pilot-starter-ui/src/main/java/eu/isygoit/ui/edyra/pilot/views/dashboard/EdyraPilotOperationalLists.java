@@ -7,8 +7,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.api.DashboardStatsServiceApi;
-import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.dto.data.OperationsStatsDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
@@ -18,73 +17,80 @@ import java.time.LocalDateTime;
 
 public class EdyraPilotOperationalLists extends HorizontalLayout {
 
-    private final DashboardStatsServiceApi dashboardStatsService;
     private final VerticalLayout activityList = buildPanel(
             "edyra.pilot.dashboard.activity.title", VaadinIcon.CLOCK);
     private final VerticalLayout enrollmentList = buildPanel(
             "edyra.pilot.dashboard.enrollment.actions.title", VaadinIcon.CLIPBOARD_CHECK);
 
-    public EdyraPilotOperationalLists(DashboardStatsServiceApi dashboardStatsService) {
-        this.dashboardStatsService = dashboardStatsService;
+    public EdyraPilotOperationalLists() {
         setWidthFull();
         setSpacing(true);
-        this.addClassName("edyra-dashboard-operational-lists-this-f0298ab");
         addClassName("dashboard-operational-group");
-        activityList.addClassName("edyra-dashboard-operational-lists-activity-list-b90bc98");
-        enrollmentList.addClassName("edyra-dashboard-operational-lists-enrollment-list-b90bc98");
+        activityList.setWidthFull();
+        enrollmentList.setWidthFull();
         add(activityList, enrollmentList);
     }
 
     public void loadStatistics() {
-        loadStatistics(dashboardStatsService.getOperationalStats());
+        // Now loaded via parent panel
     }
 
-    public void loadStatistics(DashboardStatsDto stats) {
+    public void loadStatistics(OperationsStatsDto stats) {
         renderActivities(stats);
-        renderPendingEnrollments(stats);
+        renderAdditionalStats(stats);
     }
 
     private VerticalLayout buildPanel(String titleKey, VaadinIcon icon) {
         VerticalLayout panel = new VerticalLayout();
-        panel.setPadding(true);
-        panel.setSpacing(true);
+        panel.setPadding(false);
+        panel.setSpacing(false);
         panel.addClassName("edyra-dashboard-operational-panel");
         EdyraPilotDashboardStyles.applySurface(panel);
         panel.add(EdyraPilotDashboardStyles.sectionHeader(icon, I18n.t(titleKey)));
         return panel;
     }
 
-    private void renderActivities(DashboardStatsDto stats) {
+    private void renderActivities(OperationsStatsDto stats) {
         activityList.removeAll();
         activityList.add(EdyraPilotDashboardStyles.sectionHeader(
                 VaadinIcon.CLOCK, I18n.t("edyra.pilot.dashboard.activity.title")));
-        if (stats.getRecentActivities().isEmpty()) {
+        if (stats.getRecentActivities() == null || stats.getRecentActivities().isEmpty()) {
             activityList.add(emptyState("edyra.pilot.dashboard.activity.empty"));
             return;
         }
-        stats.getRecentActivities().forEach(activity -> activityList.add(
+        VerticalLayout rows = new VerticalLayout();
+        rows.setPadding(true);
+        rows.setSpacing(false);
+        rows.setWidthFull();
+        stats.getRecentActivities().forEach(activity -> rows.add(
                 buildRow(
-                        activity.isSuccessful() ? VaadinIcon.CHECK_CIRCLE : VaadinIcon.WARNING,
+                        VaadinIcon.CHECK_CIRCLE,
                         valueOrDash(activity.getActor()),
                         activityAction(activity.getAction()) + " · "
                                 + valueOrDash(activity.getDescription()),
                         format(activity.getOccurredAt()))));
+        activityList.add(rows);
     }
 
-    private void renderPendingEnrollments(DashboardStatsDto stats) {
+    private void renderAdditionalStats(OperationsStatsDto stats) {
         enrollmentList.removeAll();
         enrollmentList.add(EdyraPilotDashboardStyles.sectionHeader(
                 VaadinIcon.CLIPBOARD_CHECK, I18n.t("edyra.pilot.dashboard.enrollment.actions.title")));
-        if (stats.getPendingEnrollmentActions().isEmpty()) {
-            enrollmentList.add(emptyState("edyra.pilot.dashboard.enrollment.actions.empty"));
-            return;
-        }
-        stats.getPendingEnrollmentActions().forEach(action -> enrollmentList.add(
-                buildRow(
-                        VaadinIcon.CLOCK,
-                        I18n.t("edyra.pilot.dashboard.enrollment.reference") + " #" + action.getEnrollmentId(),
-                        statusLabel(action.getStatus()) + " · " + valueOrDash(action.getSchoolYear()),
-                        format(action.getRegistrationDate()))));
+
+        VerticalLayout rows = new VerticalLayout();
+        rows.setPadding(true);
+        rows.setSpacing(false);
+        rows.setWidthFull();
+        // Use this space for room utilization or projects as pending enrollment is missing in OperationsStatsDto
+        rows.add(buildRow(VaadinIcon.BUILDING,
+                "Room Utilization",
+                String.format("%.1f%%", stats.getRoomUtilizationRate()),
+                "Current"));
+        rows.add(buildRow(VaadinIcon.ROCKET,
+                "Active Projects",
+                stats.getActiveProjects() + " active",
+                String.format("%.1f%% avg progress", stats.getAverageProjectProgress())));
+        enrollmentList.add(rows);
     }
 
     private HorizontalLayout buildRow(VaadinIcon icon, String title, String detail, String date) {

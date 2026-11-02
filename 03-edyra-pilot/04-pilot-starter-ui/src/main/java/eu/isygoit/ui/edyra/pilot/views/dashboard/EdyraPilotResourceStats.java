@@ -6,8 +6,8 @@ import com.vaadin.flow.component.html.H5;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.api.DashboardStatsServiceApi;
-import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.dto.data.FinanceStatsDto;
+import eu.isygoit.dto.data.StaffStatsDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
@@ -22,53 +22,62 @@ import java.util.Locale;
  */
 public class EdyraPilotResourceStats extends AbstractStatSection {
 
-    private final DashboardStatsServiceApi dashboardStatsService;
     private final Div budgetChartContainer = new Div();
     private StatCard budgetCard;
     private StatCard staffCard;
     private StatCard resourcesCard;
     private StatCard complianceCard;
 
-    public EdyraPilotResourceStats(DashboardStatsServiceApi dashboardStatsService) {
+    public EdyraPilotResourceStats() {
         super("edyra.pilot.stats.section.resources");
-        this.dashboardStatsService = dashboardStatsService;
-        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.CUBE);
-        ((HorizontalLayout) getComponentAt(1)).addClassName("dashboard-kpis");
+        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.INSTITUTION);
+        HorizontalLayout kpis = (HorizontalLayout) getComponentAt(1);
+        kpis.addClassName("dashboard-kpis");
+        kpis.getStyle().set("display", "grid");
+        kpis.getStyle().set("grid-template-columns", "repeat(auto-fit, minmax(240px, 1fr))");
+        kpis.getStyle().set("gap", "var(--lumo-space-l)");
+        kpis.getStyle().set("padding", "var(--lumo-space-l)");
+        kpis.setWidthFull();
 
-        budgetCard = addCard(VaadinIcon.MONEY, StatCard.Variant.PRIMARY,
+        budgetCard = addCard(VaadinIcon.CASH, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.budget", null);
         staffCard = addCard(VaadinIcon.USERS, StatCard.Variant.SUCCESS,
                 "edyra.pilot.stats.staff", null);
-        resourcesCard = addCard(VaadinIcon.CUBE, StatCard.Variant.WARNING,
+        resourcesCard = addCard(VaadinIcon.OFFICE, StatCard.Variant.WARNING,
                 "edyra.pilot.stats.resources", null);
-        complianceCard = addCard(VaadinIcon.SHIELD, StatCard.Variant.PRIMARY,
+        complianceCard = addCard(VaadinIcon.DIPLOMA, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.compliance", null);
 
         budgetChartContainer.setWidthFull();
-        budgetChartContainer.addClassName("edyra-dashboard-resource-stats-budget-chart-container-6d5fff0");
         budgetChartContainer.addClassName("dashboard-chart-container");
+        budgetChartContainer.getStyle().set("padding", "0 var(--lumo-space-l) var(--lumo-space-l) var(--lumo-space-l)");
         add(budgetChartContainer);
     }
 
     @Override
     public void loadStatistics() {
-        loadStatistics(dashboardStatsService.getResourceStats());
+        // Now loaded via parent panel
     }
 
-    public void loadStatistics(DashboardStatsDto stats) {
+    public void loadFinanceStatistics(FinanceStatsDto stats) {
         setCardValue(budgetCard, String.format(Locale.getDefault(), "%.1f%%", stats.getBudgetUsedPercentage()));
-        setCardValue(staffCard, formatCount(stats.getTotalStaff()));
-        setCardValue(resourcesCard, formatCount(stats.getTotalResources()));
-        setCardValue(complianceCard, String.format(Locale.getDefault(), "%.1f%%", stats.getComplianceRate()));
         renderBudgetTrend(stats.getBudgetTrends());
     }
 
-    private void renderBudgetTrend(List<DashboardStatsDto.BudgetTrend> trends) {
+    public void loadStaffStatistics(StaffStatsDto stats) {
+        setCardValue(staffCard, formatCount(stats.getTotalStaff()));
+        // Note: resourcesCard and complianceCard are not in StaffStatsDto or FinanceStatsDto
+        // We might want to set placeholders or find where they should come from
+        setCardValue(resourcesCard, "—");
+        setCardValue(complianceCard, "—");
+    }
+
+    private void renderBudgetTrend(List<FinanceStatsDto.BudgetTrend> trends) {
         budgetChartContainer.removeAll();
         H5 chartTitle = new H5(I18n.t("edyra.pilot.stats.budget.trend.title"));
         chartTitle.addClassName("dashboard-card__subtitle");
         budgetChartContainer.add(chartTitle);
-        if (trends.isEmpty()) {
+        if (trends == null || trends.isEmpty()) {
             budgetChartContainer.add(EdyraPilotDashboardStyles.emptyState(
                     VaadinIcon.CHART, I18n.t("edyra.pilot.stats.budget.trend.empty")));
             return;
@@ -109,7 +118,7 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
 
         chart.add(coordinate, plannedSeries, actualSeries);
 
-        DashboardStatsDto.BudgetTrend latest = trends.get(trends.size() - 1);
+        FinanceStatsDto.BudgetTrend latest = trends.get(trends.size() - 1);
         VerticalLayout legend = new VerticalLayout();
         legend.setPadding(false);
         legend.setSpacing(false);

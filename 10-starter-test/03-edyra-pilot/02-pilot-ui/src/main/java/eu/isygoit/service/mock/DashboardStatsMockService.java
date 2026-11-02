@@ -1,31 +1,31 @@
 package eu.isygoit.service.mock;
 
 import eu.isygoit.api.DashboardStatsServiceApi;
-import eu.isygoit.dto.dashboard.DashboardStatsDto;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.*;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-@Slf4j
 @Service
 @Profile("test")
 @RequiredArgsConstructor
 public class DashboardStatsMockService implements DashboardStatsServiceApi {
 
     // Mock city centroids keep exact student addresses out of third-party map requests.
-    private static final Map<String, Coordinates> STUDENT_CITY_COORDINATES = Map.of(
+    private static final Map<String, Coordinates> CITY_COORDINATES = Map.of(
             "Bordeaux", new Coordinates(44.8378, -0.5792),
             "Mérignac", new Coordinates(44.8430, -0.6450),
             "Pessac", new Coordinates(44.8060, -0.6320),
@@ -35,121 +35,201 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
 
     private final MockStore store;
 
-    public DashboardStatsDto getDashboardStats() {
-        DashboardStatsDto overview = getOverviewStats();
-        DashboardStatsDto academic = getAcademicStats();
-        DashboardStatsDto resources = getResourceStats();
-        DashboardStatsDto performance = getPerformanceStats();
-        DashboardStatsDto communication = getCommunicationStats();
-        DashboardStatsDto enrollment = getEnrollmentStats();
-        DashboardStatsDto operations = getOperationalStats();
-        DashboardStatsDto geography = getGeographicStats();
-
-        return DashboardStatsDto.builder()
-                .totalStudents(overview.getTotalStudents())
-                .totalTeachers(overview.getTotalTeachers())
-                .totalClasses(overview.getTotalClasses())
-                .attendanceRate(overview.getAttendanceRate())
-                .pendingTasks(overview.getPendingTasks())
-                .activeIncidents(overview.getActiveIncidents())
-                .activeEnrollments(academic.getActiveEnrollments())
-                .totalSubjects(academic.getTotalSubjects())
-                .activeTimetables(academic.getActiveTimetables())
-                .totalRooms(academic.getTotalRooms())
-                .budgetUsedPercentage(resources.getBudgetUsedPercentage())
-                .totalStaff(resources.getTotalStaff())
-                .totalResources(resources.getTotalResources())
-                .complianceRate(resources.getComplianceRate())
-                .plannedBudget(resources.getPlannedBudget())
-                .actualBudget(resources.getActualBudget())
-                .budgetTrends(resources.getBudgetTrends())
-                .averageGrade(performance.getAverageGrade())
-                .averageSuccessRate(performance.getAverageSuccessRate())
-                .activeProjects(performance.getActiveProjects())
-                .activeKpis(performance.getActiveKpis())
-                .performanceTrends(performance.getPerformanceTrends())
-                .kpiTargets(performance.getKpiTargets())
-                .activeSurveys(communication.getActiveSurveys())
-                .sentMessages(communication.getSentMessages())
-                .enrollmentStatusBreakdown(enrollment.getEnrollmentStatusBreakdown())
-                .pendingEnrollmentActions(operations.getPendingEnrollmentActions())
-                .recentActivities(operations.getRecentActivities())
-                .studentLocationBreakdown(geography.getStudentLocationBreakdown())
-                .build();
-    }
-
-    public DashboardStatsDto getWelcomeStats() {
-        return DashboardStatsDto.builder()
-                .totalStudents(countActiveStudents())
-                .pendingTasks(countPendingEnrollments())
-                .attendanceRate(getAttendanceRate())
-                .build();
-    }
-
-    public DashboardStatsDto getOverviewStats() {
-        long totalClasses = store.getSchoolClasses().stream()
-                .filter(c -> c.getStatus() == IEnumClassStatus.Types.ACTIVE
-                        && c.getCode() != null && !c.getCode().endsWith("-2027"))
-                .count();
-        long activeIncidents = store.getIncidents().stream()
-                .filter(i -> i.getStatus() == IEnumIncidentStatus.Types.REPORTED
-                        || i.getStatus() == IEnumIncidentStatus.Types.INVESTIGATING)
-                .count();
-
-        return DashboardStatsDto.builder()
-                .totalStudents(countActiveStudents())
+    @Override
+    public ResponseEntity<DashboardResponseEnvelopeDto<ExecutiveOverviewStatsDto>> getExecutiveOverview() {
+        ExecutiveOverviewStatsDto data = ExecutiveOverviewStatsDto.builder()
+                .totalStudents(store.getStudents().stream()
+                        .filter(s -> s.getStatus() == IEnumStudentStatus.Types.ACTIVE).count())
                 .totalTeachers(store.getTeachers().stream()
                         .filter(t -> t.getStatus() == IEnumTeacherStatus.Types.ACTIVE).count())
-                .totalClasses(totalClasses)
-                .activeIncidents(activeIncidents)
-                .pendingTasks(countPendingEnrollments())
+                .totalClasses(store.getSchoolClasses().stream()
+                        .filter(c -> c.getStatus() == IEnumClassStatus.Types.ACTIVE
+                                && c.getCode() != null && !c.getCode().endsWith("-2027"))
+                        .count())
+                .activeIncidents(store.getIncidents().stream()
+                        .filter(i -> i.getStatus() == IEnumIncidentStatus.Types.REPORTED
+                                || i.getStatus() == IEnumIncidentStatus.Types.INVESTIGATING)
+                        .count())
+                .pendingTasks(store.getEnrollments().stream()
+                        .filter(e -> isPending(e.getStatus())).count())
                 .attendanceRate(getAttendanceRate())
                 .build();
+        return response(data, null);
     }
 
-    public DashboardStatsDto getAcademicStats() {
-        long activeEnrollments = store.getEnrollments().stream()
+    @Override
+    public ResponseEntity<DashboardResponseEnvelopeDto<EnrollmentStatsDto>> getEnrollmentStats(
+            LocalDate from, LocalDate to) {
+        Stream<EnrollmentDto> enrollments = store.getEnrollments().stream()
+                .filter(e -> e.getRegistrationDate() != null)
+                .filter(e -> from == null || !e.getRegistrationDate().isBefore(from))
+                .filter(e -> to == null || !e.getRegistrationDate().isAfter(to));
+        List<EnrollmentDto> matchingEnrollments = enrollments.toList();
+
+        long confirmed = matchingEnrollments.stream()
                 .filter(e -> e.getStatus() == IEnumEnrollmentStatus.Types.CONFIRMED
-                        || e.getStatus() == IEnumEnrollmentStatus.Types.PARTIALLY_PAID
-                        || e.getStatus() == IEnumEnrollmentStatus.Types.PAID)
+                        || e.getStatus() == IEnumEnrollmentStatus.Types.PAID
+                        || e.getStatus() == IEnumEnrollmentStatus.Types.PARTIALLY_PAID)
                 .count();
-        return DashboardStatsDto.builder()
-                .activeEnrollments(activeEnrollments)
+        double yield = matchingEnrollments.isEmpty() ? 0.0
+                : (double) confirmed / matchingEnrollments.size();
+
+        Map<String, Long> statusCounts = matchingEnrollments.stream()
+                .filter(e -> e.getStatus() != null)
+                .collect(Collectors.groupingBy(e -> e.getStatus().name(), TreeMap::new, Collectors.counting()));
+        Map<String, Long> levelCounts = matchingEnrollments.stream()
+                .flatMap(enrollment -> store.getStudents().stream()
+                        .filter(student -> enrollment.getStudent() != null
+                                && enrollment.getStudent().equals(student.getCode()))
+                        .flatMap(student -> student.getClasses() == null
+                                ? Stream.empty() : student.getClasses().stream())
+                        .filter(schoolClass -> schoolClass != null)
+                        .map(SchoolClassDto::getSchoolLevelRef)
+                        .filter(level -> level != null && level.getName() != null)
+                        .map(SchoolLevelDto::getName)
+                        .limit(1))
+                .collect(Collectors.groupingBy(level -> level, TreeMap::new, Collectors.counting()));
+
+        EnrollmentStatsDto data = EnrollmentStatsDto.builder()
+                .yield(yield)
+                .retentionRate(0.0)
+                .statusBreakdown(statusCounts.entrySet().stream()
+                        .map(entry -> new EnrollmentStatsDto.StatusCount(entry.getKey(), entry.getValue()))
+                        .toList())
+                .enrollmentByLevel(levelCounts.entrySet().stream()
+                        .map(entry -> new EnrollmentStatsDto.LevelCount(entry.getKey(), entry.getValue()))
+                        .toList())
+                .build();
+        return response(data, period(from, to));
+    }
+
+    @Override
+    public ResponseEntity<DashboardResponseEnvelopeDto<AcademicStatsDto>> getAcademicStats() {
+        AcademicStatsDto data = AcademicStatsDto.builder()
+                .averageGrade(null)
+                .successRate(null)
                 .totalSubjects(store.getSubjects().size())
+                .totalRooms(store.getRooms().size())
                 .activeTimetables(store.getTimetables().stream()
                         .filter(t -> t.getStatus() == IEnumTimetableStatus.Types.ACTIVE).count())
-                .totalRooms(store.getRooms().size())
                 .build();
+        return response(data, null);
     }
 
-    public DashboardStatsDto getEnrollmentStats() {
-        List<DashboardStatsDto.EnrollmentStatusCount> enrollmentStatusBreakdown = store.getEnrollments().stream()
-                .filter(e -> e.getStatus() != null)
-                .collect(Collectors.groupingBy(e -> e.getStatus().name(), TreeMap::new, Collectors.counting()))
-                .entrySet().stream()
-                .map(entry -> DashboardStatsDto.EnrollmentStatusCount.builder()
-                        .status(entry.getKey()).count(entry.getValue()).build())
+    @Override
+    public ResponseEntity<DashboardResponseEnvelopeDto<FinanceStatsDto>> getFinanceStats(
+            LocalDate from, LocalDate to) {
+        BigDecimal revenue = store.getEnrollments().stream()
+                .flatMap(enrollment -> enrollment.getPayments() == null
+                        ? Stream.empty() : enrollment.getPayments().stream())
+                .filter(payment -> payment.getPaymentDate() != null)
+                .filter(payment -> from == null || !payment.getPaymentDate().isBefore(from))
+                .filter(payment -> to == null || !payment.getPaymentDate().isAfter(to))
+                .map(payment -> payment.getAmount() == null
+                        ? BigDecimal.ZERO : BigDecimal.valueOf(payment.getAmount()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        List<BudgetDto> activeBudgets = store.getBudgets().stream()
+                .filter(budget -> budget.getStatus() == IEnumBudgetStatus.Types.ACTIVE)
                 .toList();
-        return DashboardStatsDto.builder()
-                .enrollmentStatusBreakdown(enrollmentStatusBreakdown)
+        BigDecimal planned = sumBudgets(activeBudgets, BudgetMinDto::getPlannedAmount);
+        BigDecimal actual = sumBudgets(activeBudgets, BudgetMinDto::getActualAmount);
+        double usedPercentage = planned.signum() == 0 ? 0.0
+                : actual.multiply(BigDecimal.valueOf(100))
+                .divide(planned, 2, RoundingMode.HALF_UP).doubleValue();
+        List<FinanceStatsDto.BudgetTrend> trends = store.getBudgets().stream()
+                .filter(budget -> budget.getBudgetYear() != null)
+                .collect(Collectors.groupingBy(BudgetMinDto::getBudgetYear, TreeMap::new, Collectors.toList()))
+                .entrySet().stream()
+                .map(entry -> FinanceStatsDto.BudgetTrend.builder()
+                        .year(entry.getKey())
+                        .plannedAmount(sumBudgets(entry.getValue(), BudgetMinDto::getPlannedAmount))
+                        .actualAmount(sumBudgets(entry.getValue(), BudgetMinDto::getActualAmount))
+                        .build())
+                .toList();
+
+        FinanceStatsDto data = FinanceStatsDto.builder()
+                .totalRevenue(revenue)
+                .plannedBudget(planned)
+                .actualBudget(actual)
+                .budgetUsedPercentage(usedPercentage)
+                .budgetTrends(trends)
                 .build();
+        return response(data, period(from, to));
     }
 
-    // No longer part of DashboardStatsServiceApi (student locations come from the student API); kept only to fill
-    // the aggregated snapshot returned by getDashboardStats().
-    private DashboardStatsDto getGeographicStats() {
-        List<DashboardStatsDto.StudentLocationCount> studentLocationBreakdown = store.getStudents().stream()
+    @Override
+    public ResponseEntity<DashboardResponseEnvelopeDto<StaffStatsDto>> getStaffStats() {
+        List<StaffDto> activeStaff = store.getStaff().stream()
+                .filter(staff -> staff.getStatus() == IEnumStaffStatus.Types.ACTIVE)
+                .toList();
+        Map<String, List<StaffDto>> staffByDepartment = activeStaff.stream()
+                .filter(staff -> staff.getDepartment() != null && !staff.getDepartment().isBlank())
+                .collect(Collectors.groupingBy(StaffDto::getDepartment, TreeMap::new, Collectors.toList()));
+        List<StaffStatsDto.DepartmentWorkload> workload = staffByDepartment.entrySet().stream()
+                .map(entry -> StaffStatsDto.DepartmentWorkload.builder()
+                        .department(entry.getKey())
+                        .averageHoursPerWeek(entry.getValue().stream()
+                                .map(StaffDto::getWeeklyHours)
+                                .filter(hours -> hours != null)
+                                .mapToDouble(Double::doubleValue)
+                                .average().orElse(0.0))
+                        .build())
+                .toList();
+
+        StaffStatsDto data = StaffStatsDto.builder()
+                .totalStaff(activeStaff.size())
+                .totalTeachers(store.getTeachers().stream()
+                        .filter(teacher -> teacher.getStatus() == IEnumTeacherStatus.Types.ACTIVE).count())
+                .workloadByDepartment(workload)
+                .build();
+        return response(data, null);
+    }
+
+    @Override
+    public ResponseEntity<DashboardResponseEnvelopeDto<OperationsStatsDto>> getOperationsStats() {
+        List<ProjectDto> activeProjects = store.getProjects().stream()
+                .filter(project -> project.getStatus() == IEnumProjectStatus.Types.IN_PROGRESS)
+                .toList();
+        List<OperationsStatsDto.RecentActivity> activities = store.getMessages().stream()
+                .filter(message -> IEnumMessageStatus.Types.SENT.name().equals(message.getStatus()))
+                .sorted(Comparator.comparing(MessageDto::getSendDate,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(6)
+                .map(message -> OperationsStatsDto.RecentActivity.builder()
+                        .actor(message.getSender())
+                        .action(IEnumMessageStatus.Types.SENT.name())
+                        .description(message.getTitle())
+                        .occurredAt(message.getSendDate())
+                        .build())
+                .toList();
+        OperationsStatsDto data = OperationsStatsDto.builder()
+                .roomUtilizationRate(0.0)
+                .activeProjects(activeProjects.size())
+                .averageProjectProgress(activeProjects.stream()
+                        .map(ProjectDto::getProgress)
+                        .filter(progress -> progress != null)
+                        .mapToInt(Integer::intValue)
+                        .average().orElse(0.0))
+                .recentActivities(activities)
+                .build();
+        return response(data, null);
+    }
+
+    @Override
+    public ResponseEntity<DashboardResponseEnvelopeDto<StudentGeographicStatsDto>> getStudentGeographicStats() {
+        List<StudentGeographicStatsDto.LocationCount> locations = store.getStudents().stream()
                 .filter(student -> student.getStatus() == IEnumStudentStatus.Types.ACTIVE)
                 .filter(student -> student.getCity() != null && !student.getCity().isBlank())
-                .collect(Collectors.groupingBy(student -> new StudentLocationKey(
+                .collect(Collectors.groupingBy(student -> new LocationKey(
                                 student.getCity().trim(),
                                 student.getPostalCode() == null ? "" : student.getPostalCode().trim(),
                                 student.getCountry() == null ? "" : student.getCountry().trim()),
                         Collectors.counting()))
                 .entrySet().stream()
                 .map(entry -> {
-                    Coordinates coordinates = STUDENT_CITY_COORDINATES.get(entry.getKey().city());
-                    return DashboardStatsDto.StudentLocationCount.builder()
+                    Coordinates coordinates = CITY_COORDINATES.get(entry.getKey().city());
+                    return StudentGeographicStatsDto.LocationCount.builder()
                             .city(entry.getKey().city())
                             .postalCode(entry.getKey().postalCode())
                             .country(entry.getKey().country())
@@ -158,175 +238,78 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
                             .count(entry.getValue())
                             .build();
                 })
-                .sorted(Comparator.comparingLong(DashboardStatsDto.StudentLocationCount::getCount).reversed()
-                        .thenComparing(DashboardStatsDto.StudentLocationCount::getCity))
+                .sorted(Comparator.comparingLong(StudentGeographicStatsDto.LocationCount::getCount).reversed()
+                        .thenComparing(StudentGeographicStatsDto.LocationCount::getCity))
                 .toList();
-        return DashboardStatsDto.builder()
-                .studentLocationBreakdown(studentLocationBreakdown)
-                .build();
+        return response(StudentGeographicStatsDto.builder().locationBreakdown(locations).build(), null);
     }
 
-    public DashboardStatsDto getResourceStats() {
-        List<BudgetDto> activeBudgets = store.getBudgets().stream()
-                .filter(b -> b.getStatus() == IEnumBudgetStatus.Types.ACTIVE)
-                .toList();
-        BigDecimal plannedBudget = activeBudgets.stream()
-                .map(b -> b.getPlannedAmount() == null ? BigDecimal.ZERO : b.getPlannedAmount())
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal actualBudget = activeBudgets.stream()
-                .map(b -> b.getActualAmount() == null ? BigDecimal.ZERO : b.getActualAmount())
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        double budgetUsed = plannedBudget.signum() == 0 ? 0.0
-                : actualBudget.multiply(BigDecimal.valueOf(100))
-                .divide(plannedBudget, 2, RoundingMode.HALF_UP).doubleValue();
-        List<DashboardStatsDto.BudgetTrend> budgetTrends = store.getBudgets().stream()
-                .filter(b -> b.getBudgetYear() != null && b.getPlannedAmount() != null
-                        && b.getActualAmount() != null && b.getActualAmount().signum() > 0)
-                .collect(Collectors.groupingBy(BudgetMinDto::getBudgetYear, TreeMap::new, Collectors.toList()))
+    @Override
+    public ResponseEntity<DashboardResponseEnvelopeDto<TeacherGeographicStatsDto>> getTeacherGeographicStats() {
+        List<TeacherGeographicStatsDto.LocationCount> locations = store.getTeachers().stream()
+                .filter(teacher -> teacher.getStatus() == IEnumTeacherStatus.Types.ACTIVE)
+                .filter(teacher -> teacher.getStaffRef() != null)
+                .filter(teacher -> teacher.getStaffRef().getCity() != null
+                        && !teacher.getStaffRef().getCity().isBlank())
+                .collect(Collectors.groupingBy(teacher -> new LocationKey(
+                                teacher.getStaffRef().getCity().trim(),
+                                teacher.getStaffRef().getPostalCode() == null
+                                        ? "" : teacher.getStaffRef().getPostalCode().trim(),
+                                teacher.getStaffRef().getCountry() == null
+                                        ? "" : teacher.getStaffRef().getCountry().trim()),
+                        Collectors.counting()))
                 .entrySet().stream()
-                .map(entry -> toBudgetTrend(entry.getKey(), entry.getValue()))
+                .map(entry -> {
+                    Coordinates coordinates = CITY_COORDINATES.get(entry.getKey().city());
+                    return TeacherGeographicStatsDto.LocationCount.builder()
+                            .city(entry.getKey().city())
+                            .postalCode(entry.getKey().postalCode())
+                            .country(entry.getKey().country())
+                            .latitude(coordinates == null ? null : coordinates.latitude())
+                            .longitude(coordinates == null ? null : coordinates.longitude())
+                            .count(entry.getValue())
+                            .build();
+                })
+                .sorted(Comparator.comparingLong(TeacherGeographicStatsDto.LocationCount::getCount).reversed()
+                        .thenComparing(TeacherGeographicStatsDto.LocationCount::getCity))
                 .toList();
-        long compliantItems = store.getCompliances().stream()
-                .filter(c -> c.getStatus() == IEnumComplianceStatus.Types.COMPLIANT).count();
-        double complianceRate = store.getCompliances().isEmpty() ? 0.0
-                : compliantItems * 100.0 / store.getCompliances().size();
-
-        return DashboardStatsDto.builder()
-                .budgetUsedPercentage(budgetUsed)
-                .totalStaff(store.getStaff().size())
-                .totalResources(store.getResources().size())
-                .complianceRate(complianceRate)
-                .plannedBudget(plannedBudget)
-                .actualBudget(actualBudget)
-                .budgetTrends(budgetTrends)
-                .build();
+        return response(TeacherGeographicStatsDto.builder().locationBreakdown(locations).build(), null);
     }
 
-    public DashboardStatsDto getPerformanceStats() {
-        List<DashboardStatsDto.PerformanceTrend> performanceTrends = store.getPerformances().stream()
-                .filter(p -> p.getStudentCount() > 0 && p.getYear() > 0)
-                .collect(Collectors.groupingBy(PerformanceDto::getYear, TreeMap::new, Collectors.toList()))
+    @Override
+    public ResponseEntity<DashboardResponseEnvelopeDto<StaffGeographicStatsDto>> getStaffGeographicStats() {
+        List<StaffGeographicStatsDto.LocationCount> locations = store.getStaff().stream()
+                .filter(staff -> staff.getStatus() == IEnumStaffStatus.Types.ACTIVE)
+                .filter(staff -> staff.getRole() != IEnumStaffRole.Types.TEACHER)
+                .filter(staff -> staff.getCity() != null && !staff.getCity().isBlank())
+                .collect(Collectors.groupingBy(staff -> new LocationKey(
+                                staff.getCity().trim(),
+                                staff.getPostalCode() == null ? "" : staff.getPostalCode().trim(),
+                                staff.getCountry() == null ? "" : staff.getCountry().trim()),
+                        Collectors.counting()))
                 .entrySet().stream()
-                .map(entry -> toPerformanceTrend(entry.getKey(), entry.getValue()))
+                .map(entry -> {
+                    Coordinates coordinates = CITY_COORDINATES.get(entry.getKey().city());
+                    return StaffGeographicStatsDto.LocationCount.builder()
+                            .city(entry.getKey().city())
+                            .postalCode(entry.getKey().postalCode())
+                            .country(entry.getKey().country())
+                            .latitude(coordinates == null ? null : coordinates.latitude())
+                            .longitude(coordinates == null ? null : coordinates.longitude())
+                            .count(entry.getValue())
+                            .build();
+                })
+                .sorted(Comparator.comparingLong(StaffGeographicStatsDto.LocationCount::getCount).reversed()
+                        .thenComparing(StaffGeographicStatsDto.LocationCount::getCity))
                 .toList();
-        DashboardStatsDto.PerformanceTrend latestPerformance = performanceTrends.isEmpty()
-                ? null : performanceTrends.get(performanceTrends.size() - 1);
-        List<DashboardStatsDto.KpiTarget> kpiTargets = store.getKpis().stream()
-                .filter(k -> k.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED
-                        && k.getCurrentValue() != null && k.getTargetValue() != null)
-                .map(this::toKpiTarget)
-                .toList();
-        return DashboardStatsDto.builder()
-                .averageGrade(latestPerformance == null ? 0.0 : latestPerformance.getAverageGrade())
-                .averageSuccessRate(latestPerformance == null ? 0.0 : latestPerformance.getSuccessRate())
-                .activeProjects(store.getProjects().stream()
-                        .filter(p -> p.getStatus() == IEnumProjectStatus.Types.IN_PROGRESS).count())
-                .activeKpis(store.getKpis().stream()
-                        .filter(k -> k.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED).count())
-                .performanceTrends(performanceTrends)
-                .kpiTargets(kpiTargets)
-                .build();
-    }
-
-    public DashboardStatsDto getCommunicationStats() {
-        return DashboardStatsDto.builder()
-                .activeSurveys(store.getSurveys().stream()
-                        .filter(s -> s.getStatus() == IEnumSurveyStatus.Types.ACTIVE).count())
-                .sentMessages(store.getMessages().stream()
-                        .filter(m -> IEnumMessageStatus.Types.SENT.name().equals(m.getStatus())).count())
-                .build();
-    }
-
-    public DashboardStatsDto getOperationalStats() {
-        List<DashboardStatsDto.EnrollmentAction> pendingEnrollmentActions = store.getEnrollments().stream()
-                .filter(e -> isPending(e.getStatus()))
-                .sorted(Comparator.comparing(EnrollmentDto::getRegistrationDate,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(6)
-                .map(this::toEnrollmentAction)
-                .toList();
-        List<DashboardStatsDto.RecentActivity> recentActivities = store.getMessages().stream()
-                .filter(m -> IEnumMessageStatus.Types.SENT.name().equals(m.getStatus()))
-                .sorted(Comparator.comparing(MessageDto::getSendDate,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(6)
-                .map(this::toRecentActivity)
-                .toList();
-        return DashboardStatsDto.builder()
-                .pendingEnrollmentActions(pendingEnrollmentActions)
-                .recentActivities(recentActivities)
-                .build();
-    }
-
-    private long countActiveStudents() {
-        return store.getStudents().stream()
-                .filter(s -> s.getStatus() == IEnumStudentStatus.Types.ACTIVE).count();
-    }
-
-    private long countPendingEnrollments() {
-        return store.getEnrollments().stream()
-                .filter(e -> isPending(e.getStatus())).count();
+        return response(StaffGeographicStatsDto.builder().locationBreakdown(locations).build(), null);
     }
 
     private double getAttendanceRate() {
         return store.getKpis().stream()
-                .filter(k -> "Taux de présence enseignants".equals(k.getName()))
-                .mapToDouble(k -> k.getCurrentValue() == null ? 0.0 : k.getCurrentValue())
+                .filter(kpi -> "Taux de présence enseignants".equals(kpi.getName()))
+                .mapToDouble(kpi -> kpi.getCurrentValue() == null ? 0.0 : kpi.getCurrentValue())
                 .findFirst().orElse(0.0);
-    }
-
-    private DashboardStatsDto.PerformanceTrend toPerformanceTrend(int year, List<PerformanceDto> performances) {
-        double studentCount = performances.stream().mapToInt(PerformanceDto::getStudentCount).sum();
-        return DashboardStatsDto.PerformanceTrend.builder()
-                .year(year)
-                .averageGrade(weightedAverage(performances, PerformanceDto::getAverageScore, studentCount))
-                .benchmark(weightedAverage(performances, PerformanceDto::getBenchmark, studentCount))
-                .successRate(weightedAverage(performances, PerformanceDto::getPassRate, studentCount))
-                .build();
-    }
-
-    private DashboardStatsDto.BudgetTrend toBudgetTrend(int year, List<? extends BudgetMinDto> budgets) {
-        return DashboardStatsDto.BudgetTrend.builder()
-                .year(year)
-                .plannedAmount(sum(budgets, BudgetMinDto::getPlannedAmount))
-                .actualAmount(sum(budgets, BudgetMinDto::getActualAmount))
-                .build();
-    }
-
-    private BigDecimal sum(List<? extends BudgetMinDto> budgets,
-                           java.util.function.Function<? super BudgetMinDto, BigDecimal> amount) {
-        return budgets.stream()
-                .map(amount)
-                .filter(java.util.Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    private DashboardStatsDto.KpiTarget toKpiTarget(KpiDto kpi) {
-        return DashboardStatsDto.KpiTarget.builder()
-                .name(kpi.getName())
-                .unit(kpi.getUnit())
-                .currentValue(kpi.getCurrentValue())
-                .targetValue(kpi.getTargetValue())
-                .build();
-    }
-
-    private DashboardStatsDto.EnrollmentAction toEnrollmentAction(EnrollmentDto enrollment) {
-        return DashboardStatsDto.EnrollmentAction.builder()
-                .enrollmentId(enrollment.getId())
-                .status(enrollment.getStatus().name())
-                .schoolYear(enrollment.getSchoolYear())
-                .registrationDate(enrollment.getRegistrationDate())
-                .build();
-    }
-
-    private DashboardStatsDto.RecentActivity toRecentActivity(MessageDto message) {
-        return DashboardStatsDto.RecentActivity.builder()
-                .actor(message.getSender())
-                .action(IEnumMessageStatus.Types.SENT.name())
-                .description(message.getTitle())
-                .occurredAt(message.getSendDate())
-                .successful(true)
-                .build();
     }
 
     private boolean isPending(IEnumEnrollmentStatus.Types status) {
@@ -336,18 +319,32 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
                 || status == IEnumEnrollmentStatus.Types.PARTIALLY_PAID;
     }
 
-    private double weightedAverage(List<PerformanceDto> performances,
-                                   ToDoubleFunction<PerformanceDto> value,
-                                   double studentCount) {
-        if (studentCount == 0.0) {
-            return 0.0;
-        }
-        return performances.stream()
-                .mapToDouble(p -> value.applyAsDouble(p) * p.getStudentCount())
-                .sum() / studentCount;
+    private BigDecimal sumBudgets(List<? extends BudgetMinDto> budgets,
+                                  java.util.function.Function<? super BudgetMinDto, BigDecimal> amount) {
+        return budgets.stream()
+                .map(amount)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    private record StudentLocationKey(String city, String postalCode, String country) {
+    private String period(LocalDate from, LocalDate to) {
+        if (from == null && to == null) {
+            return null;
+        }
+        return (from == null ? "" : from.toString()) + " to " + (to == null ? "" : to.toString());
+    }
+
+    private <T> ResponseEntity<DashboardResponseEnvelopeDto<T>> response(T data, String period) {
+        DashboardResponseEnvelopeDto<T> envelope = DashboardResponseEnvelopeDto.<T>builder()
+                .period(period == null ? "Current" : period)
+                .generatedAt(LocalDateTime.now())
+                .data(data)
+                .warnings(List.of())
+                .build();
+        return ResponseEntity.ok(envelope);
+    }
+
+    private record LocationKey(String city, String postalCode, String country) {
     }
 
     private record Coordinates(double latitude, double longitude) {

@@ -1,4 +1,4 @@
-package eu.isygoit.dto.dashboard;
+package eu.isygoit.dto.data;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -81,9 +81,6 @@ public class DashboardStatsDto {
     @Builder.Default
     private List<RecentActivity> recentActivities = new ArrayList<>();
 
-    @Builder.Default
-    private List<StudentLocationCount> studentLocationBreakdown = new ArrayList<>();
-
     @Data
     @Builder
     @NoArgsConstructor
@@ -152,22 +149,5 @@ public class DashboardStatsDto {
         private String description;
         private LocalDateTime occurredAt;
         private boolean successful;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class StudentLocationCount {
-
-        private String city;
-        private String postalCode;
-        private String country;
-        /**
-         * Approximate city-centre coordinates; never the student's exact address.
-         */
-        private Double latitude;
-        private Double longitude;
-        private long count;
     }
 }

@@ -42,7 +42,9 @@ public final class CityCoordinates {
             entry("Nabeul", 36.4513, 10.7357),
             entry("Bizerte", 37.2744, 9.8739),
             entry("Monastir", 35.7643, 10.8113),
-            entry("Gabes", 33.8815, 10.0982));
+            entry("Gabes", 33.8815, 10.0982),
+            entry("Casablanca", 33.5731, -7.5898),
+            entry("Rabat", 34.0209, -6.8416));
 
     private CityCoordinates() {
     }

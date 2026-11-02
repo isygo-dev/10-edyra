@@ -14,8 +14,12 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
+import eu.isygoit.dto.data.StaffGeographicStatsDto;
+import eu.isygoit.dto.data.StudentGeographicStatsDto;
+import eu.isygoit.dto.data.TeacherGeographicStatsDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.EdyraPilotGeographicMapComponent;
@@ -41,15 +45,15 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
 
     private static final String DASHBOARD_ROUTE = "edyra-pilot/dashboard";
 
-    private final StudentFacadeServiceApi studentService;
+    private final DashboardStatsServiceApi dashboardStatsService;
     private final EdyraPilotGeographicMapComponent mapComponent =
             new EdyraPilotGeographicMapComponent(
                     EdyraPilotGeographicMapComponent.Presentation.FULL_PAGE);
     private final Button refreshButton = new Button(VaadinIcon.REFRESH.create());
 
     @Autowired
-    public AddressMapView(StudentFacadeServiceApi studentService) {
-        this.studentService = studentService;
+    public AddressMapView(DashboardStatsServiceApi dashboardStatsService) {
+        this.dashboardStatsService = dashboardStatsService;
         setSizeFull();
         setPadding(false);
         setSpacing(false);
@@ -110,23 +114,58 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
     private void loadLocations(UI ui) {
         mapComponent.setLoading(true);
         refreshButton.setEnabled(false);
-        ContextAwareAsync.supplyAsync(() -> StudentLocationStats.fetch(studentService))
+
+        // Fetch student geographic stats
+        ContextAwareAsync.supplyAsync(() -> StudentLocationStats.fetch(dashboardStatsService))
                 .whenComplete((stats, failure) -> ui.access(() -> {
-                    mapComponent.setLoading(false);
-                    refreshButton.setEnabled(true);
                     if (failure != null) {
-                        Throwable cause =
-                                failure instanceof CompletionException && failure.getCause() != null
-                                        ? failure.getCause() : failure;
-                        showError(cause);
-                        return;
+                        handleFailure(failure);
+                    } else if (stats != null) {
+                        mapComponent.loadStudentStatistics(stats);
                     }
-                    try {
-                        mapComponent.loadStatistics(stats);
-                    } catch (RuntimeException exception) {
-                        showError(exception);
-                    }
+                    checkAllLoaded(ui);
                 }));
+
+        // Fetch teacher geographic stats
+        ContextAwareAsync.supplyAsync(() -> StudentLocationStats.fetchTeachers(dashboardStatsService))
+                .whenComplete((stats, failure) -> ui.access(() -> {
+                    if (failure != null) {
+                        handleFailure(failure);
+                    } else if (stats != null) {
+                        mapComponent.loadTeacherStatistics(stats);
+                    }
+                    checkAllLoaded(ui);
+                }));
+
+        // Fetch staff geographic stats
+        ContextAwareAsync.supplyAsync(() -> StudentLocationStats.fetchStaff(dashboardStatsService))
+                .whenComplete((stats, failure) -> ui.access(() -> {
+                    if (failure != null) {
+                        handleFailure(failure);
+                    } else if (stats != null) {
+                        mapComponent.loadStaffStatistics(stats);
+                    }
+                    checkAllLoaded(ui);
+                }));
+    }
+
+    private int pendingTasks = 0;
+
+    private synchronized void checkAllLoaded(UI ui) {
+        pendingTasks++;
+        if (pendingTasks >= 3) {
+            ui.access(() -> {
+                mapComponent.setLoading(false);
+                refreshButton.setEnabled(true);
+                pendingTasks = 0;
+            });
+        }
+    }
+
+    private void handleFailure(Throwable failure) {
+        Throwable cause = failure instanceof CompletionException && failure.getCause() != null
+                ? failure.getCause() : failure;
+        showError(cause);
     }
 
     private void showError(Throwable failure) {

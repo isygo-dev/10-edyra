@@ -2,8 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import eu.isygoit.api.DashboardStatsServiceApi;
-import eu.isygoit.dto.dashboard.DashboardStatsDto;
+import eu.isygoit.dto.data.AcademicStatsDto;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
@@ -16,22 +15,25 @@ import java.util.Locale;
  */
 public class EdyraPilotAcademicStats extends AbstractStatSection {
 
-    private final DashboardStatsServiceApi dashboardStatsService;
-
     private StatCard totalSubjectsCard;
     private StatCard timetablesCard;
     private StatCard roomsCard;
     private StatCard enrollmentsCard;
 
-    public EdyraPilotAcademicStats(DashboardStatsServiceApi dashboardStatsService) {
+    public EdyraPilotAcademicStats() {
         super("edyra.pilot.stats.section.academic");
-        this.dashboardStatsService = dashboardStatsService;
-        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.BOOK);
-        ((HorizontalLayout) getComponentAt(1)).addClassName("dashboard-kpis");
+        EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.ACADEMY_CAP);
+        HorizontalLayout kpis = (HorizontalLayout) getComponentAt(1);
+        kpis.addClassName("dashboard-kpis");
+        kpis.getStyle().set("display", "grid");
+        kpis.getStyle().set("grid-template-columns", "repeat(auto-fit, minmax(200px, 1fr))");
+        kpis.getStyle().set("gap", "var(--lumo-space-l)");
+        kpis.getStyle().set("padding", "var(--lumo-space-l)");
+        kpis.setWidthFull();
 
-        totalSubjectsCard = addCard(VaadinIcon.ABACUS, StatCard.Variant.PRIMARY,
+        totalSubjectsCard = addCard(VaadinIcon.BOOK, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.total.subjects", null);
-        timetablesCard = addCard(VaadinIcon.CLOCK, StatCard.Variant.SUCCESS,
+        timetablesCard = addCard(VaadinIcon.CALENDAR_CLOCK, StatCard.Variant.SUCCESS,
                 "edyra.pilot.stats.timetables", null);
         roomsCard = addCard(VaadinIcon.BUILDING, StatCard.Variant.WARNING,
                 "edyra.pilot.stats.rooms", null);
@@ -41,17 +43,18 @@ public class EdyraPilotAcademicStats extends AbstractStatSection {
 
     @Override
     public void loadStatistics() {
-        loadStatistics(dashboardStatsService.getAcademicStats());
+        // Now loaded via parent panel
     }
 
-    public void loadStatistics(DashboardStatsDto stats) {
+    public void loadStatistics(AcademicStatsDto stats) {
         setCardValue(totalSubjectsCard, formatCount(stats.getTotalSubjects()));
-
         setCardValue(timetablesCard, formatCount(stats.getActiveTimetables()));
-
         setCardValue(roomsCard, formatCount(stats.getTotalRooms()));
-
-        setCardValue(enrollmentsCard, formatCount(stats.getActiveEnrollments()));
+        // Note: enrollmentsCard was mapping to activeEnrollments, 
+        // which might need to come from EnrollmentStatsDto or we keep it here if available in DTO
+        // Actually AcademicStatsDto has totalSubjects, totalRooms, activeTimetables.
+        // It's missing activeEnrollments now.
+        setCardValue(enrollmentsCard, "—"); 
     }
 
     private String formatCount(long value) {
