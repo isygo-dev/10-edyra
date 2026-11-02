@@ -13,8 +13,11 @@ import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.api.StudentServiceApi;
+import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.StudentPicker;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -80,6 +83,23 @@ public final class SchoolLifeRecordFormDialog<T> extends PilotActionDialog {
         } else {
             binder.forField(field).bind(property);
         }
+        form.add(field);
+        return field;
+    }
+
+    public ComboBox<StudentMinDto> addStudentField(FormLayout form, String property, String labelKey,
+                                                   String requiredMessageKey, StudentServiceApi studentService) {
+        ComboBox<StudentMinDto> field = StudentPicker.create(studentService, labelKey);
+        var binding = binder.forField(field);
+        if (requiredMessageKey != null) {
+            binding = binding.asRequired(I18n.t(requiredMessageKey));
+        }
+        binding.withConverter(
+                (StudentMinDto student) -> student == null ? null : student.getCode(),
+                (String code) -> code == null || code.isBlank()
+                        ? null : StudentPicker.findByCode(studentService, code).orElse(null),
+                I18n.t("student.lookup.notFound")
+        ).bind(property);
         form.add(field);
         return field;
     }

@@ -9,6 +9,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.CanteenBillingEntryServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.CanteenBillingEntryDto;
 import eu.isygoit.dto.data.CanteenBillingEntryMinDto;
@@ -38,10 +39,12 @@ import java.util.Optional;
 public class CanteenBillingView extends AbstractPaginatedView<CanteenBillingEntryMinDto> {
 
     private final CanteenBillingEntryServiceApi service;
+    private final StudentServiceApi studentService;
 
     @Autowired
-    public CanteenBillingView(CanteenBillingEntryServiceApi service) {
+    public CanteenBillingView(CanteenBillingEntryServiceApi service, StudentServiceApi studentService) {
         this.service = service;
+        this.studentService = studentService;
         initPaginatedView();
     }
 
@@ -110,8 +113,8 @@ public class CanteenBillingView extends AbstractPaginatedView<CanteenBillingEntr
                 VaadinIcon.MONEY, CanteenBillingEntryDto.class, original, this::newEntry,
                 service::create, service::update, this::showLoading, CanteenBillingEntryDto::getId,
                 this::refresh, (dialog, form) -> {
-                    dialog.addTextField(form, "studentCode", "canteen.billing.field.student",
-                            "canteen.billing.error.student.required", 100);
+                    dialog.addStudentField(form, "studentCode", "canteen.billing.field.student",
+                            "canteen.billing.error.student.required", studentService);
                     dialog.addDatePicker(form, "transactionDate", "canteen.billing.field.date",
                             "canteen.billing.error.date.required");
                     dialog.addEnumField(form, "type", "canteen.billing.field.type",

@@ -8,14 +8,17 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.api.StudentHealthEventServiceApi;
 import eu.isygoit.dto.data.StudentHealthEventDto;
 import eu.isygoit.dto.data.StudentHealthEventMinDto;
+import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumHealthEventCategory;
 import eu.isygoit.enums.IEnumHealthEventStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.StudentPicker;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.health.HealthView;
 import lombok.extern.slf4j.Slf4j;
 
@@ -27,11 +30,12 @@ public abstract class AbstractStudentHealthEventFormDialog extends PilotActionDi
 
     private final HealthView parent;
     private final StudentHealthEventServiceApi service;
+    private final StudentServiceApi studentService;
     private final StudentHealthEventDto original;
     private final boolean creating;
     private final String messagePrefix;
 
-    private TextField studentCode;
+    private ComboBox<StudentMinDto> student;
     private DateTimePicker eventAt;
     private ComboBox<IEnumHealthEventCategory.Types> category;
     private ComboBox<IEnumHealthEventStatus.Types> status;
@@ -42,16 +46,18 @@ public abstract class AbstractStudentHealthEventFormDialog extends PilotActionDi
 
     protected AbstractStudentHealthEventFormDialog(HealthView parent,
                                                    StudentHealthEventServiceApi service,
+                                                   StudentServiceApi studentService,
                                                    StudentHealthEventDto original,
                                                    Runnable onSuccess) {
         super(I18n.t(original == null ? "health.dialog.create.title" : "health.dialog.update.title"), onSuccess);
         this.parent = parent;
         this.service = service;
+        this.studentService = studentService;
         this.original = original;
         this.creating = original == null;
         this.messagePrefix = creating ? "health.dialog.create" : "health.dialog.update";
         setOkButtonText(I18n.t(messagePrefix + ".button"));
-        buildForm();
+        buildForm(studentService);
         if (original != null) {
             fillFrom(original);
         } else {
@@ -61,16 +67,14 @@ public abstract class AbstractStudentHealthEventFormDialog extends PilotActionDi
         }
     }
 
-    private void buildForm() {
+    private void buildForm(StudentServiceApi studentService) {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("health.dialog.section"), VaadinIcon.HEART);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        studentCode = new TextField(I18n.t("health.field.student"));
-        studentCode.setRequired(true);
-        studentCode.setMaxLength(100);
-        studentCode.setWidthFull();
+        student = StudentPicker.create(studentService, "health.field.student");
+        student.setRequired(true);
         eventAt = new DateTimePicker(I18n.t("health.field.event-at"));
         eventAt.setRequiredIndicatorVisible(true);
         eventAt.setWidthFull();
@@ -101,13 +105,13 @@ public abstract class AbstractStudentHealthEventFormDialog extends PilotActionDi
         handledBy.setMaxLength(100);
         handledBy.setWidthFull();
 
-        form.add(studentCode, eventAt, category, status, guardianNotified, guardianNotifiedAt, followUpDate, handledBy);
+        form.add(student, eventAt, category, status, guardianNotified, guardianNotifiedAt, followUpDate, handledBy);
         section.add(form);
         add(section);
     }
 
     private void fillFrom(StudentHealthEventMinDto dto) {
-        studentCode.setValue(value(dto.getStudentCode()));
+        StudentPicker.selectByCode(student, studentService, dto.getStudentCode());
         eventAt.setValue(dto.getEventAt());
         category.setValue(dto.getCategory());
         status.setValue(dto.getStatus());
@@ -123,7 +127,7 @@ public abstract class AbstractStudentHealthEventFormDialog extends PilotActionDi
     }
 
     private boolean isValid() {
-        if (studentCode.getValue() == null || studentCode.getValue().isBlank()) {
+        if (student.getValue() == null) {
             append(I18n.t("health.error.student.required"));
             return false;
         }
@@ -153,7 +157,7 @@ public abstract class AbstractStudentHealthEventFormDialog extends PilotActionDi
         parent.showLoading(true);
         try {
             StudentHealthEventDto dto = original == null ? new StudentHealthEventDto() : original;
-            dto.setStudentCode(studentCode.getValue().trim());
+            dto.setStudentCode(student.getValue().getCode());
             dto.setEventAt(eventAt.getValue());
             dto.setCategory(category.getValue());
             dto.setStatus(status.getValue());

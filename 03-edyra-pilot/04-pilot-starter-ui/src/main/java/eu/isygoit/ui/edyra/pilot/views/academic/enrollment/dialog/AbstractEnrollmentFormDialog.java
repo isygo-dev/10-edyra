@@ -27,6 +27,7 @@ import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.StudentPicker;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -138,13 +139,7 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
                 I18n.t("enrollment.dialog.details.section.identification"), VaadinIcon.ACADEMY_CAP);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        List<StudentMinDto> students = studentService.findAllList().getBody();
-        if (students == null) students = Collections.emptyList();
-
-        studentCombo = new ComboBox<>(I18n.t("enrollment.field.student"));
-        studentCombo.setItems(students);
-        studentCombo.setItemLabelGenerator(student ->
-                student.getFullName() + (student.getCode() == null ? "" : " (" + student.getCode() + ")"));
+        studentCombo = StudentPicker.create(studentService, "enrollment.field.student");
         studentCombo.setRequired(true);
 
         // The stored value is the school year code (FK on the school year code)
@@ -238,10 +233,7 @@ abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
      */
     final void fillFrom(EnrollmentDto dto) {
         if (dto.getStudent() != null) {
-            studentCombo.getListDataView().getItems()
-                    .filter(s -> dto.getStudent().equals(s.getCode()))
-                    .findFirst()
-                    .ifPresent(studentCombo::setValue);
+            StudentPicker.selectByCode(studentCombo, studentService, dto.getStudent());
         }
         registrationNumberField.setValue(nvl(dto.getRegistrationNumber()));
         selectSchoolYear(dto.getSchoolYear());

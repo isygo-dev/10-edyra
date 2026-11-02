@@ -9,12 +9,15 @@ import com.vaadin.flow.component.timepicker.TimePicker;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.StudentAttendanceServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.StudentAttendanceDto;
 import eu.isygoit.dto.data.StudentAttendanceMinDto;
+import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.StudentPicker;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.attendance.AttendanceView;
 import lombok.extern.slf4j.Slf4j;
 
@@ -25,11 +28,12 @@ public abstract class AbstractStudentAttendanceFormDialog extends PilotActionDia
 
     private final AttendanceView parent;
     private final StudentAttendanceServiceApi service;
+    private final StudentServiceApi studentService;
     private final StudentAttendanceDto original;
     private final boolean creating;
     private final String messagePrefix;
 
-    private TextField studentCode;
+    private ComboBox<StudentMinDto> student;
     private TextField classCode;
     private DatePicker attendanceDate;
     private ComboBox<IEnumAttendanceStatus.Types> status;
@@ -39,16 +43,18 @@ public abstract class AbstractStudentAttendanceFormDialog extends PilotActionDia
 
     protected AbstractStudentAttendanceFormDialog(AttendanceView parent,
                                                   StudentAttendanceServiceApi service,
+                                                  StudentServiceApi studentService,
                                                   StudentAttendanceDto original,
                                                   Runnable onSuccess) {
         super(I18n.t(original == null ? "attendance.dialog.create.title" : "attendance.dialog.update.title"), onSuccess);
         this.parent = parent;
         this.service = service;
+        this.studentService = studentService;
         this.original = original;
         this.creating = original == null;
         this.messagePrefix = creating ? "attendance.dialog.create" : "attendance.dialog.update";
         setOkButtonText(I18n.t(messagePrefix + ".button"));
-        buildForm();
+        buildForm(studentService);
         if (original != null) {
             fillFrom(original);
         } else {
@@ -57,16 +63,14 @@ public abstract class AbstractStudentAttendanceFormDialog extends PilotActionDia
         }
     }
 
-    private void buildForm() {
+    private void buildForm(StudentServiceApi studentService) {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("attendance.dialog.section"), VaadinIcon.CLIPBOARD_CHECK);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        studentCode = new TextField(I18n.t("attendance.field.student"));
-        studentCode.setRequired(true);
-        studentCode.setMaxLength(100);
-        studentCode.setWidthFull();
+        student = StudentPicker.create(studentService, "attendance.field.student");
+        student.setRequired(true);
         classCode = new TextField(I18n.t("attendance.field.class"));
         classCode.setMaxLength(100);
         classCode.setWidthFull();
@@ -87,14 +91,14 @@ public abstract class AbstractStudentAttendanceFormDialog extends PilotActionDia
         notes.setMaxLength(500);
         notes.setWidthFull();
 
-        form.add(studentCode, classCode, attendanceDate, status, arrivalTime, recordedBy, notes);
+        form.add(student, classCode, attendanceDate, status, arrivalTime, recordedBy, notes);
         form.setColspan(notes, 2);
         section.add(form);
         add(section);
     }
 
     private void fillFrom(StudentAttendanceMinDto dto) {
-        studentCode.setValue(value(dto.getStudentCode()));
+        StudentPicker.selectByCode(student, studentService, dto.getStudentCode());
         classCode.setValue(value(dto.getClassCode()));
         attendanceDate.setValue(dto.getAttendanceDate());
         status.setValue(dto.getStatus());
@@ -108,7 +112,7 @@ public abstract class AbstractStudentAttendanceFormDialog extends PilotActionDia
     }
 
     private boolean isValid() {
-        if (studentCode.getValue() == null || studentCode.getValue().isBlank()) {
+        if (student.getValue() == null) {
             append(I18n.t("attendance.error.student.required"));
             return false;
         }
@@ -133,7 +137,7 @@ public abstract class AbstractStudentAttendanceFormDialog extends PilotActionDia
         parent.showLoading(true);
         try {
             StudentAttendanceDto dto = original == null ? new StudentAttendanceDto() : original;
-            dto.setStudentCode(studentCode.getValue().trim());
+            dto.setStudentCode(student.getValue().getCode());
             dto.setClassCode(blankToNull(classCode.getValue()));
             dto.setAttendanceDate(attendanceDate.getValue());
             dto.setStatus(status.getValue());

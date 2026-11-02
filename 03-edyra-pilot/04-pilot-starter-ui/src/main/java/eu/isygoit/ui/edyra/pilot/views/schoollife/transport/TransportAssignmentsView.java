@@ -9,6 +9,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StudentTransportAssignmentServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StudentTransportAssignmentDto;
 import eu.isygoit.dto.data.StudentTransportAssignmentMinDto;
@@ -33,10 +34,12 @@ import java.util.List;
 public class TransportAssignmentsView extends AbstractPaginatedView<StudentTransportAssignmentMinDto> {
 
     private final StudentTransportAssignmentServiceApi service;
+    private final StudentServiceApi studentService;
 
     @Autowired
-    public TransportAssignmentsView(StudentTransportAssignmentServiceApi service) {
+    public TransportAssignmentsView(StudentTransportAssignmentServiceApi service, StudentServiceApi studentService) {
         this.service = service;
+        this.studentService = studentService;
         initPaginatedView();
     }
 
@@ -100,8 +103,8 @@ public class TransportAssignmentsView extends AbstractPaginatedView<StudentTrans
                 VaadinIcon.BUS, StudentTransportAssignmentDto.class, original, this::newAssignment,
                 service::create, service::update, this::showLoading, StudentTransportAssignmentDto::getId,
                 this::refresh, (dialog, form) -> {
-                    dialog.addTextField(form, "studentCode", "transport.assignment.field.student",
-                            "transport.assignment.error.student.required", 100);
+                    dialog.addStudentField(form, "studentCode", "transport.assignment.field.student",
+                            "transport.assignment.error.student.required", studentService);
                     dialog.addTextField(form, "routeCode", "transport.assignment.field.route",
                             "transport.assignment.error.route.required", 100);
                     dialog.addTextField(form, "pickupLocation", "transport.assignment.field.pickup",

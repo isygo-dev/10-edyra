@@ -9,6 +9,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.CanteenReservationServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.CanteenReservationDto;
 import eu.isygoit.dto.data.CanteenReservationMinDto;
@@ -37,10 +38,12 @@ import java.util.Optional;
 public class CanteenReservationsView extends AbstractPaginatedView<CanteenReservationMinDto> {
 
     private final CanteenReservationServiceApi service;
+    private final StudentServiceApi studentService;
 
     @Autowired
-    public CanteenReservationsView(CanteenReservationServiceApi service) {
+    public CanteenReservationsView(CanteenReservationServiceApi service, StudentServiceApi studentService) {
         this.service = service;
+        this.studentService = studentService;
         initPaginatedView();
     }
 
@@ -109,8 +112,8 @@ public class CanteenReservationsView extends AbstractPaginatedView<CanteenReserv
                 VaadinIcon.CALENDAR_CLOCK, CanteenReservationDto.class, original, this::newReservation,
                 service::create, service::update, this::showLoading, CanteenReservationDto::getId,
                 this::refresh, (dialog, form) -> {
-                    dialog.addTextField(form, "studentCode", "canteen.reservation.field.student",
-                            "canteen.reservation.error.student.required", 100);
+                    dialog.addStudentField(form, "studentCode", "canteen.reservation.field.student",
+                            "canteen.reservation.error.student.required", studentService);
                     dialog.addTextField(form, "menuCode", "canteen.reservation.field.menu",
                             "canteen.reservation.error.menu.required", 100);
                     dialog.addDatePicker(form, "mealDate", "canteen.reservation.field.date",

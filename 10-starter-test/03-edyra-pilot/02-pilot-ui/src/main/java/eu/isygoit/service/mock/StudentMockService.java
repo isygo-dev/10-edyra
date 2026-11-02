@@ -21,12 +21,21 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
 @Profile("test")
 @RequiredArgsConstructor
 public class StudentMockService implements StudentFacadeServiceApi {
+
+    private static final Pattern STUDENT_CODE_EXACT =
+            Pattern.compile("^code = \"([^\"]+)\"$");
+    private static final Pattern STUDENT_SINGLE_TERM =
+            Pattern.compile("^\\(code ~ \"([^\"]+)\" \\| firstName ~ \"([^\"]+)\" \\| lastName ~ \"([^\"]+)\"\\)$");
+    private static final Pattern STUDENT_FULL_NAME =
+            Pattern.compile("^\\(firstName ~ \"([^\"]+)\" & lastName ~ \"([^\"]+)\"\\) \\| code ~ \"([^\"]+)\"$");
 
     private final MockStore store;
 
@@ -62,7 +71,34 @@ public class StudentMockService implements StudentFacadeServiceApi {
 
     @Override
     public ResponseEntity<PaginatedResponseDto<StudentDto>> findAllFilteredByCriteria(String c, Integer p, Integer s) {
-        return paginate(new ArrayList<>(store.getStudents()), p, s);
+        List<StudentDto> students = new ArrayList<>(store.getStudents());
+        Matcher exactCode = STUDENT_CODE_EXACT.matcher(c == null ? "" : c.trim());
+        Matcher singleTerm = STUDENT_SINGLE_TERM.matcher(c == null ? "" : c.trim());
+        Matcher fullName = STUDENT_FULL_NAME.matcher(c == null ? "" : c.trim());
+        if (exactCode.matches()) {
+            String code = exactCode.group(1);
+            students.removeIf(student -> !code.equalsIgnoreCase(student.getCode()));
+        } else if (singleTerm.matches()) {
+            String codeTerm = singleTerm.group(1);
+            String firstNameTerm = singleTerm.group(2);
+            String lastNameTerm = singleTerm.group(3);
+            students.removeIf(student -> !contains(student.getCode(), codeTerm)
+                    && !contains(student.getFirstName(), firstNameTerm)
+                    && !contains(student.getLastName(), lastNameTerm));
+        } else if (fullName.matches()) {
+            String firstNameTerm = fullName.group(1);
+            String lastNameTerm = fullName.group(2);
+            String codeTerm = fullName.group(3);
+            students.removeIf(student -> !(contains(student.getFirstName(), firstNameTerm)
+                    && contains(student.getLastName(), lastNameTerm))
+                    && !contains(student.getCode(), codeTerm));
+        }
+        return paginate(students, p, s);
+    }
+
+    private static boolean contains(String value, String query) {
+        return value != null && query != null
+                && value.toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT));
     }
 
     @Override

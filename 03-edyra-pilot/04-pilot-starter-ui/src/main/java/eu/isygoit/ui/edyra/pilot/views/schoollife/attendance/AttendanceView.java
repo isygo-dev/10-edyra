@@ -7,6 +7,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StudentAttendanceServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StudentAttendanceDto;
 import eu.isygoit.dto.data.StudentAttendanceMinDto;
@@ -29,10 +30,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 public class AttendanceView extends AbstractPaginatedView<StudentAttendanceMinDto> {
 
     private final StudentAttendanceServiceApi service;
+    private final StudentServiceApi studentService;
 
     @Autowired
-    public AttendanceView(StudentAttendanceServiceApi service) {
+    public AttendanceView(StudentAttendanceServiceApi service, StudentServiceApi studentService) {
         this.service = service;
+        this.studentService = studentService;
         initPaginatedView();
     }
 
@@ -79,13 +82,13 @@ public class AttendanceView extends AbstractPaginatedView<StudentAttendanceMinDt
 
     @Override
     protected void openCreateDialog() {
-        new CreateStudentAttendanceDialog(this, service, this::refresh).open();
+        new CreateStudentAttendanceDialog(this, service, studentService, this::refresh).open();
     }
 
     public void edit(StudentAttendanceMinDto item) {
         StudentAttendanceDto dto = loadFull(item);
         if (dto != null) {
-            new UpdateStudentAttendanceDialog(this, service, dto, this::refresh).open();
+            new UpdateStudentAttendanceDialog(this, service, studentService, dto, this::refresh).open();
         }
     }
 

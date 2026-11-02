@@ -7,6 +7,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StudentHealthEventServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StudentHealthEventDto;
 import eu.isygoit.dto.data.StudentHealthEventMinDto;
@@ -29,10 +30,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 public class HealthView extends AbstractPaginatedView<StudentHealthEventMinDto> {
 
     private final StudentHealthEventServiceApi service;
+    private final StudentServiceApi studentService;
 
     @Autowired
-    public HealthView(StudentHealthEventServiceApi service) {
+    public HealthView(StudentHealthEventServiceApi service, StudentServiceApi studentService) {
         this.service = service;
+        this.studentService = studentService;
         initPaginatedView();
     }
 
@@ -80,13 +83,13 @@ public class HealthView extends AbstractPaginatedView<StudentHealthEventMinDto> 
 
     @Override
     protected void openCreateDialog() {
-        new CreateStudentHealthEventDialog(this, service, this::refresh).open();
+        new CreateStudentHealthEventDialog(this, service, studentService, this::refresh).open();
     }
 
     public void edit(StudentHealthEventMinDto item) {
         StudentHealthEventDto dto = loadFull(item);
         if (dto != null) {
-            new UpdateStudentHealthEventDialog(this, service, dto, this::refresh).open();
+            new UpdateStudentHealthEventDialog(this, service, studentService, dto, this::refresh).open();
         }
     }
 
