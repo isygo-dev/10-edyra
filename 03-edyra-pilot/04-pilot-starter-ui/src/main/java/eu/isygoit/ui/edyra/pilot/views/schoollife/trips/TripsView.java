@@ -1,0 +1,27 @@
+package eu.isygoit.ui.edyra.pilot.views.schoollife.trips;
+
+import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.RouteScope;
+import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.events.SchoolEventView;
+import eu.isygoit.enums.IEnumEventCategory;
+import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import jakarta.annotation.security.PermitAll;
+import org.springframework.beans.factory.annotation.Autowired;
+
+@RouteScope
+@Route(value = "edyra-pilot/trips", layout = EdyraPilotMainLayout.class)
+@PermitAll
+public class TripsView extends SchoolEventView {
+
+    @Autowired
+    public TripsView(CalendarEventFacadeServiceApi calendarService,
+                     StaffServiceApi staffService,
+                     ParentServiceApi parentService) {
+        super(calendarService, staffService, parentService, IEnumEventCategory.Types.FIELD_TRIP,
+                "schoollife.trips.title", "schoollife.trips.subtitle", "schoollife.trips.create",
+                "schoollife.trips.search", "schoollife.trips.empty");
+    }
+}

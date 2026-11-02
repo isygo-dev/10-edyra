@@ -1,0 +1,28 @@
+package eu.isygoit.ui.edyra.pilot.views.schoollife.classcouncil;
+
+import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.RouteScope;
+import eu.isygoit.api.CalendarEventFacadeServiceApi;
+import eu.isygoit.api.ParentServiceApi;
+import eu.isygoit.api.StaffServiceApi;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.events.SchoolEventView;
+import eu.isygoit.enums.IEnumEventCategory;
+import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import jakarta.annotation.security.PermitAll;
+import org.springframework.beans.factory.annotation.Autowired;
+
+@RouteScope
+@Route(value = "edyra-pilot/class-councils", layout = EdyraPilotMainLayout.class)
+@PermitAll
+public class ClassCouncilView extends SchoolEventView {
+
+    @Autowired
+    public ClassCouncilView(CalendarEventFacadeServiceApi calendarService,
+                            StaffServiceApi staffService,
+                            ParentServiceApi parentService) {
+        super(calendarService, staffService, parentService, IEnumEventCategory.Types.CLASS_COUNCIL,
+                "schoollife.class-councils.title", "schoollife.class-councils.subtitle",
+                "schoollife.class-councils.create", "schoollife.class-councils.search",
+                "schoollife.class-councils.empty");
+    }
+}

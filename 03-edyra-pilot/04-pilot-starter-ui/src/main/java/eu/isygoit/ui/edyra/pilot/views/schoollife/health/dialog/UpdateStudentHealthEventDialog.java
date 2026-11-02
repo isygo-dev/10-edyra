@@ -1,0 +1,15 @@
+package eu.isygoit.ui.edyra.pilot.views.schoollife.health.dialog;
+
+import eu.isygoit.api.StudentHealthEventServiceApi;
+import eu.isygoit.dto.data.StudentHealthEventDto;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.health.HealthView;
+
+public final class UpdateStudentHealthEventDialog extends AbstractStudentHealthEventFormDialog {
+
+    public UpdateStudentHealthEventDialog(HealthView parent,
+                                          StudentHealthEventServiceApi service,
+                                          StudentHealthEventDto original,
+                                          Runnable onSuccess) {
+        super(parent, service, original, onSuccess);
+    }
+}
