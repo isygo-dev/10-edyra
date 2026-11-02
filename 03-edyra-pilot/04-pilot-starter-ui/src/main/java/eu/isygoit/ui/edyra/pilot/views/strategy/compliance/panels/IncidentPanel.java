@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
@@ -102,6 +103,7 @@ public class IncidentPanel extends VerticalLayout {
         searchField.addValueChangeListener(e -> filterItems());
 
         addButton.addClassName("toolbar-add-btn");
+        addButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addButton.addClickListener(e -> openCreateDialog());
 
         HorizontalLayout toolbar = new HorizontalLayout(searchField, toolbarActions());

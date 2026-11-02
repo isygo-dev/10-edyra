@@ -1,18 +1,13 @@
 package eu.isygoit.ui.edyra.pilot.views.schoollife.events;
 
-import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.HasDynamicTitle;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.api.ParentServiceApi;
@@ -21,6 +16,7 @@ import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.CreateEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.DeleteEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
@@ -40,12 +36,11 @@ public abstract class SchoolEventView extends ManagementVerticalView implements 
     private final String titleKey;
     private final String subtitleKey;
     private final String createKey;
-    private final String searchKey;
     private final String emptyKey;
 
     private final Div cards = new Div();
     private final ProgressBar loading = new ProgressBar();
-    private final TextField search = new TextField();
+    private final TextField search;
     private List<CalendarEventDto> events = new ArrayList<>();
 
     protected SchoolEventView(CalendarEventFacadeServiceApi calendarService,
@@ -64,60 +59,37 @@ public abstract class SchoolEventView extends ManagementVerticalView implements 
         this.titleKey = titleKey;
         this.subtitleKey = subtitleKey;
         this.createKey = createKey;
-        this.searchKey = searchKey;
         this.emptyKey = emptyKey;
 
-        setWidthFull();
-        setPadding(true);
-        setSpacing(true);
+        setSizeFull();
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
         addClassName("school-life-view");
-        add(buildHeader());
-        add(buildToolbar());
+
+        search = SchoolLifeViewSupport.searchField(searchKey);
+        search.addValueChangeListener(event -> render());
+
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
+        panel.add(SchoolLifeViewSupport.toolbar(search,
+                SchoolLifeViewSupport.toolbarPrimaryAction(createKey, VaadinIcon.PLUS_CIRCLE,
+                        () -> new CreateEventDialog(calendarService, LocalDate.now(),
+                                this::refresh, staffService, parentService, category).open())));
+
         loading.setIndeterminate(true);
         loading.setVisible(false);
         loading.setWidthFull();
-        add(loading);
-        cards.addClassName("school-life-cards");
+        panel.add(loading);
+        cards.addClassName("cards-grid");
         cards.setWidthFull();
-        add(cards);
+        panel.add(cards);
+        add(SchoolLifeViewSupport.header(titleKey, subtitleKey), panel);
         refresh();
-    }
-
-    private Component buildHeader() {
-        VerticalLayout header = new VerticalLayout();
-        header.setPadding(false);
-        header.setSpacing(false);
-        header.addClassName("school-life-header");
-        H2 title = new H2(I18n.t(titleKey));
-        title.addClassName("school-life-header__title");
-        Paragraph subtitle = new Paragraph(I18n.t(subtitleKey));
-        subtitle.addClassName("school-life-header__subtitle");
-        header.add(title, subtitle);
-        return header;
-    }
-
-    private Component buildToolbar() {
-        search.setLabel(I18n.t("common.filter.search"));
-        search.setPlaceholder(I18n.t(searchKey));
-        search.setPrefixComponent(VaadinIcon.SEARCH.create());
-        search.setClearButtonVisible(true);
-        search.setValueChangeMode(ValueChangeMode.LAZY);
-        search.addValueChangeListener(event -> render());
-
-        Button create = new Button(I18n.t(createKey), VaadinIcon.PLUS.create());
-        create.addClassName("toolbar-add-btn");
-        create.addClickListener(event -> new CreateEventDialog(calendarService, LocalDate.now(),
-                this::refresh, staffService, parentService, category).open());
-
-        HorizontalLayout toolbar = new HorizontalLayout(search, create);
-        toolbar.setWidthFull();
-        toolbar.setPadding(false);
-        toolbar.setSpacing(true);
-        toolbar.setAlignItems(Alignment.END);
-        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        toolbar.addClassName("school-life-toolbar");
-        return toolbar;
     }
 
     public final void refresh() {

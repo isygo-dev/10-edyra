@@ -2,23 +2,24 @@ package eu.isygoit.ui.edyra.pilot.views.schoollife.transport;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StudentTransportAssignmentServiceApi;
 import eu.isygoit.dto.data.StudentTransportAssignmentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -31,22 +32,26 @@ public class TransportSimulationView extends VerticalLayout {
 
     private final StudentTransportAssignmentServiceApi service;
     private final Grid<RouteLoad> grid = new Grid<>(RouteLoad.class, false);
+    private final TextField search = SchoolLifeViewSupport.searchField("transport.simulation.search");
+    private List<RouteLoad> routeLoads = List.of();
 
     @Autowired
     public TransportSimulationView(StudentTransportAssignmentServiceApi service) {
         this.service = service;
         setSizeFull();
+        setPadding(false);
+        setSpacing(false);
+        addClassName("management-view");
+        addClassName("administration-view");
         addClassName("school-life-view");
         addClassName("transport-simulation-view");
 
-        add(new H2(I18n.t("transport.simulation.title")));
-        add(new Paragraph(I18n.t("transport.simulation.subtitle")));
+        search.addValueChangeListener(event -> applyFilter());
 
-        Button refresh = new Button(I18n.t("common.action.refresh"), VaadinIcon.REFRESH.create());
-        refresh.addClickListener(event -> load());
-        Button assignments = new Button(I18n.t("transport.simulation.assignments"), VaadinIcon.BUS.create());
-        assignments.addClickListener(event -> getUI().ifPresent(ui -> ui.navigate("edyra-pilot/transport")));
-        add(new HorizontalLayout(refresh, assignments));
+        Button refresh = SchoolLifeViewSupport.toolbarAction("common.action.refresh", VaadinIcon.REFRESH,
+                this::load);
+        Button assignments = SchoolLifeViewSupport.toolbarAction("transport.simulation.assignments", VaadinIcon.BUS,
+                () -> getUI().ifPresent(ui -> ui.navigate("edyra-pilot/transport")));
 
         grid.addColumn(RouteLoad::routeCode).setHeader(I18n.t("transport.assignment.field.route"))
                 .setAutoWidth(true).setSortable(true);
@@ -55,8 +60,17 @@ public class TransportSimulationView extends VerticalLayout {
         grid.addColumn(RouteLoad::inactiveAssignments).setHeader(I18n.t("transport.simulation.inactive"))
                 .setAutoWidth(true);
         grid.setSizeFull();
-        add(grid);
-        expand(grid);
+
+        VerticalLayout panel = new VerticalLayout();
+        panel.setSizeFull();
+        panel.setPadding(false);
+        panel.setSpacing(false);
+        panel.addClassName("admin-panel");
+        panel.add(SchoolLifeViewSupport.toolbar(search, refresh, assignments), grid);
+        panel.expand(grid);
+
+        add(SchoolLifeViewSupport.header("transport.simulation.title", "transport.simulation.subtitle"), panel);
+        expand(panel);
         load();
     }
 
@@ -73,15 +87,24 @@ public class TransportSimulationView extends VerticalLayout {
                 long[] counts = loads.computeIfAbsent(routeCode, ignored -> new long[2]);
                 counts[assignment.isActive() ? 0 : 1]++;
             }
-            grid.setItems(loads.entrySet().stream()
+            routeLoads = loads.entrySet().stream()
                     .map(entry -> new RouteLoad(entry.getKey(), entry.getValue()[0], entry.getValue()[1]))
-                    .collect(Collectors.toList()));
+                    .collect(Collectors.toList());
+            applyFilter();
         } catch (Exception exception) {
             log.error("Cannot load route assignment simulation data", exception);
             Notification.show(I18n.t("transport.simulation.load.error", exception.getMessage()), 5000,
                             Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         }
+    }
+
+    private void applyFilter() {
+        String filter = search.getValue() == null ? ""
+                : search.getValue().trim().toLowerCase(Locale.ROOT);
+        grid.setItems(routeLoads.stream()
+                .filter(route -> filter.isEmpty() || route.routeCode().toLowerCase(Locale.ROOT).contains(filter))
+                .collect(Collectors.toList()));
     }
 
     public record RouteLoad(String routeCode, long activeAssignments, long inactiveAssignments) {
