@@ -422,6 +422,19 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_SERVICE = "SERVICE ";
     String C_QUANTITY = "QUANTITY";
     String C_CURRENCY = "CURRENCY";
+    String C_ROUTE_CODE = "ROUTE_CODE";
+    String C_PICKUP_LOCATION = "PICKUP_LOCATION";
+    String C_DROPOFF_LOCATION = "DROPOFF_LOCATION";
+    String C_MENU_CODE = "MENU_CODE";
+    String C_MEAL_DATE = "MEAL_DATE";
+    String C_MENU_DESCRIPTION = "MENU_DESCRIPTION";
+    String C_ALLERGENS = "ALLERGENS";
+    String C_PUBLISHED = "PUBLISHED";
+    String C_RESERVATION_STATUS = "RESERVATION_STATUS";
+    String C_BILLING_ENTRY_TYPE = "BILLING_ENTRY_TYPE";
+    String C_TRANSACTION_DATE = "TRANSACTION_DATE";
+    String C_PAYMENT_STATUS = "PAYMENT_STATUS";
+    String C_PRICE = "PRICE";
 
     /* ================================================================
      * Budget
@@ -544,6 +557,20 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_CANCELLATION_REASON = "CANCELLATION_REASON";
     String C_VIDEO_CONFERENCE_URL = "VIDEO_CONFERENCE_URL";
     String C_CALENDAR_EVENT = "CALENDAR_EVENT";
+    String C_STUDENT_CODE = "STUDENT_CODE";
+    String C_SCHOOL_CLASS_CODE = "SCHOOL_CLASS_CODE";
+    String C_ATTENDANCE_DATE = "ATTENDANCE_DATE";
+    String C_ATTENDANCE_STATUS = "ATTENDANCE_STATUS";
+    String C_ARRIVAL_TIME = "ARRIVAL_TIME";
+    String C_ATTENDANCE_NOTES = "ATTENDANCE_NOTES";
+    String C_RECORDED_BY = "RECORDED_BY";
+    String C_HEALTH_EVENT_AT = "HEALTH_EVENT_AT";
+    String C_HEALTH_EVENT_CATEGORY = "HEALTH_EVENT_CATEGORY";
+    String C_HEALTH_EVENT_STATUS = "HEALTH_EVENT_STATUS";
+    String C_GUARDIAN_NOTIFIED = "GUARDIAN_NOTIFIED";
+    String C_GUARDIAN_NOTIFIED_AT = "GUARDIAN_NOTIFIED_AT";
+    String C_FOLLOW_UP_DATE = "FOLLOW_UP_DATE";
+    String C_HANDLED_BY = "HANDLED_BY";
 
     /* ================================================================
      * Department / Service

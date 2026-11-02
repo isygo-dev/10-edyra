@@ -5,7 +5,7 @@ package eu.isygoit.enums;
  */
 public interface IEnumEventCategory {
 
-    int STR_ENUM_SIZE = 14; // "PARENT_MEETING" length
+    int STR_ENUM_SIZE = 14; // longest category name
 
     enum Types implements IEnum {
         MEETING("MEETING"),
@@ -13,6 +13,8 @@ public interface IEnumEventCategory {
         PROJECT("PROJECT"),
         SCHOOL_EVENT("SCHOOL_EVENT"),
         PARENT_MEETING("PARENT_MEETING"),
+        FIELD_TRIP("FIELD_TRIP"),
+        CLASS_COUNCIL("CLASS_COUNCIL"),
         OTHER("OTHER");
 
         private final String meaning;

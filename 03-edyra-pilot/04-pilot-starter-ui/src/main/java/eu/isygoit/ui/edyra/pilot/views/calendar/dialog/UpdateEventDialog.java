@@ -5,6 +5,7 @@ import eu.isygoit.api.ParentServiceApi;
 import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.dto.data.CalendarEventLinkedFileDto;
+import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import org.springframework.http.ResponseEntity;
@@ -20,13 +21,26 @@ public class UpdateEventDialog extends AbstractEventFormDialog {
                              Runnable onSuccess,
                              StaffServiceApi staffService,
                              ParentServiceApi parentService) {
+        this(service, original, onSuccess, staffService, parentService, null);
+    }
+
+    public UpdateEventDialog(CalendarEventFacadeServiceApi service,
+                             CalendarEventDto original,
+                             Runnable onSuccess,
+                             StaffServiceApi staffService,
+                             ParentServiceApi parentService,
+                             IEnumEventCategory.Types fixedCategory) {
         super(I18n.t("calendar.dialog.update.title", original.getTitle()), onSuccess,
-                "calendar.dialog.update", service, staffService, parentService);
+                "calendar.dialog.update", service, staffService, parentService, fixedCategory);
         this.original = original;
         setOkButtonText(I18n.t("calendar.dialog.update.button"));
 
         buildForm();
         fillFrom(original);
+        if (fixedCategory != null) {
+            categoryCombo.setValue(fixedCategory);
+            categoryCombo.setReadOnly(true);
+        }
 
         if (filesManager != null) {
             filesManager.setFiles(original.getAdditionalFiles() != null

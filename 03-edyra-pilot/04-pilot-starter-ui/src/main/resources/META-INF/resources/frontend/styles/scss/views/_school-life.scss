@@ -1,0 +1,46 @@
+.school-life-view {
+  min-width: 0;
+  width: 100%;
+}
+
+.school-life-header {
+  margin-bottom: var(--lumo-space-s);
+
+  &__title {
+    margin: 0;
+  }
+
+  &__subtitle {
+    color: var(--lumo-secondary-text-color);
+    margin: var(--lumo-space-xs) 0 0;
+  }
+}
+
+.school-life-toolbar {
+  align-items: flex-end;
+  gap: var(--lumo-space-m);
+}
+
+.school-life-cards {
+  display: grid;
+  gap: var(--lumo-space-m);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+
+.school-life-record-card,
+.school-life-event-card {
+  min-width: 0;
+}
+
+.school-life-record-card__row,
+.school-life-event-card__row {
+  align-items: center;
+  color: var(--lumo-secondary-text-color);
+}
+
+@media (max-width: 600px) {
+  .school-life-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

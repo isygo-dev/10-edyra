@@ -31,6 +31,7 @@ public class CalendarEventMinDto extends AuditableIdAssignableDto<Long>
         implements DayTimeSlot<LocalDateTime, IEnumTimeSlotStatus.Types> {
 
     // ── Affichage principal ──────────────────────────────────────────────
+    private String code;
     private String title;
     private String description;
     private IEnumEventCategory.Types category;   // icône / couleur de fond

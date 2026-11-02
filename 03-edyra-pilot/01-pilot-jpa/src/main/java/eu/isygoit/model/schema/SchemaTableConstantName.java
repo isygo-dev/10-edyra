@@ -63,6 +63,12 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_REGULATION = "T_REGULATION";
     String T_SETTINGS = "T_SETTINGS";
     String T_CALENDAR_EVENT = "T_CALENDAR_EVENT";
+    String T_STUDENT_ATTENDANCE = "T_STUDENT_ATTENDANCE";
+    String T_STUDENT_HEALTH_EVENT = "T_STUDENT_HEALTH_EVENT";
+    String T_STUDENT_TRANSPORT_ASSIGNMENT = "T_STUDENT_TRANSPORT_ASSIGNMENT";
+    String T_CANTEEN_MENU = "T_CANTEEN_MENU";
+    String T_CANTEEN_RESERVATION = "T_CANTEEN_RESERVATION";
+    String T_CANTEEN_BILLING_ENTRY = "T_CANTEEN_BILLING_ENTRY";
 
     /* ================================================================
      * Collection / join tables

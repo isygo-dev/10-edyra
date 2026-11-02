@@ -157,6 +157,12 @@ public class MockStore {
     final AtomicLong kpiIdGen = new AtomicLong(1L);
     final AtomicLong complianceIdGen = new AtomicLong(1L);
     final AtomicLong incidentIdGen = new AtomicLong(1L);
+    final AtomicLong studentAttendanceIdGen = new AtomicLong(1L);
+    final AtomicLong studentHealthEventIdGen = new AtomicLong(1L);
+    final AtomicLong studentTransportAssignmentIdGen = new AtomicLong(1L);
+    final AtomicLong canteenMenuIdGen = new AtomicLong(1L);
+    final AtomicLong canteenReservationIdGen = new AtomicLong(1L);
+    final AtomicLong canteenBillingEntryIdGen = new AtomicLong(1L);
     final AtomicLong retentionPolicyIdGen = new AtomicLong(1L);
     final AtomicLong riskAssessmentIdGen = new AtomicLong(1L);
     final AtomicLong reportIdGen = new AtomicLong(1L);
@@ -204,6 +210,12 @@ public class MockStore {
     final List<KpiDto> kpis = new ArrayList<>();
     final List<ComplianceDto> compliances = new ArrayList<>();
     final List<IncidentDto> incidents = new ArrayList<>();
+    final List<StudentAttendanceDto> studentAttendances = new ArrayList<>();
+    final List<StudentHealthEventDto> studentHealthEvents = new ArrayList<>();
+    final List<StudentTransportAssignmentDto> studentTransportAssignments = new ArrayList<>();
+    final List<CanteenMenuDto> canteenMenus = new ArrayList<>();
+    final List<CanteenReservationDto> canteenReservations = new ArrayList<>();
+    final List<CanteenBillingEntryDto> canteenBillingEntries = new ArrayList<>();
     final List<RetentionPolicyDto> retentionPolicies = new ArrayList<>();
     final List<RiskAssessmentDto> riskAssessments = new ArrayList<>();
     final List<ReportDto> reports = new ArrayList<>();
@@ -3839,6 +3851,30 @@ public class MockStore {
 
     public Optional<IncidentDto> findIncident(Long id) {
         return incidents.stream().filter(i -> i.getId().equals(id)).findFirst();
+    }
+
+    public Optional<StudentAttendanceDto> findStudentAttendance(Long id) {
+        return studentAttendances.stream().filter(item -> item.getId().equals(id)).findFirst();
+    }
+
+    public Optional<StudentHealthEventDto> findStudentHealthEvent(Long id) {
+        return studentHealthEvents.stream().filter(item -> item.getId().equals(id)).findFirst();
+    }
+
+    public Optional<StudentTransportAssignmentDto> findStudentTransportAssignment(Long id) {
+        return studentTransportAssignments.stream().filter(item -> item.getId().equals(id)).findFirst();
+    }
+
+    public Optional<CanteenMenuDto> findCanteenMenu(Long id) {
+        return canteenMenus.stream().filter(item -> item.getId().equals(id)).findFirst();
+    }
+
+    public Optional<CanteenReservationDto> findCanteenReservation(Long id) {
+        return canteenReservations.stream().filter(item -> item.getId().equals(id)).findFirst();
+    }
+
+    public Optional<CanteenBillingEntryDto> findCanteenBillingEntry(Long id) {
+        return canteenBillingEntries.stream().filter(item -> item.getId().equals(id)).findFirst();
     }
 
     public Optional<RetentionPolicyDto> findRetentionPolicy(Long id) {

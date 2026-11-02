@@ -52,6 +52,7 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
     final CalendarEventServiceApi service;
     final CalendarEventMultiFileServiceApi fileService;
     private final String messagePrefix;
+    private final IEnumEventCategory.Types fixedCategory;
 
     /* staff / parent lookups — constructor-injected, cached per dialog */
     private final StaffServiceApi staffService;
@@ -87,12 +88,23 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
                             CalendarEventFacadeServiceApi facade,
                             StaffServiceApi staffService,
                             ParentServiceApi parentService) {
+        this(title, onSuccess, messagePrefix, facade, staffService, parentService, null);
+    }
+
+    AbstractEventFormDialog(String title,
+                            Runnable onSuccess,
+                            String messagePrefix,
+                            CalendarEventFacadeServiceApi facade,
+                            StaffServiceApi staffService,
+                            ParentServiceApi parentService,
+                            IEnumEventCategory.Types fixedCategory) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.service = facade;
         this.fileService = facade;
         this.staffService = staffService;
         this.parentService = parentService;
+        this.fixedCategory = fixedCategory;
     }
 
     private static String nvl(String s) {
@@ -180,6 +192,10 @@ abstract class AbstractEventFormDialog extends PilotActionDialog {
         categoryCombo.setRequiredIndicatorVisible(true);
         categoryCombo.setItemLabelGenerator(c -> I18n.t("calendar.category." + c.name()));
         categoryCombo.setWidthFull();
+        if (fixedCategory != null) {
+            categoryCombo.setValue(fixedCategory);
+            categoryCombo.setReadOnly(true);
+        }
 
         statusCombo = new ComboBox<>(I18n.t("calendar.field.status"));
         statusCombo.setItems(IEnumTimeSlotStatus.Types.values());

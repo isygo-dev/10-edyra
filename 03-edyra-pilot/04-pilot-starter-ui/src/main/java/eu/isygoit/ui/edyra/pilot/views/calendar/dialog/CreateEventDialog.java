@@ -12,6 +12,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Objects;
 
 public class CreateEventDialog extends AbstractEventFormDialog {
 
@@ -20,8 +21,17 @@ public class CreateEventDialog extends AbstractEventFormDialog {
                              Runnable onSuccess,
                              StaffServiceApi staffService,
                              ParentServiceApi parentService) {
+        this(service, defaultDate, onSuccess, staffService, parentService, null);
+    }
+
+    public CreateEventDialog(CalendarEventFacadeServiceApi service,
+                             LocalDate defaultDate,
+                             Runnable onSuccess,
+                             StaffServiceApi staffService,
+                             ParentServiceApi parentService,
+                             IEnumEventCategory.Types fixedCategory) {
         super(I18n.t("calendar.dialog.create.title"), onSuccess, "calendar.dialog.create",
-                service, staffService, parentService);
+                service, staffService, parentService, fixedCategory);
         setOkButtonText(I18n.t("calendar.dialog.create.button"));
 
         buildForm();
@@ -35,7 +45,10 @@ public class CreateEventDialog extends AbstractEventFormDialog {
         startPicker.setValue(base);
         endPicker.setValue(base.plusHours(1));
         colorField.setValue(PilotUiPalette.PRIMARY);
-        categoryCombo.setValue(IEnumEventCategory.Types.MEETING);
+        categoryCombo.setValue(Objects.requireNonNullElse(fixedCategory, IEnumEventCategory.Types.MEETING));
+        if (fixedCategory != null) {
+            categoryCombo.setReadOnly(true);
+        }
         statusCombo.setValue(IEnumTimeSlotStatus.Types.SCHEDULED);
     }
 
