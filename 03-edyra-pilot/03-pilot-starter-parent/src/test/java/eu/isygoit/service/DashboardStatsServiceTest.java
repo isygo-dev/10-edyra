@@ -1,0 +1,156 @@
+package eu.isygoit.service;
+
+import eu.isygoit.dto.data.*;
+import eu.isygoit.repository.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class DashboardStatsServiceTest {
+
+    @Mock
+    private StudentRepository studentRepository;
+    @Mock
+    private TeacherRepository teacherRepository;
+    @Mock
+    private SchoolClassRepository schoolClassRepository;
+    @Mock
+    private IncidentRepository incidentRepository;
+    @Mock
+    private EnrollmentRepository enrollmentRepository;
+    @Mock
+    private PaymentRepository paymentRepository;
+    @Mock
+    private BudgetRepository budgetRepository;
+    @Mock
+    private StaffRepository staffRepository;
+    @Mock
+    private TimeTableSlotRepository timeTableSlotRepository;
+    @Mock
+    private SubjectRepository subjectRepository;
+    @Mock
+    private RoomRepository roomRepository;
+    @Mock
+    private TimeTableRepository timeTableRepository;
+    @Mock
+    private ProjectRepository projectRepository;
+
+    @InjectMocks
+    private DashboardStatsService dashboardStatsService;
+
+    private final String TENANT = "test-tenant";
+
+    @BeforeEach
+    void setUp() {
+        MockitoAnnotations.openMocks(this);
+    }
+
+    @Test
+    void testGetExecutiveOverview() {
+        when(studentRepository.countActiveStudents(TENANT)).thenReturn(100L);
+        when(teacherRepository.countActiveTeachers(TENANT)).thenReturn(10L);
+        when(schoolClassRepository.countActiveByTenant(TENANT)).thenReturn(5L);
+        when(incidentRepository.countActiveIncidents(TENANT)).thenReturn(2L);
+        when(enrollmentRepository.countByStatus(TENANT)).thenReturn(Collections.emptyList());
+
+        ExecutiveOverviewStatsDto result = dashboardStatsService.getExecutiveOverview(TENANT);
+
+        assertNotNull(result);
+        assertEquals(100L, result.getTotalStudents());
+        assertEquals(10L, result.getTotalTeachers());
+        assertEquals(5L, result.getTotalClasses());
+        assertEquals(2L, result.getActiveIncidents());
+        assertNull(result.getAttendanceRate()); // MISSING
+    }
+
+    @Test
+    void testGetEnrollmentStats() {
+        EnrollmentRepository.StatusCountView status1 = mock(EnrollmentRepository.StatusCountView.class);
+        when(status1.getStatus()).thenReturn("CONFIRMED");
+        when(status1.getCount()).thenReturn(80L);
+
+        EnrollmentRepository.StatusCountView status2 = mock(EnrollmentRepository.StatusCountView.class);
+        when(status2.getStatus()).thenReturn("PROMISE");
+        when(status2.getCount()).thenReturn(20L);
+
+        when(enrollmentRepository.countByStatus(TENANT)).thenReturn(Arrays.asList(status1, status2));
+        when(enrollmentRepository.countByLevel(TENANT)).thenReturn(Collections.emptyList());
+
+        EnrollmentStatsDto result = dashboardStatsService.getEnrollmentStats(TENANT, LocalDate.now(), LocalDate.now());
+
+        assertNotNull(result);
+        assertEquals(0.8, result.getYield(), 0.001); // 80 / 100
+        assertEquals(2, result.getStatusBreakdown().size());
+    }
+
+    @Test
+    void testGetAcademicStats() {
+        when(subjectRepository.countByTenant(TENANT)).thenReturn(15L);
+        when(roomRepository.countByTenant(TENANT)).thenReturn(10L);
+        when(timeTableRepository.countActiveByTenant(TENANT)).thenReturn(3L);
+
+        AcademicStatsDto result = dashboardStatsService.getAcademicStats(TENANT);
+
+        assertNotNull(result);
+        assertEquals(15L, result.getTotalSubjects());
+        assertEquals(10L, result.getTotalRooms());
+        assertEquals(3L, result.getActiveTimetables());
+        assertNull(result.getAverageGrade()); // MISSING
+    }
+
+    @Test
+    void testGetFinanceStats() {
+        when(paymentRepository.sumAmountByTenant(anyString(), any(), any())).thenReturn(new BigDecimal("5000"));
+        
+        BudgetRepository.BudgetSummaryView summary = mock(BudgetRepository.BudgetSummaryView.class);
+        when(summary.getPlanned()).thenReturn(new BigDecimal("10000"));
+        when(summary.getActual()).thenReturn(new BigDecimal("6000"));
+        
+        when(budgetRepository.findSummaryByTenant(TENANT)).thenReturn(summary);
+        when(budgetRepository.findTrendsByTenant(TENANT)).thenReturn(Collections.emptyList());
+
+        FinanceStatsDto result = dashboardStatsService.getFinanceStats(TENANT, LocalDate.now().minusMonths(1), LocalDate.now());
+
+        assertNotNull(result);
+        assertEquals(new BigDecimal("5000"), result.getTotalRevenue());
+        assertEquals(new BigDecimal("10000"), result.getPlannedBudget());
+        assertEquals(60.0, result.getBudgetUsedPercentage(), 0.001);
+    }
+
+    @Test
+    void testGetStaffStats() {
+        when(staffRepository.countActiveStaff(TENANT)).thenReturn(50L);
+        when(teacherRepository.countActiveTeachers(TENANT)).thenReturn(40L);
+        when(timeTableSlotRepository.findWorkloadByDepartment(TENANT)).thenReturn(Collections.emptyList());
+
+        StaffStatsDto result = dashboardStatsService.getStaffStats(TENANT);
+
+        assertNotNull(result);
+        assertEquals(50L, result.getTotalStaff());
+        assertEquals(40L, result.getTotalTeachers());
+    }
+
+    @Test
+    void testGetOperationsStats() {
+        when(projectRepository.count()).thenReturn(5L);
+
+        OperationsStatsDto result = dashboardStatsService.getOperationsStats(TENANT);
+
+        assertNotNull(result);
+        assertEquals(5L, result.getActiveProjects());
+        assertEquals(0.0, result.getRoomUtilizationRate()); // Currently placeholder
+    }
+}
