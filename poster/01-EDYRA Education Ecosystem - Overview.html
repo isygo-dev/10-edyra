@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EDYRA — Écosystème éducatif</title>
+    <meta name="description" content="EDYRA — EDYRA — &#201;cosyst&#232;me &#233;ducatif. Document de conception et p&#233;rim&#232;tre fonctionnel cible.">
 
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
@@ -834,6 +835,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="edyra-spec.css">
 </head>
 
 <body>
@@ -845,13 +847,14 @@
         <header>
             <div>
                 <span class="brand">ED<span>Y</span>RA</span>
-                <span class="brand-label">Education Ecosystem</span>
+                <span class="brand-label">Écosystème éducatif</span>
             </div>
             <div class="edition">
                 <span class="edition-dot"></span>
                 Édition 2026
             </div>
         </header>
+        <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations, contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR appuient la décision et nécessitent une validation humaine.</aside>
 
         <!-- HERO -->
         <section class="hero">
@@ -872,8 +875,8 @@
                     et reconnecte direction, enseignants, élèves et familles
                     autour d'une même expérience digitale, enrichie d'analyses
                     prédictives et d'intégrations transparentes. Chaque acteur retrouve son espace dédié,
-                    tout en s'appuyant sur un socle de données unique qui garantit la cohérence de l'information
-                    entre la salle de classe, le bureau de direction et le foyer familial.
+                    avec des informations partagées selon les droits de chacun. Les données restent contextualisées
+                    et leur synchronisation dépend des systèmes et des intégrations retenus.
                 </p>
 
                 <div class="slogan-box">
@@ -891,7 +894,7 @@
 
                 <div class="core">
                     <div class="core-name">ED<span>Y</span>RA</div>
-                    <div class="core-label">One ecosystem</div>
+                    <div class="core-label">Un écosystème</div>
                 </div>
 
                 <div class="node n1">
@@ -960,12 +963,12 @@
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>
                     </svg>
                 </span>
-                <h3>EDYRA libère</h3>
-                <p>Un écosystème unique qui réunit direction, enseignants, élèves et familles, enrichi d'analyses
-                    prédictives et d'intégrations transparentes. Fini la dispersion. Chaque acteur retrouve son espace,
-                    l'établissement est piloté en toute clarté, et les données deviennent des leviers de décision.
-                    Les tâches répétitives sont automatisées, les échanges sont centralisés et sécurisés, et chaque
-                    signal faible détecté se transforme en action concrète grâce à des recommandations adaptées.</p>
+                <h3>EDYRA crée de la continuité</h3>
+                <p>EDYRA vise à rapprocher les usages de la direction, des équipes pédagogiques, des élèves et des
+                    familles. Des espaces métier complémentaires peuvent faciliter le partage d’informations, sous
+                    réserve de règles d’accès, de qualité des données et d’intégrations définies avec l’établissement.
+                    Les analyses et recommandations constituent une aide au suivi et restent soumises à une validation
+                    humaine.</p>
             </div>
         </section>
 
@@ -990,11 +993,11 @@
                     <div class="module-name">EDYRA <span>VUE</span></div>
                     <div class="module-verb">Comprendre</div>
                     <div class="module-tag">Élèves · Parents</div>
-                    <p class="desc">Suivez le parcours en toute transparence. Notes, absences, agenda et communications
-                        en temps réel. Élèves et familles gagnent en autonomie grâce à des indicateurs de progression
-                        clairs et des notifications personnalisées à chaque étape.</p>
+                    <p class="desc">Un espace envisagé pour consulter les informations scolaires publiées à l’élève et
+                        à sa famille : résultats, absences, agenda et communications, selon les habilitations et la
+                        fréquence de mise à jour des systèmes sources.</p>
                     <ul class="features">
-                        <li>Bulletins et relevés en temps réel</li>
+                        <li>Consultation des bulletins et relevés publiés</li>
                         <li>Messagerie sécurisée avec les enseignants</li>
                         <li>Agenda partagé et notifications</li>
                         <li>Justification d'absence en ligne</li>
@@ -1041,15 +1044,15 @@
                     <div class="module-name">EDYRA <span>PILOT</span></div>
                     <div class="module-verb">Décider</div>
                     <div class="module-tag">Direction</div>
-                    <p class="desc">Le cockpit stratégique de l'établissement : vision 360° et décisions éclairées. La
-                        direction suit en temps réel effectifs, résultats et budget, et génère automatiquement les
-                        rapports attendus par les autorités académiques.</p>
+                    <p class="desc">Un espace de pilotage destiné à rassembler les indicateurs disponibles sur
+                        l’établissement. Leur périmètre, leur provenance et leur fréquence de mise à jour dépendent des
+                        données sources, des règles métier et des modules effectivement déployés.</p>
                     <ul class="features">
                         <li>Tableaux de bord personnalisables</li>
                         <li>Gestion des ressources et des classes</li>
                         <li>Statistiques et rapports exportables</li>
                         <li>Planification stratégique et suivi budgétaire</li>
-                        <li>Conformité RGPD et gestion des accès (RBAC)</li>
+                        <li>Habilitations et exigences de protection des données à définir</li>
                     </ul>
                 </article>
 
@@ -1069,13 +1072,13 @@
                     <div class="module-name">EDYRA <span>RADAR</span></div>
                     <div class="module-verb">Anticiper</div>
                     <div class="module-tag">Direction · Management</div>
-                    <p class="desc">Détectez les signaux faibles avant qu'ils ne deviennent des problèmes. Analyse
-                        prédictive et alertes intelligentes. Les modèles croisent notes, absences et comportements pour
-                        orienter les moyens de soutien vers les élèves et les classes qui en ont le plus besoin.</p>
+                    <p class="desc">Une capacité d’analyse envisagée pour faire ressortir des tendances ou des
+                        situations à examiner à partir de données autorisées. Les résultats doivent être contextualisés
+                        et vérifiés par un professionnel habilité ; ils ne constituent pas une décision automatisée.</p>
                     <ul class="features">
-                        <li>Détection des risques de décrochage</li>
-                        <li>Analyse des tendances et KPI avancés</li>
-                        <li>Alertes automatiques et recommandations</li>
+                        <li>Repérage de situations nécessitant une attention particulière</li>
+                        <li>Analyse de tendances selon les données disponibles</li>
+                        <li>Alertes et recommandations à valider</li>
                         <li>Rapports de performance par classe et établissement</li>
                         <li>Recommandations personnalisées de remédiation</li>
                     </ul>
@@ -1094,15 +1097,15 @@
                     <div class="module-name">EDYRA <span>SPARK</span></div>
                     <div class="module-verb">Agir</div>
                     <div class="module-tag">Tous (Mobile)</div>
-                    <p class="desc">La puissance d'EDYRA en mobilité. Réactive, intuitive, toujours accessible, même
-                        sans connexion internet. Enseignants et familles retrouvent en un geste l'appel de classe, la
-                        messagerie ou le suivi des résultats.</p>
+                    <p class="desc">Une expérience adaptée aux usages sur téléphone et tablette. Les fonctions
+                        disponibles hors connexion, les données conservées sur l’appareil et leur synchronisation
+                        devront être définies et validées pour chaque parcours.</p>
                     <ul class="features">
-                        <li>Interface ultra-légère et rapide</li>
-                        <li>Notifications push intelligentes</li>
-                        <li>Accès hors-ligne aux informations clés</li>
-                        <li>Gestion des présences et appel en un geste</li>
-                        <li>KPI simplifiés pour la direction en mobilité</li>
+                        <li>Interface adaptée aux écrans mobiles</li>
+                        <li>Préférences de notification à définir</li>
+                        <li>Fonctions hors connexion à cadrer</li>
+                        <li>Accès mobile aux fonctions autorisées</li>
+                        <li>Indicateurs adaptés aux besoins de la direction</li>
                     </ul>
                 </article>
 
@@ -1120,15 +1123,15 @@
                     <div class="module-name">EDYRA <span>HUB</span></div>
                     <div class="module-verb">Connecter</div>
                     <div class="module-tag">DSI · Partenaires</div>
-                    <p class="desc">Reliez EDYRA à votre écosystème existant. API, SSO, ENT, comptabilité, et bien
-                        plus. Une documentation interactive Swagger/OpenAPI et un SDK de connecteurs personnalisés
-                        réduisent fortement les délais de mise en œuvre pour les équipes DSI.</p>
+                    <p class="desc">Une capacité d’intégration pour définir les échanges avec les systèmes retenus par
+                        l’établissement. Protocoles, connecteurs, flux, responsabilités et documentation doivent être
+                        précisés et validés avec les équipes techniques concernées.</p>
                     <ul class="features">
-                        <li>API REST et webhooks</li>
-                        <li>SSO (SAML, OAuth2) et annuaires LDAP/AD</li>
-                        <li>Connecteurs ENT, comptabilité, SMS, email</li>
-                        <li>Synchronisation planifiée des données</li>
-                        <li>Tableau de bord des flux et alertes d'échec</li>
+                        <li>Interfaces et flux à documenter</li>
+                        <li>Authentification fédérée selon les systèmes retenus</li>
+                        <li>Connecteurs à confirmer avec les partenaires</li>
+                        <li>Fréquence et règles de synchronisation à définir</li>
+                        <li>Supervision et traitement des erreurs à spécifier</li>
                     </ul>
                 </article>
 
@@ -1151,9 +1154,9 @@
                         </svg>
                     </div>
                     <h4>Direction</h4>
-                    <p>Pilotage stratégique, vision globale, décisions éclairées grâce à PILOT et RADAR. Elle suit ses
-                        indicateurs clés au quotidien et anticipe les besoins en ressources avant qu'ils ne deviennent
-                        critiques.</p>
+                    <p>Suit les indicateurs et les activités opérationnelles accessibles dans PILOT. Les analyses de
+                        RADAR peuvent contribuer à l’examen des tendances, sous réserve de données fiables et d’une
+                        validation humaine.</p>
                 </div>
 
                 <div class="actor-item">
@@ -1165,9 +1168,8 @@
                         </svg>
                     </div>
                     <h4>Enseignants</h4>
-                    <p>Moins de paperasse, plus de temps pour préparer et transmettre grâce à STUDIO. Ils saisissent
-                        notes et absences en quelques clics et communiquent directement avec les familles depuis une
-                        messagerie intégrée.</p>
+                    <p>Utilisent STUDIO pour préparer les activités pédagogiques, saisir les évaluations et suivre les
+                        informations liées à leurs classes, selon les fonctions et habilitations déployées.</p>
                 </div>
 
                 <div class="actor-item">
@@ -1178,9 +1180,8 @@
                         </svg>
                     </div>
                     <h4>Élèves</h4>
-                    <p>Un suivi personnalisé qui valorise les progrès et donne du sens au parcours avec VUE. Ils
-                        consultent leur agenda, leurs devoirs et leurs compétences acquises, et reçoivent des
-                        notifications à chaque étape importante.</p>
+                    <p>Peuvent consulter les informations publiées dans VUE, telles que l’agenda, les devoirs et les
+                        résultats, selon les règles de publication et les droits associés à leur compte.</p>
                 </div>
 
                 <div class="actor-item">
@@ -1193,9 +1194,8 @@
                         </svg>
                     </div>
                     <h4>Familles</h4>
-                    <p>Transparence et lien direct avec l'établissement pour accompagner l'enfant au quotidien. Elles
-                        justifient une absence en ligne, échangent avec les enseignants et reçoivent les communications
-                        officielles en temps réel.</p>
+                    <p>Peuvent consulter les informations accessibles sur la scolarité de l’enfant et utiliser les
+                        démarches ou canaux de communication activés par l’établissement.</p>
                 </div>
             </div>
         </section>

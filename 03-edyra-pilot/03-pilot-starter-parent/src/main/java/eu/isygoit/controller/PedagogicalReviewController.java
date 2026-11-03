@@ -53,6 +53,12 @@ public class PedagogicalReviewController extends ControllerUtils implements Peda
     }
 
     @Override
+    public List<PedagogicalAssessmentDto> listAssessments(String periodCode, String schoolLevelCode,
+                                                         String classCode, String subjectCode) {
+        return service.listAssessments(tenant(), periodCode, schoolLevelCode, classCode, subjectCode);
+    }
+
+    @Override
     public int recordResults(Long id, @RequestBody AcademicAssessmentResultCreateDto request) {
         return service.recordResults(tenant(), id, request);
     }
@@ -66,6 +72,11 @@ public class PedagogicalReviewController extends ControllerUtils implements Peda
     @Override
     public ImprovementActionDto createAction(@RequestBody ImprovementActionCreateDto request) {
         return service.createAction(tenant(), request);
+    }
+
+    @Override
+    public ImprovementActionDto updateActionStatus(Long id, @RequestBody ImprovementActionStatusUpdateDto request) {
+        return service.updateActionStatus(tenant(), id, request);
     }
 
     private String tenant() {

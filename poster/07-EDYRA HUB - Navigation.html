@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EDYRA HUB – Documentation du menu</title>
+    <meta name="description" content="EDYRA — EDYRA HUB – Documentation du menu. Document de conception et p&#233;rim&#232;tre fonctionnel cible.">
 
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
@@ -386,6 +387,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="edyra-spec.css">
 </head>
 
 <body>
@@ -394,18 +396,18 @@
         <header>
             <div>
                 <span class="brand">ED<span>Y</span>RA</span>
-                <span class="brand-label">Education Ecosystem</span>
+                <span class="brand-label">Écosystème éducatif</span>
             </div>
             <div class="edition"><span class="edition-dot"></span> Édition 2026</div>
         </header>
+        <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations, contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR appuient la décision et nécessitent une validation humaine.</aside>
 
         <div class="page-title">
             <div class="badge-module">🔌 Connecteur &amp; intégrations</div>
             <h1>Navigation · <span>EDYRA HUB</span></h1>
             <p>
-                Documentation complète du menu de la couche d'intégration. Chaque élément est présenté
-                avec sa section, son objectif principal et son usage concret pour relier EDYRA
-                à votre système d'information en toute sécurité.
+                Structure proposée pour les vues d’intégration de HUB. Les interfaces, protocoles et flux affichés
+                sont indicatifs et devront être définis avec les partenaires techniques concernés.
             </p>
         </div>
 
@@ -420,12 +422,12 @@
                     <span class="name">Tableau de bord des flux</span></div>
                 <div class="route">/edyra-hub/dashboard</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Superviser l'état de santé des intégrations : connecteurs actifs, volumes échangés,
-                    erreurs récentes, avec un indicateur de disponibilité par connecteur. Les widgets peuvent être
-                    filtrés par partenaire ou par type de flux.
+                <div class="desc">Vue envisagée pour consulter l’état des intégrations, les volumes échangés et les
+                    erreurs remontées par les systèmes. Les indicateurs et filtres dépendront des journaux et
+                    informations effectivement disponibles.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Point d'entrée quotidien pour la DSI afin de vérifier que
-                    les échanges fonctionnent, détecter les incidents et relancer une synchronisation en échec.
+                <div class="usage"><strong>Usage cible :</strong> Aider la DSI à examiner les flux et à diagnostiquer
+                    les incidents, selon les fonctions de supervision retenues.
                 </div>
             </div>
             <div class="menu-card">
@@ -435,12 +437,12 @@
                     <span class="name">Journal d'activité</span></div>
                 <div class="route">/edyra-hub/logs</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter l'historique détaillé des échanges (requêtes, réponses, codes d'erreur,
-                    temps de traitement) à des fins d'audit et de débogage. Les entrées sont filtrables par connecteur,
-                    par période ou par niveau de sévérité.
+                <div class="desc">Consulter, si la journalisation est mise en place, les informations conservées sur les
+                    échanges et leurs erreurs. Le niveau de détail, la durée de conservation et les filtres restent à
+                    définir avec les exigences de sécurité et de conformité.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Diagnostic des incidents avec un partenaire technique,
-                    traçabilité des flux à des fins de conformité, export pour analyse ou transmission au support.
+                <div class="usage"><strong>Usage cible :</strong> Faciliter l’analyse d’incidents et les échanges avec
+                    le support, dans le respect des règles de conservation et d’accès.
                 </div>
             </div>
         </div>
@@ -456,12 +458,12 @@
                     <span class="name">Catalogue de connecteurs</span></div>
                 <div class="route">/edyra-hub/connectors</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Parcourir et activer les connecteurs pré-bâtis vers les outils tiers, sans
-                    développement, à partir d'un catalogue organisé par catégorie (ENT, comptabilité, messagerie, RH).
-                    Chaque fiche connecteur précise ses prérequis et son niveau de support.
+                <div class="desc">Présenter les intégrations étudiées ou disponibles, classées par catégorie. La
+                    disponibilité de connecteurs prêts à l’emploi, leurs prérequis et leur niveau de support sont à
+                    confirmer pour chaque partenaire.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Activation d'une intégration en quelques clics,
-                    configuration des paramètres de connexion, test en environnement sandbox avant mise en production.
+                <div class="usage"><strong>Usage cible :</strong> Aider à évaluer une intégration et à documenter ses
+                    prérequis avant toute configuration ou mise en service.
                 </div>
             </div>
             <div class="menu-card">
@@ -471,12 +473,12 @@
                     <span class="name">ENT &amp; scolarité</span></div>
                 <div class="route">/edyra-hub/ent</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Synchroniser les données avec l'Espace Numérique de Travail et les logiciels de vie
-                    scolaire (notes, absences, emplois du temps) selon une fréquence configurable. Le mapping des champs
-                    peut être ajusté pour s'adapter aux spécificités de chaque ENT académique.
+                <div class="desc">Cadrer les échanges éventuellement requis avec un ENT ou un logiciel de vie scolaire :
+                    données, sens des flux, fréquence, correspondance des champs et règles de rapprochement, selon les
+                    possibilités des systèmes concernés.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Alignement des comptes et des emplois du temps, remontée des
-                    données scolaires vers l'ENT, contrôle des écarts avant validation.
+                <div class="usage"><strong>Usage cible :</strong> Documenter les besoins d’interopérabilité et les
+                    contrôles nécessaires avant de réaliser et valider un échange.
                 </div>
             </div>
             <div class="menu-card">
@@ -486,12 +488,12 @@
                     <span class="name">Comptabilité</span></div>
                 <div class="route">/edyra-hub/accounting</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Relier EDYRA au logiciel comptable (Sage, CEGID et équivalents) pour la facturation,
-                    les paiements et le suivi budgétaire, avec rapprochement automatique via identifiants uniques. Les
-                    écarts de facturation sont signalés avant validation pour éviter les erreurs de rapprochement.
+                <div class="desc">Étudier un éventuel échange avec un logiciel comptable. Les données concernées, les
+                    identifiants de rapprochement, les contrôles et les modalités de validation doivent être convenus
+                    avec les équipes responsables et l’éditeur tiers.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Export des écritures comptables, rapprochement des
-                    paiements, synchronisation des budgets et suivi des impayés.
+                <div class="usage"><strong>Usage cible :</strong> Décrire les besoins de transfert ou de rapprochement
+                    comptable, sans présumer de leur automatisation ni de leur disponibilité.
                 </div>
             </div>
             <div class="menu-card">
@@ -501,12 +503,11 @@
                     <span class="name">SMS &amp; e-mail</span></div>
                 <div class="route">/edyra-hub/messaging</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Configurer les passerelles d'envoi de notifications par SMS et par courriel aux
-                    familles, avec gestion de plusieurs fournisseurs en parallèle pour assurer la continuité de service.
-                    Les gabarits sont personnalisables par type d'événement (absence, retard de paiement, alerte RADAR).
+                <div class="desc">Définir, si ces canaux sont retenus, les fournisseurs, événements, destinataires,
+                    préférences et contenus des messages, ainsi que les règles de protection des données associées.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Paramétrage des fournisseurs, création de gabarits de
-                    messages, suivi de la délivrabilité et des taux d'échec d'envoi.
+                <div class="usage"><strong>Usage cible :</strong> Cadrer les communications sortantes et leurs règles
+                    de suivi, sous réserve des services tiers et consentements requis.
                 </div>
             </div>
         </div>
@@ -522,12 +523,12 @@
                     <span class="name">API REST</span></div>
                 <div class="route">/edyra-hub/api</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Accéder à la documentation interactive (Swagger/OpenAPI) de l'API et tester les points
-                    d'accès en direct depuis le navigateur, avec un historique des versions et un changelog détaillé. Un
-                    mode GraphQL est disponible pour les intégrations nécessitant des requêtes ciblées.
+                <div class="desc">Documenter les interfaces d’échange qui seraient effectivement développées. Les
+                    protocoles, ressources exposées, versions, environnements de test et outils de documentation restent
+                    à définir selon le périmètre et les exigences de sécurité.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Intégration sur mesure, exploration des ressources
-                    disponibles, essais de requêtes en environnement sandbox avant mise en production.
+                <div class="usage"><strong>Usage cible :</strong> Fournir aux équipes techniques les informations
+                    nécessaires à une intégration validée.
                 </div>
             </div>
             <div class="menu-card">
@@ -537,12 +538,12 @@
                     <span class="name">Webhooks</span></div>
                 <div class="route">/edyra-hub/webhooks</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Déclencher des notifications automatiques vers des systèmes externes lors d'événements
-                    EDYRA (nouvel élève, alerte RADAR, mise à jour de facture), avec mécanisme de nouvelle tentative en
-                    cas d'échec. Chaque webhook peut être signé pour garantir l'authenticité de l'expéditeur.
+                <div class="desc">Étudier l’émission d’événements vers des systèmes externes. Les événements pris en
+                    charge, tentatives de reprise, signatures et modalités de validation devront être spécifiés pour
+                    chaque intégration.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Abonnement aux événements pertinents, configuration des URL
-                    de rappel, suivi des envois et de leur taux de succès.
+                <div class="usage"><strong>Usage cible :</strong> Décrire les événements et les modalités de réception
+                    nécessaires à une intégration, une fois ces mécanismes spécifiés et implémentés.
                 </div>
             </div>
             <div class="menu-card">
@@ -552,12 +553,12 @@
                     <span class="name">Clés API</span></div>
                 <div class="route">/edyra-hub/api-keys</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer les identifiants d'accès aux API : création, portée des droits, rotation et
-                    révocation, avec quotas d'appels configurables par clé pour éviter les abus. Chaque clé peut être
-                    restreinte à une liste d'adresses IP autorisées.
+                <div class="desc">Spécifier le mode d’authentification des intégrations, la portée des droits, la
+                    durée de vie des identifiants, leur révocation et les protections contre les usages non autorisés.
+                    Les mécanismes précis dépendront de l’architecture retenue.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Sécurisation des intégrations, attribution de droits limités
-                    par partenaire, renouvellement périodique des clés et révocation immédiate en cas de compromission.
+                <div class="usage"><strong>Usage cible :</strong> Encadrer la gestion des accès techniques et les
+                    responsabilités des équipes qui administrent les intégrations.
                 </div>
             </div>
         </div>
@@ -573,12 +574,12 @@
                     <span class="name">SSO &amp; authentification</span></div>
                 <div class="route">/edyra-hub/sso</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Configurer l'authentification unique (SAML 2.0, OAuth2) et fédérer les identités de
-                    l'établissement avec les annuaires LDAP/Active Directory existants. La correspondance des rôles et
-                    permissions est synchronisée automatiquement lors de la connexion.
+                <div class="desc">Définir les options d’authentification fédérée compatibles avec le fournisseur
+                    d’identité retenu. La correspondance des rôles, la révocation des accès et les responsabilités
+                    d’administration doivent être documentées et testées.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Connexion des annuaires, paramétrage des fournisseurs
-                    d'identité, gestion fine des accès et des rôles par groupe d'utilisateurs.
+                <div class="usage"><strong>Usage cible :</strong> Documenter le parcours de connexion et la gestion des
+                    accès en fonction du fournisseur d’identité et des rôles validés.
                 </div>
             </div>
             <div class="menu-card">
@@ -588,12 +589,12 @@
                     <span class="name">Synchronisation</span></div>
                 <div class="route">/edyra-hub/sync</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Planifier et contrôler les synchronisations de données entre EDYRA et les systèmes
-                    reliés, avec un calendrier de fréquence par connecteur (temps réel, horaire, quotidien). Un journal
-                    détaillé conserve la trace de chaque exécution pour audit.
+                <div class="desc">Définir la planification et le suivi des échanges selon les capacités des systèmes
+                    reliés. La fréquence, les données échangées, la gestion des erreurs et les besoins de journalisation
+                    sont à convenir pour chaque flux.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Programmation des tâches de synchronisation, gestion des
-                    conflits et des doublons, relance manuelle des flux en cas d'échec.
+                <div class="usage"><strong>Usage cible :</strong> Définir les règles de planification, de rapprochement
+                    et de reprise à appliquer à chaque flux, après validation technique et métier.
                 </div>
             </div>
         </div>

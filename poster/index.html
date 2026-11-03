@@ -2,1213 +2,1433 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <title>EDYRA — Portail de présentation du projet</title>
-
-    <link href="https://fonts.googleapis.com" rel="preconnect">
-    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description"
+          content="EDYRA : vision produit, périmètre fonctionnel et exigences cibles d’un écosystème éducatif intégré.">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>EDYRA — Présentation &amp; spécification fonctionnelle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
-
     <style>
         :root {
-            --bg: #f8fafc;
-            --card: #ffffff;
-            --card-hover: #f1f5f9;
-            --text: #0f172a;
+            color-scheme: light;
+            --ink: #15233b;
+            --ink-soft: #31415b;
             --muted: #64748b;
-            --muted-2: #94a3b8;
-            --gold: #2563eb;
-            --gold-light: #3b82f6;
-            --gold-deep: #1d4ed8;
-            --blue: #0891b2;
-            --purple: #a855f7;
-            --green: #22c55e;
-            --red: #ef4444;
-            --border: #e2e8f0;
-            --border-gold: #bfdbfe;
+            --muted-light: #8290a4;
+            --blue: #315fe8;
+            --blue-dark: #2449bd;
+            --blue-pale: #edf2ff;
+            --teal: #087f8c;
+            --teal-pale: #eaf8f8;
+            --line: #e3e9f1;
+            --surface: #ffffff;
+            --canvas: #f5f7fb;
+            --green: #27775d;
+            --green-pale: #eaf6f0;
+            --amber: #94620d;
+            --amber-pale: #fff6e5;
+            --shadow: 0 18px 55px rgba(27, 45, 78, .08);
+            font-family: "Inter", "Segoe UI", sans-serif;
+            color: var(--ink);
+            background: var(--canvas);
+            scroll-behavior: smooth;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
-            margin: 0;
-            padding: 0;
         }
 
         body {
-            min-height: 100vh;
-            background: radial-gradient(circle at 80% 0%, rgba(37, 99, 235, .06), transparent 40%),
-            radial-gradient(circle at 10% 90%, rgba(8, 145, 178, .05), transparent 40%),
-            var(--bg);
-            font-family: "Inter", sans-serif;
-            color: var(--text);
-            display: flex;
-            justify-content: center;
-            padding: 32px;
+            margin: 0;
+            padding: 0 24px 48px;
+            background:
+                radial-gradient(ellipse at 82% 0, rgba(49, 95, 232, .08), transparent 34rem),
+                var(--canvas);
+            color: var(--ink);
+            font-size: 15px;
+            line-height: 1.65;
         }
 
         a {
-            color: inherit;
+            color: var(--blue-dark);
+            text-underline-offset: 3px;
         }
 
-        .poster {
-            width: min(1360px, 100%);
-            position: relative;
-            overflow: hidden;
-            border: 1px solid var(--border);
-            border-radius: 34px;
-            background: #ffffff;
-            box-shadow: 0 20px 60px rgba(15, 23, 42, .06);
+        a:hover {
+            color: var(--blue);
         }
 
-        .glow {
-            display: none;
+        a:focus-visible {
+            outline: 3px solid #f0ad3d;
+            outline-offset: 3px;
+            border-radius: 4px;
         }
 
-        .content {
-            position: relative;
-            z-index: 2;
-            padding: 52px 60px 44px;
+        .skip-link {
+            position: absolute;
+            left: 16px;
+            top: -60px;
+            z-index: 10001;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: var(--ink);
+            color: white;
         }
 
-        /* HEADER */
-        header {
+        .skip-link:focus {
+            top: 12px;
+        }
+
+        .page {
+            width: min(1180px, 100%);
+            margin: 28px auto 0;
+        }
+
+        .site-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 52px;
-            flex-wrap: wrap;
-            gap: 12px;
+            gap: 20px;
+            padding: 8px 0 24px;
         }
 
         .brand {
-            font-size: 24px;
-            font-weight: 800;
-            letter-spacing: -1px;
-        }
-
-        .brand span {
-            color: var(--gold);
-        }
-
-        .brand-label {
-            margin-left: 14px;
-            padding-left: 14px;
-            border-left: 1px solid var(--border);
-            color: var(--muted);
-            font-size: 12px;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-        }
-
-        .edition {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: var(--gold-light);
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 1.5px;
-            padding: 7px 16px;
-            border-radius: 50px;
-            border: 1px solid var(--border-gold);
-            background: rgba(37, 99, 235, .05);
-        }
-
-        .edition-dot {
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: var(--gold);
-            box-shadow: 0 0 10px var(--gold);
-        }
-
-        /* HERO */
-        .hero {
-            text-align: center;
-            margin-bottom: 40px;
-        }
-
-        .eyebrow {
             display: inline-flex;
             align-items: center;
-            gap: 9px;
-            padding: 8px 16px;
-            border-radius: 50px;
-            border: 1px solid var(--border-gold);
-            background: rgba(37, 99, 235, .06);
-            color: var(--gold-light);
-            font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 1.8px;
-            text-transform: uppercase;
-            margin-bottom: 26px;
-        }
-
-        .eyebrow-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--gold);
-            box-shadow: 0 0 12px var(--gold);
-        }
-
-        .hero h1 {
-            font-size: clamp(72px, 11vw, 150px);
-            line-height: .82;
-            letter-spacing: -7px;
+            gap: 11px;
+            color: var(--ink);
+            font-family: "Inter", "Segoe UI", sans-serif;
+            font-size: 20px;
             font-weight: 800;
-            margin-bottom: 22px;
+            letter-spacing: -.7px;
+            text-decoration: none;
         }
 
-        .hero h1 span {
-            color: var(--gold);
+        .brand-mark {
+            display: grid;
+            width: 36px;
+            height: 36px;
+            place-items: center;
+            border-radius: 11px;
+            background: linear-gradient(145deg, #4777f5, #2449bd);
+            box-shadow: 0 6px 15px rgba(49, 95, 232, .23);
+            color: white;
+            font-size: 16px;
         }
 
-        .hero .tagline {
-            font-size: clamp(22px, 3vw, 34px);
-            font-weight: 700;
-            letter-spacing: -1px;
-            margin-bottom: 18px;
+        .brand-y {
+            color: var(--blue);
         }
 
-        .hero .tagline strong {
-            color: var(--gold-light);
-        }
-
-        .hero .lead {
-            max-width: 680px;
-            margin: 0 auto 30px;
+        .header-note {
+            display: flex;
+            align-items: center;
+            gap: 9px;
             color: var(--muted);
-            font-size: 17px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .04em;
+            text-align: right;
+            text-transform: uppercase;
+        }
+
+        .header-note::before {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #e0a634;
+            content: "";
+        }
+
+        .hero {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr);
+            align-items: center;
+            gap: 50px;
+            overflow: hidden;
+            padding: clamp(36px, 6vw, 76px);
+            border: 1px solid #e3e9f4;
+            border-radius: 28px;
+            background:
+                radial-gradient(ellipse at 100% 0, rgba(92, 130, 244, .15), transparent 46%),
+                linear-gradient(135deg, #fff 20%, #f7f9ff 100%);
+            box-shadow: var(--shadow);
+        }
+
+        .eyebrow, .section-kicker {
+            margin: 0 0 13px;
+            color: var(--blue-dark);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .13em;
+            text-transform: uppercase;
+        }
+
+        h1, h2, h3, h4, p {
+            margin-top: 0;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: "Inter", "Segoe UI", sans-serif;
+        }
+
+        h1 {
+            max-width: 680px;
+            margin-bottom: 18px;
+            font-size: clamp(38px, 5.2vw, 64px);
+            font-weight: 800;
+            letter-spacing: -.055em;
+            line-height: 1.08;
+        }
+
+        h1 span {
+            color: var(--blue);
+        }
+
+        .hero-lead {
+            max-width: 670px;
+            margin-bottom: 24px;
+            color: var(--ink-soft);
+            font-size: clamp(16px, 1.8vw, 19px);
             line-height: 1.7;
         }
 
-        .hero .lead strong {
-            color: var(--text);
-            font-weight: 600;
-        }
-
-        .hero-cta {
+        .hero-actions {
             display: flex;
-            gap: 14px;
-            justify-content: center;
             flex-wrap: wrap;
+            gap: 11px;
+            margin: 26px 0 19px;
         }
 
-        .btn {
+        .button {
             display: inline-flex;
+            min-height: 46px;
             align-items: center;
-            gap: 10px;
-            padding: 14px 28px;
-            border-radius: 50px;
-            font-size: 14px;
+            justify-content: center;
+            gap: 9px;
+            padding: 11px 18px;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            font-size: 13px;
             font-weight: 700;
             text-decoration: none;
-            transition: .2s ease;
-            cursor: pointer;
+            transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
         }
 
-        .btn-gold {
-            background: linear-gradient(135deg, var(--gold), var(--gold-deep));
-            color: #ffffff;
-            box-shadow: 0 10px 35px rgba(37, 99, 235, .2);
-        }
-
-        .btn-gold:hover {
+        .button:hover {
             transform: translateY(-2px);
         }
 
-        .btn-ghost {
-            border: 1px solid var(--border-gold);
-            color: var(--gold-deep);
-            background: rgba(37, 99, 235, .04);
+        .button-primary {
+            background: var(--blue);
+            box-shadow: 0 7px 18px rgba(49, 95, 232, .2);
+            color: white;
         }
 
-        .btn-ghost:hover {
-            background: rgba(37, 99, 235, .09);
+        .button-primary:hover {
+            background: var(--blue-dark);
+            color: white;
         }
 
-        /* STATS */
-        .stats {
+        .button-secondary {
+            border-color: var(--line);
+            background: white;
+            color: var(--ink);
+        }
+
+        .button-secondary:hover {
+            border-color: #bac9ed;
+            background: #f9faff;
+            color: var(--blue-dark);
+        }
+
+        .hero-caption {
+            margin: 0;
+            color: var(--muted-light);
+            font-size: 12px;
+        }
+
+        .hero-panel {
+            position: relative;
+            padding: 26px;
+            border: 1px solid rgba(198, 211, 239, .8);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .79);
+            box-shadow: 0 12px 30px rgba(38, 63, 115, .07);
+        }
+
+        .hero-panel h2 {
+            margin-bottom: 17px;
+            font-size: 16px;
+            letter-spacing: -.02em;
+        }
+
+        .journey {
+            display: grid;
+            gap: 10px;
+        }
+
+        .journey-step {
+            display: grid;
+            grid-template-columns: 35px 1fr;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 12px;
+            border: 1px solid #edf0f7;
+            border-radius: 12px;
+            background: white;
+        }
+
+        .journey-number {
+            display: grid;
+            width: 32px;
+            height: 32px;
+            place-items: center;
+            border-radius: 10px;
+            background: var(--blue-pale);
+            color: var(--blue-dark);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .journey-step strong {
+            display: block;
+            font-size: 13px;
+        }
+
+        .journey-step span:last-child {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .scope-note {
+            margin: 20px 0 0;
+            padding: 13px 15px;
+            border-left: 3px solid #e1aa40;
+            border-radius: 0 9px 9px 0;
+            background: var(--amber-pale);
+            color: #735216;
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .facts {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 16px;
-            margin: 44px 0 56px;
+            gap: 12px;
+            margin: 18px 0 0;
         }
 
-        .stat {
-            text-align: center;
-            padding: 26px 18px;
-            border-radius: 20px;
-            background: var(--card);
-            border: 1px solid var(--border);
+        .fact {
+            padding: 19px 21px;
+            border: 1px solid var(--line);
+            border-radius: 15px;
+            background: var(--surface);
         }
 
-        .stat .num {
-            font-size: 40px;
-            font-weight: 800;
-            letter-spacing: -2px;
-            color: var(--gold);
+        .fact strong {
+            display: block;
+            margin-bottom: 3px;
+            color: var(--blue-dark);
+            font-family: "Inter", "Segoe UI", sans-serif;
+            font-size: 22px;
+            letter-spacing: -.04em;
         }
 
-        .stat .num.blue {
-            color: var(--blue);
-        }
-
-        .stat .lbl {
+        .fact span {
             color: var(--muted);
-            font-size: 13px;
-            margin-top: 4px;
+            font-size: 12px;
         }
 
-        /* SECTION HEADING */
+        .section {
+            margin-top: 76px;
+            scroll-margin-top: 92px;
+        }
+
         .section-heading {
             display: flex;
-            justify-content: space-between;
             align-items: end;
-            margin: 8px 0 24px;
-            gap: 15px;
+            justify-content: space-between;
+            gap: 28px;
+            margin-bottom: 24px;
         }
 
         .section-heading h2 {
-            font-size: 30px;
-            letter-spacing: -.8px;
-            font-weight: 700;
+            max-width: 650px;
+            margin-bottom: 0;
+            font-size: clamp(27px, 3.2vw, 38px);
+            letter-spacing: -.045em;
+            line-height: 1.2;
         }
 
-        .section-heading h2 span {
-            color: var(--gold);
-        }
-
-        .section-heading p {
-            color: var(--muted-2);
-            font-size: 13px;
-            max-width: 340px;
-            text-align: right;
-        }
-
-        .divider {
-            height: 1px;
-            background: linear-gradient(90deg, var(--border-gold), transparent);
-            margin: 56px 0 0;
-        }
-
-        /* MODULE CARDS */
-        .modules {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 18px;
-        }
-
-        .module {
-            padding: 26px 24px 22px;
-            border-radius: 22px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            position: relative;
-            overflow: hidden;
-            transition: .25s ease;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .module:hover {
-            transform: translateY(-5px);
-            border-color: var(--border-gold);
-            background: var(--card-hover);
-        }
-
-        .module::after {
-            content: "";
-            position: absolute;
-            width: 110px;
-            height: 110px;
-            right: -45px;
-            bottom: -45px;
-            border-radius: 50%;
-            background: rgba(37, 99, 235, .08);
-            filter: blur(25px);
-        }
-
-        .module.blue::after {
-            background: rgba(8, 145, 178, .10);
-        }
-
-        .module .m-top {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            margin-bottom: 14px;
-        }
-
-        .module .m-icon {
-            width: 48px;
-            height: 48px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 14px;
-            background: rgba(37, 99, 235, .08);
-            border: 1px solid var(--border-gold);
-            font-size: 24px;
-        }
-
-        .module.blue .m-icon {
-            background: rgba(8, 145, 178, .08);
-            border-color: rgba(8, 145, 178, .2);
-        }
-
-        .module .m-name {
-            font-size: 21px;
-            font-weight: 700;
-        }
-
-        .module .m-name span {
-            color: var(--gold);
-        }
-
-        .module.blue .m-name span {
-            color: var(--blue);
-        }
-
-        .module .m-verb {
-            font-size: 12px;
-            font-weight: 700;
-            font-style: italic;
-            color: var(--gold-light);
-            opacity: .85;
-        }
-
-        .module.blue .m-verb {
-            color: var(--blue);
-        }
-
-        .module .m-tag {
-            display: inline-block;
-            align-self: flex-start;
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--gold-light);
-            opacity: .7;
-            margin-bottom: 12px;
-        }
-
-        .module .desc {
+        .section-heading > p {
+            max-width: 440px;
+            margin-bottom: 2px;
             color: var(--muted);
-            font-size: 13.5px;
-            line-height: 1.6;
-            margin-bottom: 14px;
+            font-size: 14px;
         }
 
-        .module .features {
-            list-style: none;
+        .subheading {
+            margin: 34px 0 13px;
+            font-size: 17px;
+            letter-spacing: -.025em;
+        }
+
+        .value-grid, .modules, .actor-grid, .requirements, .decision-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .value-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .value-card, .module, .actor, .requirement, .decision {
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: var(--surface);
+        }
+
+        .value-card {
+            padding: 22px;
+        }
+
+        .value-mark {
+            display: grid;
+            width: 34px;
+            height: 34px;
+            margin-bottom: 14px;
+            place-items: center;
+            border-radius: 10px;
+            background: var(--blue-pale);
+            color: var(--blue-dark);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .value-card h3, .module h3, .actor h3, .requirement h3, .decision h3 {
+            margin-bottom: 8px;
+            font-size: 15px;
+            letter-spacing: -.02em;
+        }
+
+        .value-card p, .module p, .actor p, .requirement p, .decision p {
+            margin-bottom: 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .module-intro {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
             margin: 0 0 16px;
         }
 
-        .module .features li {
-            font-size: 12.5px;
-            color: #334155;
-            padding: 3px 0 3px 18px;
-            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="%232563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>') left 3px no-repeat;
-            background-size: 11px;
-        }
-
-        .module.blue .features li {
-            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="%230891b2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>');
-        }
-
-        .module .m-links {
-            margin-top: auto;
-            display: flex;
-            gap: 8px;
-            padding-top: 14px;
-            border-top: 1px solid var(--border);
-        }
-
-        .module .m-links a {
-            flex: 1;
-            text-align: center;
-            text-decoration: none;
-            font-size: 12px;
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 9px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: white;
+            color: var(--muted);
+            font-size: 10px;
             font-weight: 700;
-            padding: 9px 10px;
-            border-radius: 10px;
-            transition: .18s ease;
+            letter-spacing: .05em;
+            text-transform: uppercase;
         }
 
-        .module .m-links a.primary {
-            background: rgba(37, 99, 235, .1);
-            border: 1px solid var(--border-gold);
-            color: var(--gold-light);
+        .badge-core {
+            border-color: #d7e1ff;
+            background: var(--blue-pale);
+            color: var(--blue-dark);
         }
 
-        .module .m-links a.primary:hover {
-            background: rgba(37, 99, 235, .18);
+        .badge-cross {
+            border-color: #cce8e7;
+            background: var(--teal-pale);
+            color: var(--teal);
         }
 
-        .module.blue .m-links a.primary {
-            background: rgba(8, 145, 178, .1);
-            border-color: rgba(8, 145, 178, .2);
+        .modules {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .module {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            padding: 22px;
+            transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+        }
+
+        .module:hover {
+            transform: translateY(-3px);
+            border-color: #c8d5f1;
+            box-shadow: 0 12px 28px rgba(27, 45, 78, .07);
+        }
+
+        .module-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .module h3 {
+            margin: 0;
+            font-size: 19px;
+        }
+
+        .module h3 span {
             color: var(--blue);
         }
 
-        .module .m-links a.secondary {
-            background: #f8fafc;
-            border: 1px solid var(--border);
+        .module .module-purpose {
+            margin: 3px 0 0;
+            color: var(--muted-light);
+            font-size: 11px;
+        }
+
+        .module .module-audience {
+            flex: 0 0 auto;
             color: var(--muted);
+            font-size: 10px;
+            font-weight: 600;
+            text-align: right;
         }
 
-        .module .m-links a.secondary:hover {
-            color: var(--text);
-            border-color: var(--border-gold);
+        .module ul, .requirement ul {
+            margin: 13px 0 17px;
+            padding-left: 18px;
+            color: var(--ink-soft);
+            font-size: 12px;
         }
 
-        /* ACTORS */
-        .actors {
+        .module li, .requirement li {
+            padding: 3px 0;
+        }
+
+        .module-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid #edf0f5;
+        }
+
+        .module-links a, .doc-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .module-links a {
+            padding: 7px 9px;
+            border-radius: 8px;
+            background: #f6f8fc;
+        }
+
+        .module-links a:hover {
+            background: var(--blue-pale);
+        }
+
+        .steps {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 16px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 17px;
+            background: white;
+        }
+
+        .step {
+            position: relative;
+            min-height: 164px;
+            padding: 22px;
+        }
+
+        .step + .step {
+            border-left: 1px solid var(--line);
+        }
+
+        .step-label {
+            display: block;
+            margin-bottom: 9px;
+            color: var(--blue-dark);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        .step h3 {
+            margin-bottom: 7px;
+            font-size: 15px;
+        }
+
+        .step p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .guardrail {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-top: 14px;
+            padding: 15px 17px;
+            border: 1px solid #cce8e7;
+            border-radius: 12px;
+            background: var(--teal-pale);
+            color: #28616a;
+            font-size: 12px;
+        }
+
+        .guardrail strong {
+            color: #14515a;
+        }
+
+        .actor-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
 
         .actor {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            padding: 24px 16px;
-            border-radius: 20px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            transition: .25s ease;
+            padding: 20px;
         }
 
-        .actor:hover {
-            transform: translateY(-3px);
-            border-color: var(--border-gold);
-            background: var(--card-hover);
+        .actor h3 {
+            margin-bottom: 7px;
         }
 
-        .actor .ic {
-            width: 54px;
-            height: 54px;
-            border-radius: 50%;
-            background: rgba(37, 99, 235, .08);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 26px;
-            margin-bottom: 12px;
-        }
-
-        .actor h4 {
-            font-size: 16px;
-            font-weight: 700;
-            margin-bottom: 6px;
-        }
-
-        .actor p {
-            font-size: 12.5px;
-            color: var(--muted);
-            line-height: 1.5;
-        }
-
-        .actor .tools {
+        .actor .actor-modules {
+            display: block;
             margin-top: 12px;
-            font-size: 10.5px;
+            color: var(--blue-dark);
+            font-size: 10px;
             font-weight: 700;
-            letter-spacing: .5px;
-            color: var(--gold-light);
-            opacity: .8;
+            letter-spacing: .04em;
+            text-transform: uppercase;
         }
 
-        /* REQUIREMENTS */
-        .reqs {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: white;
         }
 
-        .req {
-            padding: 24px 22px;
-            border-radius: 20px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-top: 3px solid var(--border-gold);
-            transition: .25s ease;
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
         }
 
-        .req:hover {
-            background: var(--card-hover);
-            transform: translateY(-3px);
+        th, td {
+            padding: 13px 15px;
+            border-bottom: 1px solid #edf0f5;
+            vertical-align: top;
         }
 
-        .req .r-ic {
-            font-size: 24px;
-            margin-bottom: 10px;
-        }
-
-        .req h4 {
-            font-size: 16px;
+        th {
+            background: #f7f9fc;
+            color: var(--ink-soft);
+            font-size: 10px;
             font-weight: 700;
-            margin-bottom: 10px;
+            letter-spacing: .06em;
+            text-transform: uppercase;
         }
 
-        .req ul {
-            list-style: none;
-        }
-
-        .req li {
-            font-size: 12.5px;
+        td {
             color: var(--muted);
-            padding: 4px 0 4px 16px;
-            position: relative;
-            line-height: 1.45;
+            font-size: 12px;
         }
 
-        .req li::before {
-            content: "▸";
-            position: absolute;
-            left: 0;
-            color: var(--gold);
+        td:first-child {
+            min-width: 145px;
+            color: var(--ink);
+            font-weight: 700;
+        }
+
+        tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .requirements {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .requirement {
+            padding: 21px;
+        }
+
+        .requirement h3 {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .requirement h3 span {
+            color: var(--blue);
             font-size: 11px;
         }
 
-        /* SITEMAP */
-        .sitemap {
+        .requirement ul {
+            margin-bottom: 0;
+        }
+
+        .status-note {
+            margin: 16px 0 0;
+            padding: 13px 15px;
+            border: 1px solid #ead8ad;
+            border-radius: 10px;
+            background: #fffaf0;
+            color: #745a28;
+            font-size: 12px;
+        }
+
+        .priority-table td:first-child {
+            min-width: 92px;
+            white-space: nowrap;
+        }
+
+        .priority-tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: var(--blue-pale);
+            color: var(--blue-dark);
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .priority-tag.p1 {
+            background: var(--green-pale);
+            color: var(--green);
+        }
+
+        .priority-tag.p2 {
+            background: var(--amber-pale);
+            color: var(--amber);
+        }
+
+        .decision-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .decision {
+            padding: 17px 19px;
+        }
+
+        .decision h3 {
+            font-size: 13px;
+        }
+
+        .decision p {
+            font-size: 12px;
+        }
+
+        .docs {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .doc-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 15px 17px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: white;
+        }
+
+        .doc-row strong {
+            display: block;
+            font-size: 13px;
+        }
+
+        .doc-row span {
+            display: block;
+            margin-top: 2px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .doc-links {
+            display: flex;
+            flex: 0 0 auto;
             gap: 12px;
         }
 
-        .sm-group {
-            padding: 20px 22px;
-            border-radius: 18px;
-            background: var(--card);
-            border: 1px solid var(--border);
-        }
-
-        .sm-group h4 {
-            font-size: 14px;
-            font-weight: 700;
-            margin-bottom: 12px;
+        .footer {
             display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .sm-group h4 .b {
-            color: var(--muted-2);
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 72px;
+            padding-top: 20px;
+            border-top: 1px solid var(--line);
+            color: var(--muted-light);
             font-size: 11px;
-            font-weight: 500;
-            margin-left: auto;
         }
 
-        .sm-links {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
+        .footer strong {
+            color: var(--ink-soft);
         }
 
-        .sm-links a {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 9px 12px;
-            border-radius: 10px;
-            text-decoration: none;
-            color: var(--muted);
-            font-size: 13px;
-            font-weight: 500;
-            transition: .16s ease;
-        }
-
-        .sm-links a:hover {
-            background: #f1f5f9;
-            color: var(--text);
-        }
-
-        .sm-links a .k {
-            margin-left: auto;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: .8px;
-            color: var(--muted-2);
-        }
-
-        /* CTA */
-        .cta {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 30px 36px;
-            border-radius: 24px;
-            background: linear-gradient(100deg, rgba(37, 99, 235, .1), rgba(8, 145, 178, .06));
-            border: 1px solid var(--border-gold);
-            gap: 20px;
-            flex-wrap: wrap;
-            margin-top: 12px;
-        }
-
-        .cta-title {
-            font-size: 24px;
-            font-weight: 700;
-            letter-spacing: -.6px;
-            margin-bottom: 5px;
-        }
-
-        .cta-title span {
-            color: var(--gold);
-        }
-
-        .cta p {
-            color: var(--muted);
-            font-size: 14px;
-        }
-
-        /* FOOTER */
-        footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            color: var(--muted-2);
-            font-size: 12px;
-            border-top: 1px solid var(--border);
-            padding-top: 22px;
-            margin-top: 52px;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        footer strong {
-            color: var(--text);
-        }
-
-        footer span.g {
-            color: var(--gold);
-        }
-
-        footer .dot {
-            color: var(--gold);
-            margin: 0 6px;
-        }
-
-        @media (max-width: 1100px) {
-            .content {
-                padding: 42px;
-            }
-
-            .modules, .reqs {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .stats, .actors {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .section-heading p {
-                text-align: left;
-            }
-        }
-
-        @media (max-width: 700px) {
-            body {
-                padding: 10px;
-            }
-
-            .poster {
-                border-radius: 22px;
-            }
-
-            .content {
-                padding: 30px 20px;
-            }
-
-            .brand-label {
-                display: none;
-            }
-
-            .hero h1 {
-                font-size: 84px;
-                letter-spacing: -4px;
-            }
-
-            .modules, .reqs, .stats, .actors, .sitemap {
+        @media (max-width: 900px) {
+            .hero {
                 grid-template-columns: 1fr;
+                gap: 30px;
+            }
+
+            .hero-panel {
+                max-width: 620px;
+            }
+
+            .modules, .requirements {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .actor-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .steps {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .step:nth-child(3) {
+                border-left: 0;
+            }
+
+            .step:nth-child(n+3) {
+                border-top: 1px solid var(--line);
+            }
+
+            .facts {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 620px) {
+            body {
+                padding: 0 12px 30px;
+            }
+
+            .page {
+                margin-top: 12px;
+            }
+
+            .site-header {
+                align-items: flex-start;
+                padding-bottom: 16px;
+            }
+
+            .brand {
+                font-size: 18px;
+            }
+
+            .header-note {
+                max-width: 150px;
+                font-size: 9px;
+            }
+
+            .hero {
+                padding: 29px 22px;
+                border-radius: 20px;
+            }
+
+            h1 {
+                font-size: clamp(36px, 11vw, 52px);
+            }
+
+            .hero-panel {
+                padding: 19px;
+            }
+
+            .facts, .value-grid, .modules, .actor-grid, .requirements, .decision-grid, .docs {
+                grid-template-columns: 1fr;
+            }
+
+            .section {
+                margin-top: 55px;
             }
 
             .section-heading {
                 display: block;
             }
 
-            .section-heading p {
-                margin-top: 8px;
-                max-width: 100%;
+            .section-heading > p {
+                margin-top: 10px;
             }
 
-            .cta {
-                flex-direction: column;
+            .steps {
+                grid-template-columns: 1fr;
+            }
+
+            .step + .step, .step:nth-child(3) {
+                border-top: 1px solid var(--line);
+                border-left: 0;
+            }
+
+            .step {
+                min-height: 0;
+            }
+
+            .doc-row {
                 align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .footer {
+                flex-direction: column;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+            }
+        }
+
+        @media print {
+            :root {
+                background: white;
+            }
+
+            body {
+                padding: 0;
+                background: white;
+                font-size: 10pt;
+            }
+
+            .page {
+                width: 100%;
+                margin: 0;
+            }
+
+            .edyra-nav, .skip-link, .hero-actions {
+                display: none !important;
+            }
+
+            .hero, .module, .value-card, .actor, .requirement, .decision, .doc-row, .steps, .fact {
+                break-inside: avoid;
+                box-shadow: none;
+            }
+
+            .section {
+                margin-top: 32px;
+            }
+
+            a {
+                color: inherit;
+            }
+
+            a[href]::after {
+                content: none;
             }
         }
     </style>
 </head>
-
 <body>
-<div class="poster">
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<main class="page" id="contenu">
+    <header class="site-header">
+        <a class="brand" href="#accueil" aria-label="EDYRA, accueil">
+            <span class="brand-mark" aria-hidden="true">E</span>
+            <span>ED<span class="brand-y">Y</span>RA</span>
+        </a>
+        <div class="header-note">Dossier produit &amp; fonctionnel · Version 1.0 · Novembre 2026</div>
+    </header>
 
-    <div class="content">
-
-        <!-- HEADER -->
-        <header>
-            <div>
-                <span class="brand">ED<span>Y</span>RA</span>
-                <span class="brand-label">Education Ecosystem</span>
-            </div>
-            <div class="edition"><span class="edition-dot"></span> Édition 2026</div>
-        </header>
-
-        <!-- HERO -->
-        <section class="hero">
-            <div class="eyebrow"><span class="eyebrow-dot"></span> Portail de présentation du projet</div>
-            <h1>ED<span>Y</span>RA</h1>
-            <div class="tagline">Tous les acteurs. <strong>Une seule vision.</strong></div>
-            <p class="lead">
-                <strong>EDYRA</strong> est un écosystème éducatif nouvelle génération qui réunit
-                <strong>direction, enseignants, élèves et familles</strong> autour d'une même expérience digitale —
-                enrichie d'analyses prédictives et d'intégrations transparentes. Ce portail rassemble
-                l'ensemble de la présentation : vision, modules, menus détaillés et exigences du projet.
-                Chaque module s'appuie sur un socle de données unique, garantissant une cohérence totale de
-                l'information entre la salle de classe, le bureau de la direction et le foyer familial.
+    <section class="hero" id="accueil" aria-labelledby="titre-principal">
+        <div>
+            <p class="eyebrow">Écosystème éducatif intégré</p>
+            <h1 id="titre-principal">Mieux coordonner l’école.<br><span>Mieux accompagner</span> chaque parcours.</h1>
+            <p class="hero-lead">
+                EDYRA rassemble les outils du quotidien scolaire dans une expérience cohérente, adaptée à la
+                direction, aux équipes pédagogiques, aux élèves et à leurs familles. L’ambition : rendre
+                l’information plus lisible, faciliter la coordination et aider chacun à agir au bon moment.
             </p>
-            <div class="hero-cta">
-                <a class="btn btn-gold" href="01-EDYRA Education Ecosystem - Overview.html">
-                    Découvrir l'écosystème
-                    <svg fill="none" height="16" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16">
-                        <path d="M5 12h13"/>
-                        <path d="M13 6l6 6-6 6"/>
-                    </svg>
-                </a>
-                <a class="btn btn-ghost" href="#modules">Explorer les 6 modules</a>
+            <div class="hero-actions">
+                <a class="button button-primary" href="#modules">Découvrir les modules <span aria-hidden="true">→</span></a>
+                <a class="button button-secondary" href="#specification">Lire le cadrage fonctionnel</a>
             </div>
-        </section>
-
-        <!-- STATS -->
-        <section class="stats">
-            <div class="stat">
-                <div class="num">6</div>
-                <div class="lbl">Modules intégrés</div>
-            </div>
-            <div class="stat">
-                <div class="num">4</div>
-                <div class="lbl">Acteurs réunis</div>
-            </div>
-            <div class="stat">
-                <div class="num blue">1</div>
-                <div class="lbl">Plateforme unique</div>
-            </div>
-            <div class="stat">
-                <div class="num blue">24/7</div>
-                <div class="lbl">Accès web &amp; mobile</div>
-            </div>
-        </section>
-
-        <!-- MODULES -->
-        <div class="divider"></div>
-        <a id="modules"></a>
-        <section style="margin-top:44px;">
-            <div class="section-heading">
-                <h2>L'écosystème.<br><span>6 expériences.</span></h2>
-                <p>4 applications métier + 2 capacités stratégiques, sur une base de données unique. Chaque module
-                    dispose d'une présentation et d'une documentation de menu.</p>
-            </div>
-
-            <div class="modules">
-
-                <!-- STUDIO -->
-                <article class="module">
-                    <div class="m-top">
-                        <div class="m-icon">📘</div>
-                        <div>
-                            <div class="m-name">EDYRA <span>STUDIO</span></div>
-                            <div class="m-verb">Accompagner</div>
-                        </div>
-                    </div>
-                    <span class="m-tag">Enseignants</span>
-                    <p class="desc">L'espace de travail des enseignants : créez, évaluez et faites grandir les talents
-                        au quotidien, sans paperasse. STUDIO réduit les tâches administratives (saisie, appels,
-                        planning) pour recentrer le temps sur la pédagogie et l'accompagnement individualisé.</p>
-                    <ul class="features">
-                        <li>Carnet de notes &amp; cahier de texte</li>
-                        <li>Évaluations par compétences avec remédiation ciblée</li>
-                        <li>Messagerie élèves / familles avec accusés de lecture</li>
-                        <li>Gestion des absences, retards &amp; justificatifs</li>
-                        <li>Fiches de suivi individualisé par élève</li>
-                    </ul>
-                    <div class="m-links">
-                        <a class="primary" href="02-EDYRA STUDIO – Espace enseignant.html">Présentation</a>
-                        <a class="secondary" href="02-EDYRA STUDIO - Navigation.html">Menu</a>
-                    </div>
-                </article>
-
-                <!-- PILOT -->
-                <article class="module">
-                    <div class="m-top">
-                        <div class="m-icon">📈</div>
-                        <div>
-                            <div class="m-name">EDYRA <span>PILOT</span></div>
-                            <div class="m-verb">Décider</div>
-                        </div>
-                    </div>
-                    <span class="m-tag">Direction</span>
-                    <p class="desc">Les outils de pilotage et de gestion opérationnelle disponibles pour
-                        l'établissement, avec un périmètre détaillé dans le menu PILOT. La consolidation des données,
-                        les rapports automatisés et les analyses avancées dépendent des modules et intégrations
-                        effectivement déployés.</p>
-                    <ul class="features">
-                        <li>Suivi des inscriptions et réinscriptions par classe et niveau, comparé aux capacités</li>
-                        <li>Analyse des campagnes d’admission par cohorte, source et étape</li>
-                        <li>Alertes de capacité, dossiers en attente et historique des affectations</li>
-                        <li>Vie scolaire : assiduité, incidents et suivi opérationnel de santé</li>
-                        <li>Sorties scolaires et conseils de classe</li>
-                        <li>Affectations de transport et répartition géographique par population</li>
-                        <li>Menus, réservations et écritures de facturation de cantine</li>
-                        <li>Analyses avancées, rapports automatisés et intégrations : évolutions à planifier</li>
-                    </ul>
-                    <div class="m-links">
-                        <a class="primary" href="03-EDYRA PILOT - Cockpit stratégique.html">Présentation</a>
-                        <a class="secondary" href="03-EDYRA PILOT - Navigation.html">Menu</a>
-                    </div>
-                </article>
-
-                <!-- VUE -->
-                <article class="module">
-                    <div class="m-top">
-                        <div class="m-icon">👁️</div>
-                        <div>
-                            <div class="m-name">EDYRA <span>VUE</span></div>
-                            <div class="m-verb">Comprendre</div>
-                        </div>
-                    </div>
-                    <span class="m-tag">Élèves · Parents</span>
-                    <p class="desc">Le suivi personnalisé du parcours en toute transparence : notes, absences, agenda et
-                        communications en temps réel. Élèves et familles gagnent en autonomie grâce à des indicateurs
-                        clairs et des notifications personnalisées sur chaque événement de la scolarité.</p>
-                    <ul class="features">
-                        <li>Bulletins &amp; relevés en temps réel avec tendances graphiques</li>
-                        <li>Suivi des compétences &amp; objectifs personnalisés</li>
-                        <li>Justification des absences en ligne</li>
-                        <li>Messagerie sécurisée avec pièces jointes</li>
-                        <li>Notifications intelligentes (notes, devoirs, absences)</li>
-                    </ul>
-                    <div class="m-links">
-                        <a class="primary" href="05-EDYRA VUE - Suivi personnalisé.html">Présentation</a>
-                        <a class="secondary" href="05-EDYRA VUE - Navigation.html">Menu</a>
-                    </div>
-                </article>
-
-                <!-- RADAR -->
-                <article class="module blue">
-                    <div class="m-top">
-                        <div class="m-icon">📡</div>
-                        <div>
-                            <div class="m-name">EDYRA <span>RADAR</span></div>
-                            <div class="m-verb">Anticiper</div>
-                        </div>
-                    </div>
-                    <span class="m-tag">Capacité · Direction · Management</span>
-                    <p class="desc">L'intelligence prédictive de l'écosystème : détectez les signaux faibles avant
-                        qu'ils ne deviennent des problèmes. Les algorithmes croisent notes, absences et comportements
-                        pour orienter les moyens de soutien vers les élèves et les classes qui en ont le plus
-                        besoin.</p>
-                    <ul class="features">
-                        <li>Détection des risques de décrochage</li>
-                        <li>Analyse des tendances &amp; KPI multi-années</li>
-                        <li>Recommandations personnalisées de remédiation</li>
-                        <li>Alertes automatiques par niveau de gravité</li>
-                        <li>Rapports de performance par classe &amp; établissement</li>
-                    </ul>
-                    <div class="m-links">
-                        <a class="primary" href="06-EDYRA RADAR - Analyse prédictive.html">Présentation</a>
-                        <a class="secondary" href="06-EDYRA RADAR - Navigation.html">Menu</a>
-                    </div>
-                </article>
-
-                <!-- SPARK -->
-                <article class="module">
-                    <div class="m-top">
-                        <div class="m-icon">📱</div>
-                        <div>
-                            <div class="m-name">EDYRA <span>SPARK</span></div>
-                            <div class="m-verb">Agir</div>
-                        </div>
-                    </div>
-                    <span class="m-tag">Tous · Mobile</span>
-                    <p class="desc">La puissance d'EDYRA en mobilité : réactive, intuitive et accessible même
-                        hors-ligne, où que vous soyez. Enseignants et familles retrouvent en un geste l'appel de classe,
-                        la messagerie ou le suivi des résultats, sans attendre de retrouver une connexion.</p>
-                    <ul class="features">
-                        <li>Interface ultra-légère &amp; rapide</li>
-                        <li>Notifications push intelligentes &amp; personnalisables</li>
-                        <li>Accès hors-ligne aux infos clés</li>
-                        <li>Gestion des présences &amp; appel en un geste</li>
-                        <li>KPI simplifiés pour la direction en mobilité</li>
-                    </ul>
-                    <div class="m-links">
-                        <a class="primary" href="04-EDYRA SPARK - Mobilité.html">Présentation</a>
-                        <a class="secondary" href="04-EDYRA SPARK - Navigation.html">Menu</a>
-                    </div>
-                </article>
-
-                <!-- HUB -->
-                <article class="module blue">
-                    <div class="m-top">
-                        <div class="m-icon">🔌</div>
-                        <div>
-                            <div class="m-name">EDYRA <span>HUB</span></div>
-                            <div class="m-verb">Connecter</div>
-                        </div>
-                    </div>
-                    <span class="m-tag">Capacité · DSI · Partenaires</span>
-                    <p class="desc">La couche d'intégration : reliez EDYRA à votre écosystème existant via API, SSO, ENT
-                        et connecteurs pré-bâtis. Une documentation interactive (Swagger/OpenAPI) et un SDK de
-                        connecteurs personnalisés permettent aux équipes DSI de réduire fortement les délais de mise en
-                        œuvre.</p>
-                    <ul class="features">
-                        <li>API REST &amp; webhooks documentés</li>
-                        <li>SSO (SAML 2.0, OAuth2) &amp; annuaires LDAP/AD</li>
-                        <li>Connecteurs ENT, compta, SMS, email</li>
-                        <li>Synchronisation planifiée &amp; gestion des conflits</li>
-                        <li>Tableau de bord des flux &amp; alertes d'échec</li>
-                    </ul>
-                    <div class="m-links">
-                        <a class="primary" href="07-EDYRA HUB - Connecteur.html">Présentation</a>
-                        <a class="secondary" href="07-EDYRA HUB - Navigation.html">Menu</a>
-                    </div>
-                </article>
-
-            </div>
-        </section>
-
-        <!-- ACTORS -->
-        <div class="divider"></div>
-        <section style="margin-top:44px;">
-            <div class="section-heading">
-                <h2>Pour <span>qui ?</span></h2>
-                <p>Chaque acteur trouve sa place et ses outils dans EDYRA.</p>
-            </div>
-            <div class="actors">
-                <div class="actor">
-                    <div class="ic">🏛️</div>
-                    <h4>Direction</h4>
-                    <p>Pilotage stratégique, vision globale et décisions éclairées. Chaque matin, la direction consulte
-                        ses tableaux de bord PILOT pour suivre effectifs, budget et résultats, puis s'appuie sur les
-                        alertes RADAR pour cibler les actions de soutien prioritaires.</p>
-                    <div class="tools">PILOT · RADAR</div>
+            <p class="hero-caption">Une vision produit accompagnée de son périmètre cible, de ses exigences et de ses points à valider.</p>
+        </div>
+        <aside class="hero-panel" aria-label="Parcours éducatif couvert par EDYRA">
+            <h2>De l’activité quotidienne à une meilleure décision</h2>
+            <div class="journey">
+                <div class="journey-step">
+                    <span class="journey-number">01</span>
+                    <span><strong>Organiser</strong><span>Ressources, effectifs et vie scolaire</span></span>
                 </div>
-                <div class="actor">
-                    <div class="ic">👨‍🏫</div>
-                    <h4>Enseignants</h4>
-                    <p>Moins de paperasse, plus de temps pour préparer et transmettre. Ils saisissent leurs notes et
-                        absences dans STUDIO entre deux cours, puis retrouvent les mêmes informations sur SPARK lors
-                        d'une sortie pédagogique ou en salle des professeurs.</p>
-                    <div class="tools">STUDIO · SPARK</div>
+                <div class="journey-step">
+                    <span class="journey-number">02</span>
+                    <span><strong>Enseigner</strong><span>Activités, évaluations et accompagnement</span></span>
                 </div>
-                <div class="actor">
-                    <div class="ic">🎓</div>
-                    <h4>Élèves</h4>
-                    <p>Un suivi personnalisé qui valorise les progrès et donne du sens. Chaque soir, ils consultent leur
-                        agenda et leurs devoirs sur VUE, suivent leurs compétences acquises et reçoivent des
-                        notifications dès qu'une nouvelle note ou appréciation est publiée.</p>
-                    <div class="tools">VUE · SPARK</div>
+                <div class="journey-step">
+                    <span class="journey-number">03</span>
+                    <span><strong>Suivre</strong><span>Parcours, progrès et échanges avec les familles</span></span>
                 </div>
-                <div class="actor">
-                    <div class="ic">👨‍👩‍👧</div>
-                    <h4>Familles</h4>
-                    <p>Transparence et lien direct avec l'établissement au quotidien. Elles justifient une absence en
-                        quelques clics, échangent avec les enseignants via la messagerie sécurisée et reçoivent les
-                        communications officielles sans jamais rater une information importante.</p>
-                    <div class="tools">VUE · SPARK</div>
+                <div class="journey-step">
+                    <span class="journey-number">04</span>
+                    <span><strong>Améliorer</strong><span>Indicateurs, analyse et actions de suivi</span></span>
                 </div>
             </div>
-        </section>
+            <p class="scope-note">
+                <strong>À lire comme un cadrage cible :</strong> les écrans et fonctionnalités présentés décrivent
+                une vision produit. Leur disponibilité, les intégrations, les niveaux de service et la conformité
+                doivent être confirmés pour chaque périmètre de déploiement.
+            </p>
+        </aside>
+    </section>
 
-        <!-- REQUIREMENTS / ARCHITECTURE -->
-        <div class="divider"></div>
-        <section style="margin-top:44px;">
-            <div class="section-heading">
-                <h2>Exigences &amp; <span>architecture</span></h2>
-                <p>Les fondations transverses qui garantissent la fiabilité, la sécurité et l'ouverture de la
-                    plateforme.</p>
-            </div>
-            <div class="reqs">
-                <div class="req">
-                    <div class="r-ic">🔐</div>
-                    <h4>Sécurité &amp; conformité</h4>
-                    <ul>
-                        <li>Conformité RGPD &amp; hébergement souverain</li>
-                        <li>Chiffrement des données en transit et au repos</li>
-                        <li>Journalisation &amp; traçabilité des accès</li>
-                        <li>Gestion du consentement des familles</li>
-                        <li>Audit des connexions &amp; des modifications</li>
-                        <li>Archivage légal &amp; gestion des risques (incidents, assurances)</li>
-                    </ul>
-                </div>
-                <div class="req">
-                    <div class="r-ic">👥</div>
-                    <h4>Rôles &amp; permissions</h4>
-                    <ul>
-                        <li>Contrôle d'accès par rôle (RBAC)</li>
-                        <li>Profils : direction, enseignant, élève, famille</li>
-                        <li>Cloisonnement des données par établissement</li>
-                        <li>Délégations &amp; droits granulaires</li>
-                        <li>Accès en lecture limitée pour les profils de supervision</li>
-                        <li>Historique complet des attributions de droits</li>
-                    </ul>
-                </div>
-                <div class="req">
-                    <div class="r-ic">🔌</div>
-                    <h4>Interopérabilité</h4>
-                    <ul>
-                        <li>API REST documentée &amp; webhooks</li>
-                        <li>SSO SAML / OAuth2 &amp; connexion ENT</li>
-                        <li>Connecteurs comptabilité, SMS, e-mail</li>
-                        <li>Import / export normalisés</li>
-                        <li>Documentation interactive Swagger/OpenAPI</li>
-                        <li>SDK de connecteurs personnalisés pour besoins spécifiques</li>
-                    </ul>
-                </div>
-                <div class="req">
-                    <div class="r-ic">⚡</div>
-                    <h4>Performance &amp; disponibilité</h4>
-                    <ul>
-                        <li>Temps réel : notes, absences, messages</li>
-                        <li>Mode hors-ligne (SPARK) &amp; synchronisation</li>
-                        <li>Haute disponibilité &amp; sauvegardes</li>
-                        <li>Montée en charge multi-établissements</li>
-                        <li>Gestion des conflits &amp; des doublons lors des synchronisations</li>
-                        <li>Supervision des flux &amp; indicateurs de performance API</li>
-                    </ul>
-                </div>
-                <div class="req">
-                    <div class="r-ic">📱</div>
-                    <h4>Expérience &amp; accessibilité</h4>
-                    <ul>
-                        <li>Responsive web + application mobile</li>
-                        <li>Accessibilité (contrastes, navigation clavier)</li>
-                        <li>Multilingue &amp; personnalisation</li>
-                        <li>Notifications push &amp; e-mail</li>
-                        <li>Interface allégée pour usage tactile en mobilité</li>
-                        <li>Préférences de notification par canal (mail, SMS, push)</li>
-                    </ul>
-                </div>
-                <div class="req">
-                    <div class="r-ic">🧠</div>
-                    <h4>Données &amp; intelligence</h4>
-                    <ul>
-                        <li>Socle de données unifié (source unique)</li>
-                        <li>Analyse prédictive &amp; signaux faibles (RADAR)</li>
-                        <li>Tableaux de bord &amp; rapports exportables</li>
-                        <li>Indicateurs KPI configurables</li>
-                        <li>Modèles prédictifs affinés par l'historique des établissements</li>
-                        <li>Benchmark anonymisé entre établissements (optionnel)</li>
-                    </ul>
-                </div>
-            </div>
-        </section>
+    <section class="facts" aria-label="Repères sur l’écosystème">
+        <div class="fact"><strong>6</strong><span>modules complémentaires</span></div>
+        <div class="fact"><strong>4</strong><span>communautés utilisatrices principales</span></div>
+        <div class="fact"><strong>1</strong><span>expérience pensée autour des parcours</span></div>
+        <div class="fact"><strong>3</strong><span>priorités : clarté, coordination, confiance</span></div>
+    </section>
 
-        <!-- SITEMAP -->
-        <div class="divider"></div>
-        <section style="margin-top:44px;">
-            <div class="section-heading">
-                <h2>Toutes les <span>pages</span></h2>
-                <p>Naviguez directement vers n'importe quelle fiche de la présentation.</p>
-            </div>
-            <div class="sitemap">
-                <div class="sm-group">
-                    <h4>🌐 Vue d'ensemble <span class="b">1 page</span></h4>
-                    <div class="sm-links">
-                        <a href="01-EDYRA Education Ecosystem - Overview.html">🌐 Écosystème EDYRA — Overview <span
-                                class="k">Poster</span></a>
-                    </div>
-                </div>
-                <div class="sm-group">
-                    <h4>📘 EDYRA STUDIO <span class="b">Enseignants</span></h4>
-                    <div class="sm-links">
-                        <a href="02-EDYRA STUDIO – Espace enseignant.html">📄 Espace enseignant <span class="k">Présentation</span></a>
-                        <a href="02-EDYRA STUDIO - Navigation.html">🧭 Menu &amp; navigation <span class="k">Menu</span></a>
-                    </div>
-                </div>
-                <div class="sm-group">
-                    <h4>📈 EDYRA PILOT <span class="b">Direction</span></h4>
-                    <div class="sm-links">
-                        <a href="03-EDYRA PILOT - Cockpit stratégique.html">📄 Cockpit stratégique <span class="k">Présentation</span></a>
-                        <a href="03-EDYRA PILOT - Navigation.html">🧭 Menu &amp; navigation <span
-                                class="k">Menu</span></a>
-                    </div>
-                </div>
-                <div class="sm-group">
-                    <h4>👁️ EDYRA VUE <span class="b">Élèves · Parents</span></h4>
-                    <div class="sm-links">
-                        <a href="05-EDYRA VUE - Suivi personnalisé.html">📄 Suivi personnalisé <span class="k">Présentation</span></a>
-                        <a href="05-EDYRA VUE - Navigation.html">🧭 Menu &amp; navigation <span class="k">Menu</span></a>
-                    </div>
-                </div>
-                <div class="sm-group">
-                    <h4>📡 EDYRA RADAR <span class="b">Analyse prédictive</span></h4>
-                    <div class="sm-links">
-                        <a href="06-EDYRA RADAR - Analyse prédictive.html">📄 Analyse prédictive <span class="k">Présentation</span></a>
-                        <a href="06-EDYRA RADAR - Navigation.html">🧭 Menu &amp; navigation <span
-                                class="k">Menu</span></a>
-                    </div>
-                </div>
-                <div class="sm-group">
-                    <h4>📱 EDYRA SPARK <span class="b">Mobile</span></h4>
-                    <div class="sm-links">
-                        <a href="04-EDYRA SPARK - Mobilité.html">📄 Mobilité <span class="k">Présentation</span></a>
-                        <a href="04-EDYRA SPARK - Navigation.html">🧭 Menu &amp; navigation <span
-                                class="k">Menu</span></a>
-                    </div>
-                </div>
-                <div class="sm-group">
-                    <h4>🔌 EDYRA HUB <span class="b">DSI · Partenaires</span></h4>
-                    <div class="sm-links">
-                        <a href="07-EDYRA HUB - Connecteur.html">📄 Connecteur <span class="k">Présentation</span></a>
-                        <a href="07-EDYRA HUB - Navigation.html">🧭 Menu &amp; navigation <span class="k">Menu</span></a>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- CTA -->
-        <div class="divider"></div>
-        <section class="cta" style="margin-top:44px;">
+    <section class="section" id="vision" aria-labelledby="vision-title">
+        <div class="section-heading">
             <div>
-                <div class="cta-title">Prêt à explorer <span>EDYRA ?</span></div>
-                <p>Commencez par la vue d'ensemble, puis plongez dans chaque module.</p>
+                <p class="section-kicker">La promesse produit</p>
+                <h2 id="vision-title">Une plateforme utile à chaque rôle, cohérente à l’échelle de l’établissement.</h2>
             </div>
-            <a class="btn btn-gold" href="01-EDYRA Education Ecosystem - Overview.html">
-                Vue d'ensemble
-                <svg fill="none" height="16" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16">
-                    <path d="M5 12h13"/>
-                    <path d="M13 6l6 6-6 6"/>
-                </svg>
-            </a>
-        </section>
+            <p>EDYRA vise à réduire la dispersion des outils et à rendre les informations scolaires plus accessibles,
+                compréhensibles et actionnables, dans le respect des responsabilités de chacun.</p>
+        </div>
+        <div class="value-grid">
+            <article class="value-card">
+                <span class="value-mark" aria-hidden="true">01</span>
+                <h3>Moins de silos</h3>
+                <p>Relier les activités pédagogiques, le suivi des élèves et le pilotage dans des espaces métier
+                    complémentaires, plutôt que multiplier les parcours sans continuité.</p>
+            </article>
+            <article class="value-card">
+                <span class="value-mark" aria-hidden="true">02</span>
+                <h3>Une information lisible</h3>
+                <p>Présenter les données avec leur contexte, leur période et leur origine afin d’aider les équipes
+                    à comprendre ce qui est observé et ce qui reste à vérifier.</p>
+            </article>
+            <article class="value-card">
+                <span class="value-mark" aria-hidden="true">03</span>
+                <h3>Une action mieux coordonnée</h3>
+                <p>Donner aux utilisateurs des moyens de suivre les échanges, les responsabilités et les prochaines
+                    étapes d’un parcours, sans remplacer le jugement des professionnels.</p>
+            </article>
+        </div>
+    </section>
 
-        <!-- FOOTER -->
-        <footer>
-            <div><strong>ED<span class="g">Y</span>RA</strong> · Parce que chaque parcours compte.</div>
-            <div>contact@edyra-education.com <span class="dot">•</span> edyra-education.com <span class="dot">•</span>
-                Édition 2026
+    <section class="section" id="modules" aria-labelledby="modules-title">
+        <div class="section-heading">
+            <div>
+                <p class="section-kicker">Périmètre produit</p>
+                <h2 id="modules-title">Six modules. Des usages distincts. Un même objectif.</h2>
             </div>
-        </footer>
+            <p>Le périmètre se compose de quatre espaces métier et de deux capacités transverses. Les fiches
+                associées détaillent les écrans et la navigation envisagés.</p>
+        </div>
+        <div class="module-intro" aria-label="Légende des catégories">
+            <span class="badge badge-core">Espace métier</span>
+            <span class="badge badge-cross">Capacité transverse</span>
+            <span class="badge">Périmètre cible à confirmer</span>
+        </div>
+        <div class="modules">
+            <article class="module">
+                <div class="module-top">
+                    <div><h3>EDYRA <span>STUDIO</span></h3><p class="module-purpose">Préparer, enseigner, évaluer</p></div>
+                    <span class="module-audience">Équipes<br>pédagogiques</span>
+                </div>
+                <span class="badge badge-core">Espace métier</span>
+                <p>Un espace de travail pour organiser les activités pédagogiques et suivre les apprentissages.</p>
+                <ul>
+                    <li>Préparation des cours et cahier de texte</li>
+                    <li>Évaluations et suivi des compétences</li>
+                    <li>Assiduité, échanges et suivi individualisé</li>
+                </ul>
+                <div class="module-links">
+                    <a href="02-EDYRA STUDIO – Espace enseignant.html">Fiche espace enseignant →</a>
+                    <a href="02-EDYRA STUDIO - Navigation.html">Navigation →</a>
+                </div>
+            </article>
+            <article class="module">
+                <div class="module-top">
+                    <div><h3>EDYRA <span>PILOT</span></h3><p class="module-purpose">Organiser et piloter l’établissement</p></div>
+                    <span class="module-audience">Direction &amp;<br>administration</span>
+                </div>
+                <span class="badge badge-core">Espace métier</span>
+                <p>Des vues opérationnelles et des indicateurs destinés à éclairer le suivi de l’établissement.</p>
+                <ul>
+                    <li>Effectifs, inscriptions et capacités</li>
+                    <li>Vie scolaire, services et ressources</li>
+                    <li>Indicateurs contextualisés et suivis d’action</li>
+                </ul>
+                <div class="module-links">
+                    <a href="03-EDYRA PILOT - Cockpit stratégique.html">Fiche cockpit →</a>
+                    <a href="03-EDYRA PILOT - Navigation.html">Navigation →</a>
+                </div>
+            </article>
+            <article class="module">
+                <div class="module-top">
+                    <div><h3>EDYRA <span>VUE</span></h3><p class="module-purpose">Suivre et comprendre son parcours</p></div>
+                    <span class="module-audience">Élèves &amp;<br>familles</span>
+                </div>
+                <span class="badge badge-core">Espace métier</span>
+                <p>Un accès aux informations scolaires utiles, présenté selon le profil et les droits de chacun.</p>
+                <ul>
+                    <li>Résultats, progrès et informations scolaires</li>
+                    <li>Agenda, devoirs et événements</li>
+                    <li>Échanges avec l’établissement</li>
+                </ul>
+                <div class="module-links">
+                    <a href="05-EDYRA VUE - Suivi personnalisé.html">Fiche suivi →</a>
+                    <a href="05-EDYRA VUE - Navigation.html">Navigation →</a>
+                </div>
+            </article>
+            <article class="module">
+                <div class="module-top">
+                    <div><h3>EDYRA <span>SPARK</span></h3><p class="module-purpose">Accéder aux usages en mobilité</p></div>
+                    <span class="module-audience">Tous les<br>utilisateurs</span>
+                </div>
+                <span class="badge badge-core">Espace métier</span>
+                <p>Une expérience adaptée aux usages mobiles, sur le terrain comme dans l’établissement.</p>
+                <ul>
+                    <li>Accès mobile aux fonctions prioritaires</li>
+                    <li>Notifications selon les préférences et droits</li>
+                    <li>Fonctionnement hors connexion à définir par usage</li>
+                </ul>
+                <div class="module-links">
+                    <a href="04-EDYRA SPARK - Mobilité.html">Fiche mobilité →</a>
+                    <a href="04-EDYRA SPARK - Navigation.html">Navigation →</a>
+                </div>
+            </article>
+            <article class="module">
+                <div class="module-top">
+                    <div><h3>EDYRA <span>RADAR</span></h3><p class="module-purpose">Observer les tendances et signaux</p></div>
+                    <span class="module-audience">Pilotage &amp;<br>accompagnement</span>
+                </div>
+                <span class="badge badge-cross">Capacité transverse</span>
+                <p>Une capacité d’analyse pour faire ressortir des tendances et aider à prioriser l’attention.</p>
+                <ul>
+                    <li>Indicateurs et évolutions dans le temps</li>
+                    <li>Signaux nécessitant une vérification humaine</li>
+                    <li>Recommandations explicables et encadrées</li>
+                </ul>
+                <div class="module-links">
+                    <a href="06-EDYRA RADAR - Analyse prédictive.html">Fiche analyse →</a>
+                    <a href="06-EDYRA RADAR - Navigation.html">Navigation →</a>
+                </div>
+            </article>
+            <article class="module">
+                <div class="module-top">
+                    <div><h3>EDYRA <span>HUB</span></h3><p class="module-purpose">Connecter les systèmes autorisés</p></div>
+                    <span class="module-audience">DSI &amp;<br>partenaires</span>
+                </div>
+                <span class="badge badge-cross">Capacité transverse</span>
+                <p>Le périmètre d’intégration entre EDYRA et les services tiers retenus par l’établissement.</p>
+                <ul>
+                    <li>Échanges de données via interfaces documentées</li>
+                    <li>Suivi des synchronisations et erreurs</li>
+                    <li>Authentification fédérée selon les systèmes retenus</li>
+                </ul>
+                <div class="module-links">
+                    <a href="07-EDYRA HUB - Connecteur.html">Fiche connecteur →</a>
+                    <a href="07-EDYRA HUB - Navigation.html">Navigation →</a>
+                </div>
+            </article>
+        </div>
+    </section>
 
-    </div>
-</div>
+    <section class="section" id="parcours" aria-labelledby="parcours-title">
+        <div class="section-heading">
+            <div>
+                <p class="section-kicker">Exemple de parcours transverse</p>
+                <h2 id="parcours-title">De l’observation au suivi, avec des responsabilités explicites.</h2>
+            </div>
+            <p>Les modules prennent leur valeur lorsqu’ils soutiennent un processus cohérent, depuis l’activité
+                quotidienne jusqu’à l’évaluation de l’action menée.</p>
+        </div>
+        <div class="steps">
+            <article class="step">
+                <span class="step-label">Étape 1 · Collecter</span>
+                <h3>Renseigner l’activité</h3>
+                <p>Les utilisateurs autorisés saisissent ou consultent les informations liées à leur rôle.</p>
+            </article>
+            <article class="step">
+                <span class="step-label">Étape 2 · Qualifier</span>
+                <h3>Vérifier le contexte</h3>
+                <p>Les périodes, sources, statuts et limites des données doivent rester visibles.</p>
+            </article>
+            <article class="step">
+                <span class="step-label">Étape 3 · Agir</span>
+                <h3>Assigner un suivi</h3>
+                <p>Une action est portée par un responsable, une échéance et un statut vérifiable.</p>
+            </article>
+            <article class="step">
+                <span class="step-label">Étape 4 · Réévaluer</span>
+                <h3>Mesurer l’évolution</h3>
+                <p>L’équipe compare les résultats à une référence pertinente et ajuste la réponse si nécessaire.</p>
+            </article>
+        </div>
+        <div class="guardrail">
+            <span aria-hidden="true">●</span>
+            <div><strong>Principe de conception :</strong> les indicateurs ou analyses assistent la décision, mais ne
+                déclenchent pas seuls une décision éducative, disciplinaire ou d’orientation. Toute alerte doit
+                être contextualisée et vérifiée par une personne habilitée.</div>
+        </div>
+    </section>
 
+    <section class="section" id="specification" aria-labelledby="specification-title">
+        <div class="section-heading">
+            <div>
+                <p class="section-kicker">Spécification fonctionnelle</p>
+                <h2 id="specification-title">Des accès adaptés aux responsabilités de chaque utilisateur.</h2>
+            </div>
+            <p>Le tableau ci-dessous définit le périmètre fonctionnel cible. Il ne constitue pas, à lui seul,
+                une matrice d’habilitation exhaustive ni une preuve de fonctions déjà livrées.</p>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr><th scope="col">Profil</th><th scope="col">Besoins principaux</th><th scope="col">Espaces concernés</th><th scope="col">Règle d’accès cible</th></tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td>Direction</td>
+                    <td>Piloter l’activité, suivre les capacités et échéances, organiser les actions.</td>
+                    <td>PILOT, RADAR</td>
+                    <td>Accéder aux vues agrégées de l’établissement ; consulter les dossiers individuels uniquement si le rôle le justifie.</td>
+                </tr>
+                <tr>
+                    <td>Enseignants</td>
+                    <td>Préparer les cours, évaluer les apprentissages, suivre l’assiduité et communiquer.</td>
+                    <td>STUDIO, SPARK</td>
+                    <td>Accéder aux classes et élèves attribués, ainsi qu’aux seules données nécessaires à leur activité.</td>
+                </tr>
+                <tr>
+                    <td>Élèves</td>
+                    <td>Consulter leur parcours, leurs résultats, leurs devoirs et les informations publiées.</td>
+                    <td>VUE, SPARK</td>
+                    <td>Consulter leurs propres informations et services destinés à leur profil.</td>
+                </tr>
+                <tr>
+                    <td>Familles</td>
+                    <td>Suivre la scolarité des enfants rattachés, échanger et effectuer les démarches autorisées.</td>
+                    <td>VUE, SPARK</td>
+                    <td>Accéder uniquement aux informations des enfants légalement et administrativement rattachés.</td>
+                </tr>
+                <tr>
+                    <td>Administration &amp; DSI</td>
+                    <td>Configurer les référentiels, gérer les comptes et superviser les échanges de données.</td>
+                    <td>PILOT, HUB</td>
+                    <td>Séparer les tâches d’administration technique et métier ; tracer les actions sensibles.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="subheading">Exigences transverses à valider avant mise en production</h3>
+        <div class="requirements">
+            <article class="requirement">
+                <h3><span aria-hidden="true">01</span> Identité &amp; autorisations</h3>
+                <ul>
+                    <li>Définir les rôles, périmètres d’établissement et délégations.</li>
+                    <li>Refuser par défaut les accès non autorisés et vérifier les droits côté serveur.</li>
+                    <li>Prévoir la révocation des comptes et la revue périodique des accès.</li>
+                </ul>
+            </article>
+            <article class="requirement">
+                <h3><span aria-hidden="true">02</span> Protection &amp; traçabilité</h3>
+                <ul>
+                    <li>Classer les données et définir les durées de conservation applicables.</li>
+                    <li>Protéger les données sensibles et limiter leur exposition au besoin métier.</li>
+                    <li>Journaliser les consultations, modifications et exports sensibles.</li>
+                </ul>
+            </article>
+            <article class="requirement">
+                <h3><span aria-hidden="true">03</span> Qualité &amp; provenance</h3>
+                <ul>
+                    <li>Afficher la source, la date de mise à jour et la période des indicateurs.</li>
+                    <li>Distinguer zéro, donnée absente, indisponible et valeur périmée.</li>
+                    <li>Documenter les formules, populations, exclusions et responsables des KPI.</li>
+                </ul>
+            </article>
+            <article class="requirement">
+                <h3><span aria-hidden="true">04</span> Interopérabilité</h3>
+                <ul>
+                    <li>Inventorier les systèmes sources, propriétaires de données et flux nécessaires.</li>
+                    <li>Documenter formats, fréquence, authentification, erreurs et reprise des échanges.</li>
+                    <li>Ne confirmer un connecteur qu’après validation de son périmètre et de ses dépendances.</li>
+                </ul>
+            </article>
+            <article class="requirement">
+                <h3><span aria-hidden="true">05</span> Utilisabilité &amp; accessibilité</h3>
+                <ul>
+                    <li>Adapter les parcours au mobile, au clavier et aux technologies d’assistance.</li>
+                    <li>Définir les langues, contrastes et exigences d’accessibilité à respecter.</li>
+                    <li>Rendre les erreurs, états de chargement et actions irréversibles explicites.</li>
+                </ul>
+            </article>
+            <article class="requirement">
+                <h3><span aria-hidden="true">06</span> Continuité &amp; performance</h3>
+                <ul>
+                    <li>Fixer des objectifs mesurables de disponibilité, de sauvegarde et de reprise.</li>
+                    <li>Définir les volumes, temps de réponse et périodes de pointe à supporter.</li>
+                    <li>Préciser les données disponibles hors connexion et les règles de synchronisation.</li>
+                </ul>
+            </article>
+        </div>
+        <p class="status-note"><strong>Important :</strong> les exigences ci-dessus sont des critères de cadrage,
+            pas des certifications ni des garanties contractuelles. Les objectifs chiffrés, la juridiction
+            d’hébergement, les mesures de conformité et les niveaux de service restent à convenir et à démontrer.</p>
+    </section>
+
+    <section class="section" id="priorites" aria-labelledby="priorites-title">
+        <div class="section-heading">
+            <div>
+                <p class="section-kicker">Ordre de validation proposé</p>
+                <h2 id="priorites-title">Sécuriser la confiance avant d’étendre le périmètre.</h2>
+            </div>
+            <p>La priorisation ci-dessous reprend le cadrage des user stories PILOT. Elle exprime un ordre de travail
+                suggéré, et non un état d’avancement ou un engagement de livraison.</p>
+        </div>
+        <div class="table-wrap">
+            <table class="priority-table">
+                <thead>
+                <tr><th scope="col">Priorité</th><th scope="col">Objectif</th><th scope="col">Contenu de référence</th><th scope="col">Condition de validation</th></tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td><span class="priority-tag">P0 · Fondations</span></td>
+                    <td>Rendre les données interprétables et les accès maîtrisés.</td>
+                    <td>Définitions et fraîcheur des KPI, brief de direction, absences répétées, capacité, cohérence financière, rôles et audit.</td>
+                    <td>Tester les indicateurs, droits et parcours avec des données représentatives, y compris les cas incomplets et non autorisés.</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-tag p1">P1 · Couverture</span></td>
+                    <td>Étendre le pilotage aux principaux processus métier.</td>
+                    <td>Admissions, résultats, emploi du temps, locaux, personnel, cantine, transport, rapports, communications et conformité.</td>
+                    <td>Confirmer les sources, responsables métier, intégrations, règles de calcul et exigences de confidentialité.</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-tag p2">P2 · Extension</span></td>
+                    <td>Ajouter des analyses et des scénarios lorsque les fondations sont fiables.</td>
+                    <td>Enquêtes, portefeuille de projets, projections et scénarios pluriannuels.</td>
+                    <td>Disposer d’un historique suffisant, d’hypothèses explicites, d’une gouvernance et d’une validation humaine.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="status-note">Le détail des récits, critères d’acceptation et dépendances est disponible dans
+            <a href="03-EDYRA PILOT - User Stories prioritaires.md">les user stories prioritaires de PILOT</a>.</p>
+    </section>
+
+    <section class="section" id="decisions" aria-labelledby="decisions-title">
+        <div class="section-heading">
+            <div>
+                <p class="section-kicker">À cadrer avec l’établissement</p>
+                <h2 id="decisions-title">Les décisions qui rendent la spécification exploitable.</h2>
+            </div>
+            <p>Ces éléments doivent être arbitrés avec les équipes métier, la DSI et les responsables de la protection
+                des données avant de figer les exigences de réalisation.</p>
+        </div>
+        <div class="decision-grid">
+            <article class="decision">
+                <h3>Référentiels et responsabilités</h3>
+                <p>Quelles applications font autorité pour les élèves, classes, inscriptions, évaluations et comptes ?</p>
+            </article>
+            <article class="decision">
+                <h3>Habilitations et données sensibles</h3>
+                <p>Quels rôles, délégations, journaux d’audit, durées de conservation et règles d’accès s’appliquent ?</p>
+            </article>
+            <article class="decision">
+                <h3>Intégrations et identité</h3>
+                <p>Quels ENT, outils financiers, canaux de communication, annuaires ou fournisseurs d’identité sont concernés ?</p>
+            </article>
+            <article class="decision">
+                <h3>Indicateurs et règles de gestion</h3>
+                <p>Quelles définitions, périodes, seuils, références et exceptions doivent être approuvés par les métiers ?</p>
+            </article>
+            <article class="decision">
+                <h3>Hors connexion et notifications</h3>
+                <p>Quelles données peuvent être conservées sur un appareil, synchronisées ou notifiées, et sous quelles règles ?</p>
+            </article>
+            <article class="decision">
+                <h3>Objectifs de service</h3>
+                <p>Quels volumes, disponibilité, reprise, hébergement, accessibilité et temps de réponse sont attendus ?</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="section" id="documents" aria-labelledby="documents-title">
+        <div class="section-heading">
+            <div>
+                <p class="section-kicker">Pour aller plus loin</p>
+                <h2 id="documents-title">Les fiches détaillées de l’écosystème.</h2>
+            </div>
+            <p>Parcourez une présentation de module ou ouvrez directement son plan de navigation.</p>
+        </div>
+        <div class="docs">
+            <div class="doc-row">
+                <div><strong>Vue d’ensemble EDYRA</strong><span>Présentation de l’écosystème</span></div>
+                <div class="doc-links"><a class="doc-link" href="01-EDYRA Education Ecosystem - Overview.html">Ouvrir →</a></div>
+            </div>
+            <div class="doc-row">
+                <div><strong>EDYRA STUDIO</strong><span>Espace de travail enseignant</span></div>
+                <div class="doc-links"><a class="doc-link" href="02-EDYRA STUDIO – Espace enseignant.html">Fiche</a><a class="doc-link" href="02-EDYRA STUDIO - Navigation.html">Menu</a></div>
+            </div>
+            <div class="doc-row">
+                <div><strong>EDYRA PILOT</strong><span>Cockpit de pilotage stratégique</span></div>
+                <div class="doc-links"><a class="doc-link" href="03-EDYRA PILOT - Cockpit stratégique.html">Fiche</a><a class="doc-link" href="03-EDYRA PILOT - Navigation.html">Menu</a></div>
+            </div>
+            <div class="doc-row">
+                <div><strong>EDYRA VUE</strong><span>Suivi personnalisé du parcours</span></div>
+                <div class="doc-links"><a class="doc-link" href="05-EDYRA VUE - Suivi personnalisé.html">Fiche</a><a class="doc-link" href="05-EDYRA VUE - Navigation.html">Menu</a></div>
+            </div>
+            <div class="doc-row">
+                <div><strong>EDYRA SPARK</strong><span>Expérience en mobilité</span></div>
+                <div class="doc-links"><a class="doc-link" href="04-EDYRA SPARK - Mobilité.html">Fiche</a><a class="doc-link" href="04-EDYRA SPARK - Navigation.html">Menu</a></div>
+            </div>
+            <div class="doc-row">
+                <div><strong>EDYRA RADAR</strong><span>Analyse des tendances et signaux</span></div>
+                <div class="doc-links"><a class="doc-link" href="06-EDYRA RADAR - Analyse prédictive.html">Fiche</a><a class="doc-link" href="06-EDYRA RADAR - Navigation.html">Menu</a></div>
+            </div>
+            <div class="doc-row">
+                <div><strong>EDYRA HUB</strong><span>Connecteurs et intégrations</span></div>
+                <div class="doc-links"><a class="doc-link" href="07-EDYRA HUB - Connecteur.html">Fiche</a><a class="doc-link" href="07-EDYRA HUB - Navigation.html">Menu</a></div>
+            </div>
+            <div class="doc-row">
+                <div><strong>User stories PILOT</strong><span>Priorités, critères d’acceptation et dépendances</span></div>
+                <div class="doc-links"><a class="doc-link" href="03-EDYRA PILOT - User Stories prioritaires.md">Ouvrir →</a></div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div><strong>EDYRA</strong> · Présentation produit et cadrage fonctionnel</div>
+        <div>Version 1.0 · Novembre 2026 · Périmètre cible à confirmer</div>
+    </footer>
+</main>
 <script src="edyra-nav.js"></script>
 </body>
 </html>

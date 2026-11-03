@@ -7,6 +7,7 @@
     <meta charset="UTF-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>EDYRA VUE – Suivi personnalisé</title>
+    <meta name="description" content="EDYRA — EDYRA VUE – Suivi personnalis&#233;. Document de conception et p&#233;rim&#232;tre fonctionnel cible.">
     <link href="https://fonts.googleapis.com" rel="preconnect"/>
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
@@ -360,6 +361,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="edyra-spec.css">
 </head>
 <body>
 <div class="poster">
@@ -367,9 +369,10 @@
     <div class="glow glow-2"></div>
     <div class="content">
         <header>
-            <div><span class="brand">ED<span>Y</span>RA</span><span class="brand-label">Education Ecosystem</span></div>
+            <div><span class="brand">ED<span>Y</span>RA</span><span class="brand-label">Écosystème éducatif</span></div>
             <div class="edition"><span class="edition-dot"></span>Édition 2026</div>
         </header>
+        <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations, contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR appuient la décision et nécessitent une validation humaine.</aside>
 
         <!-- Hero module -->
         <section class="hero-module">
@@ -378,10 +381,9 @@
                 <h1>EDYRA <span>VUE</span></h1>
                 <div class="subtitle">Comprendre pour mieux progresser</div>
                 <p class="desc">
-                    VUE offre une transparence totale sur le parcours scolaire, avec un tableau de bord actualisé
-                    en continu et un radar de compétences par matière pour visualiser les acquis en un coup d’œil.
-                    Notes, absences, agenda, communications : chaque information
-                    est accessible en temps réel, pour les élèves et leurs familles.
+                    VUE est l’espace envisagé pour consulter les informations scolaires publiées aux élèves et à leurs
+                    familles. Le contenu visible, les délais de mise à jour et les fonctions de suivi dépendront des
+                    sources de données, des règles de publication et des habilitations retenues.
                 </p>
             </div>
             <div class="module-visual">
@@ -448,7 +450,7 @@
 
         <!-- Opérations possibles -->
         <section class="section">
-            <h2>⚙️ Opérations possibles <span class="line"></span></h2>
+            <h2>Fonctionnalités envisagées <span class="line"></span></h2>
             <div class="grid-3">
                 <div class="card">
                     <h3>📋 Bulletins et relevés</h3>
@@ -521,7 +523,7 @@
 
         <!-- Cas d'usage -->
         <section class="section">
-            <h2>💡 Cas d’usage <span class="line"></span></h2>
+            <h2>Scénarios illustratifs <span class="line"></span></h2>
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Un élève et ses parents</h3>

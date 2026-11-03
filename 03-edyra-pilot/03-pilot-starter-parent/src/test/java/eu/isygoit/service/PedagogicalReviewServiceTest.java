@@ -3,13 +3,18 @@ package eu.isygoit.service;
 import eu.isygoit.dto.data.AcademicGradingPolicyCreateDto;
 import eu.isygoit.dto.data.AcademicAssessmentResultCreateDto;
 import eu.isygoit.dto.data.ImprovementActionCreateDto;
+import eu.isygoit.dto.data.ImprovementActionStatusUpdateDto;
+import eu.isygoit.dto.data.PedagogicalAssessmentCreateDto;
 import eu.isygoit.dto.data.PedagogicalReviewDto;
 import eu.isygoit.enums.IEnumGradingAggregationMethod;
 import eu.isygoit.enums.IEnumGradingPolicyState;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumImprovementActionStatus;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -104,7 +109,10 @@ class PedagogicalReviewServiceTest {
     @Test
     void duplicateOrOutOfClassResultBatchIsRejectedAtomically() {
         PedagogicalAssessment assessment = assessment(10L, "eval", 1L);
+        assessment.setExpectedStudentCodes(new java.util.LinkedHashSet<>(List.of("student-1")));
         when(assessments.findByTenantAndId("school-a", 10L)).thenReturn(Optional.of(assessment));
+        when(periods.findByTenantAndCode("school-a", "period-current"))
+                .thenReturn(Optional.of(period("period-current")));
         when(students.findCodesInClass("school-a", "class-a")).thenReturn(List.of("student-1"));
         AcademicAssessmentResultCreateDto duplicate = new AcademicAssessmentResultCreateDto(List.of(
                 new AcademicAssessmentResultCreateDto.Result("student-1", new BigDecimal("8")),
@@ -118,6 +126,39 @@ class PedagogicalReviewServiceTest {
         assertThrows(ResponseStatusException.class,
                 () -> service.recordResults("school-a", 10L, foreignStudent));
         verify(results, never()).saveAll(anyList());
+    }
+
+    @Test
+    void assessmentCapturesTheClassPopulationAndRejectsDisabledPeriods() {
+        when(periods.findByTenantAndCode("school-a", "period-current"))
+                .thenReturn(Optional.of(period("period-current")));
+        SchoolLevel level = new SchoolLevel();
+        level.setCode("level-a");
+        when(levels.findByTenantAndCode("school-a", "level-a")).thenReturn(Optional.of(level));
+        when(classes.findByTenantAndCode("school-a", "class-a")).thenReturn(Optional.of(schoolClass()));
+        when(subjects.findByTenantAndCode("school-a", "subject-a")).thenReturn(Optional.of(new Subject()));
+        when(subjects.countTenantSubjectLevelLinks("school-a", "subject-a", "level-a")).thenReturn(1L);
+        when(students.findCodesInClass("school-a", "class-a"))
+                .thenReturn(List.of("student-one", "student-two"));
+        when(policies.findByTenantAndId("school-a", 1L)).thenReturn(Optional.of(approvedPolicy(1L)));
+        when(assessments.findScopeOrdered("school-a", "period-current", "level-a", "class-a", "subject-a"))
+                .thenReturn(List.of());
+        when(assessments.save(any(PedagogicalAssessment.class))).thenAnswer(invocation -> {
+            PedagogicalAssessment saved = invocation.getArgument(0);
+            saved.setId(88L);
+            return saved;
+        });
+
+        assertEquals(88L, service.createAssessment("school-a", assessmentRequest()));
+        ArgumentCaptor<PedagogicalAssessment> saved = ArgumentCaptor.forClass(PedagogicalAssessment.class);
+        verify(assessments).save(saved.capture());
+        assertEquals(java.util.Set.of("student-one", "student-two"), saved.getValue().getExpectedStudentCodes());
+
+        AcademicPeriod disabled = period("period-current");
+        disabled.setStatus(IEnumEnabledBinaryStatus.Types.DISABLED);
+        when(periods.findByTenantAndCode("school-a", "period-current")).thenReturn(Optional.of(disabled));
+        assertThrows(ResponseStatusException.class, () -> service.createAssessment("school-a", assessmentRequest()));
+        verify(assessments, times(1)).save(any(PedagogicalAssessment.class));
     }
 
     @Test
@@ -150,6 +191,7 @@ class PedagogicalReviewServiceTest {
     @Test
     void policyCalculationChangesMakeSamePopulationNonComparable() {
         setUpReviewScope();
+        when(students.findCodesInClass("school-a", "class-a")).thenReturn(List.of("student-same"));
         PedagogicalAssessment current = assessment(10L, "reading", 1L);
         PedagogicalAssessment prior = assessment(20L, "reading", 2L);
         AcademicGradingPolicy otherPolicy = approvedPolicy(2L);
@@ -177,6 +219,7 @@ class PedagogicalReviewServiceTest {
     @Test
     void improvementActionRetainsBaselineAndShowsReevaluationMetricOnReview() {
         setUpReviewScope();
+        when(students.findCodesInClass("school-a", "class-a")).thenReturn(List.of("student-same"));
         when(periods.findByTenantAndCode("school-a", "period-future"))
                 .thenReturn(Optional.of(period("period-future")));
         when(assessments.findScopeOrdered("school-a", "period-current", "level-a", "class-a", "subject-a"))
@@ -206,6 +249,15 @@ class PedagogicalReviewServiceTest {
         assertEquals(new BigDecimal("16.000"), saved.getBaselineAverage());
         assertEquals(eu.isygoit.enums.IEnumImprovementActionStatus.Types.ASSIGNED, saved.getStatus());
         assertEquals(new BigDecimal("18.000"), saved.getReevaluationAverage());
+        when(actions.findById(99L)).thenReturn(Optional.of(savedAction.get()));
+        for (IEnumImprovementActionStatus.Types next : List.of(
+                IEnumImprovementActionStatus.Types.OPEN,
+                IEnumImprovementActionStatus.Types.IN_PROGRESS,
+                IEnumImprovementActionStatus.Types.COMPLETED)) {
+            saved = service.updateActionStatus("school-a", 99L,
+                    ImprovementActionStatusUpdateDto.builder().status(next).build());
+        }
+        assertEquals(IEnumImprovementActionStatus.Types.COMPLETED, saved.getStatus());
         when(actions.findByBaselineOrReevaluationPeriod("school-a", "period-future"))
                 .thenReturn(List.of(savedAction.get()));
         PedagogicalReviewDto review = service.review("school-a", "period-future", "level-a",
@@ -213,6 +265,75 @@ class PedagogicalReviewServiceTest {
         assertEquals(new BigDecimal("18.000"), review.getImprovementActions().get(0).getReevaluationAverage());
         assertEquals(new BigDecimal("16.000"), review.getImprovementActions().get(0).getBaselineAverage());
         verify(staff).findByTenantAndCode("school-a", "staff-1");
+    }
+
+    @Test
+    void identicalPartialPopulationsAreMarkedIncompleteAndCannotBeCompared() {
+        setUpReviewScope();
+        when(students.findCodesInClass("school-a", "class-a"))
+                .thenReturn(List.of("student-one", "student-two"));
+        PedagogicalAssessment current = assessment(10L, "reading", 1L);
+        current.setExpectedStudentCodes(new java.util.LinkedHashSet<>(List.of("student-one", "student-two")));
+        PedagogicalAssessment prior = assessment(20L, "reading", 1L);
+        prior.setExpectedStudentCodes(new java.util.LinkedHashSet<>(List.of("student-one", "student-two")));
+        when(assessments.findScopeOrdered("school-a", "period-current", "level-a", "class-a", "subject-a"))
+                .thenReturn(List.of(current));
+        when(assessments.findScopeOrdered("school-a", "period-prior", "level-a", "class-a", "subject-a"))
+                .thenReturn(List.of(prior));
+        when(results.findByAssessmentIds("school-a", List.of(10L))).thenReturn(List.of(
+                result("student-one", 10L, "8")));
+        when(results.findByAssessmentIds("school-a", List.of(20L))).thenReturn(List.of(
+                result("student-one", 20L, "7")));
+        when(actions.findByBaselineOrReevaluationPeriod("school-a", "period-current")).thenReturn(List.of());
+
+        PedagogicalReviewDto review = service.review("school-a", "period-current", "level-a",
+                "class-a", "subject-a", "period-prior");
+
+        assertFalse(review.isResultsComplete());
+        assertEquals(1, review.getStudentCount());
+        assertEquals(2, review.getExpectedStudentCount());
+        assertFalse(review.isComparable());
+        assertEquals("Recorded students do not cover the full assessment population",
+                review.getComparisonReason());
+        assertNull(review.getAverageChange());
+    }
+
+    @Test
+    void actionStatusMustAdvanceAndCompletionRequiresComparableReevaluation() {
+        PedagogicalImprovementAction action = new PedagogicalImprovementAction();
+        action.setId(77L);
+        action.setTenant("school-a");
+        action.setBaselinePeriodCode("period-current");
+        action.setReevaluationPeriodCode("period-future");
+        action.setSchoolLevelCode("level-a");
+        action.setClassCode("class-a");
+        action.setSubjectCode("subject-a");
+        action.setStatus(IEnumImprovementActionStatus.Types.ASSIGNED);
+        when(actions.findById(77L)).thenReturn(Optional.of(action));
+        when(actions.save(any(PedagogicalImprovementAction.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(policies.findByTenantAndId("school-a", 1L)).thenReturn(Optional.of(approvedPolicy(1L)));
+        when(assessments.findScopeOrdered("school-a", "period-current", "level-a", "class-a", "subject-a"))
+                .thenReturn(List.of(assessment(10L, "reading", 1L)));
+        when(results.findByAssessmentIds("school-a", List.of(10L))).thenReturn(List.of(
+                result("student-same", 10L, "8")));
+        when(assessments.findScopeOrdered("school-a", "period-future", "level-a", "class-a", "subject-a"))
+                .thenReturn(List.of());
+
+        assertEquals(IEnumImprovementActionStatus.Types.OPEN,
+                service.updateActionStatus("school-a", 77L, ImprovementActionStatusUpdateDto.builder()
+                        .status(IEnumImprovementActionStatus.Types.OPEN).build()).getStatus());
+        assertEquals(IEnumImprovementActionStatus.Types.IN_PROGRESS,
+                service.updateActionStatus("school-a", 77L, ImprovementActionStatusUpdateDto.builder()
+                        .status(IEnumImprovementActionStatus.Types.IN_PROGRESS).build()).getStatus());
+        ResponseStatusException failure = assertThrows(ResponseStatusException.class,
+                () -> service.updateActionStatus("school-a", 77L,
+                ImprovementActionStatusUpdateDto.builder()
+                        .status(IEnumImprovementActionStatus.Types.COMPLETED).build()));
+        assertEquals("No assessments are recorded for the requested period and scope", failure.getReason());
+        verify(actions, times(2)).save(any(PedagogicalImprovementAction.class));
+        assertThrows(ResponseStatusException.class, () -> service.updateActionStatus("school-a", 77L,
+                ImprovementActionStatusUpdateDto.builder()
+                        .status(IEnumImprovementActionStatus.Types.ASSIGNED).build()));
     }
 
     private void setUpReviewScope() {
@@ -233,7 +354,15 @@ class PedagogicalReviewServiceTest {
         AcademicPeriod period = new AcademicPeriod();
         period.setCode(code);
         period.setSchoolYear("year-a");
+        period.setStatus(IEnumEnabledBinaryStatus.Types.ENABLED);
         return period;
+    }
+
+    private PedagogicalAssessmentCreateDto assessmentRequest() {
+        return PedagogicalAssessmentCreateDto.builder()
+                .periodCode("period-current").schoolLevelCode("level-a").classCode("class-a")
+                .subjectCode("subject-a").comparisonKey("reading").name("Reading assessment")
+                .maximumScore(new BigDecimal("10")).weight(BigDecimal.ONE).gradingPolicyId(1L).build();
     }
 
     private SchoolClass schoolClass() {
@@ -263,6 +392,7 @@ class PedagogicalReviewServiceTest {
         assessment.setMaximumScore(new BigDecimal("10"));
         assessment.setWeight(BigDecimal.ONE);
         assessment.setGradingPolicyId(policyId);
+        assessment.setExpectedStudentCodes(new java.util.LinkedHashSet<>(List.of("student-same")));
         return assessment;
     }
 

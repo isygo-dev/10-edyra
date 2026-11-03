@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EDYRA VUE – Documentation du menu</title>
+    <meta name="description" content="EDYRA — EDYRA VUE – Documentation du menu. Document de conception et p&#233;rim&#232;tre fonctionnel cible.">
 
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
@@ -380,6 +381,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="edyra-spec.css">
 </head>
 
 <body>
@@ -391,16 +393,17 @@
         <header>
             <div>
                 <span class="brand">ED<span>Y</span>RA</span>
-                <span class="brand-label">Education Ecosystem</span>
+                <span class="brand-label">Écosystème éducatif</span>
             </div>
             <div class="edition"><span class="edition-dot"></span> Édition 2026</div>
         </header>
+        <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations, contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR appuient la décision et nécessitent une validation humaine.</aside>
 
         <div class="page-title">
             <div class="badge-module">👁️ Suivi personnalisé</div>
             <h1>Navigation · <span>EDYRA VUE</span></h1>
             <p>
-                Documentation complète du menu de l’espace de suivi personnalisé.
+                Structure proposée pour le menu de suivi personnalisé.
                 Chaque élément est présenté avec sa section, son objectif principal
                 et son usage concret pour vous accompagner au quotidien.
             </p>
@@ -486,7 +489,7 @@
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Consulter l’historique des présences, retards et absences, et justifier en ligne les
                     absences avec pièce jointe (certificat médical, courrier). Un indicateur de taux d’assiduité annuel
-                    est mis à jour automatiquement.
+                    peut être calculé selon une formule, une période et une fréquence de mise à jour à valider.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Suivi de l’assiduité, justification rapide depuis l’appareil
                     photo, réception d’alertes en cas d’absence injustifiée.
@@ -584,7 +587,7 @@
                     événements, règlements), classées par thème et par date de publication. Les annonces importantes
                     déclenchent une notification dédiée.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Information en temps réel sur la vie de l’établissement,
+                <div class="usage"><strong>Usage :</strong> Information sur la vie de l’établissement selon la fréquence de publication,
                     préparation des événements et archivage des documents officiels reçus.
                 </div>
             </div>
@@ -618,10 +621,10 @@
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Suivre les horaires des bus, les arrêts, et gérer les abonnements ou les demandes de
                     transport, avec une carte des circuits disponibles par secteur. Les perturbations exceptionnelles
-                    (météo, panne) sont signalées immédiatement.
+                    (météo, panne) sont communiquées lorsque le service de transport fournit cette information.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Organisation des trajets, notification des retards ou
-                    perturbations et suivi de l’arrivée du bus en temps réel.
+                <div class="usage"><strong>Usage :</strong>                 Organisation des trajets et consultation des retards ou perturbations communiqués par le service
+                de transport ; le suivi en direct d’un véhicule n’est pas présumé.
                 </div>
             </div>
             <div class="menu-card">
@@ -753,10 +756,9 @@
                     <div class="icon">👤</div>
                     <span class="name">Pour l’élève</span></div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Transparence totale sur ses résultats, autonomie dans le suivi, communication
-                    facilitée avec les enseignants et valorisation de la progression via badges et objectifs
-                    personnalisés. L’élève devient acteur de son propre parcours plutôt que simple destinataire des
-                    notes.
+                <div class="desc">Accès aux résultats et informations publiés pour l’élève, selon les règles de
+                    l’établissement. Des objectifs ou outils de progression peuvent être envisagés et validés avec
+                    l’équipe pédagogique.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Consultation quotidienne, planification du travail,
                     réactivité sur les alertes et suivi du radar de compétences.
@@ -780,7 +782,7 @@
 
         <!-- ─── SECTION 8 : CAS D'USAGE ─── -->
         <div class="section-title"><span class="emoji">💡</span>
-            <h2>Cas d’usage</h2><span class="line"></span></div>
+            <h2>Scénarios illustratifs</h2><span class="line"></span></div>
         <div class="menu-grid">
             <div class="menu-card">
                 <span class="section-badge purple">Scénario</span>
@@ -805,8 +807,8 @@
                 <div class="objective">📌 Parent</div>
                 <div class="desc">Un parent justifie en ligne l’absence de son enfant via l’application, en
                     photographiant directement le certificat médical depuis son smartphone. L’enseignant et la direction
-                    reçoivent une notification, valident la justification et le statut de l’absence est mis à jour
-                    instantanément dans l’historique.
+                    peuvent recevoir une notification selon les règles définies. Après validation, le statut est mis à
+                    jour dans l’historique selon le processus de synchronisation prévu.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Justification rapide, suivi de l’historique et de
                     l’assiduité, communication simplifiée avec l’établissement.
@@ -833,9 +835,9 @@
                     <div class="icon">🚌</div>
                     <span class="name">Suivi du transport scolaire</span></div>
                 <div class="objective">📌 Élève / Parent</div>
-                <div class="desc">L’élève consulte en temps réel l’horaire de son bus et son arrêt attribué, et reçoit
-                    une notification en cas de retard, de panne ou de changement d’itinéraire exceptionnel. Les parents
-                    peuvent suivre la même information pour anticiper la sortie de l’école.
+                <div class="desc">L’élève consulte les horaires et l’arrêt attribué à partir des informations
+                    communiquées par le service de transport. Les retards, changements d’itinéraire et notifications
+                    ne sont proposés que si une source et un flux appropriés sont disponibles.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Organisation des trajets, sécurité, réactivité et suivi
                     conjoint élève/parent des perturbations.

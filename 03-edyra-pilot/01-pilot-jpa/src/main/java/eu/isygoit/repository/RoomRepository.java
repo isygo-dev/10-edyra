@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface RoomRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Room, Long> {
 
@@ -14,4 +16,7 @@ public interface RoomRepository extends JpaPagingAndSortingTenantAndCodeAssignab
 
     @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(:tenant) AND r.status = :status")
     long countByTenantAndStatus(@Param("tenant") String tenant, @Param("status") eu.isygoit.enums.IEnumRoomStatus.Types status);
+
+    @Query("SELECT r FROM Room r WHERE lower(r.tenant) = lower(:tenant)")
+    List<Room> findScheduleCandidatesByTenant(@Param("tenant") String tenant);
 }

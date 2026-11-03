@@ -7,6 +7,7 @@
     <meta charset="UTF-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>EDYRA STUDIO – Espace enseignant</title>
+    <meta name="description" content="EDYRA — EDYRA STUDIO – Espace enseignant. Document de conception et p&#233;rim&#232;tre fonctionnel cible.">
     <link href="https://fonts.googleapis.com" rel="preconnect"/>
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
@@ -340,6 +341,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="edyra-spec.css">
 </head>
 <body>
 <div class="poster">
@@ -347,9 +349,10 @@
     <div class="glow glow-2"></div>
     <div class="content">
         <header>
-            <div><span class="brand">ED<span>Y</span>RA</span><span class="brand-label">Education Ecosystem</span></div>
+            <div><span class="brand">ED<span>Y</span>RA</span><span class="brand-label">Écosystème éducatif</span></div>
             <div class="edition"><span class="edition-dot"></span>Édition 2026</div>
         </header>
+        <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations, contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR appuient la décision et nécessitent une validation humaine.</aside>
 
         <section class="hero-module">
             <div>
@@ -386,13 +389,13 @@
                 <div class="card"><h3>Gagner du temps</h3>
                     <p>Réduire les tâches administratives (saisie des notes, appels, planning) pour libérer du temps
                         dédié à la préparation des cours et à l’accompagnement personnalisé. Les enseignants
-                        utilisateurs estiment gagner en moyenne plusieurs heures par semaine grâce à la saisie rapide,
-                        aux modèles réutilisables et à l’automatisation des calculs et des relevés.</p></div>
+                        Les gains attendus dépendront des processus de l’établissement, des fonctions activées et de
+                        leur adoption par les équipes ; ils devront être mesurés après déploiement.</p></div>
                 <div class="card"><h3>Évaluer avec justesse</h3>
                     <p>Proposer des outils d’évaluation variés (compétences, QCM, productions) et un suivi fin des
                         progrès de chaque élève, avec des indicateurs pertinents. Les barèmes, coefficients et grilles
-                        de compétences sont entièrement paramétrables par matière et par niveau, pour refléter
-                        fidèlement la politique d’évaluation de l’établissement.</p></div>
+                        de compétences                         pourront être configurés selon les règles retenues par l’établissement et les possibilités du
+                        produit. Ces règles devront être validées avant utilisation.</p></div>
                 <div class="card"><h3>Communiquer efficacement</h3>
                     <p>Faciliter les échanges avec les élèves et les parents via une messagerie intégrée, et partager
                         les ressources pédagogiques en toute simplicité. Chaque message peut être ciblé (un élève, une
@@ -427,7 +430,7 @@
         </section>
 
         <section class="section">
-            <h2>⚙️ Opérations possibles <span class="line"></span></h2>
+            <h2>Fonctionnalités envisagées <span class="line"></span></h2>
             <div class="grid-3">
                 <div class="card">
                     <h3>📝 Carnet de notes</h3>
@@ -459,7 +462,7 @@
                         <li>Création de grilles d’évaluation personnalisées</li>
                         <li>Suivi des acquis par compétence (Réussite / En cours / Non acquis)</li>
                         <li>Visualisation des progrès individuels</li>
-                        <li>Remédiation ciblée proposée automatiquement</li>
+                        <li>Pistes de remédiation à examiner par l’enseignant</li>
                         <li>Bibliothèque de modèles de grilles par cycle et par discipline</li>
                         <li>Croisement des compétences avec le socle commun et les programmes</li>
                         <li>Génération automatique de bilans de compétences pour les conseils de classe</li>
@@ -496,7 +499,7 @@
                         <li>Notes personnelles de l’enseignant</li>
                         <li>Objectifs et plans de progrès</li>
                         <li>Partage avec l’équipe éducative (si autorisé)</li>
-                        <li>Alertes de décrochage en cas de baisse continue des résultats</li>
+                        <li>Repérage de tendances nécessitant un examen par un professionnel</li>
                         <li>Comparatif de la progression de l’élève par rapport à la classe</li>
                         <li>Journal de bord des entretiens et actions d’accompagnement menées</li>
                     </ul>
@@ -505,22 +508,21 @@
         </section>
 
         <section class="section">
-            <h2>💡 Cas d’usage <span class="line"></span></h2>
+            <h2>Scénarios illustratifs <span class="line"></span></h2>
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Un professeur de mathématiques</h3>
                     <p>Il crée son cahier de texte pour l’année, dépose les cours et les exercices dès la rentrée, avec
                         un modèle de séance réutilisable chaque semaine. À chaque évaluation, il saisit les notes et les
                         compétences en salle des professeurs depuis sa tablette, en quelques minutes grâce à la saisie
-                        rapide. Les élèves et les parents voient instantanément les résultats et les appréciations, et
-                        peuvent consulter la courbe de progression sur l’année. Il utilise la messagerie pour envoyer
-                        des rappels avant les devoirs surveillés, et programme des relances automatiques une semaine
-                        puis un jour avant l’échéance.</p>
+                        rapide. Après publication et synchronisation des données, les élèves et les familles autorisés
+                        peuvent consulter les résultats. Les rappels et notifications sont à définir selon les règles
+                        de communication de l’établissement.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Une équipe de français</h3>
                     <p>Les professeurs collaborent sur des grilles d’évaluation communes, harmonisées dès le début
-                        d’année pour garantir une notation cohérente entre les classes parallèles. Ils mutualisent leurs
+                        d’année pour favoriser une notation cohérente entre les classes parallèles. Ils mutualisent leurs
                         ressources dans une bibliothèque partagée et suivent les progrès des élèves sur l’ensemble du
                         cycle, en identifiant collectivement les compétences les moins acquises. Les échanges avec les
                         parents se font via la plateforme, avec accusés de lecture et modèles de messages, ce qui réduit

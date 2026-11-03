@@ -6,9 +6,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface TimeTableRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<TimeTable, Long> {
 
     @Query("SELECT COUNT(t) FROM TimeTable t WHERE lower(t.tenant) = lower(:tenant) AND t.status = 'ACTIVE'")
     long countActiveByTenant(@Param("tenant") String tenant);
+
+    @Query("SELECT DISTINCT t FROM TimeTable t LEFT JOIN FETCH t.slots " +
+            "WHERE lower(t.tenant) = lower(:tenant) AND t.id = :id")
+    Optional<TimeTable> findByTenantAndIdWithSlots(@Param("tenant") String tenant, @Param("id") Long id);
+
+    @Query("SELECT DISTINCT t FROM TimeTable t LEFT JOIN FETCH t.slots " +
+            "WHERE lower(t.tenant) = lower(:tenant) AND lower(t.code) = lower(:code)")
+    Optional<TimeTable> findByTenantAndCodeWithSlots(@Param("tenant") String tenant, @Param("code") String code);
 }

@@ -7,6 +7,7 @@
     <meta charset="UTF-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>EDYRA HUB – Connecteur</title>
+    <meta name="description" content="EDYRA — EDYRA HUB – Connecteur. Document de conception et p&#233;rim&#232;tre fonctionnel cible.">
     <link href="https://fonts.googleapis.com" rel="preconnect"/>
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
@@ -340,14 +341,16 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="edyra-spec.css">
 </head>
 <body>
 <div class="poster">
     <div class="content">
         <header>
-            <div><span class="brand">ED<span>Y</span>RA</span><span class="brand-label">Education Ecosystem</span></div>
+            <div><span class="brand">ED<span>Y</span>RA</span><span class="brand-label">Écosystème éducatif</span></div>
             <div class="edition"><span class="edition-dot"></span>Édition 2026</div>
         </header>
+        <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations, contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR appuient la décision et nécessitent une validation humaine.</aside>
 
 
         <section class="hero-module">
@@ -356,10 +359,9 @@
                 <h1>EDYRA <span>HUB</span></h1>
                 <div class="subtitle">Connecter l’écosystème</div>
                 <p class="desc">
-                    HUB est la couche d’intégration d’EDYRA. Il permet de
-                    relier la plateforme à l’ensemble des outils existants
-                    (ENT, comptabilité, SMS, email, etc.) via des API REST,
-                    des webhooks et des connecteurs pré‑bâtis.
+                    HUB désigne le périmètre d’intégration envisagé entre EDYRA et les systèmes retenus par
+                    l’établissement. Les interfaces, protocoles, données échangées, responsabilités et prérequis
+                    devront être définis avec les partenaires concernés.
                 </p>
             </div>
             <div class="module-visual">
@@ -376,23 +378,22 @@
         <section class="section">
             <h2>🎯 Objectifs du module <span>HUB</span><span class="line"></span></h2>
             <div class="grid-2">
-                <div class="card"><h3>Interopérabilité totale</h3>
-                    <p>Permettre à EDYRA de communiquer avec tous les systèmes utilisés dans l’établissement (ENT, CRM,
-                        outils de comptabilité, plateformes pédagogiques). Les échanges reposent sur des formats
-                        standards (JSON, XML, CSV) afin de s’adapter aux contraintes de chaque partenaire technique.</p>
+                <div class="card"><h3>Interopérabilité maîtrisée</h3>
+                    <p>Définir les échanges nécessaires avec les systèmes retenus par l’établissement. Les formats,
+                        interfaces, responsabilités et contraintes de chaque partenaire technique sont à inventorier
+                        et valider avant réalisation.</p>
                 </div>
                 <div class="card"><h3>Simplicité d’intégration</h3>
                     <p>Mettre à disposition des connecteurs prêts à l’emploi et une documentation claire pour les
                         développeurs, afin de réduire les délais de mise en œuvre. Un environnement sandbox permet de
                         tester une intégration de bout en bout avant toute mise en production.</p></div>
                 <div class="card"><h3>Sécurité et gouvernance</h3>
-                    <p>Garantir la confidentialité des échanges via des protocoles standardisés (OAuth2, SAML) et une
-                        gestion fine des autorisations par périmètre fonctionnel. Chaque appel API est journalisé et
-                        l’accès peut être restreint par plage d’adresses IP.</p></div>
+                    <p>Définir les contrôles d’accès, la protection des échanges et la journalisation en fonction des
+                        interfaces et de l’architecture retenues. Les protocoles et mesures ne sont pas présumés
+                        disponibles avant validation technique.</p></div>
                 <div class="card"><h3>Évolutivité</h3>
-                    <p>Permettre l’ajout de nouveaux connecteurs au fil des besoins, sans impact sur le cœur de la
-                        plateforme. Le versioning de l’API garantit la compatibilité des intégrations existantes lors
-                        des évolutions futures.</p></div>
+                    <p>Prévoir une évolution maîtrisée des interfaces et connecteurs. La compatibilité, le versionnage
+                        et les modalités de migration devront être documentés et testés avec les systèmes concernés.</p></div>
             </div>
         </section>
 
@@ -400,110 +401,95 @@
             <h2>👥 Acteurs concernés <span class="line"></span></h2>
             <div class="grid-3">
                 <div class="card"><h3>DSI / Administrateurs</h3>
-                    <p>Responsables de la mise en place des connecteurs, de la supervision des flux et de la gestion des
-                        accès. Ils disposent d’un tableau de bord dédié pour surveiller la santé des intégrations et
-                        intervenir rapidement en cas d’incident.</p></div>
+                    <p>Pourraient contribuer au cadrage des connecteurs, à la supervision des flux et à la gestion des
+                        accès. Les responsabilités et outils nécessaires sont à définir selon les intégrations retenues.</p></div>
                 <div class="card"><h3>Partenaires techniques</h3>
-                    <p>Fournisseurs de solutions tierces (ENT, logiciels métier) qui utilisent les API d’EDYRA pour
-                        synchroniser leurs données. Ils s’appuient sur la documentation OpenAPI et l’environnement de
-                        test pour développer et valider leurs propres connecteurs.</p></div>
+                    <p>Les fournisseurs des solutions tierces pourraient participer à la définition et à la validation
+                        des échanges, sous réserve de compatibilité, de documentation et d’environnements de test
+                        convenus entre les parties.</p></div>
                 <div class="card"><h3>Chefs d’établissement</h3>
-                    <p>Bénéficient d’une vue unifiée des données, sans double saisie, pour une gestion plus fluide au
-                        quotidien. Ils gagnent en fiabilité administrative grâce à la suppression des ressaisies
-                        manuelles entre systèmes.</p></div>
+                    <p>Pourraient bénéficier d’échanges mieux cadrés entre les systèmes retenus. Les gains attendus et
+                        la réduction éventuelle des ressaisies devront être évalués après validation des flux.</p></div>
             </div>
         </section>
 
         <section class="section">
-            <h2>⚙️ Opérations possibles <span class="line"></span></h2>
+            <h2>Fonctionnalités envisagées <span class="line"></span></h2>
+            <p class="desc">Les éléments ci-dessous constituent des pistes fonctionnelles. Leur faisabilité dépend des
+                systèmes tiers, des droits d’accès, des exigences de sécurité et du périmètre contractuel retenu.</p>
             <div class="grid-3">
                 <div class="card">
                     <h3>🔌 Connecteurs pré‑bâtis</h3>
                     <ul>
-                        <li>ENT (Éducation Nationale, ONDE, etc.)</li>
-                        <li>Logiciels de comptabilité (Sage, CEGID, etc.)</li>
-                        <li>Plateformes de messagerie (SMS, email)</li>
-                        <li>Outils de ressources humaines</li>
-                        <li>Activation en un clic depuis un catalogue en libre-service</li>
-                        <li>Surveillance de l’état de santé de chaque connecteur en temps réel</li>
+                        <li>Étude d’intégrations avec des ENT, logiciels comptables, outils de messagerie ou RH</li>
+                        <li>Compatibilité et disponibilité à confirmer auprès de chaque éditeur</li>
+                        <li>Prérequis, responsabilités et modalités d’activation à documenter</li>
+                        <li>Supervision limitée aux informations remontées par les systèmes concernés</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>📡 API REST et webhooks</h3>
                     <ul>
-                        <li>Accès aux données (élèves, notes, emplois du temps) via API</li>
-                        <li>Webhooks pour notifier les systèmes tiers des événements</li>
-                        <li>Documentation interactive (Swagger/OpenAPI)</li>
-                        <li>Sandbox pour les tests d’intégration</li>
-                        <li>Option GraphQL pour les intégrations nécessitant des requêtes ciblées</li>
-                        <li>Tableaux de quotas et de limitation de débit (rate-limiting) par clé API</li>
+                        <li>Ressources et opérations d’API à définir selon les autorisations et finalités validées</li>
+                        <li>Webhooks ou autres notifications d’événements à étudier</li>
+                        <li>Documentation et environnements de test à prévoir si une API est développée</li>
+                        <li>Protocoles, quotas et protections à valider avec les équipes techniques</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>🔐 Authentification et SSO</h3>
                     <ul>
-                        <li>Support de SAML 2.0 et OAuth2</li>
-                        <li>Intégration avec les annuaires LDAP/Active Directory</li>
-                        <li>Gestion des rôles et des permissions</li>
-                        <li>Session unique entre EDYRA et les outils tiers</li>
-                        <li>Restriction d’accès par liste blanche d’adresses IP</li>
-                        <li>Rotation et révocation des clés API et des jetons d’accès</li>
+                        <li>Protocoles de fédération à choisir selon le fournisseur d’identité retenu</li>
+                        <li>Compatibilité des annuaires et systèmes tiers à vérifier</li>
+                        <li>Rôles, permissions et responsabilités d’administration à définir</li>
+                        <li>Gestion du cycle de vie des identifiants et protections à spécifier</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>🔄 Synchronisation des données</h3>
                     <ul>
-                        <li>Import/export batch des données (élèves, notes, absences)</li>
-                        <li>Planification des synchronisations automatiques</li>
-                        <li>Gestion des conflits et des doublons</li>
-                        <li>Historique des synchronisations et journaux d’audit</li>
-                        <li>Relance manuelle en un clic en cas d’échec</li>
-                        <li>Environnement de bascule test/production pour valider un flux avant déploiement</li>
+                        <li>Données, sens des échanges et fréquences à convenir pour chaque flux</li>
+                        <li>Règles de rapprochement, gestion des erreurs et reprise à spécifier</li>
+                        <li>Journalisation, conservation et accès aux traces à valider</li>
+                        <li>Tests préalables et critères de mise en service à définir</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>📊 Tableau de bord des flux</h3>
                     <ul>
-                        <li>Visualisation des échanges entre EDYRA et les connecteurs</li>
-                        <li>Indicateurs de performance des API (temps de réponse, taux d’erreur)</li>
-                        <li>Alertes en cas d’échec de synchronisation</li>
-                        <li>Export des logs pour analyse</li>
-                        <li>Suivi des quotas d’appels par partenaire et par période</li>
-                        <li>Vue de santé consolidée de tous les connecteurs actifs</li>
+                        <li>Indicateurs limités aux données remontées par les intégrations</li>
+                        <li>Détection, alertes et modalités d’escalade à définir selon les besoins de service</li>
+                        <li>Accès et export des journaux soumis aux règles de sécurité et de conservation</li>
+                        <li>Indicateurs de disponibilité à définir sans présumer d’un suivi en temps réel</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>🧩 Personnalisation et extension</h3>
                     <ul>
-                        <li>Création de connecteurs personnalisés via SDK</li>
-                        <li>Transformation des données (mapping, enrichissement)</li>
-                        <li>Support des formats courants (JSON, XML, CSV)</li>
-                        <li>Évolution des API avec versioning</li>
-                        <li>Changelog versionné consultable par les équipes techniques partenaires</li>
-                        <li>Environnement de sandbox dédié pour valider une extension avant publication</li>
+                        <li>Connecteurs spécifiques, transformations et formats à étudier par intégration</li>
+                        <li>Versionnage et compatibilité à documenter si des interfaces sont développées</li>
+                        <li>Environnements et procédures de validation à convenir avec les partenaires</li>
                     </ul>
                 </div>
             </div>
         </section>
 
         <section class="section">
-            <h2>💡 Cas d’usage <span class="line"></span></h2>
+            <h2>Scénarios illustratifs <span class="line"></span></h2>
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Intégration avec un ENT existant</h3>
-                    <p>L’établissement utilise un ENT national. Grâce à HUB, les données d’EDYRA (notes, absences,
-                        agenda) sont synchronisées quotidiennement à 4h du matin via un connecteur pré-bâti, avec un
-                        contrôle automatique des doublons et des écarts. Les familles bénéficient d’un point d’accès
-                        unique via SSO, sans double authentification, et la DSI reçoit une alerte immédiate en cas
-                        d’échec de synchronisation.</p>
+                    <p>Dans un scénario d’intégration à étudier, l’établissement et ses partenaires définissent les
+                        données à échanger avec l’ENT, leur fréquence, leurs règles de rapprochement et le traitement
+                        des erreurs. Un éventuel SSO ou connecteur dépend de la compatibilité des systèmes, des
+                        habilitations et d’une validation en environnement de test.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Interface avec le logiciel de comptabilité</h3>
-                    <p>Les données de scolarité (effectifs, options, changements de statut) sont exportées
-                        automatiquement chaque nuit vers le logiciel de gestion financière pour faciliter la facturation
-                        et le suivi des paiements. Le rapprochement est effectué via des identifiants uniques pour
-                        éviter toute confusion entre élèves, et les écarts (facture orpheline, paiement non reconnu)
-                        sont signalés via des alertes consultables dans le tableau de bord des flux.</p>
+                    <p>Dans un scénario cible, les équipes définissent si certaines données de scolarité doivent être
+                        transmises au logiciel financier, avec une fréquence, des identifiants de rapprochement et des
+                        contrôles d’erreur convenus. Le périmètre, la sécurité et les responsabilités de chaque système
+                        sont à valider avant tout échange.</p>
                 </div>
             </div>
         </section>

@@ -7,6 +7,7 @@
     <meta charset="UTF-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>EDYRA RADAR – Analyse prédictive</title>
+    <meta name="description" content="EDYRA — EDYRA RADAR – Analyse pr&#233;dictive. Document de conception et p&#233;rim&#232;tre fonctionnel cible.">
     <link href="https://fonts.googleapis.com" rel="preconnect"/>
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
@@ -340,14 +341,16 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="edyra-spec.css">
 </head>
 <body>
 <div class="poster">
     <div class="content">
         <header>
-            <div><span class="brand">ED<span>Y</span>RA</span><span class="brand-label">Education Ecosystem</span></div>
+            <div><span class="brand">ED<span>Y</span>RA</span><span class="brand-label">Écosystème éducatif</span></div>
             <div class="edition"><span class="edition-dot"></span>Édition 2026</div>
         </header>
+        <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations, contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR appuient la décision et nécessitent une validation humaine.</aside>
 
 
         <section class="hero-module">
@@ -356,10 +359,9 @@
                 <h1>EDYRA <span>RADAR</span></h1>
                 <div class="subtitle">Anticiper pour mieux agir</div>
                 <p class="desc">
-                    RADAR est la couche d’intelligence prédictive d’EDYRA.
-                    Il détecte les signaux faibles (décrochage, difficultés,
-                    absentéisme) et propose des recommandations pour
-                    intervenir avant que les problèmes ne s’aggravent.
+                    RADAR décrit une capacité d’analyse à cadrer pour faire ressortir des tendances ou des situations
+                    à examiner à partir de données autorisées. Les indicateurs ne sont ni un diagnostic ni une
+                    décision : leur interprétation et tout suivi relèvent de professionnels habilités.
                 </p>
             </div>
             <div class="module-visual">
@@ -379,23 +381,21 @@
             <h2>🎯 Objectifs du module <span>RADAR</span><span class="line"></span></h2>
             <div class="grid-2">
                 <div class="card"><h3>Détection précoce</h3>
-                    <p>Identifier les élèves à risque (décrochage, difficultés d’apprentissage, absentéisme) grâce à des
-                        algorithmes d’apprentissage automatique entraînés sur l’historique de l’établissement. Le score
-                        de risque est recalculé chaque nuit et affiné à mesure que de nouvelles données (notes,
-                        présence, comportement) sont ingérées.</p></div>
+                    <p>Étudier la faisabilité d’indicateurs de vigilance à partir de données autorisées, avec une
+                        définition, une validation métier et des contrôles de biais à établir. Aucun score, seuil,
+                        modèle ni calendrier de calcul n’est présumé disponible.</p></div>
                 <div class="card"><h3>Recommandations actionnables</h3>
-                    <p>Proposer des plans d’action personnalisés aux enseignants et à la direction pour accompagner les
-                        élèves en difficulté, en s’appuyant sur des dispositifs déjà éprouvés dans l’établissement.
-                        Chaque recommandation est accompagnée d’un niveau de confiance et peut être ajustée manuellement
-                        avant validation.</p></div>
+                    <p>Présenter des pistes d’accompagnement à examiner par l’équipe éducative. Les sources,
+                        explications, responsabilités et modalités de validation de toute recommandation devront être
+                        définies avant mise en œuvre.</p></div>
                 <div class="card"><h3>Analyse des tendances</h3>
-                    <p>Mettre en évidence les évolutions sur plusieurs années (résultats, orientation, bien-être) pour
-                        ajuster la politique éducative de l’établissement. Les tendances sont ventilées par classe,
-                        niveau, matière ou dispositif afin d’identifier précisément où porter les efforts.</p></div>
-                <div class="card"><h3>Optimisation des ressources</h3>
-                    <p>Orienter les moyens (soutien, heures supplémentaires, projets) vers les classes ou les élèves qui
-                        en ont le plus besoin, sur la base de données objectives plutôt que d’impressions. Un simulateur
-                        d’impact permet d’estimer le bénéfice attendu avant d’engager les moyens.</p></div>
+                    <p>Étudier des tendances à partir de données fiables et de périodes comparables. Les indicateurs,
+                        niveaux d’agrégation, références et conditions de publication devront être définis avec les
+                        équipes métier.</p></div>
+                <div class="card"><h3>Éclairer les choix de ressources</h3>
+                    <p>Présenter des informations contextualisées susceptibles d’alimenter les échanges sur les besoins
+                        de soutien. La décision d’allocation appartient aux équipes autorisées ; aucun résultat
+                        algorithmique ne doit s’y substituer.</p></div>
             </div>
         </section>
 
@@ -403,14 +403,13 @@
             <h2>👥 Acteurs concernés <span class="line"></span></h2>
             <div class="grid-3">
                 <div class="card"><h3>Direction</h3>
-                    <p>Utilise les alertes et les rapports pour décider des actions stratégiques (affectation des
-                        ressources, mise en place de dispositifs). Les tableaux de bord synthétisent la situation de
-                        l’établissement en quelques indicateurs clés, utilisables directement en conseil de direction ou
-                        en conseil d’établissement.</p></div>
+                    <p>Peut examiner les tendances et indicateurs retenus, sous réserve de définitions approuvées, de
+                        données suffisantes et d’un accès autorisé. Toute décision doit tenir compte du contexte métier
+                        et d’une vérification humaine.</p></div>
                 <div class="card"><h3>Enseignants</h3>
-                    <p>Reçoivent des recommandations ciblées pour adapter leur pédagogie et proposer un accompagnement
-                        personnalisé à chaque élève signalé. Ils peuvent consulter l’historique des facteurs de risque
-                        et documenter les actions déjà menées pour assurer la continuité du suivi.</p></div>
+                    <p>Pourraient consulter des éléments de contexte et documenter les actions de suivi, si ces
+                        fonctionnalités sont validées. Les informations individuelles doivent être accessibles
+                        uniquement aux personnes habilitées et ne pas conduire à une stigmatisation.</p></div>
                 <div class="card"><h3>Élèves (bénéficiaires)</h3>
                     <p>Les actions correctives visent à améliorer leur parcours, sans stigmatisation ni exposition
                         publique des données individuelles. Les familles peuvent être associées à la démarche via des
@@ -419,28 +418,28 @@
         </section>
 
         <section class="section">
-            <h2>⚙️ Opérations possibles <span class="line"></span></h2>
+            <h2>Fonctionnalités envisagées <span class="line"></span></h2>
             <div class="grid-3">
                 <div class="card">
                     <h3>📉 Détection de décrochage</h3>
                     <ul>
-                        <li>Analyse des notes, des absences, des comportements</li>
-                        <li>Modèles prédictifs basés sur l’historique</li>
-                        <li>Alertes automatiques pour les élèves identifiés</li>
-                        <li>Suivi des interventions et de leur efficacité</li>
-                        <li>Décomposition explicable du score (facteurs de risque détaillés par élève)</li>
-                        <li>Seuils d’alerte configurables par établissement et par niveau</li>
+                        <li>Sources et indicateurs autorisés à définir</li>
+                        <li>Évaluation préalable de la faisabilité et des biais</li>
+                        <li>Alertes soumises à validation humaine</li>
+                        <li>Suivi des actions validées par les équipes</li>
+                        <li>Explication de la provenance et des limites des indicateurs</li>
+                        <li>Seuils et règles à définir et approuver par l’établissement</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>📊 Analyse des tendances</h3>
                     <ul>
                         <li>Évolution des résultats par matière, classe, niveau</li>
-                        <li>Comparaison avec les références académiques</li>
+                        <li>Références externes uniquement si elles sont autorisées et sourcées</li>
                         <li>Identification des points faibles collectifs</li>
                         <li>Visualisation interactive des données</li>
                         <li>Comparaison de cohortes sur plusieurs années scolaires</li>
-                        <li>Benchmark anonymisé inter-établissements (option activable)</li>
+                        <li>Comparaisons entre établissements à exclure sans cadre juridique et méthodologique validé</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -450,10 +449,8 @@
                         <li>Orientation vers des dispositifs (aide, tutorat)</li>
                         <li>Suggestions de regroupements par niveau</li>
                         <li>Feedback aux enseignants pour ajuster les pratiques</li>
-                        <li>Boucle de retour d’expérience : les résultats des actions améliorent les futures
-                            recommandations
-                        </li>
-                        <li>Bibliothèque de dispositifs classés par efficacité observée</li>
+                        <li>Évaluation des actions selon des critères définis par les équipes</li>
+                        <li>Dispositifs documentés et validés par les professionnels concernés</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -476,15 +473,15 @@
                         <li>Historique des alertes et des actions</li>
                         <li>Intégration avec l’agenda pour planifier les interventions</li>
                         <li>Règles de routage des alertes selon le référent ou le pôle concerné</li>
-                        <li>Accusé de traitement pour garantir qu’aucune alerte critique ne reste sans suite</li>
+                        <li>Suivi du traitement des alertes, sans garantie d’absence d’omission</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>🧠 Intelligence collective</h3>
                     <ul>
-                        <li>Partage anonymisé des données pour la recherche</li>
-                        <li>Benchmark entre établissements (optionnel)</li>
-                        <li>Amélioration continue des modèles prédictifs</li>
+                        <li>Partage de données uniquement après validation juridique et éthique</li>
+                        <li>Comparaisons entre établissements sous réserve d’un cadre approuvé</li>
+                        <li>Évolution des indicateurs après revue de leur qualité et de leurs effets</li>
                         <li>Retour d’expérience des équipes éducatives</li>
                         <li>Ré-entraînement périodique des modèles avec supervision humaine</li>
                         <li>Comité de suivi éthique sur l’usage des données prédictives</li>
@@ -494,24 +491,21 @@
         </section>
 
         <section class="section">
-            <h2>💡 Cas d’usage <span class="line"></span></h2>
+            <h2>Scénarios illustratifs <span class="line"></span></h2>
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Un élève en difficulté</h3>
-                    <p>RADAR détecte une baisse progressive des notes en mathématiques (−3 points sur six semaines)
-                        combinée à une augmentation des absences non justifiées. Une alerte de niveau modéré est envoyée
-                        au professeur principal et à la direction, avec le détail des facteurs déclencheurs. Un plan de
-                        soutien est mis en place (tutorat bihebdomadaire, entretien avec la famille, point d’étape à 15
-                        jours), et l’évolution du score de risque est suivie automatiquement jusqu’à sa résorption.</p>
+                    <p>Dans un scénario à valider, une équipe examine une évolution des résultats et de l’assiduité,
+                        vérifie les informations avec les sources autorisées, puis décide si un échange ou un
+                        accompagnement est approprié. Aucune alerte automatique, fréquence de suivi ou mesure
+                        prédictive n’est présumée disponible.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Une classe à risque</h3>
-                    <p>L’analyse des données révèle qu’un quart des élèves d’une même classe présentent des signes de
-                        décrochage sur une matière donnée, un signal collectif plus révélateur qu’une somme de cas
-                        isolés. L’équipe pédagogique reçoit des recommandations pour adapter les méthodes d’enseignement
-                        et organiser des séances de remédiation collective, avec un point de suivi à mi-trimestre. Les
-                        résultats s’améliorent sensiblement sur le trimestre suivant, et le retour d’expérience est
-                        capitalisé pour les classes similaires.</p>
+                    <p>Dans un scénario à valider, une équipe compare des indicateurs agrégés sur des populations et
+                        périodes comparables, puis détermine si une action collective mérite d’être étudiée. La taille
+                        des groupes, les règles de confidentialité et l’évaluation des effets doivent être définies ;
+                        aucune amélioration de résultat n’est garantie.</p>
                 </div>
             </div>
         </section>

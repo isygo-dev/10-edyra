@@ -5,6 +5,8 @@ import eu.isygoit.dto.data.AcademicGradingPolicyCreateDto;
 import eu.isygoit.dto.data.AcademicGradingPolicyDto;
 import eu.isygoit.dto.data.ImprovementActionCreateDto;
 import eu.isygoit.dto.data.ImprovementActionDto;
+import eu.isygoit.dto.data.ImprovementActionStatusUpdateDto;
+import eu.isygoit.dto.data.PedagogicalAssessmentDto;
 import eu.isygoit.dto.data.PedagogicalAssessmentCreateDto;
 import eu.isygoit.dto.data.PedagogicalReviewDto;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,6 +32,12 @@ public interface PedagogicalServiceApi {
     @PostMapping("/assessments")
     Long createAssessment(@RequestBody PedagogicalAssessmentCreateDto request);
 
+    @GetMapping("/assessments")
+    List<PedagogicalAssessmentDto> listAssessments(@RequestParam("periodCode") String periodCode,
+                                                   @RequestParam("schoolLevelCode") String schoolLevelCode,
+                                                   @RequestParam("classCode") String classCode,
+                                                   @RequestParam("subjectCode") String subjectCode);
+
     @PostMapping("/assessments/{id}/results")
     int recordResults(@PathVariable("id") Long id, @RequestBody AcademicAssessmentResultCreateDto request);
 
@@ -43,4 +51,8 @@ public interface PedagogicalServiceApi {
 
     @PostMapping("/actions")
     ImprovementActionDto createAction(@RequestBody ImprovementActionCreateDto request);
+
+    @PutMapping("/actions/{id}/status")
+    ImprovementActionDto updateActionStatus(@PathVariable("id") Long id,
+                                            @RequestBody ImprovementActionStatusUpdateDto request);
 }

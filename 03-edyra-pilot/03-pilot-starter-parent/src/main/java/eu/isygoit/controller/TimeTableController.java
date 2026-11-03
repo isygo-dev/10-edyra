@@ -5,16 +5,31 @@ import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableMinDto;
+import eu.isygoit.dto.data.TimetableChangeHistoryDto;
+import eu.isygoit.dto.data.TimetableReplacementCandidateDto;
+import eu.isygoit.dto.data.TimetableReplacementDecisionDto;
+import eu.isygoit.dto.data.TimetableReplacementRequestCreateDto;
+import eu.isygoit.dto.data.TimetableReplacementRequestDto;
+import eu.isygoit.dto.data.TimetableValidationDto;
 import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.TimeTableMapper;
 import eu.isygoit.mapper.TimetableMinMapper;
 import eu.isygoit.model.TimeTable;
+import eu.isygoit.service.TimetablePlanningService;
 import eu.isygoit.service.impl.TimeTableService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @Slf4j
 @Validated
@@ -28,4 +43,62 @@ import org.springframework.web.bind.annotation.RestController;
 public class TimeTableController
         extends MappedCrudTenantController<Long, TimeTable, TimetableMinDto, TimetableDto, TimeTableService>
         implements TimeTableServiceApi {
+
+    @Autowired
+    private TimetablePlanningService planningService;
+
+    @Override
+    public TimetableValidationDto validate(Long id) {
+        return planningService.validate(tenant(), id);
+    }
+
+    @Override
+    public List<TimetableReplacementCandidateDto> replacementCandidates(Long id, Long slotId) {
+        return planningService.replacementCandidates(tenant(), id, slotId);
+    }
+
+    @Override
+    public TimetableReplacementRequestDto requestReplacement(
+            Long id, @RequestBody TimetableReplacementRequestCreateDto request) {
+        return planningService.requestReplacement(tenant(), id, request, actor());
+    }
+
+    @Override
+    public List<TimetableReplacementRequestDto> replacementRequests(Long id) {
+        return planningService.replacementRequests(tenant(), id);
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN', 'PLANNING_MANAGER')")
+    public TimetableReplacementRequestDto approveReplacement(
+            @PathVariable("requestId") Long requestId,
+            @RequestBody(required = false) TimetableReplacementDecisionDto decision) {
+        return planningService.approveReplacement(tenant(), requestId, decision, actor());
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN', 'PLANNING_MANAGER')")
+    public TimetableReplacementRequestDto rejectReplacement(
+            @PathVariable("requestId") Long requestId,
+            @RequestBody(required = false) TimetableReplacementDecisionDto decision) {
+        return planningService.rejectReplacement(tenant(), requestId, decision, actor());
+    }
+
+    @Override
+    public List<TimetableChangeHistoryDto> history(Long id) {
+        return planningService.history(tenant(), id);
+    }
+
+    private String tenant() {
+        String tenant = requestContextService().getCurrentContext().getSenderTenant();
+        if (tenant == null || tenant.isBlank()) {
+            throw new IllegalStateException("Authenticated request does not contain a tenant");
+        }
+        return tenant;
+    }
+
+    private String actor() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication == null ? "unknown" : authentication.getName();
+    }
 }

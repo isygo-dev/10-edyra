@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EDYRA SPARK – Documentation du menu</title>
+    <meta name="description" content="EDYRA — EDYRA SPARK – Documentation du menu. Document de conception et p&#233;rim&#232;tre fonctionnel cible.">
 
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
@@ -386,6 +387,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="edyra-spec.css">
 </head>
 
 <body>
@@ -398,22 +400,23 @@
         <header>
             <div>
                 <span class="brand">ED<span>Y</span>RA</span>
-                <span class="brand-label">Education Ecosystem</span>
+                <span class="brand-label">Écosystème éducatif</span>
             </div>
             <div class="edition">
                 <span class="edition-dot"></span>
                 Édition 2026
             </div>
         </header>
+        <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations, contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR appuient la décision et nécessitent une validation humaine.</aside>
 
         <!-- TITLE -->
         <div class="page-title">
             <div class="badge-module">📱 Mobilité</div>
             <h1>Navigation · <span>EDYRA SPARK</span></h1>
             <p>
-                Documentation complète du menu de l’application mobile SPARK.
-                Chaque élément est présenté avec sa section, son objectif principal
-                et son usage concret pour rester connecté où que vous soyez.
+                Structure proposée pour la navigation mobile SPARK.
+                Les rubriques et exemples ci-dessous décrivent des parcours mobiles cibles. Leur disponibilité,
+                les notifications et le comportement hors connexion restent à confirmer.
             </p>
         </div>
 
@@ -453,9 +456,8 @@
                 </div>
                 <div class="route">/edyra-spark/push-notifications</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Recevoir en temps réel des alertes personnalisées : nouvelles notes, absences,
-                    devoirs, messages. Les alertes critiques (absence, incident) restent prioritaires même en mode
-                    silencieux ou « ne pas déranger ».
+                <div class="desc">Consulter les notifications prévues pour les nouvelles notes, absences, devoirs ou
+                    messages, selon les canaux activés, les droits et les délais de synchronisation.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Paramétrage des préférences de notification par canal (push,
                     mail, SMS), consultation de l’historique, gestion des alertes et configuration d’un digest quotidien
@@ -472,13 +474,13 @@
                 </div>
                 <div class="route">/edyra-spark/offline</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Accéder aux informations clés (agenda, notes, devoirs) même sans connexion Internet,
-                    grâce à un cache local conservant les 30 derniers jours de données. Un mode données réduites limite
-                    la consommation lors des synchronisations sur réseau mobile.
+                <div class="desc">Définir quelles informations (agenda, notes, devoirs) peuvent être consultées sans
+                    connexion, pendant combien de temps et sous quelles protections. Le volume local et les règles de
+                    synchronisation sont à spécifier avant réalisation.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Consultation des données synchronisées, gestion des
-                    ressources en cache, synchronisation automatique au retour de connexion et résolution des conflits
-                    en cas de modification concurrente.
+                <div class="usage"><strong>Usage cible :</strong> Préciser les informations consultables hors
+                    connexion, leur durée de conservation locale et le traitement des modifications au retour du
+                    réseau, si ces fonctions sont retenues.
                 </div>
             </div>
         </div>
@@ -514,9 +516,8 @@
                     <span class="name">Familles</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Transparence totale : résultats, absences, messages des enseignants, et suivi en temps
-                    réel du parcours de l’enfant. Le sélecteur multi‑enfants permet de basculer instantanément entre
-                    plusieurs profils rattachés au même compte parent.
+                <div class="desc">Accès aux informations autorisées pour chaque enfant rattaché au compte. Les règles de
+                    rattachement, de publication et de mise à jour déterminent le contenu consultable.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Réception des notifications, justification des absences avec
                     pièce jointe, échange avec les professeurs et consultation des bulletins en tout lieu.
@@ -530,9 +531,8 @@
                     <span class="name">Enseignants</span>
                 </div>
                 <div class="objective">🎯 Bénéfices</div>
-                <div class="desc">Saisie rapide des présences, consultation du cahier de texte, envoi de messages aux
-                    familles, même en déplacement ou sans réseau lors d’une sortie pédagogique. Les données saisies
-                    hors‑ligne se synchronisent automatiquement dès le retour de connexion.
+                <div class="desc">Accès mobile aux fonctions pédagogiques autorisées. Toute saisie hors connexion
+                    nécessite des règles explicites de conservation locale, de conflits et de reprise à la reconnexion.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Appel en mobilité, communication avec les élèves et les
                     parents, consultation des plannings et partage rapide de photos ou d’observations pédagogiques.
@@ -559,7 +559,7 @@
         <!-- ─── CAS D'USAGE ─── -->
         <div class="section-title">
             <span class="emoji">💡</span>
-            <h2>Cas d’usage</h2>
+            <h2>Scénarios illustratifs</h2>
             <span class="line"></span>
         </div>
         <div class="menu-grid">
@@ -570,10 +570,9 @@
                     <span class="name">Sortie pédagogique</span>
                 </div>
                 <div class="objective">📌 Enseignant en déplacement</div>
-                <div class="desc">L’enseignant utilise SPARK pour faire l’appel en temps réel, même en zone blanche,
-                    noter les observations de comportement et de sécurité, et envoyer des photos de l’activité aux
-                    familles via la messagerie. Au retour, l’ensemble des données se synchronise automatiquement avec la
-                    plateforme, sans ressaisie.
+                <div class="desc">Dans un scénario cible, l’enseignant consulte les informations nécessaires à la
+                    sortie et renseigne l’appel depuis un appareil mobile. Toute saisie hors connexion ou donnée
+                    sensible nécessite des contrôles de protection et de synchronisation définis et testés au préalable.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Gestion des présences hors‑ligne, communication instantanée
                     avec les familles, partage de contenus multimédia et compte-rendu de fin de sortie.

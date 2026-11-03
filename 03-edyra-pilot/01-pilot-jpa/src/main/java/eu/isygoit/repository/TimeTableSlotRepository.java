@@ -16,6 +16,10 @@ public interface TimeTableSlotRepository extends JpaPagingAndSortingRepository<T
             "GROUP BY s.department")
     List<DepartmentWorkloadView> findWorkloadByDepartment(@Param("tenant") String tenant);
 
+    @Query("SELECT DISTINCT slot FROM TimeTableSlot slot JOIN FETCH slot.timeTableRef tt " +
+            "WHERE lower(tt.tenant) = lower(:tenant)")
+    List<TimeTableSlot> findAllWithTimetableByTenant(@Param("tenant") String tenant);
+
     interface DepartmentWorkloadView {
         String getDepartment();
         Double getAvgHours();

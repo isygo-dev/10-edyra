@@ -4,20 +4,25 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
+import eu.isygoit.model.schema.SchemaFkConstantName;
 import eu.isygoit.model.schema.SchemaIndexConstantName;
 import eu.isygoit.model.schema.SchemaSequenceConstantName;
 import eu.isygoit.model.schema.SchemaTableConstantName;
 import eu.isygoit.model.schema.SchemaUcConstantName;
 import jakarta.persistence.Column;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -26,6 +31,8 @@ import org.hibernate.annotations.DynamicUpdate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Data
 @SuperBuilder
@@ -92,4 +99,18 @@ public class PedagogicalAssessment extends AuditableEntity<Long> implements ITen
 
     @Column(name = SchemaColumnConstantName.C_BENCHMARK_REFERENCE_DATE)
     private LocalDate benchmarkReferenceDate;
+
+    @ElementCollection
+    @CollectionTable(name = SchemaTableConstantName.T_PEDAGOGICAL_ASSESSMENT_POPULATION,
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ASSESSMENT_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_ID, nullable = false,
+                    foreignKey = @jakarta.persistence.ForeignKey(
+                            name = SchemaFkConstantName.FK_PED_ASSESSMENT_POPULATION_REF_ASSESSMENT)),
+            uniqueConstraints = @UniqueConstraint(
+                    name = SchemaUcConstantName.UC_PEDAGOGICAL_ASSESSMENT_POPULATION_STUDENT,
+                    columnNames = {SchemaColumnConstantName.C_ASSESSMENT_ID,
+                            SchemaColumnConstantName.C_STUDENT_CODE}))
+    @Column(name = SchemaColumnConstantName.C_STUDENT_CODE, nullable = false, length = SchemaConstantSize.CODE)
+    @Builder.Default
+    private Set<String> expectedStudentCodes = new LinkedHashSet<>();
 }

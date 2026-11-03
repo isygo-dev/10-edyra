@@ -35,6 +35,8 @@ import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog.TimetableSlotCreateDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog.TimetableSlotDeleteDialog;
+import eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog.TimetableReplacementRequestDialog;
+import eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog.TimetableReplacementReviewDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog.TimetableSlotUpdateDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogTabs;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
@@ -122,6 +124,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             I18n.t("timetable.view.publish"), new Icon(VaadinIcon.CHECK_CIRCLE));
     private final Button closeVersionButton = new Button(
             I18n.t("timetable.view.close.version"), new Icon(VaadinIcon.ARCHIVE));
+    private final Button requestReplacementButton = new Button(
+            I18n.t("timetable.replacement.request.button"), new Icon(VaadinIcon.EXCHANGE));
+    private final Button reviewReplacementsButton = new Button(
+            I18n.t("timetable.replacement.review.button"), new Icon(VaadinIcon.CLIPBOARD_CHECK));
 
     // ─── State ─────────────────────────────────────────────────────
     private WeeklyTableGrid<TimetableSlotDto> timetableGrid;
@@ -423,8 +429,15 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         closeVersionButton.setVisible(false);
         closeVersionButton.addClickListener(e -> openCloseVersionDialog());
 
+        requestReplacementButton.setVisible(false);
+        requestReplacementButton.addClickListener(e -> openReplacementRequestDialog());
+
+        reviewReplacementsButton.setVisible(false);
+        reviewReplacementsButton.addClickListener(e -> openReplacementReviewDialog());
+
         HorizontalLayout actions = new HorizontalLayout(
-                refreshButton, createSlotButton, publishButton, closeVersionButton);
+                refreshButton, createSlotButton, publishButton, closeVersionButton,
+                requestReplacementButton, reviewReplacementsButton);
         actions.setSpacing(true);
         actions.setPadding(false);
         actions.setAlignItems(FlexComponent.Alignment.END);
@@ -494,6 +507,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             createSlotButton.setVisible(false);
             publishButton.setVisible(false);
             closeVersionButton.setVisible(false);
+            requestReplacementButton.setVisible(false);
+            reviewReplacementsButton.setVisible(false);
 
             // Reload the full class list once and filter by the selected year code.
             List<SchoolClassMinDto> body = schoolClassServiceApi.findAllList().getBody();
@@ -629,6 +644,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 createSlotButton.setVisible(editable);
                 publishButton.setVisible(isCurrentPublishable());
                 closeVersionButton.setVisible(isCurrentClosable());
+                requestReplacementButton.setVisible(isCurrentClosable());
+                reviewReplacementsButton.setVisible(isCurrentClosable());
 
                 if (!fresh.equals(versionCombo.getValue())) {
                     versionCombo.setValue(fresh);
@@ -638,6 +655,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 createSlotButton.setVisible(false);
                 publishButton.setVisible(false);
                 closeVersionButton.setVisible(false);
+                requestReplacementButton.setVisible(false);
+                reviewReplacementsButton.setVisible(false);
                 Notification.show(I18n.t("timetable.view.no.timetable"),
                                 3000, Notification.Position.BOTTOM_END)
                         .addThemeVariants(NotificationVariant.LUMO_WARNING);
@@ -659,6 +678,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         createSlotButton.setEnabled(!show);
         publishButton.setEnabled(!show);
         closeVersionButton.setEnabled(!show);
+        requestReplacementButton.setEnabled(!show);
+        reviewReplacementsButton.setEnabled(!show);
         schoolYearCombo.setEnabled(!show);
         classCombo.setEnabled(!show);
         versionCombo.setEnabled(!show);
@@ -747,6 +768,23 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 this::refreshCurrentTimetable).open();
     }
 
+    private void openReplacementRequestDialog() {
+        if (!isCurrentClosable()) {
+            notifyNotEditable();
+            return;
+        }
+        new TimetableReplacementRequestDialog(timetableService, currentTimetable,
+                this::refreshCurrentTimetable).open();
+    }
+
+    private void openReplacementReviewDialog() {
+        if (!isCurrentClosable()) {
+            notifyNotEditable();
+            return;
+        }
+        new TimetableReplacementReviewDialog(timetableService, currentTimetable, this);
+    }
+
     public void deleteSlot(TimetableSlotDto slot) {
         if (!isCurrentEditable()) {
             notifyNotEditable();
@@ -804,6 +842,19 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         showLoading(true);
         try {
+            TimetableValidationDto validation = timetableService.validate(currentTimetable.getId());
+            if (validation == null || !validation.isValid()) {
+                String conflicts = validation == null ? I18n.t("timetable.publish.validation.unavailable")
+                        : validation.getConflicts().stream()
+                        .map(TimetableConflictDto::getDescription)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .collect(Collectors.joining("\n"));
+                Notification.show(I18n.t("timetable.publish.validation.blocked", conflicts),
+                                7000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
             currentTimetable.setStatus(IEnumTimetableStatus.Types.ACTIVE);
             var response = timetableService.update(currentTimetable.getId(), currentTimetable);
 

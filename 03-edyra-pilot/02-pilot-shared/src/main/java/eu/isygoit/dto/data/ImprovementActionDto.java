@@ -23,5 +23,7 @@ public class ImprovementActionDto {
     private String actionText;
     private BigDecimal baselineAverage;
     private BigDecimal reevaluationAverage;
+    private BigDecimal reevaluationChange;
+    private String reevaluationComparisonReason;
     private IEnumImprovementActionStatus.Types status;
 }

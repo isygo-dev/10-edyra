@@ -7,6 +7,7 @@
     <meta charset="UTF-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>EDYRA SPARK – Mobilité</title>
+    <meta name="description" content="EDYRA — EDYRA SPARK – Mobilit&#233;. Document de conception et p&#233;rim&#232;tre fonctionnel cible.">
     <link href="https://fonts.googleapis.com" rel="preconnect"/>
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
@@ -340,6 +341,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="edyra-spec.css">
 </head>
 <body>
 <div class="poster">
@@ -347,9 +349,10 @@
     <div class="glow glow-2"></div>
     <div class="content">
         <header>
-            <div><span class="brand">ED<span>Y</span>RA</span><span class="brand-label">Education Ecosystem</span></div>
+            <div><span class="brand">ED<span>Y</span>RA</span><span class="brand-label">Écosystème éducatif</span></div>
             <div class="edition"><span class="edition-dot"></span>Édition 2026</div>
         </header>
+        <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations, contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR appuient la décision et nécessitent une validation humaine.</aside>
 
 
         <section class="hero-module">
@@ -358,13 +361,9 @@
                 <h1>EDYRA <span>SPARK</span></h1>
                 <div class="subtitle">La puissance en mobilité</div>
                 <p class="desc">
-                    SPARK est l’application mobile d’EDYRA, pensée « mobile-first » pour un temps de chargement
-                    inférieur à 2 secondes
-                    et un poids applicatif réduit, même sur des terminaux d’entrée de gamme ou des réseaux 3G. Elle
-                    offre une
-                    expérience ultra‑légère, réactive et accessible hors‑ligne, avec connexion biométrique et changement
-                    rapide de profil pour les familles multi‑enfants,
-                    pour permettre à chaque acteur de rester connecté où qu’il soit.
+                    SPARK désigne l’expérience mobile envisagée pour les usages prioritaires d’EDYRA. Les objectifs de
+                    performance, les appareils pris en charge, les méthodes d’authentification, les données accessibles
+                    hors connexion et les modalités de synchronisation restent à définir et à tester.
                 </p>
             </div>
             <div class="module-visual">
@@ -381,23 +380,22 @@
             <h2>🎯 Objectifs du module <span>SPARK</span><span class="line"></span></h2>
             <div class="grid-2">
                 <div class="card"><h3>Accessibilité permanente</h3>
-                    <p>Permettre à tous les acteurs de consulter les informations essentielles à tout moment, même sans
-                        connexion internet, grâce à un cache local intelligent qui conserve agenda, notes et messages
-                        des 30 derniers jours. Un mode données réduites limite la consommation pour les forfaits mobiles
-                        restreints.</p></div>
+                    <p>Définir les informations accessibles en mobilité et, si nécessaire, les fonctions hors connexion.
+                        Les données conservées sur l’appareil, leur durée de conservation et les modalités de reprise
+                        devront être évaluées au regard des besoins et des exigences de protection.</p></div>
                 <div class="card"><h3>Réactivité et confort</h3>
                     <p>Offrir une interface fluide, adaptée aux écrans tactiles, avec des notifications intelligentes
                         pour ne rien manquer et un mode sombre pour préserver la batterie et le confort visuel en
                         soirée. Les widgets d’écran d’accueil affichent en un coup d’œil l’emploi du temps du jour.</p>
                 </div>
                 <div class="card"><h3>Simplification des tâches quotidiennes</h3>
-                    <p>Rendre les actions fréquentes (consulter son agenda, signaler une absence, envoyer un message)
-                        rapides et intuitives, en trois tapotements maximum. Les raccourcis contextuels s’adaptent au
-                        profil de l’utilisateur et à l’heure de la journée.</p></div>
+                    <p>Faciliter l’accès aux actions fréquentes telles que consulter l’agenda, signaler une absence ou
+                        envoyer un message. Les parcours et objectifs d’ergonomie restent à définir et à tester avec
+                        les utilisateurs concernés.</p></div>
                 <div class="card"><h3>Engagement et suivi</h3>
-                    <p>Encourager l’usage régulier grâce à une expérience mobile premium, pour une relation de confiance
-                        renforcée entre l’établissement et les familles. Des indicateurs d’usage anonymisés permettent à
-                        la direction de mesurer l’adoption de l’application.</p></div>
+                    <p>Concevoir une expérience mobile adaptée aux usages de l’établissement. La mesure d’adoption, si
+                        elle est retenue, devra respecter les règles de minimisation, d’information et de protection
+                        des données.</p></div>
             </div>
         </section>
 
@@ -405,18 +403,16 @@
             <h2>👥 Acteurs concernés <span class="line"></span></h2>
             <div class="grid-3">
                 <div class="card"><h3>Élèves</h3>
-                    <p>Consultation de l’agenda, des notes, des devoirs, et réception des notifications en mobilité, y
-                        compris entre deux cours ou en trajet. Le widget « aujourd’hui » synthétise en un écran les
-                        échéances et les changements de dernière minute.</p></div>
+                    <p>Consultation mobile des informations publiées pour l’élève, selon les droits et la fréquence de
+                        mise à jour des sources. Les changements doivent être identifiés comme tels par l’établissement.</p></div>
                 <div class="card"><h3>Parents / Familles</h3>
-                    <p>Suivi en temps réel des absences, des résultats et des messages des enseignants, avec un
-                        basculement instantané entre plusieurs enfants inscrits dans le même établissement ou dans des
-                        établissements différents. Les notifications critiques (absence, incident) restent prioritaires
-                        même en mode silencieux.</p></div>
+                    <p>Consultation des informations accessibles sur les enfants rattachés au compte. Le périmètre des
+                        rattachements, la fraîcheur des données et les règles de notification doivent être définis par
+                        l’établissement.</p></div>
                 <div class="card"><h3>Enseignants</h3>
-                    <p>Saisie rapide des présences, consultation du cahier de texte, communication avec les familles
-                        depuis leur téléphone, y compris en sortie scolaire sans réseau. La saisie hors‑ligne se
-                        synchronise automatiquement dès le retour de connexion.</p></div>
+                    <p>Accès mobile aux fonctions pédagogiques autorisées. Toute saisie hors connexion nécessite de
+                        définir les données conservées localement, la durée de conservation et les règles de reprise
+                        après reconnexion.</p></div>
                 <div class="card"><h3>Direction</h3>
                     <p>Accès aux indicateurs clés et aux alertes, pour une réactivité accrue en déplacement ou en
                         réunion externe. Les décisions urgentes (fermeture de classe, alerte sécurité) peuvent être
@@ -425,7 +421,7 @@
         </section>
 
         <section class="section">
-            <h2>⚙️ Opérations possibles <span class="line"></span></h2>
+            <h2>Fonctionnalités envisagées <span class="line"></span></h2>
             <div class="grid-3">
                 <div class="card">
                     <h3>📅 Agenda et devoirs</h3>
@@ -477,7 +473,7 @@
                         <li>Réglage des préférences de notification (mail, push, SMS)</li>
                         <li>Alertes pour les nouvelles notes, devoirs, absences</li>
                         <li>Rappels pour les réunions et événements</li>
-                        <li>Informations en temps réel sur les changements d’emploi du temps</li>
+                        <li>Information sur les changements d’emploi du temps selon la fréquence de synchronisation</li>
                         <li>Digest quotidien ou hebdomadaire pour limiter les interruptions</li>
                         <li>Plages horaires « ne pas déranger » configurables</li>
                     </ul>
@@ -497,7 +493,7 @@
         </section>
 
         <section class="section">
-            <h2>💡 Cas d’usage <span class="line"></span></h2>
+            <h2>Scénarios illustratifs <span class="line"></span></h2>
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Un élève en déplacement</h3>
@@ -509,10 +505,10 @@
                 </div>
                 <div class="card">
                     <h3>📌 Un enseignant en sortie pédagogique</h3>
-                    <p>L’enseignant utilise SPARK pour faire l’appel en temps réel, même en zone blanche, noter les
-                        observations de comportement et de sécurité, et envoyer des photos de l’activité aux familles
-                        via la messagerie. À son retour, la connexion réseau déclenche une synchronisation automatique
-                        de l’ensemble des données avec la plateforme, sans ressaisie ni perte d’information.</p>
+                    <p>Un enseignant pourrait utiliser l’application pour préparer l’appel et consulter les
+                        informations nécessaires à une sortie. Toute saisie hors connexion, y compris les données
+                        sensibles, nécessiterait des règles de protection et de synchronisation définies et testées
+                        avant activation.</p>
                 </div>
             </div>
         </section>

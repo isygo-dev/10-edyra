@@ -18,6 +18,9 @@ public class PedagogicalReviewDto {
     private String classCode;
     private String subjectCode;
     private int studentCount;
+    private int expectedStudentCount;
+    private boolean resultsComplete;
+    private String completenessReason;
     private BigDecimal average;
     private BigDecimal passRate;
     private String gradingPolicy;

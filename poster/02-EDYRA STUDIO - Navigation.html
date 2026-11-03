@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EDYRA STUDIO – Documentation du menu</title>
+    <meta name="description" content="EDYRA — EDYRA STUDIO – Documentation du menu. Document de conception et p&#233;rim&#232;tre fonctionnel cible.">
 
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
@@ -380,6 +381,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="edyra-spec.css">
 </head>
 
 <body>
@@ -391,18 +393,18 @@
         <header>
             <div>
                 <span class="brand">ED<span>Y</span>RA</span>
-                <span class="brand-label">Education Ecosystem</span>
+                <span class="brand-label">Écosystème éducatif</span>
             </div>
             <div class="edition"><span class="edition-dot"></span> Édition 2026</div>
         </header>
+        <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations, contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR appuient la décision et nécessitent une validation humaine.</aside>
 
         <div class="page-title">
             <div class="badge-module">📘 Espace enseignant</div>
             <h1>Navigation · <span>EDYRA STUDIO</span></h1>
             <p>
-                Documentation complète du menu de l’espace enseignant. Chaque élément est présenté
-                avec sa section, son objectif principal et son usage concret pour vous aider
-                à tirer le meilleur parti de la plateforme au quotidien.
+                Structure proposée pour le menu de l’espace enseignant. Les rubriques et parcours ci-dessous
+                décrivent un périmètre fonctionnel à confirmer avec les équipes avant mise en œuvre.
             </p>
         </div>
 
@@ -421,9 +423,8 @@
                     récents et indicateurs clés. Le tableau de bord regroupe en un coup d’œil les devoirs à corriger,
                     les messages non lus et les prochaines évaluations à préparer.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Point d’entrée quotidien pour consulter les mises à jour et
-                    accéder rapidement aux fonctions principales. La plupart des enseignants y passent en premier chaque
-                    matin avant de rejoindre leur première classe.
+                <div class="usage"><strong>Usage :</strong>                 Point d’entrée proposé pour consulter les informations disponibles et
+                accéder aux fonctions principales du module.
                 </div>
             </div>
             <div class="menu-card">
@@ -504,12 +505,11 @@
                 <div class="route">/edyra-studio/assignments</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Créer, diffuser et suivre les travaux à rendre : devoirs maison, projets, exercices en
-                    ligne. Un tableau de suivi indique en temps réel le nombre de remises reçues, en attente ou en
-                    retard pour chaque devoir publié.
+                    ligne. Le suivi des remises et la fréquence de mise à jour sont à préciser pour chaque parcours.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Publication des devoirs, suivi des remises, correction et
-                    retour aux élèves. Les rappels automatiques avant l’échéance réduisent sensiblement le nombre de
-                    devoirs rendus en retard.
+                    retour aux élèves. Les rappels, s’ils sont retenus, devront être configurés selon les échéances et
+                    les préférences de communication.
                 </div>
             </div>
             <div class="menu-card">
@@ -535,9 +535,9 @@
                     <span class="name">Carnet de notes</span></div>
                 <div class="route">/edyra-studio/gradebook</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Saisie et gestion centralisée des notes avec calcul automatique des moyennes et des
-                    statistiques. Les moyennes se recalculent instantanément selon les coefficients définis, avec une
-                    vue par élève, par évaluation ou par compétence.
+                <div class="desc">Saisie et consultation des notes avec les règles de calcul définies par
+                    l’établissement. Les formules, coefficients, période de mise à jour et vues disponibles sont à
+                    valider avant utilisation.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Saisie rapide des notes, consultation des tendances, export
                     vers les bulletins. Les raccourcis clavier permettent de saisir les notes d’une classe entière en
