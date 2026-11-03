@@ -791,6 +791,7 @@ vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__ic
 }
 
 .daily-brief {
+  --daily-brief-accent: var(--wams-module-accent, var(--lumo-primary-color));
   padding: var(--lumo-space-l);
   border: 1px solid var(--lumo-contrast-10pct);
   border-radius: var(--lumo-border-radius-l);
@@ -798,6 +799,11 @@ vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__ic
 
   &__header > vaadin-vertical-layout {
     gap: 0;
+  }
+
+  &__header {
+    border-inline-start: 4px solid var(--daily-brief-accent);
+    padding-inline-start: var(--lumo-space-m);
   }
 
   &__title {
@@ -864,6 +870,18 @@ vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__ic
     background: var(--lumo-contrast-5pct);
     font-size: var(--lumo-font-size-xs);
     line-height: 1.8;
+  }
+
+  &__priority--critical,
+  &__priority--urgent,
+  &__priority--high {
+    color: var(--lumo-error-text-color);
+    background: var(--lumo-error-color-10pct);
+  }
+
+  &__priority--medium {
+    color: var(--lumo-warning-text-color);
+    background: var(--lumo-warning-color-10pct);
   }
 
   &__metadata {

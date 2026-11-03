@@ -69,6 +69,8 @@ public class DailyBriefPanel extends VerticalLayout {
         header.setAlignItems(Alignment.CENTER);
         header.setJustifyContentMode(JustifyContentMode.BETWEEN);
         header.addClassName("daily-brief__header");
+        header.addClassName("admin-section__header");
+        subtitle.addClassName("administration-subtitle");
 
         errorMessage.setWidthFull();
         errorMessage.addClassName("daily-brief__message");
@@ -181,9 +183,11 @@ public class DailyBriefPanel extends VerticalLayout {
         Span title = new Span(displayTitle(item));
         title.addClassName("daily-brief__item-title");
 
-        HorizontalLayout badges = new HorizontalLayout(
-                tag(I18n.t(statusKey(item)), "daily-brief__status"),
-                tag(I18n.t(priorityKey(item)), "daily-brief__priority"));
+        Span statusTag = tag(I18n.t(statusKey(item)), "daily-brief__status");
+        statusTag.addClassName("daily-brief__status--" + cssSafe(item.getStatus()));
+        Span priorityTag = tag(I18n.t(priorityKey(item)), "daily-brief__priority");
+        priorityTag.addClassName("daily-brief__priority--" + cssSafe(priorityValue(item)));
+        HorizontalLayout badges = new HorizontalLayout(statusTag, priorityTag);
         badges.setPadding(false);
         badges.setSpacing(true);
         badges.addClassName("daily-brief__badges");
@@ -255,14 +259,18 @@ public class DailyBriefPanel extends VerticalLayout {
     }
 
     private String priorityKey(DailyBriefItemDto item) {
-        String priority = item.getPriority() == null
-                ? (item.getSourceType().equals("CALENDAR_EVENT") ? "NORMAL" : "MEDIUM")
-                : item.getPriority();
+        String priority = priorityValue(item);
         return item.getSourceType().equals("INCIDENT")
                 ? "incident.severity." + priority
                 : item.getSourceType().equals("CALENDAR_EVENT")
                 ? "calendar.priority." + priority
                 : "edyra.pilot.brief.priority." + priority;
+    }
+
+    private String priorityValue(DailyBriefItemDto item) {
+        return item.getPriority() == null
+                ? ("CALENDAR_EVENT".equals(item.getSourceType()) ? "NORMAL" : "MEDIUM")
+                : item.getPriority();
     }
 
     private String formatTarget(LocalDate date, LocalTime time) {

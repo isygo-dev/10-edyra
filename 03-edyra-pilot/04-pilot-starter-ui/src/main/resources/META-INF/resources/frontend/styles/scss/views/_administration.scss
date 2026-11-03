@@ -22,6 +22,87 @@
 
 @use "../abstracts/variables" as *;
 
+.enrollment-capacity-section {
+  min-width: 0;
+  margin-block-end: $space-4;
+
+  > .admin-section__header {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: $space-3;
+  }
+}
+
+.wellbeing-followup-view > .wams-stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+
+.budget-comparison {
+  min-width: 0;
+  gap: $space-4;
+
+  .wams-stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  }
+
+  &__results {
+    display: grid;
+    gap: $space-3;
+    min-width: 0;
+
+    > p {
+      margin: 0;
+    }
+  }
+
+  &__context {
+    color: $color-text-muted;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: $space-3;
+    padding-block: $space-3;
+    border-block-end: 1px solid $color-border;
+
+    span:last-child {
+      text-align: end;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+.capacity-card {
+  min-width: 0;
+
+  h4 {
+    margin: 0 0 $space-3;
+    overflow-wrap: anywhere;
+  }
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    gap: $space-3;
+    padding-block: $space-2;
+    border-bottom: 1px solid $color-border;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    span:first-child {
+      color: $color-text-muted;
+    }
+
+    span:last-child {
+      text-align: end;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
 // ─── Local variables ──────────────────────────────────────────────
 $chip-active-bg: rgba($color-success, 0.1);
 $chip-active-fg: $color-success;

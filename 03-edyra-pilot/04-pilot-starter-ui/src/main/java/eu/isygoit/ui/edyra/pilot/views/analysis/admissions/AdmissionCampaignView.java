@@ -1,10 +1,13 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.admissions;
 
-import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -16,10 +19,13 @@ import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.AdmissionCampaignAnalysisServiceApi;
 import eu.isygoit.dto.data.AdmissionCampaignAnalysisDto;
 import eu.isygoit.dto.data.AdmissionCampaignAnalysisDto.CampaignSourceFunnel;
-import eu.isygoit.dto.data.AdmissionCampaignAnalysisDto.StageMetric;
 import eu.isygoit.enums.IEnumAdmissionStage;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.StatCard;
+import eu.isygoit.ui.common.component.StatCardGrid;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
 import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +33,9 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RouteScope
@@ -40,7 +49,17 @@ public class AdmissionCampaignView extends VerticalLayout implements HasDynamicT
     private final TextField cohort = new TextField(I18n.t("admissions.cohort"));
     private final Paragraph population = new Paragraph();
     private final Paragraph financialNotice = new Paragraph();
-    private final Grid<CampaignSourceFunnel> grid = new Grid<>();
+    private final Div cardsContainer = new Div();
+    private final PilotCardTable<CampaignSourceFunnel> display =
+            new PilotCardTable<>(cardsContainer, AdmissionCampaignView.class.getName());
+    private final StatCard prospectsCard = new StatCard(
+            VaadinIcon.GROUP, StatCard.Variant.PRIMARY, I18n.t("admissions.column.prospects"), "—");
+    private final StatCard sourcesCard = new StatCard(
+            VaadinIcon.LINK, StatCard.Variant.SUCCESS, I18n.t("admissions.column.source"), "—");
+    private final StatCard campaignsCard = new StatCard(
+            VaadinIcon.BULLETS, StatCard.Variant.NEUTRAL, I18n.t("admissions.column.campaign"), "—");
+    private final StatCardGrid stats = new StatCardGrid(prospectsCard, sourcesCard, campaignsCard);
+    private List<CampaignSourceFunnel> currentRows = List.of();
 
     public AdmissionCampaignView(AdmissionCampaignAnalysisServiceApi service) {
         this.service = service;
@@ -48,32 +67,60 @@ public class AdmissionCampaignView extends VerticalLayout implements HasDynamicT
         setPadding(false);
         setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
         addClassName("admission-campaign-view");
 
-        add(new H2(I18n.t("admissions.title")));
-        add(new Paragraph(I18n.t("admissions.subtitle")));
-        add(new Paragraph(I18n.t("admissions.metric.definition")));
-        add(buildToolbar(), population, financialNotice);
-        configureGrid();
-        add(grid);
+        Div header = new Div();
+        header.addClassName("administration-header");
+        H2 title = new H2(I18n.t("admissions.title"));
+        Paragraph subtitle = new Paragraph(I18n.t("admissions.subtitle"));
+        subtitle.addClassName("administration-subtitle");
+        header.add(title, subtitle);
 
         LocalDate today = LocalDate.now();
         fromDate.setValue(today.withDayOfYear(1));
         toDate.setValue(today);
+        display.configure(this::configureGrid, this::renderRows);
+
+        cardsContainer.setWidthFull();
+        cardsContainer.addClassName("cards-grid");
+        add(header, stats, new Paragraph(I18n.t("admissions.metric.definition")),
+                buildFilterBar(), buildResultsToolbar(), population, financialNotice,
+                cardsContainer, display.grid());
         analyze();
     }
 
-    private HorizontalLayout buildToolbar() {
+    private FilterBar buildFilterBar() {
         cohort.setClearButtonVisible(true);
         cohort.setWidth("16rem");
-        Button analyzeButton = new Button(I18n.t("admissions.analyze"), event -> analyze());
-        HorizontalLayout toolbar = new HorizontalLayout(fromDate, toDate, cohort, analyzeButton);
-        toolbar.setAlignItems(Alignment.END);
+        fromDate.addClassName("filter-control");
+        toDate.addClassName("filter-control");
+        cohort.addClassName("filter-control");
+
+        FilterBar filters = new FilterBar();
+        filters.addControl(fromDate, fromDate::clear);
+        filters.addControl(toDate, toDate::clear);
+        filters.addControl(cohort, cohort::clear);
+        filters.setOnRefresh(this::analyze);
+        filters.setOnClear(() -> {
+            LocalDate today = LocalDate.now();
+            fromDate.setValue(today.withDayOfYear(1));
+            toDate.setValue(today);
+            analyze();
+        });
+        return filters;
+    }
+
+    private Component buildResultsToolbar() {
+        HorizontalLayout toolbar = new HorizontalLayout(display.modeSwitch());
         toolbar.setWidthFull();
+        toolbar.setAlignItems(Alignment.CENTER);
+        toolbar.setJustifyContentMode(JustifyContentMode.END);
+        toolbar.addClassName("administration-toolbar");
         return toolbar;
     }
 
-    private void configureGrid() {
+    private boolean configureGrid(Grid<CampaignSourceFunnel> grid) {
         grid.addColumn(CampaignSourceFunnel::getCohort)
                 .setHeader(I18n.t("admissions.column.cohort")).setAutoWidth(true);
         grid.addColumn(CampaignSourceFunnel::getSource)
@@ -83,27 +130,37 @@ public class AdmissionCampaignView extends VerticalLayout implements HasDynamicT
         grid.addColumn(CampaignSourceFunnel::getProspectCount)
                 .setHeader(I18n.t("admissions.column.prospects")).setAutoWidth(true);
         for (IEnumAdmissionStage stage : IEnumAdmissionStage.values()) {
-            grid.addColumn(row -> stageMetricLabel(row, stage))
+            grid.addColumn(row -> AdmissionCampaignCard.stageMetricLabel(row, stage))
                     .setHeader(I18n.t("admissions.stage." + stage.name().toLowerCase()))
                     .setAutoWidth(true);
         }
         grid.setWidthFull();
         grid.setMinHeight("300px");
+        return true;
     }
 
-    private String stageMetricLabel(CampaignSourceFunnel row, IEnumAdmissionStage stage) {
-        StageMetric metric = row.getStages().stream()
-                .filter(item -> item.getStage() == stage)
-                .findFirst()
-                .orElse(null);
-        if (metric == null) {
-            return "0";
-        }
-        if (metric.getConversionFromPreviousPercent() == null) {
-            return Long.toString(metric.getReachedCount());
-        }
-        return metric.getReachedCount() + " (" + String.format("%.1f%%",
-                metric.getConversionFromPreviousPercent()) + ")";
+    private void renderRows() {
+        display.render(currentRows, AdmissionCampaignCard::new, emptyState());
+    }
+
+    private Component emptyState() {
+        Div empty = new Div();
+        empty.addClassName("panel__empty");
+        empty.add(new Span(I18n.t("common.empty.title")));
+        return empty;
+    }
+
+    private void updateStats(AdmissionCampaignAnalysisDto report) {
+        List<CampaignSourceFunnel> rows = Objects.requireNonNullElse(report.getBreakdown(), List.of());
+        currentRows = rows;
+        prospectsCard.setValue(Long.toString(report.getPopulation()));
+        Set<String> sources = rows.stream().map(CampaignSourceFunnel::getSource)
+                .filter(StringUtils::hasText).collect(Collectors.toSet());
+        Set<String> campaigns = rows.stream().map(CampaignSourceFunnel::getCampaign)
+                .filter(StringUtils::hasText).collect(Collectors.toSet());
+        sourcesCard.setValue(Integer.toString(sources.size()));
+        campaignsCard.setValue(Integer.toString(campaigns.size()));
+        renderRows();
     }
 
     private void analyze() {
@@ -123,8 +180,9 @@ public class AdmissionCampaignView extends VerticalLayout implements HasDynamicT
             }
             AdmissionCampaignAnalysisDto report = response.getBody();
             population.setText(I18n.t("admissions.population", report.getPopulation()));
-            financialNotice.setText(I18n.t("admissions.financial.unavailable"));
-            grid.setItems(report.getBreakdown());
+            financialNotice.setText(report.isFinancialMetricsAvailable()
+                    ? "" : I18n.t("admissions.financial.unavailable"));
+            updateStats(report);
         } catch (Exception e) {
             clearReport();
             log.error("Cannot load admission campaign analysis", e);
@@ -135,7 +193,11 @@ public class AdmissionCampaignView extends VerticalLayout implements HasDynamicT
     private void clearReport() {
         population.setText("");
         financialNotice.setText("");
-        grid.setItems(List.of());
+        currentRows = List.of();
+        prospectsCard.setValue("—");
+        sourcesCard.setValue("—");
+        campaignsCard.setValue("—");
+        renderRows();
     }
 
     private void showError(String message) {

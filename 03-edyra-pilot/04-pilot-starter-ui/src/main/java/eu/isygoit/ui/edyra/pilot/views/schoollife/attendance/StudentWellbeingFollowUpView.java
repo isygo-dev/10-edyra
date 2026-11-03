@@ -6,8 +6,12 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -31,6 +35,9 @@ import eu.isygoit.enums.IEnumFollowUpPolicyState;
 import eu.isygoit.enums.IEnumWellbeingFollowUpStatus;
 import eu.isygoit.enums.IEnumWellbeingFollowUpType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.StatCard;
+import eu.isygoit.ui.common.component.StatCardGrid;
+import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import jakarta.annotation.security.PermitAll;
@@ -52,6 +59,7 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
     private final DatePicker from = new DatePicker(I18n.t("wellbeing.followup.from"));
     private final DatePicker to = new DatePicker(I18n.t("wellbeing.followup.to"));
     private final TextField classCode = new TextField(I18n.t("wellbeing.followup.class"));
+    private final TextField caseClassCode = new TextField(I18n.t("wellbeing.followup.class"));
     private final ComboBox<IEnumAttendanceStatus.Types> attendanceStatus =
             new ComboBox<>(I18n.t("wellbeing.followup.attendance.status"));
     private final ComboBox<IEnumWellbeingFollowUpStatus.Types> caseStatus =
@@ -60,15 +68,30 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
     private final Grid<RepeatedAttendanceAlertDto> alertGrid = new Grid<>();
     private final Grid<WellbeingFollowUpDto> caseGrid = new Grid<>();
     private final Span policyMessage = new Span();
+    private final StatCard policyStats = new StatCard(
+            VaadinIcon.CHECK, StatCard.Variant.NEUTRAL,
+            I18n.t("wellbeing.followup.policy.title"), "—");
+    private final StatCard alertStats = new StatCard(
+            VaadinIcon.WARNING, StatCard.Variant.WARNING,
+            I18n.t("wellbeing.followup.alerts.title"), "—");
+    private final StatCard caseStats = new StatCard(
+            VaadinIcon.LIST, StatCard.Variant.PRIMARY,
+            I18n.t("wellbeing.followup.cases.title"), "—");
+    private final StatCardGrid stats = new StatCardGrid(policyStats, alertStats, caseStats);
 
     @Autowired
     public StudentWellbeingFollowUpView(StudentWellbeingFollowUpServiceApi service) {
         this.service = service;
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         addClassName("management-view");
-        add(new H3(I18n.t("wellbeing.followup.title")));
+        addClassName("administration-view");
+        addClassName("wellbeing-followup-view");
+
+        Div header = new Div(new H2(I18n.t("wellbeing.followup.title")));
+        header.addClassName("administration-header");
+        add(header, stats);
         add(buildPolicySection());
         add(buildAlertSection());
         add(buildCaseSection());
@@ -114,9 +137,11 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
         policyGrid.addComponentColumn(this::policyActions)
                 .setHeader(I18n.t("wellbeing.followup.actions")).setAutoWidth(true);
         VerticalLayout section = new VerticalLayout(
-                new H3(I18n.t("wellbeing.followup.policy.title")), policyMessage, form, policyGrid);
+                sectionHeader("wellbeing.followup.policy.title"), policyMessage, form, policyGrid);
         section.setPadding(false);
         section.setWidthFull();
+        section.addClassName("admin-section");
+        section.addClassName("wellbeing-followup-section");
         return section;
     }
 
@@ -138,13 +163,27 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
     private VerticalLayout buildAlertSection() {
         from.setValue(LocalDate.now().minusDays(29));
         to.setValue(LocalDate.now());
+        classCode.setClearButtonVisible(true);
+        caseClassCode.setClearButtonVisible(true);
         attendanceStatus.setItems(IEnumAttendanceStatus.Types.values());
         attendanceStatus.setItemLabelGenerator(value -> I18n.t("attendance.status." + value.name()));
         caseStatus.setItems(IEnumWellbeingFollowUpStatus.Types.values());
         caseStatus.setItemLabelGenerator(value -> I18n.t("wellbeing.followup.status." + value.name()));
-        Button search = new Button(I18n.t("wellbeing.followup.search"), event -> searchRepetitions());
-        HorizontalLayout filters = new HorizontalLayout(from, to, classCode, attendanceStatus, search);
-        filters.setWidthFull();
+        FilterBar filters = new FilterBar();
+        from.addClassName("filter-control");
+        to.addClassName("filter-control");
+        classCode.addClassName("filter-control");
+        attendanceStatus.addClassName("filter-control");
+        filters.addControl(from, from::clear);
+        filters.addControl(to, to::clear);
+        filters.addControl(classCode, classCode::clear);
+        filters.addControl(attendanceStatus, attendanceStatus::clear);
+        filters.setOnRefresh(this::searchRepetitions);
+        filters.setOnClear(() -> {
+            from.setValue(LocalDate.now().minusDays(29));
+            to.setValue(LocalDate.now());
+            searchRepetitions();
+        });
         alertGrid.addColumn(RepeatedAttendanceAlertDto::getStudentCode)
                 .setHeader(I18n.t("attendance.field.student")).setAutoWidth(true);
         alertGrid.addColumn(RepeatedAttendanceAlertDto::getClassCode)
@@ -163,16 +202,24 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
                 .setHeader(I18n.t("wellbeing.followup.priority")).setAutoWidth(true);
         alertGrid.addComponentColumn(this::createCaseButton)
                 .setHeader(I18n.t("wellbeing.followup.actions")).setAutoWidth(true);
-        VerticalLayout section = new VerticalLayout(new H3(I18n.t("wellbeing.followup.alerts.title")),
-                filters, alertGrid);
+        alertGrid.setWidthFull();
+        VerticalLayout section = new VerticalLayout(
+                sectionHeader("wellbeing.followup.alerts.title"), filters, alertGrid);
         section.setPadding(false);
         section.setWidthFull();
+        section.addClassName("admin-section");
+        section.addClassName("wellbeing-followup-section");
         return section;
     }
 
     private VerticalLayout buildCaseSection() {
-        Button search = new Button(I18n.t("wellbeing.followup.search"), event -> searchCases());
-        HorizontalLayout filters = new HorizontalLayout(caseStatus, search);
+        FilterBar filters = new FilterBar();
+        caseClassCode.addClassName("filter-control");
+        caseStatus.addClassName("filter-control");
+        filters.addControl(caseClassCode, caseClassCode::clear);
+        filters.addControl(caseStatus, caseStatus::clear);
+        filters.setOnRefresh(this::searchCases);
+        filters.setOnClear(this::searchCases);
         caseGrid.addColumn(WellbeingFollowUpDto::getStudentCode)
                 .setHeader(I18n.t("attendance.field.student")).setAutoWidth(true);
         caseGrid.addColumn(WellbeingFollowUpDto::getClassCode)
@@ -187,11 +234,20 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
         caseGrid.addComponentColumn(item -> new Button(I18n.t("wellbeing.followup.open"),
                         event -> openCaseDialog(item)))
                 .setHeader(I18n.t("wellbeing.followup.actions")).setAutoWidth(true);
-        VerticalLayout section = new VerticalLayout(new H3(I18n.t("wellbeing.followup.cases.title")),
-                filters, caseGrid);
+        caseGrid.setWidthFull();
+        VerticalLayout section = new VerticalLayout(
+                sectionHeader("wellbeing.followup.cases.title"), filters, caseGrid);
         section.setPadding(false);
         section.setWidthFull();
+        section.addClassName("admin-section");
+        section.addClassName("wellbeing-followup-section");
         return section;
+    }
+
+    private Div sectionHeader(String titleKey) {
+        Div header = new Div(new H3(I18n.t(titleKey)));
+        header.addClassName("admin-section__header");
+        return header;
     }
 
     private Button createCaseButton(RepeatedAttendanceAlertDto alert) {
@@ -204,6 +260,8 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
 
     private void searchRepetitions() {
         if (from.getValue() == null || to.getValue() == null || from.getValue().isAfter(to.getValue())) {
+            alertGrid.setItems(List.of());
+            alertStats.setValue("—");
             notifyError(I18n.t("wellbeing.followup.period.invalid"));
             return;
         }
@@ -211,8 +269,12 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
             ResponseEntity<List<RepeatedAttendanceAlertDto>> response = service.searchRepetitions(
                     from.getValue(), to.getValue(), classCode.getValue(),
                     attendanceStatus.getValue());
-            alertGrid.setItems(requireBody(response));
+            List<RepeatedAttendanceAlertDto> alerts = requireBody(response);
+            alertGrid.setItems(alerts);
+            alertStats.setValue(Integer.toString(alerts.size()));
         } catch (Exception exception) {
+            alertGrid.setItems(List.of());
+            alertStats.setValue("—");
             log.warn("Cannot refresh repeated-attendance search", exception);
             notifyLoadError();
         }
@@ -221,9 +283,13 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
     private void searchCases() {
         try {
             ResponseEntity<List<WellbeingFollowUpDto>> response = service.searchCases(
-                    null, null, classCode.getValue(), caseStatus.getValue());
-            caseGrid.setItems(requireBody(response));
+                    null, null, caseClassCode.getValue(), caseStatus.getValue());
+            List<WellbeingFollowUpDto> cases = requireBody(response);
+            caseGrid.setItems(cases);
+            caseStats.setValue(Integer.toString(cases.size()));
         } catch (Exception exception) {
+            caseGrid.setItems(List.of());
+            caseStats.setValue("—");
             log.warn("Cannot refresh wellbeing follow-up cases", exception);
             notifyLoadError();
         }
@@ -233,10 +299,13 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
         try {
             List<AttendanceFollowUpPolicyDto> policies = requireBody(service.listPolicies());
             policyGrid.setItems(policies);
+            policyStats.setValue(Integer.toString(policies.size()));
             boolean approved = policies.stream()
                     .anyMatch(policy -> policy.getState() == IEnumFollowUpPolicyState.Types.APPROVED);
             policyMessage.setText(approved ? "" : I18n.t("wellbeing.followup.policy.required"));
         } catch (Exception exception) {
+            policyGrid.setItems(List.of());
+            policyStats.setValue("—");
             log.warn("Cannot refresh attendance follow-up policies", exception);
             notifyLoadError();
         }

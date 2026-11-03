@@ -1,6 +1,62 @@
 // _analysis.scss – version moderne
 @use "../abstracts/variables" as *;
 
+.kpi-view .kpi-stats .wams-stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+
+.kpi-view .kpi-stats .wams-stat-card:nth-child(4) {
+  --wams-stat-accent: var(--lumo-error-color);
+  --wams-stat-icon-bg: var(--lumo-error-color-10pct);
+  --wams-stat-icon-color: var(--lumo-error-color);
+}
+
+.admission-funnel-card {
+  min-width: 0;
+
+  h4 {
+    margin: 0 0 var(--lumo-space-s);
+    overflow-wrap: anywhere;
+  }
+
+  &__metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s) var(--lumo-space-m);
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+    margin-bottom: var(--lumo-space-m);
+  }
+
+  &__stages {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: var(--lumo-space-s);
+  }
+
+  &__stage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+    min-width: 0;
+    padding: var(--lumo-space-s);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-contrast-5pct);
+
+    span:first-child {
+      color: var(--lumo-secondary-text-color);
+      font-size: var(--lumo-font-size-xs);
+    }
+
+    span:last-child {
+      color: var(--lumo-header-text-color);
+      font-size: var(--lumo-font-size-l);
+      font-weight: 700;
+    }
+  }
+}
+
 .performance-view {
   padding: var(--lumo-space-l);
   gap: var(--lumo-space-l);

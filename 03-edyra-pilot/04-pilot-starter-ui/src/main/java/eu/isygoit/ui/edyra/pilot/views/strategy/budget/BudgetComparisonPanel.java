@@ -1,22 +1,23 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.budget;
 
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.data.DashboardResponseEnvelopeDto;
 import eu.isygoit.dto.data.FinanceComparisonDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.StatCard;
+import eu.isygoit.ui.common.component.StatCardGrid;
+import eu.isygoit.ui.common.filters.FilterBar;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -35,13 +36,26 @@ public class BudgetComparisonPanel extends VerticalLayout {
     private final DatePicker periodStart = new DatePicker();
     private final DatePicker periodEnd = new DatePicker();
     private final Div results = new Div();
+    private final StatCard approvedBudgetCard = new StatCard(
+            VaadinIcon.MONEY, StatCard.Variant.PRIMARY, I18n.t("budget.comparison.approved.annual"), "—");
+    private final StatCard plannedExpensesCard = new StatCard(
+            VaadinIcon.CASH, StatCard.Variant.WARNING, I18n.t("budget.comparison.expenses.planned"), "—");
+    private final StatCard actualExpensesCard = new StatCard(
+            VaadinIcon.CASH, StatCard.Variant.NEUTRAL, I18n.t("budget.comparison.expenses.actual"), "—");
+    private final StatCard plannedRevenueCard = new StatCard(
+            VaadinIcon.TRENDING_UP, StatCard.Variant.PRIMARY, I18n.t("budget.comparison.revenue.planned"), "—");
+    private final StatCard receivedRevenueCard = new StatCard(
+            VaadinIcon.TRENDING_UP, StatCard.Variant.SUCCESS, I18n.t("budget.comparison.revenue.received"), "—");
+    private final StatCardGrid stats = new StatCardGrid(approvedBudgetCard, plannedExpensesCard,
+            actualExpensesCard, plannedRevenueCard, receivedRevenueCard);
 
     public BudgetComparisonPanel(DashboardStatsServiceApi dashboardStatsService) {
         this.dashboardStatsService = dashboardStatsService;
-        setPadding(true);
+        setPadding(false);
         setSpacing(true);
         setWidthFull();
         addClassName("budget-comparison");
+        addClassName("admin-section");
 
         LocalDate today = LocalDate.now();
         budgetYear.setLabel(I18n.t("budget.comparison.year"));
@@ -53,17 +67,29 @@ public class BudgetComparisonPanel extends VerticalLayout {
         periodStart.setValue(LocalDate.of(today.getYear(), 1, 1));
         periodEnd.setLabel(I18n.t("budget.comparison.period.end"));
         periodEnd.setValue(today);
+        budgetYear.addClassName("filter-control");
+        periodStart.addClassName("filter-control");
+        periodEnd.addClassName("filter-control");
 
-        Button compare = new Button(I18n.t("budget.comparison.run"));
-        compare.addClickListener(event -> loadComparison());
-        HorizontalLayout filters = new HorizontalLayout(budgetYear, periodStart, periodEnd, compare);
-        filters.setAlignItems(FlexComponent.Alignment.END);
-        filters.setWidthFull();
+        FilterBar filters = new FilterBar();
+        filters.addControl(budgetYear, budgetYear::clear);
+        filters.addControl(periodStart, periodStart::clear);
+        filters.addControl(periodEnd, periodEnd::clear);
+        filters.setOnRefresh(this::loadComparison);
+        filters.setOnClear(() -> {
+            int currentYear = LocalDate.now().getYear();
+            budgetYear.setValue(currentYear);
+            periodStart.setValue(LocalDate.of(currentYear, 1, 1));
+            periodEnd.setValue(LocalDate.now());
+            loadComparison();
+        });
 
         results.setWidthFull();
-        add(new H4(I18n.t("budget.comparison.title")),
-                new Paragraph(I18n.t("budget.comparison.subtitle")),
-                filters, results);
+        results.addClassName("budget-comparison__results");
+        Div header = new Div(new H3(I18n.t("budget.comparison.title")),
+                new Paragraph(I18n.t("budget.comparison.subtitle")));
+        header.addClassName("admin-section__header");
+        add(header, filters, stats, results);
         loadComparison();
     }
 
@@ -79,9 +105,9 @@ public class BudgetComparisonPanel extends VerticalLayout {
         try {
             ResponseEntity<DashboardResponseEnvelopeDto<FinanceComparisonDto>> response =
                     dashboardStatsService.getFinanceComparison(year, from, to);
-            if (response == null || response.getBody() == null || response.getBody().getData() == null) {
-                showError(I18n.t("budget.comparison.load.error"));
-                return;
+            if (response == null || !response.getStatusCode().is2xxSuccessful()
+                    || response.getBody() == null || response.getBody().getData() == null) {
+                throw new IllegalStateException("Finance comparison service returned no data");
             }
             render(response.getBody().getData());
         } catch (RuntimeException exception) {
@@ -92,23 +118,23 @@ public class BudgetComparisonPanel extends VerticalLayout {
     }
 
     private void render(FinanceComparisonDto comparison) {
-        results.removeAll();
-        results.add(new Paragraph(I18n.t("budget.comparison.context",
-                comparison.getBudgetYear(), comparison.getPeriodStart(), comparison.getPeriodEnd(),
-                comparison.getCurrency(), comparison.getOrganizationalScope())));
+        Currency currency = Currency.getInstance(comparison.getCurrency());
+        approvedBudgetCard.setValue(formatAmount(comparison.getApprovedAnnualBudget(), currency));
+        plannedExpensesCard.setValue(formatAmount(comparison.getPlannedExpenses(), currency));
+        actualExpensesCard.setValue(formatAmount(comparison.getActualExpenses(), currency));
+        plannedRevenueCard.setValue(formatAmount(comparison.getPlannedRevenue(), currency));
+        receivedRevenueCard.setValue(formatAmount(comparison.getReceivedRevenue(), currency));
 
-        results.add(amountRow(I18n.t("budget.comparison.approved.annual"),
-                comparison.getApprovedAnnualBudget(), null, null, false));
-        results.add(amountRow(I18n.t("budget.comparison.expenses.planned"),
-                comparison.getPlannedExpenses(), comparison.getExpenseVariance(),
-                comparison.getExpenseVariancePercentage(), true));
-        results.add(amountRow(I18n.t("budget.comparison.expenses.actual"),
-                comparison.getActualExpenses(), null, null, false));
-        results.add(amountRow(I18n.t("budget.comparison.revenue.planned"),
-                comparison.getPlannedRevenue(), comparison.getRevenueVariance(),
-                comparison.getRevenueVariancePercentage(), true));
-        results.add(amountRow(I18n.t("budget.comparison.revenue.received"),
-                comparison.getReceivedRevenue(), null, null, false));
+        results.removeAll();
+        Paragraph context = new Paragraph(I18n.t("budget.comparison.context",
+                comparison.getBudgetYear(), comparison.getPeriodStart(), comparison.getPeriodEnd(),
+                currency.getCurrencyCode(), comparison.getOrganizationalScope()));
+        context.addClassName("budget-comparison__context");
+        results.add(context);
+        results.add(varianceRow(I18n.t("budget.comparison.expenses.planned"),
+                comparison.getExpenseVariance(), comparison.getExpenseVariancePercentage(), currency));
+        results.add(varianceRow(I18n.t("budget.comparison.revenue.planned"),
+                comparison.getRevenueVariance(), comparison.getRevenueVariancePercentage(), currency));
 
         results.add(new Paragraph(I18n.t("budget.comparison.formula")));
         results.add(new Paragraph(I18n.t("budget.comparison.amount.definitions")));
@@ -120,28 +146,20 @@ public class BudgetComparisonPanel extends VerticalLayout {
                 I18n.t("budget.comparison.source.payments")));
     }
 
-    private HorizontalLayout amountRow(String label, BigDecimal amount,
-                                       BigDecimal variance, BigDecimal variancePercentage,
-                                       boolean includeVariance) {
-        HorizontalLayout row = new HorizontalLayout(
-                new Span(label),
-                new Span(formatAmount(amount)));
-        row.setWidthFull();
-        row.setAlignItems(FlexComponent.Alignment.CENTER);
+    private Div varianceRow(String label, BigDecimal variance,
+                            BigDecimal variancePercentage, Currency currency) {
+        Div row = new Div(new Span(label), new Span(I18n.t("budget.comparison.variance",
+                formatAmount(variance, currency), formatPercentage(variancePercentage))));
         row.addClassName("budget-comparison__row");
-        if (includeVariance) {
-            row.add(new Span(I18n.t("budget.comparison.variance",
-                    formatAmount(variance), formatPercentage(variancePercentage))));
-        }
         return row;
     }
 
-    private String formatAmount(BigDecimal amount) {
+    private String formatAmount(BigDecimal amount, Currency currency) {
         if (amount == null) {
             return I18n.t("budget.comparison.unavailable");
         }
         NumberFormat format = NumberFormat.getCurrencyInstance(Locale.getDefault());
-        format.setCurrency(Currency.getInstance("EUR"));
+        format.setCurrency(currency);
         return format.format(amount);
     }
 
@@ -152,6 +170,11 @@ public class BudgetComparisonPanel extends VerticalLayout {
     }
 
     private void showError(String message) {
+        approvedBudgetCard.setValue("—");
+        plannedExpensesCard.setValue("—");
+        actualExpensesCard.setValue("—");
+        plannedRevenueCard.setValue("—");
+        receivedRevenueCard.setValue("—");
         results.removeAll();
         results.add(new Paragraph(message));
         Notification.show(message, 5000, Notification.Position.BOTTOM_END)

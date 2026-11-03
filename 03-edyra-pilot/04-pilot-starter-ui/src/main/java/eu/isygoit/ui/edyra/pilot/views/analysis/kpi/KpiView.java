@@ -4,9 +4,6 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.KpiServiceApi;
@@ -17,6 +14,8 @@ import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumKpiCategory;
 import eu.isygoit.enums.IEnumKpiType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.StatCard;
+import eu.isygoit.ui.common.component.StatCardGrid;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -58,8 +57,8 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
     private final KpiServiceApi service;
 
     // ─── Stats ─────────────────────────────────────────────────────
-    private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
+    private boolean statsLoaded;
 
     // ─── Filter state (page‑local) ─────────────────────────────────
     private IEnumKpiCategory.Types currentCategory;
@@ -140,13 +139,7 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
     @Override
     protected Component buildPreToolbarContent() {
         statsContainer.setWidthFull();
-        statsContainer.addClassName("performance-stats");
-        statsRow.setWidthFull();
-        statsRow.setSpacing(true);
-        statsRow.setPadding(false);
-        statsRow.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
-        statsRow.addClassName("stats-row");
-        statsContainer.add(statsRow);
+        statsContainer.addClassName("kpi-stats");
         updateStats();
         return statsContainer;
     }
@@ -189,6 +182,7 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
 
     @Override
     protected void onPageLoaded() {
+        statsLoaded = true;
         updateStats();
     }
 
@@ -197,7 +191,21 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
     // ══════════════════════════════════════════════════════════════
 
     private void updateStats() {
-        statsRow.removeAll();
+        statsContainer.removeAll();
+        if (!statsLoaded) {
+            statsContainer.add(new StatCardGrid(
+                    new StatCard(VaadinIcon.CHART, StatCard.Variant.PRIMARY,
+                            I18n.t("kpi.stats.total"), "—"),
+                    new StatCard(VaadinIcon.CHECK, StatCard.Variant.SUCCESS,
+                            I18n.t("kpi.stats.ok"), "—"),
+                    new StatCard(VaadinIcon.WARNING, StatCard.Variant.WARNING,
+                            I18n.t("kpi.stats.warning"), "—"),
+                    new StatCard(VaadinIcon.EXCLAMATION_CIRCLE, StatCard.Variant.NEUTRAL,
+                            I18n.t("kpi.stats.critical"), "—"),
+                    new StatCard(VaadinIcon.CHART_LINE, StatCard.Variant.NEUTRAL,
+                            I18n.t("kpi.stats.average"), "—")));
+            return;
+        }
 
         long total = currentItems.size();
         long ok = currentItems.stream().filter(k -> IEnumKpiType.Types.OK.equals(k.getType())).count();
@@ -209,37 +217,20 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
                 .mapToDouble(Double::doubleValue)
                 .average();
 
-        statsRow.add(createStatCard(I18n.t("kpi.stats.total"), String.valueOf(total), VaadinIcon.CHART, "primary"));
-        statsRow.add(createStatCard(I18n.t("kpi.stats.ok"), String.valueOf(ok), VaadinIcon.CHECK, "success"));
-        statsRow.add(createStatCard(I18n.t("kpi.stats.warning"), String.valueOf(warning), VaadinIcon.WARNING, "warning"));
-        statsRow.add(createStatCard(I18n.t("kpi.stats.critical"), String.valueOf(critical), VaadinIcon.EXCLAMATION_CIRCLE, "error"));
         String averageValue = average.isPresent()
                 ? String.format("%.1f", average.getAsDouble())
                 : I18n.t("edyra.pilot.dashboard.kpi.valueUnavailable");
-        statsRow.add(createStatCard(I18n.t("kpi.stats.average"), averageValue, VaadinIcon.CHART_LINE, "contrast"));
-    }
-
-    private Div createStatCard(String label, String value, VaadinIcon icon, String theme) {
-        Div card = new Div();
-        card.addClassName("stat-card");
-        if (theme != null) card.addClassName("stat-card-" + theme);
-
-        Div iconWrap = new Div(icon.create());
-        iconWrap.addClassName("stat-card__icon");
-
-        Div valueDiv = new Div(value);
-        valueDiv.addClassName("stat-card__value");
-
-        Div labelDiv = new Div(label);
-        labelDiv.addClassName("stat-card__label");
-
-        VerticalLayout layout = new VerticalLayout(iconWrap, valueDiv, labelDiv);
-        layout.addClassName("stat-card__content");
-        layout.setPadding(false);
-        layout.setSpacing(false);
-        layout.setAlignItems(FlexComponent.Alignment.START);
-        card.add(layout);
-        return card;
+        statsContainer.add(new StatCardGrid(
+                new StatCard(VaadinIcon.CHART, StatCard.Variant.PRIMARY, I18n.t("kpi.stats.total"),
+                        String.valueOf(total)),
+                new StatCard(VaadinIcon.CHECK, StatCard.Variant.SUCCESS, I18n.t("kpi.stats.ok"),
+                        String.valueOf(ok)),
+                new StatCard(VaadinIcon.WARNING, StatCard.Variant.WARNING, I18n.t("kpi.stats.warning"),
+                        String.valueOf(warning)),
+                new StatCard(VaadinIcon.EXCLAMATION_CIRCLE, StatCard.Variant.NEUTRAL,
+                        I18n.t("kpi.stats.critical"), String.valueOf(critical)),
+                new StatCard(VaadinIcon.CHART_LINE, StatCard.Variant.NEUTRAL, I18n.t("kpi.stats.average"),
+                        averageValue)));
     }
 
     // ══════════════════════════════════════════════════════════════
