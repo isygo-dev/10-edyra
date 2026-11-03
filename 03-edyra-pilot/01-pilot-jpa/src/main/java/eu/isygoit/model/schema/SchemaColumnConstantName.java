@@ -576,6 +576,26 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_GUARDIAN_NOTIFIED_AT = "GUARDIAN_NOTIFIED_AT";
     String C_FOLLOW_UP_DATE = "FOLLOW_UP_DATE";
     String C_HANDLED_BY = "HANDLED_BY";
+    String C_ABSENCE_THRESHOLD = "ABSENCE_THRESHOLD";
+    String C_LATE_THRESHOLD = "LATE_THRESHOLD";
+    String C_ABSENCE_ESCALATION_THRESHOLD = "ABSENCE_ESCALATION_THRESHOLD";
+    String C_LATE_ESCALATION_THRESHOLD = "LATE_ESCALATION_THRESHOLD";
+    String C_WINDOW_DAYS = "WINDOW_DAYS";
+    String C_POLICY_REVISION = "POLICY_REVISION";
+    String C_POLICY_STATE = "POLICY_STATE";
+    String C_POLICY_SUBMITTED_BY = "POLICY_SUBMITTED_BY";
+    String C_POLICY_APPROVED_BY = "POLICY_APPROVED_BY";
+    String C_CLASS_CODE = "CLASS_CODE";
+    String C_FOLLOW_UP_TYPE = "FOLLOW_UP_TYPE";
+    String C_PERIOD_START = "PERIOD_START";
+    String C_PERIOD_END = "PERIOD_END";
+    String C_OCCURRENCE_COUNT = "OCCURRENCE_COUNT";
+    String C_FOLLOW_UP_STATUS = "FOLLOW_UP_STATUS";
+    String C_RESOLVED_AT = "RESOLVED_AT";
+    String C_FOLLOW_UP_ID = "FOLLOW_UP_ID";
+    String C_ACTION_AT = "ACTION_AT";
+    String C_PERFORMED_BY = "PERFORMED_BY";
+    String C_ACTION_TEXT = "ACTION_TEXT";
 
     /* ================================================================
      * Department / Service

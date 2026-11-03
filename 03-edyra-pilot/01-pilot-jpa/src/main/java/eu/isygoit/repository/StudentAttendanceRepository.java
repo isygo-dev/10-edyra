@@ -1,6 +1,7 @@
 package eu.isygoit.repository;
 
 import eu.isygoit.model.StudentAttendance;
+import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,4 +32,16 @@ public interface StudentAttendanceRepository
             "AND a.attendanceDate = :date AND a.status IN ('ABSENT', 'LATE')")
     List<StudentAttendance> findExceptionsForDailyBrief(@Param("tenant") String tenant,
                                                         @Param("date") LocalDate date);
+
+    @Query("SELECT a FROM StudentAttendance a WHERE lower(a.tenant) = lower(:tenant) " +
+            "AND a.attendanceDate BETWEEN :from AND :to " +
+            "AND (:classCode IS NULL OR lower(a.classCode) = lower(:classCode)) " +
+            "AND (:status IS NULL OR a.status = :status) " +
+            "AND a.status IN ('ABSENT', 'LATE', 'EXCUSED') " +
+            "ORDER BY a.attendanceDate, a.studentCode")
+    List<StudentAttendance> findForFollowUpSearch(@Param("tenant") String tenant,
+                                                  @Param("from") LocalDate from,
+                                                  @Param("to") LocalDate to,
+                                                  @Param("classCode") String classCode,
+                                                  @Param("status") IEnumAttendanceStatus.Types status);
 }
