@@ -7,9 +7,13 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface StaffRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Staff, Long> {
+
+    @Query("select s from Staff s where lower(s.tenant) = lower(:tenant) and lower(s.code) = lower(:code)")
+    Optional<Staff> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
 
     @Query("SELECT COUNT(s) FROM Staff s WHERE lower(s.tenant) = lower(:tenant) AND s.status = 'ACTIVE'")
     long countActiveStaff(@Param("tenant") String tenant);

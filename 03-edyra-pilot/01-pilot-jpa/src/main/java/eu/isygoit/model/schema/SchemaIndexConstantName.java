@@ -177,4 +177,12 @@ public interface SchemaIndexConstantName {
     String IDX_SCHOOL_CLASS_SECTION = "IDX_SCHOOL_CLASS_SECTION";
     String IDX_SUBJECT_FOR_LEVEL_LEVEL = "IDX_SUBJECT_FOR_LEVEL_LEVEL";
     String IDX_SUBJECT_FOR_LEVEL_SUBJECT = "IDX_SUBJECT_FOR_LEVEL_SUBJECT";
+
+    /* ================================================================
+     * Pedagogical review
+     * ================================================================ */
+    String IDX_ACADEMIC_GRADING_POLICY_TENANT_STATE = "IDX_GRADING_POLICY_TENANT_STATE";
+    String IDX_PEDAGOGICAL_ASSESSMENT_TENANT_PERIOD = "IDX_PED_ASSESSMENT_TENANT_PERIOD";
+    String IDX_ACADEMIC_ASSESSMENT_RESULT = "IDX_ASSESSMENT_RESULT_ASSESSMENT";
+    String IDX_PEDAGOGICAL_ACTION_REEVALUATION_PERIOD = "IDX_PED_ACTION_TENANT_REEVALUATION";
 }

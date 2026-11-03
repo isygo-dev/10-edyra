@@ -136,4 +136,11 @@ public interface SchemaUcConstantName extends ComSchemaUcConstantName {
     String UC_SUBJECT_FOR_LEVEL_SUBJECT_LEVEL = "UC_SUBJECT_FOR_LEVEL_SUBJECT_LEVEL";
     String UC_RECIPIENT_GROUP_TENANT_CODE = "UC_RECIPIENT_GROUP_TENANT_CODE";
     String UC_RECIPIENT_GROUP_CODE = "UC_RECIPIENT_GROUP_CODE";
+
+    /* ================================================================
+     * Pedagogical review
+     * ================================================================ */
+    String UC_ACADEMIC_GRADING_POLICY_TENANT_REVISION = "UC_GRADING_POLICY_TENANT_REVISION";
+    String UC_PEDAGOGICAL_ASSESSMENT_COMPARISON_KEY = "UC_PED_ASSESSMENT_COMPARISON_KEY";
+    String UC_ACADEMIC_ASSESSMENT_RESULT_STUDENT = "UC_ASSESSMENT_RESULT_STUDENT";
 }

@@ -1,138 +1,129 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.performance;
 
-import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.tabs.Tab;
-import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
-import eu.isygoit.api.PerformanceServiceApi;
-import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.view.ManagementVerticalView;
+import eu.isygoit.dto.data.ImprovementActionDto;
+import eu.isygoit.dto.data.ImprovementActionCreateDto;
+import eu.isygoit.dto.data.PedagogicalReviewDto;
+import eu.isygoit.edyra.feign.pilot.PedagogicalFeignService;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels.ByClassPanel;
-import eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels.BySubjectPanel;
-import eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels.OverviewPanel;
-import eu.isygoit.ui.edyra.pilot.views.analysis.performance.panels.TrendPanel;
-import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @Slf4j
 @RouteScope
 @Route(value = "edyra-pilot/performance", layout = EdyraPilotMainLayout.class)
-@PermitAll
-public class PerformanceView extends ManagementVerticalView implements HasDynamicTitle {
+@RolesAllowed({"DIRECTOR", "ADMIN", "PEDAGOGICAL_MANAGER"})
+public class PerformanceView extends VerticalLayout implements HasDynamicTitle {
 
-    private final PerformanceServiceApi service;
-    private final Tabs tabs;
-    private final VerticalLayout tabContent = new VerticalLayout();
-    private OverviewPanel overviewPanel;
-    private ByClassPanel byClassPanel;
-    private BySubjectPanel bySubjectPanel;
-    private TrendPanel trendPanel;
-    private Tab overviewTab;
-    private Tab byClassTab;
-    private Tab bySubjectTab;
-    private Tab trendTab;
+    private final PedagogicalFeignService service;
+    private final TextField period = field("Academic period code");
+    private final TextField level = field("School level code");
+    private final TextField schoolClass = field("Class code");
+    private final TextField subject = field("Subject code");
+    private final TextField comparedPeriod = field("Comparison period code (optional)");
+    private final TextField responsibleStaff = field("Responsible staff code");
+    private final TextArea actionText = new TextArea("Improvement action");
+    private final VerticalLayout results = new VerticalLayout();
 
     @Autowired
-    public PerformanceView(PerformanceServiceApi service) {
+    public PerformanceView(PedagogicalFeignService service) {
         this.service = service;
         setSizeFull();
         setPadding(true);
-        setSpacing(true);
-        addClassName("management-view");
-        addClassName("administration-view");
-        addClassName("performance-view");
-
-        // Header
-        Div headerBlock = new Div();
-        headerBlock.addClassName("administration-header");
-        H2 header = new H2(I18n.t("performance.view.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("performance.view.subtitle"));
-        subtitle.addClassName("administration-subtitle");
-        headerBlock.add(header, subtitle);
-        add(headerBlock);
-
-        // Build only the initially selected panel; other panels load on demand.
-        overviewPanel = new OverviewPanel(service, this::updateStats);
-
-        // Tabs
-        tabs = new Tabs();
-        overviewTab = buildTab(VaadinIcon.DASHBOARD, I18n.t("performance.tab.overview"));
-        byClassTab = buildTab(VaadinIcon.USERS, I18n.t("performance.tab.byClass"));
-        bySubjectTab = buildTab(VaadinIcon.BOOK, I18n.t("performance.tab.bySubject"));
-        trendTab = buildTab(VaadinIcon.CHART_LINE, I18n.t("performance.tab.trend"));
-
-        tabs.add(overviewTab, byClassTab, bySubjectTab, trendTab);
-        tabs.setSelectedTab(overviewTab);
-
-        tabContent.add(overviewPanel);
-        tabContent.setPadding(false);
-        tabContent.setSpacing(false);
-        tabContent.setWidthFull();
-
-        tabs.addSelectedChangeListener(event -> {
-            tabContent.removeAll();
-            if (event.getSelectedTab().equals(overviewTab)) {
-                if (overviewPanel == null) {
-                    overviewPanel = new OverviewPanel(service, this::updateStats);
-                } else {
-                    overviewPanel.refresh();
-                }
-                tabContent.add(overviewPanel);
-            } else if (event.getSelectedTab().equals(byClassTab)) {
-                if (byClassPanel == null) {
-                    byClassPanel = new ByClassPanel(service, this::updateStats);
-                } else {
-                    byClassPanel.resetPaginationAndLoad();
-                }
-                tabContent.add(byClassPanel);
-            } else if (event.getSelectedTab().equals(bySubjectTab)) {
-                if (bySubjectPanel == null) {
-                    bySubjectPanel = new BySubjectPanel(service, this::updateStats);
-                } else {
-                    bySubjectPanel.resetPaginationAndLoad();
-                }
-                tabContent.add(bySubjectPanel);
-            } else if (event.getSelectedTab().equals(trendTab)) {
-                if (trendPanel == null) {
-                    trendPanel = new TrendPanel(service, this::updateStats);
-                } else {
-                    trendPanel.refresh();
-                }
-                tabContent.add(trendPanel);
-            }
-        });
-
-        add(tabs, tabContent);
+        add(new H2("Pedagogical review"),
+                new Paragraph("Aggregate assessment review. No student-level results are displayed."));
+        Button review = new Button("Review", event -> loadReview());
+        Button createAction = new Button("Create improvement action", event -> createAction());
+        actionText.setWidthFull();
+        results.setPadding(false);
+        add(period, level, schoolClass, subject, comparedPeriod, review,
+                new H3("Plan an improvement action"), responsibleStaff, actionText, createAction, results);
     }
 
     @Override
     public String getPageTitle() {
-        return I18n.t("performance.view.title");
+        return "Pedagogical review";
     }
 
-    private Tab buildTab(VaadinIcon icon, String label) {
-        Icon iconComponent = icon.create();
-        iconComponent.setSize("16px");
-        iconComponent.addClassName("tab-icon");
-        com.vaadin.flow.component.html.Span labelSpan = new com.vaadin.flow.component.html.Span(label);
-        HorizontalLayout layout = new HorizontalLayout(iconComponent, labelSpan);
-        layout.setAlignItems(Alignment.CENTER);
-        layout.setSpacing(true);
-        return new Tab(layout);
+    private void loadReview() {
+        results.removeAll();
+        try {
+            PedagogicalReviewDto review = service.review(period.getValue(), level.getValue(), schoolClass.getValue(),
+                    subject.getValue(), blankToNull(comparedPeriod.getValue()));
+            results.add(new H3("Aggregate results"));
+            results.add(new Paragraph("Students: " + review.getStudentCount()
+                    + " · Average: " + review.getAverage() + " · Pass rate: " + review.getPassRate() + "%"));
+            results.add(new Paragraph("Approved grading policy: " + review.getGradingPolicy()));
+            if (review.getComparedPeriodCode() != null) {
+                results.add(new Paragraph(review.isComparable()
+                        ? "Comparable; change from " + review.getComparedPeriodCode() + ": " + review.getAverageChange()
+                        : "Not comparable: " + review.getComparisonReason()));
+            }
+            review.getExternalBenchmarks().forEach(benchmark -> results.add(new Paragraph(
+                    "External benchmark · " + benchmark.getEvaluationKey() + ": " + benchmark.getScore()
+                            + " (" + benchmark.getSource() + ", " + benchmark.getSourceUrl() + ")")));
+            review.getImprovementActions().forEach(action -> results.add(actionSummary(action)));
+        } catch (RuntimeException exception) {
+            log.error("Failed to load pedagogical review", exception);
+            Notification.show("The pedagogical review could not be loaded. Check the service logs for details.",
+                    5000, Notification.Position.BOTTOM_END).addThemeVariants(NotificationVariant.LUMO_ERROR);
+        }
     }
 
-    // Dummy stats update (could be used for a global stats row if desired)
-    private void updateStats() {
-        // Nothing needed here; each panel updates its own stats.
+    private void createAction() {
+        if (blankToNull(comparedPeriod.getValue()) == null
+                || blankToNull(responsibleStaff.getValue()) == null
+                || blankToNull(actionText.getValue()) == null) {
+            Notification.show("Provide a reevaluation period, responsible staff member, and action.",
+                    4000, Notification.Position.BOTTOM_END).addThemeVariants(NotificationVariant.LUMO_ERROR);
+            return;
+        }
+        try {
+            service.createAction(ImprovementActionCreateDto.builder()
+                    .baselinePeriodCode(period.getValue())
+                    .reevaluationPeriodCode(comparedPeriod.getValue())
+                    .schoolLevelCode(level.getValue())
+                    .classCode(schoolClass.getValue())
+                    .subjectCode(subject.getValue())
+                    .responsibleStaffCode(responsibleStaff.getValue())
+                    .actionText(actionText.getValue())
+                    .build());
+            Notification.show("Improvement action created.", 3000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+            loadReview();
+        } catch (RuntimeException exception) {
+            log.error("Failed to create pedagogical improvement action", exception);
+            Notification.show("The improvement action could not be saved. Check the service logs for details.",
+                    5000, Notification.Position.BOTTOM_END).addThemeVariants(NotificationVariant.LUMO_ERROR);
+        }
+    }
+
+    private Paragraph actionSummary(ImprovementActionDto action) {
+        return new Paragraph("Improvement action: " + action.getActionText() + " · baseline "
+                + action.getBaselinePeriodCode() + " " + action.getBaselineAverage() + " · reevaluation "
+                + action.getReevaluationPeriodCode() + " "
+                + (action.getReevaluationAverage() == null ? "pending" : action.getReevaluationAverage()));
+    }
+
+    private static TextField field(String label) {
+        TextField field = new TextField(label);
+        field.setWidthFull();
+        return field;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

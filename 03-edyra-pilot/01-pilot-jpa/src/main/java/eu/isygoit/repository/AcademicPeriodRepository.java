@@ -2,9 +2,14 @@ package eu.isygoit.repository;
 
 import eu.isygoit.model.AcademicPeriod;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public interface AcademicPeriodRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<AcademicPeriod, Long> {
 
+    @Query("select p from AcademicPeriod p where lower(p.tenant) = lower(:tenant) and lower(p.code) = lower(:code)")
+    Optional<AcademicPeriod> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
 }

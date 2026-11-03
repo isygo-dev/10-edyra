@@ -33,6 +33,11 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
     @Query("SELECT COUNT(s) FROM Student s WHERE lower(s.tenant) = lower(:tenant) AND s.status = 'ACTIVE'")
     long countActiveStudents(@Param("tenant") String tenant);
 
+    @Query("select distinct s.code from Student s join s.classes c " +
+            "where lower(s.tenant) = lower(:tenant) and lower(c.tenant) = lower(:tenant) " +
+            "and lower(c.code) = lower(:classCode)")
+    List<String> findCodesInClass(@Param("tenant") String tenant, @Param("classCode") String classCode);
+
     @Query("select s.city as city, s.postalCode as postalCode, s.country as country, count(s) as count "
             + "from Student s "
             + "where lower(s.tenant) = lower(:tenant) and s.city is not null and trim(s.city) <> '' "

@@ -71,7 +71,7 @@ public class CalendarEvent extends AuditableEntity<Long> implements ITenantAssig
     private IEnumTimeSlotStatus.Types status;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "PRIORITY", length = IEnumEventPriority.STR_ENUM_SIZE)
+    @Column(name = SchemaColumnConstantName.C_PRIORITY, length = IEnumEventPriority.STR_ENUM_SIZE)
     private IEnumEventPriority.Types priority;
 
 

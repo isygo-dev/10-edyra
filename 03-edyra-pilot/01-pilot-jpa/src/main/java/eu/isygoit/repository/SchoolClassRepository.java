@@ -8,9 +8,13 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SchoolClassRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<SchoolClass, Long> {
+
+    @Query("select c from SchoolClass c where lower(c.tenant) = lower(:tenant) and lower(c.code) = lower(:code)")
+    Optional<SchoolClass> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
 
     @Query("SELECT COUNT(c) FROM SchoolClass c WHERE lower(c.tenant) = lower(:tenant) AND c.status = 'ACTIVE'")
     long countActiveByTenant(@Param("tenant") String tenant);
