@@ -92,6 +92,8 @@ public final class EdyraPilotNavRegistry implements INavRegistry {
             // ═══════════════════════════════════════════════════════════
             new NavTarget("edyra.pilot.nav.reports", "edyra-pilot/reports",
                     VaadinIcon.FILE_TREE, "edyra-pilot", PilotSection.ANALYSIS.labelKey, null),
+            new NavTarget("edyra.pilot.nav.admissions", "edyra-pilot/admissions",
+                    VaadinIcon.CHART_LINE, "edyra-pilot", PilotSection.ANALYSIS.labelKey, null),
             new NavTarget("edyra.pilot.nav.performance", "edyra-pilot/performance",
                     VaadinIcon.CHART_LINE, "edyra-pilot", PilotSection.ANALYSIS.labelKey, null),
             new NavTarget("edyra.pilot.nav.projects", "edyra-pilot/projects",

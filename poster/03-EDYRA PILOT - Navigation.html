@@ -545,14 +545,22 @@
                     <span class="name">Tableau de bord</span></div>
                 <div class="route">/edyra-pilot/dashboard</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter les indicateurs disponibles : effectifs, assiduité, inscriptions,
-                    ressources et finances. La vue actuelle propose des statistiques et des accès rapides ;
-                    la personnalisation des widgets, le glisser-déposer et les alertes configurables restent
-                    des évolutions à développer.
+                <div class="desc">Consulter les statistiques disponibles sur les effectifs, l’assiduité, les
+                    inscriptions, les ressources et les finances, ainsi que le brief quotidien des exceptions,
+                    échéances et événements pertinents. Un panneau de définitions précise pour les KPI
+                    documentés la formule, la population, les exclusions, l’unité, la source, le type de mesure et
+                    le responsable proposé. Il distingue l’instantané de la période, l’heure de génération de
+                    l’API de la dernière requête réussie, et une valeur indisponible d’un zéro réel.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Point d'entrée quotidien pour consulter les indicateurs
-                    disponibles et accéder aux modules de suivi. Les périodes, sources et dates de mise à jour doivent
-                    être vérifiées avant toute comparaison ou décision.
+                <div class="usage"><strong>Usage :</strong> Le brief US-02 priorise les absences/incidents, actions en
+                    retard, jalons et événements, avec statut, responsable, échéance et accès au dossier source quand
+                    disponibles. Les erreurs de chargement et les données potentiellement périmées sont signalées.
+                    Point d'entrée quotidien pour consulter les indicateurs et accéder aux modules de suivi. Les vues
+                    d’inscriptions et de finances montrent la
+                    période sélectionnée et la référence de l’année précédente lorsqu’elle est calculable. Les
+                    définitions et responsables proposés restent à valider par l’établissement ; l’heure de requête
+                    ne constitue pas une date de mise à jour du système source. Les widgets personnalisables,
+                    alertes configurables et date d’ingestion source restent à développer.
                 </div>
             </div>
             <div class="menu-card">
@@ -617,11 +625,29 @@
                 <div class="route">/edyra-pilot/school-classes</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Créer, modifier et organiser les classes selon les champs configurés : niveau,
-                    effectif et rattachements disponibles. Les règles de répartition, seuils de capacité et alertes
-                    de sureffectif doivent être validés ou développés explicitement.
+                    capacité cible et rattachements disponibles. Les capacités des classes et des niveaux sont
+                    configurables par les rôles autorisés ; leur source est affichée dans le suivi des capacités.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Configuration des classes, répartition des élèves, gestion
                     des groupes. Mobilisé en fin d'année pour préparer la structure des classes de la rentrée suivante.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge gold">Organisation</span>
+                <div class="head">
+                    <div class="icon">📊</div>
+                    <span class="name">Suivi des inscriptions et capacités</span></div>
+                <div class="route">/edyra-pilot/enrollment-capacity</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Comparer, par année scolaire, les inscriptions confirmées et en attente aux
+                    capacités des classes et des niveaux. La source de chaque capacité et les alertes (proche,
+                    atteinte, dépassée ou inconnue) sont visibles ; une capacité inconnue n'est jamais assimilée
+                    à zéro ou à une capacité illimitée.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Réservé aux rôles DIRECTOR et ADMIN. Les effectifs
+                    distinguent les statuts confirmés (CONFIRMED, PARTIALLY_PAID, PAID) et en attente (PROMISE,
+                    PRE_ENROLLED, WAITING_LIST) ; les dossiers en attente sans affectation sont signalés. Le seuil
+                    « proche de la capacité » est configurable dans les propriétés de l’application.
                 </div>
             </div>
             <div class="menu-card">
@@ -696,8 +722,9 @@
                 <div class="route">/edyra-pilot/enrollments</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Gérer les inscriptions et affectations disponibles par élève, classe et option. Le
-                    suivi des places restantes, les seuils et alertes de capacité nécessitent une règle de capacité
-                    approuvée et ne sont pas garantis par la liste d'inscriptions.
+                    suivi dédié des effectifs et capacités est disponible dans « Suivi des inscriptions et capacités ».
+                    Les détails d'inscription et l'historique des affectations restent accessibles selon les rôles
+                    autorisés.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Gestion des flux d'élèves, répartition par niveau, suivi des
                     départs/arrivées. Particulièrement sollicité lors des campagnes de réinscription et des mouvements
@@ -837,7 +864,7 @@
         <div class="submenu-title">
             <span class="submenu-emoji">📋</span>
             <h3>Suivi de la vie scolaire</h3>
-            <span class="submenu-route">/edyra-pilot/attendance · /discipline · /health · /trips · /class-councils</span>
+            <span class="submenu-route">/edyra-pilot/attendance · /wellbeing-follow-ups · /discipline · /health · /trips · /class-councils</span>
         </div>
         <div class="menu-grid">
             <div class="menu-card">
@@ -852,6 +879,23 @@
                 </div>
                 <div class="usage"><strong>Usage :</strong> Suivi quotidien de l'assiduité et coordination entre les
                     enseignants et la vie scolaire.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge blue">Vie scolaire</span>
+                <div class="head">
+                    <div class="icon">💛</div>
+                    <span class="name">Absences répétées & bien-être</span></div>
+                <div class="route">/edyra-pilot/wellbeing-follow-ups</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Repérer les absences et retards répétés selon des règles de seuil et de période
+                    configurées puis approuvées par l’établissement. Aucune règle n’est active par défaut ; les
+                    absences justifiées ne déclenchent pas d’escalade.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Filtrer par période, classe et statut, puis créer un suivi
+                    avec responsable et échéance, consigner les actions et enregistrer la résolution. Les données
+                    individuelles sont protégées par les rôles autorisés ; l’accès dépend de la propagation effective
+                    des rôles dans l’environnement.
                 </div>
             </div>
             <div class="menu-card">
@@ -956,11 +1000,18 @@
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Consulter et gérer les données budgétaires disponibles. Les simulations, le suivi
                     des engagements, l'analyse détaillée par poste et le coût complet par élève ou classe exigent des
-                    données financières raccordées et une méthode d'allocation validée.
+                    données financières raccordées et une méthode d'allocation validée. La comparaison permet de
+                    sélectionner l'exercice et la période, puis distingue le budget annuel dont l'approbation est
+                    renseignée, les prévisions de période, les dépenses payées et les recettes des paiements
+                    d'inscription. Elle porte sur le tenant courant, sans découpage par département, et affiche EUR ;
+                    les engagements, la devise native des paiements et l'intégration comptable ne sont pas couverts.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Point d'appui pour la préparation budgétaire. Vérifier le
-                    périmètre fiscal, les montants réalisés et la fraîcheur des données avant un arbitrage ou un
-                    partage au conseil d'administration.
+                <div class="usage"><strong>Usage :</strong> Point d'appui pour la préparation budgétaire. Rapprocher
+                    les agrégats, leurs nombres de sources et les inscriptions liées avec les sources autorisées
+                    avant validation ou arbitrage. L'écart absolu est réalisé/encaissé moins prévision ; l'écart
+                    relatif est cet écart divisé par la prévision, multiplié par 100. Avec une prévision nulle ou
+                    absente, le pourcentage est « non calculable ». La devise EUR des paiements est une hypothèse,
+                    faute de devise stockée.
                 </div>
             </div>
             <div class="menu-card">
@@ -1056,13 +1107,15 @@
                     <span class="name">Indicateurs KPI</span></div>
                 <div class="route">/edyra-pilot/kpi</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Consulter et gérer les indicateurs proposés par le module. Les formules configurables,
-                    propriétaires, objectifs, seuils, alertes et widgets personnalisés constituent une évolution à
-                    spécifier et valider.
+                <div class="desc">Consulter et gérer le catalogue d’indicateurs. La formule, la population, les
+                    exclusions, l’unité, le responsable proposé et la source peuvent être renseignés et consultés
+                    pour chaque KPI. Les valeurs courantes ou cibles absentes sont présentées comme indisponibles,
+                    et non comme zéro.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Base de discussion pour définir un catalogue de KPI fiable.
-                    Chaque indicateur doit avoir une formule, une source, une période, un responsable et une limite
-                    d'interprétation documentés.
+                <div class="usage"><strong>Usage :</strong> Maintenir un catalogue interprétable et préparer la
+                    validation métier. Les responsables et définitions ne sont pas approuvés automatiquement :
+                    l’établissement doit valider formule, source, période et règles de population. Un workflow
+                    d’approbation, les seuils/alertes et les widgets personnalisés restent à développer.
                 </div>
             </div>
         </div>
