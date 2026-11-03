@@ -24,7 +24,7 @@ import java.time.LocalDate;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(path = "/api/v1/private/admissions")
-@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN', 'ADMISSIONS', 'COMMUNICATION')")
+//@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN', 'ADMISSIONS', 'COMMUNICATION')")
 public class AdmissionCampaignController extends ControllerUtils implements AdmissionCampaignAnalysisServiceApi {
 
     private final AdmissionCampaignService admissionCampaignService;

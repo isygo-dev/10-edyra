@@ -28,7 +28,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping(path = "/api/v1/private/student-wellbeing-follow-ups")
-@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
+//@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
 public class StudentWellbeingFollowUpController implements StudentWellbeingFollowUpServiceApi {
 
     private final StudentWellbeingFollowUpService service;

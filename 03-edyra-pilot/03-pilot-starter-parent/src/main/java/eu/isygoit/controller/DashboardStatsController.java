@@ -61,7 +61,7 @@ public class DashboardStatsController extends ControllerUtils implements Dashboa
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
+    //@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
     public ResponseEntity<DashboardResponseEnvelopeDto<EnrollmentCapacityReportDto>> getEnrollmentCapacity(
             @RequestParam(name = "schoolYear") String schoolYear) {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();

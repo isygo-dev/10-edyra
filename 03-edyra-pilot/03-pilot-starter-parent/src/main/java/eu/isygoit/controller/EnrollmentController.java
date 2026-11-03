@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Enrollment", description = "Endpoints for managing enrollments")
 @RestController
 @RequestMapping(path = "/api/v1/private/enrollment")
-@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
+//@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
 @InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = EnrollmentMapper.class,
         minMapper = EnrollmentMinMapper.class,

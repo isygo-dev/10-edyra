@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "School Level", description = "Endpoints for managing School Level")
 @RestController
 @RequestMapping(path = "/api/v1/private/school-level")
-@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
+//@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
 @InjectMapperAndService(handler = PilotExceptionHandler.class,
         mapper = SchoolLevelMapper.class,
         minMapper = SchoolLevelMinMapper.class,

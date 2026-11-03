@@ -26,7 +26,7 @@ public class DailyBriefController extends ControllerUtils implements DailyBriefS
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
+    //@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
     public ResponseEntity<DailyBriefDto> getDailyBrief(
             @RequestParam(name = "date", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
