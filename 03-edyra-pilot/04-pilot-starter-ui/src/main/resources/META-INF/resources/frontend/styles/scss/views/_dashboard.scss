@@ -30,6 +30,50 @@
 // ---------------------------------------------------------------------------
 // 12-column responsive grid
 // ---------------------------------------------------------------------------
+.edyra-dashboard-kpi-glossary {
+  margin: 0 var(--edyra-gap);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--edyra-radius);
+  background: var(--lumo-base-color);
+  box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.edyra-dashboard-kpi-glossary__sections {
+  display: grid;
+  gap: $space-2;
+  padding: 0 $space-3 $space-3;
+}
+
+.edyra-dashboard-kpi-glossary__section,
+.edyra-dashboard-kpi-glossary__metric {
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-m);
+}
+
+.edyra-dashboard-kpi-glossary__content {
+  gap: $space-1;
+  padding: $space-2 $space-3;
+}
+
+.edyra-dashboard-kpi-glossary__row {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.3fr) minmax(0, 1fr);
+  gap: $space-2;
+  padding-block: $space-0_5;
+}
+
+.edyra-dashboard-kpi-glossary__label {
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+  font-weight: 600;
+}
+
+.edyra-dashboard-kpi-glossary__value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--lumo-font-size-s);
+}
+
 .edyra-dashboard-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -357,6 +401,18 @@
   border: 1px solid var(--lumo-contrast-10pct);
   border-radius: var(--lumo-border-radius-m);
   background: var(--lumo-contrast-5pct);
+}
+
+.dashboard-root .edyra-dashboard-finance-comparison {
+  margin: 0 var(--lumo-space-l);
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  border-inline-start: 3px solid var(--edyra-accent);
+  border-radius: var(--lumo-border-radius-s);
+  background: var(--lumo-contrast-5pct);
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .dashboard-root .edyra-dashboard-level-breakdown {

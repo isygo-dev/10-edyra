@@ -46,6 +46,21 @@ public class Kpi extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_DESCRIPTION, length = SchemaConstantSize.DESCRIPTION)
     private String description;
 
+    @Column(name = SchemaColumnConstantName.C_FORMULA, length = 2000)
+    private String formula;
+
+    @Column(name = SchemaColumnConstantName.C_POPULATION, length = 1000)
+    private String population;
+
+    @Column(name = SchemaColumnConstantName.C_EXCLUSIONS, length = 1000)
+    private String exclusions;
+
+    @Column(name = SchemaColumnConstantName.C_DEFINITION_OWNER, length = 150)
+    private String definitionOwner;
+
+    @Column(name = SchemaColumnConstantName.C_DEFINITION_SOURCE, length = 500)
+    private String definitionSource;
+
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_CATEGORY, length = IEnumKpiCategory.STR_ENUM_SIZE, nullable = false)
     private IEnumKpiCategory.Types category;

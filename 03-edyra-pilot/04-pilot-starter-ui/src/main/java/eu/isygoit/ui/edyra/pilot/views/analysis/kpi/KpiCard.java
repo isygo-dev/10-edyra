@@ -38,6 +38,13 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         return s == null || s.isBlank() ? "-" : s;
     }
 
+    private static String withUnit(Double value, String unit) {
+        if (value == null) {
+            return I18n.t("edyra.pilot.dashboard.kpi.valueUnavailable");
+        }
+        return unit == null || unit.isBlank() ? value.toString() : value + " " + unit;
+    }
+
     @Override
     protected String cardCssClassName() {
         return "card";
@@ -84,24 +91,22 @@ public class KpiCard extends BaseCard<KpiView, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
-        String unit = kpi.getUnit() != null ? kpi.getUnit() : "";
-
         // Category — String, null-safe
         bodyContainer.add(createIconRow(VaadinIcon.TAG, I18n.t("kpi.card.category"),
                 eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(kpi.getCategory(), "kpi.category")));
 
         // Current value with unit
         bodyContainer.add(createIconRow(VaadinIcon.CHART_LINE, I18n.t("kpi.card.currentValue"),
-                kpi.getCurrentValue() + " " + unit));
+                withUnit(kpi.getCurrentValue(), kpi.getUnit())));
 
         // Target value
         bodyContainer.add(createIconRow(VaadinIcon.BULLSEYE, I18n.t("kpi.card.targetValue"),
-                kpi.getTargetValue() + " " + unit));
+                withUnit(kpi.getTargetValue(), kpi.getUnit())));
 
         // Progress bar relative to target
-        if (kpi.getTargetValue() > 0) {
+        if (kpi.getCurrentValue() != null && kpi.getTargetValue() != null && kpi.getTargetValue() > 0) {
             bodyContainer.add(createProgressRow(
-                    Math.min(1.0, kpi.getCurrentValue() / kpi.getTargetValue())));
+                    Math.max(0.0, Math.min(1.0, kpi.getCurrentValue() / kpi.getTargetValue()))));
         }
 
         // Active

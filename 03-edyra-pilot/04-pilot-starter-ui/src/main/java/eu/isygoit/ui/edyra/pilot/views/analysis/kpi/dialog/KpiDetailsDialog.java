@@ -55,6 +55,19 @@ public class KpiDetailsDialog extends PilotDetailsDialog {
         addTab(I18n.t("kpi.dialog.details.section.general"),
                 createSection(I18n.t("kpi.dialog.details.section.general"), generalGrid));
 
+        Div definitionGrid = createDetailGrid();
+        addFieldToGrid(definitionGrid, VaadinIcon.INFO_CIRCLE, I18n.t("kpi.field.formula"), dash(dto.getFormula()));
+        addFieldToGrid(definitionGrid, VaadinIcon.USERS, I18n.t("kpi.field.population"), dash(dto.getPopulation()));
+        addFieldToGrid(definitionGrid, VaadinIcon.BAN, I18n.t("kpi.field.exclusions"), dash(dto.getExclusions()));
+        addFieldToGrid(definitionGrid, VaadinIcon.USER, I18n.t("kpi.field.definitionOwner"),
+                dash(dto.getDefinitionOwner()));
+        addFieldToGrid(definitionGrid, VaadinIcon.FILE_TEXT, I18n.t("kpi.field.definitionSource"),
+                dash(dto.getDefinitionSource()));
+        addFieldToGrid(definitionGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("kpi.definition.validation"),
+                I18n.t("kpi.definition.validation.pending"));
+        addTab(I18n.t("kpi.dialog.section.definition"),
+                createSection(I18n.t("kpi.dialog.section.definition"), definitionGrid));
+
         Div valuesGrid = createDetailGrid();
         addFieldToGrid(valuesGrid, VaadinIcon.CHART_LINE, I18n.t("kpi.field.unit"), dash(dto.getUnit()));
         PilotEnumTag.addDetailField(valuesGrid, VaadinIcon.CLOCK, I18n.t("kpi.field.frequency"),

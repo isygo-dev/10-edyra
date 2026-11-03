@@ -4,6 +4,7 @@ import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.com.rest.controller.ResponseFactory;
 import eu.isygoit.com.rest.controller.impl.ControllerUtils;
 import eu.isygoit.dto.data.*;
+import eu.isygoit.service.DashboardKpiCatalog;
 import eu.isygoit.service.DashboardStatsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,7 +37,10 @@ public class DashboardStatsController extends ControllerUtils implements Dashboa
     public ResponseEntity<DashboardResponseEnvelopeDto<ExecutiveOverviewStatsDto>> getExecutiveOverview() {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         ExecutiveOverviewStatsDto data = dashboardStatsService.getExecutiveOverview(tenant);
-        return ResponseFactory.responseOk(createEnvelope(data, null));
+        return ResponseFactory.responseOk(createEnvelope(
+                data, "Current", "edyra.pilot.dashboard.kpi.period.executiveOverview",
+                data.getAttendancePeriodStart(), data.getAttendancePeriodEnd(),
+                DashboardKpiCatalog.executiveOverview()));
     }
 
     @Override
@@ -51,14 +55,17 @@ public class DashboardStatsController extends ControllerUtils implements Dashboa
         }
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         EnrollmentStatsDto data = dashboardStatsService.getEnrollmentStats(tenant, startDate, endDate);
-        return ResponseFactory.responseOk(createEnvelope(data, startDate + " to " + endDate));
+        return ResponseFactory.responseOk(createEnvelope(data, startDate + " to " + endDate,
+                "edyra.pilot.dashboard.kpi.period.selectedRange", startDate, endDate,
+                DashboardKpiCatalog.enrollment()));
     }
 
     @Override
     public ResponseEntity<DashboardResponseEnvelopeDto<AcademicStatsDto>> getAcademicStats() {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         AcademicStatsDto data = dashboardStatsService.getAcademicStats(tenant);
-        return ResponseFactory.responseOk(createEnvelope(data, null));
+        return ResponseFactory.responseOk(createEnvelope(data, "Current",
+                "edyra.pilot.dashboard.kpi.period.snapshot", null, null, DashboardKpiCatalog.academic()));
     }
 
     @Override
@@ -73,54 +80,79 @@ public class DashboardStatsController extends ControllerUtils implements Dashboa
         }
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         FinanceStatsDto data = dashboardStatsService.getFinanceStats(tenant, startDate, endDate);
-        return ResponseFactory.responseOk(createEnvelope(data, startDate + " to " + endDate));
+        return ResponseFactory.responseOk(createEnvelope(data, startDate + " to " + endDate,
+                "edyra.pilot.dashboard.kpi.period.selectedRange", startDate, endDate,
+                DashboardKpiCatalog.finance()));
     }
 
     @Override
     public ResponseEntity<DashboardResponseEnvelopeDto<StaffStatsDto>> getStaffStats() {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         StaffStatsDto data = dashboardStatsService.getStaffStats(tenant);
-        return ResponseFactory.responseOk(createEnvelope(data, null));
+        return ResponseFactory.responseOk(createEnvelope(data, "Current",
+                "edyra.pilot.dashboard.kpi.period.snapshot", null, null, DashboardKpiCatalog.staff()));
     }
 
     @Override
     public ResponseEntity<DashboardResponseEnvelopeDto<OperationsStatsDto>> getOperationsStats() {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         OperationsStatsDto data = dashboardStatsService.getOperationsStats(tenant);
-        return ResponseFactory.responseOk(createEnvelope(data, null));
+        return ResponseFactory.responseOk(createEnvelope(data, "Current",
+                "edyra.pilot.dashboard.kpi.period.snapshot", null, null, DashboardKpiCatalog.operations()));
     }
 
     @Override
     public ResponseEntity<DashboardResponseEnvelopeDto<StudentGeographicStatsDto>> getStudentGeographicStats() {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         StudentGeographicStatsDto data = dashboardStatsService.getStudentGeographicStats(tenant);
-        return ResponseFactory.responseOk(createEnvelope(data, null));
+        return ResponseFactory.responseOk(createEnvelope(data, "Current",
+                "edyra.pilot.dashboard.kpi.period.snapshot", null, null,
+                DashboardKpiCatalog.geography("edyra.pilot.dashboard.kpi.metric.studentsByLocation",
+                        "management", "StudentRepository.findLocationCountsByTenant",
+                        "tenant=current; city is not NULL/blank",
+                        "city is NULL or blank")));
     }
 
     @Override
     public ResponseEntity<DashboardResponseEnvelopeDto<TeacherGeographicStatsDto>> getTeacherGeographicStats() {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         TeacherGeographicStatsDto data = dashboardStatsService.getTeacherGeographicStats(tenant);
-        return ResponseFactory.responseOk(createEnvelope(data, null));
+        return ResponseFactory.responseOk(createEnvelope(data, "Current",
+                "edyra.pilot.dashboard.kpi.period.snapshot", null, null,
+                DashboardKpiCatalog.geography("edyra.pilot.dashboard.kpi.metric.teachersByLocation",
+                        "management", "TeacherRepository.findLocationCountsByTenant",
+                        "tenant=current; linked staff.city is not NULL/blank",
+                        "linked staff.city is NULL or blank")));
     }
 
     @Override
     public ResponseEntity<DashboardResponseEnvelopeDto<StaffGeographicStatsDto>> getStaffGeographicStats() {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         StaffGeographicStatsDto data = dashboardStatsService.getStaffGeographicStats(tenant);
-        return ResponseFactory.responseOk(createEnvelope(data, null));
+        return ResponseFactory.responseOk(createEnvelope(data, "Current",
+                "edyra.pilot.dashboard.kpi.period.snapshot", null, null,
+                DashboardKpiCatalog.geography("edyra.pilot.dashboard.kpi.metric.staffByLocation",
+                        "management", "StaffRepository.findNonTeacherLocationCountsByTenant",
+                        "tenant=current; role != TEACHER; city is not NULL/blank",
+                        "role=TEACHER or NULL; city is NULL or blank")));
     }
 
-    private <T> DashboardResponseEnvelopeDto<T> createEnvelope(T data, String period) {
-        return createEnvelope(data, period, new ArrayList<>());
-    }
-
-    private <T> DashboardResponseEnvelopeDto<T> createEnvelope(T data, String period, List<String> warnings) {
+    private <T> DashboardResponseEnvelopeDto<T> createEnvelope(
+            T data,
+            String period,
+            String periodLabelKey,
+            LocalDate periodStart,
+            LocalDate periodEnd,
+            List<DashboardKpiDefinitionDto> definitions) {
         return DashboardResponseEnvelopeDto.<T>builder()
                 .data(data)
-                .period(period != null ? period : "Current")
+                .period(period)
+                .periodLabelKey(periodLabelKey)
+                .periodStart(periodStart)
+                .periodEnd(periodEnd)
                 .generatedAt(LocalDateTime.now())
-                .warnings(warnings)
+                .warnings(new ArrayList<>())
+                .kpiDefinitions(definitions)
                 .build();
     }
 }

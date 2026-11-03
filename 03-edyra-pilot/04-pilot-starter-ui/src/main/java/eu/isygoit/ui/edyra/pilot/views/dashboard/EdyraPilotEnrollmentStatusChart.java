@@ -4,6 +4,7 @@ import com.storedobject.chart.*;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H5;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -118,13 +119,25 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
                 stats.getYieldChangePoints() == null ? "—"
                         : String.format(java.util.Locale.getDefault(), "%+.1f %s",
                         stats.getYieldChangePoints(), I18n.t("edyra.pilot.dashboard.enrollment.change.unit")), 4));
+        summary.getElement().setAttribute("title", I18n.t(
+                "edyra.pilot.dashboard.comparison.periods",
+                formatRange(stats.getPreviousPeriodStart(), stats.getPreviousPeriodEnd()),
+                formatRange(stats.getPeriodStart(), stats.getPeriodEnd())));
         return summary;
     }
 
     private Component buildConversionTrend(EnrollmentStatsDto stats) {
         if (stats.getYield() == null || stats.getPreviousPeriodYield() == null) {
-            return EdyraPilotDashboardStyles.emptyState(
-                    VaadinIcon.CHART_LINE, I18n.t("edyra.pilot.dashboard.enrollment.trend.unavailable"));
+            VerticalLayout unavailable = new VerticalLayout(
+                    EdyraPilotDashboardStyles.emptyState(
+                            VaadinIcon.CHART_LINE,
+                            I18n.t("edyra.pilot.dashboard.enrollment.trend.unavailable")),
+                    new Span(I18n.t("edyra.pilot.dashboard.comparison.periods",
+                            formatRange(stats.getPreviousPeriodStart(), stats.getPreviousPeriodEnd()),
+                            formatRange(stats.getPeriodStart(), stats.getPeriodEnd()))));
+            unavailable.setPadding(false);
+            unavailable.setSpacing(false);
+            return unavailable;
         }
 
         CategoryData periods = new CategoryData(
@@ -162,7 +175,17 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
         chart.disableDefaultLegend();
         chart.getDefaultTooltip().setType(Tooltip.Type.Axis);
         chart.add(coordinate, series);
-        return chart;
+        VerticalLayout trend = new VerticalLayout(chart,
+                new Span(I18n.t("edyra.pilot.dashboard.comparison.periods",
+                        formatRange(stats.getPreviousPeriodStart(), stats.getPreviousPeriodEnd()),
+                        formatRange(stats.getPeriodStart(), stats.getPeriodEnd()))));
+        trend.setPadding(false);
+        trend.setSpacing(false);
+        return trend;
+    }
+
+    private String formatRange(java.time.LocalDate start, java.time.LocalDate end) {
+        return start == null || end == null ? "—" : start + " – " + end;
     }
 
     private Component buildLevelBreakdown(EnrollmentStatsDto stats) {

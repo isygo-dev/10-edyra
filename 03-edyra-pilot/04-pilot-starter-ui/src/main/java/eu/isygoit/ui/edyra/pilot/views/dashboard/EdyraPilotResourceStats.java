@@ -29,6 +29,7 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
     private StatCard staffCard;
     private StatCard revenueCard;
     private StatCard actualBudgetCard;
+    private final Div revenueComparison = new Div();
 
     public EdyraPilotResourceStats() {
         super("edyra.pilot.stats.section.resources");
@@ -50,6 +51,10 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
         actualBudgetCard = addCard(VaadinIcon.BAR_CHART, StatCard.Variant.PRIMARY,
                 "edyra.pilot.stats.actual.budget", null);
 
+        revenueComparison.addClassName("edyra-dashboard-finance-comparison");
+        revenueComparison.setVisible(false);
+        add(revenueComparison);
+
         budgetChartContainer.setWidthFull();
         budgetChartContainer.addClassName("dashboard-chart-container");
         budgetChartContainer.getStyle().set("padding", "0 var(--lumo-space-l) var(--lumo-space-l) var(--lumo-space-l)");
@@ -62,13 +67,25 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
     }
 
     public void loadFinanceStatistics(FinanceStatsDto stats) {
-        setCardValue(budgetCard, String.format(Locale.getDefault(), "%.1f%%", stats.getBudgetUsedPercentage()));
+        setCardValue(budgetCard, stats.getBudgetUsedPercentage() == null ? "—"
+                : String.format(Locale.getDefault(), "%.1f%%", stats.getBudgetUsedPercentage()));
         setCardValue(revenueCard, formatAmount(stats.getTotalRevenue()));
         setCardValue(actualBudgetCard, formatAmount(stats.getActualBudget()));
-        revenueCard.getElement().setAttribute("title",
-                I18n.t("edyra.pilot.stats.revenue.change.tooltip") + " "
-                        + (stats.getRevenueChangePercentage() == null ? "—"
-                        : String.format(Locale.getDefault(), "%+.1f%%", stats.getRevenueChangePercentage())));
+        String change = stats.getRevenueChangePercentage() == null
+                ? I18n.t("edyra.pilot.dashboard.comparison.unavailable")
+                : String.format(Locale.getDefault(), "%+.1f%%", stats.getRevenueChangePercentage());
+        revenueComparison.setText(I18n.t("edyra.pilot.dashboard.comparison.summary",
+                formatRange(stats.getPreviousPeriodStart(), stats.getPreviousPeriodEnd()),
+                formatAmount(stats.getPreviousPeriodRevenue()),
+                formatRange(stats.getPeriodStart(), stats.getPeriodEnd()),
+                formatAmount(stats.getTotalRevenue()),
+                change));
+        revenueComparison.setVisible(true);
+        revenueCard.getElement().setAttribute("title", I18n.t("edyra.pilot.stats.revenue.change.tooltip") + " "
+                + change + " "
+                + I18n.t("edyra.pilot.dashboard.comparison.periods",
+                formatRange(stats.getPreviousPeriodStart(), stats.getPreviousPeriodEnd()),
+                formatRange(stats.getPeriodStart(), stats.getPeriodEnd())));
         renderBudgetTrend(stats.getBudgetTrends());
     }
 
@@ -145,12 +162,19 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
     }
 
     private String formatAmount(BigDecimal value) {
+        if (value == null) {
+            return "—";
+        }
         NumberFormat format = NumberFormat.getCurrencyInstance(Locale.getDefault());
         format.setCurrency(Currency.getInstance("EUR"));
-        return format.format(value == null ? BigDecimal.ZERO : value);
+        return format.format(value);
     }
 
-    private double amountValue(BigDecimal value) {
-        return value == null ? 0.0 : value.doubleValue();
+    private Double amountValue(BigDecimal value) {
+        return value == null ? null : value.doubleValue();
+    }
+
+    private String formatRange(java.time.LocalDate start, java.time.LocalDate end) {
+        return start == null || end == null ? "—" : start + " – " + end;
     }
 }

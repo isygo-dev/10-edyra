@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Data
@@ -22,6 +23,10 @@ public class EnrollmentStatsDto {
     private Double retentionRate;
     private long totalApplications;
     private long confirmedEnrollments;
+    private LocalDate periodStart;
+    private LocalDate periodEnd;
+    private LocalDate previousPeriodStart;
+    private LocalDate previousPeriodEnd;
     private Double previousPeriodYield;
     private Double yieldChangePoints;
     private List<StatusCount> statusBreakdown;

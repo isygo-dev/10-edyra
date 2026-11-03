@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -34,6 +35,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
     private final DashboardStatsServiceApi dashboardStatsService;
     private final Map<Component, DashboardStatLoadingIndicator> loadingIndicators = new IdentityHashMap<>();
     private final AtomicLong loadGeneration = new AtomicLong();
+    private final DashboardKpiGlossary kpiGlossary = new DashboardKpiGlossary();
     private EdyraPilotOverviewStats overviewStats;
     private EdyraPilotAcademicStats academicStats;
     private EdyraPilotResourceStats resourceStats;
@@ -100,6 +102,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
                 resourceStats,
                 operationalLists,
                 geographicStats);
+        add(kpiGlossary);
         add(dashboardGrid);
         loadStatistics();
     }
@@ -117,24 +120,33 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
     protected void doLoadStatistics() {
         long generation = loadGeneration.get();
         AtomicInteger remaining = new AtomicInteger(9);
-        loadSection(overviewStats, dashboardStatsService::getExecutiveOverview,
+        loadSection(overviewStats, "overview", "edyra.pilot.stats.section.overview",
+                dashboardStatsService::getExecutiveOverview,
                 overviewStats::loadStatistics, generation, remaining);
-        loadSection(academicStats, dashboardStatsService::getAcademicStats,
+        loadSection(academicStats, "academic", "edyra.pilot.stats.section.academic",
+                dashboardStatsService::getAcademicStats,
                 academicStats::loadStatistics, generation, remaining);
-        loadSection(enrollmentStatusChart, () -> dashboardStatsService.getEnrollmentStats(null, null),
+        loadSection(enrollmentStatusChart, "enrollment", "edyra.pilot.dashboard.enrollment.mix.title",
+                () -> dashboardStatsService.getEnrollmentStats(null, null),
                 enrollmentStatusChart::loadStatistics, generation, remaining);
-        loadSection(resourceStats, () -> dashboardStatsService.getFinanceStats(null, null),
+        loadSection(resourceStats, "finance", "edyra.pilot.stats.section.resources",
+                () -> dashboardStatsService.getFinanceStats(null, null),
                 resourceStats::loadFinanceStatistics, generation, remaining);
         // Resource stats also needs staff stats
-        loadSection(resourceStats, dashboardStatsService::getStaffStats,
+        loadSection(resourceStats, "staff", "edyra.pilot.stats.staff",
+                dashboardStatsService::getStaffStats,
                 resourceStats::loadStaffStatistics, generation, remaining);
-        loadSection(operationalLists, dashboardStatsService::getOperationsStats,
+        loadSection(operationalLists, "operations", "edyra.pilot.dashboard.kpi.section.operations",
+                dashboardStatsService::getOperationsStats,
                 operationalLists::loadStatistics, generation, remaining);
-        loadSection(geographicStats, dashboardStatsService::getStudentGeographicStats,
+        loadSection(geographicStats, "student-geography", "edyra.pilot.dashboard.kpi.metric.studentsByLocation",
+                dashboardStatsService::getStudentGeographicStats,
                 geographicStats::loadStudentStatistics, generation, remaining);
-        loadSection(geographicStats, dashboardStatsService::getTeacherGeographicStats,
+        loadSection(geographicStats, "teacher-geography", "edyra.pilot.dashboard.kpi.metric.teachersByLocation",
+                dashboardStatsService::getTeacherGeographicStats,
                 geographicStats::loadTeacherStatistics, generation, remaining);
-        loadSection(geographicStats, dashboardStatsService::getStaffGeographicStats,
+        loadSection(geographicStats, "staff-geography", "edyra.pilot.dashboard.kpi.metric.staffByLocation",
+                dashboardStatsService::getStaffGeographicStats,
                 geographicStats::loadStaffStatistics, generation, remaining);
     }
 
@@ -156,6 +168,8 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
     }
 
     private <T> void loadSection(Component component,
+                                 String sectionId,
+                                 String sectionLabelKey,
                                  Supplier<ResponseEntity<eu.isygoit.dto.data.DashboardResponseEnvelopeDto<T>>> query,
                                  Consumer<T> renderer,
                                  long generation,
@@ -179,6 +193,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
                     }
                     try {
                         if (failure != null) {
+                            kpiGlossary.recordFailure(sectionId, sectionLabelKey);
                             Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                             log.error("Failed to load {} dashboard statistics",
                                     component.getClass().getSimpleName(), cause);
@@ -186,11 +201,13 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
                                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
                         } else {
                             renderer.accept(envelope.getData());
+                            kpiGlossary.recordSuccess(sectionId, sectionLabelKey, envelope, LocalDateTime.now());
                             if (envelope.getWarnings() != null && !envelope.getWarnings().isEmpty()) {
                                 log.warn("Warnings for {}: {}", component.getClass().getSimpleName(), envelope.getWarnings());
                             }
                         }
                     } catch (RuntimeException ex) {
+                        kpiGlossary.recordFailure(sectionId, sectionLabelKey);
                         log.error("Failed to render {} dashboard statistics", component.getClass().getSimpleName(), ex);
                         Notification.show(I18n.t("common.stats.load.error"), 3000, Notification.Position.BOTTOM_END)
                                 .addThemeVariants(NotificationVariant.LUMO_ERROR);

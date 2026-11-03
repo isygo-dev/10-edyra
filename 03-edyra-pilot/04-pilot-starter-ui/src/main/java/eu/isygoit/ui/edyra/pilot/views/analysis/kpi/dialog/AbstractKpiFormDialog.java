@@ -41,6 +41,11 @@ abstract class AbstractKpiFormDialog extends PilotActionDialog {
 
     TextField nameField;
     TextArea descriptionField;
+    TextArea formulaField;
+    TextArea populationField;
+    TextArea exclusionsField;
+    TextField definitionOwnerField;
+    TextField definitionSourceField;
     ComboBox<IEnumKpiCategory.Types> categoryCombo;
     ComboBox<String> unitCombo;
     NumberField currentValueField;
@@ -84,7 +89,7 @@ abstract class AbstractKpiFormDialog extends PilotActionDialog {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
 
         VerticalLayout root = PilotDialogLayout.stack();
-        root.add(buildGeneralSection(), buildValuesSection());
+        root.add(buildGeneralSection(), buildDefinitionSection(), buildValuesSection());
         add(root);
     }
 
@@ -124,6 +129,43 @@ abstract class AbstractKpiFormDialog extends PilotActionDialog {
         return section;
     }
 
+    private VerticalLayout buildDefinitionSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("kpi.dialog.section.definition"), VaadinIcon.INFO_CIRCLE);
+        FormLayout form = PilotDialogLayout.responsiveForm();
+
+        formulaField = requiredArea("kpi.field.formula", 2000);
+        populationField = requiredArea("kpi.field.population", 1000);
+        exclusionsField = requiredArea("kpi.field.exclusions", 1000);
+        definitionOwnerField = requiredText("kpi.field.definitionOwner", 150);
+        definitionSourceField = requiredText("kpi.field.definitionSource", 500);
+
+        form.add(formulaField, populationField, exclusionsField, definitionOwnerField, definitionSourceField);
+        form.setColspan(formulaField, 2);
+        form.setColspan(populationField, 2);
+        form.setColspan(exclusionsField, 2);
+        section.add(form);
+        return section;
+    }
+
+    private TextArea requiredArea(String labelKey, int maxLength) {
+        TextArea field = PilotDialogLayout.tall(new TextArea(I18n.t(labelKey)));
+        field.setRequired(true);
+        field.setRequiredIndicatorVisible(true);
+        field.setMaxLength(maxLength);
+        field.setWidthFull();
+        return field;
+    }
+
+    private TextField requiredText(String labelKey, int maxLength) {
+        TextField field = new TextField(I18n.t(labelKey));
+        field.setRequired(true);
+        field.setRequiredIndicatorVisible(true);
+        field.setMaxLength(maxLength);
+        field.setWidthFull();
+        return field;
+    }
+
     private VerticalLayout buildValuesSection() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("kpi.dialog.section.values"), VaadinIcon.BULLSEYE);
@@ -157,6 +199,11 @@ abstract class AbstractKpiFormDialog extends PilotActionDialog {
     final void fillFrom(KpiDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
+        formulaField.setValue(dto.getFormula() != null ? dto.getFormula() : "");
+        populationField.setValue(dto.getPopulation() != null ? dto.getPopulation() : "");
+        exclusionsField.setValue(dto.getExclusions() != null ? dto.getExclusions() : "");
+        definitionOwnerField.setValue(dto.getDefinitionOwner() != null ? dto.getDefinitionOwner() : "");
+        definitionSourceField.setValue(dto.getDefinitionSource() != null ? dto.getDefinitionSource() : "");
         categoryCombo.setValue(dto.getCategory());
         unitCombo.setValue(dto.getUnit());
         currentValueField.setValue(dto.getCurrentValue());
@@ -173,6 +220,11 @@ abstract class AbstractKpiFormDialog extends PilotActionDialog {
     private void applyTo(KpiDto dto) {
         dto.setName(nameField.getValue().trim());
         dto.setDescription(descriptionField.getValue());
+        dto.setFormula(formulaField.getValue().trim());
+        dto.setPopulation(populationField.getValue().trim());
+        dto.setExclusions(exclusionsField.getValue().trim());
+        dto.setDefinitionOwner(definitionOwnerField.getValue().trim());
+        dto.setDefinitionSource(definitionSourceField.getValue().trim());
         dto.setCategory(categoryCombo.getValue());
         dto.setUnit(unitCombo.getValue());
         dto.setCurrentValue(currentValueField.getValue());
@@ -194,6 +246,26 @@ abstract class AbstractKpiFormDialog extends PilotActionDialog {
             append(I18n.t("kpi.error.category.required"));
             return false;
         }
+        if (isBlank(formulaField.getValue())) {
+            append(I18n.t("kpi.error.formula.required"));
+            return false;
+        }
+        if (isBlank(populationField.getValue())) {
+            append(I18n.t("kpi.error.population.required"));
+            return false;
+        }
+        if (isBlank(exclusionsField.getValue())) {
+            append(I18n.t("kpi.error.exclusions.required"));
+            return false;
+        }
+        if (isBlank(definitionOwnerField.getValue())) {
+            append(I18n.t("kpi.error.definitionOwner.required"));
+            return false;
+        }
+        if (isBlank(definitionSourceField.getValue())) {
+            append(I18n.t("kpi.error.definitionSource.required"));
+            return false;
+        }
         if (unitCombo.getValue() == null) {
             append(I18n.t("kpi.error.unit.required"));
             return false;
@@ -211,6 +283,10 @@ abstract class AbstractKpiFormDialog extends PilotActionDialog {
             return false;
         }
         return true;
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     @Override

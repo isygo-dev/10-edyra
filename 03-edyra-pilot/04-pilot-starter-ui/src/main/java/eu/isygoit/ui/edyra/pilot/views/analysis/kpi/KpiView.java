@@ -30,6 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * EDYRA Pilot — KPI (pagination côté serveur).
@@ -202,13 +203,20 @@ public class KpiView extends AbstractPaginatedView<KpiMinDto> {
         long ok = currentItems.stream().filter(k -> IEnumKpiType.Types.OK.equals(k.getType())).count();
         long warning = currentItems.stream().filter(k -> IEnumKpiType.Types.WARNING.equals(k.getType())).count();
         long critical = currentItems.stream().filter(k -> IEnumKpiType.Types.CRITICAL.equals(k.getType())).count();
-        double avg = currentItems.stream().mapToDouble(KpiMinDto::getCurrentValue).average().orElse(0);
+        var average = currentItems.stream()
+                .map(KpiMinDto::getCurrentValue)
+                .filter(Objects::nonNull)
+                .mapToDouble(Double::doubleValue)
+                .average();
 
         statsRow.add(createStatCard(I18n.t("kpi.stats.total"), String.valueOf(total), VaadinIcon.CHART, "primary"));
         statsRow.add(createStatCard(I18n.t("kpi.stats.ok"), String.valueOf(ok), VaadinIcon.CHECK, "success"));
         statsRow.add(createStatCard(I18n.t("kpi.stats.warning"), String.valueOf(warning), VaadinIcon.WARNING, "warning"));
         statsRow.add(createStatCard(I18n.t("kpi.stats.critical"), String.valueOf(critical), VaadinIcon.EXCLAMATION_CIRCLE, "error"));
-        statsRow.add(createStatCard(I18n.t("kpi.stats.average"), String.format("%.1f", avg), VaadinIcon.CHART_LINE, "contrast"));
+        String averageValue = average.isPresent()
+                ? String.format("%.1f", average.getAsDouble())
+                : I18n.t("edyra.pilot.dashboard.kpi.valueUnavailable");
+        statsRow.add(createStatCard(I18n.t("kpi.stats.average"), averageValue, VaadinIcon.CHART_LINE, "contrast"));
     }
 
     private Div createStatCard(String label, String value, VaadinIcon icon, String theme) {

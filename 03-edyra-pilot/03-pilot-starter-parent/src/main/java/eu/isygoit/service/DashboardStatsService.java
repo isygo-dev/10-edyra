@@ -86,6 +86,10 @@ public class DashboardStatsService {
                 .retentionRate(null)
                 .totalApplications(summary.total())
                 .confirmedEnrollments(summary.confirmed())
+                .periodStart(from)
+                .periodEnd(to)
+                .previousPeriodStart(previousStart)
+                .previousPeriodEnd(previousEnd)
                 .previousPeriodYield(previousSummary.yield())
                 .yieldChangePoints(summary.yield() == null || previousSummary.yield() == null
                         ? null : (summary.yield() - previousSummary.yield()) * 100.0)
@@ -122,15 +126,14 @@ public class DashboardStatsService {
         LocalDate previousEnd = to.minusYears(1);
         BigDecimal previousRevenue = amount(paymentRepository.sumAmountByTenant(tenant, previousStart, previousEnd));
         BudgetRepository.BudgetSummaryView budgetSummary = budgetRepository.findSummaryByTenant(tenant);
-        
-        BigDecimal planned = budgetSummary == null || budgetSummary.getPlanned() == null
-                ? BigDecimal.ZERO : budgetSummary.getPlanned();
-        BigDecimal actual = budgetSummary == null || budgetSummary.getActual() == null
-                ? BigDecimal.ZERO : budgetSummary.getActual();
-        double usedPct = (planned.compareTo(BigDecimal.ZERO) > 0)
-                ? actual.multiply(new BigDecimal(100)).divide(planned, 2, RoundingMode.HALF_UP).doubleValue() 
-                : 0;
-        Double revenueChange = previousRevenue.compareTo(BigDecimal.ZERO) == 0
+        BigDecimal planned = budgetSummary == null ? null : budgetSummary.getPlanned();
+        BigDecimal actual = budgetSummary == null ? null : budgetSummary.getActual();
+        Double usedPct = planned == null || actual == null || planned.compareTo(BigDecimal.ZERO) <= 0
+                ? null
+                : actual.multiply(BigDecimal.valueOf(100))
+                        .divide(planned, 2, RoundingMode.HALF_UP).doubleValue();
+        Double revenueChange = revenue == null || previousRevenue == null
+                || previousRevenue.compareTo(BigDecimal.ZERO) == 0
                 ? null
                 : revenue.subtract(previousRevenue).multiply(BigDecimal.valueOf(100))
                         .divide(previousRevenue, 2, RoundingMode.HALF_UP).doubleValue();
@@ -139,6 +142,10 @@ public class DashboardStatsService {
                 .totalRevenue(revenue)
                 .previousPeriodRevenue(previousRevenue)
                 .revenueChangePercentage(revenueChange)
+                .periodStart(from)
+                .periodEnd(to)
+                .previousPeriodStart(previousStart)
+                .previousPeriodEnd(previousEnd)
                 .plannedBudget(planned)
                 .actualBudget(actual)
                 .budgetUsedPercentage(usedPct)
@@ -259,7 +266,7 @@ public class DashboardStatsService {
     }
 
     private BigDecimal amount(Double value) {
-        return value == null ? BigDecimal.ZERO : BigDecimal.valueOf(value);
+        return value == null ? null : BigDecimal.valueOf(value);
     }
 
     private record EnrollmentSummary(long total, long confirmed, Double yield) {

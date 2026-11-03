@@ -18,6 +18,11 @@ import java.time.LocalDateTime;
 public class KpiDto extends KpiMinDto {
 
     private String description;
+    private String formula;
+    private String population;
+    private String exclusions;
+    private String definitionOwner;
+    private String definitionSource;
     private double alertThreshold;
     private IEnumKpiFrequency.Types calculationFrequency;
     private LocalDateTime lastCalculated;

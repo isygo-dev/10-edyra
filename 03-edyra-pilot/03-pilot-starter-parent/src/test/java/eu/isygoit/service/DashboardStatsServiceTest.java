@@ -105,7 +105,9 @@ class DashboardStatsServiceTest {
         when(enrollmentRepository.countByLevelAndRegistrationDate(anyString(), any(), any()))
                 .thenReturn(Collections.emptyList());
 
-        EnrollmentStatsDto result = dashboardStatsService.getEnrollmentStats(TENANT, LocalDate.now(), LocalDate.now());
+        LocalDate from = LocalDate.of(2025, 2, 1);
+        LocalDate to = LocalDate.of(2025, 2, 28);
+        EnrollmentStatsDto result = dashboardStatsService.getEnrollmentStats(TENANT, from, to);
 
         assertNotNull(result);
         assertEquals(0.8, result.getYield(), 0.001); // 80 / 100
@@ -114,6 +116,10 @@ class DashboardStatsServiceTest {
         assertEquals(0.6, result.getPreviousPeriodYield(), 0.001);
         assertEquals(20.0, result.getYieldChangePoints(), 0.001);
         assertEquals(2, result.getStatusBreakdown().size());
+        assertEquals(from, result.getPeriodStart());
+        assertEquals(to, result.getPeriodEnd());
+        assertEquals(from.minusYears(1), result.getPreviousPeriodStart());
+        assertEquals(to.minusYears(1), result.getPreviousPeriodEnd());
     }
 
     @Test
@@ -144,14 +150,66 @@ class DashboardStatsServiceTest {
         when(budgetRepository.findSummaryByTenant(TENANT)).thenReturn(summary);
         when(budgetRepository.findTrendsByTenant(TENANT)).thenReturn(Collections.emptyList());
 
-        FinanceStatsDto result = dashboardStatsService.getFinanceStats(TENANT, LocalDate.now().minusMonths(1), LocalDate.now());
+        LocalDate from = LocalDate.of(2025, 1, 1);
+        LocalDate to = LocalDate.of(2025, 1, 31);
+        FinanceStatsDto result = dashboardStatsService.getFinanceStats(TENANT, from, to);
 
         assertNotNull(result);
-        assertEquals(new BigDecimal("5000"), result.getTotalRevenue());
-        assertEquals(new BigDecimal("2500"), result.getPreviousPeriodRevenue());
+        assertEquals(0, result.getTotalRevenue().compareTo(new BigDecimal("5000")));
+        assertEquals(0, result.getPreviousPeriodRevenue().compareTo(new BigDecimal("2500")));
         assertEquals(100.0, result.getRevenueChangePercentage(), 0.001);
         assertEquals(new BigDecimal("10000"), result.getPlannedBudget());
         assertEquals(60.0, result.getBudgetUsedPercentage(), 0.001);
+        assertEquals(from, result.getPeriodStart());
+        assertEquals(from.minusYears(1), result.getPreviousPeriodStart());
+    }
+
+    @Test
+    void testGetFinanceStatsPreservesMissingValuesAndZero() {
+        LocalDate from = LocalDate.of(2025, 1, 1);
+        LocalDate to = LocalDate.of(2025, 3, 31);
+        when(paymentRepository.sumAmountByTenant(TENANT, from, to)).thenReturn(null);
+        when(paymentRepository.sumAmountByTenant(TENANT, from.minusYears(1), to.minusYears(1)))
+                .thenReturn(0.0);
+        when(budgetRepository.findSummaryByTenant(TENANT)).thenReturn(null);
+        when(budgetRepository.findTrendsByTenant(TENANT)).thenReturn(Collections.emptyList());
+
+        FinanceStatsDto result = dashboardStatsService.getFinanceStats(TENANT, from, to);
+
+        assertNull(result.getTotalRevenue());
+        assertEquals(0, result.getPreviousPeriodRevenue().compareTo(BigDecimal.ZERO));
+        assertNull(result.getRevenueChangePercentage());
+        assertNull(result.getPlannedBudget());
+        assertNull(result.getActualBudget());
+        assertNull(result.getBudgetUsedPercentage());
+        assertEquals(from, result.getPeriodStart());
+        assertEquals(to, result.getPeriodEnd());
+        assertEquals(from.minusYears(1), result.getPreviousPeriodStart());
+        assertEquals(to.minusYears(1), result.getPreviousPeriodEnd());
+    }
+
+    @Test
+    void testGetFinanceStatsKeepsRealZeroDistinctFromMissing() {
+        LocalDate from = LocalDate.of(2025, 1, 1);
+        LocalDate to = LocalDate.of(2025, 3, 31);
+        when(paymentRepository.sumAmountByTenant(TENANT, from, to)).thenReturn(0.0);
+        when(paymentRepository.sumAmountByTenant(TENANT, from.minusYears(1), to.minusYears(1)))
+                .thenReturn(0.0);
+
+        BudgetRepository.BudgetSummaryView summary = mock(BudgetRepository.BudgetSummaryView.class);
+        when(summary.getPlanned()).thenReturn(BigDecimal.ZERO);
+        when(summary.getActual()).thenReturn(BigDecimal.ZERO);
+        when(budgetRepository.findSummaryByTenant(TENANT)).thenReturn(summary);
+        when(budgetRepository.findTrendsByTenant(TENANT)).thenReturn(Collections.emptyList());
+
+        FinanceStatsDto result = dashboardStatsService.getFinanceStats(TENANT, from, to);
+
+        assertEquals(0, result.getTotalRevenue().compareTo(BigDecimal.ZERO));
+        assertEquals(0, result.getPreviousPeriodRevenue().compareTo(BigDecimal.ZERO));
+        assertNull(result.getRevenueChangePercentage());
+        assertEquals(BigDecimal.ZERO, result.getPlannedBudget());
+        assertEquals(BigDecimal.ZERO, result.getActualBudget());
+        assertNull(result.getBudgetUsedPercentage());
     }
 
     @Test
