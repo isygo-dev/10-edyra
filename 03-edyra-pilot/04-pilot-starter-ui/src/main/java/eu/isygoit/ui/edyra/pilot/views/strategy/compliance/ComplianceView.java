@@ -11,6 +11,8 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.router.AfterNavigationEvent;
+import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -27,7 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 @RouteScope
 @Route(value = "edyra-pilot/compliance", layout = EdyraPilotMainLayout.class)
 @PermitAll
-public class ComplianceView extends ManagementVerticalView implements HasDynamicTitle {
+public class ComplianceView extends ManagementVerticalView implements HasDynamicTitle, AfterNavigationObserver {
 
     // ─── Domain APIs ─────────────────────────────────────────────────
     private final ComplianceServiceApi complianceService;
@@ -147,6 +149,15 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
     @Override
     public String getPageTitle() {
         return I18n.t("compliance.view.title");
+    }
+
+    @Override
+    public void afterNavigation(AfterNavigationEvent event) {
+        event.getLocation().getQueryParameters().getSingleParameter("briefId")
+                .ifPresent(value -> {
+                    tabs.setSelectedTab(incidentTab);
+                    incidentPanel.openBriefIncident(value);
+                });
     }
 
     private Tab buildTab(VaadinIcon icon, String label) {

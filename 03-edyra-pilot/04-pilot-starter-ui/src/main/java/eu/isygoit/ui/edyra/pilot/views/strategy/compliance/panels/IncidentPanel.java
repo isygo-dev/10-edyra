@@ -8,6 +8,8 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
@@ -23,12 +25,15 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotCardTable;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.IncidentCard;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog.CreateIncidentDialog;
+import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog.UpdateIncidentDialog;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+@Slf4j
 public class IncidentPanel extends VerticalLayout {
 
     private final IncidentServiceApi service;
@@ -170,6 +175,22 @@ public class IncidentPanel extends VerticalLayout {
             if (onUpdateStats != null) onUpdateStats.run();
         } finally {
             showLoading(false);
+        }
+    }
+
+    public void openBriefIncident(String value) {
+        try {
+            long id = Long.parseLong(value);
+            var response = service.findById(id);
+            if (response == null || response.getBody() == null) {
+                throw new IllegalStateException("Incident was not found");
+            }
+            new UpdateIncidentDialog(service, response.getBody(), this::refresh).open();
+        } catch (Exception exception) {
+            log.error("Cannot open daily-brief incident {}", value, exception);
+            Notification.show(I18n.t("incident.dialog.update.error", exception.getMessage()), 5000,
+                            Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
         }
     }
 

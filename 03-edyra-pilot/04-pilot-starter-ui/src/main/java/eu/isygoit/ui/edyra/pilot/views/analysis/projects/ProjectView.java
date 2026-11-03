@@ -6,12 +6,17 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.AfterNavigationEvent;
+import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.ProjectServiceApi;
+import eu.isygoit.api.MilestoneServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.ProjectDto;
 import eu.isygoit.dto.data.ProjectMinDto;
@@ -43,9 +48,10 @@ import java.util.stream.Collectors;
 @RouteScope
 @Route(value = "edyra-pilot/projects", layout = EdyraPilotMainLayout.class)
 @PermitAll
-public class ProjectView extends AbstractPaginatedView<ProjectMinDto> {
+public class ProjectView extends AbstractPaginatedView<ProjectMinDto> implements AfterNavigationObserver {
 
     private final ProjectServiceApi service;
+    private final MilestoneServiceApi milestoneService;
 
     // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();
@@ -60,8 +66,9 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> {
     private ComboBox<String> responsibleFilter;
 
     @Autowired
-    public ProjectView(ProjectServiceApi service) {
+    public ProjectView(ProjectServiceApi service, MilestoneServiceApi milestoneService) {
         this.service = service;
+        this.milestoneService = milestoneService;
         initPaginatedView();
     }
 
@@ -332,6 +339,37 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> {
      */
     public void openUpdateDialog(ProjectMinDto dto) {
         updateProject(dto);
+    }
+
+    @Override
+    public void afterNavigation(AfterNavigationEvent event) {
+        event.getLocation().getQueryParameters().getSingleParameter("briefId")
+                .ifPresent(value -> openBriefMilestone(value));
+    }
+
+    private void openBriefMilestone(String value) {
+        try {
+            long id = Long.parseLong(value);
+            var milestoneResponse = milestoneService.findById(id);
+            if (milestoneResponse == null || milestoneResponse.getBody() == null) {
+                throw new IllegalStateException("Milestone was not found");
+            }
+            String projectCode = milestoneResponse.getBody().getProject();
+            var projectsResponse = service.findAllList();
+            if (projectsResponse == null || projectsResponse.getBody() == null) {
+                throw new IllegalStateException("Projects could not be loaded");
+            }
+            ProjectMinDto project = projectsResponse.getBody().stream()
+                    .filter(item -> projectCode != null && projectCode.equals(item.getCode()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Milestone project was not found"));
+            updateProject(project);
+        } catch (Exception exception) {
+            log.error("Cannot open daily-brief milestone {}", value, exception);
+            Notification.show(I18n.t("project.load.error", exception.getMessage()), 5000,
+                            Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        }
     }
 
     private ProjectDto fetchFull(ProjectMinDto dto) {

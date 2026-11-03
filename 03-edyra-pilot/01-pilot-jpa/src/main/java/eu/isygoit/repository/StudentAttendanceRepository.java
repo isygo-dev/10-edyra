@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Repository
 public interface StudentAttendanceRepository
@@ -25,4 +26,9 @@ public interface StudentAttendanceRepository
     long countPresentByTenantAndDateRange(@Param("tenant") String tenant,
                                           @Param("from") LocalDate from,
                                           @Param("to") LocalDate to);
+
+    @Query("SELECT a FROM StudentAttendance a WHERE lower(a.tenant) = lower(:tenant) " +
+            "AND a.attendanceDate = :date AND a.status IN ('ABSENT', 'LATE')")
+    List<StudentAttendance> findExceptionsForDailyBrief(@Param("tenant") String tenant,
+                                                        @Param("date") LocalDate date);
 }

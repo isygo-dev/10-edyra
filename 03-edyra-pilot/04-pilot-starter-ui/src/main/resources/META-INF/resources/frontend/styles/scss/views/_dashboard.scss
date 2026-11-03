@@ -789,3 +789,120 @@ vaadin-app-layout.wams-module-edyra-pilot [aria-busy="true"] .wams-stat-card__ic
     padding: $space-2_5 $space-3 $space-3;
   }
 }
+
+.daily-brief {
+  padding: var(--lumo-space-l);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-l);
+  background: var(--lumo-base-color);
+
+  &__header > vaadin-vertical-layout {
+    gap: 0;
+  }
+
+  &__title {
+    margin: 0;
+  }
+
+  &__subtitle,
+  &__refreshed {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+  }
+
+  &__subtitle {
+    margin: var(--lumo-space-xs) 0 0;
+  }
+
+  &__items {
+    display: grid;
+    gap: var(--lumo-space-s);
+  }
+
+  &__item {
+    padding: var(--lumo-space-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-inline-start: 4px solid var(--lumo-contrast-30pct);
+    border-radius: var(--lumo-border-radius-m);
+  }
+
+  &__item--critical,
+  &__item--urgent {
+    border-inline-start-color: var(--lumo-error-color);
+  }
+
+  &__item--high {
+    border-inline-start-color: var(--lumo-error-text-color);
+  }
+
+  &__item--medium {
+    border-inline-start-color: var(--lumo-primary-color);
+  }
+
+  &__item-content {
+    min-width: 0;
+  }
+
+  &__type,
+  &__metadata-item {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+  }
+
+  &__item-title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  &__badges {
+    flex-wrap: wrap;
+  }
+
+  &__tag {
+    padding: 0 var(--lumo-space-s);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-contrast-5pct);
+    font-size: var(--lumo-font-size-xs);
+    line-height: 1.8;
+  }
+
+  &__metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-m);
+  }
+
+  &__message {
+    padding: var(--lumo-space-m);
+    border-radius: var(--lumo-border-radius-m);
+  }
+
+  &__message--error {
+    color: var(--lumo-error-text-color);
+    background: var(--lumo-error-color-10pct);
+  }
+
+  &__message--stale {
+    color: var(--lumo-warning-text-color);
+    background: var(--lumo-warning-color-10pct);
+  }
+
+  &__empty {
+    margin: 0;
+    color: var(--lumo-secondary-text-color);
+  }
+}
+
+@media (max-width: 640px) {
+  .daily-brief {
+    padding: var(--lumo-space-m);
+
+    &__item > vaadin-horizontal-layout {
+      align-items: flex-start;
+    }
+
+    &__item > vaadin-horizontal-layout > vaadin-button {
+      white-space: nowrap;
+    }
+  }
+}

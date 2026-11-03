@@ -17,6 +17,10 @@ public interface IncidentRepository extends JpaPagingAndSortingTenantAndCodeAssi
     @Query("SELECT i.severity as severity, COUNT(i) as count FROM Incident i WHERE lower(i.tenant) = lower(:tenant) GROUP BY i.severity")
     List<SeverityCountView> countBySeverity(@Param("tenant") String tenant);
 
+    @Query("SELECT i FROM Incident i WHERE lower(i.tenant) = lower(:tenant) " +
+            "AND i.status IN ('REPORTED', 'INVESTIGATING')")
+    List<Incident> findOpenForDailyBrief(@Param("tenant") String tenant);
+
     interface SeverityCountView {
         String getSeverity();
         Long getCount();

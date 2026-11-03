@@ -15,6 +15,8 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.router.AfterNavigationEvent;
+import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -58,7 +60,7 @@ import java.time.YearMonth;
 @RouteScope
 @Route(value = "edyra-pilot/calendar", layout = EdyraPilotMainLayout.class)
 @PermitAll
-public class CalendarView extends ManagementVerticalView implements HasDynamicTitle {
+public class CalendarView extends ManagementVerticalView implements HasDynamicTitle, AfterNavigationObserver {
 
     private final CalendarEventFacadeServiceApi calendarService;
     private final StaffServiceApi staffService;
@@ -377,6 +379,28 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     @Override
     public String getPageTitle() {
         return I18n.t("calendar.view.title");
+    }
+
+    @Override
+    public void afterNavigation(AfterNavigationEvent event) {
+        event.getLocation().getQueryParameters().getSingleParameter("briefId")
+                .ifPresent(value -> openBriefEvent(value));
+    }
+
+    private void openBriefEvent(String value) {
+        try {
+            long id = Long.parseLong(value);
+            var response = calendarService.findById(id);
+            if (response == null || response.getBody() == null) {
+                throw new IllegalStateException("Calendar event was not found");
+            }
+            openUpdateDialog(response.getBody());
+        } catch (Exception exception) {
+            log.error("Cannot open daily-brief calendar event {}", value, exception);
+            Notification.show(I18n.t("calendar.load.error", exception.getMessage()), 6000,
+                            Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        }
     }
 
     public enum CalendarViewMode {

@@ -4,6 +4,8 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.router.AfterNavigationEvent;
+import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StudentHealthEventServiceApi;
@@ -27,7 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 @RouteScope
 @Route(value = "edyra-pilot/health", layout = EdyraPilotMainLayout.class)
 @PermitAll
-public class HealthView extends AbstractPaginatedView<StudentHealthEventMinDto> {
+public class HealthView extends AbstractPaginatedView<StudentHealthEventMinDto> implements AfterNavigationObserver {
 
     private final StudentHealthEventServiceApi service;
     private final StudentServiceApi studentService;
@@ -172,5 +174,28 @@ public class HealthView extends AbstractPaginatedView<StudentHealthEventMinDto> 
     @Override
     public String getPageTitle() {
         return I18n.t(getTitleKey());
+    }
+
+    @Override
+    public void afterNavigation(AfterNavigationEvent event) {
+        event.getLocation().getQueryParameters().getSingleParameter("briefId")
+                .ifPresent(value -> openBriefRecord(value));
+    }
+
+    private void openBriefRecord(String value) {
+        try {
+            long id = Long.parseLong(value);
+            var response = service.findById(id);
+            if (response == null || response.getBody() == null) {
+                throw new IllegalStateException("Health record was not found");
+            }
+            new UpdateStudentHealthEventDialog(this, service, studentService,
+                    response.getBody(), this::refresh).open();
+        } catch (Exception exception) {
+            log.error("Cannot open daily-brief health record {}", value, exception);
+            Notification.show(I18n.t("health.load.error", exception.getMessage()), 5000,
+                            Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        }
     }
 }

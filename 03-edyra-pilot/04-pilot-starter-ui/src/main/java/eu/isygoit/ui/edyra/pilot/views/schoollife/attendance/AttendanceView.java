@@ -4,6 +4,8 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.router.AfterNavigationEvent;
+import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StudentAttendanceServiceApi;
@@ -27,7 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 @RouteScope
 @Route(value = "edyra-pilot/attendance", layout = EdyraPilotMainLayout.class)
 @PermitAll
-public class AttendanceView extends AbstractPaginatedView<StudentAttendanceMinDto> {
+public class AttendanceView extends AbstractPaginatedView<StudentAttendanceMinDto> implements AfterNavigationObserver {
 
     private final StudentAttendanceServiceApi service;
     private final StudentServiceApi studentService;
@@ -171,5 +173,28 @@ public class AttendanceView extends AbstractPaginatedView<StudentAttendanceMinDt
     @Override
     public String getPageTitle() {
         return I18n.t(getTitleKey());
+    }
+
+    @Override
+    public void afterNavigation(AfterNavigationEvent event) {
+        event.getLocation().getQueryParameters().getSingleParameter("briefId")
+                .ifPresent(value -> openBriefRecord(value));
+    }
+
+    private void openBriefRecord(String value) {
+        try {
+            long id = Long.parseLong(value);
+            var response = service.findById(id);
+            if (response == null || response.getBody() == null) {
+                throw new IllegalStateException("Attendance record was not found");
+            }
+            new UpdateStudentAttendanceDialog(this, service, studentService,
+                    response.getBody(), this::refresh).open();
+        } catch (Exception exception) {
+            log.error("Cannot open daily-brief attendance record {}", value, exception);
+            Notification.show(I18n.t("attendance.load.error", exception.getMessage()), 5000,
+                            Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        }
     }
 }
