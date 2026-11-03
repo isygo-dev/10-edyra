@@ -419,9 +419,11 @@
                             menu. La portée des intégrations, du suivi des dépenses, des charges de travail, des preuves
                             d’audit et des plans correctifs doit être vérifiée pour chaque établissement.</p></div>
                 <div class="card"><h3>Analyse et communication</h3>
-                        <p>Des vues de performance, rapports, projets, KPI, messages, groupes de destinataires et enquêtes
-                            sont proposées. La génération, la diffusion, les alertes, les accusés de lecture et les
-                            analyses dépendent des fonctions effectivement activées.</p></div>
+                        <p>Les vues de performance, rapports, projets, KPI, messages, groupes de destinataires et enquêtes
+                            sont proposées. L’analyse des campagnes d’admission est disponible par source, campagne et
+                            cohorte ; l’alimentation des prospects et leurs transitions passent par l’API dédiée. La
+                            génération, la diffusion, les alertes et les accusés de lecture dépendent des fonctions
+                            effectivement activées.</p></div>
             </div>
         </section>
 
@@ -603,9 +605,10 @@
                         Étendre cette boucle aux incidents, à la conformité et aux projets pour que le tableau de bord
                         conduise à des actions contrôlables, pas seulement à l’affichage d’un chiffre.</p></div>
                 <div class="card"><h3>5. Mesurer les admissions et la communication</h3>
-                    <p>Créer un suivi des demandes et candidatures par étape, source et campagne, puis relier les
-                        dépenses marketing uniquement lorsqu’elles sont traçables. Mesurer également la livraison
-                        des communications et les actions prises après les enquêtes.</p></div>
+                    <p>L’analyse des admissions par source, campagne, cohorte et étape est disponible. La mesure des
+                        dépenses marketing reste conditionnée à leur rapprochement et à l’approbation d’une règle
+                        d’attribution. La livraison des communications et les actions prises après les enquêtes
+                        restent à développer.</p></div>
                 <div class="card"><h3>6. Préparer les arbitrages pédagogiques et de capacité</h3>
                     <p>Relier les résultats et périodes académiques aux classes et matières, puis les capacités
                         réelles des salles, emplois du temps et charges de personnel. Protéger les données individuelles
@@ -615,9 +618,10 @@
 
         <section class="section">
             <h2>💡 Scénarios prioritaires pour la direction <span class="line"></span></h2>
-            <p class="desc">US-02 (brief quotidien) et US-03 (suivi des absences répétées) sont implémentées dans
-                l’application. Leur usage réel reste conditionné aux habilitations et aux données disponibles ; les
-                autres scénarios ci-dessous restent des parcours cibles, pas une déclaration de disponibilité complète.</p>
+            <p class="desc">US-02 (brief quotidien), US-03 (suivi des absences répétées) et US-07 (analyse des
+                campagnes d’admission) sont implémentées. Leur usage réel reste conditionné aux habilitations et aux
+                données disponibles ; les autres scénarios ci-dessous restent des parcours cibles, pas une déclaration
+                de disponibilité complète.</p>
             <div class="grid-3">
                 <div class="card">
                     <h3>📌 Brief quotidien et décisions urgentes</h3>
@@ -648,9 +652,17 @@
                 </div>
                 <div class="card">
                     <h3>📌 Campagnes d’admission</h3>
-                    <p>Après mise en place d’un registre prospects et de l’attribution des sources, l’équipe compare
-                        les demandes, visites, candidatures, offres et inscriptions confirmées par cohorte. Les coûts
-                        et retours ne sont publiés qu’après rapprochement des dépenses et des conversions.</p>
+                    <p><strong>US-07 · Analyse des campagnes.</strong> L’écran PILOT
+                        <code>/edyra-pilot/admissions</code> compare, par cohorte, source et campagne, les demandes,
+                        visites, candidatures, offres, confirmations et paiements. La population est définie par la date
+                        de demande ; chaque prospect n’est compté qu’une fois par étape et le taux mesure les passages
+                        observés avant la date de fin. Pour chaque étape, le taux divise les transitions enregistrées
+                        depuis l’étape précédente par le nombre de prospects distincts ayant atteint cette étape
+                        précédente, dans la même population filtrée. Les coordonnées et préférences ne
+                        sont accessibles qu’aux rôles autorisés lorsque le consentement est actif ; sa révocation
+                        efface ces données. La création des prospects et les changements d’étape sont enregistrés via
+                        l’API avec leur historique horodaté. Le coût par inscription et le ROI ne sont pas affichés :
+                        ils attendent le rapprochement des dépenses et l’approbation d’une règle d’attribution.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Revue pédagogique trimestrielle</h3>

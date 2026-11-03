@@ -1071,6 +1071,29 @@
             <div class="menu-card">
                 <span class="section-badge green">Analyse</span>
                 <div class="head">
+                    <div class="icon">🎓</div>
+                    <span class="name">Campagnes d’admission</span></div>
+                <div class="route">/edyra-pilot/admissions</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Analyser le parcours des prospects par cohorte, source et campagne, de la demande à
+                    la visite, la candidature, l’offre, la confirmation et le paiement. Le filtre de période porte sur
+                    la date de demande ; l’étape est mesurée jusqu’à la date de fin choisie. Chaque prospect est
+                    compté une seule fois par étape. Pour une étape donnée, le taux divise les transitions observées
+                    depuis l’étape précédente par le nombre de prospects distincts ayant atteint cette étape
+                    précédente, dans la même population filtrée.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Vue agrégée accessible aux rôles DIRECTOR, ADMIN,
+                    ADMISSIONS et COMMUNICATION. La création des prospects, les transitions et la gestion du
+                    consentement sont exposées par l’API admissions ; les sources, campagnes, cohortes et dates de
+                    demande sont conservées. Les coordonnées et préférences ne sont retournées que si le consentement
+                    est actif, et sont effacées à sa révocation. Les rôles ADMISSIONS et COMMUNICATION doivent être
+                    provisionnés dans le service d’identité. Le coût par inscription et le ROI restent indisponibles
+                    tant que les dépenses ne sont pas rapprochées et la règle d’attribution approuvée.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge green">Analyse</span>
+                <div class="head">
                     <div class="icon">📈</div>
                     <span class="name">Performance</span></div>
                 <div class="route">/edyra-pilot/performance</div>
