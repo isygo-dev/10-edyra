@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -129,9 +130,11 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         loadSection(enrollmentStatusChart, "enrollment", "edyra.pilot.dashboard.enrollment.mix.title",
                 () -> dashboardStatsService.getEnrollmentStats(null, null),
                 enrollmentStatusChart::loadStatistics, generation, remaining);
+        LocalDate today = LocalDate.now();
         loadSection(resourceStats, "finance", "edyra.pilot.stats.section.resources",
-                () -> dashboardStatsService.getFinanceStats(null, null),
-                resourceStats::loadFinanceStatistics, generation, remaining);
+                () -> dashboardStatsService.getFinanceComparison(today.getYear(),
+                        LocalDate.of(today.getYear(), 1, 1), today),
+                resourceStats::loadFinanceComparison, generation, remaining);
         // Resource stats also needs staff stats
         loadSection(resourceStats, "staff", "edyra.pilot.stats.staff",
                 dashboardStatsService::getStaffStats,

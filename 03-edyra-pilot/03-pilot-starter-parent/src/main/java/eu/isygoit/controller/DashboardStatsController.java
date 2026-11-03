@@ -96,6 +96,21 @@ public class DashboardStatsController extends ControllerUtils implements Dashboa
     }
 
     @Override
+    public ResponseEntity<DashboardResponseEnvelopeDto<FinanceComparisonDto>> getFinanceComparison(
+            @RequestParam Integer budgetYear,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        if (budgetYear == null || budgetYear < 1 || from == null || to == null || from.isAfter(to)) {
+            return ResponseEntity.badRequest().<DashboardResponseEnvelopeDto<FinanceComparisonDto>>build();
+        }
+        String tenant = requestContextService().getCurrentContext().getSenderTenant();
+        FinanceComparisonDto data = dashboardStatsService.getFinanceComparison(tenant, budgetYear, from, to);
+        return ResponseFactory.responseOk(createEnvelope(data, from + " to " + to,
+                "edyra.pilot.dashboard.kpi.period.selectedRange", from, to,
+                DashboardKpiCatalog.financeComparison()));
+    }
+
+    @Override
     public ResponseEntity<DashboardResponseEnvelopeDto<StaffStatsDto>> getStaffStats() {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         StaffStatsDto data = dashboardStatsService.getStaffStats(tenant);

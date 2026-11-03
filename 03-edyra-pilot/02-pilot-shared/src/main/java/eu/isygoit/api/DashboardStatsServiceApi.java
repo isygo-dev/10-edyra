@@ -42,6 +42,13 @@ public interface DashboardStatsServiceApi {
             @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to);
 
+    @Operation(summary = "Compare approved budget, realized expenses, and receipts for one exercise and period")
+    @GetMapping(path = "/finance/comparison", produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<DashboardResponseEnvelopeDto<FinanceComparisonDto>> getFinanceComparison(
+            @RequestParam(name = "budgetYear") Integer budgetYear,
+            @RequestParam(name = "from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(name = "to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to);
+
     @Operation(summary = "Get staff workload statistics")
     @GetMapping(path = "/staff", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<DashboardResponseEnvelopeDto<StaffStatsDto>> getStaffStats();

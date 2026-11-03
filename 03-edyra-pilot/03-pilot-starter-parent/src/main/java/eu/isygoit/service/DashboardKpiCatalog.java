@@ -117,6 +117,39 @@ public final class DashboardKpiCatalog {
         );
     }
 
+    public static List<DashboardKpiDefinitionDto> financeComparison() {
+        return List.of(
+                definition("budget.comparison.approved.annual", "SUM(Budget.plannedAmount)",
+                        "tenant=current; budgetYear=selected; currency=EUR; approvedAt is not NULL; budget dates cover selected period",
+                        "no approved budget matches the selected exercise, currency, and period",
+                        "currencyEur", "finance", "BudgetRepository.findApprovedComparisonBudgets",
+                        "FISCAL_YEAR", "selectedBudgetYear"),
+                definition("budget.comparison.expenses.planned",
+                        "SUM(BudgetLineItem.plannedAmount where type=EXPENSE and dueDate in selectedPeriod)",
+                        "approved budget scope; currency=EUR; tenant=current",
+                        "no matching line item or amount is missing",
+                        "currencyEur", "finance", "BudgetLineItemRepository.findApprovedComparisonLineItems",
+                        "PERIOD", "selectedRange"),
+                definition("budget.comparison.expenses.actual",
+                        "SUM(BudgetLineItem.actualAmount where type=EXPENSE and paymentDate, otherwise incurredDate, is in selectedPeriod)",
+                        "approved budget scope; currency=EUR; tenant=current",
+                        "no matching line item or amount is missing",
+                        "currencyEur", "finance", "BudgetLineItemRepository.findApprovedComparisonLineItems",
+                        "PERIOD", "selectedRange"),
+                definition("budget.comparison.revenue.received", "SUM(Payment.amount)",
+                        "tenant=current; paymentDate in selectedPeriod",
+                        "payment count is zero or amount is missing; currency is the application default EUR",
+                        "currencyEur", "finance", "PaymentRepository.findRevenueForComparison",
+                        "PERIOD", "selectedRange"),
+                definition("budget.comparison.variance",
+                        "absolute = actual or received - planned; relative = absolute / planned x 100",
+                        "both amounts use the selected period, exercise, tenant, and currency",
+                        "relative variance is not calculable when the planned amount is zero or unavailable",
+                        "currencyEur", "finance", "DashboardStatsService.getFinanceComparison",
+                        "PERIOD", "selectedRange")
+        );
+    }
+
     public static List<DashboardKpiDefinitionDto> staff() {
         return List.of(definition("edyra.pilot.stats.staff", "COUNT(Staff where status=ACTIVE)",
                 "tenant=current; status=ACTIVE", "status != ACTIVE",

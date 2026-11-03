@@ -42,6 +42,8 @@ class DashboardStatsServiceTest {
     @Mock
     private BudgetRepository budgetRepository;
     @Mock
+    private BudgetLineItemRepository budgetLineItemRepository;
+    @Mock
     private StaffRepository staffRepository;
     @Mock
     private TimeTableSlotRepository timeTableSlotRepository;
@@ -287,6 +289,136 @@ class DashboardStatsServiceTest {
         assertEquals(BigDecimal.ZERO, result.getPlannedBudget());
         assertEquals(BigDecimal.ZERO, result.getActualBudget());
         assertNull(result.getBudgetUsedPercentage());
+    }
+
+    @Test
+    void getFinanceComparisonUsesTheSelectedExercisePeriodAndCalculatesVariances() {
+        int year = 2025;
+        LocalDate from = LocalDate.of(2025, 10, 1);
+        LocalDate to = LocalDate.of(2025, 10, 31);
+
+        BudgetRepository.FinanceComparisonBudgetView approved =
+                mock(BudgetRepository.FinanceComparisonBudgetView.class);
+        when(approved.getApprovedAmount()).thenReturn(new BigDecimal("12000"));
+        when(approved.getBudgetCount()).thenReturn(2L);
+        when(budgetRepository.findApprovedComparisonBudgets(TENANT, year, from, to, "EUR"))
+                .thenReturn(approved);
+
+        BudgetLineItemRepository.FinanceComparisonLineItemsView lines =
+                mock(BudgetLineItemRepository.FinanceComparisonLineItemsView.class);
+        when(lines.getPlannedExpenses()).thenReturn(new BigDecimal("1000"));
+        when(lines.getActualExpenses()).thenReturn(new BigDecimal("1250"));
+        when(lines.getPlannedRevenue()).thenReturn(new BigDecimal("5000"));
+        when(lines.getLineItemCount()).thenReturn(4L);
+        when(lines.getPlannedExpenseCount()).thenReturn(1L);
+        when(lines.getActualExpenseCount()).thenReturn(1L);
+        when(lines.getPlannedRevenueCount()).thenReturn(1L);
+        when(budgetLineItemRepository.findApprovedComparisonLineItems(
+                TENANT, year, from, to, "EUR",
+                eu.isygoit.enums.IEnumLineType.Types.EXPENSE,
+                eu.isygoit.enums.IEnumLineType.Types.REVENUE))
+                .thenReturn(lines);
+
+        PaymentRepository.FinanceComparisonRevenueView payments =
+                mock(PaymentRepository.FinanceComparisonRevenueView.class);
+        when(payments.getAmount()).thenReturn(4000.0);
+        when(payments.getPaymentCount()).thenReturn(3L);
+        when(paymentRepository.findRevenueForComparison(TENANT, from, to)).thenReturn(payments);
+
+        FinanceComparisonDto result = dashboardStatsService.getFinanceComparison(TENANT, year, from, to);
+
+        assertEquals(year, result.getBudgetYear());
+        assertEquals(from, result.getPeriodStart());
+        assertEquals(to, result.getPeriodEnd());
+        assertEquals("EUR", result.getCurrency());
+        assertEquals(TENANT, result.getOrganizationalScope());
+        assertEquals(new BigDecimal("12000"), result.getApprovedAnnualBudget());
+        assertEquals(new BigDecimal("250"), result.getExpenseVariance());
+        assertEquals(new BigDecimal("25.00"), result.getExpenseVariancePercentage());
+        assertEquals(0, new BigDecimal("-1000").compareTo(result.getRevenueVariance()));
+        assertEquals(new BigDecimal("-20.00"), result.getRevenueVariancePercentage());
+        assertEquals(2L, result.getApprovedBudgetCount());
+        assertEquals(4L, result.getBudgetLineItemCount());
+        assertEquals(3L, result.getPaymentCount());
+    }
+
+    @Test
+    void getFinanceComparisonDoesNotCalculateRelativeVarianceFromAZeroBase() {
+        int year = 2025;
+        LocalDate from = LocalDate.of(2025, 1, 1);
+        LocalDate to = LocalDate.of(2025, 1, 31);
+
+        BudgetRepository.FinanceComparisonBudgetView approved =
+                mock(BudgetRepository.FinanceComparisonBudgetView.class);
+        when(approved.getApprovedAmount()).thenReturn(BigDecimal.ZERO);
+        when(approved.getBudgetCount()).thenReturn(1L);
+        when(budgetRepository.findApprovedComparisonBudgets(TENANT, year, from, to, "EUR"))
+                .thenReturn(approved);
+
+        BudgetLineItemRepository.FinanceComparisonLineItemsView lines =
+                mock(BudgetLineItemRepository.FinanceComparisonLineItemsView.class);
+        when(lines.getPlannedExpenses()).thenReturn(BigDecimal.ZERO);
+        when(lines.getActualExpenses()).thenReturn(BigDecimal.ZERO);
+        when(lines.getPlannedRevenue()).thenReturn(BigDecimal.ZERO);
+        when(lines.getLineItemCount()).thenReturn(2L);
+        when(lines.getPlannedExpenseCount()).thenReturn(1L);
+        when(lines.getActualExpenseCount()).thenReturn(1L);
+        when(lines.getPlannedRevenueCount()).thenReturn(1L);
+        when(budgetLineItemRepository.findApprovedComparisonLineItems(
+                TENANT, year, from, to, "EUR",
+                eu.isygoit.enums.IEnumLineType.Types.EXPENSE,
+                eu.isygoit.enums.IEnumLineType.Types.REVENUE))
+                .thenReturn(lines);
+
+        PaymentRepository.FinanceComparisonRevenueView payments =
+                mock(PaymentRepository.FinanceComparisonRevenueView.class);
+        when(payments.getAmount()).thenReturn(0.0);
+        when(payments.getPaymentCount()).thenReturn(1L);
+        when(paymentRepository.findRevenueForComparison(TENANT, from, to)).thenReturn(payments);
+
+        FinanceComparisonDto result = dashboardStatsService.getFinanceComparison(TENANT, year, from, to);
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(result.getExpenseVariance()));
+        assertNull(result.getExpenseVariancePercentage());
+        assertEquals(0, BigDecimal.ZERO.compareTo(result.getRevenueVariance()));
+        assertNull(result.getRevenueVariancePercentage());
+    }
+
+    @Test
+    void getFinanceComparisonLeavesBudgetValuesUnavailableWhenNoApprovedBudgetCoversPeriod() {
+        int year = 2025;
+        LocalDate from = LocalDate.of(2025, 1, 1);
+        LocalDate to = LocalDate.of(2025, 1, 31);
+
+        BudgetRepository.FinanceComparisonBudgetView approved =
+                mock(BudgetRepository.FinanceComparisonBudgetView.class);
+        when(approved.getBudgetCount()).thenReturn(0L);
+        when(budgetRepository.findApprovedComparisonBudgets(TENANT, year, from, to, "EUR"))
+                .thenReturn(approved);
+
+        BudgetLineItemRepository.FinanceComparisonLineItemsView lines =
+                mock(BudgetLineItemRepository.FinanceComparisonLineItemsView.class);
+        when(lines.getLineItemCount()).thenReturn(0L);
+        when(budgetLineItemRepository.findApprovedComparisonLineItems(
+                TENANT, year, from, to, "EUR",
+                eu.isygoit.enums.IEnumLineType.Types.EXPENSE,
+                eu.isygoit.enums.IEnumLineType.Types.REVENUE))
+                .thenReturn(lines);
+
+        PaymentRepository.FinanceComparisonRevenueView payments =
+                mock(PaymentRepository.FinanceComparisonRevenueView.class);
+        when(payments.getPaymentCount()).thenReturn(0L);
+        when(paymentRepository.findRevenueForComparison(TENANT, from, to)).thenReturn(payments);
+
+        FinanceComparisonDto result = dashboardStatsService.getFinanceComparison(TENANT, year, from, to);
+
+        assertNull(result.getApprovedAnnualBudget());
+        assertNull(result.getPlannedExpenses());
+        assertNull(result.getActualExpenses());
+        assertNull(result.getPlannedRevenue());
+        assertEquals(BigDecimal.ZERO, result.getReceivedRevenue());
+        assertNull(result.getExpenseVariance());
+        assertEquals(0L, result.getPaymentCount());
     }
 
     @Test

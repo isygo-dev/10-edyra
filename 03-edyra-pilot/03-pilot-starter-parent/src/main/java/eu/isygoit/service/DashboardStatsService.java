@@ -3,6 +3,7 @@ package eu.isygoit.service;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
+import eu.isygoit.enums.IEnumLineType;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.repository.*;
 import eu.isygoit.repository.StudentRepository.StudentLocationCountView;
@@ -57,6 +58,8 @@ public class DashboardStatsService {
     private PaymentRepository paymentRepository;
     @Autowired
     private BudgetRepository budgetRepository;
+    @Autowired
+    private BudgetLineItemRepository budgetLineItemRepository;
     @Autowired
     private StaffRepository staffRepository;
     @Autowired
@@ -236,6 +239,77 @@ public class DashboardStatsService {
                         .sorted(java.util.Comparator.comparingInt(FinanceStatsDto.BudgetTrend::getYear))
                         .collect(Collectors.toList()))
                 .build();
+    }
+
+    public FinanceComparisonDto getFinanceComparison(
+            String tenant, Integer budgetYear, LocalDate from, LocalDate to) {
+        String currency = "EUR";
+        BudgetRepository.FinanceComparisonBudgetView approved =
+                budgetRepository.findApprovedComparisonBudgets(tenant, budgetYear, from, to, currency);
+        BudgetLineItemRepository.FinanceComparisonLineItemsView lineItems =
+                budgetLineItemRepository.findApprovedComparisonLineItems(
+                        tenant, budgetYear, from, to, currency,
+                        IEnumLineType.Types.EXPENSE, IEnumLineType.Types.REVENUE);
+        PaymentRepository.FinanceComparisonRevenueView revenue =
+                paymentRepository.findRevenueForComparison(tenant, from, to);
+
+        long approvedCount = approved == null || approved.getBudgetCount() == null
+                ? 0 : approved.getBudgetCount();
+        long plannedExpenseCount = lineItems == null || lineItems.getPlannedExpenseCount() == null
+                ? 0 : lineItems.getPlannedExpenseCount();
+        long actualExpenseCount = lineItems == null || lineItems.getActualExpenseCount() == null
+                ? 0 : lineItems.getActualExpenseCount();
+        long plannedRevenueCount = lineItems == null || lineItems.getPlannedRevenueCount() == null
+                ? 0 : lineItems.getPlannedRevenueCount();
+        long paymentCount = revenue == null || revenue.getPaymentCount() == null
+                ? 0 : revenue.getPaymentCount();
+
+        BigDecimal plannedExpenses = approvedCount == 0 ? null
+                : valueForCount(lineItems == null ? null : lineItems.getPlannedExpenses(), plannedExpenseCount);
+        BigDecimal actualExpenses = approvedCount == 0 ? null
+                : valueForCount(lineItems == null ? null : lineItems.getActualExpenses(), actualExpenseCount);
+        BigDecimal plannedRevenue = approvedCount == 0 ? null
+                : valueForCount(lineItems == null ? null : lineItems.getPlannedRevenue(), plannedRevenueCount);
+        BigDecimal receivedRevenue = paymentCount == 0 ? BigDecimal.ZERO
+                : revenue.getAmount() == null ? null : BigDecimal.valueOf(revenue.getAmount());
+
+        BigDecimal expenseVariance = variance(actualExpenses, plannedExpenses);
+        BigDecimal revenueVariance = variance(receivedRevenue, plannedRevenue);
+        return FinanceComparisonDto.builder()
+                .budgetYear(budgetYear)
+                .periodStart(from)
+                .periodEnd(to)
+                .currency(currency)
+                .organizationalScope(tenant)
+                .approvedAnnualBudget(approvedCount == 0 ? null : approved.getApprovedAmount())
+                .plannedExpenses(plannedExpenses)
+                .actualExpenses(actualExpenses)
+                .expenseVariance(expenseVariance)
+                .expenseVariancePercentage(variancePercentage(expenseVariance, plannedExpenses))
+                .plannedRevenue(plannedRevenue)
+                .receivedRevenue(receivedRevenue)
+                .revenueVariance(revenueVariance)
+                .revenueVariancePercentage(variancePercentage(revenueVariance, plannedRevenue))
+                .approvedBudgetCount(approvedCount)
+                .budgetLineItemCount(lineItems == null || lineItems.getLineItemCount() == null
+                        ? 0 : lineItems.getLineItemCount())
+                .paymentCount(paymentCount)
+                .build();
+    }
+
+    private BigDecimal valueForCount(BigDecimal amount, long count) {
+        return count == 0 ? BigDecimal.ZERO : amount;
+    }
+
+    private BigDecimal variance(BigDecimal actual, BigDecimal planned) {
+        return actual == null || planned == null ? null : actual.subtract(planned);
+    }
+
+    private BigDecimal variancePercentage(BigDecimal variance, BigDecimal planned) {
+        return variance == null || planned == null || planned.compareTo(BigDecimal.ZERO) == 0
+                ? null
+                : variance.multiply(BigDecimal.valueOf(100))
+                        .divide(planned, 2, RoundingMode.HALF_UP);
     }
 
     public StaffStatsDto getStaffStats(String tenant) {

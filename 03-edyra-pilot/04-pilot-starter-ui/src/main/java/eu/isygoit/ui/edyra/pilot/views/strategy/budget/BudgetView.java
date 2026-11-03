@@ -8,6 +8,7 @@ import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.api.BudgetFacadeServiceApi;
 import eu.isygoit.api.BudgetLineFacadeServiceApi;
+import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetMinDto;
@@ -41,6 +42,7 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
     private final BudgetFacadeServiceApi budgetService;
     private final BudgetLineFacadeServiceApi lineService;
     private final BudgetAllocationFacadeServiceApi allocationService;
+    private final DashboardStatsServiceApi dashboardStatsService;
 
     // ─── Filter state ──────────────────────────────────────────────
     private IEnumBudgetCategory.Types selectedCategory;
@@ -53,10 +55,12 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
     @Autowired
     public BudgetView(BudgetFacadeServiceApi budgetService,
                       BudgetLineFacadeServiceApi lineService,
-                      BudgetAllocationFacadeServiceApi allocationService) {
+                      BudgetAllocationFacadeServiceApi allocationService,
+                      DashboardStatsServiceApi dashboardStatsService) {
         this.budgetService = budgetService;
         this.lineService = lineService;
         this.allocationService = allocationService;
+        this.dashboardStatsService = dashboardStatsService;
         initPaginatedView();
     }
 
@@ -159,7 +163,8 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
                     applyLocalFilter();
                 });
 
-        return bar;
+        return new com.vaadin.flow.component.orderedlayout.VerticalLayout(
+                new BudgetComparisonPanel(dashboardStatsService), bar);
     }
 
     /**

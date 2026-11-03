@@ -1,12 +1,11 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
-import com.storedobject.chart.*;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H5;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import eu.isygoit.dto.data.FinanceStatsDto;
+import eu.isygoit.dto.data.FinanceComparisonDto;
 import eu.isygoit.dto.data.StaffStatsDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatSection;
@@ -15,12 +14,11 @@ import eu.isygoit.ui.common.component.StatCard;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.Currency;
-import java.util.List;
 import java.util.Locale;
 
 /**
  * Resources and staff statistics section.
- * Displays resource KPIs and a planned-versus-actual budget chart.
+ * Displays resource KPIs and exercise-scoped financial comparisons.
  */
 public class EdyraPilotResourceStats extends AbstractStatSection {
 
@@ -66,95 +64,40 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
         // Now loaded via parent panel
     }
 
-    public void loadFinanceStatistics(FinanceStatsDto stats) {
-        setCardValue(budgetCard, stats.getBudgetUsedPercentage() == null ? "—"
-                : String.format(Locale.getDefault(), "%.1f%%", stats.getBudgetUsedPercentage()));
-        setCardValue(revenueCard, formatAmount(stats.getTotalRevenue()));
-        setCardValue(actualBudgetCard, formatAmount(stats.getActualBudget()));
-        String change = stats.getRevenueChangePercentage() == null
-                ? I18n.t("edyra.pilot.dashboard.comparison.unavailable")
-                : String.format(Locale.getDefault(), "%+.1f%%", stats.getRevenueChangePercentage());
-        revenueComparison.setText(I18n.t("edyra.pilot.dashboard.comparison.summary",
-                formatRange(stats.getPreviousPeriodStart(), stats.getPreviousPeriodEnd()),
-                formatAmount(stats.getPreviousPeriodRevenue()),
-                formatRange(stats.getPeriodStart(), stats.getPeriodEnd()),
-                formatAmount(stats.getTotalRevenue()),
-                change));
+    public void loadFinanceComparison(FinanceComparisonDto stats) {
+        BigDecimal executionRate = stats.getActualExpenses() == null || stats.getPlannedExpenses() == null
+                || stats.getPlannedExpenses().compareTo(BigDecimal.ZERO) == 0
+                ? null
+                : stats.getActualExpenses().multiply(BigDecimal.valueOf(100))
+                        .divide(stats.getPlannedExpenses(), 2, java.math.RoundingMode.HALF_UP);
+        setCardValue(budgetCard, executionRate == null
+                ? I18n.t("budget.comparison.not-calculable")
+                : String.format(Locale.getDefault(), "%.1f%%", executionRate));
+        setCardValue(revenueCard, formatAmount(stats.getReceivedRevenue()));
+        setCardValue(actualBudgetCard, formatAmount(stats.getActualExpenses()));
+        revenueComparison.setText(I18n.t("budget.comparison.context",
+                stats.getBudgetYear(), stats.getPeriodStart(), stats.getPeriodEnd(),
+                stats.getCurrency(), stats.getOrganizationalScope()));
         revenueComparison.setVisible(true);
-        revenueCard.getElement().setAttribute("title", I18n.t("edyra.pilot.stats.revenue.change.tooltip") + " "
-                + change + " "
-                + I18n.t("edyra.pilot.dashboard.comparison.periods",
-                formatRange(stats.getPreviousPeriodStart(), stats.getPreviousPeriodEnd()),
-                formatRange(stats.getPeriodStart(), stats.getPeriodEnd())));
-        renderBudgetTrend(stats.getBudgetTrends());
+        budgetChartContainer.removeAll();
+        H5 comparisonTitle = new H5(I18n.t("budget.comparison.title"));
+        comparisonTitle.addClassName("dashboard-card__subtitle");
+        budgetChartContainer.add(comparisonTitle,
+                new Paragraph(I18n.t("budget.comparison.variance",
+                        formatAmount(stats.getExpenseVariance()),
+                        formatPercentage(stats.getExpenseVariancePercentage()))),
+                new Paragraph(I18n.t("budget.comparison.variance",
+                        formatAmount(stats.getRevenueVariance()),
+                        formatPercentage(stats.getRevenueVariancePercentage()))),
+                new Paragraph(I18n.t("budget.comparison.formula")),
+                new Paragraph(I18n.t("budget.comparison.amount.definitions")),
+                new Paragraph(I18n.t("budget.comparison.sources",
+                        stats.getApprovedBudgetCount(), stats.getBudgetLineItemCount(), stats.getPaymentCount())),
+                new Paragraph(I18n.t("budget.comparison.currency.limit")));
     }
 
     public void loadStaffStatistics(StaffStatsDto stats) {
         setCardValue(staffCard, formatCount(stats.getTotalStaff()));
-    }
-
-    private void renderBudgetTrend(List<FinanceStatsDto.BudgetTrend> trends) {
-        budgetChartContainer.removeAll();
-        H5 chartTitle = new H5(I18n.t("edyra.pilot.stats.budget.trend.title"));
-        chartTitle.addClassName("dashboard-card__subtitle");
-        budgetChartContainer.add(chartTitle);
-        if (trends == null || trends.isEmpty()) {
-            budgetChartContainer.add(EdyraPilotDashboardStyles.emptyState(
-                    VaadinIcon.CHART, I18n.t("edyra.pilot.stats.budget.trend.empty")));
-            return;
-        }
-
-        SOChart chart = new SOChart();
-        chart.setWidthFull();
-        chart.setHeight(EdyraPilotDashboardStyles.DEFAULT_CHART_HEIGHT);
-        chart.addClassName("dashboard-chart");
-        chart.getElement().setAttribute("aria-label", I18n.t("edyra.pilot.stats.budget.trend.title"));
-        chart.disableDefaultLegend();
-        chart.getDefaultTooltip().setType(Tooltip.Type.Axis);
-
-        CategoryData years = new CategoryData(trends.stream()
-                .map(trend -> Integer.toString(trend.getYear())).toArray(String[]::new));
-        XAxis xAxis = new XAxis(years);
-        EdyraPilotDashboardStyles.styleAxis(
-                xAxis, I18n.t("edyra.pilot.stats.budget.trend.year"), false);
-        EdyraPilotDashboardStyles.crosshair(xAxis);
-        YAxis yAxis = new YAxis(DataType.NUMBER);
-        EdyraPilotDashboardStyles.styleAxis(yAxis, "EUR", true);
-        yAxis.setMin(0);
-        RectangularCoordinate coordinate = new RectangularCoordinate(xAxis, yAxis);
-
-        BarChart plannedSeries = new BarChart(years, new Data(trends.stream()
-                .map(trend -> amountValue(trend.getPlannedAmount())).toArray(Double[]::new)));
-        plannedSeries.setName(I18n.t("edyra.pilot.stats.budget.planned"));
-        plannedSeries.setColors(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-info-color)"));
-        EdyraPilotDashboardStyles.roundBars(plannedSeries, 4);
-        plannedSeries.plotOn(coordinate);
-
-        BarChart actualSeries = new BarChart(years, new Data(trends.stream()
-                .map(trend -> amountValue(trend.getActualAmount())).toArray(Double[]::new)));
-        actualSeries.setName(I18n.t("edyra.pilot.stats.budget.actual"));
-        actualSeries.setColors(EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-warning-text-color)"));
-        EdyraPilotDashboardStyles.roundBars(actualSeries, 4);
-        actualSeries.plotOn(coordinate);
-
-        chart.add(coordinate, plannedSeries, actualSeries);
-
-        FinanceStatsDto.BudgetTrend latest = trends.get(trends.size() - 1);
-        VerticalLayout legend = new VerticalLayout();
-        legend.setPadding(false);
-        legend.setSpacing(false);
-        legend.addClassName("dashboard-chart-legend");
-        legend.addClassName("dashboard-chart-legend--inline");
-        legend.add(EdyraPilotDashboardStyles.chartLegendRow(
-                I18n.t("edyra.pilot.stats.budget.planned"), formatAmount(latest.getPlannedAmount()), 4));
-        legend.add(EdyraPilotDashboardStyles.chartLegendRow(
-                I18n.t("edyra.pilot.stats.budget.actual"), formatAmount(latest.getActualAmount()), 0));
-
-        VerticalLayout chartWithLegend = new VerticalLayout(chart, legend);
-        chartWithLegend.setPadding(false);
-        chartWithLegend.setSpacing(true);
-        chartWithLegend.setWidthFull();
-        budgetChartContainer.add(chartWithLegend);
     }
 
     private String formatCount(long value) {
@@ -163,18 +106,16 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
 
     private String formatAmount(BigDecimal value) {
         if (value == null) {
-            return "—";
+            return I18n.t("budget.comparison.unavailable");
         }
         NumberFormat format = NumberFormat.getCurrencyInstance(Locale.getDefault());
         format.setCurrency(Currency.getInstance("EUR"));
         return format.format(value);
     }
 
-    private Double amountValue(BigDecimal value) {
-        return value == null ? null : value.doubleValue();
-    }
-
-    private String formatRange(java.time.LocalDate start, java.time.LocalDate end) {
-        return start == null || end == null ? "—" : start + " – " + end;
+    private String formatPercentage(BigDecimal percentage) {
+        return percentage == null
+                ? I18n.t("budget.comparison.not-calculable")
+                : String.format(Locale.getDefault(), "%+.2f%%", percentage);
     }
 }
