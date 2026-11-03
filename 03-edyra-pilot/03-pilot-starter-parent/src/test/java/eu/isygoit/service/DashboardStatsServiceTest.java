@@ -1,7 +1,9 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.repository.*;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -12,6 +14,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -120,6 +124,79 @@ class DashboardStatsServiceTest {
         assertEquals(to, result.getPeriodEnd());
         assertEquals(from.minusYears(1), result.getPreviousPeriodStart());
         assertEquals(to.minusYears(1), result.getPreviousPeriodEnd());
+    }
+
+    @Test
+    void getEnrollmentCapacitySeparatesStatusCountsAndLeavesUnknownCapacityUnknown() {
+        ReflectionTestUtils.setField(dashboardStatsService, "nearCapacityThresholdPercent", 80);
+
+        SchoolClassRepository.CapacityClassView classA = mock(SchoolClassRepository.CapacityClassView.class);
+        when(classA.getCode()).thenReturn("A");
+        when(classA.getName()).thenReturn("Classe A");
+        when(classA.getSchoolLevel()).thenReturn("L1");
+        when(classA.getSchoolLevelName()).thenReturn("Niveau 1");
+        when(classA.getClassCapacity()).thenReturn(15);
+        when(classA.getLevelCapacity()).thenReturn(40);
+
+        SchoolClassRepository.CapacityClassView classB = mock(SchoolClassRepository.CapacityClassView.class);
+        when(classB.getCode()).thenReturn("B");
+        when(classB.getName()).thenReturn("Classe B");
+        when(classB.getSchoolLevel()).thenReturn("L1");
+        when(classB.getSchoolLevelName()).thenReturn("Niveau 1");
+        when(classB.getClassCapacity()).thenReturn(null);
+        when(classB.getLevelCapacity()).thenReturn(40);
+        when(schoolClassRepository.findCapacityClasses(TENANT, "2026", eu.isygoit.enums.IEnumClassStatus.Types.ACTIVE))
+                .thenReturn(List.of(classA, classB));
+
+        List<EnrollmentRepository.ClassStatusCountView> statusCounts = List.of(
+                classCount("A", IEnumEnrollmentStatus.Types.CONFIRMED, false, 5),
+                classCount("A", IEnumEnrollmentStatus.Types.CONFIRMED, true, 3),
+                classCount("A", IEnumEnrollmentStatus.Types.PARTIALLY_PAID, true, 1),
+                classCount("A", IEnumEnrollmentStatus.Types.PAID, true, 1),
+                classCount("A", IEnumEnrollmentStatus.Types.PROMISE, false, 2),
+                classCount("A", IEnumEnrollmentStatus.Types.PRE_ENROLLED, false, 1),
+                classCount("A", IEnumEnrollmentStatus.Types.REJECTED, false, 1),
+                classCount("B", IEnumEnrollmentStatus.Types.CONFIRMED, false, 2));
+        when(enrollmentRepository.countActiveAssignmentsByStatus(TENANT, "2026")).thenReturn(statusCounts);
+        when(enrollmentRepository.countUnassignedPendingByTenantAndSchoolYear(
+                TENANT, "2026", Set.of(
+                        IEnumEnrollmentStatus.Types.PROMISE,
+                        IEnumEnrollmentStatus.Types.PRE_ENROLLED,
+                        IEnumEnrollmentStatus.Types.WAITING_LIST)))
+                .thenReturn(4L);
+
+        EnrollmentCapacityReportDto result = dashboardStatsService.getEnrollmentCapacity(TENANT, "2026");
+
+        EnrollmentCapacityReportDto.ClassCapacity rowA = result.getClasses().get(0);
+        assertEquals(10L, rowA.getConfirmedCount());
+        assertEquals(3L, rowA.getPendingCount());
+        assertEquals(5L, rowA.getReEnrolledCount());
+        assertEquals(66.67, rowA.getOccupancyPercent());
+        assertEquals(86.67, rowA.getProjectedOccupancyPercent());
+        assertEquals(EnrollmentCapacityReportDto.CapacityAlert.NEAR_CAPACITY, rowA.getAlert());
+        assertEquals(1L, rowA.getEnrollmentCountsByStatus().get("REJECTED"));
+
+        EnrollmentCapacityReportDto.ClassCapacity rowB = result.getClasses().get(1);
+        assertNull(rowB.getCapacity());
+        assertNull(rowB.getOccupancyPercent());
+        assertEquals(EnrollmentCapacityReportDto.CapacitySource.UNKNOWN, rowB.getCapacitySource());
+        assertEquals(EnrollmentCapacityReportDto.CapacityAlert.UNKNOWN, rowB.getAlert());
+
+        EnrollmentCapacityReportDto.LevelCapacity level = result.getLevels().get(0);
+        assertEquals(40, level.getCapacity());
+        assertEquals(EnrollmentCapacityReportDto.CapacitySource.SCHOOL_LEVEL, level.getCapacitySource());
+        assertEquals(12L, level.getConfirmedCount());
+        assertEquals(3L, level.getPendingCount());
+        assertEquals(4L, result.getUnassignedPendingCount());
+        assertEquals(80, result.getNearCapacityThresholdPercent());
+    }
+
+    @Test
+    void getEnrollmentCapacityRejectsInvalidConfiguredThreshold() {
+        ReflectionTestUtils.setField(dashboardStatsService, "nearCapacityThresholdPercent", 101);
+
+        assertThrows(IllegalStateException.class,
+                () -> dashboardStatsService.getEnrollmentCapacity(TENANT, "2026"));
     }
 
     @Test
@@ -240,5 +317,15 @@ class DashboardStatsServiceTest {
         assertEquals(5L, result.getActiveProjects());
         assertEquals(45.0, result.getAverageProjectProgress());
         assertEquals(30.0, result.getRoomUtilizationRate(), 0.001);
+    }
+
+    private EnrollmentRepository.ClassStatusCountView classCount(
+            String schoolClass, IEnumEnrollmentStatus.Types status, boolean repeating, long count) {
+        EnrollmentRepository.ClassStatusCountView result = mock(EnrollmentRepository.ClassStatusCountView.class);
+        when(result.getSchoolClass()).thenReturn(schoolClass);
+        when(result.getStatus()).thenReturn(status);
+        when(result.getRepeating()).thenReturn(repeating);
+        when(result.getCount()).thenReturn(count);
+        return result;
     }
 }

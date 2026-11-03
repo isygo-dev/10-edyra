@@ -1,6 +1,7 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.repository.*;
@@ -8,6 +9,7 @@ import eu.isygoit.repository.StudentRepository.StudentLocationCountView;
 import eu.isygoit.repository.TeacherRepository.TeacherLocationCountView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,13 +18,28 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @Transactional(readOnly = true)
 public class DashboardStatsService {
+
+    private static final Set<IEnumEnrollmentStatus.Types> CAPACITY_COMMITTED_STATUSES = Set.of(
+            IEnumEnrollmentStatus.Types.CONFIRMED,
+            IEnumEnrollmentStatus.Types.PARTIALLY_PAID,
+            IEnumEnrollmentStatus.Types.PAID);
+    private static final Set<IEnumEnrollmentStatus.Types> CAPACITY_PENDING_STATUSES = Set.of(
+            IEnumEnrollmentStatus.Types.PROMISE,
+            IEnumEnrollmentStatus.Types.PRE_ENROLLED,
+            IEnumEnrollmentStatus.Types.WAITING_LIST);
+    @Value("${edyra.pilot.enrollment.capacity.warning-threshold-percent:90}")
+    private int nearCapacityThresholdPercent = 90;
 
     @Autowired
     private StudentRepository studentRepository;
@@ -100,6 +117,71 @@ public class DashboardStatsService {
                         .map(v -> new EnrollmentStatsDto.LevelCount(v.getLevel(), v.getCount()))
                         .sorted(java.util.Comparator.comparingLong(EnrollmentStatsDto.LevelCount::getCount).reversed())
                         .collect(Collectors.toList()))
+                .build();
+    }
+
+    public EnrollmentCapacityReportDto getEnrollmentCapacity(String tenant, String schoolYear) {
+        if (schoolYear == null || schoolYear.isBlank()) {
+            throw new IllegalArgumentException("A school year is required for the enrollment capacity report");
+        }
+        if (nearCapacityThresholdPercent < 1 || nearCapacityThresholdPercent > 100) {
+            throw new IllegalStateException(
+                    "edyra.pilot.enrollment.capacity.warning-threshold-percent must be between 1 and 100");
+        }
+
+        List<SchoolClassRepository.CapacityClassView> classProjections =
+                schoolClassRepository.findCapacityClasses(tenant, schoolYear, IEnumClassStatus.Types.ACTIVE);
+        Map<String, CapacityClassAccumulator> classes = new LinkedHashMap<>();
+        Map<String, CapacityLevelAccumulator> levels = new LinkedHashMap<>();
+
+        for (SchoolClassRepository.CapacityClassView projection : classProjections) {
+            Integer capacity = positiveCapacity(projection.getClassCapacity());
+            CapacityClassAccumulator accumulator = new CapacityClassAccumulator(
+                    projection.getCode(), projection.getName(), projection.getSchoolLevel(),
+                    projection.getSchoolLevelName(), capacity,
+                    capacity == null
+                            ? EnrollmentCapacityReportDto.CapacitySource.UNKNOWN
+                            : EnrollmentCapacityReportDto.CapacitySource.SCHOOL_CLASS);
+            classes.put(projection.getCode(), accumulator);
+
+            if (projection.getSchoolLevel() != null && !projection.getSchoolLevel().isBlank()) {
+                CapacityLevelAccumulator level = levels.computeIfAbsent(projection.getSchoolLevel(),
+                        ignored -> new CapacityLevelAccumulator(
+                                projection.getSchoolLevel(), projection.getSchoolLevelName(),
+                                positiveCapacity(projection.getLevelCapacity())));
+            }
+        }
+
+        for (EnrollmentRepository.ClassStatusCountView count :
+                enrollmentRepository.countActiveAssignmentsByStatus(tenant, schoolYear)) {
+            CapacityClassAccumulator classAccumulator = classes.get(count.getSchoolClass());
+            if (classAccumulator != null && count.getStatus() != null) {
+                classAccumulator.counts.add(count.getStatus(), count.getRepeating(), safeCount(count.getCount()));
+            }
+        }
+
+        for (CapacityClassAccumulator schoolClass : classes.values()) {
+            CapacityLevelAccumulator level = levels.get(schoolClass.levelCode);
+            if (level != null) {
+                level.addClass(schoolClass);
+            }
+        }
+
+        List<EnrollmentCapacityReportDto.ClassCapacity> classRows = classes.values().stream()
+                .map(accumulator -> accumulator.toDto(nearCapacityThresholdPercent))
+                .toList();
+        List<EnrollmentCapacityReportDto.LevelCapacity> levelRows = levels.values().stream()
+                .map(accumulator -> accumulator.toDto(nearCapacityThresholdPercent))
+                .toList();
+        long unassignedPending = enrollmentRepository.countUnassignedPendingByTenantAndSchoolYear(
+                tenant, schoolYear, CAPACITY_PENDING_STATUSES);
+
+        return EnrollmentCapacityReportDto.builder()
+                .schoolYear(schoolYear)
+                .nearCapacityThresholdPercent(nearCapacityThresholdPercent)
+                .unassignedPendingCount(unassignedPending)
+                .classes(classRows)
+                .levels(levelRows)
                 .build();
     }
 
@@ -234,6 +316,177 @@ public class DashboardStatsService {
                         })
                         .collect(Collectors.toList()))
                 .build();
+    }
+
+    private static Integer positiveCapacity(Integer capacity) {
+        return capacity != null && capacity > 0 ? capacity : null;
+    }
+
+    private static long safeCount(Long count) {
+        return count == null ? 0 : count;
+    }
+
+    private static Double occupancy(long count, Integer capacity) {
+        if (capacity == null || capacity <= 0) {
+            return null;
+        }
+        return Math.round(count * 10000.0 / capacity) / 100.0;
+    }
+
+    private static EnrollmentCapacityReportDto.CapacityAlert alert(
+            Integer capacity, long confirmed, long pending, int thresholdPercent) {
+        if (capacity == null || capacity <= 0) {
+            return EnrollmentCapacityReportDto.CapacityAlert.UNKNOWN;
+        }
+        long projected = confirmed + pending;
+        if (projected > capacity) {
+            return EnrollmentCapacityReportDto.CapacityAlert.OVER_CAPACITY;
+        }
+        if (projected == capacity) {
+            return EnrollmentCapacityReportDto.CapacityAlert.AT_CAPACITY;
+        }
+        if (projected * 100.0 / capacity >= thresholdPercent) {
+            return EnrollmentCapacityReportDto.CapacityAlert.NEAR_CAPACITY;
+        }
+        return EnrollmentCapacityReportDto.CapacityAlert.NORMAL;
+    }
+
+    private static class EnrollmentCounts {
+        private final EnumMap<IEnumEnrollmentStatus.Types, Long> statuses =
+                new EnumMap<>(IEnumEnrollmentStatus.Types.class);
+        private long confirmed;
+        private long pending;
+        private long repeating;
+
+        private void add(IEnumEnrollmentStatus.Types status, Boolean isRepeating, long count) {
+            statuses.merge(status, count, Long::sum);
+            if (CAPACITY_COMMITTED_STATUSES.contains(status)) {
+                confirmed += count;
+                if (Boolean.TRUE.equals(isRepeating)) {
+                    repeating += count;
+                }
+            } else if (CAPACITY_PENDING_STATUSES.contains(status)) {
+                pending += count;
+                if (Boolean.TRUE.equals(isRepeating)) {
+                    repeating += count;
+                }
+            }
+        }
+
+        private void merge(EnrollmentCounts other) {
+            other.statuses.forEach((status, count) -> statuses.merge(status, count, Long::sum));
+            confirmed += other.confirmed;
+            pending += other.pending;
+            repeating += other.repeating;
+        }
+
+        private Map<String, Long> statusBreakdown() {
+            Map<String, Long> result = new LinkedHashMap<>();
+            for (IEnumEnrollmentStatus.Types status : IEnumEnrollmentStatus.Types.values()) {
+                result.put(status.name(), statuses.getOrDefault(status, 0L));
+            }
+            return result;
+        }
+    }
+
+    private static class CapacityClassAccumulator {
+        private final String code;
+        private final String name;
+        private final String levelCode;
+        private final String levelName;
+        private final Integer capacity;
+        private final EnrollmentCapacityReportDto.CapacitySource capacitySource;
+        private final EnrollmentCounts counts = new EnrollmentCounts();
+
+        private CapacityClassAccumulator(String code, String name, String levelCode, String levelName,
+                                         Integer capacity,
+                                         EnrollmentCapacityReportDto.CapacitySource capacitySource) {
+            this.code = code;
+            this.name = name;
+            this.levelCode = levelCode;
+            this.levelName = levelName;
+            this.capacity = capacity;
+            this.capacitySource = capacitySource;
+        }
+
+        private EnrollmentCapacityReportDto.ClassCapacity toDto(int thresholdPercent) {
+            return EnrollmentCapacityReportDto.ClassCapacity.builder()
+                    .code(code)
+                    .name(name)
+                    .schoolLevel(levelCode)
+                    .schoolLevelName(levelName)
+                    .capacity(capacity)
+                    .capacitySource(capacitySource)
+                    .confirmedCount(counts.confirmed)
+                    .pendingCount(counts.pending)
+                    .reEnrolledCount(counts.repeating)
+                    .occupancyPercent(occupancy(counts.confirmed, capacity))
+                    .projectedOccupancyPercent(occupancy(counts.confirmed + counts.pending, capacity))
+                    .alert(alert(capacity, counts.confirmed, counts.pending, thresholdPercent))
+                    .enrollmentCountsByStatus(counts.statusBreakdown())
+                    .build();
+        }
+    }
+
+    private static class CapacityLevelAccumulator {
+        private final String code;
+        private final String name;
+        private final Integer configuredCapacity;
+        private final EnrollmentCounts counts = new EnrollmentCounts();
+        private int classCount;
+        private long summedClassCapacity;
+        private boolean allClassCapacitiesKnown = true;
+
+        private CapacityLevelAccumulator(String code, String name, Integer configuredCapacity) {
+            this.code = code;
+            this.name = name;
+            this.configuredCapacity = configuredCapacity;
+        }
+
+        private void addClass(CapacityClassAccumulator schoolClass) {
+            classCount++;
+            if (schoolClass.capacity == null) {
+                allClassCapacitiesKnown = false;
+            } else {
+                summedClassCapacity += schoolClass.capacity;
+            }
+            counts.merge(schoolClass.counts);
+        }
+
+        private Integer capacity() {
+            if (configuredCapacity != null) {
+                return configuredCapacity;
+            }
+            return classCount > 0 && allClassCapacitiesKnown
+                    ? Math.toIntExact(summedClassCapacity)
+                    : null;
+        }
+
+        private EnrollmentCapacityReportDto.CapacitySource capacitySource() {
+            if (configuredCapacity != null) {
+                return EnrollmentCapacityReportDto.CapacitySource.SCHOOL_LEVEL;
+            }
+            return classCount > 0 && allClassCapacitiesKnown
+                    ? EnrollmentCapacityReportDto.CapacitySource.SUM_OF_CLASSES
+                    : EnrollmentCapacityReportDto.CapacitySource.UNKNOWN;
+        }
+
+        private EnrollmentCapacityReportDto.LevelCapacity toDto(int thresholdPercent) {
+            Integer capacity = capacity();
+            return EnrollmentCapacityReportDto.LevelCapacity.builder()
+                    .code(code)
+                    .name(name)
+                    .capacity(capacity)
+                    .capacitySource(capacitySource())
+                    .confirmedCount(counts.confirmed)
+                    .pendingCount(counts.pending)
+                    .reEnrolledCount(counts.repeating)
+                    .occupancyPercent(occupancy(counts.confirmed, capacity))
+                    .projectedOccupancyPercent(occupancy(counts.confirmed + counts.pending, capacity))
+                    .alert(alert(capacity, counts.confirmed, counts.pending, thresholdPercent))
+                    .enrollmentCountsByStatus(counts.statusBreakdown())
+                    .build();
+        }
     }
 
     private long calculatePendingTasks(String tenant) {

@@ -1,12 +1,14 @@
 package eu.isygoit.repository;
 
 import eu.isygoit.model.Enrollment;
+import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -31,6 +33,25 @@ public interface EnrollmentRepository extends JpaPagingAndSortingTenantAndCodeAs
                                                          @Param("from") LocalDate from,
                                                          @Param("to") LocalDate to);
 
+    @Query("SELECT a.schoolClass AS schoolClass, e.status AS status, " +
+            "e.isRepeating AS repeating, COUNT(DISTINCT e.id) AS count " +
+            "FROM Enrollment e JOIN e.assignments a " +
+            "WHERE lower(e.tenant) = lower(:tenant) AND e.schoolYear = :schoolYear " +
+            "AND a.endDate IS NULL " +
+            "GROUP BY a.schoolClass, e.status, e.isRepeating")
+    List<ClassStatusCountView> countActiveAssignmentsByStatus(@Param("tenant") String tenant,
+                                                              @Param("schoolYear") String schoolYear);
+
+    @Query("SELECT COUNT(DISTINCT e.id) FROM Enrollment e " +
+            "WHERE lower(e.tenant) = lower(:tenant) AND e.schoolYear = :schoolYear " +
+            "AND e.status IN :pendingStatuses " +
+            "AND NOT EXISTS (SELECT a.id FROM Assignment a WHERE a.enrollment = e.id " +
+            "AND a.endDate IS NULL AND a.schoolClass IS NOT NULL)")
+    long countUnassignedPendingByTenantAndSchoolYear(@Param("tenant") String tenant,
+                                                     @Param("schoolYear") String schoolYear,
+                                                     @Param("pendingStatuses")
+                                                     Collection<IEnumEnrollmentStatus.Types> pendingStatuses);
+
     interface StatusCountView {
         String getStatus();
         Long getCount();
@@ -38,6 +59,13 @@ public interface EnrollmentRepository extends JpaPagingAndSortingTenantAndCodeAs
 
     interface LevelCountView {
         String getLevel();
+        Long getCount();
+    }
+
+    interface ClassStatusCountView {
+        String getSchoolClass();
+        IEnumEnrollmentStatus.Types getStatus();
+        Boolean getRepeating();
         Long getCount();
     }
 }

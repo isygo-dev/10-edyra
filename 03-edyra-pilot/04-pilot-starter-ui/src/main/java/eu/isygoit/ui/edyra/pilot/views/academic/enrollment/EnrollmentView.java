@@ -19,7 +19,7 @@ import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog.*;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
-import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -37,7 +37,7 @@ import java.util.Map;
 @Slf4j
 @RouteScope
 @Route(value = "edyra-pilot/enrollments", layout = EdyraPilotMainLayout.class)
-@PermitAll
+@RolesAllowed({"DIRECTOR", "ADMIN"})
 public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
 
     private final EnrollmentServiceApi service;

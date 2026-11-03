@@ -20,7 +20,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.*;
-import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -32,7 +32,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 @Slf4j
 @RouteScope
 @Route(value = "edyra-pilot/administration", layout = EdyraPilotMainLayout.class)
-@PermitAll
+@RolesAllowed({"DIRECTOR", "ADMIN"})
 public class AdministrationView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final Tabs tabs;

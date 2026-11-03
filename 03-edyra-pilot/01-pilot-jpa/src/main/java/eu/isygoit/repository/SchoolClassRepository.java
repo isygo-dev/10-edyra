@@ -1,14 +1,36 @@
 package eu.isygoit.repository;
 
 import eu.isygoit.model.SchoolClass;
+import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 @Repository
 public interface SchoolClassRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<SchoolClass, Long> {
 
     @Query("SELECT COUNT(c) FROM SchoolClass c WHERE lower(c.tenant) = lower(:tenant) AND c.status = 'ACTIVE'")
     long countActiveByTenant(@Param("tenant") String tenant);
+
+    @Query("SELECT c.code AS code, c.name AS name, c.schoolLevel AS schoolLevel, " +
+            "l.name AS schoolLevelName, c.maxStudents AS classCapacity, l.capacity AS levelCapacity " +
+            "FROM SchoolClass c LEFT JOIN SchoolLevel l " +
+            "ON lower(l.tenant) = lower(c.tenant) AND l.code = c.schoolLevel " +
+            "WHERE lower(c.tenant) = lower(:tenant) AND c.schoolYear = :schoolYear " +
+            "AND c.status = :status ORDER BY c.schoolLevel, c.name, c.code")
+    List<CapacityClassView> findCapacityClasses(@Param("tenant") String tenant,
+                                                @Param("schoolYear") String schoolYear,
+                                                @Param("status") IEnumClassStatus.Types status);
+
+    interface CapacityClassView {
+        String getCode();
+        String getName();
+        String getSchoolLevel();
+        String getSchoolLevelName();
+        Integer getClassCapacity();
+        Integer getLevelCapacity();
+    }
 }

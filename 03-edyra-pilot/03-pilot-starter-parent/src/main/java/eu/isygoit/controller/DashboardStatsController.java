@@ -61,6 +61,16 @@ public class DashboardStatsController extends ControllerUtils implements Dashboa
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN')")
+    public ResponseEntity<DashboardResponseEnvelopeDto<EnrollmentCapacityReportDto>> getEnrollmentCapacity(
+            @RequestParam(name = "schoolYear") String schoolYear) {
+        String tenant = requestContextService().getCurrentContext().getSenderTenant();
+        EnrollmentCapacityReportDto data = dashboardStatsService.getEnrollmentCapacity(tenant, schoolYear);
+        return ResponseFactory.responseOk(createEnvelope(data, schoolYear,
+                "edyra.pilot.dashboard.kpi.period.selectedRange", null, null, List.of()));
+    }
+
+    @Override
     public ResponseEntity<DashboardResponseEnvelopeDto<AcademicStatsDto>> getAcademicStats() {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
         AcademicStatsDto data = dashboardStatsService.getAcademicStats(tenant);

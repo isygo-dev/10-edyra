@@ -27,6 +27,11 @@ public interface DashboardStatsServiceApi {
             @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to);
 
+    @Operation(summary = "Get enrollment and capacity statistics for a school year")
+    @GetMapping(path = "/enrollment-capacity", produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<DashboardResponseEnvelopeDto<EnrollmentCapacityReportDto>> getEnrollmentCapacity(
+            @RequestParam(name = "schoolYear") String schoolYear);
+
     @Operation(summary = "Get academic performance statistics")
     @GetMapping(path = "/academic", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<DashboardResponseEnvelopeDto<AcademicStatsDto>> getAcademicStats();

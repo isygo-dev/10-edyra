@@ -36,6 +36,8 @@ public final class EdyraPilotNavRegistry implements INavRegistry {
                     PilotSection.ACADEMIC.labelKey, null),
             new NavTarget("edyra.pilot.nav.enrollments", "edyra-pilot/enrollments", VaadinIcon.GROUP, "edyra-pilot",
                     PilotSection.ACADEMIC.labelKey, null),
+            new NavTarget("edyra.pilot.nav.enrollment-capacity", "edyra-pilot/enrollment-capacity",
+                    VaadinIcon.PIE_CHART, "edyra-pilot", PilotSection.ACADEMIC.labelKey, null),
 
             // ═══════════════════════════════════════════════════════════
             // VIE SCOLAIRE — Transport (parent + 2 sous-items)
