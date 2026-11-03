@@ -8,7 +8,6 @@ import eu.isygoit.dto.data.AdmissionProspectCreateDto;
 import eu.isygoit.dto.data.AdmissionProspectDto;
 import eu.isygoit.dto.data.AdmissionStageChangeDto;
 import eu.isygoit.service.AdmissionCampaignService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,7 +37,7 @@ public class AdmissionCampaignController extends ControllerUtils implements Admi
     }
 
     @Override
-    public ResponseEntity<AdmissionProspectDto> createProspect(@Valid AdmissionProspectCreateDto request) {
+    public ResponseEntity<AdmissionProspectDto> createProspect(AdmissionProspectCreateDto request) {
         AdmissionProspectDto created =
                 admissionCampaignService.createProspect(currentTenant(), request, currentActor());
         return ResponseEntity.status(201).body(created);
@@ -52,14 +51,14 @@ public class AdmissionCampaignController extends ControllerUtils implements Admi
     }
 
     @Override
-    public ResponseEntity<AdmissionProspectDto> updateContact(Long id, @Valid AdmissionContactUpdateDto request) {
+    public ResponseEntity<AdmissionProspectDto> updateContact(Long id, AdmissionContactUpdateDto request) {
         return admissionCampaignService.updateContact(currentTenant(), id, request)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @Override
-    public ResponseEntity<AdmissionProspectDto> changeStage(Long id, @Valid AdmissionStageChangeDto request) {
+    public ResponseEntity<AdmissionProspectDto> changeStage(Long id, AdmissionStageChangeDto request) {
         return admissionCampaignService.changeStage(currentTenant(), id, request.getStage(), currentActor())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());

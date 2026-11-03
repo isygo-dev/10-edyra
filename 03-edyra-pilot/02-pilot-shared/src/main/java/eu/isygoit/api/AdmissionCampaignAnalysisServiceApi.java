@@ -5,6 +5,7 @@ import eu.isygoit.dto.data.AdmissionContactUpdateDto;
 import eu.isygoit.dto.data.AdmissionProspectCreateDto;
 import eu.isygoit.dto.data.AdmissionProspectDto;
 import eu.isygoit.dto.data.AdmissionStageChangeDto;
+import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +28,7 @@ public interface AdmissionCampaignAnalysisServiceApi {
 
     @PostMapping(path = "/prospects", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<AdmissionProspectDto> createProspect(@RequestBody AdmissionProspectCreateDto request);
+    ResponseEntity<AdmissionProspectDto> createProspect(@RequestBody @Valid AdmissionProspectCreateDto request);
 
     @GetMapping(path = "/prospects/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<AdmissionProspectDto> getProspect(@PathVariable("id") Long id);
@@ -35,10 +36,10 @@ public interface AdmissionCampaignAnalysisServiceApi {
     @PutMapping(path = "/prospects/{id}/contact", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<AdmissionProspectDto> updateContact(
-            @PathVariable("id") Long id, @RequestBody AdmissionContactUpdateDto request);
+            @PathVariable("id") Long id, @RequestBody @Valid AdmissionContactUpdateDto request);
 
     @PostMapping(path = "/prospects/{id}/stage", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<AdmissionProspectDto> changeStage(
-            @PathVariable("id") Long id, @RequestBody AdmissionStageChangeDto request);
+            @PathVariable("id") Long id, @RequestBody @Valid AdmissionStageChangeDto request);
 }
