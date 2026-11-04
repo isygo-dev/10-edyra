@@ -15,8 +15,8 @@ public interface RoomServiceApi extends IMappedCrudApi<Long, RoomMinDto, RoomDto
 
     @GetMapping("/utilization")
     RoomUtilizationReportDto utilization(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(required = false) IEnumRoomType.Types type,
-            @RequestParam(required = false) String site);
+            @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(value = "type", required = false) IEnumRoomType.Types type,
+            @RequestParam(value = "site", required = false) String site);
 }

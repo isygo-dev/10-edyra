@@ -1,13 +1,19 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.room.dialog;
 
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.api.SchoolSiteServiceApi;
 import eu.isygoit.dto.data.RoomAvailabilityPeriodDto;
@@ -49,7 +55,8 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
     TextField floorField;
     TextField buildingField;
     ComboBox<SchoolSiteMinDto> siteCombo;
-    TextArea availabilityField;
+    private VerticalLayout availabilityRowsLayout;
+    private final List<AvailabilityPeriodRow> availabilityPeriodRows = new ArrayList<>();
     TextArea closedDatesField;
     TextArea equipmentField;
     Checkbox hasProjector;
@@ -162,13 +169,29 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("room.dialog.section.availability"), VaadinIcon.CLOCK);
         FormLayout form = PilotDialogLayout.responsiveForm();
-        availabilityField = PilotDialogLayout.tall(
-                new TextArea(I18n.t("room.field.availability.periods")));
-        availabilityField.setPlaceholder(I18n.t("room.field.availability.periods.placeholder"));
+
+        VerticalLayout availabilityEditor = new VerticalLayout();
+        availabilityEditor.setPadding(false);
+        availabilityEditor.setSpacing(true);
+        availabilityEditor.setWidthFull();
+        availabilityEditor.add(new Span(I18n.t("room.field.availability.periods")));
+
+        availabilityRowsLayout = new VerticalLayout();
+        availabilityRowsLayout.setPadding(false);
+        availabilityRowsLayout.setSpacing(true);
+        availabilityRowsLayout.setWidthFull();
+        availabilityEditor.add(availabilityRowsLayout);
+
+        Button addAvailabilityButton = new Button(
+                I18n.t("room.availability.period.add"), VaadinIcon.PLUS.create());
+        addAvailabilityButton.addClickListener(event -> addAvailabilityPeriod(null));
+        availabilityEditor.add(addAvailabilityButton);
+
         closedDatesField = PilotDialogLayout.tall(
                 new TextArea(I18n.t("room.field.closed.dates")));
         closedDatesField.setPlaceholder(I18n.t("room.field.closed.dates.placeholder"));
-        form.add(availabilityField, closedDatesField);
+        form.add(availabilityEditor, closedDatesField);
+        form.setColspan(availabilityEditor, 2);
         section.add(form);
         return section;
     }
@@ -205,7 +228,11 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         List<SchoolSiteMinDto> sites = siteCombo.getListDataView().getItems().toList();
         sites.stream().filter(site -> site.getCode() != null && site.getCode().equals(dto.getSite()))
                 .findFirst().ifPresent(siteCombo::setValue);
-        availabilityField.setValue(formatAvailability(dto.getAvailabilityPeriods()));
+        availabilityPeriodRows.clear();
+        availabilityRowsLayout.removeAll();
+        if (dto.getAvailabilityPeriods() != null) {
+            dto.getAvailabilityPeriods().forEach(this::addAvailabilityPeriod);
+        }
         closedDatesField.setValue(dto.getClosedDates() == null ? ""
                 : String.join("\n", dto.getClosedDates().stream().map(LocalDate::toString).toList()));
         equipmentField.setValue(dto.getEquipment() == null ? "" : String.join("\n", dto.getEquipment()));
@@ -226,7 +253,7 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         dto.setFloor(floorField.getValue());
         dto.setBuilding(buildingField.getValue());
         dto.setSite(siteCombo.getValue() == null ? null : siteCombo.getValue().getCode());
-        dto.setAvailabilityPeriods(parseAvailability());
+        dto.setAvailabilityPeriods(collectAvailabilityPeriods());
         dto.setClosedDates(parseClosedDates());
         List<String> equipment = equipmentField.getValue() == null ? List.of()
                 : equipmentField.getValue().lines().map(String::trim)
@@ -256,7 +283,7 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
             return false;
         }
         try {
-            parseAvailability();
+            collectAvailabilityPeriods();
             parseClosedDates();
         } catch (IllegalArgumentException exception) {
             append(exception.getMessage());
@@ -265,43 +292,22 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         return true;
     }
 
-    private String formatAvailability(List<RoomAvailabilityPeriodDto> periods) {
-        if (periods == null) {
-            return "";
-        }
-        return String.join("\n", periods.stream().map(period -> period.getDayOfWeek() + ","
-                + period.getStartTime() + "," + period.getEndTime() + ","
-                + (period.getValidFrom() == null ? "" : period.getValidFrom()) + ","
-                + (period.getValidUntil() == null ? "" : period.getValidUntil())).toList());
+    private void addAvailabilityPeriod(RoomAvailabilityPeriodDto period) {
+        AvailabilityPeriodRow row = new AvailabilityPeriodRow(period);
+        availabilityPeriodRows.add(row);
+        availabilityRowsLayout.add(row.layout);
     }
 
-    private List<RoomAvailabilityPeriodDto> parseAvailability() {
+    private List<RoomAvailabilityPeriodDto> collectAvailabilityPeriods() {
         List<RoomAvailabilityPeriodDto> periods = new ArrayList<>();
-        String input = availabilityField.getValue();
-        if (input == null || input.isBlank()) {
-            return periods;
-        }
-        for (String line : input.lines().map(String::trim).filter(value -> !value.isEmpty()).toList()) {
-            String[] parts = line.split(",", -1);
-            if (parts.length != 5) {
-                throw new IllegalArgumentException(I18n.t("room.error.availability.format"));
-            }
-            DayOfWeek day;
-            LocalTime start;
-            LocalTime end;
-            LocalDate validFrom;
-            LocalDate validUntil;
-            try {
-                day = DayOfWeek.valueOf(parts[0].trim().toUpperCase(java.util.Locale.ROOT));
-                start = LocalTime.parse(parts[1].trim());
-                end = LocalTime.parse(parts[2].trim());
-                validFrom = parts[3].isBlank() ? null : LocalDate.parse(parts[3].trim());
-                validUntil = parts[4].isBlank() ? null : LocalDate.parse(parts[4].trim());
-            } catch (java.time.DateTimeException | IllegalArgumentException exception) {
-                throw new IllegalArgumentException(I18n.t("room.error.availability.format"), exception);
-            }
-            if (!start.isBefore(end) || (validFrom != null && validUntil != null
-                    && validFrom.isAfter(validUntil))) {
+        for (AvailabilityPeriodRow row : availabilityPeriodRows) {
+            DayOfWeek day = row.day.getValue();
+            LocalTime start = row.start.getValue();
+            LocalTime end = row.end.getValue();
+            LocalDate validFrom = row.validFrom.getValue();
+            LocalDate validUntil = row.validUntil.getValue();
+            if (day == null || start == null || end == null || !start.isBefore(end)
+                    || (validFrom != null && validUntil != null && validFrom.isAfter(validUntil))) {
                 throw new IllegalArgumentException(I18n.t("room.error.availability.invalid"));
             }
             RoomAvailabilityPeriodDto period = new RoomAvailabilityPeriodDto(
@@ -322,6 +328,49 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         return first.getDayOfWeek() == second.getDayOfWeek() && datesOverlap
                 && first.getStartTime().isBefore(second.getEndTime())
                 && second.getStartTime().isBefore(first.getEndTime());
+    }
+
+    private final class AvailabilityPeriodRow {
+
+        private final ComboBox<DayOfWeek> day = new ComboBox<>(I18n.t("room.field.availability.day"));
+        private final TimePicker start = new TimePicker(I18n.t("room.field.availability.start"));
+        private final TimePicker end = new TimePicker(I18n.t("room.field.availability.end"));
+        private final DatePicker validFrom = new DatePicker(I18n.t("room.field.availability.valid.from"));
+        private final DatePicker validUntil = new DatePicker(I18n.t("room.field.availability.valid.until"));
+        private final HorizontalLayout layout = new HorizontalLayout();
+
+        private AvailabilityPeriodRow(RoomAvailabilityPeriodDto period) {
+            day.setItems(DayOfWeek.values());
+            day.setItemLabelGenerator(value -> I18n.t("timetable.day." + value.name()));
+            day.setRequired(true);
+            day.setWidth("10rem");
+
+            start.setRequired(true);
+            start.setWidth("9rem");
+            end.setRequired(true);
+            end.setWidth("9rem");
+            validFrom.setWidth("10rem");
+            validUntil.setWidth("10rem");
+
+            if (period != null) {
+                day.setValue(period.getDayOfWeek());
+                start.setValue(period.getStartTime());
+                end.setValue(period.getEndTime());
+                validFrom.setValue(period.getValidFrom());
+                validUntil.setValue(period.getValidUntil());
+            }
+
+            Button remove = new Button(VaadinIcon.TRASH.create(), event -> {
+                availabilityPeriodRows.remove(this);
+                availabilityRowsLayout.remove(layout);
+            });
+            remove.setAriaLabel(I18n.t("room.availability.period.remove"));
+
+            layout.setWidthFull();
+            layout.setAlignItems(FlexComponent.Alignment.BASELINE);
+            layout.getStyle().set("flex-wrap", "wrap");
+            layout.add(day, start, end, validFrom, validUntil, remove);
+        }
     }
 
     private List<LocalDate> parseClosedDates() {

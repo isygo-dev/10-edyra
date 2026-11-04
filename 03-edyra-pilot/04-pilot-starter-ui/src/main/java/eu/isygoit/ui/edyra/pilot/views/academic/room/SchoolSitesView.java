@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.room;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -23,6 +24,7 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -196,7 +198,7 @@ public class SchoolSitesView extends AbstractPaginatedView<SchoolSiteMinDto> {
         private final TextField name = new TextField(I18n.t("school.site.field.name"));
         private final TextField address = new TextField(I18n.t("school.site.field.address"));
         private final TextField city = new TextField(I18n.t("school.site.field.city"));
-        private final TextField timeZone = new TextField(I18n.t("school.site.field.timezone"));
+        private final ComboBox<String> timeZone = new ComboBox<>(I18n.t("school.site.field.timezone"));
 
         private SiteFormDialog(SchoolSiteDto site, boolean creating, Runnable onSuccess) {
             super(I18n.t(creating ? "school.site.dialog.create.title"
@@ -205,8 +207,9 @@ public class SchoolSitesView extends AbstractPaginatedView<SchoolSiteMinDto> {
             this.creating = creating;
             PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
             name.setRequired(true);
+            timeZone.setItems(ZoneId.getAvailableZoneIds().stream().sorted().toList());
             timeZone.setRequired(true);
-            timeZone.setPlaceholder("Europe/Paris");
+            timeZone.setAllowCustomValue(false);
             if (!creating) {
                 name.setValue(site.getName() == null ? "" : site.getName());
                 address.setValue(site.getAddress() == null ? "" : site.getAddress());
@@ -229,7 +232,7 @@ public class SchoolSitesView extends AbstractPaginatedView<SchoolSiteMinDto> {
             site.setName(name.getValue().trim());
             site.setAddress(address.getValue());
             site.setCity(city.getValue());
-            site.setTimeZone(timeZone.getValue().trim());
+            site.setTimeZone(timeZone.getValue());
             try {
                 var response = creating ? service.create(site) : service.update(site.getId(), site);
                 if (response == null || !response.getStatusCode().is2xxSuccessful()) {
