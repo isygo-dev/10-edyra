@@ -5,6 +5,7 @@ import com.itextpdf.text.pdf.parser.PdfTextExtractor;
 import eu.isygoit.model.TimeTable;
 import eu.isygoit.model.TimeTableSlot;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.i18n.LocaleContextHolder;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -12,6 +13,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -46,6 +48,7 @@ class TimetablePdfGeneratorTest {
 
     @Test
     void rendersScheduleAsDaysByTimeMatrixAndCleansGeneratedTitle() throws Exception {
+        LocaleContextHolder.setLocale(Locale.FRENCH);
         TimeTable timetable = TimeTable.builder()
                 .name("Emploi du temps - null-v1793809974248")
                 .schoolClass("CLASS-1")
@@ -56,14 +59,16 @@ class TimetablePdfGeneratorTest {
                                 .dayOfWeek(DayOfWeek.MONDAY)
                                 .startTime(LocalTime.of(9, 0))
                                 .endTime(LocalTime.of(10, 0))
+                                .title("Mathematics")
                                 .subject("Mathematics")
-                                .teacher("TEACHER-1")
-                                .room("ROOM-1")
+                                .owner("TEACHER-1")
+                                .location("Building A")
                                 .build(),
                         TimeTableSlot.builder()
                                 .dayOfWeek(DayOfWeek.TUESDAY)
                                 .startTime(LocalTime.of(9, 0))
                                 .endTime(LocalTime.of(10, 0))
+                                .title("Physics")
                                 .subject("Physics")
                                 .teacher("TEACHER-2")
                                 .room("ROOM-2")
@@ -71,22 +76,49 @@ class TimetablePdfGeneratorTest {
                         TimeTableSlot.builder()
                                 .dayOfWeek(DayOfWeek.MONDAY)
                                 .startTime(LocalTime.of(10, 0))
-                                .endTime(LocalTime.of(11, 0))
+                                .endTime(LocalTime.of(11, 30))
+                                .title("History")
                                 .subject("History")
                                 .build()))
                 .build();
 
-        String text = extractText(generator.generate(timetable, "Class 1"));
+        String text;
+        try {
+            text = extractText(generator.generate(timetable, "Class 1"));
+        } finally {
+            LocaleContextHolder.resetLocaleContext();
+        }
 
         assertTrue(text.contains("Emploi du temps - Class 1"));
         assertFalse(text.contains("null-v1793809974248"));
-        assertTrue(text.contains("MONDAY"));
-        assertTrue(text.contains("TUESDAY"));
-        assertTrue(text.contains("09:00 - 10:00"));
-        assertTrue(text.contains("10:00 - 11:00"));
+        assertTrue(text.contains("Lundi"));
+        assertTrue(text.contains("Mardi"));
+        assertTrue(text.contains("Mercredi"));
+        assertTrue(text.contains("Jeudi"));
+        assertTrue(text.contains("Vendredi"));
+        assertTrue(text.contains("Samedi"));
+        assertTrue(text.contains("Dimanche"));
+        assertTrue(text.contains("7h"));
+        assertTrue(text.contains("20h"));
         assertTrue(text.contains("Mathematics"));
         assertTrue(text.contains("Physics"));
         assertTrue(text.contains("History"));
+        assertTrue(text.contains("Building A"));
+        assertTrue(text.contains("TEACHER-1"));
+        assertTrue(text.contains("10:00 – 11:30"));
+    }
+
+    @Test
+    void embedsArabicFontForLocalizedWeekdayLabels() throws Exception {
+        LocaleContextHolder.setLocale(Locale.forLanguageTag("ar-SA"));
+        try {
+            byte[] pdf = generator.generate(
+                    TimeTable.builder().name("الجدول الزمني").slots(List.of()).build(), "");
+            String rawPdf = new String(pdf, StandardCharsets.ISO_8859_1);
+            assertTrue(rawPdf.contains("NotoNaskhArabic"));
+        } finally {
+            LocaleContextHolder.resetLocaleContext();
+        }
     }
 
     private String extractText(byte[] pdf) throws IOException {

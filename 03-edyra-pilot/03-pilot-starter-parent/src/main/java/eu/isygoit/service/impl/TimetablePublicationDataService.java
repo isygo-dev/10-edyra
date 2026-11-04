@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -33,7 +34,8 @@ public class TimetablePublicationDataService {
     private final TimetablePdfGenerator pdfGenerator;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
-    public Optional<TimetablePublicationData> prepare(String tenant, String timetableCode) throws DocumentException {
+    public Optional<TimetablePublicationData> prepare(String tenant, String timetableCode)
+            throws DocumentException, IOException {
         TimeTable timetable = timetableRepository.findByTenantAndCodeForPublication(tenant, timetableCode)
                 .orElse(null);
         if (timetable == null || !StringUtils.hasText(timetable.getSchoolClass())) {
