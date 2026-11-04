@@ -5,6 +5,7 @@ import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableR
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -37,6 +38,27 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
             "where lower(s.tenant) = lower(:tenant) and lower(c.tenant) = lower(:tenant) " +
             "and lower(c.code) = lower(:classCode)")
     List<String> findCodesInClass(@Param("tenant") String tenant, @Param("classCode") String classCode);
+
+    @Query("SELECT DISTINCT s.email AS email, s.firstName AS firstName, s.lastName AS lastName " +
+            "FROM Enrollment e JOIN e.assignments a JOIN e.studentRef s JOIN a.schoolClassRef c " +
+            "WHERE lower(e.tenant) = lower(:tenant) AND lower(s.tenant) = lower(:tenant) " +
+            "AND lower(c.tenant) = lower(:tenant) AND lower(a.schoolClass) = lower(:classCode) " +
+            "AND e.schoolYear = c.schoolYear AND a.endDate IS NULL AND s.status = 'ACTIVE'")
+    @Transactional(readOnly = true)
+    List<RecipientEmailProjection> findActiveStudentRecipientsInClass(@Param("tenant") String tenant,
+                                                                       @Param("classCode") String classCode);
+
+    @Query("SELECT DISTINCT p.email AS email, p.firstName AS firstName, p.lastName AS lastName " +
+            "FROM Enrollment e JOIN e.assignments a JOIN e.studentRef s JOIN a.schoolClassRef c " +
+            "JOIN s.parents link JOIN Parent p ON (p.code = link.father OR p.code = link.mother) " +
+            "WHERE lower(e.tenant) = lower(:tenant) AND lower(s.tenant) = lower(:tenant) " +
+            "AND lower(c.tenant) = lower(:tenant) AND lower(a.schoolClass) = lower(:classCode) " +
+            "AND e.schoolYear = c.schoolYear AND a.endDate IS NULL AND s.status = 'ACTIVE' " +
+            "AND lower(p.tenant) = lower(:tenant) AND p.status = 'ENABLED' " +
+            "AND p.receiveEmailNotifications = true")
+    @Transactional(readOnly = true)
+    List<RecipientEmailProjection> findActiveParentRecipientsInClass(@Param("tenant") String tenant,
+                                                                     @Param("classCode") String classCode);
 
     @Query("select s.city as city, s.postalCode as postalCode, s.country as country, count(s) as count "
             + "from Student s "

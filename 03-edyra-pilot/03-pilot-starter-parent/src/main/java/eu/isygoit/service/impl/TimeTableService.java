@@ -17,6 +17,7 @@ import eu.isygoit.service.ITimeTableService;
 import eu.isygoit.service.TimetablePlanningService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -41,6 +42,9 @@ public class TimeTableService
 
     @Autowired
     private TimetablePlanningService planningService;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     @Override
     public AppNextCode initCodeGenerator() {
@@ -117,6 +121,7 @@ public class TimeTableService
         if (oldStatus == IEnumTimetableStatus.Types.DRAFT && newStatus == IEnumTimetableStatus.Types.ACTIVE) {
             planningService.recordLifecycleChange(tenant, updated, IEnumTimetableChangeType.Types.PUBLISHED,
                     actor());
+            eventPublisher.publishEvent(new TimetablePublishedEvent(tenant, updated.getCode()));
         } else if (oldStatus == IEnumTimetableStatus.Types.ACTIVE
                 && newStatus == IEnumTimetableStatus.Types.CLOSED) {
             planningService.recordLifecycleChange(tenant, updated, IEnumTimetableChangeType.Types.CLOSED,

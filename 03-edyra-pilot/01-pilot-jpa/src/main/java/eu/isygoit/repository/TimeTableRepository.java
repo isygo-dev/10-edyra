@@ -5,6 +5,7 @@ import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableR
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -20,5 +21,14 @@ public interface TimeTableRepository extends JpaPagingAndSortingTenantAndCodeAss
 
     @Query("SELECT DISTINCT t FROM TimeTable t LEFT JOIN FETCH t.slots " +
             "WHERE lower(t.tenant) = lower(:tenant) AND lower(t.code) = lower(:code)")
+    @Transactional(readOnly = true)
     Optional<TimeTable> findByTenantAndCodeWithSlots(@Param("tenant") String tenant, @Param("code") String code);
+
+    @Query("SELECT DISTINCT t FROM TimeTable t LEFT JOIN FETCH t.slots slot " +
+            "LEFT JOIN FETCH slot.subjectRef LEFT JOIN FETCH slot.roomRef " +
+            "LEFT JOIN FETCH slot.teacherRef teacher LEFT JOIN FETCH teacher.staffRef " +
+            "WHERE lower(t.tenant) = lower(:tenant) AND lower(t.code) = lower(:code)")
+    @Transactional(readOnly = true)
+    Optional<TimeTable> findByTenantAndCodeForPublication(@Param("tenant") String tenant,
+                                                         @Param("code") String code);
 }

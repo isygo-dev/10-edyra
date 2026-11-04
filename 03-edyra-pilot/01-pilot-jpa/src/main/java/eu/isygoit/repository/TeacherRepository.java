@@ -5,7 +5,9 @@ import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableR
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -17,6 +19,13 @@ public interface TeacherRepository extends JpaPagingAndSortingTenantAndCodeAssig
     @Query("SELECT DISTINCT t FROM Teacher t LEFT JOIN FETCH t.staffRef s " +
             "LEFT JOIN FETCH s.secondarySubjects WHERE lower(t.tenant) = lower(:tenant)")
     List<Teacher> findScheduleCandidatesByTenant(@Param("tenant") String tenant);
+
+    @Query("SELECT DISTINCT s.email AS email, s.firstName AS firstName, s.lastName AS lastName " +
+            "FROM Teacher t JOIN t.staffRef s " +
+            "WHERE lower(t.tenant) = lower(:tenant) AND lower(s.tenant) = lower(:tenant) AND t.code IN :codes")
+    @Transactional(readOnly = true)
+    List<RecipientEmailProjection> findRecipientsByTenantAndCodes(@Param("tenant") String tenant,
+                                                                  @Param("codes") Collection<String> codes);
 
     @Query("select s.city as city, s.postalCode as postalCode, s.country as country, count(t) as count "
             + "from Teacher t join t.staffRef s "
