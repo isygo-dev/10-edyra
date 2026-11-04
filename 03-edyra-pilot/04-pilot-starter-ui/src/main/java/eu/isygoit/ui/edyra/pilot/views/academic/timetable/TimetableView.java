@@ -959,7 +959,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                         .startDate(closingDate.plusDays(1))
                         .endDate(null)                                  // open version
                         .status(IEnumTimetableStatus.Types.DRAFT)       // editable, publishable
-                        .slots(new ArrayList<>())
+                        .slots(copySlotsForSuccessor(currentTimetable.getSlots()))
                         .build();
                 var resp = timetableService.create(newTt);
                 TimetableDto created = resp.getBody();
@@ -995,6 +995,30 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         dialog.add(tabs);
         dialog.getFooter().add(cancelButton, confirmButton);
         dialog.open();
+    }
+
+    // Omit slot IDs and the old timetable code so persistence creates new slots
+    // linked to the successor version instead of moving the closed version's slots.
+    private List<TimetableSlotDto> copySlotsForSuccessor(List<TimetableSlotDto> sourceSlots) {
+        if (sourceSlots == null || sourceSlots.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return sourceSlots.stream()
+                .map(slot -> TimetableSlotDto.builder()
+                        .title(slot.getTitle())
+                        .description(slot.getDescription())
+                        .owner(slot.getOwner())
+                        .location(slot.getLocation())
+                        .dayOfWeek(slot.getDayOfWeek())
+                        .startTime(slot.getStartTime())
+                        .endTime(slot.getEndTime())
+                        .expectedHeadcount(slot.getExpectedHeadcount())
+                        .status(slot.getStatus())
+                        .subject(slot.getSubject())
+                        .teacher(slot.getTeacher())
+                        .room(slot.getRoom())
+                        .build())
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**
