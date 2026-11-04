@@ -922,7 +922,12 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         DatePicker datePicker = new DatePicker(I18n.t("timetable.close.version.date"));
         MaskedDatePicker.applyMask(datePicker);
-        datePicker.setValue(LocalDate.now());
+        LocalDate proposedClosingDate = LocalDate.now();
+        if (currentTimetable.getStartDate() != null
+                && currentTimetable.getStartDate().plusDays(1).isAfter(proposedClosingDate)) {
+            proposedClosingDate = currentTimetable.getStartDate().plusDays(1);
+        }
+        datePicker.setValue(proposedClosingDate);
         datePicker.setRequired(true);
         datePicker.setWidthFull();
 
@@ -952,10 +957,17 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
                 // 2) Spawn a successor DRAFT version starting the next day.
                 //    The author prepares it and publishes it when ready.
+                String className = currentTimetable.getSchoolClassName();
+                if (className == null || className.isBlank()) {
+                    SchoolClassMinDto selectedClass = classCombo.getValue();
+                    className = selectedClass == null
+                            ? currentTimetable.getSchoolClass()
+                            : selectedClass.getName();
+                }
                 TimetableDto newTt = TimetableDto.builder()
-                        .name(I18n.t("timetable.default.name", currentTimetable.getSchoolClassName()) + "-v" + System.currentTimeMillis())
+                        .name(I18n.t("timetable.default.name", className))
                         .schoolClass(currentTimetable.getSchoolClass())
-                        .schoolClassName(currentTimetable.getSchoolClassName())
+                        .schoolClassName(className)
                         .startDate(closingDate.plusDays(1))
                         .endDate(null)                                  // open version
                         .status(IEnumTimetableStatus.Types.DRAFT)       // editable, publishable
