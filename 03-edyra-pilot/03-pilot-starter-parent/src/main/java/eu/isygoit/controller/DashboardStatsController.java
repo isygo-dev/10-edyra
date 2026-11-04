@@ -119,9 +119,14 @@ public class DashboardStatsController extends ControllerUtils implements Dashboa
     }
 
     @Override
-    public ResponseEntity<DashboardResponseEnvelopeDto<OperationsStatsDto>> getOperationsStats() {
+    public ResponseEntity<DashboardResponseEnvelopeDto<OperationsStatsDto>> getOperationsStats(
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "6") int size) {
+        if (page < 0 || size < 1 || size > OperationsStatsDto.MAX_RECENT_ACTIVITIES_PAGE_SIZE) {
+            return ResponseEntity.badRequest().build();
+        }
         String tenant = requestContextService().getCurrentContext().getSenderTenant();
-        OperationsStatsDto data = dashboardStatsService.getOperationsStats(tenant);
+        OperationsStatsDto data = dashboardStatsService.getOperationsStats(tenant, page, size);
         return ResponseFactory.responseOk(createEnvelope(data, "Current",
                 "edyra.pilot.dashboard.kpi.period.snapshot", null, null, DashboardKpiCatalog.operations()));
     }

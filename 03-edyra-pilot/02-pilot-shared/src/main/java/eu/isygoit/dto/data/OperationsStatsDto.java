@@ -12,10 +12,17 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OperationsStatsDto {
+    public static final int DEFAULT_RECENT_ACTIVITIES_PAGE_SIZE = 6;
+    public static final int MAX_RECENT_ACTIVITIES_PAGE_SIZE = 50;
+
     private Double roomUtilizationRate;
     private long activeProjects;
     private Double averageProjectProgress;
     private List<RecentActivity> recentActivities;
+    private int recentActivitiesPage;
+    private int recentActivitiesTotalPages;
+    private long recentActivitiesTotalElements;
+    private int recentActivitiesPageSize;
 
     @Data
     @Builder

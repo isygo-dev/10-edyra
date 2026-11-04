@@ -4,7 +4,9 @@ import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.enums.IEnumLineType;
+import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.enums.IEnumRoomStatus;
+import eu.isygoit.model.Message;
 import eu.isygoit.repository.*;
 import eu.isygoit.repository.StudentRepository.StudentLocationCountView;
 import eu.isygoit.repository.TeacherRepository.TeacherLocationCountView;
@@ -12,6 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,6 +76,8 @@ public class DashboardStatsService {
     private TimeTableRepository timeTableRepository;
     @Autowired
     private ProjectRepository projectRepository;
+    @Autowired
+    private MessageRepository messageRepository;
 
     @Cacheable(value = "dashboard_executive", key = "#tenant + '_' + T(java.time.LocalDate).now()")
     public ExecutiveOverviewStatsDto getExecutiveOverview(String tenant) {
@@ -323,15 +329,42 @@ public class DashboardStatsService {
     }
 
     public OperationsStatsDto getOperationsStats(String tenant) {
+        return getOperationsStats(tenant, 0, OperationsStatsDto.DEFAULT_RECENT_ACTIVITIES_PAGE_SIZE);
+    }
+
+    public OperationsStatsDto getOperationsStats(String tenant, int page, int size) {
+        if (page < 0) {
+            throw new IllegalArgumentException("Activity page must not be negative");
+        }
+        if (size < 1 || size > OperationsStatsDto.MAX_RECENT_ACTIVITIES_PAGE_SIZE) {
+            throw new IllegalArgumentException(
+                    "Activity page size must be between 1 and "
+                            + OperationsStatsDto.MAX_RECENT_ACTIVITIES_PAGE_SIZE);
+        }
+
         long openRooms = roomRepository.countByTenantAndStatus(tenant, IEnumRoomStatus.Types.AVAILABLE)
                 + roomRepository.countByTenantAndStatus(tenant, IEnumRoomStatus.Types.OCCUPIED);
         long occupiedRooms = roomRepository.countByTenantAndStatus(tenant, IEnumRoomStatus.Types.OCCUPIED);
         Double averageProgress = projectRepository.averageProgressByTenant(tenant);
+        Page<Message> activityPage = messageRepository.findByTenantAndStatusOrderByRecent(
+                tenant, IEnumMessageStatus.Types.SENT, PageRequest.of(page, size));
+        List<OperationsStatsDto.RecentActivity> recentActivities = activityPage.getContent().stream()
+                .map(message -> OperationsStatsDto.RecentActivity.builder()
+                        .actor(message.getSender())
+                        .action(IEnumMessageStatus.Types.SENT.name())
+                        .description(message.getTitle())
+                        .occurredAt(message.getSendDate())
+                        .build())
+                .toList();
         return OperationsStatsDto.builder()
                 .roomUtilizationRate(openRooms == 0 ? null : rate(occupiedRooms, openRooms))
                 .activeProjects(projectRepository.countActiveByTenant(tenant))
                 .averageProjectProgress(averageProgress)
-                .recentActivities(new ArrayList<>())
+                .recentActivities(recentActivities)
+                .recentActivitiesPage(activityPage.getNumber())
+                .recentActivitiesTotalPages(activityPage.getTotalPages())
+                .recentActivitiesTotalElements(activityPage.getTotalElements())
+                .recentActivitiesPageSize(activityPage.getSize())
                 .build();
     }
 

@@ -8,6 +8,7 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
+import eu.isygoit.dto.data.OperationsStatsDto;
 import eu.isygoit.dto.data.StudentGeographicStatsDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatisticsPanel;
@@ -33,9 +34,13 @@ import java.util.function.Supplier;
 @Slf4j
 public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
 
+    private static final int RECENT_ACTIVITY_PAGE_SIZE =
+            OperationsStatsDto.DEFAULT_RECENT_ACTIVITIES_PAGE_SIZE;
+
     private final DashboardStatsServiceApi dashboardStatsService;
     private final Map<Component, DashboardStatLoadingIndicator> loadingIndicators = new IdentityHashMap<>();
     private final AtomicLong loadGeneration = new AtomicLong();
+    private final AtomicLong operationsPageGeneration = new AtomicLong();
     private final DashboardKpiGlossary kpiGlossary = new DashboardKpiGlossary();
     private EdyraPilotOverviewStats overviewStats;
     private EdyraPilotAcademicStats academicStats;
@@ -54,6 +59,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         enrollmentStatusChart = new EdyraPilotEnrollmentStatusChart();
         resourceStats = new EdyraPilotResourceStats();
         operationalLists = new EdyraPilotOperationalLists();
+        operationalLists.setActivityPageChangeHandler(this::loadOperationsPage);
         geographicStats = new EdyraPilotGeographicMapComponent(EdyraPilotGeographicMapComponent.Presentation.DASHBOARD);
 
         registerLoadingIndicator(overviewStats);
@@ -140,7 +146,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
                 dashboardStatsService::getStaffStats,
                 resourceStats::loadStaffStatistics, generation, remaining);
         loadSection(operationalLists, "operations", "edyra.pilot.dashboard.kpi.section.operations",
-                dashboardStatsService::getOperationsStats,
+                () -> dashboardStatsService.getOperationsStats(0, RECENT_ACTIVITY_PAGE_SIZE),
                 operationalLists::loadStatistics, generation, remaining);
         loadSection(geographicStats, "student-geography", "edyra.pilot.dashboard.kpi.metric.studentsByLocation",
                 dashboardStatsService::getStudentGeographicStats,
@@ -156,14 +162,70 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
     @Override
     public void loadStatistics() {
         long generation = loadGeneration.incrementAndGet();
+        operationsPageGeneration.incrementAndGet();
         ui.access(() -> {
             if (generation != loadGeneration.get()) {
                 return;
             }
+            operationalLists.setActivityPageLoading(false);
             loadingBar.setVisible(true);
             refreshButton.setEnabled(false);
             doLoadStatistics();
         });
+    }
+
+    private void loadOperationsPage(int page) {
+        long dashboardGeneration = loadGeneration.get();
+        long requestGeneration = operationsPageGeneration.incrementAndGet();
+        DashboardStatLoadingIndicator indicator = loadingIndicators.get(operationalLists);
+        indicator.beginLoading();
+        operationalLists.setActivityPageLoading(true);
+
+        ContextAwareAsync.supplyAsync(
+                        () -> dashboardStatsService.getOperationsStats(page, RECENT_ACTIVITY_PAGE_SIZE))
+                .thenApply(response -> {
+                    if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                        throw new IllegalStateException(
+                                "Dashboard operations request returned no successful response");
+                    }
+                    eu.isygoit.dto.data.DashboardResponseEnvelopeDto<OperationsStatsDto> envelope = response.getBody();
+                    if (envelope == null || envelope.getData() == null) {
+                        throw new IllegalStateException("Dashboard operations response did not contain data");
+                    }
+                    return envelope;
+                })
+                .whenComplete((envelope, failure) -> ui.access(() -> {
+                    indicator.endLoading();
+                    if (requestGeneration != operationsPageGeneration.get()) {
+                        return;
+                    }
+                    operationalLists.setActivityPageLoading(false);
+                    if (dashboardGeneration != loadGeneration.get()) {
+                        return;
+                    }
+                    if (failure != null) {
+                        Throwable cause = failure.getCause() == null ? failure : failure.getCause();
+                        log.error("Failed to load recent activity page {}", page, cause);
+                        Notification.show(I18n.t("common.stats.load.error"), 3000,
+                                        Notification.Position.BOTTOM_END)
+                                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                        return;
+                    }
+                    try {
+                        operationalLists.loadStatistics(envelope.getData());
+                        kpiGlossary.recordSuccess("operations",
+                                "edyra.pilot.dashboard.kpi.section.operations", envelope, LocalDateTime.now());
+                        if (envelope.getWarnings() != null && !envelope.getWarnings().isEmpty()) {
+                            log.warn("Warnings for operations dashboard statistics: {}", envelope.getWarnings());
+                        }
+                    } catch (RuntimeException ex) {
+                        kpiGlossary.recordFailure("operations", "edyra.pilot.dashboard.kpi.section.operations");
+                        log.error("Failed to render recent activity page {}", page, ex);
+                        Notification.show(I18n.t("common.stats.load.error"), 3000,
+                                        Notification.Position.BOTTOM_END)
+                                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                    }
+                }));
     }
 
     private <T extends Component & HasComponents> void registerLoadingIndicator(T component) {

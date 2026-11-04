@@ -15,6 +15,7 @@ import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Locale;
+import java.util.function.IntConsumer;
 
 public class EdyraPilotOperationalLists extends HorizontalLayout {
 
@@ -22,6 +23,8 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
             "edyra.pilot.dashboard.activity.title", VaadinIcon.CLOCK);
     private final VerticalLayout enrollmentList = buildPanel(
             "edyra.pilot.dashboard.enrollment.actions.title", VaadinIcon.CLIPBOARD_CHECK);
+    private final EdyraPilotListPagination activityPagination = new EdyraPilotListPagination();
+    private IntConsumer activityPageChangeHandler = page -> { };
 
     public EdyraPilotOperationalLists() {
         setWidthFull();
@@ -29,7 +32,16 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
         addClassName("dashboard-operational-group");
         activityList.setWidthFull();
         enrollmentList.setWidthFull();
+        activityPagination.setPageChangeHandler(page -> activityPageChangeHandler.accept(page));
         add(activityList, enrollmentList);
+    }
+
+    public void setActivityPageChangeHandler(IntConsumer handler) {
+        activityPageChangeHandler = handler == null ? page -> { } : handler;
+    }
+
+    public void setActivityPageLoading(boolean loading) {
+        activityPagination.setLoading(loading);
     }
 
     public void loadStatistics() {
@@ -57,6 +69,9 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
                 VaadinIcon.CLOCK, I18n.t("edyra.pilot.dashboard.activity.title")));
         if (stats.getRecentActivities() == null || stats.getRecentActivities().isEmpty()) {
             activityList.add(emptyState("edyra.pilot.dashboard.activity.empty"));
+            activityPagination.setPage(stats.getRecentActivitiesPage(),
+                    stats.getRecentActivitiesTotalPages());
+            activityList.add(activityPagination);
             return;
         }
         VerticalLayout rows = new VerticalLayout();
@@ -71,6 +86,9 @@ public class EdyraPilotOperationalLists extends HorizontalLayout {
                                 + valueOrDash(activity.getDescription()),
                         format(activity.getOccurredAt()))));
         activityList.add(rows);
+        activityPagination.setPage(stats.getRecentActivitiesPage(),
+                stats.getRecentActivitiesTotalPages());
+        activityList.add(activityPagination);
     }
 
     private void renderAdditionalStats(OperationsStatsDto stats) {

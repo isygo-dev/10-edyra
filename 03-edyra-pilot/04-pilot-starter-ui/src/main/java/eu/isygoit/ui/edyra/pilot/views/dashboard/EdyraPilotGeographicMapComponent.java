@@ -1,7 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
@@ -42,16 +40,17 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
     private static final String STUDENT_LAYER = "STUDENT";
     private static final String TEACHER_LAYER = "TEACHER";
     private static final String STAFF_LAYER = "STAFF";
+    private static final int LOCATION_PAGE_SIZE = 5;
 
     private final Presentation presentation;
     private final Div mapContainer = new Div();
     private final Div locationList = new Div();
+    private final EdyraPilotListPagination locationPagination = new EdyraPilotListPagination();
     private final Span summary = new Span();
     private final Select<String> typeFilter = new Select<>();
-    private final Button viewAllButton =
-            new Button(I18n.t("common.action.view"), VaadinIcon.ANGLE_DOWN.create());
     private final ProgressBar loadingBar = new ProgressBar();
     private String selectedLayer = STUDENT_LAYER;
+    private int currentLocationPage;
 
     public EdyraPilotGeographicMapComponent(Presentation presentation) {
         this.presentation = presentation;
@@ -71,8 +70,13 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         typeFilter.addValueChangeListener(event -> {
             if (event.getValue() != null && !event.getValue().equals(selectedLayer)) {
                 selectedLayer = event.getValue();
+                currentLocationPage = 0;
                 renderSelectedLayer();
             }
+        });
+        locationPagination.setPageChangeHandler(page -> {
+            currentLocationPage = page;
+            renderSelectedLocationList(dataLayers.getOrDefault(selectedLayer, List.of()));
         });
 
         mapContainer.setWidthFull();
@@ -81,15 +85,6 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         locationList.addClassName("edyra-dashboard-location-list");
         locationList.addClassName("dashboard-location-list");
         locationList.setId(LOCATION_LIST_ID);
-
-        viewAllButton.setVisible(false);
-        viewAllButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        viewAllButton.addClassName("dashboard-location-list__view-all");
-        viewAllButton.getElement().setAttribute("aria-label",
-                I18n.t("common.action.view") + " " + I18n.t("edyra.pilot.dashboard.locations.title"));
-        viewAllButton.getElement().setAttribute("aria-controls", LOCATION_LIST_ID);
-        viewAllButton.getElement().setAttribute("aria-expanded", "false");
-        viewAllButton.addClickListener(event -> toggleLocationList());
 
         loadingBar.setIndeterminate(true);
         loadingBar.setVisible(false);
@@ -128,7 +123,7 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         H4 listTitle = new H4(I18n.t("edyra.pilot.dashboard.locations.title"));
         listTitle.addClassName("student-location-map-page__list-title");
 
-        VerticalLayout listSection = new VerticalLayout(listTitle, locationList);
+        VerticalLayout listSection = new VerticalLayout(listTitle, locationList, locationPagination);
         listSection.setPadding(false);
         listSection.setSpacing(false);
         listSection.addClassName("student-location-map-page__list");
@@ -165,7 +160,7 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         summaryBar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         summaryBar.setSpacing(true);
 
-        add(heading, subtitle, summaryBar, locationList, mapContainer);
+        add(heading, subtitle, summaryBar, locationList, locationPagination, mapContainer);
     }
 
     // -----------------------------------------------------------------------
@@ -197,6 +192,9 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
 
     private synchronized void loadLayer(String type, List<?> locations) {
         dataLayers.put(type, locations == null ? List.of() : locations);
+        if (type.equals(selectedLayer)) {
+            currentLocationPage = 0;
+        }
 
         if (activeMap == null) {
             activeMap = new LeafletMap();
@@ -291,13 +289,18 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         }
     }
 
-    private void renderSelectedLocationList(List<?> locations) {
+    private synchronized void renderSelectedLocationList(List<?> locations) {
         locationList.removeAll();
         long totalCount = getTotalCount(locations);
         summary.setText(NumberFormat.getIntegerInstance(Locale.getDefault()).format(totalCount)
                 + " " + layerLabel(selectedLayer));
 
-        locations.forEach(loc -> {
+        int totalPages = (int) Math.ceil((double) locations.size() / LOCATION_PAGE_SIZE);
+        currentLocationPage = totalPages == 0 ? 0
+                : Math.min(currentLocationPage, totalPages - 1);
+        int fromIndex = currentLocationPage * LOCATION_PAGE_SIZE;
+        int toIndex = Math.min(fromIndex + LOCATION_PAGE_SIZE, locations.size());
+        locations.subList(fromIndex, toIndex).forEach(loc -> {
             if (STUDENT_LAYER.equals(selectedLayer) && loc instanceof StudentGeographicStatsDto.LocationCount s) {
                 locationList.add(buildLocationRow(s, totalCount));
             } else if (TEACHER_LAYER.equals(selectedLayer)
@@ -308,12 +311,7 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
             }
         });
 
-        if (presentation != Presentation.FULL_PAGE) {
-            viewAllButton.setVisible(locationList.getComponentCount() > 5);
-            if (viewAllButton.isVisible()) {
-                locationList.add(viewAllButton);
-            }
-        }
+        locationPagination.setPage(currentLocationPage, totalPages);
     }
 
     private long getTotalCount(List<?> locations) {
@@ -400,18 +398,6 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         row.getChildren().filter(c -> c instanceof ProgressBar).map(c -> (ProgressBar) c)
                 .forEach(pb -> pb.getElement().setAttribute("theme", "primary"));
         return row;
-    }
-
-    private void toggleLocationList() {
-        boolean expanded = locationList.getElement().getClassList()
-                .contains("dashboard-location-list--expanded");
-        if (expanded) {
-            locationList.getElement().getClassList().remove("dashboard-location-list--expanded");
-        } else {
-            locationList.addClassName("dashboard-location-list--expanded");
-        }
-        viewAllButton.getElement().setAttribute("aria-expanded", Boolean.toString(!expanded));
-        viewAllButton.setIcon(expanded ? VaadinIcon.ANGLE_DOWN.create() : VaadinIcon.ANGLE_UP.create());
     }
 
     private String popupHtml(StudentGeographicStatsDto.LocationCount location) {

@@ -180,6 +180,23 @@
   width: 100%;
 }
 
+.monthly-grid-header {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: $space-0_5;
+  margin-bottom: $space-0_5;
+}
+
+.monthly-grid-header-cell {
+  min-width: 0;
+  padding: $space-1 0;
+  color: $color-text-muted;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .monthly-grid-inner {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

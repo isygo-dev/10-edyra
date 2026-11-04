@@ -2,6 +2,8 @@ package eu.isygoit.service;
 
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
+import eu.isygoit.enums.IEnumMessageStatus;
+import eu.isygoit.model.Message;
 import eu.isygoit.repository.*;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,9 +11,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -55,6 +60,8 @@ class DashboardStatsServiceTest {
     private TimeTableRepository timeTableRepository;
     @Mock
     private ProjectRepository projectRepository;
+    @Mock
+    private MessageRepository messageRepository;
 
     @InjectMocks
     private DashboardStatsService dashboardStatsService;
@@ -442,6 +449,15 @@ class DashboardStatsServiceTest {
                 .thenReturn(7L);
         when(roomRepository.countByTenantAndStatus(TENANT, eu.isygoit.enums.IEnumRoomStatus.Types.OCCUPIED))
                 .thenReturn(3L);
+        LocalDateTime sentAt = LocalDateTime.of(2026, 11, 3, 10, 15);
+        Message sentMessage = new Message();
+        sentMessage.setSender("STAFF-001");
+        sentMessage.setTitle("Planning update");
+        sentMessage.setSendDate(sentAt);
+        sentMessage.setStatus(IEnumMessageStatus.Types.SENT);
+        when(messageRepository.findByTenantAndStatusOrderByRecent(
+                TENANT, IEnumMessageStatus.Types.SENT, PageRequest.of(0, 6)))
+                .thenReturn(new PageImpl<>(List.of(sentMessage), PageRequest.of(0, 6), 1));
 
         OperationsStatsDto result = dashboardStatsService.getOperationsStats(TENANT);
 
@@ -449,6 +465,34 @@ class DashboardStatsServiceTest {
         assertEquals(5L, result.getActiveProjects());
         assertEquals(45.0, result.getAverageProjectProgress());
         assertEquals(30.0, result.getRoomUtilizationRate(), 0.001);
+        assertEquals(1, result.getRecentActivities().size());
+        OperationsStatsDto.RecentActivity activity = result.getRecentActivities().get(0);
+        assertEquals("STAFF-001", activity.getActor());
+        assertEquals("SENT", activity.getAction());
+        assertEquals("Planning update", activity.getDescription());
+        assertEquals(sentAt, activity.getOccurredAt());
+        assertEquals(0, result.getRecentActivitiesPage());
+        assertEquals(1, result.getRecentActivitiesTotalPages());
+        assertEquals(1, result.getRecentActivitiesTotalElements());
+        assertEquals(6, result.getRecentActivitiesPageSize());
+    }
+
+    @Test
+    void testGetOperationsStatsUsesRequestedActivityPage() {
+        PageRequest requestedPage = PageRequest.of(1, 2);
+        when(messageRepository.findByTenantAndStatusOrderByRecent(
+                TENANT, IEnumMessageStatus.Types.SENT, requestedPage))
+                .thenReturn(new PageImpl<>(List.of(), requestedPage, 5));
+
+        OperationsStatsDto result = dashboardStatsService.getOperationsStats(TENANT, 1, 2);
+
+        assertEquals(1, result.getRecentActivitiesPage());
+        assertEquals(3, result.getRecentActivitiesTotalPages());
+        assertEquals(5, result.getRecentActivitiesTotalElements());
+        assertEquals(2, result.getRecentActivitiesPageSize());
+        assertThrows(IllegalArgumentException.class,
+                () -> dashboardStatsService.getOperationsStats(TENANT, 0,
+                        OperationsStatsDto.MAX_RECENT_ACTIVITIES_PAGE_SIZE + 1));
     }
 
     private EnrollmentRepository.ClassStatusCountView classCount(

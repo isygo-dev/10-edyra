@@ -53,9 +53,11 @@ public interface DashboardStatsServiceApi {
     @GetMapping(path = "/staff", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<DashboardResponseEnvelopeDto<StaffStatsDto>> getStaffStats();
 
-    @Operation(summary = "Get operations statistics")
+    @Operation(summary = "Get operations statistics and a page of recent activity")
     @GetMapping(path = "/operations", produces = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<DashboardResponseEnvelopeDto<OperationsStatsDto>> getOperationsStats();
+    ResponseEntity<DashboardResponseEnvelopeDto<OperationsStatsDto>> getOperationsStats(
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "6") int size);
 
     @Operation(summary = "Get student geographic distribution statistics")
     @GetMapping(path = "/geo/students", produces = MediaType.APPLICATION_JSON_VALUE)

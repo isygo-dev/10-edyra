@@ -420,6 +420,12 @@
   border-block-start: 1px solid var(--lumo-contrast-10pct);
 }
 
+.edyra-dashboard-list-pagination {
+  padding-block: var(--lumo-space-xs);
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+}
+
 // Custom chart legend rows (built by EdyraPilotDashboardStyles.chartLegendRow,
 // used instead of SO Charts' own canvas legend so every dashboard chart gets
 // the same legible, theme-consistent, hoverable legend).

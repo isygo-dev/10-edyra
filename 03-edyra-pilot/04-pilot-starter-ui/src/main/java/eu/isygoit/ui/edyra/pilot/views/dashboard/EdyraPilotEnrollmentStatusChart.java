@@ -16,6 +16,8 @@ import java.util.List;
 
 public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
 
+    private static final int STATUS_PAGE_SIZE = 5;
+    private static final int LEVEL_PAGE_SIZE = 5;
     private static final List<AbstractColor> CHART_COLORS = List.of(
             EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-warning-text-color)"),
             EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-success-text-color)"),
@@ -24,6 +26,11 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
             EdyraPilotDashboardStyles.resolveChartColor("var(--lumo-info-text-color)"));
 
     private final Div chartContainer = new Div();
+    private final EdyraPilotListPagination statusPagination = new EdyraPilotListPagination();
+    private final EdyraPilotListPagination levelPagination = new EdyraPilotListPagination();
+    private EnrollmentStatsDto currentStats;
+    private int currentStatusPage;
+    private int currentLevelPage;
 
     public EdyraPilotEnrollmentStatusChart() {
         setWidthFull();
@@ -37,6 +44,18 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
         chartContainer.addClassName("dashboard-chart-container");
         chartContainer.getStyle().set("padding", "var(--lumo-space-l)");
         add(chartContainer);
+        statusPagination.setPageChangeHandler(page -> {
+            currentStatusPage = page;
+            if (currentStats != null) {
+                render(currentStats);
+            }
+        });
+        levelPagination.setPageChangeHandler(page -> {
+            currentLevelPage = page;
+            if (currentStats != null) {
+                render(currentStats);
+            }
+        });
     }
 
     public void loadStatistics() {
@@ -44,12 +63,16 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
     }
 
     public void loadStatistics(EnrollmentStatsDto stats) {
+        currentStats = stats;
+        currentStatusPage = 0;
+        currentLevelPage = 0;
         render(stats);
     }
 
     private void render(EnrollmentStatsDto stats) {
         chartContainer.removeAll();
         if (stats.getStatusBreakdown() == null || stats.getStatusBreakdown().isEmpty()) {
+            statusPagination.setPage(0, 0);
             chartContainer.add(buildConversionSummary(stats),
                     EdyraPilotDashboardStyles.emptyState(
                             VaadinIcon.CHART, I18n.t("edyra.pilot.dashboard.enrollment.mix.empty")),
@@ -74,16 +97,24 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
         legend.setSpacing(false);
         legend.addClassName("dashboard-chart-legend");
 
-        int colorIndex = 0;
-        for (EnrollmentStatsDto.StatusCount status : stats.getStatusBreakdown()) {
+        List<EnrollmentStatsDto.StatusCount> statuses = stats.getStatusBreakdown();
+        int statusTotalPages = (int) Math.ceil((double) statuses.size() / STATUS_PAGE_SIZE);
+        currentStatusPage = Math.min(currentStatusPage, statusTotalPages - 1);
+        int statusFromIndex = currentStatusPage * STATUS_PAGE_SIZE;
+        int statusToIndex = Math.min(statusFromIndex + STATUS_PAGE_SIZE, statuses.size());
+        for (int colorIndex = statusFromIndex; colorIndex < statusToIndex; colorIndex++) {
+            EnrollmentStatsDto.StatusCount status = statuses.get(colorIndex);
             String label = I18n.t("enrollment.status." + status.getStatus());
-            int paletteIndex = Math.min(colorIndex, CHART_COLORS.size() - 1);
-            labels.add(label);
-            values.add(status.getCount());
             legend.add(EdyraPilotDashboardStyles.chartLegendRow(
-                    label, Long.toString(status.getCount()), paletteIndex));
-            colorIndex++;
+                    label, Long.toString(status.getCount()),
+                    Math.min(colorIndex, CHART_COLORS.size() - 1)));
         }
+        for (EnrollmentStatsDto.StatusCount status : statuses) {
+            labels.add(I18n.t("enrollment.status." + status.getStatus()));
+            values.add(status.getCount());
+        }
+        statusPagination.setPage(currentStatusPage, statusTotalPages);
+        legend.add(statusPagination);
         PieChart statusChart = new PieChart(
                 new CategoryData(labels.toArray(String[]::new)),
                 new Data(values.toArray(Number[]::new)));
@@ -190,6 +221,7 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
 
     private Component buildLevelBreakdown(EnrollmentStatsDto stats) {
         if (stats.getEnrollmentByLevel() == null || stats.getEnrollmentByLevel().isEmpty()) {
+            levelPagination.setPage(0, 0);
             return new Div();
         }
         H5 title = new H5(I18n.t("edyra.pilot.dashboard.enrollment.levels"));
@@ -198,13 +230,21 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
         rows.setPadding(false);
         rows.setSpacing(false);
         rows.add(title);
-        int colorIndex = 0;
-        for (EnrollmentStatsDto.LevelCount level : stats.getEnrollmentByLevel()) {
+        List<EnrollmentStatsDto.LevelCount> levels = stats.getEnrollmentByLevel();
+        int totalPages = (int) Math.ceil((double) levels.size() / LEVEL_PAGE_SIZE);
+        currentLevelPage = Math.min(currentLevelPage, totalPages - 1);
+        int fromIndex = currentLevelPage * LEVEL_PAGE_SIZE;
+        int toIndex = Math.min(fromIndex + LEVEL_PAGE_SIZE, levels.size());
+        for (int index = fromIndex; index < toIndex; index++) {
+            EnrollmentStatsDto.LevelCount level = levels.get(index);
+            int colorIndex = index;
             rows.add(EdyraPilotDashboardStyles.chartLegendRow(
                     level.getLevel() == null ? "—" : level.getLevel(),
-                    Long.toString(level.getCount()), colorIndex++ % CHART_COLORS.size()));
+                    Long.toString(level.getCount()), colorIndex % CHART_COLORS.size()));
         }
         rows.addClassName("edyra-dashboard-level-breakdown");
+        levelPagination.setPage(currentLevelPage, totalPages);
+        rows.add(levelPagination);
         return rows;
     }
 }

@@ -29,6 +29,7 @@ import eu.isygoit.enums.IEnumGradingAggregationMethod;
 import eu.isygoit.enums.IEnumGradingPolicyState;
 import eu.isygoit.enums.IEnumImprovementActionStatus;
 import eu.isygoit.edyra.feign.pilot.PedagogicalFeignService;
+import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
@@ -80,12 +81,19 @@ public class PerformanceView extends VerticalLayout implements HasDynamicTitle {
     public PerformanceView(PedagogicalFeignService service) {
         this.service = service;
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
-        add(new H2("Pedagogical review"),
-                new Paragraph("Manage approved grading rules, record class results, compare periods, "
-                        + "and follow improvement actions. Review figures are provisional until the class "
-                        + "population and every evaluation are complete."));
+        setPadding(false);
+        setSpacing(false);
+        addClassName("performance-view");
+
+        VerticalLayout header = new VerticalLayout();
+        header.setPadding(false);
+        header.setSpacing(false);
+        header.addClassName("performance-header");
+        H2 title = new H2(I18n.t("performance.view.title"));
+        Paragraph subtitle = new Paragraph(I18n.t("performance.view.subtitle"));
+        subtitle.addClassName("performance-subtitle");
+        header.add(title, subtitle);
+        add(header);
 
         add(new H3("Review scope"), period, level, schoolClass, subject, comparedPeriod,
                 new Button("Review", event -> loadReview()), results);
@@ -123,7 +131,7 @@ public class PerformanceView extends VerticalLayout implements HasDynamicTitle {
 
     @Override
     public String getPageTitle() {
-        return "Pedagogical review";
+        return I18n.t("performance.view.title");
     }
 
     private void reloadPolicies() {

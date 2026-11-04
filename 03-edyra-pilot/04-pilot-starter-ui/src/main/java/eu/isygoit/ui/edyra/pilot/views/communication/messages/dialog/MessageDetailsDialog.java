@@ -10,6 +10,7 @@ import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.component.RichTextViewer;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
@@ -142,9 +143,7 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
                 createSection(I18n.t("message.dialog.details.section.general"), infoGrid));
 
         // Content
-        Div contentDiv = new Div();
-        contentDiv.setText(dto.getContent() != null ? dto.getContent() : "");
-        contentDiv.addClassName("detail-content");
+        RichTextViewer contentDiv = new RichTextViewer(dto.getContent());
         addTab(I18n.t("message.field.content"),
                 createSection(I18n.t("message.field.content"), contentDiv));
 

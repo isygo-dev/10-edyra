@@ -399,15 +399,18 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
     }
 
     @Override
-    public ResponseEntity<DashboardResponseEnvelopeDto<OperationsStatsDto>> getOperationsStats() {
+    public ResponseEntity<DashboardResponseEnvelopeDto<OperationsStatsDto>> getOperationsStats(
+            int page, int size) {
+        if (page < 0 || size < 1 || size > OperationsStatsDto.MAX_RECENT_ACTIVITIES_PAGE_SIZE) {
+            throw new IllegalArgumentException("Invalid recent activities page request");
+        }
         List<ProjectDto> activeProjects = store.getProjects().stream()
                 .filter(project -> project.getStatus() == IEnumProjectStatus.Types.IN_PROGRESS)
                 .toList();
         List<OperationsStatsDto.RecentActivity> activities = store.getMessages().stream()
-                .filter(message -> IEnumMessageStatus.Types.SENT.name().equals(message.getStatus()))
+                .filter(message -> message.getStatus() == IEnumMessageStatus.Types.SENT)
                 .sorted(Comparator.comparing(MessageDto::getSendDate,
                         Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(6)
                 .map(message -> OperationsStatsDto.RecentActivity.builder()
                         .actor(message.getSender())
                         .action(IEnumMessageStatus.Types.SENT.name())
@@ -415,6 +418,11 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
                         .occurredAt(message.getSendDate())
                         .build())
                 .toList();
+        long offset = (long) page * size;
+        List<OperationsStatsDto.RecentActivity> pageActivities = offset >= activities.size()
+                ? List.of()
+                : activities.subList((int) offset,
+                        (int) Math.min(offset + size, activities.size()));
         OperationsStatsDto data = OperationsStatsDto.builder()
                 .roomUtilizationRate(0.0)
                 .activeProjects(activeProjects.size())
@@ -423,7 +431,11 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
                         .filter(progress -> progress != null)
                         .mapToInt(Integer::intValue)
                         .average().orElse(0.0))
-                .recentActivities(activities)
+                .recentActivities(pageActivities)
+                .recentActivitiesPage(page)
+                .recentActivitiesTotalPages((int) Math.ceil((double) activities.size() / size))
+                .recentActivitiesTotalElements(activities.size())
+                .recentActivitiesPageSize(size)
                 .build();
         return response(data, null);
     }
