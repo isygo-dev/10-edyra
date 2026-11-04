@@ -33,5 +33,6 @@ public class OperationsStatsDto {
         private String action;
         private String description;
         private java.time.LocalDateTime occurredAt;
+        private List<String> targetGroups;
     }
 }

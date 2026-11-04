@@ -22,6 +22,7 @@ public class TimetableSlotMinDto extends AuditableIdAssignableDto<Long> {
     private DayOfWeek dayOfWeek;
     private LocalTime startTime;
     private LocalTime endTime;
+    private Integer expectedHeadcount;
     private IEnumTimeSlotStatus.Types status;
     private String timetable;
     private String subject;

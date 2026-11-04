@@ -26,11 +26,7 @@ import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * EDYRA Pilot — Gestion des matières (pagination côté serveur).
@@ -63,6 +59,10 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
     // ══════════════════════════════════════════════════════════════
     //  Contract — fetch / render / filter / create
     // ══════════════════════════════════════════════════════════════
+
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "-" : s;
+    }
 
     @Override
     protected PaginatedResponseDto<SubjectMinDto> fetchPage(int page, int size) {
@@ -128,10 +128,6 @@ public class SubjectView extends AbstractPaginatedView<SubjectMinDto> {
 
     private boolean contains(String value, String lower) {
         return value != null && value.toLowerCase().contains(lower);
-    }
-
-    private static String nz(String s) {
-        return s == null || s.isBlank() ? "-" : s;
     }
 
     @Override

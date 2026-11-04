@@ -13,9 +13,9 @@ import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.EdyraPilotGeographicMapComponent;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.StudentLocationStats;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +41,7 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
             new EdyraPilotGeographicMapComponent(
                     EdyraPilotGeographicMapComponent.Presentation.FULL_PAGE);
     private final Button refreshButton;
+    private int pendingTasks = 0;
 
     @Autowired
     public AddressMapView(DashboardStatsServiceApi dashboardStatsService) {
@@ -116,8 +117,6 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
                     checkAllLoaded(ui);
                 }));
     }
-
-    private int pendingTasks = 0;
 
     private synchronized void checkAllLoaded(UI ui) {
         pendingTasks++;

@@ -230,10 +230,10 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
         statsRow.removeAll();
 
         long total = currentItems.size();
-        long custom  = currentItems.stream().filter(g -> g.getKind() == IEnumRecipientKind.Types.CUSTOM_EMAIL).count();
+        long custom = currentItems.stream().filter(g -> g.getKind() == IEnumRecipientKind.Types.CUSTOM_EMAIL).count();
         long student = currentItems.stream().filter(g -> g.getKind() == IEnumRecipientKind.Types.STUDENT).count();
-        long parent  = currentItems.stream().filter(g -> g.getKind() == IEnumRecipientKind.Types.PARENT).count();
-        long staff   = currentItems.stream().filter(g -> g.getKind() == IEnumRecipientKind.Types.STAFF).count();
+        long parent = currentItems.stream().filter(g -> g.getKind() == IEnumRecipientKind.Types.PARENT).count();
+        long staff = currentItems.stream().filter(g -> g.getKind() == IEnumRecipientKind.Types.STAFF).count();
 
         statsRow.add(createStatCard(I18n.t("recipient.group.stats.total"),
                 String.valueOf(total), VaadinIcon.USERS, "primary"));

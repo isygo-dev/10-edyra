@@ -5,10 +5,7 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.model.jakarta.AuditableEntity;
-import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.model.schema.SchemaConstantSize;
-import eu.isygoit.model.schema.SchemaTableConstantName;
-import eu.isygoit.model.schema.SchemaUcConstantName;
+import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -84,6 +81,18 @@ public class Room extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_BUILDING, length = 100)
     private String building;
 
+    @Column(name = SchemaColumnConstantName.C_SITE,
+            length = SchemaConstantSize.CODE)
+    private String site;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = SchemaColumnConstantName.C_SITE,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ROOM_REF_SITE))
+    private SchoolSite siteRef;
+
     @Criteria
     @Builder.Default
     @ColumnDefault("'false'")
@@ -112,4 +121,17 @@ public class Room extends AuditableEntity<Long>
             joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM))
     @Column(name = SchemaColumnConstantName.C_EQUIPMENT, length = 100)
     private List<String> equipment;
+
+    @Builder.Default
+    @ElementCollection
+    @CollectionTable(name = SchemaTableConstantName.T_ROOM_AVAILABILITY,
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM))
+    private List<RoomAvailabilityPeriod> availabilityPeriods = new java.util.ArrayList<>();
+
+    @Builder.Default
+    @ElementCollection
+    @CollectionTable(name = SchemaTableConstantName.T_ROOM_CLOSED_DATES,
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM))
+    @Column(name = SchemaColumnConstantName.C_CLOSED_DATE, nullable = false)
+    private List<java.time.LocalDate> closedDates = new java.util.ArrayList<>();
 }

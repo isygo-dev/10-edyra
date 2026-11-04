@@ -9,7 +9,6 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -23,13 +22,7 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StudentWellbeingFollowUpServiceApi;
-import eu.isygoit.dto.data.AttendanceFollowUpPolicyDto;
-import eu.isygoit.dto.data.RepeatedAttendanceAlertDto;
-import eu.isygoit.dto.data.WellbeingFollowUpActionCreateDto;
-import eu.isygoit.dto.data.WellbeingFollowUpCreateDto;
-import eu.isygoit.dto.data.WellbeingFollowUpDto;
-import eu.isygoit.dto.data.WellbeingFollowUpResolveDto;
-import eu.isygoit.dto.data.WellbeingFollowUpUpdateDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.enums.IEnumFollowUpPolicyState;
 import eu.isygoit.enums.IEnumWellbeingFollowUpStatus;
@@ -395,7 +388,7 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
                 return;
             }
             runMutation(() -> service.addAction(followUp.getId(),
-                    WellbeingFollowUpActionCreateDto.builder().actionText(actionText.getValue()).build()),
+                            WellbeingFollowUpActionCreateDto.builder().actionText(actionText.getValue()).build()),
                     () -> {
                         dialog.close();
                         searchCases();
@@ -407,7 +400,7 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
                 return;
             }
             runMutation(() -> service.resolveCase(followUp.getId(),
-                    WellbeingFollowUpResolveDto.builder().resolutionNotes(resolutionNotes.getValue()).build()),
+                            WellbeingFollowUpResolveDto.builder().resolutionNotes(resolutionNotes.getValue()).build()),
                     () -> {
                         dialog.close();
                         searchCases();

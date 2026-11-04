@@ -1,7 +1,7 @@
 package eu.isygoit.repository;
 
-import eu.isygoit.model.SchoolClass;
 import eu.isygoit.enums.IEnumClassStatus;
+import eu.isygoit.model.SchoolClass;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,10 +31,15 @@ public interface SchoolClassRepository extends JpaPagingAndSortingTenantAndCodeA
 
     interface CapacityClassView {
         String getCode();
+
         String getName();
+
         String getSchoolLevel();
+
         String getSchoolLevelName();
+
         Integer getClassCapacity();
+
         Integer getLevelCapacity();
     }
 }

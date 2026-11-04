@@ -15,5 +15,5 @@ public interface TimetableChangeHistoryRepository
     @Query("select h from TimetableChangeHistory h where lower(h.tenant) = lower(:tenant) " +
             "and h.timetableCode = :timetableCode order by h.changedAt desc")
     List<TimetableChangeHistory> findByTenantAndTimetableCode(@Param("tenant") String tenant,
-                                                               @Param("timetableCode") String timetableCode);
+                                                              @Param("timetableCode") String timetableCode);
 }

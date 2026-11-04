@@ -53,6 +53,7 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_TIME_TABLE_REPLACEMENT_REQUEST = "T_TIME_TABLE_REPLACEMENT_REQUEST";
     String T_TIME_TABLE_CHANGE_HISTORY = "T_TIME_TABLE_CHANGE_HISTORY";
     String T_ROOM = "T_ROOM";
+    String T_SCHOOL_SITE = "T_SCHOOL_SITE";
     String T_RESOURCE = "T_RESOURCE";
     String T_PAYMENT = "T_PAYMENT";
     String T_BUDGET = "T_BUDGET";
@@ -87,6 +88,8 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
      * ================================================================ */
     String T_TEACHER_QUALIFICATIONS = "T_TEACHER_QUALIFICATIONS";
     String T_ROOM_EQUIPMENT = "T_ROOM_EQUIPMENT";
+    String T_ROOM_AVAILABILITY = "T_ROOM_AVAILABILITY";
+    String T_ROOM_CLOSED_DATES = "T_ROOM_CLOSED_DATES";
     String T_SURVEY_TARGET_PROFILES = "T_SURVEY_TARGET_PROFILES";
     String T_QUESTION_OPTIONS = "T_QUESTION_OPTIONS";
     String T_REPORT_RECIPIENTS = "T_REPORT_RECIPIENTS";

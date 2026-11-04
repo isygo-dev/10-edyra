@@ -1,11 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import eu.isygoit.api.DashboardStatsServiceApi;
-import eu.isygoit.dto.data.AddressMapDto;
-import eu.isygoit.dto.data.DashboardResponseEnvelopeDto;
-import eu.isygoit.dto.data.StaffGeographicStatsDto;
-import eu.isygoit.dto.data.StudentGeographicStatsDto;
-import eu.isygoit.dto.data.TeacherGeographicStatsDto;
+import eu.isygoit.dto.data.*;
 import org.springframework.http.ResponseEntity;
 
 import java.util.Comparator;

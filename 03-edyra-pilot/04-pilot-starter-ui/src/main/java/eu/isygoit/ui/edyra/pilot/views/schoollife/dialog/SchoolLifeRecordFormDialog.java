@@ -1,20 +1,16 @@
 package eu.isygoit.ui.edyra.pilot.views.schoollife.dialog;
 
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.textfield.BigDecimalField;
-import com.vaadin.flow.component.textfield.IntegerField;
-import com.vaadin.flow.component.textfield.NumberField;
-import com.vaadin.flow.component.textfield.TextArea;
-import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.textfield.*;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import eu.isygoit.i18n.I18n;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.StudentMinDto;
+import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.StudentPicker;
@@ -23,17 +19,12 @@ import org.springframework.http.ResponseEntity;
 
 import java.math.BigDecimal;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.function.Consumer;
 
 @Slf4j
 public final class SchoolLifeRecordFormDialog<T> extends PilotActionDialog {
-
-    @FunctionalInterface
-    public interface FormConfigurer<T> {
-        void configure(SchoolLifeRecordFormDialog<T> dialog, FormLayout form);
-    }
 
     private final String keyPrefix;
     private final boolean creating;
@@ -43,7 +34,6 @@ public final class SchoolLifeRecordFormDialog<T> extends PilotActionDialog {
     private final BiFunction<Long, T, ResponseEntity<T>> updateAction;
     private final Consumer<Boolean> loading;
     private final Function<T, Long> idGetter;
-
     public SchoolLifeRecordFormDialog(String keyPrefix, String sectionKey, VaadinIcon icon, Class<T> beanType,
                                       T original, Supplier<T> factory,
                                       Function<T, ResponseEntity<T>> createAction,
@@ -177,8 +167,8 @@ public final class SchoolLifeRecordFormDialog<T> extends PilotActionDialog {
     }
 
     public <E extends Enum<E>> ComboBox<E> addEnumField(FormLayout form, String property, String labelKey,
-                                                       String requiredMessageKey, Class<E> enumType,
-                                                       String translationPrefix) {
+                                                        String requiredMessageKey, Class<E> enumType,
+                                                        String translationPrefix) {
         ComboBox<E> field = new ComboBox<>(I18n.t(labelKey));
         field.setItems(enumType.getEnumConstants());
         field.setItemLabelGenerator(value -> I18n.t(translationPrefix + value.name()));
@@ -198,7 +188,7 @@ public final class SchoolLifeRecordFormDialog<T> extends PilotActionDialog {
                     : updateAction.apply(idGetter.apply(value), value);
             if (response == null || !response.getStatusCode().is2xxSuccessful()) {
                 append(I18n.t(keyPrefix + (creating
-                        ? ".dialog.create.error" : ".dialog.update.error"),
+                                ? ".dialog.create.error" : ".dialog.update.error"),
                         response == null ? "no response" : "HTTP " + response.getStatusCode().value()));
                 return false;
             }
@@ -216,6 +206,11 @@ public final class SchoolLifeRecordFormDialog<T> extends PilotActionDialog {
         } finally {
             loading.accept(false);
         }
+    }
+
+    @FunctionalInterface
+    public interface FormConfigurer<T> {
+        void configure(SchoolLifeRecordFormDialog<T> dialog, FormLayout form);
     }
 
 }

@@ -61,6 +61,15 @@ public class RecipientGroupDetailsViewDialog extends PilotDetailsDialog {
      * Code → name resolution
      * ══════════════════════════════════════════════════════════════ */
 
+    private static String formatList(List<String> codes, Function<String, String> formatter) {
+        if (codes == null || codes.isEmpty()) return "-";
+        return codes.stream().map(formatter).collect(Collectors.joining(", "));
+    }
+
+    private static String joinOrDash(List<String> list) {
+        return list == null || list.isEmpty() ? "-" : String.join(", ", list);
+    }
+
     private void ensureLookups() {
         if (levelService != null) {
             try {
@@ -104,6 +113,10 @@ public class RecipientGroupDetailsViewDialog extends PilotDetailsDialog {
         return (name != null && !name.isBlank()) ? name + " (" + code + ")" : code;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Layout
+     * ══════════════════════════════════════════════════════════════ */
+
     /**
      * Renders a single class code as {@code Name (CODE)} — same fallback as
      * {@link #formatLevel(String)}.
@@ -113,15 +126,6 @@ public class RecipientGroupDetailsViewDialog extends PilotDetailsDialog {
         String name = classNameByCode.get(code);
         return (name != null && !name.isBlank()) ? name + " (" + code + ")" : code;
     }
-
-    private static String formatList(List<String> codes, Function<String, String> formatter) {
-        if (codes == null || codes.isEmpty()) return "-";
-        return codes.stream().map(formatter).collect(Collectors.joining(", "));
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Layout
-     * ══════════════════════════════════════════════════════════════ */
 
     private void buildContent() {
         Div idGrid = createDetailGrid();
@@ -166,9 +170,5 @@ public class RecipientGroupDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("recipient.group.dialog.details.section.audience"), audience));
 
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
-    }
-
-    private static String joinOrDash(List<String> list) {
-        return list == null || list.isEmpty() ? "-" : String.join(", ", list);
     }
 }

@@ -139,6 +139,7 @@ public class MockStore {
     final AtomicLong subjectIdGen = new AtomicLong(1L);
     final AtomicLong teacherIdGen = new AtomicLong(1L);
     final AtomicLong roomIdGen = new AtomicLong(1L);
+    final AtomicLong schoolSiteIdGen = new AtomicLong(1L);
     final AtomicLong resourceIdGen = new AtomicLong(1L);
     final AtomicLong budgetIdGen = new AtomicLong(1L);
     final AtomicLong lineItemIdGen = new AtomicLong(1L);
@@ -193,6 +194,7 @@ public class MockStore {
     final List<SubjectDto> subjects = new ArrayList<>();
     final List<TeacherDto> teachers = new ArrayList<>();
     final List<RoomDto> rooms = new ArrayList<>();
+    final List<SchoolSiteDto> schoolSites = new ArrayList<>();
     final List<ResourceDto> resources = new ArrayList<>();
     final List<BudgetDto> budgets = new ArrayList<>();
     final List<BudgetLineItemDto> budgetLineItems = new ArrayList<>();
@@ -313,6 +315,7 @@ public class MockStore {
         initAcademicPeriods();
         initSchoolClasses();
         initSubjectsAndTeachers();
+        initSchoolSites();
         initRoomsAndResources();
         initStaff();
         initParentsAndStudents();
@@ -897,6 +900,25 @@ public class MockStore {
      * ROOMS & RESOURCES
      * ════════════════════════════════════════════════════════════════ */
 
+    private void initSchoolSites() {
+        schoolSites.add(SchoolSiteDto.builder()
+                .id(schoolSiteIdGen.getAndIncrement())
+                .code("SITE000001")
+                .name("École principale")
+                .address("1 rue de l'École")
+                .city("Bordeaux")
+                .timeZone("Europe/Paris")
+                .build());
+        schoolSites.add(SchoolSiteDto.builder()
+                .id(schoolSiteIdGen.getAndIncrement())
+                .code("SITE000002")
+                .name("Annexe scolaire")
+                .address("12 avenue des Écoles")
+                .city("Bordeaux")
+                .timeZone("Europe/Paris")
+                .build());
+    }
+
     private void initRoomsAndResources() {
         for (int i = 0; i < TOTAL_CLASSES; i++) {
             room("SALLE-" + (101 + i), "Salle " + (101 + i),
@@ -983,6 +1005,7 @@ public class MockStore {
                 .id(roomIdGen.getAndIncrement())
                 .code(code).name(name).type(type).capacity(capacity)
                 .floor(floor).building(building).description(name)
+                .site("Bâtiment A".equals(building) ? "SITE000001" : "SITE000002")
                 .hasProjector(projector).hasWhiteboard(whiteboard).hasWiFi(wifi)
                 .status(IEnumRoomStatus.Types.AVAILABLE)
                 .equipment(new ArrayList<>(equipment))

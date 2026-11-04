@@ -1,10 +1,10 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
+import com.vaadin.flow.component.AttachEvent;
+import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.DetachEvent;
-import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
@@ -14,19 +14,19 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.shared.Registration;
 import eu.isygoit.api.DailyBriefServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.DailyBriefDto;
 import eu.isygoit.dto.data.DailyBriefItemDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
-import com.vaadin.flow.shared.Registration;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.concurrent.CompletionException;
 

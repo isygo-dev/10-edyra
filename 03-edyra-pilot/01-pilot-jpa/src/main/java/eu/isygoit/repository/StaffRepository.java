@@ -27,8 +27,11 @@ public interface StaffRepository extends JpaPagingAndSortingTenantAndCodeAssigna
 
     interface StaffLocationCountView {
         String getCity();
+
         String getPostalCode();
+
         String getCountry();
+
         long getCount();
     }
 }

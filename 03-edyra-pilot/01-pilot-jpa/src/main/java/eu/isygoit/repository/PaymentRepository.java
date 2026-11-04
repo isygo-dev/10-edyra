@@ -23,6 +23,7 @@ public interface PaymentRepository extends JpaPagingAndSortingTenantAndCodeAssig
 
     interface FinanceComparisonRevenueView {
         Double getAmount();
+
         Long getPaymentCount();
     }
 }

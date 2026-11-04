@@ -1,14 +1,9 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.AcademicGradingPolicyCreateDto;
-import eu.isygoit.dto.data.AcademicAssessmentResultCreateDto;
-import eu.isygoit.dto.data.ImprovementActionCreateDto;
-import eu.isygoit.dto.data.ImprovementActionStatusUpdateDto;
-import eu.isygoit.dto.data.PedagogicalAssessmentCreateDto;
-import eu.isygoit.dto.data.PedagogicalReviewDto;
+import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumGradingAggregationMethod;
 import eu.isygoit.enums.IEnumGradingPolicyState;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumImprovementActionStatus;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
@@ -327,8 +322,8 @@ class PedagogicalReviewServiceTest {
                         .status(IEnumImprovementActionStatus.Types.IN_PROGRESS).build()).getStatus());
         ResponseStatusException failure = assertThrows(ResponseStatusException.class,
                 () -> service.updateActionStatus("school-a", 77L,
-                ImprovementActionStatusUpdateDto.builder()
-                        .status(IEnumImprovementActionStatus.Types.COMPLETED).build()));
+                        ImprovementActionStatusUpdateDto.builder()
+                                .status(IEnumImprovementActionStatus.Types.COMPLETED).build()));
         assertEquals("No assessments are recorded for the requested period and scope", failure.getReason());
         verify(actions, times(2)).save(any(PedagogicalImprovementAction.class));
         assertThrows(ResponseStatusException.class, () -> service.updateActionStatus("school-a", 77L,

@@ -16,9 +16,9 @@ public class CacheConfig {
     @Bean
     public CacheManager cacheManager() {
         CaffeineCacheManager cacheManager = new CaffeineCacheManager(
-                "dashboard_executive", 
-                "dashboard_enrollment", 
-                "dashboard_finance", 
+                "dashboard_executive",
+                "dashboard_enrollment",
+                "dashboard_finance",
                 "dashboard_staff"
         );
         cacheManager.setCaffeine(Caffeine.newBuilder()

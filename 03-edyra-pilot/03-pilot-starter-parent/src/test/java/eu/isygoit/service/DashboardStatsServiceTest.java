@@ -5,7 +5,6 @@ import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.model.Message;
 import eu.isygoit.repository.*;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -13,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -30,6 +30,7 @@ import static org.mockito.Mockito.when;
 
 class DashboardStatsServiceTest {
 
+    private final String TENANT = "test-tenant";
     @Mock
     private StudentRepository studentRepository;
     @Mock
@@ -62,11 +63,8 @@ class DashboardStatsServiceTest {
     private ProjectRepository projectRepository;
     @Mock
     private MessageRepository messageRepository;
-
     @InjectMocks
     private DashboardStatsService dashboardStatsService;
-
-    private final String TENANT = "test-tenant";
 
     @BeforeEach
     void setUp() {
@@ -228,11 +226,11 @@ class DashboardStatsServiceTest {
     @Test
     void testGetFinanceStats() {
         when(paymentRepository.sumAmountByTenant(anyString(), any(), any())).thenReturn(5000.0, 2500.0);
-        
+
         BudgetRepository.BudgetSummaryView summary = mock(BudgetRepository.BudgetSummaryView.class);
         when(summary.getPlanned()).thenReturn(new BigDecimal("10000"));
         when(summary.getActual()).thenReturn(new BigDecimal("6000"));
-        
+
         when(budgetRepository.findSummaryByTenant(TENANT)).thenReturn(summary);
         when(budgetRepository.findTrendsByTenant(TENANT)).thenReturn(Collections.emptyList());
 
@@ -454,6 +452,7 @@ class DashboardStatsServiceTest {
         sentMessage.setSender("STAFF-001");
         sentMessage.setTitle("Planning update");
         sentMessage.setSendDate(sentAt);
+        sentMessage.setTargetGroups(List.of("PARENTS"));
         sentMessage.setStatus(IEnumMessageStatus.Types.SENT);
         when(messageRepository.findByTenantAndStatusOrderByRecent(
                 TENANT, IEnumMessageStatus.Types.SENT, PageRequest.of(0, 6)))
@@ -471,6 +470,7 @@ class DashboardStatsServiceTest {
         assertEquals("SENT", activity.getAction());
         assertEquals("Planning update", activity.getDescription());
         assertEquals(sentAt, activity.getOccurredAt());
+        assertEquals(List.of("PARENTS"), activity.getTargetGroups());
         assertEquals(0, result.getRecentActivitiesPage());
         assertEquals(1, result.getRecentActivitiesTotalPages());
         assertEquals(1, result.getRecentActivitiesTotalElements());

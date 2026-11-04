@@ -49,8 +49,14 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
     private final Span summary = new Span();
     private final Select<String> typeFilter = new Select<>();
     private final ProgressBar loadingBar = new ProgressBar();
+    private final java.util.Map<String, List<?>> dataLayers = new java.util.HashMap<>();
     private String selectedLayer = STUDENT_LAYER;
     private int currentLocationPage;
+
+    // -----------------------------------------------------------------------
+    // Layout construction
+    // -----------------------------------------------------------------------
+    private LeafletMap activeMap;
 
     public EdyraPilotGeographicMapComponent(Presentation presentation) {
         this.presentation = presentation;
@@ -100,7 +106,7 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
     }
 
     // -----------------------------------------------------------------------
-    // Layout construction
+    // Public API
     // -----------------------------------------------------------------------
 
     private void buildFullPage() {
@@ -162,10 +168,6 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
 
         add(heading, subtitle, summaryBar, locationList, locationPagination, mapContainer);
     }
-
-    // -----------------------------------------------------------------------
-    // Public API
-    // -----------------------------------------------------------------------
 
     public void setLoading(boolean loading) {
         if (presentation == Presentation.FULL_PAGE) {
@@ -243,9 +245,6 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         fitMapToLocations(activeMap, locations);
         renderSelectedLocationList(locations);
     }
-
-    private LeafletMap activeMap;
-    private final java.util.Map<String, List<?>> dataLayers = new java.util.HashMap<>();
 
     private boolean hasValidCoords(Double lat, Double lon) {
         return lat != null && lon != null

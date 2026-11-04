@@ -22,6 +22,7 @@ public interface TimeTableSlotRepository extends JpaPagingAndSortingRepository<T
 
     interface DepartmentWorkloadView {
         String getDepartment();
+
         Double getAvgHours();
     }
 }

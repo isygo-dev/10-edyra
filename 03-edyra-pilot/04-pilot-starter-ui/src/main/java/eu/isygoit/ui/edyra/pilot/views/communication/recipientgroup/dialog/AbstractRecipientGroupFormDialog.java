@@ -83,13 +83,22 @@ abstract class AbstractRecipientGroupFormDialog extends PilotActionDialog {
         this.classService = classService;
     }
 
-    abstract RecipientGroupDto target();
+    private static String label(String code, String name) {
+        if (name != null && !name.isBlank()) return name;
+        return code == null ? "" : code;
+    }
 
-    abstract Long persist(RecipientGroupDto dto);
+    private static String blankToNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
+    }
 
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */
+
+    abstract RecipientGroupDto target();
+
+    abstract Long persist(RecipientGroupDto dto);
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
@@ -101,6 +110,10 @@ abstract class AbstractRecipientGroupFormDialog extends PilotActionDialog {
         kindCombo.addValueChangeListener(e -> onKindChanged(e.getValue()));
         scopeCombo.addValueChangeListener(e -> updateAudienceVisibility());
     }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Cascade
+     * ══════════════════════════════════════════════════════════════ */
 
     private VerticalLayout buildIdentitySection() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -191,7 +204,7 @@ abstract class AbstractRecipientGroupFormDialog extends PilotActionDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * Cascade
+     * Lookup
      * ══════════════════════════════════════════════════════════════ */
 
     private void onKindChanged(IEnumRecipientKind.Types kind) {
@@ -218,17 +231,13 @@ abstract class AbstractRecipientGroupFormDialog extends PilotActionDialog {
         IEnumAudienceScope.Types scope = scopeCombo.getValue();
 
         boolean isCustom = kind == IEnumRecipientKind.Types.CUSTOM_EMAIL;
-        boolean isLevel  = !isCustom && scope == IEnumAudienceScope.Types.LEVEL;
-        boolean isClass  = !isCustom && scope == IEnumAudienceScope.Types.CLASS;
+        boolean isLevel = !isCustom && scope == IEnumAudienceScope.Types.LEVEL;
+        boolean isClass = !isCustom && scope == IEnumAudienceScope.Types.CLASS;
 
         schoolLevelsPicker.setVisible(isLevel);
         schoolClassesPicker.setVisible(isClass);
         emailsField.setVisible(isCustom);
     }
-
-    /* ══════════════════════════════════════════════════════════════
-     * Lookup
-     * ══════════════════════════════════════════════════════════════ */
 
     private List<SchoolLevelMinDto> loadSchoolLevels() {
         if (levelService == null) return List.of();
@@ -241,6 +250,10 @@ abstract class AbstractRecipientGroupFormDialog extends PilotActionDialog {
         }
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * DTO ↔ form
+     * ══════════════════════════════════════════════════════════════ */
+
     private List<SchoolClassMinDto> loadSchoolClasses() {
         if (classService == null) return List.of();
         try {
@@ -251,15 +264,6 @@ abstract class AbstractRecipientGroupFormDialog extends PilotActionDialog {
             return List.of();
         }
     }
-
-    private static String label(String code, String name) {
-        if (name != null && !name.isBlank()) return name;
-        return code == null ? "" : code;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-     * DTO ↔ form
-     * ══════════════════════════════════════════════════════════════ */
 
     final void fillFrom(RecipientGroupDto dto) {
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
@@ -341,10 +345,6 @@ abstract class AbstractRecipientGroupFormDialog extends PilotActionDialog {
             dto.setSchoolClasses(List.of());
             dto.setEmails(List.of());
         }
-    }
-
-    private static String blankToNull(String v) {
-        return v == null || v.isBlank() ? null : v.trim();
     }
 
     private boolean isValid() {

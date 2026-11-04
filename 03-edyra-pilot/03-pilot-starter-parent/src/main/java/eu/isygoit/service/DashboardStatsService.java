@@ -1,11 +1,7 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.data.*;
-import eu.isygoit.enums.IEnumClassStatus;
-import eu.isygoit.enums.IEnumEnrollmentStatus;
-import eu.isygoit.enums.IEnumLineType;
-import eu.isygoit.enums.IEnumMessageStatus;
-import eu.isygoit.enums.IEnumRoomStatus;
+import eu.isygoit.enums.*;
 import eu.isygoit.model.Message;
 import eu.isygoit.repository.*;
 import eu.isygoit.repository.StudentRepository.StudentLocationCountView;
@@ -22,12 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -78,6 +69,39 @@ public class DashboardStatsService {
     private ProjectRepository projectRepository;
     @Autowired
     private MessageRepository messageRepository;
+
+    private static Integer positiveCapacity(Integer capacity) {
+        return capacity != null && capacity > 0 ? capacity : null;
+    }
+
+    private static long safeCount(Long count) {
+        return count == null ? 0 : count;
+    }
+
+    private static Double occupancy(long count, Integer capacity) {
+        if (capacity == null || capacity <= 0) {
+            return null;
+        }
+        return Math.round(count * 10000.0 / capacity) / 100.0;
+    }
+
+    private static EnrollmentCapacityReportDto.CapacityAlert alert(
+            Integer capacity, long confirmed, long pending, int thresholdPercent) {
+        if (capacity == null || capacity <= 0) {
+            return EnrollmentCapacityReportDto.CapacityAlert.UNKNOWN;
+        }
+        long projected = confirmed + pending;
+        if (projected > capacity) {
+            return EnrollmentCapacityReportDto.CapacityAlert.OVER_CAPACITY;
+        }
+        if (projected == capacity) {
+            return EnrollmentCapacityReportDto.CapacityAlert.AT_CAPACITY;
+        }
+        if (projected * 100.0 / capacity >= thresholdPercent) {
+            return EnrollmentCapacityReportDto.CapacityAlert.NEAR_CAPACITY;
+        }
+        return EnrollmentCapacityReportDto.CapacityAlert.NORMAL;
+    }
 
     @Cacheable(value = "dashboard_executive", key = "#tenant + '_' + T(java.time.LocalDate).now()")
     public ExecutiveOverviewStatsDto getExecutiveOverview(String tenant) {
@@ -222,12 +246,12 @@ public class DashboardStatsService {
         Double usedPct = planned == null || actual == null || planned.compareTo(BigDecimal.ZERO) <= 0
                 ? null
                 : actual.multiply(BigDecimal.valueOf(100))
-                        .divide(planned, 2, RoundingMode.HALF_UP).doubleValue();
+                .divide(planned, 2, RoundingMode.HALF_UP).doubleValue();
         Double revenueChange = revenue == null || previousRevenue == null
                 || previousRevenue.compareTo(BigDecimal.ZERO) == 0
                 ? null
                 : revenue.subtract(previousRevenue).multiply(BigDecimal.valueOf(100))
-                        .divide(previousRevenue, 2, RoundingMode.HALF_UP).doubleValue();
+                .divide(previousRevenue, 2, RoundingMode.HALF_UP).doubleValue();
 
         return FinanceStatsDto.builder()
                 .totalRevenue(revenue)
@@ -315,7 +339,7 @@ public class DashboardStatsService {
         return variance == null || planned == null || planned.compareTo(BigDecimal.ZERO) == 0
                 ? null
                 : variance.multiply(BigDecimal.valueOf(100))
-                        .divide(planned, 2, RoundingMode.HALF_UP);
+                .divide(planned, 2, RoundingMode.HALF_UP);
     }
 
     public StaffStatsDto getStaffStats(String tenant) {
@@ -354,6 +378,7 @@ public class DashboardStatsService {
                         .action(IEnumMessageStatus.Types.SENT.name())
                         .description(message.getTitle())
                         .occurredAt(message.getSendDate())
+                        .targetGroups(message.getTargetGroups())
                         .build())
                 .toList();
         return OperationsStatsDto.builder()
@@ -425,37 +450,37 @@ public class DashboardStatsService {
                 .build();
     }
 
-    private static Integer positiveCapacity(Integer capacity) {
-        return capacity != null && capacity > 0 ? capacity : null;
+    private long calculatePendingTasks(String tenant) {
+        List<EnrollmentRepository.StatusCountView> counts = enrollmentRepository.countByStatus(tenant);
+        return counts.stream()
+                .filter(v -> IEnumEnrollmentStatus.Types.PROMISE.name().equals(v.getStatus()) ||
+                        IEnumEnrollmentStatus.Types.PRE_ENROLLED.name().equals(v.getStatus()) ||
+                        IEnumEnrollmentStatus.Types.WAITING_LIST.name().equals(v.getStatus()))
+                .mapToLong(EnrollmentRepository.StatusCountView::getCount)
+                .sum();
     }
 
-    private static long safeCount(Long count) {
-        return count == null ? 0 : count;
+    private EnrollmentSummary summarizeEnrollments(List<EnrollmentRepository.StatusCountView> counts) {
+        long total = 0;
+        long confirmed = 0;
+        for (EnrollmentRepository.StatusCountView count : counts) {
+            long value = count.getCount() == null ? 0 : count.getCount();
+            total += value;
+            if (IEnumEnrollmentStatus.Types.CONFIRMED.name().equals(count.getStatus())
+                    || IEnumEnrollmentStatus.Types.PAID.name().equals(count.getStatus())
+                    || IEnumEnrollmentStatus.Types.PARTIALLY_PAID.name().equals(count.getStatus())) {
+                confirmed += value;
+            }
+        }
+        return new EnrollmentSummary(total, confirmed, total == 0 ? null : confirmed / (double) total);
     }
 
-    private static Double occupancy(long count, Integer capacity) {
-        if (capacity == null || capacity <= 0) {
-            return null;
-        }
-        return Math.round(count * 10000.0 / capacity) / 100.0;
+    private double rate(long numerator, long denominator) {
+        return denominator == 0 ? 0.0 : numerator * 100.0 / denominator;
     }
 
-    private static EnrollmentCapacityReportDto.CapacityAlert alert(
-            Integer capacity, long confirmed, long pending, int thresholdPercent) {
-        if (capacity == null || capacity <= 0) {
-            return EnrollmentCapacityReportDto.CapacityAlert.UNKNOWN;
-        }
-        long projected = confirmed + pending;
-        if (projected > capacity) {
-            return EnrollmentCapacityReportDto.CapacityAlert.OVER_CAPACITY;
-        }
-        if (projected == capacity) {
-            return EnrollmentCapacityReportDto.CapacityAlert.AT_CAPACITY;
-        }
-        if (projected * 100.0 / capacity >= thresholdPercent) {
-            return EnrollmentCapacityReportDto.CapacityAlert.NEAR_CAPACITY;
-        }
-        return EnrollmentCapacityReportDto.CapacityAlert.NORMAL;
+    private BigDecimal amount(Double value) {
+        return value == null ? null : BigDecimal.valueOf(value);
     }
 
     private static class EnrollmentCounts {
@@ -594,39 +619,6 @@ public class DashboardStatsService {
                     .enrollmentCountsByStatus(counts.statusBreakdown())
                     .build();
         }
-    }
-
-    private long calculatePendingTasks(String tenant) {
-        List<EnrollmentRepository.StatusCountView> counts = enrollmentRepository.countByStatus(tenant);
-        return counts.stream()
-                .filter(v -> IEnumEnrollmentStatus.Types.PROMISE.name().equals(v.getStatus()) ||
-                             IEnumEnrollmentStatus.Types.PRE_ENROLLED.name().equals(v.getStatus()) ||
-                             IEnumEnrollmentStatus.Types.WAITING_LIST.name().equals(v.getStatus()))
-                .mapToLong(EnrollmentRepository.StatusCountView::getCount)
-                .sum();
-    }
-
-    private EnrollmentSummary summarizeEnrollments(List<EnrollmentRepository.StatusCountView> counts) {
-        long total = 0;
-        long confirmed = 0;
-        for (EnrollmentRepository.StatusCountView count : counts) {
-            long value = count.getCount() == null ? 0 : count.getCount();
-            total += value;
-            if (IEnumEnrollmentStatus.Types.CONFIRMED.name().equals(count.getStatus())
-                    || IEnumEnrollmentStatus.Types.PAID.name().equals(count.getStatus())
-                    || IEnumEnrollmentStatus.Types.PARTIALLY_PAID.name().equals(count.getStatus())) {
-                confirmed += value;
-            }
-        }
-        return new EnrollmentSummary(total, confirmed, total == 0 ? null : confirmed / (double) total);
-    }
-
-    private double rate(long numerator, long denominator) {
-        return denominator == 0 ? 0.0 : numerator * 100.0 / denominator;
-    }
-
-    private BigDecimal amount(Double value) {
-        return value == null ? null : BigDecimal.valueOf(value);
     }
 
     private record EnrollmentSummary(long total, long confirmed, Double yield) {

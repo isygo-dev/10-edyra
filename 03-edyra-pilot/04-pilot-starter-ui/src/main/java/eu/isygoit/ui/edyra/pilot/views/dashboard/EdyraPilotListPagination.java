@@ -15,7 +15,8 @@ final class EdyraPilotListPagination extends HorizontalLayout {
     private final Button previousButton = new Button(VaadinIcon.ANGLE_LEFT.create());
     private final Button nextButton = new Button(VaadinIcon.ANGLE_RIGHT.create());
     private final Span pageLabel = new Span();
-    private IntConsumer pageChangeHandler = page -> { };
+    private IntConsumer pageChangeHandler = page -> {
+    };
     private int currentPage;
     private int totalPages;
     private boolean loading;
@@ -43,7 +44,8 @@ final class EdyraPilotListPagination extends HorizontalLayout {
     }
 
     void setPageChangeHandler(IntConsumer pageChangeHandler) {
-        this.pageChangeHandler = pageChangeHandler == null ? page -> { } : pageChangeHandler;
+        this.pageChangeHandler = pageChangeHandler == null ? page -> {
+        } : pageChangeHandler;
     }
 
     void setPage(int currentPage, int totalPages) {

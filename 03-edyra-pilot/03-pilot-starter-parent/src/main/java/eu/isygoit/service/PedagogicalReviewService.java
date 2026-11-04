@@ -1,9 +1,9 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumGradingAggregationMethod;
 import eu.isygoit.enums.IEnumGradingPolicyState;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumImprovementActionStatus;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
@@ -39,15 +39,15 @@ public class PedagogicalReviewService {
     private final StaffRepository staffRepository;
 
     public PedagogicalReviewService(AcademicGradingPolicyRepository policyRepository,
-                                   PedagogicalAssessmentRepository assessmentRepository,
-                                   AcademicAssessmentResultRepository resultRepository,
-                                   PedagogicalImprovementActionRepository actionRepository,
-                                   AcademicPeriodRepository periodRepository,
-                                   SchoolLevelRepository levelRepository,
-                                   SchoolClassRepository classRepository,
-                                   SubjectRepository subjectRepository,
-                                   StudentRepository studentRepository,
-                                   StaffRepository staffRepository) {
+                                    PedagogicalAssessmentRepository assessmentRepository,
+                                    AcademicAssessmentResultRepository resultRepository,
+                                    PedagogicalImprovementActionRepository actionRepository,
+                                    AcademicPeriodRepository periodRepository,
+                                    SchoolLevelRepository levelRepository,
+                                    SchoolClassRepository classRepository,
+                                    SubjectRepository subjectRepository,
+                                    StudentRepository studentRepository,
+                                    StaffRepository staffRepository) {
         this.policyRepository = policyRepository;
         this.assessmentRepository = assessmentRepository;
         this.resultRepository = resultRepository;
@@ -383,7 +383,7 @@ public class PedagogicalReviewService {
                         .divide(BigDecimal.valueOf(byStudent.size()), 2, RoundingMode.HALF_UP),
                 byStudent.keySet(), expectedPopulation, completenessReason == null, completenessReason,
                 assessments.stream().map(a -> policies.get(a.getGradingPolicyId()).getName())
-                .distinct().collect(Collectors.joining(", ")),
+                        .distinct().collect(Collectors.joining(", ")),
                 externalBenchmarks);
     }
 
@@ -429,7 +429,7 @@ public class PedagogicalReviewService {
     }
 
     private boolean isComplete(Map<String, List<NormalizedResult>> byStudent,
-                                List<PedagogicalAssessment> assessments) {
+                               List<PedagogicalAssessment> assessments) {
         Set<String> expected = assessments.stream().map(PedagogicalAssessment::getComparisonKey)
                 .map(this::normalizedCode).collect(Collectors.toSet());
         return byStudent.values().stream().allMatch(values ->

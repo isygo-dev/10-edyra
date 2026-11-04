@@ -60,6 +60,14 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
      * Lookups
      * ══════════════════════════════════════════════════════════════ */
 
+    private static String dateTime(LocalDateTime value) {
+        return value != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(value)) : "-";
+    }
+
+    private static String joinOrDash(List<String> list) {
+        return list == null || list.isEmpty() ? "-" : String.join(", ", list);
+    }
+
     private void ensureLookups() {
         if (staffService != null) {
             try {
@@ -90,7 +98,9 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
         }
     }
 
-    /** {@code firstName lastName (CODE)} — fallback to raw code. */
+    /**
+     * {@code firstName lastName (CODE)} — fallback to raw code.
+     */
     private String formatStaff(String code) {
         if (code == null || code.isBlank()) return "-";
         StaffMinDto s = staffByCode.get(code);
@@ -101,7 +111,9 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
         return name.isEmpty() ? code : name + " (" + code + ")";
     }
 
-    /** {@code name (CODE)} — fallback to raw code. */
+    /**
+     * {@code name (CODE)} — fallback to raw code.
+     */
     private String formatGroup(String code) {
         if (code == null || code.isBlank()) return "-";
         String name = groupNameByCode.get(code);
@@ -111,14 +123,6 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
     private String formatGroups(List<String> codes) {
         if (codes == null || codes.isEmpty()) return "-";
         return codes.stream().map(this::formatGroup).collect(Collectors.joining(", "));
-    }
-
-    private static String dateTime(LocalDateTime value) {
-        return value != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(value)) : "-";
-    }
-
-    private static String joinOrDash(List<String> list) {
-        return list == null || list.isEmpty() ? "-" : String.join(", ", list);
     }
 
     /* ══════════════════════════════════════════════════════════════

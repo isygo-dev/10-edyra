@@ -2,15 +2,10 @@ package eu.isygoit.controller;
 
 import eu.isygoit.api.AdmissionCampaignAnalysisServiceApi;
 import eu.isygoit.com.rest.controller.impl.ControllerUtils;
-import eu.isygoit.dto.data.AdmissionCampaignAnalysisDto;
-import eu.isygoit.dto.data.AdmissionContactUpdateDto;
-import eu.isygoit.dto.data.AdmissionProspectCreateDto;
-import eu.isygoit.dto.data.AdmissionProspectDto;
-import eu.isygoit.dto.data.AdmissionStageChangeDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.service.AdmissionCampaignService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;

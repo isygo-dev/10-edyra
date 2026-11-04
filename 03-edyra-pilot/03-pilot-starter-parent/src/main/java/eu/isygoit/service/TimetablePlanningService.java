@@ -1,42 +1,18 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.TimetableChangeHistoryDto;
-import eu.isygoit.dto.data.TimetableConflictDto;
-import eu.isygoit.dto.data.TimetableReplacementCandidateDto;
-import eu.isygoit.dto.data.TimetableReplacementDecisionDto;
-import eu.isygoit.dto.data.TimetableReplacementRequestCreateDto;
-import eu.isygoit.dto.data.TimetableReplacementRequestDto;
-import eu.isygoit.dto.data.TimetableValidationDto;
-import eu.isygoit.enums.IEnumClassStatus;
-import eu.isygoit.enums.IEnumRoomStatus;
-import eu.isygoit.enums.IEnumTeacherStatus;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
-import eu.isygoit.enums.IEnumTimetableChangeType;
-import eu.isygoit.enums.IEnumTimetableReplacementStatus;
-import eu.isygoit.enums.IEnumTimetableStatus;
-import eu.isygoit.model.Room;
-import eu.isygoit.model.SchoolClass;
-import eu.isygoit.model.Staff;
-import eu.isygoit.model.Teacher;
-import eu.isygoit.model.TimeTable;
-import eu.isygoit.model.TimeTableSlot;
-import eu.isygoit.model.TimetableChangeHistory;
-import eu.isygoit.model.TimetableReplacementRequest;
-import eu.isygoit.repository.RoomRepository;
-import eu.isygoit.repository.SchoolClassRepository;
-import eu.isygoit.repository.StudentRepository;
-import eu.isygoit.repository.TeacherRepository;
-import eu.isygoit.repository.TimeTableRepository;
-import eu.isygoit.repository.TimeTableSlotRepository;
-import eu.isygoit.repository.TimetableChangeHistoryRepository;
-import eu.isygoit.repository.TimetableReplacementRequestRepository;
+import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.*;
+import eu.isygoit.model.*;
+import eu.isygoit.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -46,11 +22,12 @@ import java.util.Objects;
 public class TimetablePlanningService {
 
     private static final List<String> CHECKED_CONSTRAINTS = List.of(
-            "Valid timetable date window and slot time intervals",
+            "Valid timetable date window and slot time intervals aligned to the five-minute grid",
             "At least one scheduled session",
-            "No overlapping scheduled slot for the same class",
-            "Teacher is active, qualified for the subject, and has no overlapping scheduled slot",
-            "Room is active, large enough for the class, and has no overlapping scheduled slot"
+            "Class is active and has no overlapping scheduled slot",
+            "Teacher is active and qualified for the subject; linked staff must be ACTIVE or PROBATION",
+            "Teacher has no overlapping scheduled slot",
+            "Room is AVAILABLE, has capacity for the class maximum (or enrolled headcount), and has no overlapping slot"
     );
 
     private final TimeTableRepository timetableRepository;
@@ -127,8 +104,8 @@ public class TimetablePlanningService {
 
     @Transactional(readOnly = true)
     public List<TimetableReplacementCandidateDto> replacementCandidates(String tenant,
-                                                                          Long timetableId,
-                                                                          Long slotId) {
+                                                                        Long timetableId,
+                                                                        Long slotId) {
         TimeTable timetable = timetable(tenant, timetableId);
         TimeTableSlot slot = slot(timetable, slotId);
         ensureReplaceable(timetable, slot);
@@ -141,7 +118,7 @@ public class TimetablePlanningService {
         List<TimetableReplacementCandidateDto> candidates = new ArrayList<>();
 
         for (Teacher teacher : teachers) {
-            if (teacher.getStatus() != IEnumTeacherStatus.Types.ACTIVE
+            if (!isTeacherAvailable(teacher)
                     || !canTeach(teacher, slot.getSubject())) {
                 continue;
             }
@@ -175,8 +152,8 @@ public class TimetablePlanningService {
     }
 
     public TimetableReplacementRequestDto requestReplacement(String tenant, Long timetableId,
-                                                              TimetableReplacementRequestCreateDto request,
-                                                              String actor) {
+                                                             TimetableReplacementRequestCreateDto request,
+                                                             String actor) {
         require(request != null && request.getSlotId() != null, HttpStatus.BAD_REQUEST,
                 "A timetable slot is required.");
         require(hasText(request.getReason()), HttpStatus.BAD_REQUEST,
@@ -223,8 +200,8 @@ public class TimetablePlanningService {
     }
 
     public TimetableReplacementRequestDto approveReplacement(String tenant, Long requestId,
-                                                              TimetableReplacementDecisionDto decision,
-                                                              String actor) {
+                                                             TimetableReplacementDecisionDto decision,
+                                                             String actor) {
         TimetableReplacementRequest request = replacement(tenant, requestId);
         require(request.getStatus() == IEnumTimetableReplacementStatus.Types.PENDING_APPROVAL,
                 HttpStatus.CONFLICT, "Only a pending replacement request can be approved.");
@@ -273,8 +250,8 @@ public class TimetablePlanningService {
     }
 
     public TimetableReplacementRequestDto rejectReplacement(String tenant, Long requestId,
-                                                             TimetableReplacementDecisionDto decision,
-                                                             String actor) {
+                                                            TimetableReplacementDecisionDto decision,
+                                                            String actor) {
         TimetableReplacementRequest request = replacement(tenant, requestId);
         require(request.getStatus() == IEnumTimetableReplacementStatus.Types.PENDING_APPROVAL,
                 HttpStatus.CONFLICT, "Only a pending replacement request can be rejected.");
@@ -307,8 +284,8 @@ public class TimetablePlanningService {
     }
 
     private List<TimetableConflictDto> validateProposedSlot(String tenant, TimeTable timetable,
-                                                             TimeTableSlot slot, String teacherCode,
-                                                             String roomCode) {
+                                                            TimeTableSlot slot, String teacherCode,
+                                                            String roomCode) {
         List<TimetableConflictDto> conflicts = new ArrayList<>();
         SchoolClass schoolClass = findClass(tenant, timetable.getSchoolClass());
         List<Teacher> teachers = teacherRepository.findScheduleCandidatesByTenant(tenant);
@@ -355,10 +332,10 @@ public class TimetablePlanningService {
                     timetable.getSchoolClass(), null, timetable.getCode(),
                     "The assigned teacher does not exist in this tenant."));
         } else {
-            if (teacher.getStatus() != IEnumTeacherStatus.Types.ACTIVE) {
-                conflicts.add(conflict("TEACHER_INACTIVE", slot.getId(), null, teacherCode,
+            if (!isTeacherAvailable(teacher)) {
+                conflicts.add(conflict("TEACHER_UNAVAILABLE", slot.getId(), null, teacherCode,
                         timetable.getSchoolClass(), null, timetable.getCode(),
-                        "The assigned teacher is not active."));
+                        "The assigned teacher or linked staff member is not available for scheduling."));
             }
             if (!canTeach(teacher, slot.getSubject())) {
                 conflicts.add(conflict("TEACHER_SUBJECT", slot.getId(), null, teacherCode,
@@ -395,8 +372,8 @@ public class TimetablePlanningService {
             if (otherTimetable == null || sameTimetable(timetable, otherTimetable)
                     || !isPublishedOrDraft(otherTimetable)
                     || other.getStatus() != IEnumTimeSlotStatus.Types.SCHEDULED
-                    || !dateWindowsOverlap(timetable, otherTimetable)
-                    || !timeSlotsOverlap(slot, other)) {
+                    || !timeSlotsOverlap(slot, other)
+                    || !dateWindowsOverlap(timetable, otherTimetable, slot.getDayOfWeek())) {
                 continue;
             }
             addResourceConflicts(timetable, slot, otherTimetable, other, teacherCode, roomCode, conflicts);
@@ -438,21 +415,28 @@ public class TimetablePlanningService {
                                       List<TimetableConflictDto> conflicts) {
         String classCode = timetable.getSchoolClass();
         String conflictingClassCode = conflictingTimetable.getSchoolClass();
+        String overlapDetails = slotContext(slot) + " conflicts with " + slotContext(conflictingSlot)
+                + " in timetable " + conflictingTimetable.getCode() + ".";
         if (sameCode(classCode, conflictingClassCode)) {
             conflicts.add(conflict("CLASS", slot.getId(), conflictingSlot.getId(), classCode,
                     classCode, conflictingClassCode, conflictingTimetable.getCode(),
-                    "The class already has an overlapping scheduled slot."));
+                    "Class " + classCode + " has overlapping sessions: " + overlapDetails));
         }
         if (sameCode(teacherCode, conflictingSlot.getTeacher())) {
             conflicts.add(conflict("TEACHER", slot.getId(), conflictingSlot.getId(), teacherCode,
                     classCode, conflictingClassCode, conflictingTimetable.getCode(),
-                    "The teacher is assigned to an overlapping scheduled slot."));
+                    "Teacher " + teacherCode + " has overlapping sessions: " + overlapDetails));
         }
         if (sameCode(roomCode, conflictingSlot.getRoom())) {
             conflicts.add(conflict("ROOM", slot.getId(), conflictingSlot.getId(), roomCode,
                     classCode, conflictingClassCode, conflictingTimetable.getCode(),
-                    "The room is assigned to an overlapping scheduled slot."));
+                    "Room " + roomCode + " has overlapping sessions: " + overlapDetails));
         }
+    }
+
+    private String slotContext(TimeTableSlot slot) {
+        return slot.getDayOfWeek() + " " + slot.getStartTime() + "-" + slot.getEndTime()
+                + " (slot " + slot.getId() + ")";
     }
 
     private boolean roomCanAccommodate(Room room, Integer classSize) {
@@ -483,6 +467,16 @@ public class TimetablePlanningService {
         }
         return staff.getSecondarySubjects() != null && staff.getSecondarySubjects().stream()
                 .anyMatch(subject -> sameCode(subject.getCode(), subjectCode));
+    }
+
+    private boolean isTeacherAvailable(Teacher teacher) {
+        if (teacher == null || teacher.getStatus() != IEnumTeacherStatus.Types.ACTIVE
+                || teacher.getStaffRef() == null) {
+            return false;
+        }
+        IEnumStaffStatus.Types staffStatus = teacher.getStaffRef().getStatus();
+        return staffStatus == IEnumStaffStatus.Types.ACTIVE
+                || staffStatus == IEnumStaffStatus.Types.PROBATION;
     }
 
     private SchoolClass findClass(String tenant, String classCode) {
@@ -546,7 +540,7 @@ public class TimetablePlanningService {
                 || sameCode(first.getCode(), second.getCode());
     }
 
-    private boolean dateWindowsOverlap(TimeTable first, TimeTable second) {
+    private boolean dateWindowsOverlap(TimeTable first, TimeTable second, DayOfWeek dayOfWeek) {
         LocalDate firstStart = first.getStartDate();
         LocalDate secondStart = second.getStartDate();
         if (firstStart == null || secondStart == null) {
@@ -554,7 +548,13 @@ public class TimetablePlanningService {
         }
         LocalDate firstEnd = first.getEndDate() == null ? LocalDate.MAX : first.getEndDate();
         LocalDate secondEnd = second.getEndDate() == null ? LocalDate.MAX : second.getEndDate();
-        return !firstStart.isAfter(secondEnd) && !secondStart.isAfter(firstEnd);
+        LocalDate overlapStart = firstStart.isAfter(secondStart) ? firstStart : secondStart;
+        LocalDate overlapEnd = firstEnd.isBefore(secondEnd) ? firstEnd : secondEnd;
+        if (overlapStart.isAfter(overlapEnd)) {
+            return false;
+        }
+        long daysToOccurrence = Math.floorMod(dayOfWeek.getValue() - overlapStart.getDayOfWeek().getValue(), 7);
+        return daysToOccurrence <= ChronoUnit.DAYS.between(overlapStart, overlapEnd);
     }
 
     private boolean timeSlotsOverlap(TimeTableSlot first, TimeTableSlot second) {
@@ -584,7 +584,7 @@ public class TimetablePlanningService {
     }
 
     private void review(TimetableReplacementRequest request, TimetableReplacementDecisionDto decision,
-                       String actor) {
+                        String actor) {
         request.setReviewedBy(actorName(actor));
         request.setReviewedAt(LocalDateTime.now());
         request.setReviewComment(decision == null ? null : trimToNull(decision.getComment()));

@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog;
 
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.api.RoomServiceApi;
@@ -74,6 +75,7 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
     ComboBox<SubjectMinDto> subjectCombo;
     ComboBox<TeacherMinDto> teacherCombo;
     ComboBox<RoomMinDto> roomCombo;
+    IntegerField expectedHeadcountField;
     TextArea descriptionField;
 
     AbstractTimetableSlotFormDialog(String title,
@@ -194,13 +196,18 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         roomCombo.setItemLabelGenerator(r -> r.getName() != null ? r.getName() : r.getCode());
         roomCombo.setRequired(true);
 
+        expectedHeadcountField = new IntegerField(I18n.t("timetable.slot.field.expected.headcount"));
+        expectedHeadcountField.setMin(0);
+        expectedHeadcountField.setStepButtonsVisible(true);
+        expectedHeadcountField.setHelperText(I18n.t("timetable.slot.field.expected.headcount.help"));
+
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("timetable.slot.field.description")));
         descriptionField.setMaxLength(255);
 
         form.add(dayCombo, statusCombo);
         form.add(startTime, endTime);
         form.add(subjectCombo, teacherCombo);
-        form.add(roomCombo, 2);
+        form.add(roomCombo, expectedHeadcountField);
         form.add(descriptionField, 2);
         add(form);
     }
@@ -214,6 +221,7 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         startTime.setValue(slot.getStartTime());
         endTime.setValue(slot.getEndTime());
         statusCombo.setValue(slot.getStatus());
+        expectedHeadcountField.setValue(slot.getExpectedHeadcount());
 
         selectByCode(subjectCombo, slot.getSubject(), SubjectMinDto::getCode);
         selectByCode(teacherCombo, slot.getTeacher(), TeacherMinDto::getCode);
@@ -235,6 +243,7 @@ abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
         slot.setStartTime(startTime.getValue());
         slot.setEndTime(endTime.getValue());
         slot.setStatus(statusCombo.getValue());
+        slot.setExpectedHeadcount(expectedHeadcountField.getValue());
         slot.setSubject(subject.getCode());
         slot.setTeacher(teacher.getCode());
         slot.setRoom(room.getCode());

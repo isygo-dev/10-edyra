@@ -175,24 +175,24 @@ public final class DashboardKpiCatalog {
     }
 
     public static List<DashboardKpiDefinitionDto> geography(String entityLabelKey,
-                                                              String ownerKey,
-                                                              String source,
-                                                              String population,
-                                                              String exclusions) {
+                                                            String ownerKey,
+                                                            String source,
+                                                            String population,
+                                                            String exclusions) {
         return List.of(definition(entityLabelKey, "COUNT(entity) grouped by city, postal code and country",
                 population, exclusions,
                 "count", ownerKey, source, "SNAPSHOT", "snapshot"));
     }
 
     private static DashboardKpiDefinitionDto definition(String metricLabelKey,
-                                                         String formula,
-                                                         String population,
-                                                         String exclusions,
-                                                         String unitKey,
-                                                         String owner,
-                                                         String source,
-                                                         String measurementType,
-                                                         String periodRule) {
+                                                        String formula,
+                                                        String population,
+                                                        String exclusions,
+                                                        String unitKey,
+                                                        String owner,
+                                                        String source,
+                                                        String measurementType,
+                                                        String periodRule) {
         return DashboardKpiDefinitionDto.builder()
                 .metricLabelKey(metricLabelKey)
                 .formula(formula)

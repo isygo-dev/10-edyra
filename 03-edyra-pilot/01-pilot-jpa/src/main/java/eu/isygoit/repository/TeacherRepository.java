@@ -26,8 +26,11 @@ public interface TeacherRepository extends JpaPagingAndSortingTenantAndCodeAssig
 
     interface TeacherLocationCountView {
         String getCity();
+
         String getPostalCode();
+
         String getCountry();
+
         long getCount();
     }
 }

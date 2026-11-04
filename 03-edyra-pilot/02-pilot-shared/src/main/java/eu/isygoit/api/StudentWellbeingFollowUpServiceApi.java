@@ -1,13 +1,6 @@
 package eu.isygoit.api;
 
-import eu.isygoit.dto.data.AttendanceFollowUpPolicyDto;
-import eu.isygoit.dto.data.RepeatedAttendanceAlertDto;
-import eu.isygoit.dto.data.WellbeingFollowUpActionCreateDto;
-import eu.isygoit.dto.data.WellbeingFollowUpActionDto;
-import eu.isygoit.dto.data.WellbeingFollowUpCreateDto;
-import eu.isygoit.dto.data.WellbeingFollowUpDto;
-import eu.isygoit.dto.data.WellbeingFollowUpResolveDto;
-import eu.isygoit.dto.data.WellbeingFollowUpUpdateDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.enums.IEnumWellbeingFollowUpStatus;
 import org.springframework.format.annotation.DateTimeFormat;

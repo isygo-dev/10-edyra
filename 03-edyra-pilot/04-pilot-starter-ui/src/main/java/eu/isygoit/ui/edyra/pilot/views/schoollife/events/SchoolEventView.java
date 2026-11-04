@@ -16,10 +16,10 @@ import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
-import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.CreateEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.DeleteEventDialog;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.UpdateEventDialog;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;

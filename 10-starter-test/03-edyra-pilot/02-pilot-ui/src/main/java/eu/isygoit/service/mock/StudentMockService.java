@@ -39,6 +39,11 @@ public class StudentMockService implements StudentFacadeServiceApi {
 
     private final MockStore store;
 
+    private static boolean contains(String value, String query) {
+        return value != null && query != null
+                && value.toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT));
+    }
+
     @Override
     public ResponseEntity<List<StudentMinDto>> findAllList() {
         return ResponseEntity.ok(store.getStudents().stream().map(this::toMin).toList());
@@ -94,11 +99,6 @@ public class StudentMockService implements StudentFacadeServiceApi {
                     && !contains(student.getCode(), codeTerm));
         }
         return paginate(students, p, s);
-    }
-
-    private static boolean contains(String value, String query) {
-        return value != null && query != null
-                && value.toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT));
     }
 
     @Override

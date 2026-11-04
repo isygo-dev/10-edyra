@@ -8,8 +8,8 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
-import eu.isygoit.api.StudentTransportAssignmentServiceApi;
 import eu.isygoit.api.StudentServiceApi;
+import eu.isygoit.api.StudentTransportAssignmentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StudentTransportAssignmentDto;
 import eu.isygoit.dto.data.StudentTransportAssignmentMinDto;
@@ -21,7 +21,7 @@ import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeRecordCard;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.dialog.SchoolLifeRecordDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.dialog.SchoolLifeRecordFormDialog;
-import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -30,7 +30,7 @@ import java.util.List;
 @Slf4j
 @RouteScope
 @Route(value = "edyra-pilot/transport", layout = EdyraPilotMainLayout.class)
-@PermitAll
+@RolesAllowed({"DIRECTOR", "ADMIN", "TRANSPORT_MANAGER"})
 public class TransportAssignmentsView extends AbstractPaginatedView<StudentTransportAssignmentMinDto> {
 
     private final StudentTransportAssignmentServiceApi service;
@@ -60,6 +60,8 @@ public class TransportAssignmentsView extends AbstractPaginatedView<StudentTrans
         return new SchoolLifeRecordCard(this, item.getStudentCode(),
                 List.of(
                         SchoolLifeViewSupport.row(VaadinIcon.BUS, "transport.assignment.field.route", item.getRouteCode()),
+                        SchoolLifeViewSupport.row(VaadinIcon.USER, "transport.assignment.field.responsible",
+                                item.getTransportResponsible()),
                         SchoolLifeViewSupport.row(VaadinIcon.MAP_MARKER, "transport.assignment.field.pickup",
                                 item.getPickupLocation()),
                         SchoolLifeViewSupport.row(VaadinIcon.MAP_MARKER, "transport.assignment.field.dropoff",
@@ -73,6 +75,9 @@ public class TransportAssignmentsView extends AbstractPaginatedView<StudentTrans
                 .setHeader(I18n.t("transport.assignment.field.student")).setAutoWidth(true).setSortable(true);
         table.addColumn(StudentTransportAssignmentMinDto::getRouteCode)
                 .setHeader(I18n.t("transport.assignment.field.route")).setAutoWidth(true).setSortable(true);
+        table.addColumn(item -> item.getTransportResponsible() == null || item.getTransportResponsible().isBlank()
+                        ? I18n.t("transport.safety.unassigned") : item.getTransportResponsible())
+                .setHeader(I18n.t("transport.assignment.field.responsible")).setAutoWidth(true);
         table.addColumn(StudentTransportAssignmentMinDto::getPickupLocation)
                 .setHeader(I18n.t("transport.assignment.field.pickup")).setAutoWidth(true);
         table.addColumn(StudentTransportAssignmentMinDto::getDropoffLocation)
@@ -86,7 +91,7 @@ public class TransportAssignmentsView extends AbstractPaginatedView<StudentTrans
     @Override
     protected boolean matchesSearch(StudentTransportAssignmentMinDto item, String search) {
         return SchoolLifeViewSupport.contains(search, item.getCode(), item.getStudentCode(), item.getRouteCode(),
-                item.getPickupLocation(), item.getDropoffLocation());
+                item.getTransportResponsible(), item.getPickupLocation(), item.getDropoffLocation());
     }
 
     @Override
@@ -103,24 +108,26 @@ public class TransportAssignmentsView extends AbstractPaginatedView<StudentTrans
                 VaadinIcon.BUS, StudentTransportAssignmentDto.class, original, this::newAssignment,
                 service::create, service::update, this::showLoading, StudentTransportAssignmentDto::getId,
                 this::refresh, (dialog, form) -> {
-                    dialog.addStudentField(form, "studentCode", "transport.assignment.field.student",
-                            "transport.assignment.error.student.required", studentService);
-                    dialog.addTextField(form, "routeCode", "transport.assignment.field.route",
-                            "transport.assignment.error.route.required", 100);
-                    dialog.addTextField(form, "pickupLocation", "transport.assignment.field.pickup",
-                            "transport.assignment.error.pickup.required", 255);
-                    dialog.addTextField(form, "dropoffLocation", "transport.assignment.field.dropoff",
-                            "transport.assignment.error.dropoff.required", 255);
-                    var latitude = dialog.addNumberField(form, "pickupLatitude",
-                            "transport.assignment.field.latitude");
-                    latitude.setMin(-90);
-                    latitude.setMax(90);
-                    var longitude = dialog.addNumberField(form, "pickupLongitude",
-                            "transport.assignment.field.longitude");
-                    longitude.setMin(-180);
-                    longitude.setMax(180);
-                    dialog.addCheckbox(form, "active", "transport.assignment.field.active");
-                }).open();
+            dialog.addStudentField(form, "studentCode", "transport.assignment.field.student",
+                    "transport.assignment.error.student.required", studentService);
+            dialog.addTextField(form, "routeCode", "transport.assignment.field.route",
+                    "transport.assignment.error.route.required", 100);
+            dialog.addTextField(form, "transportResponsible",
+                    "transport.assignment.field.responsible", null, 100);
+            dialog.addTextField(form, "pickupLocation", "transport.assignment.field.pickup",
+                    "transport.assignment.error.pickup.required", 255);
+            dialog.addTextField(form, "dropoffLocation", "transport.assignment.field.dropoff",
+                    "transport.assignment.error.dropoff.required", 255);
+            var latitude = dialog.addNumberField(form, "pickupLatitude",
+                    "transport.assignment.field.latitude");
+            latitude.setMin(-90);
+            latitude.setMax(90);
+            var longitude = dialog.addNumberField(form, "pickupLongitude",
+                    "transport.assignment.field.longitude");
+            longitude.setMin(-180);
+            longitude.setMax(180);
+            dialog.addCheckbox(form, "active", "transport.assignment.field.active");
+        }).open();
     }
 
     private StudentTransportAssignmentDto newAssignment() {
@@ -139,6 +146,8 @@ public class TransportAssignmentsView extends AbstractPaginatedView<StudentTrans
                                 "transport.assignment.field.student", dto.getStudentCode()),
                         new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.BUS,
                                 "transport.assignment.field.route", dto.getRouteCode()),
+                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.USER,
+                                "transport.assignment.field.responsible", dto.getTransportResponsible()),
                         new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.MAP_MARKER,
                                 "transport.assignment.field.pickup", dto.getPickupLocation()),
                         new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.MAP_MARKER,

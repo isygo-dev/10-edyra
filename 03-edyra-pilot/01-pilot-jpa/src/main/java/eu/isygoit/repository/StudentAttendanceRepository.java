@@ -1,7 +1,7 @@
 package eu.isygoit.repository;
 
-import eu.isygoit.model.StudentAttendance;
 import eu.isygoit.enums.IEnumAttendanceStatus;
+import eu.isygoit.model.StudentAttendance;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

@@ -47,11 +47,17 @@ public interface BudgetLineItemRepository extends JpaPagingAndSortingTenantAndCo
 
     interface FinanceComparisonLineItemsView {
         BigDecimal getPlannedExpenses();
+
         BigDecimal getActualExpenses();
+
         BigDecimal getPlannedRevenue();
+
         Long getLineItemCount();
+
         Long getPlannedExpenseCount();
+
         Long getActualExpenseCount();
+
         Long getPlannedRevenueCount();
     }
 }

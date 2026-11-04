@@ -8,8 +8,8 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.api.StudentHealthEventServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.StudentHealthEventDto;
 import eu.isygoit.dto.data.StudentHealthEventMinDto;
 import eu.isygoit.dto.data.StudentMinDto;
@@ -22,7 +22,6 @@ import eu.isygoit.ui.edyra.pilot.views.common.StudentPicker;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.health.HealthView;
 import lombok.extern.slf4j.Slf4j;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Slf4j

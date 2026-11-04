@@ -12,14 +12,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -111,15 +104,15 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
         Map<String, Long> levelCounts = matchingEnrollments.stream()
                 .flatMap(enrollment -> enrollment.getAssignments() == null ? Stream.empty()
                         : enrollment.getAssignments().stream()
-                                .filter(assignment -> assignment != null && assignment.getSchoolClass() != null)
-                                .flatMap(assignment -> store.getSchoolClasses().stream()
-                                        .filter(schoolClass -> assignment.getSchoolClass()
-                                                .equals(schoolClass.getCode()))
-                                        .map(SchoolClassDto::getSchoolLevelRef)
-                                        .filter(Objects::nonNull)
-                                        .map(SchoolLevelDto::getName)
-                                        .filter(Objects::nonNull))
-                                .distinct())
+                        .filter(assignment -> assignment != null && assignment.getSchoolClass() != null)
+                        .flatMap(assignment -> store.getSchoolClasses().stream()
+                                .filter(schoolClass -> assignment.getSchoolClass()
+                                        .equals(schoolClass.getCode()))
+                                .map(SchoolClassDto::getSchoolLevelRef)
+                                .filter(Objects::nonNull)
+                                .map(SchoolLevelDto::getName)
+                                .filter(Objects::nonNull))
+                        .distinct())
                 .collect(Collectors.groupingBy(level -> level, TreeMap::new, Collectors.counting()));
 
         EnrollmentStatsDto data = EnrollmentStatsDto.builder()
@@ -177,11 +170,11 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
             }
             Set<String> assignedClasses = enrollment.getAssignments() == null ? Set.of()
                     : enrollment.getAssignments().stream()
-                            .filter(Objects::nonNull)
-                            .filter(assignment -> assignment.getEndDate() == null)
-                            .map(AssignmentDto::getSchoolClass)
-                            .filter(Objects::nonNull)
-                            .collect(Collectors.toSet());
+                    .filter(Objects::nonNull)
+                    .filter(assignment -> assignment.getEndDate() == null)
+                    .map(AssignmentDto::getSchoolClass)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
             for (String code : assignedClasses) {
                 CapacityClass schoolClass = classes.get(code);
                 if (schoolClass != null && enrollment.getStatus() != null) {
@@ -253,14 +246,14 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
         BigDecimal previousRevenue = sumPayments(previousPayments);
         Double revenueChange = revenue == null || previousRevenue == null || previousRevenue.signum() == 0 ? null
                 : revenue.subtract(previousRevenue).multiply(BigDecimal.valueOf(100))
-                        .divide(previousRevenue, 2, RoundingMode.HALF_UP).doubleValue();
+                .divide(previousRevenue, 2, RoundingMode.HALF_UP).doubleValue();
 
         List<BudgetDto> budgets = store.getBudgets();
         BigDecimal planned = sumBudgets(budgets, BudgetMinDto::getPlannedAmount);
         BigDecimal actual = sumBudgets(budgets, BudgetMinDto::getActualAmount);
         Double usedPercentage = planned.signum() <= 0 ? null
                 : actual.multiply(BigDecimal.valueOf(100))
-                        .divide(planned, 2, RoundingMode.HALF_UP).doubleValue();
+                .divide(planned, 2, RoundingMode.HALF_UP).doubleValue();
         List<FinanceStatsDto.BudgetTrend> trends = store.getBudgets().stream()
                 .filter(budget -> budget.getBudgetYear() != null)
                 .collect(Collectors.groupingBy(BudgetMinDto::getBudgetYear, TreeMap::new, Collectors.toList()))
@@ -326,7 +319,7 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
         long lineItemCount = lineItems.stream()
                 .filter(line -> within(line.getDueDate(), from, to)
                         || within(line.getPaymentDate() == null
-                                ? line.getIncurredDate() : line.getPaymentDate(), from, to))
+                        ? line.getIncurredDate() : line.getPaymentDate(), from, to))
                 .count();
 
         List<PaymentDto> payments = store.getEnrollments().stream()
@@ -416,13 +409,14 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
                         .action(IEnumMessageStatus.Types.SENT.name())
                         .description(message.getTitle())
                         .occurredAt(message.getSendDate())
+                        .targetGroups(message.getTargetGroups())
                         .build())
                 .toList();
         long offset = (long) page * size;
         List<OperationsStatsDto.RecentActivity> pageActivities = offset >= activities.size()
                 ? List.of()
                 : activities.subList((int) offset,
-                        (int) Math.min(offset + size, activities.size()));
+                (int) Math.min(offset + size, activities.size()));
         OperationsStatsDto data = OperationsStatsDto.builder()
                 .roomUtilizationRate(0.0)
                 .activeProjects(activeProjects.size())
@@ -591,7 +585,7 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
     private BigDecimal variancePercentage(BigDecimal variance, BigDecimal planned) {
         return variance == null || planned == null || planned.signum() == 0 ? null
                 : variance.multiply(BigDecimal.valueOf(100))
-                        .divide(planned, 2, RoundingMode.HALF_UP);
+                .divide(planned, 2, RoundingMode.HALF_UP);
     }
 
     private Integer positiveCapacity(Integer capacity) {

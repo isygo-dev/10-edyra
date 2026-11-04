@@ -16,6 +16,7 @@ public class StudentTransportAssignmentMinDto extends AuditableIdAssignableDto<L
     private String code;
     private String studentCode;
     private String routeCode;
+    private String transportResponsible;
     private String pickupLocation;
     private String dropoffLocation;
     private Double pickupLatitude;

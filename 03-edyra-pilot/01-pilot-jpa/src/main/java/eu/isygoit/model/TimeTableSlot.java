@@ -59,6 +59,9 @@ public class TimeTableSlot extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_END_TIME, nullable = false)
     private LocalTime endTime;
 
+    @Column(name = SchemaColumnConstantName.C_EXPECTED_HEADCOUNT)
+    private Integer expectedHeadcount;
+
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumTimeSlotStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumTimeSlotStatus.Types status;

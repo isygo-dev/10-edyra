@@ -1,10 +1,6 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.AdmissionCampaignAnalysisDto;
-import eu.isygoit.dto.data.AdmissionContactUpdateDto;
-import eu.isygoit.dto.data.AdmissionProspectCreateDto;
-import eu.isygoit.dto.data.AdmissionProspectDto;
-import eu.isygoit.dto.data.AdmissionStageHistoryDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumAdmissionContactPreference;
 import eu.isygoit.enums.IEnumAdmissionStage;
 import eu.isygoit.model.AdmissionProspect;
@@ -19,15 +15,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -96,7 +84,7 @@ public class AdmissionCampaignService {
         }
         List<AdmissionProspect> prospects = StringUtils.hasText(cohort)
                 ? prospectRepository.findByTenantIgnoreCaseAndCohortAndInquiryDateBetween(
-                        tenant, cohort.trim(), from, to)
+                tenant, cohort.trim(), from, to)
                 : prospectRepository.findByTenantIgnoreCaseAndInquiryDateBetween(tenant, from, to);
         if (prospects.isEmpty()) {
             return emptyAnalysis(from, to, cohort);

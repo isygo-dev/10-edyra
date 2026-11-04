@@ -46,8 +46,11 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
 
     interface StudentLocationCountView {
         String getCity();
+
         String getPostalCode();
+
         String getCountry();
+
         long getCount();
     }
 }

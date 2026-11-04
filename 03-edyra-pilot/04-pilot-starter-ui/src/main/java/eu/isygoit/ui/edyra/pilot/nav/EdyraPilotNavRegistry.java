@@ -34,6 +34,10 @@ public final class EdyraPilotNavRegistry implements INavRegistry {
                     PilotSection.ACADEMIC.labelKey, null),
             new NavTarget("edyra.pilot.nav.rooms", "edyra-pilot/rooms", VaadinIcon.BUILDING, "edyra-pilot",
                     PilotSection.ACADEMIC.labelKey, null),
+            new NavTarget("edyra.pilot.nav.school-sites", "edyra-pilot/school-sites",
+                    VaadinIcon.MAP_MARKER, "edyra-pilot", PilotSection.ACADEMIC.labelKey, null),
+            new NavTarget("edyra.pilot.nav.room-utilization", "edyra-pilot/room-utilization",
+                    VaadinIcon.CHART_LINE, "edyra-pilot", PilotSection.ACADEMIC.labelKey, null),
             new NavTarget("edyra.pilot.nav.enrollments", "edyra-pilot/enrollments", VaadinIcon.GROUP, "edyra-pilot",
                     PilotSection.ACADEMIC.labelKey, null),
             new NavTarget("edyra.pilot.nav.enrollment-capacity", "edyra-pilot/enrollment-capacity",
@@ -48,6 +52,8 @@ public final class EdyraPilotNavRegistry implements INavRegistry {
                     VaadinIcon.MAP_MARKER, "edyra-pilot", PilotSection.LIFE.labelKey, TRANSPORT),
             new NavTarget("edyra.pilot.nav.transport-simulation", TRANSPORT + "/simulation",
                     VaadinIcon.PLAY, "edyra-pilot", PilotSection.LIFE.labelKey, TRANSPORT),
+            new NavTarget("edyra.pilot.nav.transport-safety", TRANSPORT + "/safety",
+                    VaadinIcon.SHIELD, "edyra-pilot", PilotSection.LIFE.labelKey, TRANSPORT),
 
             // ─── Vie scolaire — Cantine (parent + 3 sous-items) ─────────
             new NavTarget("edyra.pilot.nav.canteen", CANTEEN, VaadinIcon.CUTLERY, "edyra-pilot",

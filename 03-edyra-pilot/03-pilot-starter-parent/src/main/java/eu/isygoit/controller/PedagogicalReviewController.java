@@ -54,7 +54,7 @@ public class PedagogicalReviewController extends ControllerUtils implements Peda
 
     @Override
     public List<PedagogicalAssessmentDto> listAssessments(String periodCode, String schoolLevelCode,
-                                                         String classCode, String subjectCode) {
+                                                          String classCode, String subjectCode) {
         return service.listAssessments(tenant(), periodCode, schoolLevelCode, classCode, subjectCode);
     }
 

@@ -132,6 +132,7 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_SUBJECT = "SUBJECT ";
     String C_TEACHER = "TEACHER ";
     String C_ROOM = "ROOM ";
+    String C_EXPECTED_HEADCOUNT = "EXPECTED_HEADCOUNT";
     String C_BUDGET = "BUDGET ";
     String C_PROJECT = "PROJECT ";
     String C_MESSAGE = "MESSAGE ";
@@ -282,6 +283,8 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_READ_DATE = "READ_DATE";
     String C_SITE_NAME = "SITE_NAME";
     String C_SITE_SHORT_NAME = "SITE_SHORT_NAME";
+    String C_SITE_ID = "SITE_ID";
+    String C_CLOSED_DATE = "CLOSED_DATE";
     String C_DEFAULT_LANGUAGE = "DEFAULT_LANGUAGE";
     String C_TIMEZONE = "TIMEZONE";
     String C_DATE_FORMAT = "DATE_FORMAT";
@@ -454,6 +457,7 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_QUANTITY = "QUANTITY";
     String C_CURRENCY = "CURRENCY";
     String C_ROUTE_CODE = "ROUTE_CODE";
+    String C_TRANSPORT_RESPONSIBLE = "TRANSPORT_RESPONSIBLE";
     String C_PICKUP_LOCATION = "PICKUP_LOCATION";
     String C_DROPOFF_LOCATION = "DROPOFF_LOCATION";
     String C_MENU_CODE = "MENU_CODE";

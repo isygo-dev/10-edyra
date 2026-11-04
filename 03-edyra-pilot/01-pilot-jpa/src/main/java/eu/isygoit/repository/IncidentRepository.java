@@ -23,6 +23,7 @@ public interface IncidentRepository extends JpaPagingAndSortingTenantAndCodeAssi
 
     interface SeverityCountView {
         String getSeverity();
+
         Long getCount();
     }
 }

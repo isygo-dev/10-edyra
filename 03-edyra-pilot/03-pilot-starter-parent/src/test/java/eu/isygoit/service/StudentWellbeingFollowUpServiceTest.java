@@ -2,6 +2,8 @@ package eu.isygoit.service;
 
 import eu.isygoit.dto.common.RequestContextDto;
 import eu.isygoit.dto.data.AttendanceFollowUpPolicyDto;
+import eu.isygoit.dto.data.WellbeingFollowUpActionCreateDto;
+import eu.isygoit.dto.data.WellbeingFollowUpResolveDto;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.enums.IEnumFollowUpPolicyState;
 import eu.isygoit.enums.IEnumWellbeingFollowUpStatus;
@@ -12,8 +14,6 @@ import eu.isygoit.repository.AttendanceFollowUpPolicyRepository;
 import eu.isygoit.repository.StudentAttendanceRepository;
 import eu.isygoit.repository.WellbeingFollowUpActionRepository;
 import eu.isygoit.repository.WellbeingFollowUpRepository;
-import eu.isygoit.dto.data.WellbeingFollowUpActionCreateDto;
-import eu.isygoit.dto.data.WellbeingFollowUpResolveDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -23,13 +23,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class StudentWellbeingFollowUpServiceTest {
 

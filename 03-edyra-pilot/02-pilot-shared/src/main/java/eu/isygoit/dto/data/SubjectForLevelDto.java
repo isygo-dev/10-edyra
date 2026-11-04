@@ -14,13 +14,17 @@ public class SubjectForLevelDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
 
-    /** Populated by the mapper from the parent {@link SubjectDto#getCode()}. */
+    /**
+     * Populated by the mapper from the parent {@link SubjectDto#getCode()}.
+     */
     private String subject;
 
     private String schoolLevel;
     private SchoolLevelDto schoolLevelRef;
 
-    /** Denormalized display name — filled by the mapper from SchoolLevelServiceApi. */
+    /**
+     * Denormalized display name — filled by the mapper from SchoolLevelServiceApi.
+     */
     private String schoolLevelName;
 
     private Integer weeklyHours;

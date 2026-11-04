@@ -26,7 +26,9 @@ public class MessageDto extends MessageMinDto {
 
     private String content;
 
-    /** Codes of the {@code RecipientGroup}s targeted by this message. */
+    /**
+     * Codes of the {@code RecipientGroup}s targeted by this message.
+     */
     @Builder.Default
     private List<String> targetGroups = new ArrayList<>();
 

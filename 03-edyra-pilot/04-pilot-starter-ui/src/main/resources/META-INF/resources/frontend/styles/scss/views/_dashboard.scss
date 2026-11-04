@@ -22,9 +22,8 @@
   --edyra-accent-strong: var(--dashboard-accent-strong, var(--lumo-primary-color));
   --edyra-accent-tint: var(--dashboard-accent-tint, var(--lumo-primary-color-10pct));
   padding: $space-2;
-  background:
-    radial-gradient(ellipse at 92% 0, var(--edyra-accent-tint), transparent 34%),
-    var(--lumo-contrast-5pct);
+  background: radial-gradient(ellipse at 92% 0, var(--edyra-accent-tint), transparent 34%),
+  var(--lumo-contrast-5pct);
 }
 
 // ---------------------------------------------------------------------------

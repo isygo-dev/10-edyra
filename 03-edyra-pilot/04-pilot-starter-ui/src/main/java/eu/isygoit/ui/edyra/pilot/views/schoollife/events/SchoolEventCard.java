@@ -10,8 +10,8 @@ import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.EventDetailsViewDialog;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge;
 
 import java.util.List;
 

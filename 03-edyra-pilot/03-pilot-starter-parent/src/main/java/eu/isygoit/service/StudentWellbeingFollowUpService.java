@@ -1,17 +1,9 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.AttendanceFollowUpPolicyDto;
-import eu.isygoit.dto.data.RepeatedAttendanceAlertDto;
-import eu.isygoit.dto.data.WellbeingFollowUpActionCreateDto;
-import eu.isygoit.dto.data.WellbeingFollowUpActionDto;
-import eu.isygoit.dto.data.WellbeingFollowUpCreateDto;
-import eu.isygoit.dto.data.WellbeingFollowUpDto;
-import eu.isygoit.dto.data.WellbeingFollowUpResolveDto;
-import eu.isygoit.dto.data.WellbeingFollowUpUpdateDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.enums.IEnumFollowUpPolicyState;
 import eu.isygoit.enums.IEnumWellbeingFollowUpStatus;
-import eu.isygoit.enums.IEnumWellbeingFollowUpType;
 import eu.isygoit.model.AttendanceFollowUpPolicy;
 import eu.isygoit.model.StudentAttendance;
 import eu.isygoit.model.WellbeingFollowUp;
@@ -20,7 +12,6 @@ import eu.isygoit.repository.AttendanceFollowUpPolicyRepository;
 import eu.isygoit.repository.StudentAttendanceRepository;
 import eu.isygoit.repository.WellbeingFollowUpActionRepository;
 import eu.isygoit.repository.WellbeingFollowUpRepository;
-import eu.isygoit.service.RequestContextService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,11 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -178,7 +165,7 @@ public class StudentWellbeingFollowUpService {
 
     @Transactional(readOnly = true)
     public List<WellbeingFollowUpDto> searchCases(LocalDate from, LocalDate to, String classCode,
-                                                   IEnumWellbeingFollowUpStatus.Types status) {
+                                                  IEnumWellbeingFollowUpStatus.Types status) {
         if (from != null && to != null) {
             validatePeriod(from, to);
         }

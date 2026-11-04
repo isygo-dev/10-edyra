@@ -10,18 +10,6 @@ import java.util.List;
 
 public final class SchoolLifeRecordDetailsDialog extends PilotDetailsDialog {
 
-    public static final class Detail {
-        private final VaadinIcon icon;
-        private final String labelKey;
-        private final Object value;
-
-        public Detail(VaadinIcon icon, String labelKey, Object value) {
-            this.icon = icon;
-            this.labelKey = labelKey;
-            this.value = value;
-        }
-    }
-
     public SchoolLifeRecordDetailsDialog(String titleKey, Object titleArgument, List<Detail> fields) {
         super(I18n.t(titleKey, titleArgument));
         applyWidth(PilotDialogLayout.WIDTH_M);
@@ -32,5 +20,17 @@ public final class SchoolLifeRecordDetailsDialog extends PilotDetailsDialog {
         }
         addTab(I18n.t("pilot.dialog.tab.general"),
                 createSection(I18n.t("pilot.dialog.tab.general"), details));
+    }
+
+    public static final class Detail {
+        private final VaadinIcon icon;
+        private final String labelKey;
+        private final Object value;
+
+        public Detail(VaadinIcon icon, String labelKey, Object value) {
+            this.icon = icon;
+            this.labelKey = labelKey;
+            this.value = value;
+        }
     }
 }

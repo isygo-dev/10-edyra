@@ -100,20 +100,20 @@ public class CanteenMenusView extends AbstractPaginatedView<CanteenMenuMinDto> {
         new SchoolLifeRecordFormDialog<>("canteen.menu", "canteen.menu.dialog.section", VaadinIcon.CUTLERY,
                 CanteenMenuDto.class, original, this::newMenu, service::create, service::update,
                 this::showLoading, CanteenMenuDto::getId, this::refresh, (dialog, form) -> {
-                    dialog.addTextField(form, "title", "canteen.menu.field.title",
-                            "canteen.menu.error.title.required", 150);
-                    dialog.addDatePicker(form, "mealDate", "canteen.menu.field.date",
-                            "canteen.menu.error.date.required");
-                    dialog.addRequiredTextArea(form, "description", "canteen.menu.field.description",
-                            "canteen.menu.error.description.required", 2000);
-                    dialog.addTextField(form, "allergens", "canteen.menu.field.allergens", null, 500);
-                    dialog.addBigDecimalField(form, "price", "canteen.menu.field.price",
-                            "canteen.menu.error.price.required", BigDecimal.ZERO,
-                            "canteen.menu.error.price.minimum");
-                    dialog.addTextField(form, "currency", "canteen.menu.field.currency",
-                            "canteen.menu.error.currency.required", 3);
-                    dialog.addCheckbox(form, "published", "canteen.menu.field.published");
-                }).open();
+            dialog.addTextField(form, "title", "canteen.menu.field.title",
+                    "canteen.menu.error.title.required", 150);
+            dialog.addDatePicker(form, "mealDate", "canteen.menu.field.date",
+                    "canteen.menu.error.date.required");
+            dialog.addRequiredTextArea(form, "description", "canteen.menu.field.description",
+                    "canteen.menu.error.description.required", 2000);
+            dialog.addTextField(form, "allergens", "canteen.menu.field.allergens", null, 500);
+            dialog.addBigDecimalField(form, "price", "canteen.menu.field.price",
+                    "canteen.menu.error.price.required", BigDecimal.ZERO,
+                    "canteen.menu.error.price.minimum");
+            dialog.addTextField(form, "currency", "canteen.menu.field.currency",
+                    "canteen.menu.error.currency.required", 3);
+            dialog.addCheckbox(form, "published", "canteen.menu.field.published");
+        }).open();
     }
 
     private CanteenMenuDto newMenu() {
@@ -179,25 +179,39 @@ public class CanteenMenusView extends AbstractPaginatedView<CanteenMenuMinDto> {
     }
 
     @Override
-    protected String getTitleKey() { return "canteen.menu.view.title"; }
+    protected String getTitleKey() {
+        return "canteen.menu.view.title";
+    }
 
     @Override
-    protected String getSubtitleKey() { return "canteen.menu.view.subtitle"; }
+    protected String getSubtitleKey() {
+        return "canteen.menu.view.subtitle";
+    }
 
     @Override
-    protected String getCreateButtonKey() { return "canteen.menu.view.create"; }
+    protected String getCreateButtonKey() {
+        return "canteen.menu.view.create";
+    }
 
     @Override
-    protected String getSearchPlaceholderKey() { return "canteen.menu.view.search"; }
+    protected String getSearchPlaceholderKey() {
+        return "canteen.menu.view.search";
+    }
 
     @Override
-    protected String getEmptyTitleKey() { return "canteen.menu.view.empty.title"; }
+    protected String getEmptyTitleKey() {
+        return "canteen.menu.view.empty.title";
+    }
 
     @Override
-    protected String getEmptyDescriptionKey() { return "canteen.menu.view.empty.description"; }
+    protected String getEmptyDescriptionKey() {
+        return "canteen.menu.view.empty.description";
+    }
 
     @Override
-    protected VaadinIcon getEmptyIcon() { return VaadinIcon.CUTLERY; }
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.CUTLERY;
+    }
 
     @Override
     public String getPageTitle() {

@@ -90,6 +90,8 @@ public interface SchemaUcConstantName extends ComSchemaUcConstantName {
     String UC_PARENT_CODE = "UC_PARENT_CODE";
     String UC_SCHOOL_LEVEL_CODE = "UC_SCHOOL_LEVEL_CODE";
     String UC_ROOM_CODE = "UC_ROOM_CODE";
+    String UC_SCHOOL_SITE_TENANT_CODE = "UC_SCHOOL_SITE_TENANT_CODE";
+    String UC_SCHOOL_SITE_CODE = "UC_SCHOOL_SITE_CODE";
     String UC_STAFF_CODE = "UC_STAFF_CODE";
     String UC_STUDENT_CODE = "UC_STUDENT_CODE";
     String UC_SUBJECT_CODE = "UC_SUBJECT_CODE";

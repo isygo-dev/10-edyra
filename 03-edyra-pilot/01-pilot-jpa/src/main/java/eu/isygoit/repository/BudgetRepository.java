@@ -33,17 +33,21 @@ public interface BudgetRepository extends JpaPagingAndSortingTenantAndCodeAssign
 
     interface BudgetSummaryView {
         BigDecimal getPlanned();
+
         BigDecimal getActual();
     }
 
     interface FinanceComparisonBudgetView {
         BigDecimal getApprovedAmount();
+
         Long getBudgetCount();
     }
 
     interface BudgetTrendView {
         Integer getYear();
+
         BigDecimal getPlanned();
+
         BigDecimal getActual();
     }
 }

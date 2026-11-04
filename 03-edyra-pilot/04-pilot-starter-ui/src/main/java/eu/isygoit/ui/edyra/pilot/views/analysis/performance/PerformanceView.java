@@ -16,19 +16,11 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
-import eu.isygoit.dto.data.AcademicAssessmentResultCreateDto;
-import eu.isygoit.dto.data.AcademicGradingPolicyCreateDto;
-import eu.isygoit.dto.data.AcademicGradingPolicyDto;
-import eu.isygoit.dto.data.ImprovementActionCreateDto;
-import eu.isygoit.dto.data.ImprovementActionDto;
-import eu.isygoit.dto.data.ImprovementActionStatusUpdateDto;
-import eu.isygoit.dto.data.PedagogicalAssessmentCreateDto;
-import eu.isygoit.dto.data.PedagogicalAssessmentDto;
-import eu.isygoit.dto.data.PedagogicalReviewDto;
+import eu.isygoit.dto.data.*;
+import eu.isygoit.edyra.feign.pilot.PedagogicalFeignService;
 import eu.isygoit.enums.IEnumGradingAggregationMethod;
 import eu.isygoit.enums.IEnumGradingPolicyState;
 import eu.isygoit.enums.IEnumImprovementActionStatus;
-import eu.isygoit.edyra.feign.pilot.PedagogicalFeignService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import jakarta.annotation.security.RolesAllowed;
@@ -127,6 +119,37 @@ public class PerformanceView extends VerticalLayout implements HasDynamicTitle {
         policyRows.setPadding(false);
         policyRows.setWidthFull();
         reloadPolicies();
+    }
+
+    private static BigDecimal decimal(String value, String label) {
+        String normalized = required(value, label);
+        try {
+            return new BigDecimal(normalized);
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException(label + " must be a valid number.", exception);
+        }
+    }
+
+    private static BigDecimal optionalDecimal(String value, String label) {
+        return blankToNull(value) == null ? null : decimal(value, label);
+    }
+
+    private static String required(String value, String label) {
+        String normalized = blankToNull(value);
+        if (normalized == null) {
+            throw new IllegalArgumentException(label + " is required.");
+        }
+        return normalized;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static TextField field(String label) {
+        TextField field = new TextField(label);
+        field.setWidthFull();
+        return field;
     }
 
     @Override
@@ -405,37 +428,6 @@ public class PerformanceView extends VerticalLayout implements HasDynamicTitle {
     private boolean hasScope() {
         return blankToNull(period.getValue()) != null && blankToNull(level.getValue()) != null
                 && blankToNull(schoolClass.getValue()) != null && blankToNull(subject.getValue()) != null;
-    }
-
-    private static BigDecimal decimal(String value, String label) {
-        String normalized = required(value, label);
-        try {
-            return new BigDecimal(normalized);
-        } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(label + " must be a valid number.", exception);
-        }
-    }
-
-    private static BigDecimal optionalDecimal(String value, String label) {
-        return blankToNull(value) == null ? null : decimal(value, label);
-    }
-
-    private static String required(String value, String label) {
-        String normalized = blankToNull(value);
-        if (normalized == null) {
-            throw new IllegalArgumentException(label + " is required.");
-        }
-        return normalized;
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private static TextField field(String label) {
-        TextField field = new TextField(label);
-        field.setWidthFull();
-        return field;
     }
 
     private void success(String message) {

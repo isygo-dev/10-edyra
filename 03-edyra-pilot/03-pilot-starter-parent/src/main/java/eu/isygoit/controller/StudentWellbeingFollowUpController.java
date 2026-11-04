@@ -1,14 +1,7 @@
 package eu.isygoit.controller;
 
 import eu.isygoit.api.StudentWellbeingFollowUpServiceApi;
-import eu.isygoit.dto.data.AttendanceFollowUpPolicyDto;
-import eu.isygoit.dto.data.RepeatedAttendanceAlertDto;
-import eu.isygoit.dto.data.WellbeingFollowUpActionCreateDto;
-import eu.isygoit.dto.data.WellbeingFollowUpActionDto;
-import eu.isygoit.dto.data.WellbeingFollowUpCreateDto;
-import eu.isygoit.dto.data.WellbeingFollowUpDto;
-import eu.isygoit.dto.data.WellbeingFollowUpResolveDto;
-import eu.isygoit.dto.data.WellbeingFollowUpUpdateDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.enums.IEnumWellbeingFollowUpStatus;
 import eu.isygoit.service.StudentWellbeingFollowUpService;
@@ -16,12 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;

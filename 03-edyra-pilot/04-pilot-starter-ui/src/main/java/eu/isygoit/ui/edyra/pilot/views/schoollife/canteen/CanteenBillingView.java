@@ -113,21 +113,21 @@ public class CanteenBillingView extends AbstractPaginatedView<CanteenBillingEntr
                 VaadinIcon.MONEY, CanteenBillingEntryDto.class, original, this::newEntry,
                 service::create, service::update, this::showLoading, CanteenBillingEntryDto::getId,
                 this::refresh, (dialog, form) -> {
-                    dialog.addStudentField(form, "studentCode", "canteen.billing.field.student",
-                            "canteen.billing.error.student.required", studentService);
-                    dialog.addDatePicker(form, "transactionDate", "canteen.billing.field.date",
-                            "canteen.billing.error.date.required");
-                    dialog.addEnumField(form, "type", "canteen.billing.field.type",
-                            "canteen.billing.error.type.required", IEnumCanteenBillingEntryType.Types.class,
-                            "canteen.billing.type.");
-                    dialog.addBigDecimalField(form, "amount", "canteen.billing.field.amount",
-                            "canteen.billing.error.amount.required", BigDecimal.ZERO,
-                            "canteen.billing.error.amount.minimum");
-                    dialog.addTextField(form, "currency", "canteen.billing.field.currency",
-                            "canteen.billing.error.currency.required", 3);
-                    dialog.addTextField(form, "reference", "canteen.billing.field.reference", null, 100);
-                    dialog.addTextArea(form, "description", "canteen.billing.field.description", 500);
-                }).open();
+            dialog.addStudentField(form, "studentCode", "canteen.billing.field.student",
+                    "canteen.billing.error.student.required", studentService);
+            dialog.addDatePicker(form, "transactionDate", "canteen.billing.field.date",
+                    "canteen.billing.error.date.required");
+            dialog.addEnumField(form, "type", "canteen.billing.field.type",
+                    "canteen.billing.error.type.required", IEnumCanteenBillingEntryType.Types.class,
+                    "canteen.billing.type.");
+            dialog.addBigDecimalField(form, "amount", "canteen.billing.field.amount",
+                    "canteen.billing.error.amount.required", BigDecimal.ZERO,
+                    "canteen.billing.error.amount.minimum");
+            dialog.addTextField(form, "currency", "canteen.billing.field.currency",
+                    "canteen.billing.error.currency.required", 3);
+            dialog.addTextField(form, "reference", "canteen.billing.field.reference", null, 100);
+            dialog.addTextArea(form, "description", "canteen.billing.field.description", 500);
+        }).open();
     }
 
     private CanteenBillingEntryDto newEntry() {
@@ -151,7 +151,7 @@ public class CanteenBillingView extends AbstractPaginatedView<CanteenBillingEntr
                                 "canteen.billing.field.date", dto.getTransactionDate()),
                         new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.TAG,
                                 "canteen.billing.field.type", dto.getType() == null ? null : I18n.t(
-                                        "canteen.billing.type." + dto.getType().name())),
+                                "canteen.billing.type." + dto.getType().name())),
                         new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.MONEY,
                                 "canteen.billing.field.amount", price(dto.getAmount(), dto.getCurrency())),
                         new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.FILE_TEXT,
@@ -192,21 +192,44 @@ public class CanteenBillingView extends AbstractPaginatedView<CanteenBillingEntr
     }
 
     @Override
-    protected String[] getRootCssClasses() { return new String[]{"school-life-view", "canteen-billing-view"}; }
+    protected String[] getRootCssClasses() {
+        return new String[]{"school-life-view", "canteen-billing-view"};
+    }
+
     @Override
-    protected String getTitleKey() { return "canteen.billing.view.title"; }
+    protected String getTitleKey() {
+        return "canteen.billing.view.title";
+    }
+
     @Override
-    protected String getSubtitleKey() { return "canteen.billing.view.subtitle"; }
+    protected String getSubtitleKey() {
+        return "canteen.billing.view.subtitle";
+    }
+
     @Override
-    protected String getCreateButtonKey() { return "canteen.billing.view.create"; }
+    protected String getCreateButtonKey() {
+        return "canteen.billing.view.create";
+    }
+
     @Override
-    protected String getSearchPlaceholderKey() { return "canteen.billing.view.search"; }
+    protected String getSearchPlaceholderKey() {
+        return "canteen.billing.view.search";
+    }
+
     @Override
-    protected String getEmptyTitleKey() { return "canteen.billing.view.empty.title"; }
+    protected String getEmptyTitleKey() {
+        return "canteen.billing.view.empty.title";
+    }
+
     @Override
-    protected String getEmptyDescriptionKey() { return "canteen.billing.view.empty.description"; }
+    protected String getEmptyDescriptionKey() {
+        return "canteen.billing.view.empty.description";
+    }
+
     @Override
-    protected VaadinIcon getEmptyIcon() { return VaadinIcon.MONEY; }
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.MONEY;
+    }
 
     @Override
     public String getPageTitle() {

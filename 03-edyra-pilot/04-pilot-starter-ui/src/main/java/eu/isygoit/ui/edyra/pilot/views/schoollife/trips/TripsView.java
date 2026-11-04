@@ -5,9 +5,9 @@ import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.api.ParentServiceApi;
 import eu.isygoit.api.StaffServiceApi;
-import eu.isygoit.ui.edyra.pilot.views.schoollife.events.SchoolEventView;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.events.SchoolEventView;
 import jakarta.annotation.security.PermitAll;
 import org.springframework.beans.factory.annotation.Autowired;
 

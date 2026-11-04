@@ -5,15 +5,21 @@ import eu.isygoit.annotation.InjectCodeGenKms;
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Room;
+import eu.isygoit.model.RoomAvailabilityPeriod;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.remote.kms.KmsIncrementalKeyService;
 import eu.isygoit.repository.RoomRepository;
+import eu.isygoit.repository.SchoolSiteRepository;
 import eu.isygoit.service.IRoomService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Slf4j
 @Service
@@ -24,6 +30,64 @@ import org.springframework.transaction.annotation.Transactional;
 public class RoomService
         extends CodeAssignableTenantService<Long, Room, RoomRepository>
         implements IRoomService {
+
+    @Autowired
+    private SchoolSiteRepository siteRepository;
+
+    @Override
+    @Transactional
+    public Room create(String tenant, Room room) {
+        validate(tenant, room);
+        return super.create(tenant, room);
+    }
+
+    @Override
+    @Transactional
+    public Room update(String tenant, Room room) {
+        validate(tenant, room);
+        return super.update(tenant, room);
+    }
+
+    private void validate(String tenant, Room room) {
+        if (room.getSite() != null) {
+            String site = room.getSite().trim();
+            if (site.isEmpty()) {
+                room.setSite(null);
+            } else {
+                room.setSite(site);
+                if (siteRepository.countByTenantAndCode(tenant, site) == 0) {
+                    throw new BadRequestException("The selected school site is unavailable.");
+                }
+            }
+        }
+        List<RoomAvailabilityPeriod> periods = room.getAvailabilityPeriods();
+        if (periods == null) {
+            return;
+        }
+        for (RoomAvailabilityPeriod period : periods) {
+            if (period == null || period.getDayOfWeek() == null || period.getStartTime() == null
+                    || period.getEndTime() == null || !period.getStartTime().isBefore(period.getEndTime())
+                    || (period.getValidFrom() != null && period.getValidUntil() != null
+                    && period.getValidFrom().isAfter(period.getValidUntil()))) {
+                throw new BadRequestException("Room availability periods must have valid days, times and dates.");
+            }
+        }
+        for (int i = 0; i < periods.size(); i++) {
+            RoomAvailabilityPeriod first = periods.get(i);
+            for (int j = i + 1; j < periods.size(); j++) {
+                RoomAvailabilityPeriod second = periods.get(j);
+                boolean datesOverlap = first.getValidUntil() == null || second.getValidFrom() == null
+                        || !first.getValidUntil().isBefore(second.getValidFrom());
+                datesOverlap &= second.getValidUntil() == null || first.getValidFrom() == null
+                        || !second.getValidUntil().isBefore(first.getValidFrom());
+                if (first.getDayOfWeek() == second.getDayOfWeek() && datesOverlap
+                        && first.getStartTime().isBefore(second.getEndTime())
+                        && second.getStartTime().isBefore(first.getEndTime())) {
+                    throw new BadRequestException("Room availability periods must not overlap.");
+                }
+            }
+        }
+    }
 
     @Override
     public AppNextCode initCodeGenerator() {

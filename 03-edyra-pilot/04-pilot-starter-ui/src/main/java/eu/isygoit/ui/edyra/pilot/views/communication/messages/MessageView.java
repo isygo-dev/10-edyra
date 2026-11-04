@@ -49,14 +49,12 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     private final MessageServiceApi service;
     private final RecipientGroupServiceApi recipientGroupService;
     private final StaffFacadeServiceApi staffService;
-
-    // ─── Staff code → record cache (for sender name resolution) ────
-    private Map<String, StaffMinDto> staffByCode = Map.of();
-    private boolean staffLookupsLoaded = false;
-
     // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
+    // ─── Staff code → record cache (for sender name resolution) ────
+    private Map<String, StaffMinDto> staffByCode = Map.of();
+    private boolean staffLookupsLoaded = false;
     // ─── Filter state ──────────────────────────────────────────────
     private IEnumMessageStatus.Types currentStatus;
     private IEnumMessagePriority.Types currentPriority;
@@ -140,18 +138,16 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
     /**
      * Resolves a stored {@code sender} value to {@code firstName lastName (CODE)}.
-     * Falls back to the raw value when the code has no matching staff row
-     * (historic data, archived staff) so the UI never shows an empty cell.
+     * Uses a localized unavailable-name label when the code has no matching staff row.
      */
     public String senderName(String code) {
         if (code == null || code.isBlank()) return null;
         ensureStaffLookups();
         StaffMinDto s = staffByCode.get(code);
-        if (s == null) return code;
-        String first = s.getFirstName() == null ? "" : s.getFirstName();
-        String last = s.getLastName() == null ? "" : s.getLastName();
+        String first = s == null || s.getFirstName() == null ? "" : s.getFirstName();
+        String last = s == null || s.getLastName() == null ? "" : s.getLastName();
         String name = (first + " " + last).trim();
-        return name.isEmpty() ? code : name + " (" + code + ")";
+        return (name.isEmpty() ? I18n.t("message.sender.unknown") : name) + " (" + code + ")";
     }
 
     private void ensureStaffLookups() {
@@ -200,15 +196,24 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
         bar.addEnumFilter("message.filter.status", IEnumMessageStatus.Types.values(),
                 s -> I18n.t("message.status." + s),
-                v -> { currentStatus = v; applyLocalFilter(); });
+                v -> {
+                    currentStatus = v;
+                    applyLocalFilter();
+                });
 
         bar.addEnumFilter("message.filter.priority", IEnumMessagePriority.Types.values(),
                 p -> I18n.t("message.priority." + p),
-                v -> { currentPriority = v; applyLocalFilter(); });
+                v -> {
+                    currentPriority = v;
+                    applyLocalFilter();
+                });
 
         bar.addEnumFilter("message.filter.type", IEnumMessageType.Types.values(),
                 t -> I18n.t("message.type." + t),
-                v -> { currentType = v; applyLocalFilter(); });
+                v -> {
+                    currentType = v;
+                    applyLocalFilter();
+                });
 
         sendDateFilter = bar.addDateRangeFilter(
                 "message.filter.period",
@@ -272,15 +277,50 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
-    @Override protected String getTitleKey()             { return "message.view.title"; }
-    @Override protected String getSubtitleKey()          { return "message.view.subtitle"; }
-    @Override protected String getCreateButtonKey()      { return "message.view.create.button"; }
-    @Override protected String getSearchPlaceholderKey() { return "message.search.placeholder"; }
-    @Override protected String getEmptyTitleKey()        { return "message.empty.title"; }
-    @Override protected String getEmptyDescriptionKey()  { return "message.empty.description"; }
-    @Override protected VaadinIcon getEmptyIcon()        { return VaadinIcon.ENVELOPE; }
-    @Override protected String getLoadErrorKey()         { return "message.load.error"; }
-    @Override public    String getPageTitle()            { return I18n.t("message.view.title"); }
+    @Override
+    protected String getTitleKey() {
+        return "message.view.title";
+    }
+
+    @Override
+    protected String getSubtitleKey() {
+        return "message.view.subtitle";
+    }
+
+    @Override
+    protected String getCreateButtonKey() {
+        return "message.view.create.button";
+    }
+
+    @Override
+    protected String getSearchPlaceholderKey() {
+        return "message.search.placeholder";
+    }
+
+    @Override
+    protected String getEmptyTitleKey() {
+        return "message.empty.title";
+    }
+
+    @Override
+    protected String getEmptyDescriptionKey() {
+        return "message.empty.description";
+    }
+
+    @Override
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.ENVELOPE;
+    }
+
+    @Override
+    protected String getLoadErrorKey() {
+        return "message.load.error";
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("message.view.title");
+    }
 
     // ══════════════════════════════════════════════════════════════
     //  Card action helpers

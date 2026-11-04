@@ -1,7 +1,7 @@
 package eu.isygoit.repository;
 
-import eu.isygoit.model.Enrollment;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
+import eu.isygoit.model.Enrollment;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -54,18 +54,23 @@ public interface EnrollmentRepository extends JpaPagingAndSortingTenantAndCodeAs
 
     interface StatusCountView {
         String getStatus();
+
         Long getCount();
     }
 
     interface LevelCountView {
         String getLevel();
+
         Long getCount();
     }
 
     interface ClassStatusCountView {
         String getSchoolClass();
+
         IEnumEnrollmentStatus.Types getStatus();
+
         Boolean getRepeating();
+
         Long getCount();
     }
 }

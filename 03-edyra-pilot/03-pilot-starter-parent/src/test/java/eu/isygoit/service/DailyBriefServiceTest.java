@@ -4,23 +4,14 @@ import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
-import eu.isygoit.model.CalendarEvent;
-import eu.isygoit.model.Incident;
-import eu.isygoit.model.Milestone;
-import eu.isygoit.model.Project;
-import eu.isygoit.model.StudentAttendance;
-import eu.isygoit.repository.CalendarEventRepository;
-import eu.isygoit.repository.IncidentRepository;
-import eu.isygoit.repository.MilestoneRepository;
-import eu.isygoit.repository.StudentAttendanceRepository;
-import eu.isygoit.repository.StudentHealthEventRepository;
+import eu.isygoit.model.*;
+import eu.isygoit.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

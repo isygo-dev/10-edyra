@@ -7,14 +7,7 @@ import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
 import eu.isygoit.model.schema.SchemaTableConstantName;
 import eu.isygoit.model.schema.SchemaUcConstantName;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.SequenceGenerator;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -62,6 +55,9 @@ public class StudentTransportAssignment extends AuditableEntity<Long>
     @Criteria
     @Column(name = SchemaColumnConstantName.C_ROUTE_CODE, length = SchemaConstantSize.CODE, nullable = false)
     private String routeCode;
+
+    @Column(name = SchemaColumnConstantName.C_TRANSPORT_RESPONSIBLE, length = 100)
+    private String transportResponsible;
 
     @Criteria
     @Column(name = SchemaColumnConstantName.C_PICKUP_LOCATION, length = 255, nullable = false)

@@ -9,8 +9,8 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.StudentAttendanceMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.util.List;

@@ -1,14 +1,6 @@
 package eu.isygoit.api;
 
-import eu.isygoit.dto.data.AcademicAssessmentResultCreateDto;
-import eu.isygoit.dto.data.AcademicGradingPolicyCreateDto;
-import eu.isygoit.dto.data.AcademicGradingPolicyDto;
-import eu.isygoit.dto.data.ImprovementActionCreateDto;
-import eu.isygoit.dto.data.ImprovementActionDto;
-import eu.isygoit.dto.data.ImprovementActionStatusUpdateDto;
-import eu.isygoit.dto.data.PedagogicalAssessmentDto;
-import eu.isygoit.dto.data.PedagogicalAssessmentCreateDto;
-import eu.isygoit.dto.data.PedagogicalReviewDto;
+import eu.isygoit.dto.data.*;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 

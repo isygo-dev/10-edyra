@@ -7,18 +7,19 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import eu.isygoit.api.DashboardStatsServiceApi;
+import eu.isygoit.api.RecipientGroupServiceApi;
+import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.OperationsStatsDto;
-import eu.isygoit.dto.data.StudentGeographicStatsDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatisticsPanel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -50,7 +51,9 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
     private EdyraPilotGeographicMapComponent geographicStats;
 
     public EdyraPilotStatisticsPanel(UI ui,
-                                     DashboardStatsServiceApi dashboardStatsService) {
+                                     DashboardStatsServiceApi dashboardStatsService,
+                                     StaffFacadeServiceApi staffService,
+                                     RecipientGroupServiceApi recipientGroupService) {
         super(ui);
         this.dashboardStatsService = dashboardStatsService;
         // Initialize all sections with the dashboard service
@@ -58,7 +61,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         academicStats = new EdyraPilotAcademicStats();
         enrollmentStatusChart = new EdyraPilotEnrollmentStatusChart();
         resourceStats = new EdyraPilotResourceStats();
-        operationalLists = new EdyraPilotOperationalLists();
+        operationalLists = new EdyraPilotOperationalLists(staffService, recipientGroupService);
         operationalLists.setActivityPageChangeHandler(this::loadOperationsPage);
         geographicStats = new EdyraPilotGeographicMapComponent(EdyraPilotGeographicMapComponent.Presentation.DASHBOARD);
 
@@ -99,7 +102,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         EdyraPilotDashboardStyles.applySurface(geographicStats);
         // Note: enrollmentStatusChart and operationalLists apply surface in their own constructor or we do it here
         // Looking at their code, enrollmentStatusChart and operationalLists panels DO call applySurface.
-        
+
         this.addClassName("dashboard-root");
         this.getStyle().set("min-height", "100vh");
 

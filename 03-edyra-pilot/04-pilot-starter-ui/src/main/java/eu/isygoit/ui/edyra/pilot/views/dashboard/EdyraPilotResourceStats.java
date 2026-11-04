@@ -23,11 +23,11 @@ import java.util.Locale;
 public class EdyraPilotResourceStats extends AbstractStatSection {
 
     private final Div budgetChartContainer = new Div();
+    private final Div revenueComparison = new Div();
     private StatCard budgetCard;
     private StatCard staffCard;
     private StatCard revenueCard;
     private StatCard actualBudgetCard;
-    private final Div revenueComparison = new Div();
 
     public EdyraPilotResourceStats() {
         super("edyra.pilot.stats.section.resources");
@@ -69,7 +69,7 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
                 || stats.getPlannedExpenses().compareTo(BigDecimal.ZERO) == 0
                 ? null
                 : stats.getActualExpenses().multiply(BigDecimal.valueOf(100))
-                        .divide(stats.getPlannedExpenses(), 2, java.math.RoundingMode.HALF_UP);
+                .divide(stats.getPlannedExpenses(), 2, java.math.RoundingMode.HALF_UP);
         setCardValue(budgetCard, executionRate == null
                 ? I18n.t("budget.comparison.not-calculable")
                 : String.format(Locale.getDefault(), "%.1f%%", executionRate));

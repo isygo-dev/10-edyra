@@ -112,18 +112,18 @@ public class CanteenReservationsView extends AbstractPaginatedView<CanteenReserv
                 VaadinIcon.CALENDAR_CLOCK, CanteenReservationDto.class, original, this::newReservation,
                 service::create, service::update, this::showLoading, CanteenReservationDto::getId,
                 this::refresh, (dialog, form) -> {
-                    dialog.addStudentField(form, "studentCode", "canteen.reservation.field.student",
-                            "canteen.reservation.error.student.required", studentService);
-                    dialog.addTextField(form, "menuCode", "canteen.reservation.field.menu",
-                            "canteen.reservation.error.menu.required", 100);
-                    dialog.addDatePicker(form, "mealDate", "canteen.reservation.field.date",
-                            "canteen.reservation.error.date.required");
-                    dialog.addIntegerField(form, "quantity", "canteen.reservation.field.quantity",
-                            "canteen.reservation.error.quantity.required").setMin(1);
-                    dialog.addEnumField(form, "status", "canteen.reservation.field.status",
-                            "canteen.reservation.error.status.required", IEnumCanteenReservationStatus.Types.class,
-                            "canteen.reservation.status.");
-                }).open();
+            dialog.addStudentField(form, "studentCode", "canteen.reservation.field.student",
+                    "canteen.reservation.error.student.required", studentService);
+            dialog.addTextField(form, "menuCode", "canteen.reservation.field.menu",
+                    "canteen.reservation.error.menu.required", 100);
+            dialog.addDatePicker(form, "mealDate", "canteen.reservation.field.date",
+                    "canteen.reservation.error.date.required");
+            dialog.addIntegerField(form, "quantity", "canteen.reservation.field.quantity",
+                    "canteen.reservation.error.quantity.required").setMin(1);
+            dialog.addEnumField(form, "status", "canteen.reservation.field.status",
+                    "canteen.reservation.error.status.required", IEnumCanteenReservationStatus.Types.class,
+                    "canteen.reservation.status.");
+        }).open();
     }
 
     private CanteenReservationDto newReservation() {
@@ -182,21 +182,44 @@ public class CanteenReservationsView extends AbstractPaginatedView<CanteenReserv
     }
 
     @Override
-    protected String[] getRootCssClasses() { return new String[]{"school-life-view", "canteen-reservation-view"}; }
+    protected String[] getRootCssClasses() {
+        return new String[]{"school-life-view", "canteen-reservation-view"};
+    }
+
     @Override
-    protected String getTitleKey() { return "canteen.reservation.view.title"; }
+    protected String getTitleKey() {
+        return "canteen.reservation.view.title";
+    }
+
     @Override
-    protected String getSubtitleKey() { return "canteen.reservation.view.subtitle"; }
+    protected String getSubtitleKey() {
+        return "canteen.reservation.view.subtitle";
+    }
+
     @Override
-    protected String getCreateButtonKey() { return "canteen.reservation.view.create"; }
+    protected String getCreateButtonKey() {
+        return "canteen.reservation.view.create";
+    }
+
     @Override
-    protected String getSearchPlaceholderKey() { return "canteen.reservation.view.search"; }
+    protected String getSearchPlaceholderKey() {
+        return "canteen.reservation.view.search";
+    }
+
     @Override
-    protected String getEmptyTitleKey() { return "canteen.reservation.view.empty.title"; }
+    protected String getEmptyTitleKey() {
+        return "canteen.reservation.view.empty.title";
+    }
+
     @Override
-    protected String getEmptyDescriptionKey() { return "canteen.reservation.view.empty.description"; }
+    protected String getEmptyDescriptionKey() {
+        return "canteen.reservation.view.empty.description";
+    }
+
     @Override
-    protected VaadinIcon getEmptyIcon() { return VaadinIcon.CALENDAR_CLOCK; }
+    protected VaadinIcon getEmptyIcon() {
+        return VaadinIcon.CALENDAR_CLOCK;
+    }
 
     @Override
     public String getPageTitle() {
