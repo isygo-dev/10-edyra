@@ -1,5 +1,6 @@
 package eu.isygoit.service;
 
+import com.itextpdf.text.PageSize;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.parser.PdfTextExtractor;
 import eu.isygoit.model.TimeTable;
@@ -15,6 +16,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Locale;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,6 +45,13 @@ class TimetablePdfGeneratorTest {
         byte[] pdf = generator.generate(timetable, "Class 1");
 
         assertTrue(new String(pdf, StandardCharsets.ISO_8859_1).startsWith("%PDF-"));
+        PdfReader reader = new PdfReader(pdf);
+        try {
+            assertEquals(PageSize.A4.getHeight(), reader.getPageSizeWithRotation(1).getWidth(), 0.1f);
+            assertEquals(PageSize.A4.getWidth(), reader.getPageSizeWithRotation(1).getHeight(), 0.1f);
+        } finally {
+            reader.close();
+        }
         assertTrue(extractText(pdf).contains("Autumn timetable"));
     }
 
@@ -99,6 +108,7 @@ class TimetablePdfGeneratorTest {
         assertTrue(text.contains("Samedi"));
         assertTrue(text.contains("Dimanche"));
         assertTrue(text.contains("7h"));
+        assertTrue(text.contains("8:30h"));
         assertTrue(text.contains("20h"));
         assertTrue(text.contains("Mathematics"));
         assertTrue(text.contains("Physics"));

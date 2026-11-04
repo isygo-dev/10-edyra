@@ -42,21 +42,21 @@ public class TimetablePdfGenerator {
 
     private static final int START_HOUR = 7;
     private static final int END_HOUR = 20;
-    private static final int STEP_MINUTES = 5;
-    private static final float PAGE_MARGIN = 22;
+    private static final int STEP_MINUTES = 30;
+    private static final float PAGE_FRAME_MARGIN = 12;
+    private static final float PAGE_MARGIN = 34;
     private static final float TIME_COLUMN_WIDTH = 52;
     private static final float HEADER_HEIGHT = 24;
-    private static final float TITLE_HEIGHT = 28;
+    private static final float TITLE_HEIGHT = 32;
     private static final float DETAILS_HEIGHT = 18;
     private static final String ARABIC_FONT_RESOURCE = "/fonts/NotoNaskhArabic-Regular.ttf";
 
-    private static final BaseColor PRIMARY = new BaseColor(12, 102, 228);
     private static final BaseColor TEXT = new BaseColor(23, 43, 77);
     private static final BaseColor MUTED = new BaseColor(68, 84, 111);
     private static final BaseColor GRID = new BaseColor(224, 227, 233);
     private static final BaseColor HALF_HOUR_GRID = new BaseColor(235, 237, 241);
     private static final BaseColor DAY_SEPARATOR = new BaseColor(244, 245, 247);
-    private static final BaseColor TODAY_BACKGROUND = new BaseColor(230, 240, 253);
+    private static final BaseColor PAGE_FRAME = new BaseColor(211, 214, 220);
     private static final List<SlotColor> SLOT_COLORS = List.of(
             new SlotColor("#E9F2FF", "#0c66e4"),
             new SlotColor("#F3E5F5", "#8E24AA"),
@@ -75,11 +75,12 @@ public class TimetablePdfGenerator {
         int runDirection = rightToLeft ? PdfWriter.RUN_DIRECTION_RTL : PdfWriter.RUN_DIRECTION_LTR;
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        Rectangle pageSize = PageSize.A3.rotate();
+        Rectangle pageSize = PageSize.A4.rotate();
         Document document = new Document(pageSize, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN);
         PdfWriter writer = PdfWriter.getInstance(document, output);
         try {
             document.open();
+            drawPageFrame(writer.getDirectContent(), pageSize);
             drawSchedule(writer.getDirectContent(), pageSize, timetable, className,
                     locale, font, runDirection);
         } finally {
@@ -88,6 +89,20 @@ public class TimetablePdfGenerator {
             }
         }
         return output.toByteArray();
+    }
+
+    private void drawPageFrame(PdfContentByte canvas, Rectangle pageSize) {
+        canvas.saveState();
+        canvas.setColorStroke(PAGE_FRAME);
+        canvas.setLineWidth(0.8f);
+        canvas.roundRectangle(
+                PAGE_FRAME_MARGIN,
+                PAGE_FRAME_MARGIN,
+                pageSize.getWidth() - PAGE_FRAME_MARGIN * 2,
+                pageSize.getHeight() - PAGE_FRAME_MARGIN * 2,
+                5);
+        canvas.stroke();
+        canvas.restoreState();
     }
 
     private void drawSchedule(PdfContentByte canvas, Rectangle pageSize, TimeTable timetable,
@@ -108,11 +123,11 @@ public class TimetablePdfGenerator {
         float dayWidth = (right - gridLeft) / 7f;
 
         String title = displayTitle(timetable.getName(), className, timetable.getSchoolClass());
-        drawText(canvas, title, font, 17, Font.BOLD, TEXT,
+        drawText(canvas, title, font, 21, Font.BOLD, TEXT,
                 left, titleBottom, right, titleTop, Element.ALIGN_CENTER, runDirection);
 
         String details = details(timetable, className, locale);
-        drawText(canvas, details, font, 8, Font.NORMAL, MUTED,
+        drawText(canvas, details, font, 10, Font.NORMAL, MUTED,
                 left, detailsBottom, right, titleBottom, Element.ALIGN_CENTER, runDirection);
 
         List<TimeTableSlot> slots = timetable.getSlots() == null
@@ -144,16 +159,15 @@ public class TimetablePdfGenerator {
             int index = day.getValue() - 1;
             float dayLeft = gridLeft + index * dayWidth;
             float dayRight = dayLeft + dayWidth;
-            boolean today = day == LocalDate.now().getDayOfWeek();
 
-            canvas.setColorStroke(today ? PRIMARY : GRID);
-            canvas.setLineWidth(today ? 2f : 0.7f);
+            canvas.setColorStroke(GRID);
+            canvas.setLineWidth(0.7f);
             canvas.moveTo(dayLeft, headerBottom);
             canvas.lineTo(dayRight, headerBottom);
             canvas.stroke();
 
             String label = capitalize(day.getDisplayName(TextStyle.FULL, locale), locale);
-            drawText(canvas, label, font, 8, Font.BOLD, today ? PRIMARY : MUTED,
+            drawText(canvas, label, font, 11, Font.BOLD, MUTED,
                     dayLeft + 2, headerBottom + 2, dayRight - 2, headerTop - 2,
                     Element.ALIGN_CENTER, runDirection);
         }
@@ -165,16 +179,10 @@ public class TimetablePdfGenerator {
                           float gridTop, float gridBottom, float gridHeight, float dayWidth)
             throws DocumentException {
         float hourHeight = gridHeight / (END_HOUR - START_HOUR);
-        float rowHeight = hourHeight * STEP_MINUTES / 60f;
         float timeColumnRight = gridLeft;
         float gridRight = right;
 
         canvas.saveState();
-        canvas.setColorFill(TODAY_BACKGROUND);
-        float todayLeft = gridLeft + (LocalDate.now().getDayOfWeek().getValue() - 1) * dayWidth;
-        canvas.rectangle(todayLeft, gridBottom, dayWidth, gridHeight);
-        canvas.fill();
-
         canvas.setLineWidth(0.6f);
         canvas.setColorStroke(DAY_SEPARATOR);
         for (int day = 0; day <= 7; day++) {
@@ -184,43 +192,39 @@ public class TimetablePdfGenerator {
         }
         canvas.stroke();
 
-        for (int hour = START_HOUR; hour <= END_HOUR; hour++) {
-            float y = gridTop - (hour - START_HOUR) * hourHeight;
-            canvas.setColorStroke(GRID);
-            canvas.setLineWidth(0.8f);
+        for (int minute = START_HOUR * 60; minute <= END_HOUR * 60; minute += STEP_MINUTES) {
+            float y = gridTop - (minute - START_HOUR * 60) / 60f * hourHeight;
+            boolean fullHour = minute % 60 == 0;
+            canvas.setColorStroke(fullHour ? GRID : HALF_HOUR_GRID);
+            canvas.setLineWidth(fullHour ? 0.8f : 0.55f);
             canvas.moveTo(gridLeft, y);
             canvas.lineTo(gridRight, y);
             canvas.stroke();
-            drawText(canvas, hour + "h", font, 7, Font.NORMAL, MUTED,
+            drawText(canvas, formatTimeLabel(minute), font, 9, Font.NORMAL, MUTED,
                     left, y - 5, timeColumnRight - 5, y + 5,
                     Element.ALIGN_RIGHT, PdfWriter.RUN_DIRECTION_LTR);
-
-            if (hour < END_HOUR) {
-                float halfHourY = y - hourHeight / 2f;
-                canvas.setColorStroke(HALF_HOUR_GRID);
-                canvas.setLineWidth(0.45f);
-                canvas.moveTo(gridLeft, halfHourY);
-                canvas.lineTo(gridRight, halfHourY);
-                canvas.stroke();
-            }
         }
 
         if (slots.isEmpty()) {
-            drawText(canvas, emptyMessage(locale), font, 10, Font.NORMAL, MUTED,
+            drawText(canvas, emptyMessage(locale), font, 12, Font.NORMAL, MUTED,
                     gridLeft + 12, gridBottom + gridHeight / 2f - 10,
                     gridRight - 12, gridBottom + gridHeight / 2f + 10,
                     Element.ALIGN_CENTER, runDirection);
         } else {
             drawSlots(canvas, font, runDirection, slots, gridLeft, gridTop,
-                    dayWidth, rowHeight);
+                    dayWidth, hourHeight);
         }
 
+        canvas.setColorStroke(GRID);
+        canvas.setLineWidth(0.8f);
+        canvas.rectangle(gridLeft, gridBottom, gridRight - gridLeft, gridTop - gridBottom);
+        canvas.stroke();
         canvas.restoreState();
     }
 
     private void drawSlots(PdfContentByte canvas, BaseFont font, int runDirection,
                            List<TimeTableSlot> slots, float gridLeft, float gridTop,
-                           float dayWidth, float rowHeight)
+                           float dayWidth, float hourHeight)
             throws DocumentException {
         Map<TimeTableSlot, Placement> placements = computePlacements(slots);
         for (TimeTableSlot slot : slots) {
@@ -229,12 +233,10 @@ public class TimetablePdfGenerator {
                 continue;
             }
 
-            int snappedStart = startMinutes / STEP_MINUTES * STEP_MINUTES;
-            int duration = minutes(slot.getEndTime()) - snappedStart;
-            int span = Math.max(1, (duration + STEP_MINUTES - 1) / STEP_MINUTES);
-            int visibleEnd = Math.min(END_HOUR * 60, snappedStart + span * STEP_MINUTES);
-            float top = gridTop - (snappedStart - START_HOUR * 60) / (float) STEP_MINUTES * rowHeight;
-            float bottom = gridTop - (visibleEnd - START_HOUR * 60) / (float) STEP_MINUTES * rowHeight;
+            int visibleEnd = Math.min(END_HOUR * 60,
+                    Math.max(startMinutes + 1, minutes(slot.getEndTime())));
+            float top = gridTop - (startMinutes - START_HOUR * 60) / 60f * hourHeight;
+            float bottom = gridTop - (visibleEnd - START_HOUR * 60) / 60f * hourHeight;
 
             Placement placement = placements.getOrDefault(slot, new Placement(0, 1));
             int dayIndex = slot.getDayOfWeek().getValue() - 1;
@@ -266,9 +268,9 @@ public class TimetablePdfGenerator {
         String title = value(slot.getTitle());
         int span = displaySpan(slot);
         Phrase content = new Phrase();
-        Font titleFont = new Font(font, 7, Font.BOLD, color(color.accent()));
-        Font metaFont = new Font(font, 6, Font.NORMAL, MUTED);
-        Font timeFont = new Font(font, 5, Font.NORMAL, MUTED);
+        Font titleFont = new Font(font, 9, Font.BOLD, color(color.accent()));
+        Font metaFont = new Font(font, 8, Font.NORMAL, MUTED);
+        Font timeFont = new Font(font, 7, Font.NORMAL, MUTED);
         content.add(new Chunk(title, titleFont));
 
         if (span > 1) {
@@ -293,7 +295,7 @@ public class TimetablePdfGenerator {
         column.setRunDirection(runDirection);
         column.setArabicOptions(ColumnText.AR_LIG);
         column.setSimpleColumn(content, cardX + 4, cardY + 1,
-                cardX + cardWidth - 2, cardY + cardHeight - 1, 8, Element.ALIGN_LEFT);
+                cardX + cardWidth - 2, cardY + cardHeight - 1, 10, Element.ALIGN_LEFT);
         column.go();
         canvas.restoreState();
     }
@@ -423,6 +425,12 @@ public class TimetablePdfGenerator {
     private String formatDate(LocalDate date, Locale locale) {
         return date == null ? "" : date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                 .withLocale(locale));
+    }
+
+    private String formatTimeLabel(int minuteOfDay) {
+        int hour = minuteOfDay / 60;
+        int minute = minuteOfDay % 60;
+        return minute == 0 ? hour + "h" : hour + ":" + String.format(Locale.ROOT, "%02d", minute) + "h";
     }
 
     private String emptyMessage(Locale locale) {
