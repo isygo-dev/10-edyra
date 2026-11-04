@@ -953,8 +953,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 // 2) Spawn a successor DRAFT version starting the next day.
                 //    The author prepares it and publishes it when ready.
                 TimetableDto newTt = TimetableDto.builder()
-                        .code(currentTimetable.getCode() + "-v" + System.currentTimeMillis())
-                        .name(currentTimetable.getName() + " (suite)")
+                        .name(currentTimetable.getName() + "-v" + System.currentTimeMillis())
                         .schoolClass(currentTimetable.getSchoolClass())
                         .schoolClassName(currentTimetable.getSchoolClassName())
                         .startDate(closingDate.plusDays(1))

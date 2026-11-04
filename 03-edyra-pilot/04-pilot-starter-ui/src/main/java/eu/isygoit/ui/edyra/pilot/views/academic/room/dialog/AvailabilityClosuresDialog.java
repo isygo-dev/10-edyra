@@ -2,20 +2,25 @@ package eu.isygoit.ui.edyra.pilot.views.academic.room.dialog;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.dto.data.RoomAvailabilityPeriodDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogTabs;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -40,14 +45,18 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
             event -> clearPeriodEditor());
     private final Span periodError = errorText();
     private final Grid<RoomAvailabilityPeriodDto> periodGrid = new Grid<>();
-    private final TextField closedDateInput = new TextField(I18n.t("room.closed.date.input"));
-    private final DatePicker closedDatePicker = new DatePicker(I18n.t("room.closed.date.calendar"));
+    private final VerticalLayout periodEmptyState = emptyState(
+            "room.availability.empty.periods", "room.availability.empty.periods.hint");
+    private final MaskedDatePicker closedDatePicker =
+            new MaskedDatePicker(I18n.t("room.closed.date.input"));
     private final Button saveClosedDate = new Button(I18n.t("room.closed.date.add"),
             event -> saveClosedDate());
     private final Button cancelClosedDateEdit = new Button(I18n.t("common.cancel"),
             event -> clearClosedDateEditor());
     private final Span closedDateError = errorText();
     private final Grid<LocalDate> closedDateGrid = new Grid<>();
+    private final VerticalLayout closedDateEmptyState = emptyState(
+            "room.closed.dates.empty", "room.closed.dates.empty.hint");
     private RoomAvailabilityPeriodDto editingPeriod;
     private LocalDate editingClosedDate;
 
@@ -59,23 +68,90 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
         this.dates.addAll(closedDates);
         this.onSave = onSave;
 
-        setWidth("min(1100px, 96vw)");
+        PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
         setCloseOnOutsideClick(false);
         setOkButtonText(I18n.t("room.availability.dialog.save"));
 
         configureAvailabilityEditor();
         configureClosedDateEditor();
 
-        VerticalLayout content = new VerticalLayout(
-                new Span(I18n.t("room.field.availability.periods")),
-                createAvailabilityForm(), periodError, periodGrid,
-                new Span(I18n.t("room.field.closed.dates")),
-                createClosedDateForm(), closedDateError, closedDateGrid);
-        content.setPadding(false);
+        VerticalLayout content = PilotDialogLayout.stack();
         content.setWidthFull();
+        content.setPadding(false);
+        content.add(createHero(), createTabs());
         addContent(content);
         refreshPeriodGrid();
         refreshClosedDateGrid();
+    }
+
+    private Component createHero() {
+        Icon icon = VaadinIcon.CALENDAR.create();
+        icon.setSize("1.5rem");
+        icon.getStyle().set("color", "var(--lumo-primary-color)");
+
+        Span title = new Span(I18n.t("room.availability.hero.title"));
+        title.addClassName("wams-dlg-hero__name");
+        Span subtitle = new Span(I18n.t("room.availability.hero.subtitle"));
+        subtitle.addClassName("wams-dlg-hero__subtitle");
+        VerticalLayout info = new VerticalLayout(title, subtitle);
+        info.setPadding(false);
+        info.setSpacing(false);
+        info.addClassName("wams-dlg-hero__info");
+
+        HorizontalLayout hero = new HorizontalLayout(icon, info);
+        hero.setAlignItems(HorizontalLayout.Alignment.CENTER);
+        hero.setWidthFull();
+        hero.addClassName("wams-dlg-hero");
+        return hero;
+    }
+
+    private TabSheet createTabs() {
+        TabSheet tabs = PilotDialogTabs.create();
+        tabs.add(I18n.t("room.availability.tab.periods"), createAvailabilityTab());
+        tabs.add(I18n.t("room.availability.tab.closures"), createClosuresTab());
+        return tabs;
+    }
+
+    private Component createAvailabilityTab() {
+        VerticalLayout tab = PilotDialogLayout.stack();
+        tab.add(availabilityEditorSection(), periodSummarySection());
+        return tab;
+    }
+
+    private Component availabilityEditorSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("room.availability.section.period.editor"), VaadinIcon.CLOCK);
+        section.add(PilotDialogLayout.help(I18n.t("room.availability.period.help")),
+                createAvailabilityForm(), periodError);
+        return section;
+    }
+
+    private Component periodSummarySection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("room.availability.section.period.summary"), VaadinIcon.LIST);
+        section.add(periodEmptyState, periodGrid);
+        return section;
+    }
+
+    private Component createClosuresTab() {
+        VerticalLayout tab = PilotDialogLayout.stack();
+        tab.add(closureEditorSection(), closureSummarySection());
+        return tab;
+    }
+
+    private Component closureEditorSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("room.closed.dates.section.editor"), VaadinIcon.CALENDAR);
+        section.add(PilotDialogLayout.help(I18n.t("room.closed.dates.help")),
+                createClosedDateForm(), closedDateError);
+        return section;
+    }
+
+    private Component closureSummarySection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("room.closed.dates.section.summary"), VaadinIcon.LIST);
+        section.add(closedDateEmptyState, closedDateGrid);
+        return section;
     }
 
     private void configureAvailabilityEditor() {
@@ -84,6 +160,10 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
         day.setRequired(true);
         start.setRequired(true);
         end.setRequired(true);
+        validFrom.setPlaceholder(I18n.t("room.availability.validity.placeholder"));
+        validUntil.setPlaceholder(I18n.t("room.availability.validity.placeholder"));
+        savePeriod.setIcon(VaadinIcon.PLUS.create());
+        cancelPeriodEdit.setIcon(VaadinIcon.CLOSE.create());
         cancelPeriodEdit.setVisible(false);
 
         periodGrid.addColumn(period -> I18n.t("timetable.day." + period.getDayOfWeek().name()))
@@ -99,13 +179,28 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
         periodGrid.addComponentColumn(this::periodActions)
                 .setHeader(I18n.t("room.availability.actions"));
         periodGrid.setWidthFull();
-        periodGrid.setHeight("16rem");
+        periodGrid.setAllRowsVisible(true);
+        periodGrid.setMaxHeight("18rem");
     }
 
-    private FormLayout createAvailabilityForm() {
+    private Component createAvailabilityForm() {
         FormLayout form = PilotDialogLayout.responsiveForm();
-        form.add(day, start, end, validFrom, validUntil, savePeriod, cancelPeriodEdit);
-        return form;
+        form.add(day, start, end);
+
+        FormLayout validityForm = PilotDialogLayout.responsiveForm();
+        validityForm.add(validFrom, validUntil);
+        Details validity = new Details(
+                I18n.t("room.availability.validity.title"), validityForm);
+
+        HorizontalLayout actions = new HorizontalLayout(savePeriod, cancelPeriodEdit);
+        actions.setAlignItems(HorizontalLayout.Alignment.CENTER);
+        actions.addClassName("wams-dlg-row");
+
+        VerticalLayout editor = new VerticalLayout(form, validity, actions);
+        editor.setPadding(false);
+        editor.setSpacing(true);
+        editor.setWidthFull();
+        return editor;
     }
 
     private Component periodActions(RoomAvailabilityPeriodDto period) {
@@ -113,6 +208,8 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
         edit.setAriaLabel(I18n.t("room.availability.period.edit"));
         Button remove = new Button(VaadinIcon.TRASH.create(), event -> removePeriod(period));
         remove.setAriaLabel(I18n.t("room.availability.period.remove"));
+        styleGridAction(edit);
+        styleGridAction(remove);
         return new HorizontalLayout(edit, remove);
     }
 
@@ -155,6 +252,7 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
         validFrom.setValue(period.getValidFrom());
         validUntil.setValue(period.getValidUntil());
         savePeriod.setText(I18n.t("room.availability.period.update"));
+        savePeriod.setIcon(VaadinIcon.CHECK.create());
         cancelPeriodEdit.setVisible(true);
         clearError(periodError);
     }
@@ -175,40 +273,44 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
         validFrom.clear();
         validUntil.clear();
         savePeriod.setText(I18n.t("room.availability.period.add"));
+        savePeriod.setIcon(VaadinIcon.PLUS.create());
         cancelPeriodEdit.setVisible(false);
         clearError(periodError);
     }
 
     private void refreshPeriodGrid() {
         periodGrid.setItems(List.copyOf(periods));
+        periodGrid.setVisible(!periods.isEmpty());
+        periodEmptyState.setVisible(periods.isEmpty());
     }
 
     private void configureClosedDateEditor() {
-        closedDateInput.setPlaceholder(I18n.t("room.field.closed.dates.placeholder"));
-        closedDateInput.addValueChangeListener(event -> {
-            if (event.getValue() != null && !event.getValue().isBlank()) {
-                closedDatePicker.clear();
-            }
-        });
-        closedDatePicker.addValueChangeListener(event -> {
-            if (event.getValue() != null) {
-                closedDateInput.clear();
-            }
-        });
+        saveClosedDate.setIcon(VaadinIcon.PLUS.create());
+        cancelClosedDateEdit.setIcon(VaadinIcon.CLOSE.create());
         cancelClosedDateEdit.setVisible(false);
 
         closedDateGrid.addColumn(LocalDate::toString)
-                .setHeader(I18n.t("room.field.closed.dates"));
+                .setHeader(I18n.t("room.closed.date.input"));
         closedDateGrid.addComponentColumn(this::closedDateActions)
                 .setHeader(I18n.t("room.availability.actions"));
         closedDateGrid.setWidthFull();
-        closedDateGrid.setHeight("12rem");
+        closedDateGrid.setAllRowsVisible(true);
+        closedDateGrid.setMaxHeight("18rem");
     }
 
-    private FormLayout createClosedDateForm() {
+    private Component createClosedDateForm() {
         FormLayout form = PilotDialogLayout.responsiveForm();
-        form.add(closedDateInput, closedDatePicker, saveClosedDate, cancelClosedDateEdit);
-        return form;
+        form.add(closedDatePicker);
+
+        HorizontalLayout actions = new HorizontalLayout(saveClosedDate, cancelClosedDateEdit);
+        actions.setAlignItems(HorizontalLayout.Alignment.CENTER);
+        actions.addClassName("wams-dlg-row");
+
+        VerticalLayout editor = new VerticalLayout(form, actions);
+        editor.setPadding(false);
+        editor.setSpacing(true);
+        editor.setWidthFull();
+        return editor;
     }
 
     private Component closedDateActions(LocalDate date) {
@@ -216,25 +318,16 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
         edit.setAriaLabel(I18n.t("room.closed.date.edit"));
         Button remove = new Button(VaadinIcon.TRASH.create(), event -> removeClosedDate(date));
         remove.setAriaLabel(I18n.t("room.closed.date.remove"));
+        styleGridAction(edit);
+        styleGridAction(remove);
         return new HorizontalLayout(edit, remove);
     }
 
     private void saveClosedDate() {
-        LocalDate selectedDate;
-        if (closedDatePicker.getValue() != null) {
-            selectedDate = closedDatePicker.getValue();
-        } else {
-            String manualDate = closedDateInput.getValue();
-            if (manualDate == null || manualDate.isBlank()) {
-                showError(closedDateError, I18n.t("room.error.closed.date.format"));
-                return;
-            }
-            try {
-                selectedDate = LocalDate.parse(manualDate.trim());
-            } catch (java.time.DateTimeException exception) {
-                showError(closedDateError, I18n.t("room.error.closed.date.format"));
-                return;
-            }
+        LocalDate selectedDate = closedDatePicker.getValue();
+        if (selectedDate == null) {
+            showError(closedDateError, I18n.t("room.error.closed.date.format"));
+            return;
         }
 
         if (dates.contains(selectedDate) && !selectedDate.equals(editingClosedDate)) {
@@ -252,8 +345,9 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
 
     private void editClosedDate(LocalDate date) {
         editingClosedDate = date;
-        closedDateInput.setValue(date.toString());
+        closedDatePicker.setValue(date);
         saveClosedDate.setText(I18n.t("room.closed.date.update"));
+        saveClosedDate.setIcon(VaadinIcon.CHECK.create());
         cancelClosedDateEdit.setVisible(true);
         clearError(closedDateError);
     }
@@ -268,15 +362,17 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
 
     private void clearClosedDateEditor() {
         editingClosedDate = null;
-        closedDateInput.clear();
         closedDatePicker.clear();
         saveClosedDate.setText(I18n.t("room.closed.date.add"));
+        saveClosedDate.setIcon(VaadinIcon.PLUS.create());
         cancelClosedDateEdit.setVisible(false);
         clearError(closedDateError);
     }
 
     private void refreshClosedDateGrid() {
         closedDateGrid.setItems(List.copyOf(dates));
+        closedDateGrid.setVisible(!dates.isEmpty());
+        closedDateEmptyState.setVisible(dates.isEmpty());
     }
 
     @Override
@@ -314,15 +410,32 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
     }
 
     private boolean hasClosedDateEditorInput() {
-        return closedDatePicker.getValue() != null
-                || (closedDateInput.getValue() != null && !closedDateInput.getValue().isBlank());
+        return closedDatePicker.getValue() != null || closedDatePicker.isInvalid();
     }
 
     private Span errorText() {
         Span error = new Span();
+        error.addClassName("wams-dlg-note");
         error.getStyle().set("color", "var(--lumo-error-text-color)");
         error.setVisible(false);
         return error;
+    }
+
+    private VerticalLayout emptyState(String titleKey, String hintKey) {
+        Span title = new Span(I18n.t(titleKey));
+        title.addClassName("wams-dlg-empty");
+        Span hint = new Span(I18n.t(hintKey));
+        hint.addClassName("wams-dlg-note");
+        VerticalLayout empty = new VerticalLayout(title, hint);
+        empty.setPadding(false);
+        empty.setSpacing(false);
+        empty.setAlignItems(VerticalLayout.Alignment.CENTER);
+        empty.addClassName("wams-dlg-empty--boxed");
+        return empty;
+    }
+
+    private void styleGridAction(Button button) {
+        button.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
     }
 
     private void showError(Span error, String message) {
