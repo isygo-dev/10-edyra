@@ -16,6 +16,7 @@ import java.time.LocalDate;
 public class EnrollmentMinDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
+    private String tenant;
 
     /**
      * Server-assigned code of the enrollment (REG-year-sequence). Generated when the enrollment is created; a
