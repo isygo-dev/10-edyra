@@ -3,6 +3,8 @@ package eu.isygoit.ui.edyra.pilot.views.communication.messages;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -240,12 +242,15 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     private void updateStats() {
         statsRow.removeAll();
         long total = currentItems.size();
+        long ready = currentItems.stream().filter(m -> m.getStatus() == IEnumMessageStatus.Types.READY).count();
         long sent = currentItems.stream().filter(m -> m.getStatus() == IEnumMessageStatus.Types.SENT).count();
         long draft = currentItems.stream().filter(m -> m.getStatus() == IEnumMessageStatus.Types.DRAFT).count();
         long archived = currentItems.stream().filter(m -> m.getStatus() == IEnumMessageStatus.Types.ARCHIVED).count();
 
         statsRow.add(createStatCard(I18n.t("message.stats.total"),
                 String.valueOf(total), VaadinIcon.ENVELOPE, "primary"));
+        statsRow.add(createStatCard(I18n.t("message.stats.ready"),
+                String.valueOf(ready), VaadinIcon.PAPERPLANE, "primary"));
         statsRow.add(createStatCard(I18n.t("message.stats.sent"),
                 String.valueOf(sent), VaadinIcon.CHECK_CIRCLE, "success"));
         statsRow.add(createStatCard(I18n.t("message.stats.draft"),
@@ -341,6 +346,31 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
         MessageDto full = fetchFull(dto);
         if (full != null) {
             new UpdateMessageDialog(this, service, recipientGroupService, staffService, full, this::refresh).open();
+        }
+    }
+
+    public void sendMessageEmail(MessageMinDto dto, Runnable onSuccess) {
+        showLoading(true);
+        try {
+            var response = service.sendEmail(dto.getId());
+            if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                String result = response == null ? "no response" : "HTTP " + response.getStatusCode().value();
+                Notification.show(I18n.t("message.email.send.error", result),
+                                5000, Notification.Position.BOTTOM_END)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            Notification.show(I18n.t("message.email.send.success"),
+                            3000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+            onSuccess.run();
+        } catch (Exception exception) {
+            log.error("Cannot send message {} by email", dto.getId(), exception);
+            Notification.show(I18n.t("message.email.send.error", exception.getMessage()),
+                            5000, Notification.Position.BOTTOM_END)
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        } finally {
+            showLoading(false);
         }
     }
 

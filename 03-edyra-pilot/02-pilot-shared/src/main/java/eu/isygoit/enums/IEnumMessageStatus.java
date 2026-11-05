@@ -9,6 +9,7 @@ public interface IEnumMessageStatus {
 
     enum Types implements IEnum {
         DRAFT("DRAFT"),
+        READY("READY"),
         SENT("SENT"),
         ARCHIVED("ARCHIVED");
 

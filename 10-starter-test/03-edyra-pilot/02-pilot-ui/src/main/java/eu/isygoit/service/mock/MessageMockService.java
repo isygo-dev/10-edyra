@@ -5,9 +5,11 @@ import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.MessageDto;
 import eu.isygoit.dto.data.MessageMinDto;
+import eu.isygoit.enums.IEnumMessageStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -69,6 +71,21 @@ public class MessageMockService implements MessageServiceApi {
     @Override
     public ResponseEntity<MessageDto> findById(Long id) {
         return store.findMessage(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
+    @Override
+    public ResponseEntity<Void> sendEmail(Long id) {
+        MessageDto message = store.findMessage(id).orElse(null);
+        if (message == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (message.getStatus() != IEnumMessageStatus.Types.READY) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+
+        message.setStatus(IEnumMessageStatus.Types.SENT);
+        message.setSendDate(LocalDateTime.now());
+        return ResponseEntity.ok().build();
     }
 
     @Override

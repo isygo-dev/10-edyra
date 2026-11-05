@@ -12,11 +12,13 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.MessageMinDto;
+import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -78,17 +80,29 @@ public class MessageCard extends BaseCard<MessageView, Void> {
 
     @Override
     protected List<Button> buildActionButtons() {
+        List<Button> buttons = new ArrayList<>();
+
         Button detailsBtn = createIconButton(VaadinIcon.EYE, I18n.t("message.card.view.tooltip"));
         detailsBtn.addClickListener(e -> parentView.openDetailsDialog(message));
+        buttons.add(detailsBtn);
+
+        if (message.getStatus() == IEnumMessageStatus.Types.READY) {
+            Button sendEmailBtn = createIconButton(VaadinIcon.PAPERPLANE, I18n.t("message.card.sendEmail.tooltip"));
+            sendEmailBtn.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
+            sendEmailBtn.addClickListener(e -> parentView.sendMessageEmail(message, onRefresh));
+            buttons.add(sendEmailBtn);
+        }
 
         Button editBtn = createEditButton(I18n.t("message.card.edit.tooltip"),
                 () -> parentView.openUpdateDialog(message));
+        buttons.add(editBtn);
 
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("message.card.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> parentView.deleteMessage(message));
+        buttons.add(deleteBtn);
 
-        return List.of(detailsBtn, editBtn, deleteBtn);
+        return buttons;
     }
 
     @Override

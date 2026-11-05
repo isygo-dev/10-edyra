@@ -1791,7 +1791,7 @@ public class MockStore {
         message("Calendrier scolaire 2027-2028",
                 "Le calendrier officiel 2027-2028 est disponible sur le portail.",
                 "Direction", IEnumMessagePriority.Types.LOW,
-                IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.DRAFT,
+                IEnumMessageType.Types.INFO, IEnumMessageStatus.Types.READY,
                 List.of("FAMILY", "TEACHER", "STAFF"), List.of(),
                 SEED_NOW.minusHours(8), 0, 0);
         message("Projet cantine — circuit court 2028",

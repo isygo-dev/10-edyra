@@ -3,14 +3,21 @@ package eu.isygoit.repository;
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.model.Message;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableRepository;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface MessageRepository extends JpaPagingAndSortingTenantAssignableRepository<Message, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Message> findByTenantIgnoreCaseAndId(String tenant, Long id);
 
     @Query(value = """
             SELECT m
