@@ -182,10 +182,14 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         Button recordBtn = createIconButton(VaadinIcon.FILE_TEXT_O, I18n.t("student.card.record.tooltip"));
         recordBtn.addClickListener(e -> parentView.openRecord(profile));
 
+        Button incidentBtn = createIconButton(
+                VaadinIcon.WARNING, I18n.t("student.card.incident.tooltip"));
+        incidentBtn.addClickListener(e -> parentView.openCreateIncident(profile));
+
         Button deleteBtn = createDeleteButton(I18n.t("student.card.delete.tooltip"),
                 () -> parentView.deleteStudent(profile));
 
-        return List.of(detailsBtn, editBtn, parentsBtn, recordBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, parentsBtn, recordBtn, incidentBtn, deleteBtn);
     }
 
     /**

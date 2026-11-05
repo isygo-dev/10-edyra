@@ -7,12 +7,16 @@ import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -86,4 +90,22 @@ public class Teacher extends AuditableEntity<Long>
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHER_REF_STAFF)
     )
     private Staff staffRef;
+
+    @OneToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = SchemaTableConstantName.T_TEACHER_INCIDENTS,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_TEACHER_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHER_INCIDENT_REF_TEACHER)),
+            inverseJoinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_INCIDENT_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    unique = true,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHER_INCIDENT_REF_INCIDENT))
+    )
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<Incident> incidents = new ArrayList<>();
 }

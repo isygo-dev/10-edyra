@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog;
 
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.i18n.I18n;
@@ -12,9 +13,12 @@ public class UpdateIncidentDialog extends AbstractIncidentFormDialog {
 
     private final IncidentDto original;
 
-    public UpdateIncidentDialog(IncidentServiceApi service, IncidentDto original, Runnable onSuccess) {
+    public UpdateIncidentDialog(IncidentServiceApi service,
+                                AnnexServiceApi annexService,
+                                IncidentDto original,
+                                Runnable onSuccess) {
         super(I18n.t("incident.dialog.update.title", original.getCode() + " - " + original.getTitle()),
-                onSuccess, "incident.dialog.update", service);
+                onSuccess, "incident.dialog.update", service, annexService);
         this.original = original;
         setOkButtonText(I18n.t("incident.dialog.update.button"));
 
@@ -28,8 +32,15 @@ public class UpdateIncidentDialog extends AbstractIncidentFormDialog {
     }
 
     @Override
-    void persist(IncidentDto dto) {
+    boolean persist(IncidentDto dto) {
         // Bug fix: this dialog used to call service.create(...) instead of update.
-        service.update(dto.getId(), dto);
+        var response = service.update(dto.getId(), dto);
+        if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+            append(I18n.t("incident.dialog.update.error",
+                    response == null ? "No response from incident service"
+                            : "HTTP " + response.getStatusCode().value()));
+            return false;
+        }
+        return true;
     }
 }

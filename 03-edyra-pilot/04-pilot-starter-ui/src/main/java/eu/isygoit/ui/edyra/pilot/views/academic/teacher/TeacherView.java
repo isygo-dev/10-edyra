@@ -8,6 +8,7 @@ import eu.isygoit.api.*;
 import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.IncidentOwnerType;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.PhoneField;
@@ -19,6 +20,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog.DeleteTeacherDial
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog.TeacherDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog.UpdateTeacherDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
+import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog.CreateIncidentDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +53,7 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     private final DepartmentServiceApi departmentLookupApi;
     private final ServiceServiceApi serviceLookupApi;
     private final AnnexServiceApi annexService;
+    private final IncidentServiceApi incidentService;
     private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
 
     private Map<String, String> departmentNameByCode = Map.of();
@@ -62,12 +65,14 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
                        StaffFacadeServiceApi staffService,
                        DepartmentServiceApi departmentLookupApi,
                        ServiceServiceApi serviceLookupApi,
-                       AnnexServiceApi annexService) {
+                       AnnexServiceApi annexService,
+                       IncidentServiceApi incidentService) {
         this.service = service;
         this.staffService = staffService;
         this.departmentLookupApi = departmentLookupApi;
         this.serviceLookupApi = serviceLookupApi;
         this.annexService = annexService;
+        this.incidentService = incidentService;
         initPaginatedView();
     }
 
@@ -392,6 +397,11 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
     public void openUpdateDialog(TeacherMinDto dto) {
         new UpdateTeacherDialog(this, service, staffService, annexService,
                 fetchFull(dto), this::refresh).open();
+    }
+
+    public void openCreateIncident(TeacherMinDto dto) {
+        new CreateIncidentDialog(incidentService, annexService, this::refresh,
+                IncidentOwnerType.TEACHER, dto.getId()).open();
     }
 
     private TeacherDto fetchFull(TeacherMinDto dto) {

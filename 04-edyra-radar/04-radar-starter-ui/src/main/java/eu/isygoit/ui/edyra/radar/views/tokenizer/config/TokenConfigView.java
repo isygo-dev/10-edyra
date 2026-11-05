@@ -13,7 +13,6 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.VaadinSessionScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
@@ -36,9 +35,13 @@ import java.util.List;
 
 @VaadinSessionScope
 @Route(value = "edyra-radar/token-configs", layout = EdyraRadarMainLayout.class)
-@PageTitle("Token Configurations")
 @PermitAll
 public class TokenConfigView extends ManagementVerticalView {
+    @Override
+    public String getPageTitle() {
+        return "Token Configurations";
+    }
+
 
     private final KmsTokenConfigService tokenConfigService;
     private final KmsApiService kmsApiService;

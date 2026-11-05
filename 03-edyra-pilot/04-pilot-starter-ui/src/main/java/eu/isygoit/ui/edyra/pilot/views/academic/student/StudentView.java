@@ -6,6 +6,8 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
+import eu.isygoit.api.AnnexServiceApi;
+import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
@@ -15,6 +17,7 @@ import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumStudentStatus;
+import eu.isygoit.enums.IncidentOwnerType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -24,6 +27,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.*;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.record.StudentRecordView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
+import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog.CreateIncidentDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,16 +55,22 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
     private final ParentFacadeServiceApi parentService;
     private final SchoolLevelServiceApi levelService;
     private final SchoolClassServiceApi classService;
+    private final IncidentServiceApi incidentService;
+    private final AnnexServiceApi annexService;
 
     @Autowired
     public StudentView(StudentFacadeServiceApi service,
                        ParentFacadeServiceApi parentService,
                        SchoolLevelServiceApi levelService,
-                       SchoolClassServiceApi classService) {
+                       SchoolClassServiceApi classService,
+                       IncidentServiceApi incidentService,
+                       AnnexServiceApi annexService) {
         this.service = service;
         this.parentService = parentService;
         this.levelService = levelService;
         this.classService = classService;
+        this.incidentService = incidentService;
+        this.annexService = annexService;
 
         initPaginatedView();   // ← template method
     }
@@ -152,6 +162,8 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
                         I18n.t("student.card.parents.tooltip"), this::openParentsDialog),
                 PilotGridColumns.RowAction.<StudentMinDto>of(VaadinIcon.FILE_TEXT_O,
                         I18n.t("student.card.record.tooltip"), this::openRecord),
+                PilotGridColumns.RowAction.<StudentMinDto>of(VaadinIcon.WARNING,
+                        I18n.t("student.card.incident.tooltip"), this::openCreateIncident),
                 PilotGridColumns.RowAction.<StudentMinDto>danger(VaadinIcon.TRASH,
                         I18n.t("student.card.delete.tooltip"), this::deleteStudent)));
         return true;
@@ -300,6 +312,11 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
     public void openUpdateDialog(StudentMinDto dto) {
         new UpdateStudentDialog(this, service, parentService, levelService, classService,
                 fetchFull(dto), this::refresh).open();
+    }
+
+    public void openCreateIncident(StudentMinDto dto) {
+        new CreateIncidentDialog(incidentService, annexService, this::refresh,
+                IncidentOwnerType.STUDENT, dto.getId()).open();
     }
 
     private StudentDto fetchFull(StudentMinDto dto) {

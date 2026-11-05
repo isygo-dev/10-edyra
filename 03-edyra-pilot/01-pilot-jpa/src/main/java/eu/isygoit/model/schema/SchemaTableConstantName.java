@@ -159,6 +159,9 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_STUDENT_LANGUAGES = "T_STUDENT_LANGUAGES";
     String T_STUDENT_LEVELS = "T_STUDENT_LEVELS";
     String T_STUDENT_CLASSES = "T_STUDENT_CLASSES";
+    String T_STUDENT_INCIDENTS = "T_STUDENT_INCIDENTS";
+    String T_TEACHER_INCIDENTS = "T_TEACHER_INCIDENTS";
+    String T_STAFF_INCIDENTS = "T_STAFF_INCIDENTS";
 
     /* ================================================================
      * Parent family

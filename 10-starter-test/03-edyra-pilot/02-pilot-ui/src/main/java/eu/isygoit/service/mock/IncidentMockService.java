@@ -7,6 +7,7 @@ import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.dto.data.IncidentMinDto;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
+import eu.isygoit.enums.IncidentOwnerType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -61,6 +62,7 @@ public class IncidentMockService implements IncidentServiceApi {
             store.findIncident(i.getId()).ifPresent(existing -> {
                 existing.setCode(i.getCode());
                 existing.setTitle(i.getTitle());
+                existing.setIssuer(i.getIssuer());
                 existing.setDescription(i.getDescription());
                 existing.setSeverity(i.getSeverity());
                 existing.setStatus(i.getStatus());
@@ -127,6 +129,14 @@ public class IncidentMockService implements IncidentServiceApi {
     public ResponseEntity<IncidentDto> create(IncidentDto object) {
         object.setId(null);
         return MockResponses.created(saveInternal(object));
+    }
+
+    @Override
+    public ResponseEntity<IncidentDto> createRelated(IncidentOwnerType ownerType,
+                                                     Long ownerId,
+                                                     IncidentDto incident) {
+        incident.setId(null);
+        return MockResponses.created(saveInternal(incident));
     }
 
     @Override

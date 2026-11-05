@@ -7,11 +7,13 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StudentTransportAssignmentServiceApi;
 import eu.isygoit.dto.data.StudentTransportAssignmentDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.view.ViewTitleUtils;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import jakarta.annotation.security.RolesAllowed;
@@ -28,7 +30,12 @@ import java.util.stream.Collectors;
 @RouteScope
 @Route(value = "edyra-pilot/transport/simulation", layout = EdyraPilotMainLayout.class)
 @RolesAllowed({"DIRECTOR", "ADMIN", "TRANSPORT_MANAGER"})
-public class TransportSimulationView extends VerticalLayout {
+public class TransportSimulationView extends VerticalLayout implements HasDynamicTitle {
+
+    @Override
+    public String getPageTitle() {
+        return ViewTitleUtils.humanize(getClass());
+    }
 
     private final StudentTransportAssignmentServiceApi service;
     private final Grid<RouteLoad> grid = new Grid<>(RouteLoad.class, false);

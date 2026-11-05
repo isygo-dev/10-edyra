@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.radar;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -19,8 +18,13 @@ import java.util.List;
 @RouteAlias(value = "edyra-radar/home", layout = EdyraRadarMainLayout.class)
 @RouteScope
 @Route(value = "edyra-radar", layout = EdyraRadarMainLayout.class)
-@PageTitle("EDYRA RADAR – Tableau de bord")
+
 public class EdyraRadarMainView extends ManagementVerticalView {
+    @Override
+    public String getPageTitle() {
+        return "EDYRA RADAR – Tableau de bord";
+    }
+
 
     private final UI ui;
     private final EdyraRadarStatisticsPanel statsPanel;

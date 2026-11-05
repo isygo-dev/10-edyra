@@ -15,6 +15,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.enums.IEnumIncidentSeverity;
@@ -37,6 +38,7 @@ import java.util.stream.Collectors;
 public class IncidentPanel extends VerticalLayout {
 
     private final IncidentServiceApi service;
+    private final AnnexServiceApi annexService;
     private final Runnable onUpdateStats;
 
     private final Div cardsContainer = new Div();
@@ -59,8 +61,11 @@ public class IncidentPanel extends VerticalLayout {
     private List<IncidentDto> allItems = new ArrayList<>();
     private List<IncidentDto> currentItems = new ArrayList<>();
 
-    public IncidentPanel(IncidentServiceApi service, Runnable onUpdateStats) {
+    public IncidentPanel(IncidentServiceApi service,
+                         AnnexServiceApi annexService,
+                         Runnable onUpdateStats) {
         this.service = service;
+        this.annexService = annexService;
         this.onUpdateStats = onUpdateStats;
 
         setPadding(false);
@@ -185,7 +190,7 @@ public class IncidentPanel extends VerticalLayout {
             if (response == null || response.getBody() == null) {
                 throw new IllegalStateException("Incident was not found");
             }
-            new UpdateIncidentDialog(service, response.getBody(), this::refresh).open();
+            new UpdateIncidentDialog(service, annexService, response.getBody(), this::refresh).open();
         } catch (Exception exception) {
             log.error("Cannot open daily-brief incident {}", value, exception);
             Notification.show(I18n.t("incident.dialog.update.error", exception.getMessage()), 5000,
@@ -250,7 +255,7 @@ public class IncidentPanel extends VerticalLayout {
     }
 
     private Component newCard(IncidentDto dto) {
-        return new IncidentCard(this, service, dto, this::refresh);
+        return new IncidentCard(this, service, annexService, dto, this::refresh);
     }
 
     private Component toolbarActions() {
@@ -268,6 +273,7 @@ public class IncidentPanel extends VerticalLayout {
         grid.addColumn(IncidentDto::getCode).setHeader(I18n.t("grid.col.code")).setAutoWidth(true).setSortable(true);
         grid.addColumn(IncidentDto::getTitle).setHeader(I18n.t("grid.col.title")).setAutoWidth(true).setFlexGrow(1)
                 .setSortable(true);
+        grid.addColumn(IncidentDto::getIssuer).setHeader(I18n.t("incident.field.issuer")).setAutoWidth(true);
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.severity"), IncidentDto::getSeverity, "incident.severity");
         PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"), IncidentDto::getStatus, "incident.status");
         grid.addColumn(i -> PilotGridColumns.dateTime(i.getReportedDate())).setHeader(I18n.t("grid.col.reported"))
@@ -301,6 +307,6 @@ public class IncidentPanel extends VerticalLayout {
     }
 
     private void openCreateDialog() {
-        new CreateIncidentDialog(service, this::refresh).open();
+        new CreateIncidentDialog(service, annexService, this::refresh).open();
     }
 }

@@ -186,9 +186,12 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
                         () -> parentView.openDetailsDialog(profile)));
         Button editBtn = createEditButton(I18n.t("teacher.card.edit.tooltip"),
                 () -> parentView.openUpdateDialog(profile));
+        Button incidentBtn = createIconButton(
+                VaadinIcon.WARNING, I18n.t("teacher.card.incident.tooltip"));
+        incidentBtn.addClickListener(e -> parentView.openCreateIncident(profile));
         Button deleteBtn = createDeleteButton(I18n.t("teacher.card.delete.tooltip"),
                 () -> parentView.deleteTeacher(profile));
-        return List.of(detailsBtn, editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, incidentBtn, deleteBtn);
     }
 
     @Override

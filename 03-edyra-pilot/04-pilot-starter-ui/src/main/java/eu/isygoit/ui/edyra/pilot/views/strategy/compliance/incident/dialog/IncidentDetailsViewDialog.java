@@ -34,6 +34,7 @@ public class IncidentDetailsViewDialog extends PilotDetailsDialog {
         Div general = createDetailGrid();
         addFieldToGrid(general, VaadinIcon.CODE, I18n.t("incident.field.code"), dash(dto.getCode()), true);
         addFieldToGrid(general, VaadinIcon.BOOK, I18n.t("incident.field.title"), dash(dto.getTitle()));
+        addFieldToGrid(general, VaadinIcon.USER, I18n.t("incident.field.issuer"), dash(dto.getIssuer()));
         PilotEnumTag.addDetailField(general, VaadinIcon.WARNING, I18n.t("incident.field.severity"),
                 dto.getSeverity(), "incident.severity");
         PilotEnumTag.addDetailField(general, VaadinIcon.CHECK_CIRCLE, I18n.t("incident.field.status"),

@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.hub;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -19,8 +18,13 @@ import java.util.List;
 @RouteAlias(value = "edyra-hub/home", layout = EdyraHubMainLayout.class)
 @RouteScope
 @Route(value = "edyra-hub", layout = EdyraHubMainLayout.class)
-@PageTitle("EDYRA HUB – Tableau de bord")
+
 public class EdyraHubMainView extends ManagementVerticalView {
+    @Override
+    public String getPageTitle() {
+        return "EDYRA HUB – Tableau de bord";
+    }
+
 
     private final UI ui;
     private final EdyraHubStatisticsPanel statsPanel;

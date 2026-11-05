@@ -11,6 +11,7 @@ import eu.isygoit.dto.data.DepartmentMinDto;
 import eu.isygoit.dto.data.ServiceMinDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffMinDto;
+import eu.isygoit.enums.IncidentOwnerType;
 import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.enums.IEnumStaffStatus;
 import eu.isygoit.i18n.I18n;
@@ -19,6 +20,7 @@ import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
+import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog.CreateIncidentDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog.CreateStaffDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog.DeleteStaffDialog;
 import eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog.StaffDetailsViewDialog;
@@ -54,6 +56,7 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     private final ServiceServiceApi serviceLookupApi;
     private final DepartmentServiceApi departmentLookupApi;
     private final AnnexServiceApi annexService;
+    private final IncidentServiceApi incidentService;
     private final java.util.Map<Long, byte[]> photoCache = PilotGridColumns.newPhotoCache();
 
     private Map<String, String> departmentNameByCode = Map.of();
@@ -66,13 +69,15 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
                      SubjectServiceApi subjectService,
                      ServiceServiceApi serviceLookupApi,
                      DepartmentServiceApi departmentLookupApi,
-                     AnnexServiceApi annexService) {
+                     AnnexServiceApi annexService,
+                     IncidentServiceApi incidentService) {
         this.service = service;
         this.levelService = levelService;
         this.subjectService = subjectService;
         this.serviceLookupApi = serviceLookupApi;
         this.departmentLookupApi = departmentLookupApi;
         this.annexService = annexService;
+        this.incidentService = incidentService;
         initPaginatedView();
     }
 
@@ -336,6 +341,11 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     public void openDetailsDialog(StaffMinDto dto) {
         new StaffDetailsViewDialog(fetchFull(dto), service,
                 serviceLookupApi, departmentLookupApi).open();
+    }
+
+    public void openCreateIncident(StaffMinDto dto) {
+        new CreateIncidentDialog(incidentService, annexService, this::refresh,
+                IncidentOwnerType.STAFF, dto.getId()).open();
     }
 
     private StaffDto fetchFull(StaffMinDto dto) {

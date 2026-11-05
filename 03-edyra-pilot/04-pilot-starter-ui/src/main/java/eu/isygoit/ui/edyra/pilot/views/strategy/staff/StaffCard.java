@@ -189,10 +189,14 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
         Button editBtn = createEditButton(I18n.t("staff.edit.tooltip"),
                 () -> parentView.openUpdateDialog(profile));
 
+        Button incidentBtn = createIconButton(
+                VaadinIcon.WARNING, I18n.t("staff.incident.tooltip"));
+        incidentBtn.addClickListener(e -> parentView.openCreateIncident(profile));
+
         Button deleteBtn = createDeleteButton(I18n.t("staff.delete.tooltip"),
                 () -> parentView.deleteStaff(profile));
 
-        return List.of(detailsBtn, editBtn, deleteBtn);
+        return List.of(detailsBtn, editBtn, incidentBtn, deleteBtn);
     }
 
     @Override

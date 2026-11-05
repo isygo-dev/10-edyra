@@ -21,7 +21,6 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.VaadinSessionScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
@@ -44,9 +43,13 @@ import java.util.stream.Collectors;
 @Slf4j
 @VaadinSessionScope
 @Route(value = "edyra-vue/policies", layout = EdyraVueMainLayout.class)
-@PageTitle("Key Policies")
 @PermitAll
 public class PoliciesView extends ManagementVerticalView {
+    @Override
+    public String getPageTitle() {
+        return "Key Policies";
+    }
+
 
     private final KmsApiService kmsApiService;
     private final ObjectMapper objectMapper;

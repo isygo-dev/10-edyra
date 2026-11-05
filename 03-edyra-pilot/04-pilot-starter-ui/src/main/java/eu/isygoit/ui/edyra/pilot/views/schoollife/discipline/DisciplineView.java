@@ -4,6 +4,7 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.IncidentServiceApi;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -18,7 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 public class DisciplineView extends ManagementVerticalView implements HasDynamicTitle {
 
     @Autowired
-    public DisciplineView(IncidentServiceApi incidentService) {
+    public DisciplineView(IncidentServiceApi incidentService, AnnexServiceApi annexService) {
         setSizeFull();
         setPadding(false);
         setSpacing(false);
@@ -26,7 +27,7 @@ public class DisciplineView extends ManagementVerticalView implements HasDynamic
         addClassName("administration-view");
         addClassName("school-life-view");
         add(SchoolLifeViewSupport.header("discipline.view.title", "discipline.view.subtitle"),
-                new IncidentPanel(incidentService, null));
+                new IncidentPanel(incidentService, annexService, null));
     }
 
     @Override

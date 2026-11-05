@@ -53,6 +53,10 @@ public class Incident extends AuditableEntity<Long> implements ITenantAssignable
     @Column(name = SchemaColumnConstantName.C_TITLE, nullable = false, length = 200)
     private String title;
 
+    @Criteria
+    @Column(name = SchemaColumnConstantName.C_ISSUER, length = 100)
+    private String issuer;
+
     @Column(name = SchemaColumnConstantName.C_DESCRIPTION, length = SchemaConstantSize.DESCRIPTION)
     private String description;
 

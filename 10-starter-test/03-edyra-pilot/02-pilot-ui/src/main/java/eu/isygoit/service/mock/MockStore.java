@@ -2673,7 +2673,7 @@ public class MockStore {
 
         incidents.add(IncidentDto.builder()
                 .id(incidentIdGen.getAndIncrement()).code("INC-2025-001")
-                .title("Phishing signalé")
+                .title("Phishing signalé").issuer("Staff")
                 .description("Email de phishing reçu par 3 enseignants")
                 .severity(IEnumIncidentSeverity.Types.HIGH)
                 .status(IEnumIncidentStatus.Types.RESOLVED)
@@ -2683,7 +2683,7 @@ public class MockStore {
                 .resolutionNotes("Personnel informé, règles firewall mises à jour").build());
         incidents.add(IncidentDto.builder()
                 .id(incidentIdGen.getAndIncrement()).code("INC-2025-002")
-                .title("Chute dans la cour")
+                .title("Chute dans la cour").issuer("Student")
                 .description("Chute d'un élève de CE1, entorse légère")
                 .severity(IEnumIncidentSeverity.Types.LOW)
                 .status(IEnumIncidentStatus.Types.RESOLVED)
@@ -2693,7 +2693,7 @@ public class MockStore {
                 .resolutionNotes("Élève vu par infirmerie, parents prévenus").build());
         incidents.add(IncidentDto.builder()
                 .id(incidentIdGen.getAndIncrement()).code("INC-2025-003")
-                .title("Dégât des eaux")
+                .title("Dégât des eaux").issuer("Building")
                 .description("Fuite plomberie sous-sol bâtiment B")
                 .severity(IEnumIncidentSeverity.Types.MEDIUM)
                 .status(IEnumIncidentStatus.Types.INVESTIGATING)
@@ -2702,7 +2702,7 @@ public class MockStore {
                 .resolutionNotes("Intervention plombier programmée").build());
         incidents.add(IncidentDto.builder()
                 .id(incidentIdGen.getAndIncrement()).code("INC-2025-004")
-                .title("Conflit entre élèves")
+                .title("Conflit entre élèves").issuer("Student")
                 .description("Altercation verbale entre deux élèves de CM1")
                 .severity(IEnumIncidentSeverity.Types.LOW)
                 .status(IEnumIncidentStatus.Types.RESOLVED)

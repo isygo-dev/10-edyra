@@ -7,8 +7,11 @@ import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
@@ -16,6 +19,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -374,4 +378,22 @@ public class Staff extends AuditableEntity<Long>
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_STAFF)
     )
     private List<StaffLinkedFile> additionalFiles;
+
+    @OneToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = SchemaTableConstantName.T_STAFF_INCIDENTS,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_STAFF_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_STAFF_INCIDENT_REF_STAFF)),
+            inverseJoinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_INCIDENT_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    unique = true,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_STAFF_INCIDENT_REF_INCIDENT))
+    )
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<Incident> incidents = new ArrayList<>();
 }

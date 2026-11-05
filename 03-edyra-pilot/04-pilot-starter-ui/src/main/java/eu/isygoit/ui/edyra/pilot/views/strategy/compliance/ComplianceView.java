@@ -37,6 +37,7 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
     private final RetentionPolicyServiceApi retentionPolicyService;
     private final RiskAssessmentServiceApi riskAssessmentService;
     private final IncidentServiceApi incidentService;
+    private final AnnexServiceApi annexService;
     private final Tabs tabs;
     private final VerticalLayout tabContent = new VerticalLayout();
     // Panels
@@ -61,12 +62,14 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
                           AuditLogServiceApi auditLogService,
                           RetentionPolicyServiceApi retentionPolicyService,
                           RiskAssessmentServiceApi riskAssessmentService,
-                          IncidentServiceApi incidentService) {
+                          IncidentServiceApi incidentService,
+                          AnnexServiceApi annexService) {
         this.complianceService = complianceService;
         this.auditLogService = auditLogService;
         this.retentionPolicyService = retentionPolicyService;
         this.riskAssessmentService = riskAssessmentService;
         this.incidentService = incidentService;
+        this.annexService = annexService;
 
         setSizeFull();
         // Chrome, padding and responsive behaviour come from the shared
@@ -97,7 +100,7 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
         auditLogPanel = new AuditLogPanel(auditLogService);
         retentionPolicyPanel = new RetentionPolicyPanel(retentionPolicyService, this::updateStats);
         riskAssessmentPanel = new RiskAssessmentPanel(riskAssessmentService, this::updateStats);
-        incidentPanel = new IncidentPanel(incidentService, this::updateStats);
+        incidentPanel = new IncidentPanel(incidentService, annexService, this::updateStats);
 
         // ─── Tabs ───────────────────────────────────────────────────
         tabs = new Tabs();

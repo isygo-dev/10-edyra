@@ -32,6 +32,10 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_PWD_MAX_LENGTH = "PWD_MAX_LENGTH";
     String C_LIFE_DAYS = "LIFE_DAYS";
     String C_ENCRYPTOR_TYPE = "ENCRYPTOR_TYPE";
+    String C_INCIDENT_ID = "INCIDENT_ID";
+    String C_STUDENT_ID = "STUDENT_ID";
+    String C_TEACHER_ID = "TEACHER_ID";
+    String C_STAFF_ID = "STAFF_ID";
     String C_STRING_OUTPUT_TYPE = "STRING_OUTPUT_TYPE";
     String C_UNICODE_NORMALIZATION_IGNORED = "UNICODE_NORMALIZATION_IGNORED";
     String C_PROVIDER_CLASS_NAME = "PROVIDER_CLASS_NAME";

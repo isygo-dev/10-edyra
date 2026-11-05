@@ -9,6 +9,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.i18n.I18n;
@@ -25,14 +26,17 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
     private final IncidentDto incident;
     private final IncidentServiceApi service;
+    private final AnnexServiceApi annexService;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public IncidentCard(IncidentPanel parentView,
                         IncidentServiceApi service,
+                        AnnexServiceApi annexService,
                         IncidentDto incident, Runnable onRefresh) {
         super(parentView, null);
         this.service = service;
+        this.annexService = annexService;
         this.incident = incident;
         this.onRefresh = onRefresh;
 
@@ -75,7 +79,7 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
                 () -> new eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog.IncidentDetailsViewDialog(incident).open()));
 
         Button editBtn = createEditButton(I18n.t("incident.edit.tooltip"),
-                () -> new UpdateIncidentDialog(service, incident, onRefresh).open());
+                () -> new UpdateIncidentDialog(service, annexService, incident, onRefresh).open());
         Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("incident.delete.tooltip"));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> new DeleteIncidentDialog(service, incident, onRefresh).open());
@@ -86,6 +90,8 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
     protected void buildBodyRows() {
         bodyContainer.removeAll();
 
+        bodyContainer.add(createInfoRow(VaadinIcon.USER, I18n.t("incident.field.issuer"),
+                incident.getIssuer()));
         bodyContainer.add(createInfoRow(VaadinIcon.CALENDAR, I18n.t("incident.field.reportedDate"),
                 incident.getReportedDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(incident.getReportedDate())) : "-"));
         if (incident.getResolvedDate() != null) {

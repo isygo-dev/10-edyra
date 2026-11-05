@@ -7,12 +7,14 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 /**
@@ -27,10 +29,12 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 abstract class AbstractIncidentFormDialog extends PilotActionDialog {
 
     final IncidentServiceApi service;
+    private final AnnexServiceApi annexService;
     private final String messagePrefix;
 
     TextField codeField;
     TextField titleField;
+    ComboBox<String> issuerCombo;
     TextArea descriptionField;
     ComboBox<IEnumIncidentSeverity.Types> severityCombo;
     ComboBox<IEnumIncidentStatus.Types> statusCombo;
@@ -43,10 +47,12 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
     AbstractIncidentFormDialog(String title,
                                Runnable onSuccess,
                                String messagePrefix,
-                               IncidentServiceApi service) {
+                               IncidentServiceApi service,
+                               AnnexServiceApi annexService) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.service = service;
+        this.annexService = annexService;
     }
 
     private static String nvl(String value) {
@@ -61,7 +67,7 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
     /**
      * Persists the DTO; exceptions are reported by {@link #onOk()}.
      */
-    abstract void persist(IncidentDto dto);
+    abstract boolean persist(IncidentDto dto);
 
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
@@ -82,6 +88,11 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
         titleField = new TextField(I18n.t("incident.field.title"));
         titleField.setRequired(true);
 
+        issuerCombo = AnnexPickers.picker(
+                "incident.field.issuer", "INCISSUER",
+                annexService, AnnexPickers.currentLanguage());
+        issuerCombo.setRequired(true);
+
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("incident.field.description")));
 
         severityCombo = new ComboBox<>(I18n.t("incident.field.severity"));
@@ -95,8 +106,9 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
         statusCombo.setItemLabelGenerator(status -> I18n.t("incident.status." + status.name()));
 
         form.add(codeField, titleField);
+        form.add(issuerCombo, severityCombo);
         form.add(descriptionField, 2);
-        form.add(severityCombo, statusCombo);
+        form.add(statusCombo);
         section.add(form);
         return section;
     }
@@ -131,6 +143,7 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
     final void fillFrom(IncidentDto dto) {
         codeField.setValue(nvl(dto.getCode()));
         titleField.setValue(nvl(dto.getTitle()));
+        AnnexPickers.select(issuerCombo, dto.getIssuer());
         descriptionField.setValue(nvl(dto.getDescription()));
         severityCombo.setValue(dto.getSeverity());
         statusCombo.setValue(dto.getStatus());
@@ -146,6 +159,7 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
      */
     private void applyTo(IncidentDto dto) {
         dto.setTitle(titleField.getValue().trim());
+        dto.setIssuer(issuerCombo.getValue());
         dto.setDescription(descriptionField.getValue());
         dto.setSeverity(severityCombo.getValue());
         dto.setStatus(statusCombo.getValue());
@@ -159,6 +173,10 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
     private boolean isValid() {
         if (titleField.getValue().isBlank()) {
             append(I18n.t("incident.error.title.required"));
+            return false;
+        }
+        if (issuerCombo.getValue() == null || issuerCombo.getValue().isBlank()) {
+            append(I18n.t("incident.error.issuer.required"));
             return false;
         }
         if (severityCombo.getValue() == null) {
@@ -189,7 +207,9 @@ abstract class AbstractIncidentFormDialog extends PilotActionDialog {
         try {
             IncidentDto dto = target();
             applyTo(dto);
-            persist(dto);
+            if (!persist(dto)) {
+                return false;
+            }
             append(I18n.t(messagePrefix + ".success"));
             return true;
         } catch (Exception e) {

@@ -11,7 +11,9 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
@@ -20,6 +22,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -317,4 +320,22 @@ public class Student extends AuditableEntity<Long>
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_STUDENT)
     )
     private List<StudentLinkedFile> additionalFiles;
+
+    @OneToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = SchemaTableConstantName.T_STUDENT_INCIDENTS,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_STUDENT_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_STUDENT_INCIDENT_REF_STUDENT)),
+            inverseJoinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_INCIDENT_ID,
+                    referencedColumnName = SchemaColumnConstantName.C_ID,
+                    unique = true,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_STUDENT_INCIDENT_REF_INCIDENT))
+    )
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<Incident> incidents = new ArrayList<>();
 }

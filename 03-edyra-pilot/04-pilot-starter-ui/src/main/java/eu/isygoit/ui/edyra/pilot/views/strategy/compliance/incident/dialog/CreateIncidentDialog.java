@@ -1,7 +1,9 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog;
 
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
+import eu.isygoit.enums.IncidentOwnerType;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
@@ -15,8 +17,27 @@ import java.time.LocalDateTime;
  */
 public class CreateIncidentDialog extends AbstractIncidentFormDialog {
 
-    public CreateIncidentDialog(IncidentServiceApi service, Runnable onSuccess) {
-        super(I18n.t("incident.dialog.create.title"), onSuccess, "incident.dialog.create", service);
+    private final IncidentOwnerType ownerType;
+    private final Long ownerId;
+
+    public CreateIncidentDialog(IncidentServiceApi service,
+                                AnnexServiceApi annexService,
+                                Runnable onSuccess) {
+        this(service, annexService, onSuccess, null, null);
+    }
+
+    public CreateIncidentDialog(IncidentServiceApi service,
+                                AnnexServiceApi annexService,
+                                Runnable onSuccess,
+                                IncidentOwnerType ownerType,
+                                Long ownerId) {
+        super(I18n.t("incident.dialog.create.title"), onSuccess, "incident.dialog.create",
+                service, annexService);
+        if ((ownerType == null) != (ownerId == null)) {
+            throw new IllegalArgumentException("Incident owner type and ID must be provided together");
+        }
+        this.ownerType = ownerType;
+        this.ownerId = ownerId;
         setOkButtonText(I18n.t("incident.dialog.create.button"));
 
         buildForm();
@@ -31,7 +52,16 @@ public class CreateIncidentDialog extends AbstractIncidentFormDialog {
     }
 
     @Override
-    void persist(IncidentDto dto) {
-        service.create(dto);
+    boolean persist(IncidentDto dto) {
+        var response = ownerType == null
+                ? service.create(dto)
+                : service.createRelated(ownerType, ownerId, dto);
+        if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+            append(I18n.t("incident.dialog.create.error",
+                    response == null ? "No response from incident service"
+                            : "HTTP " + response.getStatusCode().value()));
+            return false;
+        }
+        return true;
     }
 }

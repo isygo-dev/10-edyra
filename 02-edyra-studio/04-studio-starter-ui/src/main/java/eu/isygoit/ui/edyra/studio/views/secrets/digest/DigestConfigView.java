@@ -13,7 +13,6 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.VaadinSessionScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
@@ -35,9 +34,13 @@ import java.util.List;
 
 @VaadinSessionScope
 @Route(value = "edyra-studio/digest-configs", layout = EdyraStudioMainLayout.class)
-@PageTitle("Digest Configurations")
 @PermitAll
 public class DigestConfigView extends ManagementVerticalView {
+    @Override
+    public String getPageTitle() {
+        return "Digest Configurations";
+    }
+
 
     private final DigestConfigService configService;
     private final Div cardsContainer = new Div();

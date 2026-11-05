@@ -16,7 +16,6 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.VaadinSessionScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
@@ -42,9 +41,13 @@ import java.util.stream.Collectors;
 @Slf4j
 @VaadinSessionScope
 @Route(value = "edyra-radar/custom-key-stores", layout = EdyraRadarMainLayout.class)
-@PageTitle("Custom Key Stores")
 @PermitAll
 public class CustomKeyStoresView extends ManagementVerticalView {
+    @Override
+    public String getPageTitle() {
+        return "Custom Key Stores";
+    }
+
 
     private final KmsApiService kmsApiService;
     private final Div cardsContainer = new Div();

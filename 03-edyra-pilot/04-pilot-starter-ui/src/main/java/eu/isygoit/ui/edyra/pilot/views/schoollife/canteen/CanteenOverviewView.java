@@ -3,8 +3,10 @@ package eu.isygoit.ui.edyra.pilot.views.schoollife.canteen;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
+import eu.isygoit.ui.common.view.ViewTitleUtils;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import jakarta.annotation.security.PermitAll;
@@ -12,7 +14,12 @@ import jakarta.annotation.security.PermitAll;
 @RouteScope
 @Route(value = "edyra-pilot/canteen", layout = EdyraPilotMainLayout.class)
 @PermitAll
-public class CanteenOverviewView extends VerticalLayout {
+public class CanteenOverviewView extends VerticalLayout implements HasDynamicTitle {
+
+    @Override
+    public String getPageTitle() {
+        return ViewTitleUtils.humanize(getClass());
+    }
 
     public CanteenOverviewView() {
         setSizeFull();

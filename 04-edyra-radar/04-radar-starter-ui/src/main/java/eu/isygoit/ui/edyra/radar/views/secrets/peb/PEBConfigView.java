@@ -13,7 +13,6 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.VaadinSessionScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
@@ -35,9 +34,13 @@ import java.util.List;
 
 @VaadinSessionScope
 @Route(value = "edyra-radar/peb-configs", layout = EdyraRadarMainLayout.class)
-@PageTitle("PEB Configurations")
 @PermitAll
 public class PEBConfigView extends ManagementVerticalView {
+    @Override
+    public String getPageTitle() {
+        return "PEB Configurations";
+    }
+
 
     private final PEBConfigService configService;
     private final Div cardsContainer = new Div();
