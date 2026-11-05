@@ -17,6 +17,7 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.SettingsServiceApi;
 import eu.isygoit.dto.data.SettingsDto;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/settings", layout = EdyraPilotMainLayout.class)
 @PermitAll

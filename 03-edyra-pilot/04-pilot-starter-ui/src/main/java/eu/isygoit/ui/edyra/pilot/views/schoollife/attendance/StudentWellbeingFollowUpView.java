@@ -20,6 +20,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.StudentWellbeingFollowUpServiceApi;
 import eu.isygoit.dto.data.*;
@@ -43,6 +44,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/wellbeing-follow-ups", layout = EdyraPilotMainLayout.class)
 @PermitAll

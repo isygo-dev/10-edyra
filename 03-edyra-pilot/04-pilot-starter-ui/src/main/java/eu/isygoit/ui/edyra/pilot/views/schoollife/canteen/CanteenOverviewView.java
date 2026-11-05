@@ -5,12 +5,14 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.ui.common.view.ViewTitleUtils;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import jakarta.annotation.security.PermitAll;
 
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/canteen", layout = EdyraPilotMainLayout.class)
 @PermitAll

@@ -9,6 +9,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.api.RecipientGroupServiceApi;
@@ -43,6 +44,7 @@ import java.util.stream.Collectors;
  * EDYRA Pilot — Messages (pagination côté serveur).
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/messages", layout = EdyraPilotMainLayout.class)
 @PermitAll

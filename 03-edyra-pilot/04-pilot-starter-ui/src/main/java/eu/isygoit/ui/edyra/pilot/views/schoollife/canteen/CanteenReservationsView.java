@@ -7,6 +7,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.CanteenReservationServiceApi;
 import eu.isygoit.api.StudentServiceApi;
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/canteen/reservations", layout = EdyraPilotMainLayout.class)
 @PermitAll

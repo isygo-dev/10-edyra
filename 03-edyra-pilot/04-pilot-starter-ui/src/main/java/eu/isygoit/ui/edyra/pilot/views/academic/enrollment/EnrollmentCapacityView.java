@@ -12,6 +12,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
@@ -35,6 +36,7 @@ import java.util.Locale;
 import java.util.Map;
 
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/enrollment-capacity", layout = EdyraPilotMainLayout.class)
 @RolesAllowed({"DIRECTOR", "ADMIN"})

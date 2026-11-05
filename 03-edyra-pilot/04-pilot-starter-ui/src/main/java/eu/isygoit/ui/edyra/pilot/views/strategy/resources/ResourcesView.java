@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.resources;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.ResourceServiceApi;
 import eu.isygoit.dto.common.CriteriaFieldDto;
@@ -39,6 +40,7 @@ import java.util.Map;
  * per-field hints disambiguate them.
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/resources", layout = EdyraPilotMainLayout.class)
 @PermitAll

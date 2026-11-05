@@ -14,6 +14,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.AfterNavigationEvent;
 import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.MilestoneServiceApi;
 import eu.isygoit.api.ProjectServiceApi;
@@ -45,6 +46,7 @@ import java.util.stream.Collectors;
  * EDYRA Pilot — Projets (pagination côté serveur).
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/projects", layout = EdyraPilotMainLayout.class)
 @PermitAll

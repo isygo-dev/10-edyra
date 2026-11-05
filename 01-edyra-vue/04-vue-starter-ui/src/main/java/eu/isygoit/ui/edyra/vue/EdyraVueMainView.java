@@ -5,6 +5,7 @@ import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.i18n.I18n;
@@ -18,6 +19,7 @@ import java.util.List;
 // Dans EdyraVueMainView.java, remplacer les panels KMS par le panneau VUE
 
 @RouteAlias(value = "edyra-vue/home", layout = EdyraVueMainLayout.class)
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-vue", layout = EdyraVueMainLayout.class)
 

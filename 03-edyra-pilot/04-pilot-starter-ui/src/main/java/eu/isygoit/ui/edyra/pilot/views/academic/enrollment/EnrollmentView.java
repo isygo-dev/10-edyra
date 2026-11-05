@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.enrollment;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
@@ -35,6 +36,7 @@ import java.util.Map;
  * as a DateRangeFilter; {@code isRepeating} as a Boolean combo.
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/enrollments", layout = EdyraPilotMainLayout.class)
 @RolesAllowed({"DIRECTOR", "ADMIN"})

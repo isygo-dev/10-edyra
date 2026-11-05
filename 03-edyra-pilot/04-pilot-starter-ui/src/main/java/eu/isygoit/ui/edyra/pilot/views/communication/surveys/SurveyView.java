@@ -7,6 +7,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.SurveyServiceApi;
 import eu.isygoit.dto.common.CriteriaFieldDto;
@@ -36,6 +37,7 @@ import java.util.Map;
  * {@code endDate} render as DateTimePickers.
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/surveys", layout = EdyraPilotMainLayout.class)
 @PermitAll

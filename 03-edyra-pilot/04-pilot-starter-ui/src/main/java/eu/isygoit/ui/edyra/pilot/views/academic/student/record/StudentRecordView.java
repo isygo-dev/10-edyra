@@ -14,6 +14,7 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.StreamResource;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
@@ -49,6 +50,7 @@ import java.util.function.Supplier;
  * <p>Opened from the student card with {@code navigate(StudentRecordView.class, studentId)}.
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = StudentRecordView.ROUTE, layout = EdyraPilotMainLayout.class)
 @PermitAll

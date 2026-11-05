@@ -18,6 +18,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.api.SchoolSiteServiceApi;
@@ -39,6 +40,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/room-utilization", layout = EdyraPilotMainLayout.class)
 @PermitAll

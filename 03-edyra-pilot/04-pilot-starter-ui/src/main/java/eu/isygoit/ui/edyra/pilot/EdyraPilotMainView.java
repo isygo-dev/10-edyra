@@ -8,6 +8,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.*;
 import eu.isygoit.i18n.I18n;
@@ -22,6 +23,7 @@ import java.util.List;
 
 @RouteAlias(value = "edyra-pilot/home", layout = EdyraPilotMainLayout.class)
 @RouteAlias(value = "edyra-pilot/dashboard", layout = EdyraPilotMainLayout.class)
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot", layout = EdyraPilotMainLayout.class)
 public class EdyraPilotMainView extends ManagementVerticalView implements HasDynamicTitle {

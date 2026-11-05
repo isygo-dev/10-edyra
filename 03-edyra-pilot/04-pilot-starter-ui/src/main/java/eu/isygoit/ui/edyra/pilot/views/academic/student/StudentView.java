@@ -5,6 +5,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.IncidentServiceApi;
@@ -45,6 +46,7 @@ import java.util.Map;
  * ({@code status}) is resolved through a per-field hint.
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/students", layout = EdyraPilotMainLayout.class)
 @PermitAll

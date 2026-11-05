@@ -8,6 +8,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
@@ -29,6 +30,7 @@ import java.util.concurrent.CompletionException;
  * the remaining vertical space.
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/transport/address-map", layout = EdyraPilotMainLayout.class)
 @PermitAll

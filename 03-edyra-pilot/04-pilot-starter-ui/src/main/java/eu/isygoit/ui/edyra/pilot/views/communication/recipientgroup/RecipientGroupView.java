@@ -7,6 +7,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
@@ -50,6 +51,7 @@ import java.util.Map;
  * server-side through {@link RecipientGroupServiceApi#findAllFilteredByCriteria}.
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/recipient-groups", layout = EdyraPilotMainLayout.class)
 @PermitAll

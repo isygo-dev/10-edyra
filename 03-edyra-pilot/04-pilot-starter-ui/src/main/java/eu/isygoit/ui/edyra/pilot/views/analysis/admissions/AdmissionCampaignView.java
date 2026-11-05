@@ -15,6 +15,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.AdmissionCampaignAnalysisServiceApi;
 import eu.isygoit.dto.data.AdmissionCampaignAnalysisDto;
@@ -38,6 +39,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/admissions", layout = EdyraPilotMainLayout.class)
 @RolesAllowed({"DIRECTOR", "ADMIN", "ADMISSIONS", "COMMUNICATION"})

@@ -5,6 +5,7 @@ import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.i18n.I18n;
@@ -16,6 +17,7 @@ import eu.isygoit.ui.edyra.radar.views.dashboard.EdyraRadarStatisticsPanel;
 import java.util.List;
 
 @RouteAlias(value = "edyra-radar/home", layout = EdyraRadarMainLayout.class)
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-radar", layout = EdyraRadarMainLayout.class)
 

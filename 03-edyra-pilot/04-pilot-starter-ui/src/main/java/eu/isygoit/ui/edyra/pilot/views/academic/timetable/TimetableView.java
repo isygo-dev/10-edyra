@@ -21,6 +21,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
@@ -98,6 +99,7 @@ import java.util.stream.Collectors;
  * {@code CLOSED}. On ne modifie jamais un emploi du temps déjà terminé.
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/timetables", layout = EdyraPilotMainLayout.class)
 @PermitAll

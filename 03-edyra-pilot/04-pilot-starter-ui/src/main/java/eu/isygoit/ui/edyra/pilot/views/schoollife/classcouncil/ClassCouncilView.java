@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.schoollife.classcouncil;
 
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.api.ParentServiceApi;
@@ -11,6 +12,7 @@ import eu.isygoit.ui.edyra.pilot.views.schoollife.events.SchoolEventView;
 import jakarta.annotation.security.PermitAll;
 import org.springframework.beans.factory.annotation.Autowired;
 
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/class-councils", layout = EdyraPilotMainLayout.class)
 @PermitAll

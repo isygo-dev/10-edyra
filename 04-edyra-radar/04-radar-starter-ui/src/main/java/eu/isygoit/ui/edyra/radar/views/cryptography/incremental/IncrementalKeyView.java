@@ -15,7 +15,8 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.VaadinSessionScope;
+import com.vaadin.flow.spring.annotation.SpringComponent;
+import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.common.NextCodeDto;
 import eu.isygoit.dto.common.CriteriaFieldDto;
@@ -35,7 +36,8 @@ import org.springframework.http.ResponseEntity;
 import java.util.ArrayList;
 import java.util.List;
 
-@VaadinSessionScope
+@SpringComponent
+@RouteScope
 @Route(value = "edyra-radar/incremental-key", layout = EdyraRadarMainLayout.class)
 @PermitAll
 public class IncrementalKeyView extends ManagementCompositeVerticalView {

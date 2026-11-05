@@ -4,6 +4,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.BudgetAllocationFacadeServiceApi;
 import eu.isygoit.api.BudgetFacadeServiceApi;
@@ -34,6 +35,7 @@ import java.util.stream.Collectors;
  * EDYRA Pilot — Budget (pagination côté serveur).
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/budget", layout = EdyraPilotMainLayout.class)
 @PermitAll

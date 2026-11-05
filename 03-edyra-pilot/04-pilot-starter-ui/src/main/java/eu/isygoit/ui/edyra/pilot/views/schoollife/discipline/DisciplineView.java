@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.schoollife.discipline;
 
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.api.AnnexServiceApi;
@@ -13,6 +14,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels.IncidentPanel;
 import jakarta.annotation.security.PermitAll;
 import org.springframework.beans.factory.annotation.Autowired;
 
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/discipline", layout = EdyraPilotMainLayout.class)
 @PermitAll

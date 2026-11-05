@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.staff;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.*;
 import eu.isygoit.dto.common.CriteriaFieldDto;
@@ -45,6 +46,7 @@ import java.util.stream.Collectors;
  * (annex tables {@code STAFFCAT}, {@code STAFFJOB}, {@code STAFFGRADE}).
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/staff", layout = EdyraPilotMainLayout.class)
 @PermitAll

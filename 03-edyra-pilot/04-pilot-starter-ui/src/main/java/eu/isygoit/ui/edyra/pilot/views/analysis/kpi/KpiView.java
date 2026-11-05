@@ -5,6 +5,7 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import eu.isygoit.api.KpiServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
@@ -35,6 +36,7 @@ import java.util.Objects;
  * EDYRA Pilot — KPI (pagination côté serveur).
  */
 @Slf4j
+@SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/kpi", layout = EdyraPilotMainLayout.class)
 @PermitAll
