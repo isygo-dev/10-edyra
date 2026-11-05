@@ -43,7 +43,7 @@ import java.util.List;
 public class IncrementalKeyView extends ManagementCompositeVerticalView {
     @Override
     public String getPageTitle() {
-        return "Incremental Key Configurations";
+        return I18n.t("kms.incremental.key.title");
     }
 
 

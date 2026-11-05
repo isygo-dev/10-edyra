@@ -24,7 +24,7 @@ import java.util.List;
 public class EdyraRadarMainView extends ManagementVerticalView {
     @Override
     public String getPageTitle() {
-        return "EDYRA RADAR – Tableau de bord";
+        return I18n.t("edyra.radar.dashboard.title");
     }
 
 

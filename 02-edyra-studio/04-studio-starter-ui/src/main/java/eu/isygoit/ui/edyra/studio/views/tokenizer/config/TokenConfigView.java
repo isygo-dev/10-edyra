@@ -41,7 +41,7 @@ import java.util.List;
 public class TokenConfigView extends ManagementVerticalView {
     @Override
     public String getPageTitle() {
-        return "Token Configurations";
+        return I18n.t("kms.token.config.header");
     }
 
 

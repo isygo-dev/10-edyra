@@ -40,7 +40,7 @@ import java.util.List;
 public class PasswordConfigView extends ManagementVerticalView {
     @Override
     public String getPageTitle() {
-        return "Password Configurations";
+        return I18n.t("kms.password.config.header");
     }
 
 

@@ -24,7 +24,7 @@ import java.util.List;
 public class EdyraSparkMainView extends ManagementVerticalView {
     @Override
     public String getPageTitle() {
-        return "EDYRA SPARK – Tableau de bord";
+        return I18n.t("edyra.spark.dashboard.title");
     }
 
 

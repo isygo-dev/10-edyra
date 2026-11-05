@@ -26,7 +26,7 @@ import java.util.List;
 public class EdyraVueMainView extends ManagementVerticalView {
     @Override
     public String getPageTitle() {
-        return "EDYRA VUE – Tableau de bord";
+        return I18n.t("edyra.vue.dashboard.title");
     }
 
 

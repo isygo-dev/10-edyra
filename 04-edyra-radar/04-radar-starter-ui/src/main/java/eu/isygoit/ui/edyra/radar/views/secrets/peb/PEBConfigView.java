@@ -40,7 +40,7 @@ import java.util.List;
 public class PEBConfigView extends ManagementVerticalView {
     @Override
     public String getPageTitle() {
-        return "PEB Configurations";
+        return I18n.t("kms.peb.config.header");
     }
 
 

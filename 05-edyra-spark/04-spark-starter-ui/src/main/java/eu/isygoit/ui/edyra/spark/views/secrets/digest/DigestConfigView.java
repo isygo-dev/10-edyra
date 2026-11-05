@@ -40,7 +40,7 @@ import java.util.List;
 public class DigestConfigView extends ManagementVerticalView {
     @Override
     public String getPageTitle() {
-        return "Digest Configurations";
+        return I18n.t("kms.digest.config.header");
     }
 
 
