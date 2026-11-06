@@ -19,7 +19,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
@@ -193,7 +193,7 @@ public class SchoolSitesView extends AbstractPaginatedView<SchoolSiteMinDto> {
         return I18n.t(getTitleKey());
     }
 
-    private final class SiteFormDialog extends PilotActionDialog {
+    private final class SiteFormDialog extends AbstractEditionDialog {
 
         private final SchoolSiteDto site;
         private final boolean creating;

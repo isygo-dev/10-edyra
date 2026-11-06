@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.projects;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -82,9 +81,8 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         Button editBtn = createEditButton(I18n.t("project.card.edit.tooltip"),
                 () -> parentView.updateProject(project));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("project.card.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteProject(project));
+        Button deleteBtn = createDeleteButton(I18n.t("project.card.delete.tooltip"),
+                () -> parentView.deleteProject(project));
 
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
@@ -170,6 +168,6 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, project.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, project.getCode());
     }
 }

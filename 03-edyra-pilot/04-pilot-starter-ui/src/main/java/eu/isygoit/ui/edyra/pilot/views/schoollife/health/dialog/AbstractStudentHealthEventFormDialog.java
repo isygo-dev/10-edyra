@@ -16,7 +16,7 @@ import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumHealthEventCategory;
 import eu.isygoit.enums.IEnumHealthEventStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.StudentPicker;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.health.HealthView;
@@ -25,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.LocalDateTime;
 
 @Slf4j
-public abstract class AbstractStudentHealthEventFormDialog extends PilotActionDialog {
+public abstract class AbstractStudentHealthEventFormDialog extends AbstractEditionDialog {
 
     private final HealthView parent;
     private final StudentHealthEventServiceApi service;

@@ -75,8 +75,8 @@ public class ServiceCard extends BaseCard<AdministrationView, Void> {
                 I18n.t("service.toggle.disable.tooltip"),
                 () -> parentView.toggleActiveService(service));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("service.delete.tooltip"));
-        deleteBtn.addClickListener(e -> parentView.deleteService(service));
+        Button deleteBtn = createDeleteButton(I18n.t("service.delete.tooltip"),
+                () -> parentView.deleteService(service));
 
         return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
@@ -127,6 +127,6 @@ public class ServiceCard extends BaseCard<AdministrationView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, service.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, service.getCode());
     }
 }

@@ -11,7 +11,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.EventDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge;
+import eu.isygoit.ui.common.card.BusinessCodeBadge;
 
 import java.util.List;
 
@@ -46,8 +46,8 @@ final class SchoolEventCard extends BaseCard<SchoolEventView, Void> {
         Button details = PilotCardIcons.eye(createDetailsButton(
                 I18n.t("calendar.details.tooltip"), () -> new EventDetailsViewDialog(event).open()));
         Button edit = createEditButton(I18n.t("calendar.edit.tooltip"), () -> parentView.edit(event));
-        Button delete = createIconButton(VaadinIcon.TRASH, I18n.t("calendar.delete.tooltip"));
-        delete.addClickListener(click -> parentView.delete(event));
+        Button delete = createDeleteButton(I18n.t("calendar.delete.tooltip"),
+                () -> parentView.delete(event));
         return List.of(details, edit, delete);
     }
 
@@ -73,6 +73,6 @@ final class SchoolEventCard extends BaseCard<SchoolEventView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        PilotCodeBadge.prepend(headerLeft, event.getCode());
+        BusinessCodeBadge.prependIfPresent(headerLeft, event.getCode());
     }
 }

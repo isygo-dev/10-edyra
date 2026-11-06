@@ -27,7 +27,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
 import eu.isygoit.ui.common.component.RecurrenceRuleDescriber;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import lombok.extern.slf4j.Slf4j;
@@ -44,7 +44,7 @@ import java.util.stream.Stream;
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 @Slf4j
-abstract class AbstractEventFormDialog extends PilotActionDialog {
+abstract class AbstractEventFormDialog extends AbstractEditionDialog {
 
     static final int STEP_MINUTES = 5;
     private static final int MAX_LOOKUP_ITEMS = 5000;

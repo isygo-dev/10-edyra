@@ -16,7 +16,7 @@ import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.ArrayList;
@@ -35,7 +35,7 @@ import java.util.function.Function;
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
-abstract class AbstractSchoolClassFormDialog extends PilotActionDialog {
+abstract class AbstractSchoolClassFormDialog extends AbstractEditionDialog {
 
     final SchoolClassView parentView;
     final SchoolClassServiceApi service;

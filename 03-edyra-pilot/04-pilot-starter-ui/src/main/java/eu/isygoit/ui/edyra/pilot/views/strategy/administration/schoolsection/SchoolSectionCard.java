@@ -71,8 +71,8 @@ public class SchoolSectionCard extends BaseCard<AdministrationView, Void> {
                 () -> parentView.toggleActiveSection(section)
         );
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("school.section.delete.tooltip"));
-        deleteBtn.addClickListener(e -> parentView.deleteSection(section));
+        Button deleteBtn = createDeleteButton(I18n.t("school.section.delete.tooltip"),
+                () -> parentView.deleteSection(section));
 
         return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
@@ -96,6 +96,6 @@ public class SchoolSectionCard extends BaseCard<AdministrationView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, section.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, section.getCode());
     }
 }

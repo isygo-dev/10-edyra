@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.regulation;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -86,9 +85,8 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
 
         Button editBtn = createEditButton(I18n.t("regulation.edit.tooltip"),
                 () -> parentView.openRegulationUpdateDialog(regulation));
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("regulation.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteRegulation(regulation));
+        Button deleteBtn = createDeleteButton(I18n.t("regulation.delete.tooltip"),
+                () -> parentView.deleteRegulation(regulation));
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
@@ -189,6 +187,6 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, regulation.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, regulation.getCode());
     }
 }

@@ -7,7 +7,7 @@ import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.Arrays;
@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
  * Changes the {@code status} of an enrollment to one of the transitions allowed from the current
  * status (single plain form).
  */
-public class ChangeEnrollmentStatusDialog extends PilotActionDialog {
+public class ChangeEnrollmentStatusDialog extends AbstractEditionDialog {
 
     private final EnrollmentView parentView;
     private final EnrollmentServiceApi enrollmentService;

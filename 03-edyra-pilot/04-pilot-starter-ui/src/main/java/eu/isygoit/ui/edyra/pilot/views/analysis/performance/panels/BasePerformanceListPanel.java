@@ -135,9 +135,13 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         HorizontalLayout paginationGroup = new HorizontalLayout();
         paginationGroup.setSpacing(true);
         paginationGroup.setAlignItems(FlexComponent.Alignment.CENTER);
+        paginationGroup.addClassName("toolbar-left");
+        paginationGroup.addClassName("pagination-toolbar-group");
 
-        prevButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        prevButton.addClassName("pagination-btn");
+        prevButton.addClassName("pagination-btn--compact");
+        nextButton.addClassName("pagination-btn");
+        nextButton.addClassName("pagination-btn--compact");
 
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
@@ -149,8 +153,8 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
             }
         });
 
-        pageInfoLabel.addClassName("page-info-label");
-        totalCountLabel.addClassName("total-count-label");
+        pageInfoLabel.addClassName("pagination-page-info");
+        totalCountLabel.addClassName("pagination-total-count");
 
         paginationGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
 
@@ -158,6 +162,7 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         HorizontalLayout rightGroup = new HorizontalLayout();
         rightGroup.setSpacing(true);
         rightGroup.setAlignItems(FlexComponent.Alignment.END);
+        rightGroup.addClassName("toolbar-right");
 
         refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         refreshButton.addClickListener(e -> resetPaginationAndLoad());

@@ -20,7 +20,7 @@ import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.time.LocalDate;
@@ -35,7 +35,7 @@ import java.util.List;
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
-abstract class AbstractRoomFormDialog extends PilotActionDialog {
+abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
 
     final RoomView parentView;
     final RoomServiceApi service;

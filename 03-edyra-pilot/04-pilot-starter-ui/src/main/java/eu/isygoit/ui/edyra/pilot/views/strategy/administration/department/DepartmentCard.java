@@ -75,8 +75,8 @@ public class DepartmentCard extends BaseCard<AdministrationView, Void> {
                 I18n.t("department.toggle.disable.tooltip"),
                 () -> parentView.toggleActiveDepartment(department));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("department.delete.tooltip"));
-        deleteBtn.addClickListener(e -> parentView.deleteDepartment(department));
+        Button deleteBtn = createDeleteButton(I18n.t("department.delete.tooltip"),
+                () -> parentView.deleteDepartment(department));
 
         return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
@@ -129,6 +129,6 @@ public class DepartmentCard extends BaseCard<AdministrationView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, department.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, department.getCode());
     }
 }

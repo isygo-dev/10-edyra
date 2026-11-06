@@ -12,7 +12,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.AnnexDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge;
+import eu.isygoit.ui.common.card.BusinessCodeBadge;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
@@ -98,8 +98,8 @@ public class AnnexCard extends BaseCard<AdministrationView, Void> {
         Button editBtn = createEditButton(I18n.t("annex.edit.tooltip"),
                 () -> parentView.openAnnexUpdateDialog(annex));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("annex.delete.tooltip"));
-        deleteBtn.addClickListener(e -> parentView.deleteAnnex(annex));
+        Button deleteBtn = createDeleteButton(I18n.t("annex.delete.tooltip"),
+                () -> parentView.deleteAnnex(annex));
 
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
@@ -157,7 +157,7 @@ public class AnnexCard extends BaseCard<AdministrationView, Void> {
     protected void buildHeader() {
         super.buildHeader();
         if (annex.getTableCode() != null && !annex.getTableCode().isBlank()) {
-            PilotCodeBadge.prepend(headerLeft, annex.getTableCode());
+            BusinessCodeBadge.prependIfPresent(headerLeft, annex.getTableCode());
         }
     }
 }

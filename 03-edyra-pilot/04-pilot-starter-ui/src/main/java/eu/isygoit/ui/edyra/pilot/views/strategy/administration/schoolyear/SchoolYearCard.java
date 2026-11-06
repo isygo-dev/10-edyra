@@ -74,8 +74,8 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
                 () -> parentView.toggleActiveSchoolYear(year)
         );
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("school.year.delete.tooltip"));
-        deleteBtn.addClickListener(e -> parentView.deleteSchoolYear(year));
+        Button deleteBtn = createDeleteButton(I18n.t("school.year.delete.tooltip"),
+                () -> parentView.deleteSchoolYear(year));
 
         return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
@@ -129,6 +129,6 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, year.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, year.getCode());
     }
 }

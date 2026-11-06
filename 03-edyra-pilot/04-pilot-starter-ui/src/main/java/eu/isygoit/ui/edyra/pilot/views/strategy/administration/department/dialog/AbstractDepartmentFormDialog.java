@@ -23,7 +23,7 @@ import eu.isygoit.enums.IEnumDepartmentType;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.DepartmentsPanel;
@@ -51,7 +51,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-public abstract class AbstractDepartmentFormDialog extends PilotActionDialog {
+public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog {
 
     final DepartmentsPanel parentView;
     final DepartmentFacadeServiceApi service;

@@ -16,7 +16,7 @@ import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.enums.IEnumAudienceScope;
 import eu.isygoit.enums.IEnumRecipientKind;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.communication.recipientgroup.RecipientGroupView;
 import lombok.extern.slf4j.Slf4j;
@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
 @Slf4j
-abstract class AbstractRecipientGroupFormDialog extends PilotActionDialog {
+abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
 
     private static final List<IEnumAudienceScope.Types> ENTITY_SCOPES = List.of(
             IEnumAudienceScope.Types.ALL,

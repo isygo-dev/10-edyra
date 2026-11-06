@@ -16,7 +16,7 @@ import eu.isygoit.enums.IEnumKpiFrequency;
 import eu.isygoit.enums.IEnumKpiWidgetType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.KpiView;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 /**
@@ -28,7 +28,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
-abstract class AbstractKpiFormDialog extends PilotActionDialog {
+abstract class AbstractKpiFormDialog extends AbstractEditionDialog {
 
     /**
      * Units offered by the form (values sent to the server as is).

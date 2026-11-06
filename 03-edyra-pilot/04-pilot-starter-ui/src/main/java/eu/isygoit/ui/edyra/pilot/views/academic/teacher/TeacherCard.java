@@ -197,6 +197,6 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, profile.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, profile.getCode());
     }
 }

@@ -9,7 +9,7 @@ import eu.isygoit.dto.data.SurveyQuestionDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.RowCard;
 import eu.isygoit.ui.common.component.RowCardList;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
@@ -32,7 +32,7 @@ import java.util.List;
  * the create/update behaviour and avoids a partial-save race between the two
  * dialogs.
  */
-public class ManageQuestionsDialog extends PilotActionDialog {
+public class ManageQuestionsDialog extends AbstractEditionDialog {
 
     private final SurveyDto survey;
     private final Runnable onSave;

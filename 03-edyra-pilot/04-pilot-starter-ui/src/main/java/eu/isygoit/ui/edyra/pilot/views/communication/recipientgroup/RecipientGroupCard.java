@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.RecipientGroupMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge;
+import eu.isygoit.ui.common.card.BusinessCodeBadge;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.util.List;
@@ -88,8 +88,8 @@ public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
         Button editBtn = createEditButton(I18n.t("recipient.group.edit.tooltip"),
                 () -> parentView.openUpdateDialog(group));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("recipient.group.delete.tooltip"));
-        deleteBtn.addClickListener(e -> parentView.deleteRecipientGroup(group));
+        Button deleteBtn = createDeleteButton(I18n.t("recipient.group.delete.tooltip"),
+                () -> parentView.deleteRecipientGroup(group));
 
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
@@ -144,7 +144,7 @@ public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
     protected void buildHeader() {
         super.buildHeader();
         if (group.getCode() != null && !group.getCode().isBlank()) {
-            PilotCodeBadge.prepend(headerLeft, group.getCode());
+            BusinessCodeBadge.prependIfPresent(headerLeft, group.getCode());
         }
     }
 }

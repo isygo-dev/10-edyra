@@ -91,9 +91,8 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         Button duplicateBtn = createIconButton(VaadinIcon.COPY, I18n.t("school.class.card.duplicate.tooltip"));
         duplicateBtn.addClickListener(e -> parentView.duplicateClass(schoolClass));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("school.class.card.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteClass(schoolClass));
+        Button deleteBtn = createDeleteButton(I18n.t("school.class.card.delete.tooltip"),
+                () -> parentView.deleteClass(schoolClass));
 
         Button moreBtn = createIconButton(VaadinIcon.ELLIPSIS_DOTS_V, I18n.t("school.class.card.more.tooltip"));
         attachContextMenu(moreBtn);
@@ -224,6 +223,6 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, schoolClass.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, schoolClass.getCode());
     }
 }

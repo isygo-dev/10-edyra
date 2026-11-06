@@ -21,7 +21,7 @@ import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.RowCard;
 import eu.isygoit.ui.common.component.RowCardList;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.communication.surveys.SurveyView;
@@ -46,7 +46,7 @@ import java.util.List;
  * lands in {@code target()} and goes to the backend in a single
  * {@link #persist(SurveyDto)} call when the dialog's OK is pressed.
  */
-abstract class AbstractSurveyFormDialog extends PilotActionDialog {
+abstract class AbstractSurveyFormDialog extends AbstractEditionDialog {
 
     private static final List<String> PROFILE_OPTIONS = List.of("FAMILY", "TEACHER", "STAFF");
 

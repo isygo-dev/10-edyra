@@ -1,14 +1,10 @@
 package eu.isygoit.ui.edyra.pilot.views.common;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.server.VaadinSession;
-import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.ManagementViewModeSwitch;
 
 import java.util.List;
 import java.util.function.Function;
@@ -25,14 +21,11 @@ import java.util.function.Predicate;
 public final class PilotCardTable<T> {
 
     private final Div cardsContainer;
-    private final String modeKey;
     private final Grid<T> grid = new Grid<>();
-    private final Div switchHost = new Div();
+    private final ManagementViewModeSwitch modeSwitch;
 
     private boolean supported;
     private boolean tableMode;
-    private Button cardsButton;
-    private Button tableButton;
     private Runnable onModeChange = () -> {
     };
 
@@ -42,7 +35,11 @@ public final class PilotCardTable<T> {
      */
     public PilotCardTable(Div cardsContainer, String modeKey) {
         this.cardsContainer = cardsContainer;
-        this.modeKey = "view-mode:" + modeKey;
+        this.modeSwitch = new ManagementViewModeSwitch(modeKey, table -> {
+            tableMode = table;
+            onModeChange.run();
+        });
+        this.modeSwitch.setVisible(false);
         this.grid.setVisible(false);
     }
 
@@ -66,6 +63,7 @@ public final class PilotCardTable<T> {
     public boolean configure(Predicate<Grid<T>> configurer, Runnable onModeChange) {
         this.onModeChange = onModeChange;
         supported = configurer.test(grid);
+        modeSwitch.setVisible(supported);
         if (!supported) {
             return false;
         }
@@ -74,14 +72,7 @@ public final class PilotCardTable<T> {
         grid.setWidthFull();
         grid.addClassName("management-grid");
         grid.setVisible(false);
-        Object saved = VaadinSession.getCurrent() == null ? null : VaadinSession.getCurrent().getAttribute(modeKey);
-        tableMode = "table".equals(saved);
-
-        cardsButton = modeButton(VaadinIcon.GRID_BIG_O, "common.view.cards", false);
-        tableButton = modeButton(VaadinIcon.LIST, "common.view.table", true);
-        switchHost.addClassName("view-mode-switch");
-        switchHost.add(cardsButton, tableButton);
-        refreshButtons();
+        tableMode = modeSwitch.isTableMode();
         return true;
     }
 
@@ -90,10 +81,10 @@ public final class PilotCardTable<T> {
     }
 
     /**
-     * The switch to put in the toolbar, empty when the panel has no table.
+     * The switch to put in the toolbar, hidden when the panel has no table.
      */
     public Component modeSwitch() {
-        return switchHost;
+        return modeSwitch;
     }
 
     public boolean isSupported() {
@@ -135,29 +126,4 @@ public final class PilotCardTable<T> {
         }).setHeader("").setAutoWidth(true).setFlexGrow(0);
     }
 
-    private Button modeButton(VaadinIcon icon, String labelKey, boolean table) {
-        Button button = new Button(icon.create());
-        button.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        button.addClassName("view-mode-switch__button");
-        button.setTooltipText(I18n.t(labelKey));
-        button.setAriaLabel(I18n.t(labelKey));
-        button.addClickListener(e -> {
-            if (tableMode != table) {
-                tableMode = table;
-                if (VaadinSession.getCurrent() != null) {
-                    VaadinSession.getCurrent().setAttribute(modeKey, table ? "table" : "cards");
-                }
-                refreshButtons();
-                onModeChange.run();
-            }
-        });
-        return button;
-    }
-
-    private void refreshButtons() {
-        cardsButton.getElement().setAttribute("aria-pressed", String.valueOf(!tableMode));
-        tableButton.getElement().setAttribute("aria-pressed", String.valueOf(tableMode));
-        cardsButton.setClassName("view-mode-switch__button--active", !tableMode);
-        tableButton.setClassName("view-mode-switch__button--active", tableMode);
-    }
 }

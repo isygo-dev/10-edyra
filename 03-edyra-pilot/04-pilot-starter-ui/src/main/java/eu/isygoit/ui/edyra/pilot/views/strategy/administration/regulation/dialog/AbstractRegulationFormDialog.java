@@ -17,7 +17,7 @@ import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.RegulationsPanel;
@@ -38,7 +38,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.Regulation
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
  * once their own fields are assigned.
  */
-abstract class AbstractRegulationFormDialog extends PilotActionDialog {
+abstract class AbstractRegulationFormDialog extends AbstractEditionDialog {
 
     /**
      * Initial and minimum heights of the resizable payload editors.

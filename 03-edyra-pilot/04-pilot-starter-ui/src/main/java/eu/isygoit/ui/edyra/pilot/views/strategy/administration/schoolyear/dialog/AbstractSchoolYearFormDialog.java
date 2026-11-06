@@ -15,7 +15,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolYearsPanel;
@@ -39,7 +39,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-abstract class AbstractSchoolYearFormDialog extends PilotActionDialog {
+abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
 
     final SchoolYearsPanel parentView;
     final SchoolYearFacadeServiceApi service;

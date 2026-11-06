@@ -13,7 +13,7 @@ import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableView;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.time.DayOfWeek;
@@ -57,7 +57,7 @@ import java.util.function.Function;
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
-abstract class AbstractTimetableSlotFormDialog extends PilotActionDialog {
+abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
 
     /**
      * Granularity enforced by {@link #isValid()} on start / end times.

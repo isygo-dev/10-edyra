@@ -99,9 +99,8 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
         Button duplicateBtn = createIconButton(VaadinIcon.COPY, I18n.t("subject.card.duplicate.tooltip"));
         duplicateBtn.addClickListener(e -> parentView.duplicateSubject(subject));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("subject.card.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteSubject(subject));
+        Button deleteBtn = createDeleteButton(I18n.t("subject.card.delete.tooltip"),
+                () -> parentView.deleteSubject(subject));
 
         return List.of(detailsBtn, editBtn, archiveBtn, duplicateBtn, deleteBtn);
     }
@@ -152,6 +151,6 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, subject.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, subject.getCode());
     }
 }

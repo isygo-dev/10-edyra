@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.retentionpolicy;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -59,9 +58,6 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         titleRow.setSpacing(true);
         titleRow.addClassName("card__title-row");
 
-        Span codeSpan = new Span(policy.getCode());
-        codeSpan.addClassName("edyra-strategic-compliance-retentionpolicy-retention-policy-card-code-span-93e325f");
-
         Span nameSpan = buildTitleSpan(policy.getName(), policy.getName());
         nameSpan.addClassName("card__title");
 
@@ -69,7 +65,7 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         String activeLabel = active ? I18n.t("common.active") : I18n.t("common.inactive");
         Span activeChip = buildActiveChip(activeLabel, active);
 
-        titleRow.add(codeSpan, nameSpan, activeChip);
+        titleRow.add(nameSpan, activeChip);
         return titleRow;
     }
 
@@ -81,10 +77,8 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         Button editBtn = createEditButton(I18n.t("retention.edit.tooltip"),
                 () -> new UpdateRetentionPolicyDialog(service, policy, onRefresh).open());
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("retention.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e ->
-                new DeleteRetentionPolicyDialog(service, policy, onRefresh).open());
+        Button deleteBtn = createDeleteButton(I18n.t("retention.delete.tooltip"),
+                () -> new DeleteRetentionPolicyDialog(service, policy, onRefresh).open());
 
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
@@ -156,6 +150,6 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, policy.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, policy.getCode());
     }
 }

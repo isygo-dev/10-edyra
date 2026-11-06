@@ -18,7 +18,7 @@ import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.dto.data.RoomAvailabilityPeriodDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogTabs;
 
@@ -29,7 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 
-final class AvailabilityClosuresDialog extends PilotActionDialog {
+final class AvailabilityClosuresDialog extends AbstractEditionDialog {
 
     private final List<RoomAvailabilityPeriodDto> periods = new ArrayList<>();
     private final List<LocalDate> dates = new ArrayList<>();

@@ -12,7 +12,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge;
+import eu.isygoit.ui.common.card.BusinessCodeBadge;
 
 import java.util.List;
 
@@ -87,6 +87,6 @@ public class SchoolSiteCard extends BaseCard<SchoolSitesView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        PilotCodeBadge.prepend(headerLeft, site.getCode());
+        BusinessCodeBadge.prependIfPresent(headerLeft, site.getCode());
     }
 }

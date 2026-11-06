@@ -25,7 +25,7 @@ import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.StudentPicker;
 
@@ -51,7 +51,7 @@ import java.util.List;
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
  * once their own fields are assigned.
  */
-abstract class AbstractEnrollmentFormDialog extends PilotActionDialog {
+abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
 
     final EnrollmentView parentView;
     final EnrollmentServiceApi enrollmentService;

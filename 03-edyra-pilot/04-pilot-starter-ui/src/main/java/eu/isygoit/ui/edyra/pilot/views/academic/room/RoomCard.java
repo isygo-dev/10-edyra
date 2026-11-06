@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.academic.room;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.contextmenu.ContextMenu;
 import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.html.Span;
@@ -84,9 +83,8 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         Button duplicateBtn = createIconButton(VaadinIcon.COPY, I18n.t("room.card.duplicate.tooltip"));
         duplicateBtn.addClickListener(e -> parentView.duplicateRoom(room));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("room.card.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteRoom(room));
+        Button deleteBtn = createDeleteButton(I18n.t("room.card.delete.tooltip"),
+                () -> parentView.deleteRoom(room));
 
         Button moreBtn = createIconButton(VaadinIcon.ELLIPSIS_DOTS_V, I18n.t("room.card.more.tooltip"));
         attachContextMenu(moreBtn);
@@ -190,6 +188,6 @@ public class RoomCard extends BaseCard<RoomView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, room.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, room.getCode());
     }
 }

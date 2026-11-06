@@ -15,7 +15,7 @@ import eu.isygoit.dto.data.StudentAttendanceMinDto;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.StudentPicker;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.attendance.AttendanceView;
@@ -24,7 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.LocalDate;
 
 @Slf4j
-public abstract class AbstractStudentAttendanceFormDialog extends PilotActionDialog {
+public abstract class AbstractStudentAttendanceFormDialog extends AbstractEditionDialog {
 
     private final AttendanceView parent;
     private final StudentAttendanceServiceApi service;

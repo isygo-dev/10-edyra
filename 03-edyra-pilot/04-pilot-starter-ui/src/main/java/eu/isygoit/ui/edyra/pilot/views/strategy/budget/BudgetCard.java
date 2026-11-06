@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.budget;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -69,9 +68,8 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         Button editBtn = createEditButton(I18n.t("budget.edit.tooltip"),
                 () -> parentView.openUpdateDialog(budget));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("budget.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteBudget(budget));
+        Button deleteBtn = createDeleteButton(I18n.t("budget.delete.tooltip"),
+                () -> parentView.deleteBudget(budget));
 
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
@@ -172,6 +170,6 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, budget.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, budget.getCode());
     }
 }

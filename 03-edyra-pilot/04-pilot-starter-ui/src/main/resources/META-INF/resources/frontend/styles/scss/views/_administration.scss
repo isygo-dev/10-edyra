@@ -5,12 +5,12 @@
 //
 // Only selectors specific to this view live here. The shared primitives
 // this view builds on are owned elsewhere and must not be redefined:
-//   · .toolbar-* / .panel__filters  → components/_toolbar.scss
+//   · .toolbar-* / .panel__filters  → WAMS Core components/_toolbar.scss
 //   · .panel__empty / .panel__loading → themes/isygo/components/surfaces.css
 //   · .cards-grid                    → layout/_layout.scss
-//   · .card / .status-chip           → components/_card.scss
+//   · .card / .status-chip           → WAMS Core components/_card.scss and _enterprise.scss
 //   · .stats-row / .stat-card        → components/_stats.scss
-//   · .administration-toolbar / .filter-card* → views/_filter.scss
+//   · .administration-toolbar / .filter-card* → WAMS Core components/_filter.scss
 // View-specific tweaks on top of them are scoped under
 // `.administration-view` so they cannot leak into the other panel views.
 //
@@ -751,18 +751,5 @@ $chip-scope-fg: $color-warning;
     font-size: var(--lumo-font-size-s);
     line-height: 1.45;
     white-space: normal;
-  }
-}
-
-// Card titles: icon, name and chips wrap onto a second line instead of running out of the card.
-.card__title-row {
-  flex-wrap: wrap;
-  min-width: 0;
-  max-width: 100%;
-  row-gap: var(--lumo-space-xs);
-
-  .card__title {
-    min-width: 0;
-    overflow-wrap: anywhere;
   }
 }

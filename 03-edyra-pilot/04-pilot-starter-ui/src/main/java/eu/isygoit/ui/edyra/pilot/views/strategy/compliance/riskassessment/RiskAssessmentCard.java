@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.riskassessment;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -82,10 +81,8 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
 
         Button editBtn = createEditButton(I18n.t("risk.edit.tooltip"),
                 () -> new UpdateRiskAssessmentDialog(service, risk, onRefresh).open());
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("risk.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e ->
-                new DeleteRiskAssessmentDialog(service, risk, onRefresh).open());
+        Button deleteBtn = createDeleteButton(I18n.t("risk.delete.tooltip"),
+                () -> new DeleteRiskAssessmentDialog(service, risk, onRefresh).open());
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 

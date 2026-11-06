@@ -11,7 +11,7 @@ import com.vaadin.flow.data.binder.ValidationException;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.StudentPicker;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +24,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 @Slf4j
-public final class SchoolLifeRecordFormDialog<T> extends PilotActionDialog {
+public final class SchoolLifeRecordFormDialog<T> extends AbstractEditionDialog {
 
     private final String keyPrefix;
     private final boolean creating;

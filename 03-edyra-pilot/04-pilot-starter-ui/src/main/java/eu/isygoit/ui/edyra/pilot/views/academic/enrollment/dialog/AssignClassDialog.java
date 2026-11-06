@@ -12,7 +12,7 @@ import eu.isygoit.enums.IEnumAssignmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.time.LocalDate;
@@ -26,7 +26,7 @@ import java.util.List;
  * {@code id} is never displayed; {@code enrollment} comes from the enrollment, {@code status} is
  * PROVISIONAL and {@code endDate} stays empty (active) by business rule; audit fields are server-managed.
  */
-public class AssignClassDialog extends PilotActionDialog {
+public class AssignClassDialog extends AbstractEditionDialog {
 
     private final EnrollmentView parentView;
     private final EnrollmentServiceApi enrollmentService;

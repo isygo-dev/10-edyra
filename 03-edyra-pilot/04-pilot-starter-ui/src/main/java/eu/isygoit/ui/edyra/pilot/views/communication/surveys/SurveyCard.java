@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.communication.surveys;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -78,9 +77,8 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
         Button editBtn = createEditButton(I18n.t("survey.card.edit.tooltip"),
                 () -> parentView.openUpdateDialog(survey));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("survey.card.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteSurvey(survey));
+        Button deleteBtn = createDeleteButton(I18n.t("survey.card.delete.tooltip"),
+                () -> parentView.deleteSurvey(survey));
 
         Button manageBtn = createIconButton(VaadinIcon.CLIPBOARD_CHECK, I18n.t("survey.card.manage.questions.tooltip"));
         manageBtn.addClickListener(e -> parentView.openManageQuestionsDialog(survey));
@@ -138,6 +136,6 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, survey.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, survey.getCode());
     }
 }

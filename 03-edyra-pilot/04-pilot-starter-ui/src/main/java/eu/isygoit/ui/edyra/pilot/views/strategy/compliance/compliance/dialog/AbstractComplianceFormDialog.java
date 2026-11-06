@@ -12,7 +12,7 @@ import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 /**
@@ -24,7 +24,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
-abstract class AbstractComplianceFormDialog extends PilotActionDialog {
+abstract class AbstractComplianceFormDialog extends AbstractEditionDialog {
 
     final ComplianceServiceApi service;
     private final String messagePrefix;

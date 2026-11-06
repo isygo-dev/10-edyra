@@ -13,7 +13,7 @@ import eu.isygoit.enums.IEnumPaymentMethod;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
@@ -27,7 +27,7 @@ import java.util.List;
  * {@code id} is never displayed, {@code code} is assigned by the server (new payment) and
  * {@code enrollment} is set from the enrollment being edited.
  */
-public class AddPaymentDialog extends PilotActionDialog {
+public class AddPaymentDialog extends AbstractEditionDialog {
 
     private final EnrollmentView parentView;
     private final EnrollmentServiceApi enrollmentService;

@@ -97,9 +97,8 @@ public class MessageCard extends BaseCard<MessageView, Void> {
                 () -> parentView.openUpdateDialog(message));
         buttons.add(editBtn);
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("message.card.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteMessage(message));
+        Button deleteBtn = createDeleteButton(I18n.t("message.card.delete.tooltip"),
+                () -> parentView.deleteMessage(message));
         buttons.add(deleteBtn);
 
         return buttons;

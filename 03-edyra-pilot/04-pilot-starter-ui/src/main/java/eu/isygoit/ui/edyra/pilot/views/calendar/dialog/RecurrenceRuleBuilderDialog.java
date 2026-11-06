@@ -15,7 +15,7 @@ import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import com.vaadin.flow.component.textfield.IntegerField;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.time.LocalDate;
@@ -45,7 +45,7 @@ import java.util.function.Consumer;
  * complex {@code BYDAY} patterns) can still be typed directly in the target
  * field — this dialog is a helper, not a restriction.
  */
-public class RecurrenceRuleBuilderDialog extends PilotActionDialog {
+public class RecurrenceRuleBuilderDialog extends AbstractEditionDialog {
 
     private static final DateTimeFormatter UNTIL_FMT =
             DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss");

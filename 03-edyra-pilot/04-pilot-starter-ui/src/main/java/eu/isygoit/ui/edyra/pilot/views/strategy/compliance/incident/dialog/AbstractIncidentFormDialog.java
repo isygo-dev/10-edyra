@@ -14,7 +14,7 @@ import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 /**
@@ -26,7 +26,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
-abstract class AbstractIncidentFormDialog extends PilotActionDialog {
+abstract class AbstractIncidentFormDialog extends AbstractEditionDialog {
 
     final IncidentServiceApi service;
     private final AnnexServiceApi annexService;

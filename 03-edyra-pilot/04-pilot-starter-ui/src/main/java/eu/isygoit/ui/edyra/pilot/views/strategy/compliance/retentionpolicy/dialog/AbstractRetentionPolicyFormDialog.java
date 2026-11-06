@@ -12,7 +12,7 @@ import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 /**
@@ -24,7 +24,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
-abstract class AbstractRetentionPolicyFormDialog extends PilotActionDialog {
+abstract class AbstractRetentionPolicyFormDialog extends AbstractEditionDialog {
 
     final RetentionPolicyServiceApi service;
     private final String messagePrefix;

@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.academicperiod;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -116,9 +115,8 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
                 () -> parentView.toggleActivePeriod(period)
         );
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("period.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deletePeriod(period));
+        Button deleteBtn = createDeleteButton(I18n.t("period.delete.tooltip"),
+                () -> parentView.deletePeriod(period));
 
         return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
@@ -208,6 +206,6 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, period.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, period.getCode());
     }
 }

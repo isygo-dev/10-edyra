@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
@@ -80,6 +81,7 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         searchField.addValueChangeListener(e -> filterItems());
 
         addButton = new Button(getAddButtonLabel(), new Icon(VaadinIcon.PLUS_CIRCLE));
+        addButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addButton.addClassName("toolbar-add-btn");
         addButton.addClickListener(e -> openCreateDialog());
 
@@ -143,11 +145,18 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
         toolbar.addClassName("administration-toolbar");
 
+        HorizontalLayout search = new HorizontalLayout(searchField);
+        search.setSpacing(false);
+        search.setPadding(false);
+        search.setAlignItems(Alignment.END);
+        search.addClassName("toolbar-left");
+
         HorizontalLayout actions = new HorizontalLayout(table.modeSwitch(), addButton);
         actions.setSpacing(true);
         actions.setPadding(false);
         actions.setAlignItems(Alignment.END);
-        toolbar.add(searchField, actions);
+        actions.addClassName("toolbar-right");
+        toolbar.add(search, actions);
         return toolbar;
     }
 

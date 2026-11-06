@@ -22,7 +22,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
 import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import lombok.extern.slf4j.Slf4j;
 
@@ -53,7 +53,7 @@ import java.util.Map;
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
 @Slf4j
-abstract class AbstractSubjectFormDialog extends PilotActionDialog {
+abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
 
     private static final SchoolLevelServiceApi LEVEL_SERVICE =
             SpringContextUtil.getBean(SchoolLevelServiceApi.class);

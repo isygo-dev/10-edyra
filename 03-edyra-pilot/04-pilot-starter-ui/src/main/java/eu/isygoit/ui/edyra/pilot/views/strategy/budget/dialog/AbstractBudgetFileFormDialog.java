@@ -7,7 +7,7 @@ import com.vaadin.flow.component.textfield.NumberField;
 import eu.isygoit.dto.common.LinkedFileMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +30,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * the prefix is e.g. {@code budget.dialog.create}.
  */
 @Slf4j
-abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileMinDto<Long>> extends PilotActionDialog {
+abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileMinDto<Long>> extends AbstractEditionDialog {
 
     private final String messagePrefix;
     private final boolean creating;

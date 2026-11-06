@@ -11,7 +11,7 @@ import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.dto.data.AnnexDto;
 import eu.isygoit.enums.IEnumLanguage;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.AnnexesPanel;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +32,7 @@ import java.util.List;
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
 @Slf4j
-abstract class AbstractAnnexFormDialog extends PilotActionDialog {
+abstract class AbstractAnnexFormDialog extends AbstractEditionDialog {
 
     final AnnexesPanel parentView;
     final AnnexServiceApi service;

@@ -14,7 +14,7 @@ import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.resources.ResourcesView;
 
@@ -31,7 +31,7 @@ import java.math.BigDecimal;
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
-abstract class AbstractResourceFormDialog extends PilotActionDialog {
+abstract class AbstractResourceFormDialog extends AbstractEditionDialog {
 
     final ResourcesView parentView;
     final ResourceServiceApi service;

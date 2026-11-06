@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.resources;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -47,14 +46,10 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         Span nameSpan = buildTitleSpan(resource.getName(), resource.getName());
         nameSpan.addClassName("card__title");
 
-        Span codeSpan = new Span(resource.getCode());
-        codeSpan.addClassName("resource-code");
-        codeSpan.addClassName("edyra-strategic-resources-resource-card-code-span-93e325f");
-
         Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 resource.getStatus(), "resource.status");
 
-        titleRow.add(nameSpan, codeSpan, statusChip);
+        titleRow.add(nameSpan, statusChip);
         return titleRow;
     }
 
@@ -64,9 +59,8 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         detailsBtn.addClickListener(e -> parentView.openDetailsDialog(resource));
 
         Button editBtn = createEditButton(I18n.t("resource.edit.tooltip"), () -> parentView.openUpdateDialog(resource));
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("resource.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteResource(resource));
+        Button deleteBtn = createDeleteButton(I18n.t("resource.delete.tooltip"),
+                () -> parentView.deleteResource(resource));
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
@@ -142,6 +136,6 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, resource.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, resource.getCode());
     }
 }

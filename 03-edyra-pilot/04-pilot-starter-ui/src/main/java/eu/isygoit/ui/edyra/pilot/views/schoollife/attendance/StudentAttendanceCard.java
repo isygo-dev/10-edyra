@@ -10,7 +10,7 @@ import eu.isygoit.dto.data.StudentAttendanceMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCard;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge;
+import eu.isygoit.ui.common.card.BusinessCodeBadge;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.util.List;
@@ -46,8 +46,8 @@ final class StudentAttendanceCard extends BaseCard<AttendanceView, Void> {
         Button details = PilotCardIcons.eye(createDetailsButton(
                 I18n.t("attendance.details"), () -> parentView.viewDetails(item)));
         Button edit = createEditButton(I18n.t("attendance.edit"), () -> parentView.edit(item));
-        Button delete = createIconButton(VaadinIcon.TRASH, I18n.t("attendance.delete"));
-        delete.addClickListener(event -> parentView.delete(item));
+        Button delete = createDeleteButton(I18n.t("attendance.delete"),
+                () -> parentView.delete(item));
         return List.of(details, edit, delete);
     }
 
@@ -74,6 +74,6 @@ final class StudentAttendanceCard extends BaseCard<AttendanceView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        PilotCodeBadge.prepend(headerLeft, item.getCode());
+        BusinessCodeBadge.prependIfPresent(headerLeft, item.getCode());
     }
 }

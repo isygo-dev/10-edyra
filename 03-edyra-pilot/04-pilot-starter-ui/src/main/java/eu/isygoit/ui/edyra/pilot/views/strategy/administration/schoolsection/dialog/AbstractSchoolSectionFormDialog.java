@@ -11,7 +11,7 @@ import eu.isygoit.api.SchoolSectionServiceApi;
 import eu.isygoit.dto.data.SchoolSectionDto;
 import eu.isygoit.enums.IEnumSectionStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolSectionsPanel;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
-abstract class AbstractSchoolSectionFormDialog extends PilotActionDialog {
+abstract class AbstractSchoolSectionFormDialog extends AbstractEditionDialog {
 
     final SchoolSectionsPanel parentView;
     final SchoolSectionServiceApi service;

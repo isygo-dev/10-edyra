@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -58,9 +57,6 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         titleRow.setSpacing(true);
         titleRow.addClassName("card__title-row");
 
-        Span codeSpan = new Span(incident.getCode());
-        codeSpan.addClassName("edyra-strategic-compliance-incident-incident-card-code-span-93e325f");
-
         Span titleSpan = buildTitleSpan(incident.getTitle(), incident.getTitle());
         titleSpan.addClassName("card__title");
 
@@ -69,7 +65,7 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 incident.getStatus(), "incident.status");
 
-        titleRow.add(codeSpan, titleSpan, severityChip, statusChip);
+        titleRow.add(titleSpan, severityChip, statusChip);
         return titleRow;
     }
 
@@ -80,9 +76,8 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
 
         Button editBtn = createEditButton(I18n.t("incident.edit.tooltip"),
                 () -> new UpdateIncidentDialog(service, annexService, incident, onRefresh).open());
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("incident.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> new DeleteIncidentDialog(service, incident, onRefresh).open());
+        Button deleteBtn = createDeleteButton(I18n.t("incident.delete.tooltip"),
+                () -> new DeleteIncidentDialog(service, incident, onRefresh).open());
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
@@ -138,6 +133,6 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, incident.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, incident.getCode());
     }
 }

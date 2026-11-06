@@ -18,7 +18,7 @@ import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import lombok.extern.slf4j.Slf4j;
 
@@ -43,7 +43,7 @@ import java.util.Set;
  * to the annex when the user types it.
  */
 @Slf4j
-abstract class AbstractTeacherFormDialog extends PilotActionDialog {
+abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
 
     /**
      * Annex table code the specialization picker is fed from.

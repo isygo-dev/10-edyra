@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.calendar;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -120,9 +119,8 @@ public class EventCard extends BaseCard<CalendarView, Void> {
             }
         });
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("calendar.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> new DeleteEventDialog(service, event, onRefresh).open());
+        Button deleteBtn = createDeleteButton(I18n.t("calendar.delete.tooltip"),
+                () -> new DeleteEventDialog(service, event, onRefresh).open());
 
         return List.of(detailsBtn, editBtn, deleteBtn);
     }

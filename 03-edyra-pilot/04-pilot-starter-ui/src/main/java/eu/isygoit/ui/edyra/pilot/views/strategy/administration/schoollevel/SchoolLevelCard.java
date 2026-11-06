@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -122,9 +121,8 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
                 () -> parentView.toggleActiveSchoolLevel(level)
         );
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("school.level.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteLevel(level));
+        Button deleteBtn = createDeleteButton(I18n.t("school.level.delete.tooltip"),
+                () -> parentView.deleteLevel(level));
 
         return List.of(detailsBtn, editBtn, toggleBtn, deleteBtn);
     }
@@ -222,6 +220,6 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, level.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, level.getCode());
     }
 }

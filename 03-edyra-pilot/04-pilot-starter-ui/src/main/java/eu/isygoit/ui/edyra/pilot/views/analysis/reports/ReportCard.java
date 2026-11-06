@@ -69,9 +69,8 @@ public class ReportCard extends BaseCard<ReportView, Void> {
 
         Button editBtn = createEditButton(I18n.t("report.action.edit"), () -> parentView.openUpdateDialog(report));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("report.action.delete"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.openDeleteDialog(report));
+        Button deleteBtn = createDeleteButton(I18n.t("report.action.delete"),
+                () -> parentView.openDeleteDialog(report));
 
         return List.of(viewBtn, generateBtn, editBtn, deleteBtn);
     }
@@ -135,6 +134,6 @@ public class ReportCard extends BaseCard<ReportView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, report.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, report.getCode());
     }
 }

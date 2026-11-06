@@ -202,6 +202,6 @@ public class StaffCard extends ProfileCard<StaffView, Void, StaffMinDto> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, profile.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, profile.getCode());
     }
 }

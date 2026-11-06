@@ -72,7 +72,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, enrollment.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, enrollment.getCode());
     }
 
     @Override
@@ -91,8 +91,8 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         Button paymentBtn = createIconButton(VaadinIcon.CREDIT_CARD, I18n.t("enrollment.card.add.payment.tooltip"));
         paymentBtn.addClickListener(e -> parentView.openAddPaymentDialog(enrollment));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("enrollment.card.delete.tooltip"));
-        deleteBtn.addClickListener(e -> parentView.deleteEnrollment(enrollment));
+        Button deleteBtn = createDeleteButton(I18n.t("enrollment.card.delete.tooltip"),
+                () -> parentView.deleteEnrollment(enrollment));
 
         return List.of(detailsBtn, editBtn, statusBtn, assignBtn, paymentBtn, deleteBtn);
     }

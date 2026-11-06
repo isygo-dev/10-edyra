@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.compliance;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -54,16 +53,13 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
         titleRow.setSpacing(true);
         titleRow.addClassName("card__title-row");
 
-        Span codeSpan = new Span(compliance.getCode());
-        codeSpan.addClassName("edyra-strategic-compliance-compliance-compliance-card-code-span-93e325f");
-
         Span nameSpan = buildTitleSpan(compliance.getName(), compliance.getName());
         nameSpan.addClassName("card__title");
 
         Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 compliance.getStatus(), "compliance.status");
 
-        titleRow.add(codeSpan, nameSpan, statusChip);
+        titleRow.add(nameSpan, statusChip);
         return titleRow;
     }
 
@@ -74,9 +70,8 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
 
         Button editBtn = createEditButton(I18n.t("compliance.edit.tooltip"),
                 () -> new UpdateComplianceDialog(service, compliance, onRefresh).open());
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("compliance.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> new DeleteComplianceDialog(service, compliance, onRefresh).open());
+        Button deleteBtn = createDeleteButton(I18n.t("compliance.delete.tooltip"),
+                () -> new DeleteComplianceDialog(service, compliance, onRefresh).open());
         return List.of(detailsBtn, editBtn, deleteBtn);
     }
 
@@ -146,6 +141,6 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
     @Override
     protected void buildHeader() {
         super.buildHeader();
-        eu.isygoit.ui.edyra.pilot.views.common.PilotCodeBadge.prepend(headerLeft, compliance.getCode());
+        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, compliance.getCode());
     }
 }

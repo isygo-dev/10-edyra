@@ -144,9 +144,8 @@ public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigat
         }
         if (breadcrumbs == null) {
             breadcrumbs = new Breadcrumbs();
-            breadcrumbs.addClassName("pilot-breadcrumbs");
             contentHost = new Div();
-            contentHost.addClassName("pilot-content-host");
+            contentHost.addClassName("wams-content-host");
         }
         contentHost.removeAll();
         contentHost.add(breadcrumbs, view);

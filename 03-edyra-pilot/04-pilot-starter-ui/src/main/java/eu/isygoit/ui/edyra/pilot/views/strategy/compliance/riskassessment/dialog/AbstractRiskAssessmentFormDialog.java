@@ -14,7 +14,7 @@ import eu.isygoit.enums.IEnumRiskLevel;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 /**
@@ -26,7 +26,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
-abstract class AbstractRiskAssessmentFormDialog extends PilotActionDialog {
+abstract class AbstractRiskAssessmentFormDialog extends AbstractEditionDialog {
 
     final RiskAssessmentServiceApi service;
     private final String messagePrefix;

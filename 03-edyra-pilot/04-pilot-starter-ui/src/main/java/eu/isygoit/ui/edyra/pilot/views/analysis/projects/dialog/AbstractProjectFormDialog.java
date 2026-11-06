@@ -16,7 +16,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.edyra.pilot.views.analysis.projects.ProjectView;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.List;
@@ -30,7 +30,7 @@ import java.util.List;
  *
  * <p>Subclasses must call {@link #buildForm(List)} at the end of their constructor.
  */
-abstract class AbstractProjectFormDialog extends PilotActionDialog {
+abstract class AbstractProjectFormDialog extends AbstractEditionDialog {
 
     final ProjectView parentView;
     final ProjectServiceApi service;

@@ -15,7 +15,7 @@ import eu.isygoit.dto.data.SurveyDto;
 import eu.isygoit.dto.data.SurveyQuestionDto;
 import eu.isygoit.enums.IEnumQuestionType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.ArrayList;
@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
  * <p>The question is applied to the survey in memory; the caller decides when
  * the survey itself is persisted.
  */
-public class QuestionEditDialog extends PilotActionDialog {
+public class QuestionEditDialog extends AbstractEditionDialog {
 
     private final SurveyQuestionDto question;
     private final SurveyDto survey;

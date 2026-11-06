@@ -3,7 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.kpi;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -80,9 +79,8 @@ public class KpiCard extends BaseCard<KpiView, Void> {
         Button editBtn = createEditButton(I18n.t("kpi.card.edit.tooltip"),
                 () -> parentView.updateKpi(kpi));
 
-        Button deleteBtn = createIconButton(VaadinIcon.TRASH, I18n.t("kpi.card.delete.tooltip"));
-        deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        deleteBtn.addClickListener(e -> parentView.deleteKpi(kpi));
+        Button deleteBtn = createDeleteButton(I18n.t("kpi.card.delete.tooltip"),
+                () -> parentView.deleteKpi(kpi));
 
         return List.of(detailsBtn, editBtn, deleteBtn);
     }

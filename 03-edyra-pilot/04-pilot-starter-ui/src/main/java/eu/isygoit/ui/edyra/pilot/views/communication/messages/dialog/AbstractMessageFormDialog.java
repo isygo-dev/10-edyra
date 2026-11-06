@@ -22,7 +22,7 @@ import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.enums.IEnumMessageType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.RichTextEditor;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
@@ -43,7 +43,7 @@ import java.util.*;
  * only empty tags is rejected as missing content.
  */
 @Slf4j
-abstract class AbstractMessageFormDialog extends PilotActionDialog {
+abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
 
     final MessageView parentView;
     final MessageServiceApi service;
