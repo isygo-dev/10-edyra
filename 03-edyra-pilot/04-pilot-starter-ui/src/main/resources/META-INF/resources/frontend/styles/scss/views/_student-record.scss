@@ -45,8 +45,8 @@
   gap: var(--lumo-space-l);
   padding: var(--lumo-space-l);
   border-radius: var(--lumo-border-radius-l);
-  color: #fff;
-  background: linear-gradient(135deg, var(--lumo-primary-color) 0%, #4f46e5 100%);
+  color: var(--lumo-primary-contrast-color);
+  background: linear-gradient(135deg, var(--lumo-primary-color) 0%, var(--lumo-primary-text-color) 100%);
   box-shadow: var(--lumo-box-shadow-m);
   overflow: hidden;
 
@@ -81,7 +81,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
+      color: var(--lumo-primary-contrast-color);
 
       vaadin-icon {
         width: 56px;
@@ -116,7 +116,7 @@
     font-size: var(--lumo-font-size-xxxl);
     font-weight: 700;
     line-height: 1.15;
-    color: #fff;
+    color: var(--lumo-primary-contrast-color);
     overflow-wrap: anywhere;
   }
 

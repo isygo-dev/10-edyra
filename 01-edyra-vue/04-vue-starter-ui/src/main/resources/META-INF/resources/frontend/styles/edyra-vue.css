@@ -15,10 +15,10 @@
 /* ─── 1. Variables et réinitialisation ────────────────────────────── */
 
 :root {
-    --wams-stats-card-radius: 12px;
-    --wams-stats-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-    --wams-stats-card-hover-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    --wams-stats-transition: all 0.2s ease;
+    --wams-stats-card-radius: var(--wams-radius-card);
+    --wams-stats-card-shadow: var(--wams-shadow-card);
+    --wams-stats-card-hover-shadow: var(--lumo-box-shadow-m);
+    --wams-stats-transition: all var(--wams-motion-duration) var(--wams-motion-ease);
 }
 
 /* ─── 2. Composants génériques du dashboard ───────────────────────── */
@@ -154,7 +154,7 @@
     font-size: var(--lumo-font-size-xs);
     font-weight: 600;
     padding: 0.15rem 0.5rem;
-    border-radius: 20px;
+    border-radius: var(--lumo-border-radius-xl);
 }
 
 .wams-stat-card__change--up {
@@ -307,7 +307,7 @@
 .key-card__row-value,
 .alias-card__row-value,
 .kms-partc-row-value {
-    font-family: monospace;
+    font-family: var(--wams-font-mono);
     word-break: break-all;
     flex: 1;
 }
@@ -450,7 +450,7 @@
 }
 
 .tokenizer-view .token-result-value {
-    font-family: monospace;
+    font-family: var(--wams-font-mono);
     font-size: var(--lumo-font-size-xs);
     word-break: break-all;
     flex: 1;
@@ -472,7 +472,7 @@
 
 .audience-chip {
     background-color: var(--lumo-contrast-10pct);
-    border-radius: 16px;
+    border-radius: var(--lumo-border-radius-xl);
     padding: 4px 12px;
     display: inline-flex;
     align-items: center;
@@ -495,7 +495,7 @@
 
 .describe-key-dialog .policy-textarea,
 .policies-policy-editor {
-    font-family: monospace;
+    font-family: var(--wams-font-mono);
 }
 
 /* ─── Détails ───────────────────────────────────────────────────────── */

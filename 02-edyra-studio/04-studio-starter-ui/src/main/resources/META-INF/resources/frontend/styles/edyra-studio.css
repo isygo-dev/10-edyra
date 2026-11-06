@@ -1,9 +1,9 @@
 /* ===== STUDIO Statistics Panel ===== */
 .edyra-studio-stats-panel {
     background: var(--lumo-base-color);
-    border-radius: 16px;
+    border-radius: var(--lumo-border-radius-xl);
     padding: 1.5rem;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--wams-shadow-card);
 }
 
 .edyra-studio-stats-header {
@@ -43,7 +43,7 @@
     flex: 1;
     min-width: 140px;
     background: var(--lumo-base-color);
-    border-radius: 12px;
+    border-radius: var(--lumo-border-radius-l);
     padding: 1rem 1.25rem;
     border: 1px solid var(--lumo-contrast-10pct);
     transition: all 0.2s ease;
@@ -53,7 +53,7 @@
 
 .edyra-studio-stat-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--lumo-box-shadow-m);
     border-color: var(--stat-color, var(--lumo-primary-color));
 }
 
@@ -65,7 +65,7 @@
     right: 0;
     height: 3px;
     background: var(--stat-color, var(--lumo-primary-color));
-    border-radius: 12px 12px 0 0;
+    border-radius: var(--lumo-border-radius-l) var(--lumo-border-radius-l) 0 0;
 }
 
 .edyra-studio-stat-icon {
@@ -95,8 +95,8 @@
     font-size: 0.6rem;
     font-weight: 600;
     padding: 0.15rem 0.6rem;
-    border-radius: 20px;
-    color: #fff;
+    border-radius: var(--lumo-border-radius-xl);
+    color: var(--lumo-primary-contrast-color);
     text-transform: uppercase;
     letter-spacing: 0.03em;
 }

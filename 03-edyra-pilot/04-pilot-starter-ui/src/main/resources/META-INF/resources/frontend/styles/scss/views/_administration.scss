@@ -20,7 +20,7 @@
 // RTL: the app ships an ar_SA locale — use logical properties.
 // ═══════════════════════════════════════════════════════════════════
 
-@use "../abstracts/variables" as *;
+@use "../abstracts/pilot-variables" as *;
 
 .enrollment-capacity-section {
   min-width: 0;
@@ -96,10 +96,10 @@
 }
 
 // ─── Local variables ──────────────────────────────────────────────
-$chip-active-bg: rgba($color-success, 0.1);
-$chip-active-fg: $color-success;
-$chip-inactive-bg: rgba($color-danger, 0.1);
-$chip-inactive-fg: $color-danger;
+$chip-active-bg: var(--lumo-success-color-10pct);
+$chip-active-fg: var(--lumo-success-text-color);
+$chip-inactive-bg: var(--lumo-error-color-10pct);
+$chip-inactive-fg: var(--lumo-error-text-color);
 $chip-value-bg: $color-primary-10;
 $chip-value-fg: $color-primary;
 $chip-script-bg: $color-script-tint;
@@ -197,7 +197,7 @@ $chip-scope-fg: $color-warning;
 
   &:hover,
   &:focus-within {
-    border-color: rgba($color-primary, 0.22);
+    border-color: color-mix(in srgb, var(--lumo-primary-color) 22%, transparent);
     box-shadow: $shadow-md;
   }
 
@@ -217,7 +217,7 @@ $chip-scope-fg: $color-warning;
     height: 1.05rem;
     padding: $space-compact-y-comfortable;
     border-radius: $radius-sm;
-    background: linear-gradient(135deg, rgba($color-primary, 0.16), rgba($color-info, 0.14));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--lumo-primary-color) 16%, transparent), var(--wams-info-bg));
     color: $color-primary;
   }
 
@@ -274,9 +274,9 @@ $chip-scope-fg: $color-warning;
   margin-top: $space-2;
   border: 1px solid $color-border;
   border-radius: $radius-lg;
-  background: rgba($color-surface, 0.92);
+  background: color-mix(in srgb, var(--lumo-base-color) 92%, transparent);
   backdrop-filter: blur(8px);
-  box-shadow: 0 -2px 12px $color-shadow;
+  box-shadow: 0 -2px 12px var(--lumo-contrast-10pct);
 
   vaadin-button {
     min-width: 132px;

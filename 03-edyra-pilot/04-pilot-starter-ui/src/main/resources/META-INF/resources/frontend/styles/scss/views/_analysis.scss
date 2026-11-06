@@ -1,5 +1,5 @@
 // _analysis.scss – version moderne
-@use "../abstracts/variables" as *;
+@use "../abstracts/pilot-variables" as *;
 
 .kpi-view .kpi-stats .wams-stat-card:nth-child(4) {
   --wams-stat-accent: var(--lumo-error-color);
