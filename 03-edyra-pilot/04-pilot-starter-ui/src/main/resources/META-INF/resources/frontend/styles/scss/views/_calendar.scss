@@ -1,26 +1,25 @@
-@use "../abstracts/pilot-variables" as *;
-
-// ============================================================
-//  Page wrapper
-// ============================================================
+// Calendar surfaces are intentionally separate from CRUD cards and timetable panels.
 .calendar-page {
-  background: $color-surface-alt;
-  padding: $space-4;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  gap: 1rem;
+  background: #f5f7fa;
 }
 
-// ============================================================
-//  Header card (icon + title + subtitle | Add event)
-// ============================================================
 .calendar-header {
-  width: stretch;
-  background: $color-surface;
-  border: 1px solid $color-border;
-  border-radius: $radius-lg;
-  padding: $space-3 $space-4;
-  box-shadow: $shadow-sm;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border: 1px solid #e1e5eb;
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
 
   &__inner {
-    gap: $space-4;
+    gap: 1rem;
+    flex-wrap: wrap;
   }
 
   &__left {
@@ -29,18 +28,18 @@
 
   &__icon {
     display: flex;
+    flex: 0 0 2.75rem;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: $radius-md;
-    background: color-mix(in srgb, var(--lumo-primary-color) 12%, transparent);
-    color: $color-primary;
-    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: #0f6cbd;
+    background: #ebf3fc;
+    border-radius: 0.5rem;
 
     vaadin-icon {
-      width: 22px;
-      height: 22px;
+      width: 1.25rem;
+      height: 1.25rem;
     }
   }
 
@@ -50,303 +49,657 @@
 
   &__title {
     margin: 0;
-    font-size: $font-size-xl;
-    font-weight: $font-weight-semibold;
-    line-height: 1.2;
-    color: $color-text;
+    color: #242424;
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1.3;
   }
 
   &__subtitle {
     display: block;
-    margin-top: 2px;
-    font-size: $font-size-sm;
-    color: $color-text-muted;
+    margin-top: 0.2rem;
+    color: #616161;
+    font-size: 0.875rem;
   }
 
   &__add {
     flex-shrink: 0;
+    --lumo-primary-color: #0f6cbd;
+    --lumo-primary-color-50pct: rgb(15 108 189 / 50%);
+    --lumo-primary-color-10pct: rgb(15 108 189 / 10%);
+    border-radius: 0.375rem;
+    box-shadow: none;
   }
 }
 
-// ============================================================
-//  Navigation bar
-// ============================================================
 .calendar-nav {
-  background: $color-surface;
-  border: 1px solid $color-border;
-  border-radius: $radius-lg;
-  padding: $space-2 $space-3;
-  box-shadow: $shadow-sm;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #e1e5eb;
+  border-radius: 0.625rem;
 
   &__center {
-    gap: $space-2;
+    gap: 0.5rem;
   }
 
   &__center-text {
+    min-width: 10rem;
     text-align: center;
-    min-width: 200px;
   }
 
   &__arrow {
-    --lumo-button-size: 32px;
-    color: $color-text-muted;
-    border: 1px solid $color-border;
-    border-radius: $radius-sm;
+    --lumo-button-size: 2.25rem;
+    color: #424242;
+    border: 1px solid #d1d1d1;
+    border-radius: 0.375rem;
 
     &:hover {
-      background: $color-surface-alt;
-      color: $color-text;
+      color: #0f6cbd;
+      background: #f5f7fa;
     }
   }
 
   &__title {
-    font-size: $font-size-lg;
-    font-weight: $font-weight-semibold;
-    color: $color-text;
-    line-height: 1.2;
+    color: #242424;
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.25;
   }
 
   &__subtitle {
-    font-size: $font-size-xs;
-    color: $color-text-muted;
-    line-height: 1.2;
+    color: #616161;
+    font-size: 0.75rem;
+    line-height: 1.3;
   }
 
   &__actions {
-    gap: $space-2;
+    gap: 0.5rem;
+    flex-wrap: wrap;
   }
 
   &__picker {
-    --lumo-text-field-size: 36px;
+    --lumo-text-field-size: 2.25rem;
+    min-width: 9.5rem;
   }
 
   &__today {
-    --lumo-button-size: 36px;
-    color: $color-primary;
-    background: color-mix(in srgb, var(--lumo-primary-color) 8%, transparent);
-    border-radius: $radius-sm;
+    --lumo-button-size: 2.25rem;
+    color: #0f6cbd;
+    background: #ebf3fc;
+    border-radius: 0.375rem;
 
     &:hover {
-      background: color-mix(in srgb, var(--lumo-primary-color) 14%, transparent);
+      background: #d7e8f8;
     }
   }
 
   &__refresh {
-    --lumo-button-size: 36px;
-    color: $color-text-muted;
-    border-radius: $radius-sm;
+    --lumo-button-size: 2.25rem;
+    color: #424242;
+    border-radius: 0.375rem;
 
     &:hover {
-      background: $color-surface-alt;
-      color: $color-text;
+      background: #f5f7fa;
     }
   }
 }
 
-// ============================================================
-//  Container that holds the actual grid
-// ============================================================
-.calendar-view-container {
-  background: $color-surface;
-  border: 1px solid $color-border;
-  border-radius: $radius-lg;
-  padding: $space-3;
-  min-height: 500px;
-  margin-top: $space-3;
-}
-
-// ============================================================
-//  Tabs (unchanged, but slightly tighter under the nav bar)
-// ============================================================
 .calendar-page vaadin-tabs {
-  margin-top: $space-3;
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0;
+  --lumo-primary-color: #0f6cbd;
+  --lumo-primary-text-color: #0f6cbd;
+  --lumo-contrast-10pct: transparent;
 }
 
-// ============================================================
-//  Legacy toolbar (kept in case other views reference it)
-// ============================================================
-.calendar-toolbar {
-  margin-bottom: $space-4;
-  padding: $space-2 $space-3;
-  background: $color-surface-alt;
-  border-radius: $radius-md;
-  box-shadow: $shadow-sm;
+.calendar-page vaadin-tab {
+  min-width: 5rem;
+  color: #616161;
+  font-size: 0.875rem;
+  font-weight: 550;
+
+  &[selected] {
+    color: #0f6cbd;
+  }
 }
 
-// ============================================================
-//  Monthly grid (unchanged)
-// ============================================================
-.monthly-grid {
+.calendar-page > .calendar-grid-panel {
+  box-sizing: border-box;
   width: 100%;
+  min-width: 0;
+  min-height: 34rem;
+  margin: 0;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #e1e5eb;
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+}
+
+.calendar-grid-panel > .calendar-view-container {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+// Month view — compact, labeled event bars instead of ambiguous color dots.
+.monthly-grid {
+  min-width: 0;
 }
 
 .monthly-grid-header {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: $space-0_5;
-  margin-bottom: $space-0_5;
+  gap: 0;
+  margin: 0;
+  border-bottom: 1px solid #e1e5eb;
 }
 
 .monthly-grid-header-cell {
   min-width: 0;
-  padding: $space-1 0;
-  color: $color-text-muted;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
+  padding: 0.65rem 0.35rem;
+  color: #616161;
+  font-size: 0.75rem;
+  font-weight: 600;
   text-align: center;
-  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
 }
 
 .monthly-grid-inner {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: $space-0_5;
+  gap: 0;
+  border-inline-start: 1px solid #e1e5eb;
+  border-top: 1px solid #e1e5eb;
 }
 
 .monthly-grid-cell {
-  background: $color-surface;
-  border-radius: $radius-sm;
-  padding: $space-2;
-  min-height: 80px;
-  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 7.25rem;
+  padding: 0.5rem;
+  overflow: hidden;
   cursor: pointer;
-  border: 1px solid $color-border;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  background: #fff;
+  border: 0;
+  border-inline-end: 1px solid #e1e5eb;
+  border-bottom: 1px solid #e1e5eb;
+  border-radius: 0;
+  transition: background-color 140ms ease;
 
   &:hover {
-    background: $color-surface-alt;
-    border-color: $color-primary;
+    background: #f7f9fb;
+    border-color: #e1e5eb;
   }
 
   &--empty {
-    background: $color-surface-alt;
-    border-color: transparent;
     cursor: default;
-  }
-
-  &--today {
-    background: color-mix(in srgb, var(--lumo-primary-color) 8%, transparent);
-    border-color: $color-primary;
+    background: #fafbfc;
   }
 
   &--weekend {
-    background: $color-surface-alt;
+    background: #fafbfc;
+  }
+
+  &--today {
+    background: #f2f8fd;
+  }
+
+  &--today .monthly-grid-day-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    color: #fff;
+    background: #0f6cbd;
+    border-radius: 50%;
   }
 }
 
 .monthly-grid-day-number {
-  font-size: $font-size-sm;
-  font-weight: $font-weight-semibold;
-  color: $color-text;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  color: #424242;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .monthly-grid-events {
-  margin-top: $space-1;
   display: flex;
-  flex-wrap: wrap;
-  gap: $space-1;
-}
-
-.event-color-default,
-.event-color-scheduled,
-.event-color-postponed,
-.event-color-cancelled {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.event-color-default {
-  background: $color-primary;
-}
-
-.event-color-scheduled {
-  background: $color-success;
-}
-
-.event-color-postponed {
-  background: $color-warning;
-}
-
-.event-color-cancelled {
-  background: $color-danger;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  margin-top: 0.25rem;
+  overflow: hidden;
 }
 
 .monthly-grid-event-dot-enhanced {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid $color-surface;
-  box-shadow: $shadow-calendar-marker;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 1.35rem;
+  padding: 0.1rem 0.35rem;
+  overflow: hidden;
+  color: #242424;
+  border: 0;
+  border-inline-start: 3px solid #0f6cbd;
+  border-radius: 0.2rem;
+  box-shadow: none;
   cursor: pointer;
   flex-shrink: 0;
 }
 
+.monthly-grid-event-label {
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  font-size: 0.6875rem;
+  font-weight: 550;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monthly-grid-event-menu {
+  order: 2;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.monthly-grid-event-dot-enhanced:hover .monthly-grid-event-menu,
+.monthly-grid-event-dot-enhanced:focus-within .monthly-grid-event-menu {
+  opacity: 1;
+}
+
 .monthly-grid-event-more {
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
-  color: $color-text-muted;
-  background: var(--lumo-contrast-5pct);
-  padding: 0 $space-1_5;
-  border-radius: $radius-sm;
+  align-self: flex-start;
+  padding: 0.1rem 0.35rem;
+  color: #616161;
+  background: #f0f2f4;
+  border-radius: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 
-.daily-view-header {
-  font-size: $font-size-lg;
-  font-weight: $font-weight-semibold;
-  margin: 0 0 $space-4 0;
-  color: $color-text;
+// Weekly and daily calendar grids share the same visual language, not a card shell.
+.calendar-page .timetable-grid-wrapper {
+  --tt-row-step-base: 3.25rem;
+  --tt-row-end: 1.5rem;
+  --tt-row-full: 4rem;
+  --tt-row-half: 2rem;
+
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0;
+  overflow-x: auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-.calendar-day-no-events {
-  text-align: center;
-  padding: $space-5;
-  color: $color-text-muted;
-  font-style: italic;
+.calendar-page .timetable-grid {
+  min-width: 48rem;
+  margin: 0;
+  color: #242424;
 }
 
-// ============================================================
-//  Event card (kept from your existing file)
-// ============================================================
-.event-card-modern {
-  background: $color-surface;
-  border: 1px solid $color-border;
-  border-radius: $radius-md;
-  padding: $space-2 $space-3;
-  margin-bottom: $space-2;
-  box-shadow: $shadow-sm;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+.calendar-page .timetable-grid-header {
+  padding: 0.75rem 0.5rem;
+  background: #fff;
+  border-bottom: 1px solid #e1e5eb;
+}
+
+.calendar-page .timetable-grid-header-day {
+  color: #424242;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.calendar-page .timetable-grid-header-day--today {
+  color: #0f6cbd;
+  border-bottom-color: #0f6cbd;
+}
+
+.calendar-page .timetable-time-label {
+  padding-inline-end: 0.5rem;
+  color: #616161;
+  font-size: 0.6875rem;
+}
+
+.calendar-page .timetable-bg-cell {
+  background: #fff;
+  border-inline-end: 1px solid #edf0f2;
+}
+
+.calendar-page .timetable-bg-cell.hour-full {
+  border-top-color: #dfe3e8;
+}
+
+.calendar-page .timetable-bg-cell.hour-half {
+  border-top-color: #edf0f2;
+}
+
+.calendar-page .timetable-grid-col-today {
+  background: #f2f8fd;
+}
+
+.calendar-page .timetable-grid-cell--empty:hover {
+  background: #f5f9fc;
+}
+
+.calendar-page .timetable-slot-content {
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.3rem;
+  box-shadow: none;
+  transition: box-shadow 140ms ease, filter 140ms ease;
 
   &:hover {
-    border-color: color-mix(in srgb, var(--lumo-primary-color) 50%, transparent);
-    box-shadow: $shadow-md;
+    transform: none;
+    box-shadow: 0 2px 6px rgb(15 23 42 / 12%);
+    filter: none;
+  }
+}
+
+.calendar-page .timetable-slot-title {
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.calendar-page .timetable-slot-meta {
+  font-size: 0.6875rem;
+}
+
+.calendar-page .timetable-slot-time-range {
+  font-size: 0.625rem;
+}
+
+.calendar-page .calendar-day-no-events {
+  padding: 2rem;
+  color: #616161;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+// Timetable has its own planning workspace, distinct from CRUD and simple-view cards.
+.timetable-view {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: #f5f7fa;
+}
+
+.timetable-panel {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e1e5eb;
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+}
+
+.timetable-toolbar {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.875rem 1rem;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  background: #fff;
+  border-bottom: 1px solid #e1e5eb;
+
+  .toolbar-select-group {
+    gap: 0.625rem;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    min-width: 0;
   }
 
-  .card__title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    column-gap: $space-2;
+  .toolbar-select {
+    --lumo-text-field-size: 2.5rem;
+    min-width: 11rem;
   }
 
-  .card__row-icon {
-    color: $color-text-muted;
-    width: 14px;
-    height: 14px;
+  .toolbar-icon-btn {
+    color: #424242;
+    border-radius: 0.375rem;
   }
 
-  .meta-row {
-    padding: $space-chip-y 0;
-    font-size: $font-size-xs;
+  .toolbar-add-btn {
+    --lumo-primary-color: #0f6cbd;
+    --lumo-primary-color-50pct: rgb(15 108 189 / 50%);
+    --lumo-primary-color-10pct: rgb(15 108 189 / 10%);
+    border-radius: 0.375rem;
+    box-shadow: none;
+  }
+}
+
+.timetable-grid-container {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 1rem;
+  overflow: hidden;
+  background: #fff;
+}
+
+.timetable-view .timetable-grid-wrapper {
+  --tt-row-step-base: 3.25rem;
+  --tt-row-end: 1.5rem;
+  --tt-row-full: 4rem;
+  --tt-row-half: 2rem;
+
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0;
+  overflow-x: auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.timetable-view .timetable-grid {
+  min-width: 60rem;
+  margin: 0;
+  color: #242424;
+}
+
+.timetable-view .timetable-grid-header {
+  padding: 0.8rem 0.5rem;
+  background: #fff;
+  border-bottom: 1px solid #e1e5eb;
+}
+
+.timetable-view .timetable-grid-header-day {
+  color: #424242;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.timetable-view .timetable-grid-header-day--today {
+  color: #0f6cbd;
+  border-bottom-color: #0f6cbd;
+}
+
+.timetable-view .timetable-time-label {
+  padding-inline-end: 0.5rem;
+  color: #616161;
+  font-size: 0.6875rem;
+}
+
+.timetable-view .timetable-bg-cell {
+  background: #fff;
+  border-inline-end: 1px solid #edf0f2;
+}
+
+.timetable-view .timetable-bg-cell.hour-full {
+  border-top-color: #dfe3e8;
+}
+
+.timetable-view .timetable-bg-cell.hour-half {
+  border-top-color: #edf0f2;
+}
+
+.timetable-view .timetable-grid-col-today {
+  background: #f2f8fd;
+}
+
+.timetable-view .timetable-grid-cell--empty:hover {
+  background: #f5f9fc;
+}
+
+.timetable-view .timetable-slot-content {
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.3rem;
+  transition: box-shadow 140ms ease, filter 140ms ease;
+
+  &:hover {
+    transform: none;
+    box-shadow: 0 2px 6px rgb(15 23 42 / 12%);
+    filter: none;
+  }
+}
+
+.timetable-view .timetable-slot-title {
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.timetable-view .timetable-slot-meta {
+  font-size: 0.6875rem;
+}
+
+.timetable-view .timetable-slot-time-range {
+  font-size: 0.625rem;
+}
+
+@media (max-width: 900px) {
+  .timetable-toolbar {
+    align-items: stretch;
+
+    .toolbar-select-group,
+    > * {
+      width: 100%;
+    }
+
+    .toolbar-select {
+      flex: 1 1 12rem;
+      min-width: min(100%, 12rem);
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .calendar-page,
+  .timetable-view {
+    padding: 0.75rem;
+    gap: 0.75rem;
   }
 
-  .card-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: $space-2;
-    margin-top: $space-2;
-    padding-top: $space-2;
-    border-top: 1px solid $color-border;
+  .calendar-header,
+  .calendar-nav {
+    padding: 0.75rem;
+  }
+
+  .calendar-header__title {
+    font-size: 1.125rem;
+  }
+
+  .calendar-nav {
+    align-items: stretch;
+
+    &__center,
+    &__actions {
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    &__center-text {
+      min-width: 0;
+    }
+
+    &__actions {
+      gap: 0.375rem;
+    }
+
+    &__picker {
+      flex: 1 1 auto;
+      min-width: 8rem;
+    }
+  }
+
+  .calendar-page > .calendar-grid-panel {
+    min-height: 28rem;
+    padding: 0.5rem;
+  }
+
+  .monthly-grid-header-cell {
+    padding: 0.5rem 0.1rem;
+    font-size: 0.625rem;
+  }
+
+  .monthly-grid-cell {
+    min-height: 5.5rem;
+    padding: 0.25rem;
+  }
+
+  .monthly-grid-day-number {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    font-size: 0.6875rem;
+  }
+
+  .monthly-grid-event-dot-enhanced {
+    min-height: 1.1rem;
+    padding: 0.1rem 0.2rem;
+  }
+
+  .monthly-grid-event-label {
+    font-size: 0.5625rem;
+  }
+
+  .monthly-grid-event-menu {
+    display: none;
+  }
+
+  .timetable-grid-container {
+    padding: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monthly-grid-cell,
+  .monthly-grid-event-menu,
+  .calendar-page .timetable-slot-content,
+  .timetable-view .timetable-slot-content {
+    transition: none;
   }
 }

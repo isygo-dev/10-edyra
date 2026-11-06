@@ -129,6 +129,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
 
         viewContainer.setWidthFull();
         viewContainer.addClassName("calendar-view-container");
+        viewContainer.addClassName("calendar-grid-panel");
         add(viewContainer);
 
         loadingBar.setIndeterminate(true);

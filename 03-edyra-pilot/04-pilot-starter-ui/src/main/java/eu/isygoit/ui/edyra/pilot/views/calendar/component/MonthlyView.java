@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.api.ParentServiceApi;
@@ -62,6 +63,19 @@ public class MonthlyView extends VerticalLayout {
                 .withOnEventClick(this::openUpdate)
                 .withOnEventEdit(this::openUpdate)
                 .withOnEventDelete(event -> new DeleteEventDialog(service, event, onRefresh).open())
+                .withEventDotPopulator((marker, event) -> {
+                    String color = event.getColor();
+                    if (color == null || !color.matches("^#[A-Fa-f0-9]{6}$")) {
+                        color = PilotUiPalette.PRIMARY;
+                    }
+                    marker.getStyle()
+                            .set("background-color", "color-mix(in srgb, " + color + " 14%, white)")
+                            .set("border-inline-start", "3px solid " + color);
+
+                    Span label = new Span(event.getTitle() != null ? event.getTitle() : "");
+                    label.addClassName("monthly-grid-event-label");
+                    marker.add(label);
+                })
                 .build();
 
         grid = new MonthlyTableGrid<>(config);

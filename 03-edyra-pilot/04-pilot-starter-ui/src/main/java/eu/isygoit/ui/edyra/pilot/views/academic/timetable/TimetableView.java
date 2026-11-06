@@ -50,11 +50,11 @@ import java.util.stream.Collectors;
 /**
  * EDYRA Pilot — Emplois du temps.
  *
- * <p>Structure alignée sur {@code ResourcesView} :
+ * <p>Dedicated planning workspace with a timetable-specific panel and toolbar:
  * <ul>
  *     <li>{@code administration-header} → titre + sous-titre</li>
- *     <li>{@code admin-panel} → conteneur toolbar + contenu</li>
- *     <li>{@code administration-toolbar} → sélecteurs (année scolaire +
+ *     <li>{@code timetable-panel} → conteneur dédié à la grille et sa toolbar</li>
+ *     <li>{@code timetable-toolbar} → sélecteurs (année scolaire +
  *         classe + version) à gauche, actions à droite — même disposition
  *         que le champ de recherche de {@code ResourcesView}</li>
  *     <li>{@code panel__loading} → barre de chargement partagée</li>
@@ -144,7 +144,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         setPadding(false);
         setSpacing(false);
         addClassName("management-view");
-        addClassName("administration-view");
         addClassName("timetable-view");
 
         // ─── Header — identique à ResourcesView ─────────────────────
@@ -156,7 +155,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         panel.setPadding(false);
         panel.setSpacing(false);
         panel.setWidthFull();
-        panel.addClassName("admin-panel");
+        panel.addClassName("timetable-panel");
 
         panel.add(buildToolbar());
 
@@ -171,7 +170,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         timetableGrid.setWidthFull();
 
         gridContainer.setWidthFull();
-        gridContainer.addClassName("panel__content");
         gridContainer.addClassName("timetable-grid-container");
         gridContainer.add(timetableGrid);
         panel.add(gridContainer);
@@ -441,7 +439,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         toolbar.setPadding(false);
         toolbar.setAlignItems(FlexComponent.Alignment.END);
         toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
-        toolbar.addClassName("administration-toolbar");
+        toolbar.addClassName("timetable-toolbar");
         return toolbar;
     }
 
