@@ -17,6 +17,7 @@ import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -139,10 +140,28 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
             }
         });
 
-        add(tabs, tabContent);
+        add(tabs, tabContent, new FloatingRefreshButton(this::refreshActiveTab));
 
         // Initial stats
         updateStats();
+    }
+
+    /** Reloads the panel of the currently selected tab (stats only for the general tab). */
+    private void refreshActiveTab() {
+        Tab selected = tabs.getSelectedTab();
+        if (selected == null || selected.equals(generalTab)) {
+            updateStats();
+        } else if (selected.equals(complianceTab)) {
+            compliancePanel.refresh();
+        } else if (selected.equals(auditLogTab)) {
+            auditLogPanel.refresh();
+        } else if (selected.equals(retentionTab)) {
+            retentionPolicyPanel.refresh();
+        } else if (selected.equals(riskTab)) {
+            riskAssessmentPanel.refresh();
+        } else if (selected.equals(incidentTab)) {
+            incidentPanel.refresh();
+        }
     }
 
     @Override

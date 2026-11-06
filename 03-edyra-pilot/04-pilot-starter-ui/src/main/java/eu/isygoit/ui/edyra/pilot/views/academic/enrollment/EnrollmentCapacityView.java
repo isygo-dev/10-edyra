@@ -19,6 +19,7 @@ import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.EnrollmentCapacityReportDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.component.StatCard;
 import eu.isygoit.ui.common.component.StatCardGrid;
@@ -54,7 +55,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
             new PilotCardTable<>(classCards, EnrollmentCapacityView.class.getName() + ":classes");
     private final Paragraph thresholdInfo = new Paragraph();
     private final Paragraph unassignedInfo = new Paragraph();
-    private final Button refreshButton = new Button(I18n.t("enrollment.capacity.refresh"), VaadinIcon.REFRESH.create());
+    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
     private final StatCard confirmedCard = new StatCard(
             VaadinIcon.GROUP, StatCard.Variant.PRIMARY, I18n.t("enrollment.capacity.confirmed"), "—");
     private final StatCard pendingCard = new StatCard(
@@ -86,7 +87,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
         classDisplay.configure(this::configureClassGrid, this::renderCurrent);
         add(header, buildToolbar(), stats, thresholdInfo, unassignedInfo,
                 buildSection("enrollment.capacity.levels", levelDisplay, levelCards),
-                buildSection("enrollment.capacity.classes", classDisplay, classCards));
+                buildSection("enrollment.capacity.classes", classDisplay, classCards), refreshFab);
 
         loadSchoolYears();
     }
@@ -117,7 +118,6 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
             }
         });
 
-        refreshButton.addClickListener(event -> loadReport());
         Button openEnrollments = new Button(I18n.t("enrollment.capacity.open.enrollments"),
                 VaadinIcon.GROUP.create(), event -> UI.getCurrent().navigate("edyra-pilot/enrollments"));
         Button manageCapacities = new Button(I18n.t("enrollment.capacity.manage"),
@@ -133,7 +133,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
             loadReport();
         });
 
-        HorizontalLayout toolbar = new HorizontalLayout(filters, refreshButton, openEnrollments, manageCapacities);
+        HorizontalLayout toolbar = new HorizontalLayout(filters, openEnrollments, manageCapacities);
         toolbar.setAlignItems(Alignment.CENTER);
         toolbar.setWidthFull();
         toolbar.addClassName("enrollment-capacity-toolbar");
@@ -239,7 +239,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
         if (selected == null || selected.getCode() == null || selected.getCode().isBlank()) {
             return;
         }
-        refreshButton.setEnabled(false);
+        refreshFab.setLoading(true);
         try {
             var response = dashboardStatsService.getEnrollmentCapacity(selected.getCode());
             if (response == null || !response.getStatusCode().is2xxSuccessful()
@@ -252,7 +252,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
             clearReport();
             showError(I18n.t("enrollment.capacity.load.error", e.getMessage()));
         } finally {
-            refreshButton.setEnabled(true);
+            refreshFab.setLoading(false);
         }
     }
 

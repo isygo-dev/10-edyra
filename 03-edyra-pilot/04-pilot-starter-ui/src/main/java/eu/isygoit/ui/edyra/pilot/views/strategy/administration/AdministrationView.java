@@ -16,6 +16,7 @@ import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.*;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -163,9 +164,33 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
             }
         });
 
-        add(tabs, tabContent);
+        add(tabs, tabContent, new FloatingRefreshButton(this::refreshActiveTab));
 
         refreshAll();
+    }
+
+    /** Reloads the panel of the currently selected tab (all panels for the general tab). */
+    private void refreshActiveTab() {
+        Tab selected = tabs.getSelectedTab();
+        if (selected == null || selected.equals(generalTab)) {
+            refreshAll();
+        } else if (selected.equals(yearsTab)) {
+            schoolYearsPanel.refresh();
+        } else if (selected.equals(levelsTab)) {
+            levelsPanel.refresh();
+        } else if (selected.equals(sectionsTab)) {
+            schoolSectionsPanel.refresh();
+        } else if (selected.equals(periodsTab)) {
+            periodsPanel.refresh();
+        } else if (selected.equals(regulationsTab)) {
+            regulationsPanel.refresh();
+        } else if (selected.equals(departmentsTab)) {
+            departmentsPanel.refresh();
+        } else if (selected.equals(servicesTab)) {
+            servicesPanel.refresh();
+        } else if (selected.equals(annexesTab)) {
+            annexesPanel.refresh();
+        }
     }
 
     private Tab buildTab(VaadinIcon icon, String label) {

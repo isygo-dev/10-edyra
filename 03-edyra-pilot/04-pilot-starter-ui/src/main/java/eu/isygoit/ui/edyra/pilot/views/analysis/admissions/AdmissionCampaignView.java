@@ -21,6 +21,7 @@ import eu.isygoit.dto.data.AdmissionCampaignAnalysisDto;
 import eu.isygoit.dto.data.AdmissionCampaignAnalysisDto.CampaignSourceFunnel;
 import eu.isygoit.enums.IEnumAdmissionStage;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.component.StatCard;
 import eu.isygoit.ui.common.component.StatCardGrid;
@@ -83,7 +84,7 @@ public class AdmissionCampaignView extends VerticalLayout implements HasDynamicT
         cardsContainer.addClassName("cards-grid");
         add(header, stats, new Paragraph(I18n.t("admissions.metric.definition")),
                 buildFilterBar(), buildResultsToolbar(), population, financialNotice,
-                cardsContainer, display.grid());
+                cardsContainer, display.grid(), new FloatingRefreshButton(this::analyze));
         analyze();
     }
 

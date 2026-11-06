@@ -22,6 +22,7 @@ import eu.isygoit.enums.IEnumGradingAggregationMethod;
 import eu.isygoit.enums.IEnumGradingPolicyState;
 import eu.isygoit.enums.IEnumImprovementActionStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import jakarta.annotation.security.RolesAllowed;
@@ -112,6 +113,7 @@ public class PerformanceView extends VerticalLayout implements HasDynamicTitle {
         results.setWidthFull();
         policyRows.setPadding(false);
         policyRows.setWidthFull();
+        add(new FloatingRefreshButton(this::reloadPolicies));
         reloadPolicies();
     }
 

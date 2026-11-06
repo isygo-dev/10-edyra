@@ -163,7 +163,7 @@ abstract class AbstractSurveyFormDialog extends AbstractEditionDialog {
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
 
         questionsPreview = new RowCardList<SurveyQuestionDto>()
-                .emptyText(I18n.t("survey.question.empty"))
+                .emptyText(I18n.t("survey.surveyQuestion.empty"))
                 .cardFactory(this::buildQuestionPreviewCard);
 
         content.add(header, questionsPreview);
@@ -179,13 +179,13 @@ abstract class AbstractSurveyFormDialog extends AbstractEditionDialog {
         RowCard card = RowCard.create()
                 .title(q.getText() != null && !q.getText().isBlank()
                         ? q.getText()
-                        : I18n.t("survey.question.untitled"))
-                .tag(PilotEnumTag.ofOrUnknown(q.getType(), "survey.question.type"))
-                .fact(I18n.t("survey.question.required"),
-                        q.isRequired() ? I18n.t("survey.question.required.yes")
-                                : I18n.t("survey.question.required.no"));
+                        : I18n.t("survey.surveyQuestion.untitled"))
+                .tag(PilotEnumTag.ofOrUnknown(q.getType(), "survey.surveyQuestion.type"))
+                .fact(I18n.t("survey.surveyQuestion.required"),
+                        q.isRequired() ? I18n.t("survey.surveyQuestion.required.yes")
+                                : I18n.t("survey.surveyQuestion.required.no"));
         if (q.getOptions() != null && !q.getOptions().isEmpty()) {
-            card.fact(I18n.t("survey.question.options"), String.join(", ", q.getOptions()));
+            card.fact(I18n.t("survey.surveyQuestion.options"), String.join(", ", q.getOptions()));
         }
         return card;
     }

@@ -39,10 +39,6 @@
     font-size: var(--lumo-font-size-l);
 }
 
-.wams-stats-refresh {
-    color: var(--lumo-secondary-text-color);
-}
-
 .wams-stats-loader {
     margin-left: var(--lumo-space-s);
     width: 150px;

@@ -13,6 +13,7 @@ import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.EdyraPilotGeographicMapComponent;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.StudentLocationStats;
@@ -42,7 +43,8 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
     private final EdyraPilotGeographicMapComponent mapComponent =
             new EdyraPilotGeographicMapComponent(
                     EdyraPilotGeographicMapComponent.Presentation.FULL_PAGE);
-    private final Button refreshButton;
+    private final FloatingRefreshButton refreshFab =
+            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
     private int pendingTasks = 0;
 
     @Autowired
@@ -58,20 +60,18 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
 
         Button backButton = SchoolLifeViewSupport.toolbarAction("common.action.back", VaadinIcon.ARROW_LEFT,
                 () -> getUI().ifPresent(ui -> ui.navigate(DASHBOARD_ROUTE)));
-        refreshButton = SchoolLifeViewSupport.toolbarAction("common.action.refresh", VaadinIcon.REFRESH,
-                () -> getUI().ifPresent(this::loadLocations));
 
         VerticalLayout panel = new VerticalLayout();
         panel.setSizeFull();
         panel.setPadding(false);
         panel.setSpacing(false);
         panel.addClassName("admin-panel");
-        panel.add(SchoolLifeViewSupport.toolbar(null, backButton, refreshButton), mapComponent);
+        panel.add(SchoolLifeViewSupport.toolbar(null, backButton), mapComponent);
         panel.expand(mapComponent);
 
         add(SchoolLifeViewSupport.header(
                 "edyra.pilot.dashboard.locations.title",
-                "edyra.pilot.dashboard.locations.subtitle"), panel);
+                "edyra.pilot.dashboard.locations.subtitle"), panel, refreshFab);
         expand(panel);
 
         addAttachListener(event -> loadLocations(event.getUI()));
@@ -84,7 +84,7 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
 
     private void loadLocations(UI ui) {
         mapComponent.setLoading(true);
-        refreshButton.setEnabled(false);
+        refreshFab.setLoading(true);
 
         // Fetch student geographic stats
         ContextAwareAsync.supplyAsync(() -> StudentLocationStats.fetch(dashboardStatsService))
@@ -125,7 +125,7 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
         if (pendingTasks >= 3) {
             ui.access(() -> {
                 mapComponent.setLoading(false);
-                refreshButton.setEnabled(true);
+                refreshFab.setLoading(false);
                 pendingTasks = 0;
             });
         }

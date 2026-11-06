@@ -39,7 +39,6 @@ public class DailyBriefPanel extends VerticalLayout {
     private final Div staleMessage = new Div();
     private final Div itemContainer = new Div();
     private final Span refreshedAt = new Span();
-    private final Button refreshButton = new Button(VaadinIcon.REFRESH.create());
     private DailyBriefDto lastBrief;
     private Registration pollRegistration;
 
@@ -57,12 +56,9 @@ public class DailyBriefPanel extends VerticalLayout {
         Paragraph subtitle = new Paragraph(I18n.t("edyra.pilot.brief.subtitle"));
         subtitle.addClassName("daily-brief__subtitle");
 
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        refreshButton.setAriaLabel(I18n.t("edyra.pilot.brief.refresh"));
-        refreshButton.addClickListener(event -> refresh());
         refreshedAt.addClassName("daily-brief__refreshed");
 
-        HorizontalLayout header = new HorizontalLayout(new VerticalLayout(title, subtitle), refreshButton);
+        HorizontalLayout header = new HorizontalLayout(new VerticalLayout(title, subtitle));
         header.setWidthFull();
         header.setPadding(false);
         header.setSpacing(true);
@@ -104,15 +100,13 @@ public class DailyBriefPanel extends VerticalLayout {
         super.onDetach(event);
     }
 
-    private void refresh() {
-        refreshButton.setEnabled(false);
+    public void refresh() {
         errorMessage.removeAll();
         errorMessage.setVisible(false);
 
         ContextAwareAsync.supplyAsync(() -> dailyBriefService.getDailyBrief(LocalDate.now()))
                 .thenApply(this::requireSuccessfulResponse)
                 .whenComplete((brief, failure) -> ui.access(() -> {
-                    refreshButton.setEnabled(true);
                     if (failure != null) {
                         showLoadFailure(unwrap(failure));
                         return;

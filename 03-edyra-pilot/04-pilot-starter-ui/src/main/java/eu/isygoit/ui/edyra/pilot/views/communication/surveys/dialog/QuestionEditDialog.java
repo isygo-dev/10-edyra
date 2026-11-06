@@ -52,7 +52,7 @@ public class QuestionEditDialog extends AbstractEditionDialog {
     private Checkbox requiredCheckbox;
 
     public QuestionEditDialog(SurveyQuestionDto existing, SurveyDto survey, Runnable onSave) {
-        super(I18n.t(existing == null ? "survey.question.edit.new" : "survey.question.edit.existing"), onSave);
+        super(I18n.t(existing == null ? "survey.surveyQuestion.edit.new" : "survey.surveyQuestion.edit.existing"), onSave);
         this.survey = survey;
         this.isNew = existing == null;
 
@@ -68,8 +68,8 @@ public class QuestionEditDialog extends AbstractEditionDialog {
             this.question = existing;
         }
 
-        setOkButtonText(I18n.t("survey.question.edit.save"));
-        setCancelButtonText(I18n.t("survey.question.edit.cancel"));
+        setOkButtonText(I18n.t("survey.surveyQuestion.edit.save"));
+        setCancelButtonText(I18n.t("survey.surveyQuestion.edit.cancel"));
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_S);
 
         buildForm();
@@ -81,22 +81,22 @@ public class QuestionEditDialog extends AbstractEditionDialog {
                 I18n.t("pilot.dialog.tab.general"), VaadinIcon.QUESTION_CIRCLE);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        textField = new TextField(I18n.t("survey.question.text"));
-        textField.setPlaceholder(I18n.t("survey.question.text.placeholder"));
+        textField = new TextField(I18n.t("survey.surveyQuestion.text"));
+        textField.setPlaceholder(I18n.t("survey.surveyQuestion.text.placeholder"));
         textField.setRequiredIndicatorVisible(true);
         textField.setWidthFull();
 
-        typeCombo = new ComboBox<>(I18n.t("survey.question.type"));
+        typeCombo = new ComboBox<>(I18n.t("survey.surveyQuestion.type"));
         typeCombo.setItems(IEnumQuestionType.Types.values());
-        typeCombo.setItemLabelGenerator(type -> I18n.t("survey.question.type." + type.name()));
+        typeCombo.setItemLabelGenerator(type -> I18n.t("survey.surveyQuestion.type." + type.name()));
         typeCombo.setRequiredIndicatorVisible(true);
         typeCombo.setWidthFull();
         typeCombo.addValueChangeListener(e -> updateOptionsVisibility());
 
-        requiredCheckbox = new Checkbox(I18n.t("survey.question.required"));
+        requiredCheckbox = new Checkbox(I18n.t("survey.surveyQuestion.required"));
 
-        optionsArea = PilotDialogLayout.tall(new TextArea(I18n.t("survey.question.options")));
-        optionsArea.setPlaceholder(I18n.t("survey.question.options.placeholder"));
+        optionsArea = PilotDialogLayout.tall(new TextArea(I18n.t("survey.surveyQuestion.options")));
+        optionsArea.setPlaceholder(I18n.t("survey.surveyQuestion.options.placeholder"));
         optionsArea.setVisible(false);
 
         form.add(textField, typeCombo, requiredCheckbox, optionsArea);
@@ -115,22 +115,22 @@ public class QuestionEditDialog extends AbstractEditionDialog {
 
     private void bindFields() {
         binder.forField(textField)
-                .asRequired(I18n.t("survey.question.error.text.required"))
+                .asRequired(I18n.t("survey.surveyQuestion.error.text.required"))
                 .bind(SurveyQuestionDto::getText, SurveyQuestionDto::setText);
 
         binder.forField(typeCombo)
-                .asRequired(I18n.t("survey.question.error.type.required"))
+                .asRequired(I18n.t("survey.surveyQuestion.error.type.required"))
                 .bind(SurveyQuestionDto::getType, SurveyQuestionDto::setType);
 
         binder.forField(optionsArea)
                 .withValidator((Validator<String>) (value, context) -> {
                     if (isChoice()) {
                         if (value == null || value.trim().isEmpty()) {
-                            return ValidationResult.error(I18n.t("survey.question.error.options.required"));
+                            return ValidationResult.error(I18n.t("survey.surveyQuestion.error.options.required"));
                         }
                         String[] lines = value.split("\n");
                         if (lines.length < 2) {
-                            return ValidationResult.error(I18n.t("survey.question.error.options.min"));
+                            return ValidationResult.error(I18n.t("survey.surveyQuestion.error.options.min"));
                         }
                     }
                     return ValidationResult.ok();
@@ -179,7 +179,7 @@ public class QuestionEditDialog extends AbstractEditionDialog {
             survey.getQuestions().add(question);
         }
 
-        append(I18n.t("survey.question.edit.added"));
+        append(I18n.t("survey.surveyQuestion.edit.added"));
         return true;
     }
 }

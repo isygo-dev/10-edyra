@@ -7,6 +7,7 @@ import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
@@ -28,8 +29,9 @@ public class DisciplineView extends ManagementVerticalView implements HasDynamic
         addClassName("management-view");
         addClassName("administration-view");
         addClassName("school-life-view");
+        IncidentPanel incidentPanel = new IncidentPanel(incidentService, annexService, null);
         add(SchoolLifeViewSupport.header("discipline.view.title", "discipline.view.subtitle"),
-                new IncidentPanel(incidentService, annexService, null));
+                incidentPanel, new FloatingRefreshButton(incidentPanel::refresh));
     }
 
     @Override

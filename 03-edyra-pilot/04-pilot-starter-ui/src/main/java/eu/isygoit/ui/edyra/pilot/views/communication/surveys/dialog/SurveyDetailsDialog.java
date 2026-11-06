@@ -160,13 +160,13 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
     private RowCard buildQuestionCard(SurveyQuestionDto q, SurveyDto.QuestionResultDto result) {
         RowCard card = RowCard.create()
                 .title(q.getText() != null && !q.getText().isBlank() ? q.getText() : "-")
-                .tag(PilotEnumTag.ofOrUnknown(q.getType(), "survey.question.type"))
-                .fact(I18n.t("survey.question.required"),
-                        q.isRequired() ? I18n.t("survey.question.required.yes")
-                                : I18n.t("survey.question.required.no"));
+                .tag(PilotEnumTag.ofOrUnknown(q.getType(), "survey.surveyQuestion.type"))
+                .fact(I18n.t("survey.surveyQuestion.required"),
+                        q.isRequired() ? I18n.t("survey.surveyQuestion.required.yes")
+                                : I18n.t("survey.surveyQuestion.required.no"));
 
         if (q.getOptions() != null && !q.getOptions().isEmpty()) {
-            card.fact(I18n.t("survey.question.options"), String.join(", ", q.getOptions()));
+            card.fact(I18n.t("survey.surveyQuestion.options"), String.join(", ", q.getOptions()));
         }
 
         if (result == null) {
@@ -186,7 +186,7 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
             String choices = result.getChoiceDistribution().stream()
                     .map(c -> c.getOption() + ": " + c.getCount())
                     .collect(Collectors.joining(" • "));
-            card.fact(I18n.t("survey.question.options"), choices);
+            card.fact(I18n.t("survey.surveyQuestion.options"), choices);
         } else if (type == IEnumQuestionType.Types.TEXT
                 && result.getSampleTexts() != null
                 && !result.getSampleTexts().isEmpty()) {
@@ -205,7 +205,7 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
     private RowCard buildOrphanResultCard(SurveyDto.QuestionResultDto result) {
         RowCard card = RowCard.create()
                 .title(result.getQuestionText() != null ? result.getQuestionText() : "-")
-                .tag(PilotEnumTag.ofOrUnknown(result.getType(), "survey.question.type"))
+                .tag(PilotEnumTag.ofOrUnknown(result.getType(), "survey.surveyQuestion.type"))
                 .fact(I18n.t("survey.field.responses"), String.valueOf(result.getResponseCount()));
         if (result.getType() == IEnumQuestionType.Types.RATING && result.getAverageRating() != null) {
             card.fact(I18n.t("survey.dialog.details.average"),

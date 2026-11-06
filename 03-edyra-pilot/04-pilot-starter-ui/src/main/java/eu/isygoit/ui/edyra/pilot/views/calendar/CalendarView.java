@@ -27,6 +27,7 @@ import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -75,7 +76,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private final Button todayBtn = new Button(I18n.t("calendar.today.button"));
     private final Button addEventBtn = new Button(I18n.t("calendar.add.event.button"),
             VaadinIcon.PLUS.create());
-    private final Button refreshBtn = new Button(new Icon(VaadinIcon.REFRESH));
+    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
     private final ProgressBar loadingBar = new ProgressBar();
 
     // ── Header labels (updated on every loadView) ────────────────────────
@@ -136,6 +137,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         loadingBar.setVisible(false);
         loadingBar.setWidth("200px");
         add(loadingBar);
+        add(refreshFab);
 
         currentDate = LocalDate.now();
         datePicker.setValue(currentDate);
@@ -241,11 +243,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
             loadView();
         });
 
-        refreshBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        refreshBtn.addClassName("calendar-nav__refresh");
-        refreshBtn.addClickListener(e -> loadView());
-
-        HorizontalLayout actions = new HorizontalLayout(datePicker, todayBtn, refreshBtn);
+        HorizontalLayout actions = new HorizontalLayout(datePicker, todayBtn);
         actions.setPadding(false);
         actions.setSpacing(true);
         actions.setAlignItems(Alignment.CENTER);
@@ -346,7 +344,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         loadingBar.setVisible(show);
         viewContainer.setVisible(!show);
         addEventBtn.setEnabled(!show);
-        refreshBtn.setEnabled(!show);
+        refreshFab.setLoading(show);
     }
 
     /* ================================================================== */

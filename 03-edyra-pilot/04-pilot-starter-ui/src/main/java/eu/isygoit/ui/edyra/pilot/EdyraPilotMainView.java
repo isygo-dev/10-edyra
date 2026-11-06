@@ -47,9 +47,12 @@ public class EdyraPilotMainView extends ManagementVerticalView implements HasDyn
         add(buildHeader());
         add(buildShortcutsBar());
 
-        add(new DailyBriefPanel(ui, dailyBriefService));
+        DailyBriefPanel dailyBriefPanel = new DailyBriefPanel(ui, dailyBriefService);
+        add(dailyBriefPanel);
         statsPanel = new EdyraPilotStatisticsPanel(
                 ui, dashboardStatsService, staffService, recipientGroupService);
+        // Single floating refresh button per page (owned by the statistics panel): reloads the brief too.
+        statsPanel.addRefreshAction(dailyBriefPanel::refresh);
         add(statsPanel);
     }
 

@@ -1,8 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.analysis.projects;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -58,7 +56,6 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> implements
     // ─── Stats ─────────────────────────────────────────────────────
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
-    private final Button refreshButton = new Button(VaadinIcon.REFRESH.create());
     // ─── Filter state (page‑local) ─────────────────────────────────
     private IEnumProjectStatus.Types currentStatus;
     private String currentResponsible;
@@ -179,14 +176,6 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> implements
                 });
 
         return bar;
-    }
-
-    @Override
-    protected List<Component> buildToolbarActions() {
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        refreshButton.setTooltipText(I18n.t("project.view.refresh.tooltip"));
-        refreshButton.addClickListener(e -> refresh());
-        return List.of(refreshButton);
     }
 
     @Override

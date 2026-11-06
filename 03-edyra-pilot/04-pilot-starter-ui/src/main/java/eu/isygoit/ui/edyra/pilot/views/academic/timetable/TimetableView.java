@@ -27,6 +27,9 @@ import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.BidiLtr;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
@@ -114,7 +117,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
     private final ComboBox<SchoolYearMinDto> schoolYearCombo = new ComboBox<>();
     private final ComboBox<SchoolClassMinDto> classCombo = new ComboBox<>();
     private final ComboBox<TimetableMinDto> versionCombo = new ComboBox<>();
-    private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
+    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::reloadFromFilters);
     private final Button createSlotButton = new Button(
             I18n.t("timetable.view.create.slot"), new Icon(VaadinIcon.PLUS));
     private final Button publishButton = new Button(
@@ -174,7 +177,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         gridContainer.add(timetableGrid);
         panel.add(gridContainer);
 
-        add(panel);
+        add(panel, refreshFab);
 
         loadSchoolYears();
     }
@@ -221,16 +224,21 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
      * has ended but whose status has not yet been flipped to CLOSED.
      */
     private static String versionLabel(TimetableMinDto tt) {
-        String range = tt.getStartDate()
-                + (tt.getEndDate() != null ? " → " + tt.getEndDate() : " (en cours)");
+        String start = tt.getStartDate() != null
+                ? BidiLtr.wrap(LocaleAwareDateFormat.format(tt.getStartDate()))
+                : "-";
+        String range = start
+                + (tt.getEndDate() != null
+                ? " → " + BidiLtr.wrap(LocaleAwareDateFormat.format(tt.getEndDate()))
+                : " (" + I18n.t("timetable.version.period.ongoing") + ")");
         IEnumTimetableStatus.Types status = tt.getStatus();
         if (status == null) return range;
 
         String suffix = switch (status) {
-            case ACTIVE -> "  ✅ actif";
-            case DRAFT -> "  ✎ brouillon";
-            case CLOSED -> "  🔒 clôturé";
-            case ARCHIVED -> "  📦 archivé";
+            case ACTIVE -> "  ✅ " + I18n.t("timetable.version.status.ACTIVE");
+            case DRAFT -> "  ✎ " + I18n.t("timetable.version.status.DRAFT");
+            case CLOSED -> "  🔒 " + I18n.t("timetable.version.status.CLOSED");
+            case ARCHIVED -> "  📦 " + I18n.t("timetable.version.status.ARCHIVED");
         };
 
         // ACTIVE / DRAFT whose window has elapsed → flag it visually.
@@ -238,7 +246,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 || status == IEnumTimetableStatus.Types.DRAFT)
                 && tt.getEndDate() != null
                 && tt.getEndDate().isBefore(LocalDate.now())) {
-            suffix = "  ⚠ expiré";
+            suffix = "  ⚠ " + I18n.t("timetable.version.status.EXPIRED");
         }
 
         return range + suffix;
@@ -393,16 +401,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         selectors.addClassName("toolbar-select-group");
 
         // ─── Actions — the "primary action" area ────────────────────
-        refreshButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        refreshButton.addClassName("toolbar-icon-btn");
-        refreshButton.addClickListener(e -> {
-            if (classCombo.getValue() != null) {
-                loadVersionsForClass(classCombo.getValue());
-            } else if (schoolYearCombo.getValue() != null) {
-                onSchoolYearChanged(schoolYearCombo.getValue());
-            }
-        });
-
         createSlotButton.addClassName("toolbar-add-btn");
         createSlotButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         createSlotButton.setVisible(false);
@@ -426,7 +424,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         reviewReplacementsButton.addClickListener(e -> openReplacementReviewDialog());
 
         HorizontalLayout actions = new HorizontalLayout(
-                refreshButton, createSlotButton, publishButton, closeVersionButton,
+                createSlotButton, publishButton, closeVersionButton,
                 requestReplacementButton, reviewReplacementsButton);
         actions.setSpacing(true);
         actions.setPadding(false);
@@ -661,10 +659,18 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         }
     }
 
+    private void reloadFromFilters() {
+        if (classCombo.getValue() != null) {
+            loadVersionsForClass(classCombo.getValue());
+        } else if (schoolYearCombo.getValue() != null) {
+            onSchoolYearChanged(schoolYearCombo.getValue());
+        }
+    }
+
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
         gridContainer.setClassName("is-loading", show);
-        refreshButton.setEnabled(!show);
+        refreshFab.setLoading(show);
         createSlotButton.setEnabled(!show);
         publishButton.setEnabled(!show);
         closeVersionButton.setEnabled(!show);

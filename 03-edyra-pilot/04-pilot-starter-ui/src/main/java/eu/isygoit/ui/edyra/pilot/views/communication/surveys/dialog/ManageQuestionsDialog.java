@@ -56,7 +56,7 @@ public class ManageQuestionsDialog extends AbstractEditionDialog {
                 .cardFactory(this::buildQuestionCard)
                 .items(new ArrayList<>(survey.getQuestions()));
 
-        Button addBtn = new Button(I18n.t("survey.question.add"), VaadinIcon.PLUS.create());
+        Button addBtn = new Button(I18n.t("survey.surveyQuestion.add"), VaadinIcon.PLUS.create());
         addBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         addBtn.addClickListener(e -> openEditDialog(null));
 
@@ -74,19 +74,19 @@ public class ManageQuestionsDialog extends AbstractEditionDialog {
         int index = questions.indexOf(q);
         RowCard card = RowCard.create()
                 .title(q.getText())
-                .tag(PilotEnumTag.of(q.getType(), "survey.question.type"))
-                .fact(I18n.t("survey.question.required"), q.isRequired()
-                        ? I18n.t("survey.question.required.yes")
-                        : I18n.t("survey.question.required.no"));
+                .tag(PilotEnumTag.of(q.getType(), "survey.surveyQuestion.type"))
+                .fact(I18n.t("survey.surveyQuestion.required"), q.isRequired()
+                        ? I18n.t("survey.surveyQuestion.required.yes")
+                        : I18n.t("survey.surveyQuestion.required.no"));
         if (index > 0) {
-            card.action(VaadinIcon.ARROW_UP, I18n.t("survey.question.move.up"), () -> moveQuestion(q, -1));
+            card.action(VaadinIcon.ARROW_UP, I18n.t("survey.surveyQuestion.move.up"), () -> moveQuestion(q, -1));
         }
         if (index >= 0 && index < questions.size() - 1) {
-            card.action(VaadinIcon.ARROW_DOWN, I18n.t("survey.question.move.down"), () -> moveQuestion(q, 1));
+            card.action(VaadinIcon.ARROW_DOWN, I18n.t("survey.surveyQuestion.move.down"), () -> moveQuestion(q, 1));
         }
         return card
-                .action(VaadinIcon.EDIT, I18n.t("survey.question.edit.existing"), () -> openEditDialog(q))
-                .dangerAction(VaadinIcon.TRASH, I18n.t("survey.question.delete"), () -> {
+                .action(VaadinIcon.EDIT, I18n.t("survey.surveyQuestion.edit.existing"), () -> openEditDialog(q))
+                .dangerAction(VaadinIcon.TRASH, I18n.t("survey.surveyQuestion.delete"), () -> {
                     survey.getQuestions().remove(q);
                     refreshGrid();
                 });

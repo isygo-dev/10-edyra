@@ -28,6 +28,7 @@ import eu.isygoit.enums.IEnumFollowUpPolicyState;
 import eu.isygoit.enums.IEnumWellbeingFollowUpStatus;
 import eu.isygoit.enums.IEnumWellbeingFollowUpType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.component.StatCard;
 import eu.isygoit.ui.common.component.StatCardGrid;
@@ -89,6 +90,11 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
         add(buildPolicySection());
         add(buildAlertSection());
         add(buildCaseSection());
+        add(new FloatingRefreshButton(() -> {
+            loadPolicies();
+            searchRepetitions();
+            searchCases();
+        }));
         loadPolicies();
         searchRepetitions();
         searchCases();

@@ -14,6 +14,7 @@ import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.StudentTransportAssignmentServiceApi;
 import eu.isygoit.dto.data.StudentTransportAssignmentDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.view.ViewTitleUtils;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
@@ -51,8 +52,6 @@ public class TransportSimulationView extends VerticalLayout implements HasDynami
 
         search.addValueChangeListener(event -> applyFilter());
 
-        Button refresh = SchoolLifeViewSupport.toolbarAction("common.action.refresh", VaadinIcon.REFRESH,
-                this::load);
         Button assignments = SchoolLifeViewSupport.toolbarAction("transport.simulation.assignments", VaadinIcon.BUS,
                 () -> getUI().ifPresent(ui -> ui.navigate("edyra-pilot/transport")));
 
@@ -69,10 +68,11 @@ public class TransportSimulationView extends VerticalLayout implements HasDynami
         panel.setPadding(false);
         panel.setSpacing(false);
         panel.addClassName("admin-panel");
-        panel.add(SchoolLifeViewSupport.toolbar(search, refresh, assignments), grid);
+        panel.add(SchoolLifeViewSupport.toolbar(search, assignments), grid);
         panel.expand(grid);
 
-        add(SchoolLifeViewSupport.header("transport.simulation.title", "transport.simulation.subtitle"), panel);
+        add(SchoolLifeViewSupport.header("transport.simulation.title", "transport.simulation.subtitle"), panel,
+                new FloatingRefreshButton(this::load));
         expand(panel);
         load();
     }

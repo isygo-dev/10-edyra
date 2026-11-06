@@ -26,6 +26,7 @@ import eu.isygoit.dto.data.RoomUtilizationRowDto;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -98,7 +99,7 @@ public class RoomUtilizationView extends ManagementVerticalView implements HasDy
         cardsContainer.setWidthFull();
         cardsContainer.addClassName("cards-grid");
 
-        add(header, buildPanel());
+        add(header, buildPanel(), new FloatingRefreshButton(this::loadReport));
         loadReport();
     }
 

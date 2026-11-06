@@ -18,6 +18,7 @@ import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.dto.data.StudentTransportAssignmentDto;
 import eu.isygoit.enums.IEnumIncidentStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
 import jakarta.annotation.security.RolesAllowed;
@@ -62,8 +63,6 @@ public class TransportSafetyView extends VerticalLayout implements HasDynamicTit
         configureRoutesGrid();
         configureIncidentsGrid();
 
-        Button refresh = SchoolLifeViewSupport.toolbarAction("common.action.refresh", VaadinIcon.REFRESH,
-                this::load);
         Button assignments = SchoolLifeViewSupport.toolbarAction("transport.safety.assignments",
                 VaadinIcon.BUS, () -> getUI().ifPresent(ui -> ui.navigate("edyra-pilot/transport")));
         Button incidentRegister = SchoolLifeViewSupport.toolbarAction("transport.safety.incidents.manage",
@@ -74,7 +73,7 @@ public class TransportSafetyView extends VerticalLayout implements HasDynamicTit
         panel.setPadding(false);
         panel.setSpacing(true);
         panel.addClassName("admin-panel");
-        panel.add(SchoolLifeViewSupport.toolbar(null, refresh, assignments, incidentRegister),
+        panel.add(SchoolLifeViewSupport.toolbar(null, assignments, incidentRegister),
                 limitations,
                 sectionTitle("transport.safety.routes.title"),
                 routesGrid,
@@ -82,7 +81,8 @@ public class TransportSafetyView extends VerticalLayout implements HasDynamicTit
                 incidentsGrid);
         panel.expand(routesGrid, incidentsGrid);
 
-        add(SchoolLifeViewSupport.header("transport.safety.title", "transport.safety.subtitle"), panel);
+        add(SchoolLifeViewSupport.header("transport.safety.title", "transport.safety.subtitle"), panel,
+                new FloatingRefreshButton(this::load));
         expand(panel);
         load();
     }

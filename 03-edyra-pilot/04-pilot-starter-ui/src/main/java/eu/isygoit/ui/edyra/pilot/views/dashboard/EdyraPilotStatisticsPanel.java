@@ -170,7 +170,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
             }
             operationalLists.setActivityPageLoading(false);
             loadingBar.setVisible(true);
-            refreshButton.setEnabled(false);
+            refreshFab.setLoading(true);
             doLoadStatistics();
         });
     }
@@ -280,7 +280,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
                     } finally {
                         if (remaining.decrementAndGet() <= 0) {
                             loadingBar.setVisible(false);
-                            refreshButton.setEnabled(true);
+                            refreshFab.setLoading(false);
                         }
                     }
                 }));
