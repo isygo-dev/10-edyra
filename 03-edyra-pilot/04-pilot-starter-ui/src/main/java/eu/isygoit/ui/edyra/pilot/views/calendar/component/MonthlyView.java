@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.calendar.component;
 
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
@@ -74,7 +75,9 @@ public class MonthlyView extends VerticalLayout {
 
                     Span label = new Span(event.getTitle() != null ? event.getTitle() : "");
                     label.addClassName("monthly-grid-event-label");
-                    marker.add(label);
+                    if (marker instanceof Div eventMarker) {
+                        eventMarker.add(label);
+                    }
                 })
                 .build();
 
