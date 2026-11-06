@@ -39,27 +39,22 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
     private final TimePicker end = new TimePicker(I18n.t("room.field.availability.end"));
     private final DatePicker validFrom = new DatePicker(I18n.t("room.field.availability.valid.from"));
     private final DatePicker validUntil = new DatePicker(I18n.t("room.field.availability.valid.until"));
-    private final Button savePeriod = new Button(I18n.t("room.availability.period.add"),
+    private final Span periodError = errorText();    private final Button savePeriod = new Button(I18n.t("room.availability.period.add"),
             event -> savePeriod());
-    private final Button cancelPeriodEdit = new Button(I18n.t("common.cancel"),
+    private final Grid<RoomAvailabilityPeriodDto> periodGrid = new Grid<>();    private final Button cancelPeriodEdit = new Button(I18n.t("common.cancel"),
             event -> clearPeriodEditor());
-    private final Span periodError = errorText();
-    private final Grid<RoomAvailabilityPeriodDto> periodGrid = new Grid<>();
     private final VerticalLayout periodEmptyState = emptyState(
             "room.availability.empty.periods", "room.availability.empty.periods.hint");
     private final MaskedDatePicker closedDatePicker =
             new MaskedDatePicker(I18n.t("room.closed.date.input"));
-    private final Button saveClosedDate = new Button(I18n.t("room.closed.date.add"),
-            event -> saveClosedDate());
-    private final Button cancelClosedDateEdit = new Button(I18n.t("common.cancel"),
-            event -> clearClosedDateEditor());
     private final Span closedDateError = errorText();
     private final Grid<LocalDate> closedDateGrid = new Grid<>();
     private final VerticalLayout closedDateEmptyState = emptyState(
-            "room.closed.dates.empty", "room.closed.dates.empty.hint");
-    private RoomAvailabilityPeriodDto editingPeriod;
+            "room.closed.dates.empty", "room.closed.dates.empty.hint");    private final Button saveClosedDate = new Button(I18n.t("room.closed.date.add"),
+            event -> saveClosedDate());
+    private RoomAvailabilityPeriodDto editingPeriod;    private final Button cancelClosedDateEdit = new Button(I18n.t("common.cancel"),
+            event -> clearClosedDateEditor());
     private LocalDate editingClosedDate;
-
     AvailabilityClosuresDialog(List<RoomAvailabilityPeriodDto> availabilityPeriods,
                                List<LocalDate> closedDates,
                                BiConsumer<List<RoomAvailabilityPeriodDto>, List<LocalDate>> onSave) {
@@ -447,4 +442,12 @@ final class AvailabilityClosuresDialog extends PilotActionDialog {
         error.setText("");
         error.setVisible(false);
     }
+
+
+
+
+
+
+
+
 }

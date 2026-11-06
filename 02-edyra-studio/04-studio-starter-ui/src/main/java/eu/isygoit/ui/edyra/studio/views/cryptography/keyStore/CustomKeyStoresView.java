@@ -45,12 +45,6 @@ import java.util.stream.Collectors;
 @Route(value = "edyra-studio/custom-key-stores", layout = EdyraStudioMainLayout.class)
 @PermitAll
 public class CustomKeyStoresView extends ManagementVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("kms.keystore.view.title");
-    }
-
-
     private final KmsApiService kmsApiService;
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("edyra.studio.keystore.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -58,13 +52,11 @@ public class CustomKeyStoresView extends ManagementVerticalView {
     private final ProgressBar loadingBar = new ProgressBar();
     private final TextField filterField = new TextField();
     private final Button clearFilterButton = new Button(new Icon(VaadinIcon.CLOSE));
-
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
-
     private final Stack<String> previousTokens = new Stack<>();
     private int pageSize = 10;
     private String currentNextToken = null;
@@ -76,7 +68,6 @@ public class CustomKeyStoresView extends ManagementVerticalView {
     private boolean truncated = false;
     private String currentFilter = "";
     private List<DescribeCustomKeyStoreResponse.CustomKeyStore> currentPageStores = new ArrayList<>();
-
     @Autowired
     public CustomKeyStoresView(KmsApiService kmsApiService) {
         this.kmsApiService = kmsApiService;
@@ -150,6 +141,11 @@ public class CustomKeyStoresView extends ManagementVerticalView {
         });
 
         resetPaginationAndLoad();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("kms.keystore.view.title");
     }
 
     private void resetPaginationAndLoad() {

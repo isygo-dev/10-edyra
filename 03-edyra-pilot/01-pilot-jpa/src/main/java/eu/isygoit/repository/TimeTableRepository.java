@@ -30,5 +30,5 @@ public interface TimeTableRepository extends JpaPagingAndSortingTenantAndCodeAss
             "WHERE lower(t.tenant) = lower(:tenant) AND lower(t.code) = lower(:code)")
     @Transactional(readOnly = true)
     Optional<TimeTable> findByTenantAndCodeForPublication(@Param("tenant") String tenant,
-                                                         @Param("code") String code);
+                                                          @Param("code") String code);
 }

@@ -34,6 +34,7 @@ public final class SchoolLifeRecordFormDialog<T> extends PilotActionDialog {
     private final BiFunction<Long, T, ResponseEntity<T>> updateAction;
     private final Consumer<Boolean> loading;
     private final Function<T, Long> idGetter;
+
     public SchoolLifeRecordFormDialog(String keyPrefix, String sectionKey, VaadinIcon icon, Class<T> beanType,
                                       T original, Supplier<T> factory,
                                       Function<T, ResponseEntity<T>> createAction,

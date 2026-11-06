@@ -44,12 +44,6 @@ import java.util.stream.Collectors;
 @Route(value = "edyra-radar/tags", layout = EdyraRadarMainLayout.class)
 @PermitAll
 public class TagsView extends ManagementVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("kms.tags.view.title");
-    }
-
-
     private final KmsApiService kmsApiService;
     private final ComboBox<KeyOption> keyCombo = new ComboBox<>();
     private final Grid<KmsDtos.ListResourceTagsResponse.Tag> tagsGrid = new Grid<>();
@@ -57,11 +51,9 @@ public class TagsView extends ManagementVerticalView {
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
     private final TextField searchField = new TextField();
     private final ProgressBar loadingBar = new ProgressBar();
-
     private List<KeyOption> keyOptions = new ArrayList<>();
     private String selectedKeyId = null;
     private ListDataProvider<KmsDtos.ListResourceTagsResponse.Tag> tagsDataProvider;
-
     @Autowired
     public TagsView(KmsApiService kmsApiService) {
         this.kmsApiService = kmsApiService;
@@ -113,6 +105,11 @@ public class TagsView extends ManagementVerticalView {
         add(loadingBar);
 
         loadKeyOptions();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("kms.tags.view.title");
     }
 
     private HorizontalLayout buildToolbar() {

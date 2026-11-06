@@ -2,10 +2,10 @@ package eu.isygoit.ui.edyra.pilot.views.schoollife.discipline;
 
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
-import eu.isygoit.api.IncidentServiceApi;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.AnnexServiceApi;
+import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;

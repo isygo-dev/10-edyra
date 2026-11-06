@@ -3,11 +3,7 @@ package eu.isygoit.service.impl;
 import com.itextpdf.text.DocumentException;
 import eu.isygoit.model.TimeTable;
 import eu.isygoit.model.TimeTableSlot;
-import eu.isygoit.repository.RecipientEmailProjection;
-import eu.isygoit.repository.SchoolClassRepository;
-import eu.isygoit.repository.StudentRepository;
-import eu.isygoit.repository.TeacherRepository;
-import eu.isygoit.repository.TimeTableRepository;
+import eu.isygoit.repository.*;
 import eu.isygoit.service.TimetablePdfGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -16,12 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.io.IOException;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 @Component
 @RequiredArgsConstructor

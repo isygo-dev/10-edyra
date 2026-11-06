@@ -3,9 +3,9 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog;
 import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
-import eu.isygoit.enums.IncidentOwnerType;
 import eu.isygoit.enums.IEnumIncidentSeverity;
 import eu.isygoit.enums.IEnumIncidentStatus;
+import eu.isygoit.enums.IncidentOwnerType;
 import eu.isygoit.i18n.I18n;
 
 import java.time.LocalDateTime;

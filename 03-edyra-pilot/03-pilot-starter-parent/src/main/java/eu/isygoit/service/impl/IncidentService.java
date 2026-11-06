@@ -7,11 +7,7 @@ import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IncidentOwnerType;
 import eu.isygoit.exception.BadRequestException;
-import eu.isygoit.model.AppNextCode;
-import eu.isygoit.model.Incident;
-import eu.isygoit.model.Staff;
-import eu.isygoit.model.Student;
-import eu.isygoit.model.Teacher;
+import eu.isygoit.model.*;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.remote.kms.KmsIncrementalKeyService;
 import eu.isygoit.repository.IncidentRepository;
@@ -43,6 +39,16 @@ public class IncidentService
 
     @Autowired
     private StaffRepository staffRepository;
+
+    private static boolean belongsToTenant(String ownerTenant, String tenant) {
+        return StringUtils.hasText(tenant) && tenant.equalsIgnoreCase(ownerTenant);
+    }
+
+    private static void requireIssuer(Incident incident) {
+        if (incident == null || !StringUtils.hasText(incident.getIssuer())) {
+            throw new BadRequestException("Incident issuer is required");
+        }
+    }
 
     @Override
     public Incident beforeCreate(String tenant, Incident incident) {
@@ -101,16 +107,6 @@ public class IncidentService
         staff.getIncidents().add(created);
         staffRepository.save(staff);
         return created;
-    }
-
-    private static boolean belongsToTenant(String ownerTenant, String tenant) {
-        return StringUtils.hasText(tenant) && tenant.equalsIgnoreCase(ownerTenant);
-    }
-
-    private static void requireIssuer(Incident incident) {
-        if (incident == null || !StringUtils.hasText(incident.getIssuer())) {
-            throw new BadRequestException("Incident issuer is required");
-        }
     }
 
     @Override

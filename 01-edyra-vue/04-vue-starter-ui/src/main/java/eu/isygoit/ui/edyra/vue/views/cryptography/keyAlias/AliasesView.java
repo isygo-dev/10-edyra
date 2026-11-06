@@ -38,12 +38,6 @@ import java.util.stream.Collectors;
 @Route(value = "edyra-vue/aliases", layout = EdyraVueMainLayout.class)
 @PermitAll
 public class AliasesView extends ManagementVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("kms.aliases.view.title");
-    }
-
-
     private final KmsApiService kmsApiService;
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("kms.aliases.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
@@ -66,7 +60,6 @@ public class AliasesView extends ManagementVerticalView {
     private boolean truncated = false;
     private List<AliasCard> currentPageCards = new ArrayList<>();
     private String currentSearch = "";
-
     @Autowired
     public AliasesView(KmsApiService kmsApiService) {
         this.kmsApiService = kmsApiService;
@@ -138,6 +131,11 @@ public class AliasesView extends ManagementVerticalView {
         totalCountLabel.getElement().setAttribute("title", I18n.t("kms.aliases.view.total.count.title"));
 
         resetPaginationAndLoad();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("kms.aliases.view.title");
     }
 
     void resetPaginationAndLoad() {

@@ -52,12 +52,6 @@ import java.util.stream.Collectors;
 @Route(value = "edyra-studio/byok", layout = EdyraStudioMainLayout.class)
 @PermitAll
 public class ByokView extends ManagementVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("kms.byok.view.title");
-    }
-
-
     private final KmsApiService kmsApiService;
     private final ComboBox<KeyOption> keyCombo = new ComboBox<>(I18n.t("edyra.studio.byok.view.select.key"));
     private final Button refreshKeysButton = new Button(new Icon(VaadinIcon.REFRESH));
@@ -73,14 +67,12 @@ public class ByokView extends ManagementVerticalView {
     private final ProgressBar loadingBar = new ProgressBar();
     private final Span paramsExpiryInfo = new Span();
     private final Span keyStatusInfo = new Span();
-
     private String selectedKeyId = null;
     private String currentImportToken = null;
     private LocalDateTime parametersValidUntil = null;
     private String currentPublicKey = null;
     private List<KeyOption> keyOptions = new ArrayList<>();
     private boolean hasImportedMaterial = false;
-
     @Autowired
     public ByokView(KmsApiService kmsApiService) {
         this.kmsApiService = kmsApiService;
@@ -155,6 +147,11 @@ public class ByokView extends ManagementVerticalView {
 
         configureComponents();
         loadKeyOptions();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("kms.byok.view.title");
     }
 
     // ---------- UI Helpers ----------

@@ -38,37 +38,33 @@ import java.util.List;
 @Route(value = "edyra-studio/digest-configs", layout = EdyraStudioMainLayout.class)
 @PermitAll
 public class DigestConfigView extends ManagementVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("kms.digest.config.header");
-    }
-
-
     private final DigestConfigService configService;
     private final Div cardsContainer = new Div();
     private final TextField searchField = new TextField();
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
     private final Button createButton = new Button(I18n.t("edyra.studio.digest.config.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final ProgressBar loadingBar = new ProgressBar();
-
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
-
     private int currentPage = 0;
     private int pageSize = 10;
     private int totalPages = 0;
     private long totalElements = 0;
     private List<DigestConfigDto> currentPageContent = new ArrayList<>();
     private String currentSearch = "";
-
     @Autowired
     public DigestConfigView(DigestConfigService configService) {
         this.configService = configService;
         buildUI();
         loadConfigs();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("kms.digest.config.header");
     }
 
     private void buildUI() {

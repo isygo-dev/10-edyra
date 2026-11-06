@@ -22,15 +22,8 @@ import java.util.List;
 @Route(value = "edyra-hub", layout = EdyraHubMainLayout.class)
 
 public class EdyraHubMainView extends ManagementVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("edyra.hub.dashboard.title");
-    }
-
-
     private final UI ui;
     private final EdyraHubStatisticsPanel statsPanel;
-
     public EdyraHubMainView() {
         this.ui = UI.getCurrent();
 
@@ -46,6 +39,11 @@ public class EdyraHubMainView extends ManagementVerticalView {
 
         statsPanel = new EdyraHubStatisticsPanel(ui);
         add(statsPanel);
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("edyra.hub.dashboard.title");
     }
 
     private H2 buildHeader() {

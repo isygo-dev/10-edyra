@@ -41,36 +41,26 @@ import java.util.List;
 @Route(value = "edyra-hub/incremental-key", layout = EdyraHubMainLayout.class)
 @PermitAll
 public class IncrementalKeyView extends ManagementCompositeVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("kms.incremental.key.title");
-    }
-
-
     @Getter
     private final KmsIncrementalKeyService incrementalKeyService;
     @Getter
     private final KmsAppNextCodeService nextCodeService;
-
     private final Div cardsContainer = new Div();
     private final TextField searchField = new TextField();
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
     private final Button subscribeButton = new Button(I18n.t("kms.incremental.key.subscribe.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final ProgressBar loadingBar = new ProgressBar();
-
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
-
     private int currentPage = 0;
     private int pageSize = 10;
     private int totalPages = 0;
     private long totalElements = 0;
     private List<NextCodeDto> currentPageContent = new ArrayList<>();
     private String currentSearch = "";
-
     @Autowired
     public IncrementalKeyView(KmsIncrementalKeyService incrementalKeyService,
                               KmsAppNextCodeService nextCodeService) {
@@ -78,6 +68,11 @@ public class IncrementalKeyView extends ManagementCompositeVerticalView {
         this.nextCodeService = nextCodeService;
         buildUI();
         loadNextCodes();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("kms.incremental.key.title");
     }
 
     private void buildUI() {

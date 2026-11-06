@@ -1,8 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.schoollife.classcouncil;
 
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.CalendarEventFacadeServiceApi;
 import eu.isygoit.api.ParentServiceApi;
 import eu.isygoit.api.StaffServiceApi;

@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.profile;
 
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.edyra.feign.ims.ImsProfileFeignService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.profile.ProfilePageView;

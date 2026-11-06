@@ -39,40 +39,35 @@ import java.util.List;
 @Route(value = "edyra-radar/token-configs", layout = EdyraRadarMainLayout.class)
 @PermitAll
 public class TokenConfigView extends ManagementVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("kms.token.config.header");
-    }
-
-
     private final KmsTokenConfigService tokenConfigService;
     private final KmsApiService kmsApiService;
-
     private final Div cardsContainer = new Div();
     private final TextField searchField = new TextField();
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
     private final Button createButton = new Button(I18n.t("kms.token.config.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final ProgressBar loadingBar = new ProgressBar();
-
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
-
     private int currentPage = 0;
     private int pageSize = 10;
     private int totalPages = 0;
     private long totalElements = 0;
     private List<TokenConfigDto> currentPageContent = new ArrayList<>();
     private String currentSearch = "";
-
     @Autowired
     public TokenConfigView(KmsTokenConfigService tokenConfigService, KmsApiService kmsApiService) {
         this.tokenConfigService = tokenConfigService;
         this.kmsApiService = kmsApiService;
         buildUI();
         loadConfigs();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("kms.token.config.header");
     }
 
     private void buildUI() {

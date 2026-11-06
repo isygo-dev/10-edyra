@@ -2,7 +2,6 @@ package eu.isygoit.mapper;
 
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.model.Enrollment;
-import eu.isygoit.model.Subject;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.MappingTarget;

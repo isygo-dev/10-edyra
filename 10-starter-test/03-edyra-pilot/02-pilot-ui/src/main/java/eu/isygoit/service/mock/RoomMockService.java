@@ -3,13 +3,7 @@ package eu.isygoit.service.mock;
 import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
-import eu.isygoit.dto.data.RoomDto;
-import eu.isygoit.dto.data.RoomMinDto;
-import eu.isygoit.dto.data.RoomAvailabilityPeriodDto;
-import eu.isygoit.dto.data.RoomUtilizationReportDto;
-import eu.isygoit.dto.data.RoomUtilizationRowDto;
-import eu.isygoit.dto.data.TimetableDto;
-import eu.isygoit.dto.data.TimetableSlotDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
@@ -20,19 +14,13 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Objects;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
+import java.util.*;
 
 @Slf4j
 @Service

@@ -39,38 +39,33 @@ import java.util.stream.Collectors;
 @Route(value = "edyra-hub/random-keys", layout = EdyraHubMainLayout.class)
 @PermitAll
 public class RandomKeyView extends ManagementCompositeVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("kms.random.key.title");
-    }
-
-
     private final RandomKeyService keyService;
-
     private final Div cardsContainer = new Div();
     private final TextField searchField = new TextField();
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
     private final Button createButton = new Button(I18n.t("kms.random.key.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final ProgressBar loadingBar = new ProgressBar();
-
     private final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
     private final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
     private final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
     private final Span pageInfoLabel = new Span();
     private final Span totalCountLabel = new Span();
-
     private List<RandomKeyDto> allKeysForSearch = new ArrayList<>();
     private int currentPage = 0;
     private int pageSize = 10;
     private int totalPages = 0;
     private long totalElements = 0;
     private String currentSearch = "";
-
     @Autowired
     public RandomKeyView(RandomKeyService keyService) {
         this.keyService = keyService;
         buildUI();
         loadKeys();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("kms.random.key.title");
     }
 
     private void buildUI() {

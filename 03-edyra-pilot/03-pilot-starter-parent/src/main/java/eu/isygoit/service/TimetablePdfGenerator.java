@@ -1,14 +1,6 @@
 package eu.isygoit.service;
 
-import com.itextpdf.text.BaseColor;
-import com.itextpdf.text.Chunk;
-import com.itextpdf.text.Document;
-import com.itextpdf.text.DocumentException;
-import com.itextpdf.text.Element;
-import com.itextpdf.text.Font;
-import com.itextpdf.text.PageSize;
-import com.itextpdf.text.Phrase;
-import com.itextpdf.text.Rectangle;
+import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.BaseFont;
 import com.itextpdf.text.pdf.ColumnText;
 import com.itextpdf.text.pdf.PdfContentByte;
@@ -29,13 +21,8 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.time.format.TextStyle;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.IdentityHashMap;
+import java.util.*;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
 
 @Component
 public class TimetablePdfGenerator {
@@ -146,8 +133,8 @@ public class TimetablePdfGenerator {
     }
 
     private void drawDayHeaders(PdfContentByte canvas, BaseFont font, Locale locale, int runDirection,
-                               float left, float gridLeft, float headerTop, float headerBottom,
-                               float dayWidth) throws DocumentException {
+                                float left, float gridLeft, float headerTop, float headerBottom,
+                                float dayWidth) throws DocumentException {
         canvas.saveState();
         canvas.setLineWidth(0.7f);
         canvas.setColorStroke(GRID);

@@ -9,8 +9,8 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
+import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.StudentTransportAssignmentServiceApi;
 import eu.isygoit.dto.data.StudentTransportAssignmentDto;
 import eu.isygoit.i18n.I18n;
@@ -34,16 +34,10 @@ import java.util.stream.Collectors;
 @RolesAllowed({"DIRECTOR", "ADMIN", "TRANSPORT_MANAGER"})
 public class TransportSimulationView extends VerticalLayout implements HasDynamicTitle {
 
-    @Override
-    public String getPageTitle() {
-        return ViewTitleUtils.humanize(getClass());
-    }
-
     private final StudentTransportAssignmentServiceApi service;
     private final Grid<RouteLoad> grid = new Grid<>(RouteLoad.class, false);
     private final TextField search = SchoolLifeViewSupport.searchField("transport.simulation.search");
     private List<RouteLoad> routeLoads = List.of();
-
     @Autowired
     public TransportSimulationView(StudentTransportAssignmentServiceApi service) {
         this.service = service;
@@ -81,6 +75,11 @@ public class TransportSimulationView extends VerticalLayout implements HasDynami
         add(SchoolLifeViewSupport.header("transport.simulation.title", "transport.simulation.subtitle"), panel);
         expand(panel);
         load();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return ViewTitleUtils.humanize(getClass());
     }
 
     private void load() {

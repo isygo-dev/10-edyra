@@ -23,9 +23,7 @@ import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotActionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,7 +40,8 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
     final RoomView parentView;
     final RoomServiceApi service;
     private final String messagePrefix;
-
+    private final List<RoomAvailabilityPeriodDto> availabilityPeriods = new ArrayList<>();
+    private final List<LocalDate> closedDates = new ArrayList<>();
     TextField codeField;
     TextField nameField;
     ComboBox<IEnumRoomType.Types> typeCombo;
@@ -51,15 +50,13 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
     TextField floorField;
     TextField buildingField;
     ComboBox<SchoolSiteMinDto> siteCombo;
-    private final List<RoomAvailabilityPeriodDto> availabilityPeriods = new ArrayList<>();
-    private final List<LocalDate> closedDates = new ArrayList<>();
-    private Span availabilitySummary;
-    private Span closedDatesSummary;
     TextArea equipmentField;
     Checkbox hasProjector;
     Checkbox hasWhiteboard;
     Checkbox hasWiFi;
     TextArea descriptionField;
+    private Span availabilitySummary;
+    private Span closedDatesSummary;
 
     AbstractRoomFormDialog(String title,
                            Runnable onSuccess,
@@ -70,6 +67,44 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         this.messagePrefix = messagePrefix;
         this.parentView = parentView;
         this.service = service;
+    }
+
+    static List<RoomAvailabilityPeriodDto> copyAvailabilityPeriods(
+            List<RoomAvailabilityPeriodDto> periods) {
+        if (periods == null) {
+            return List.of();
+        }
+        return periods.stream()
+                .map(period -> new RoomAvailabilityPeriodDto(period.getDayOfWeek(), period.getStartTime(),
+                        period.getEndTime(), period.getValidFrom(), period.getValidUntil()))
+                .toList();
+    }
+
+    static void validateAvailabilityPeriods(List<RoomAvailabilityPeriodDto> periods) {
+        for (int i = 0; i < periods.size(); i++) {
+            RoomAvailabilityPeriodDto period = periods.get(i);
+            if (period.getDayOfWeek() == null || period.getStartTime() == null || period.getEndTime() == null
+                    || !period.getStartTime().isBefore(period.getEndTime())
+                    || (period.getValidFrom() != null && period.getValidUntil() != null
+                    && period.getValidFrom().isAfter(period.getValidUntil()))) {
+                throw new IllegalArgumentException(I18n.t("room.error.availability.invalid"));
+            }
+            for (int j = 0; j < i; j++) {
+                if (overlaps(periods.get(j), period)) {
+                    throw new IllegalArgumentException(I18n.t("room.error.availability.overlap"));
+                }
+            }
+        }
+    }
+
+    static boolean overlaps(RoomAvailabilityPeriodDto first, RoomAvailabilityPeriodDto second) {
+        boolean datesOverlap = (first.getValidUntil() == null || second.getValidFrom() == null
+                || !first.getValidUntil().isBefore(second.getValidFrom()))
+                && (second.getValidUntil() == null || first.getValidFrom() == null
+                || !second.getValidUntil().isBefore(first.getValidFrom()));
+        return first.getDayOfWeek() == second.getDayOfWeek() && datesOverlap
+                && first.getStartTime().isBefore(second.getEndTime())
+                && second.getStartTime().isBefore(first.getEndTime());
     }
 
     /**
@@ -275,17 +310,6 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         return true;
     }
 
-    static List<RoomAvailabilityPeriodDto> copyAvailabilityPeriods(
-            List<RoomAvailabilityPeriodDto> periods) {
-        if (periods == null) {
-            return List.of();
-        }
-        return periods.stream()
-                .map(period -> new RoomAvailabilityPeriodDto(period.getDayOfWeek(), period.getStartTime(),
-                        period.getEndTime(), period.getValidFrom(), period.getValidUntil()))
-                .toList();
-    }
-
     private void refreshAvailabilitySummary() {
         availabilitySummary.setText(availabilityPeriods.isEmpty()
                 ? I18n.t("room.availability.summary.all.day")
@@ -301,33 +325,6 @@ abstract class AbstractRoomFormDialog extends PilotActionDialog {
         closedDates.clear();
         closedDates.addAll(dates);
         refreshAvailabilitySummary();
-    }
-
-    static void validateAvailabilityPeriods(List<RoomAvailabilityPeriodDto> periods) {
-        for (int i = 0; i < periods.size(); i++) {
-            RoomAvailabilityPeriodDto period = periods.get(i);
-            if (period.getDayOfWeek() == null || period.getStartTime() == null || period.getEndTime() == null
-                    || !period.getStartTime().isBefore(period.getEndTime())
-                    || (period.getValidFrom() != null && period.getValidUntil() != null
-                    && period.getValidFrom().isAfter(period.getValidUntil()))) {
-                throw new IllegalArgumentException(I18n.t("room.error.availability.invalid"));
-            }
-            for (int j = 0; j < i; j++) {
-                if (overlaps(periods.get(j), period)) {
-                    throw new IllegalArgumentException(I18n.t("room.error.availability.overlap"));
-                }
-            }
-        }
-    }
-
-    static boolean overlaps(RoomAvailabilityPeriodDto first, RoomAvailabilityPeriodDto second) {
-        boolean datesOverlap = (first.getValidUntil() == null || second.getValidFrom() == null
-                || !first.getValidUntil().isBefore(second.getValidFrom()))
-                && (second.getValidUntil() == null || first.getValidFrom() == null
-                || !second.getValidUntil().isBefore(first.getValidFrom()));
-        return first.getDayOfWeek() == second.getDayOfWeek() && datesOverlap
-                && first.getStartTime().isBefore(second.getEndTime())
-                && second.getStartTime().isBefore(first.getEndTime());
     }
 
     @Override

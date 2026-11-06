@@ -46,7 +46,7 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
             "AND e.schoolYear = c.schoolYear AND a.endDate IS NULL AND s.status = 'ACTIVE'")
     @Transactional(readOnly = true)
     List<RecipientEmailProjection> findActiveStudentRecipientsInClass(@Param("tenant") String tenant,
-                                                                       @Param("classCode") String classCode);
+                                                                      @Param("classCode") String classCode);
 
     @Query("SELECT DISTINCT p.email AS email, p.firstName AS firstName, p.lastName AS lastName " +
             "FROM Enrollment e JOIN e.assignments a JOIN e.studentRef s JOIN a.schoolClassRef c " +

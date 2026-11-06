@@ -48,15 +48,8 @@ import java.util.stream.Collectors;
 @Route(value = "edyra-hub/grants", layout = EdyraHubMainLayout.class)
 @PermitAll
 public class GrantsView extends ManagementVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("kms.grants.view.title");
-    }
-
-
     private final KmsApiService kmsApiService;
     private final ObjectMapper objectMapper;
-
     // UI components
     private final ComboBox<KeyOption> keyCombo = new ComboBox<>(I18n.t("kms.grants.view.select.key"));
     private final TextField filterField = new TextField();
@@ -68,11 +61,9 @@ public class GrantsView extends ManagementVerticalView {
     private final Button retireGrantButton = new Button(I18n.t("kms.grants.view.retire.button"), new Icon(VaadinIcon.CLOSE_CIRCLE));
     private final Button viewDetailsButton = new Button(I18n.t("kms.grants.view.details.button"), new Icon(VaadinIcon.EYE));
     private final ProgressBar loadingBar = new ProgressBar();
-
     private String selectedKeyId = null;
     private List<KeyOption> keyOptions = new ArrayList<>();
     private List<KmsDtos.ListGrantsResponse.Grant> allGrants = new ArrayList<>();
-
     @Autowired
     public GrantsView(KmsApiService kmsApiService, ObjectMapper objectMapper) {
         this.kmsApiService = kmsApiService;
@@ -103,6 +94,11 @@ public class GrantsView extends ManagementVerticalView {
         });
 
         loadKeyOptions();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("kms.grants.view.title");
     }
 
     // ------------------------------------------------------------------------

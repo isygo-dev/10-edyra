@@ -107,7 +107,9 @@ gates.
 
 - `poster/03-EDYRA PILOT - Cockpit stratégique.html`
 -
+
 `03-edyra-pilot/04-pilot-starter-ui/src/main/java/eu/isygoit/ui/edyra/pilot/views/dashboard/EdyraPilotStatisticsPanel.java`
+
 - Dashboard overview, academic, enrollment, resource, and operations Vaadin components
 - `03-edyra-pilot/03-pilot-starter-parent/src/main/java/eu/isygoit/service/DashboardStatsService.java`
 - `03-edyra-pilot/03-pilot-starter-parent/src/main/java/eu/isygoit/controller/DashboardStatsController.java`

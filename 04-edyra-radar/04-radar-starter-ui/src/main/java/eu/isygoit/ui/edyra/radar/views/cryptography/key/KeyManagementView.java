@@ -43,15 +43,8 @@ import java.util.stream.Collectors;
 @Route(value = "edyra-radar/keys", layout = EdyraRadarMainLayout.class)
 @PermitAll
 public class KeyManagementView extends ManagementVerticalView {
-    @Override
-    public String getPageTitle() {
-        return I18n.t("kms.key.view.title");
-    }
-
-
     private final KmsApiService kmsApiService;
     private final ObjectMapper objectMapper;
-
     private final Div cardsContainer = new Div();
     private final Button createButton = new Button(I18n.t("kms.key.view.create.button"), new Icon(VaadinIcon.PLUS_CIRCLE));
     private final Button refreshButton = new Button(new Icon(VaadinIcon.REFRESH));
@@ -75,7 +68,6 @@ public class KeyManagementView extends ManagementVerticalView {
     private List<KeyCard> currentPageCards = new ArrayList<>();
     private String currentSearch = "";
     private IEnumKeyStatus.Types currentStatus = null;
-
     @Autowired
     public KeyManagementView(KmsApiService kmsApiService, ObjectMapper objectMapper) {
         this.kmsApiService = kmsApiService;
@@ -160,6 +152,11 @@ public class KeyManagementView extends ManagementVerticalView {
         nextButton.setTooltipText(I18n.t("kms.key.view.next.page.tooltip"));
 
         resetKeyPaginationAndLoad();
+    }
+
+    @Override
+    public String getPageTitle() {
+        return I18n.t("kms.key.view.title");
     }
 
     private void resetKeyPaginationAndLoad() {
