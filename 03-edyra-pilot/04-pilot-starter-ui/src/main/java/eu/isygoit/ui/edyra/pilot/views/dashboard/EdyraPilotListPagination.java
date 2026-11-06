@@ -1,7 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.dashboard;
 
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -23,14 +22,13 @@ final class EdyraPilotListPagination extends HorizontalLayout {
 
     EdyraPilotListPagination() {
         setWidthFull();
-        setPadding(false);
-        setSpacing(true);
         setAlignItems(FlexComponent.Alignment.CENTER);
         setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
-        addClassName("edyra-dashboard-list-pagination");
+        addClassName("pagination-bar");
 
-        previousButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        previousButton.addClassNames("pagination-btn", "pagination-btn--compact");
+        nextButton.addClassNames("pagination-btn", "pagination-btn--compact");
+        pageLabel.addClassName("pagination-page-info");
         previousButton.getElement().setAttribute("aria-label",
                 I18n.t("edyra.pilot.dashboard.pagination.previous"));
         nextButton.getElement().setAttribute("aria-label",

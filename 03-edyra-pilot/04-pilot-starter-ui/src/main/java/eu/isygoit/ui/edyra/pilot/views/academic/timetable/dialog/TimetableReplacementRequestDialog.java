@@ -1,8 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog;
 
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -14,14 +12,14 @@ import eu.isygoit.dto.data.TimetableReplacementRequestCreateDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 
 import java.util.List;
 
-public class TimetableReplacementRequestDialog extends Dialog {
+public class TimetableReplacementRequestDialog extends AbstractEditionDialog {
 
     private final TimeTableServiceApi timetableService;
     private final TimetableDto timetable;
-    private final Runnable onSuccess;
     private final ComboBox<TimetableSlotDto> slotCombo;
     private final ComboBox<TimetableReplacementCandidateDto> candidateCombo;
     private final TextArea reasonField;
@@ -29,11 +27,13 @@ public class TimetableReplacementRequestDialog extends Dialog {
     public TimetableReplacementRequestDialog(TimeTableServiceApi timetableService,
                                              TimetableDto timetable,
                                              Runnable onSuccess) {
+        super(I18n.t("timetable.replacement.request.title"), onSuccess);
         this.timetableService = timetableService;
         this.timetable = timetable;
-        this.onSuccess = onSuccess;
-        setHeaderTitle(I18n.t("timetable.replacement.request.title"));
         setWidth("520px");
+        setCloseOnOutsideClick(false);
+        setOkButtonText(I18n.t("timetable.replacement.submit"));
+        setCancelButtonText(I18n.t("common.cancel"));
 
         slotCombo = new ComboBox<>(I18n.t("timetable.replacement.slot"));
         List<TimetableSlotDto> scheduledSlots = timetable.getSlots() == null
@@ -59,10 +59,7 @@ public class TimetableReplacementRequestDialog extends Dialog {
         reasonField.setRequired(true);
         reasonField.setWidthFull();
 
-        Button submit = new Button(I18n.t("timetable.replacement.submit"), event -> submit());
-        Button cancel = new Button(I18n.t("common.cancel"), event -> close());
-        getFooter().add(cancel, submit);
-        add(new VerticalLayout(slotCombo, candidateCombo, reasonField));
+        addContent(new VerticalLayout(slotCombo, candidateCombo, reasonField));
     }
 
     private void loadCandidates(TimetableSlotDto slot) {
@@ -89,15 +86,14 @@ public class TimetableReplacementRequestDialog extends Dialog {
         }
     }
 
-    private void submit() {
+    @Override
+    protected boolean onOk() {
         TimetableSlotDto slot = slotCombo.getValue();
         TimetableReplacementCandidateDto candidate = candidateCombo.getValue();
         if (slot == null || candidate == null || reasonField.getValue() == null
                 || reasonField.getValue().isBlank()) {
-            Notification.show(I18n.t("timetable.replacement.required"),
-                            3000, Notification.Position.BOTTOM_END)
-                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
-            return;
+            append(I18n.t("timetable.replacement.required"));
+            return false;
         }
         try {
             timetableService.requestReplacement(timetable.getId(), TimetableReplacementRequestCreateDto.builder()
@@ -106,15 +102,11 @@ public class TimetableReplacementRequestDialog extends Dialog {
                     .newRoomCode(candidate.getRoomCode())
                     .reason(reasonField.getValue().trim())
                     .build());
-            Notification.show(I18n.t("timetable.replacement.request.success"),
-                            3000, Notification.Position.BOTTOM_END)
-                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-            close();
-            onSuccess.run();
+            showSuccess(I18n.t("timetable.replacement.request.success"));
+            return true;
         } catch (Exception exception) {
-            Notification.show(I18n.t("timetable.replacement.error", exception.getMessage()),
-                            5000, Notification.Position.BOTTOM_END)
-                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+            append(I18n.t("timetable.replacement.error", exception.getMessage()));
+            return false;
         }
     }
 

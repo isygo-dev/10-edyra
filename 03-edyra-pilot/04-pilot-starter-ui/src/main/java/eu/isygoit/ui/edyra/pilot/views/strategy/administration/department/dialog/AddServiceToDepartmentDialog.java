@@ -1,9 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.dialog;
 
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Paragraph;
@@ -16,6 +13,7 @@ import eu.isygoit.dto.data.ServiceDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumServiceType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.ArrayList;
@@ -30,9 +28,9 @@ import java.util.function.Consumer;
  *       ({@code id = null} → server assigns code and id when the department is saved).</li>
  * </ul>
  */
-public class AddServiceToDepartmentDialog extends Dialog {
+public class AddServiceToDepartmentDialog extends AbstractEditionDialog {
 
-    private final Mode mode;
+    private Mode mode;
     private final List<ServiceDto> pool;
     private final ServiceFacadeServiceApi serviceService;
     private final Consumer<ServiceDto> onResult;
@@ -49,23 +47,20 @@ public class AddServiceToDepartmentDialog extends Dialog {
                                         List<ServiceDto> pool,
                                         ServiceFacadeServiceApi serviceService,
                                         Consumer<ServiceDto> onResult) {
+        super(I18n.t("department.services.dialog.title"));
         this.mode = mode;
         this.pool = pool == null ? List.of() : pool;
         this.serviceService = serviceService;
         this.onResult = onResult;
 
-        setHeaderTitle(I18n.t("department.services.dialog.title"));
         setWidth(PilotDialogLayout.WIDTH_M);
         setModal(true);
         setCloseOnEsc(true);
+        setCloseOnOutsideClick(false);
+        setOkButtonText(I18n.t("common.validate"));
+        setCancelButtonText(I18n.t("common.cancel"));
 
-        add(buildContent());
-
-        Button cancel = new Button(I18n.t("common.cancel"), e -> close());
-        cancel.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        Button confirm = new Button(I18n.t("common.validate"), e -> onConfirm());
-        confirm.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        getFooter().add(cancel, confirm);
+        addContent(buildContent());
     }
 
     private VerticalLayout buildContent() {
@@ -88,8 +83,13 @@ public class AddServiceToDepartmentDialog extends Dialog {
         newPanel.setVisible(mode == Mode.NEW);
 
         modeGroup.addValueChangeListener(e -> {
-            existingPanel.setVisible(e.getValue() == Mode.EXISTING);
-            newPanel.setVisible(e.getValue() == Mode.NEW);
+            Mode selectedMode = e.getValue();
+            if (selectedMode == null) {
+                return;
+            }
+            mode = selectedMode;
+            existingPanel.setVisible(selectedMode == Mode.EXISTING);
+            newPanel.setVisible(selectedMode == Mode.NEW);
         });
 
         root.add(modeGroup, existingPanel, newPanel);
@@ -154,31 +154,43 @@ public class AddServiceToDepartmentDialog extends Dialog {
         return panel;
     }
 
-    private void onConfirm() {
+    @Override
+    protected boolean onOk() {
         if (mode == Mode.EXISTING) {
-            if (selectedService == null) return;
+            if (selectedService == null) {
+                append(I18n.t(pool.isEmpty()
+                        ? "department.services.dialog.existing.empty"
+                        : "department.services.dialog.error.selection.required"));
+                return false;
+            }
             onResult.accept(selectedService);
-            close();
-        } else {
-            if (newNameField.getValue() == null || newNameField.getValue().isBlank()) return;
-            if (newTypeField.getValue() == null) return;
-
-            ServiceDto dto = ServiceDto.builder()
-                    .name(newNameField.getValue().trim())
-                    .serviceType(newTypeField.getValue())
-                    .description(newDescriptionField.getValue() == null
-                            ? null : newDescriptionField.getValue().trim())
-                    .responsibleStaffCode(newResponsibleField.getValue() == null
-                            ? null : newResponsibleField.getValue().trim())
-                    .site(newSiteField.getValue() == null
-                            ? null : newSiteField.getValue().trim())
-                    .status(IEnumEnabledBinaryStatus.Types.ENABLED)
-                    .additionalFiles(new ArrayList<>())
-                    // id + code null → server assigns them when department saves (cascade)
-                    .build();
-            onResult.accept(dto);
-            close();
+            return true;
         }
+
+        boolean missingName = newNameField.getValue() == null || newNameField.getValue().isBlank();
+        boolean missingType = newTypeField.getValue() == null;
+        newNameField.setInvalid(missingName);
+        newTypeField.setInvalid(missingType);
+        if (missingName || missingType) {
+            append(I18n.t("department.services.dialog.error.fields.required"));
+            return false;
+        }
+
+        ServiceDto dto = ServiceDto.builder()
+                .name(newNameField.getValue().trim())
+                .serviceType(newTypeField.getValue())
+                .description(newDescriptionField.getValue() == null
+                        ? null : newDescriptionField.getValue().trim())
+                .responsibleStaffCode(newResponsibleField.getValue() == null
+                        ? null : newResponsibleField.getValue().trim())
+                .site(newSiteField.getValue() == null
+                        ? null : newSiteField.getValue().trim())
+                .status(IEnumEnabledBinaryStatus.Types.ENABLED)
+                .additionalFiles(new ArrayList<>())
+                // id + code null → server assigns them when department saves (cascade)
+                .build();
+        onResult.accept(dto);
+        return true;
     }
 
     public enum Mode {EXISTING, NEW}

@@ -309,12 +309,6 @@
   border-block-start: 1px solid var(--lumo-contrast-10pct);
 }
 
-.edyra-dashboard-list-pagination {
-  padding-block: var(--lumo-space-xs);
-  color: var(--lumo-secondary-text-color);
-  font-size: var(--lumo-font-size-s);
-}
-
 // Compact horizontal legend for 2-series charts (budget planned/actual,
 // performance average/benchmark) — sits under the chart instead of in a
 // tall side column, since those charts need the full width for their axis.
