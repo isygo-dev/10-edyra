@@ -161,12 +161,8 @@ public class ParentCard extends ProfileCard<ParentView, Void, ParentMinDto> {
         return List.of(detailsBtn, editBtn, childrenBtn, deleteBtn);
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, profile.getCode());
+    protected String codeOf(ParentMinDto object) {
+        return object.getCode();
     }
 }

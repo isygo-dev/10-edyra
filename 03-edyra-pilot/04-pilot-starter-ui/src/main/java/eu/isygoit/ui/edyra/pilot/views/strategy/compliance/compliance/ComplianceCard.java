@@ -12,7 +12,7 @@ import eu.isygoit.api.ComplianceServiceApi;
 import eu.isygoit.dto.data.ComplianceDto;
 import eu.isygoit.enums.IEnumComplianceStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.compliance.dialog.DeleteComplianceDialog;
@@ -21,7 +21,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels.ComplianceList
 
 import java.util.List;
 
-public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
+public class ComplianceCard extends BaseCodeAssignableCard<ComplianceListPanel, Void, ComplianceDto> {
 
     private final ComplianceDto compliance;
     private final ComplianceServiceApi service;
@@ -30,7 +30,7 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
 
     public ComplianceCard(ComplianceListPanel parentView, ComplianceServiceApi service,
                           ComplianceDto compliance, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, compliance);
         this.service = service;
         this.compliance = compliance;
         this.onRefresh = onRefresh;
@@ -135,12 +135,8 @@ public class ComplianceCard extends BaseCard<ComplianceListPanel, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, compliance.getCode());
+    protected String codeOf(ComplianceDto object) {
+        return object.getCode();
     }
 }

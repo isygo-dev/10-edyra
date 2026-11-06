@@ -12,13 +12,13 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.ServiceMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.ServicesPanel;
 
 import java.util.List;
 
-public class ServiceCard extends BaseCard<AdministrationView, Void> {
+public class ServiceCard extends BaseCodeAssignableCard<AdministrationView, Void, ServiceMinDto> {
 
     private final ServiceMinDto service;
     private final ServicesPanel panel;
@@ -28,7 +28,7 @@ public class ServiceCard extends BaseCard<AdministrationView, Void> {
                        ServicesPanel panel,
                        ServiceMinDto service,
                        Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, service);
         this.service = service;
         this.panel = panel;
         bodyContainer.addClassName("card__body");
@@ -125,8 +125,7 @@ public class ServiceCard extends BaseCard<AdministrationView, Void> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, service.getCode());
+    protected String codeOf(ServiceMinDto object) {
+        return object.getCode();
     }
 }

@@ -13,18 +13,18 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.ReportMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 
 import java.util.List;
 
-public class ReportCard extends BaseCard<ReportView, Void> {
+public class ReportCard extends BaseCodeAssignableCard<ReportView, Void, ReportMinDto> {
 
     private final ReportMinDto report;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public ReportCard(ReportView parentView, ReportMinDto report, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, report);
         this.report = report;
         this.onRefresh = onRefresh;
 
@@ -128,12 +128,8 @@ public class ReportCard extends BaseCard<ReportView, Void> {
         // Rien de spécifique
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, report.getCode());
+    protected String codeOf(ReportMinDto object) {
+        return object.getCode();
     }
 }

@@ -10,8 +10,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.RecipientGroupMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
-import eu.isygoit.ui.common.card.BusinessCodeBadge;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.util.List;
@@ -33,7 +32,7 @@ import java.util.List;
  * <p>The full audience list (levels / classes / emails) is on the details
  * dialog; the min DTO does not carry it.
  */
-public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
+public class RecipientGroupCard extends BaseCodeAssignableCard<RecipientGroupView, Void, RecipientGroupMinDto> {
 
     private final RecipientGroupMinDto group;
     private final Runnable onRefresh;
@@ -42,7 +41,7 @@ public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
     public RecipientGroupCard(RecipientGroupView parentView,
                               RecipientGroupMinDto group,
                               Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, group);
         this.group = group;
         this.onRefresh = onRefresh;
 
@@ -141,10 +140,7 @@ public class RecipientGroupCard extends BaseCard<RecipientGroupView, Void> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        if (group.getCode() != null && !group.getCode().isBlank()) {
-            BusinessCodeBadge.prependIfPresent(headerLeft, group.getCode());
-        }
+    protected String codeOf(RecipientGroupMinDto object) {
+        return object.getCode();
     }
 }

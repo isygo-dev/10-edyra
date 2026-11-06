@@ -11,21 +11,21 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
 import java.util.List;
 
-public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
+public class SchoolYearCard extends BaseCodeAssignableCard<AdministrationView, Void, SchoolYearMinDto> {
 
     private final SchoolYearMinDto year;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public SchoolYearCard(AdministrationView parentView, SchoolYearMinDto year, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, year);
         this.year = year;
         this.onRefresh = onRefresh;
 
@@ -123,12 +123,8 @@ public class SchoolYearCard extends BaseCard<AdministrationView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, year.getCode());
+    protected String codeOf(SchoolYearMinDto object) {
+        return object.getCode();
     }
 }

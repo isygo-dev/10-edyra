@@ -12,13 +12,13 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.DepartmentMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.DepartmentsPanel;
 
 import java.util.List;
 
-public class DepartmentCard extends BaseCard<AdministrationView, Void> {
+public class DepartmentCard extends BaseCodeAssignableCard<AdministrationView, Void, DepartmentMinDto> {
 
     private final DepartmentMinDto department;
     private final DepartmentsPanel panel;
@@ -28,7 +28,7 @@ public class DepartmentCard extends BaseCard<AdministrationView, Void> {
                           DepartmentsPanel panel,
                           DepartmentMinDto department,
                           Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, department);
         this.department = department;
         this.panel = panel;
         bodyContainer.addClassName("card__body");
@@ -127,8 +127,7 @@ public class DepartmentCard extends BaseCard<AdministrationView, Void> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, department.getCode());
+    protected String codeOf(DepartmentMinDto object) {
+        return object.getCode();
     }
 }

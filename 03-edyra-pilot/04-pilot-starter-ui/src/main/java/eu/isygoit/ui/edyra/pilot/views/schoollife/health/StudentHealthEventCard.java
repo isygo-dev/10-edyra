@@ -8,20 +8,19 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.StudentHealthEventMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons;
-import eu.isygoit.ui.common.card.BusinessCodeBadge;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.util.List;
 
-final class StudentHealthEventCard extends BaseCard<HealthView, Void> {
+final class StudentHealthEventCard extends BaseCodeAssignableCard<HealthView, Void, StudentHealthEventMinDto> {
 
     private final StudentHealthEventMinDto item;
     private final VerticalLayout body = new VerticalLayout();
 
     StudentHealthEventCard(HealthView parent, StudentHealthEventMinDto item) {
-        super(parent, null);
+        super(parent, null, item);
         this.item = item;
         body.setPadding(false);
         body.setSpacing(true);
@@ -78,8 +77,7 @@ final class StudentHealthEventCard extends BaseCard<HealthView, Void> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        BusinessCodeBadge.prependIfPresent(headerLeft, item.getCode());
+    protected String codeOf(StudentHealthEventMinDto object) {
+        return object.getCode();
     }
 }

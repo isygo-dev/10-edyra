@@ -12,13 +12,13 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.EnrollmentMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.util.List;
 
-public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
+public class EnrollmentCard extends BaseCodeAssignableCard<EnrollmentView, Void, EnrollmentMinDto> {
 
     private final EnrollmentMinDto enrollment;
     private final Runnable onRefresh;
@@ -27,7 +27,7 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
     private Span statusChip;
 
     public EnrollmentCard(EnrollmentView parentView, EnrollmentMinDto enrollment, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, enrollment);
         this.enrollment = enrollment;
         this.onRefresh = onRefresh;
 
@@ -66,13 +66,9 @@ public class EnrollmentCard extends BaseCard<EnrollmentView, Void> {
         return left;
     }
 
-    /**
-     * Code (registration number) as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, enrollment.getCode());
+    protected String codeOf(EnrollmentMinDto object) {
+        return object.getCode();
     }
 
     @Override

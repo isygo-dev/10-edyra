@@ -17,11 +17,11 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SchoolClassMinDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 
 import java.util.List;
 
-public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
+public class SchoolClassCard extends BaseCodeAssignableCard<SchoolClassView, Void, SchoolClassMinDto> {
 
     private final SchoolClassMinDto schoolClass;
     private final Runnable onRefresh;
@@ -31,7 +31,7 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
     private ContextMenu currentContextMenu;
 
     public SchoolClassCard(SchoolClassView parentView, SchoolClassMinDto schoolClass, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, schoolClass);
         this.schoolClass = schoolClass;
         this.onRefresh = onRefresh;
 
@@ -217,12 +217,8 @@ public class SchoolClassCard extends BaseCard<SchoolClassView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, schoolClass.getCode());
+    protected String codeOf(SchoolClassMinDto object) {
+        return object.getCode();
     }
 }

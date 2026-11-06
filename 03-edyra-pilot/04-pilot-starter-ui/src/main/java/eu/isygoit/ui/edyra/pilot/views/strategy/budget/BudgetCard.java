@@ -11,20 +11,20 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.dto.data.BudgetMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
-public class BudgetCard extends BaseCard<BudgetView, Void> {
+public class BudgetCard extends BaseCodeAssignableCard<BudgetView, Void, BudgetMinDto> {
 
     private final BudgetMinDto budget;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public BudgetCard(BudgetView parentView, BudgetMinDto budget, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, budget);
         this.budget = budget;
         this.onRefresh = onRefresh;
 
@@ -164,12 +164,8 @@ public class BudgetCard extends BaseCard<BudgetView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, budget.getCode());
+    protected String codeOf(BudgetMinDto object) {
+        return object.getCode();
     }
 }

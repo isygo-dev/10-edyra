@@ -14,7 +14,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 
 import java.util.List;
 
@@ -29,14 +29,14 @@ import java.util.List;
  * stored on the DTO — same as staff's {@code staffCategory} display in the
  * details dialog.
  */
-public class SubjectCard extends BaseCard<SubjectView, Void> {
+public class SubjectCard extends BaseCodeAssignableCard<SubjectView, Void, SubjectMinDto> {
 
     private final SubjectMinDto subject;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public SubjectCard(SubjectView parentView, SubjectMinDto subject, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, subject);
         this.subject = subject;
         this.onRefresh = onRefresh;
 
@@ -149,8 +149,7 @@ public class SubjectCard extends BaseCard<SubjectView, Void> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, subject.getCode());
+    protected String codeOf(SubjectMinDto object) {
+        return object.getCode();
     }
 }

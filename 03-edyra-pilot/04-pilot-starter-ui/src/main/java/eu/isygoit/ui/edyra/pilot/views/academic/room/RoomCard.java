@@ -17,11 +17,11 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.RoomMinDto;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 
 import java.util.List;
 
-public class RoomCard extends BaseCard<RoomView, Void> {
+public class RoomCard extends BaseCodeAssignableCard<RoomView, Void, RoomMinDto> {
 
     private final RoomMinDto room;
     private final Runnable onRefresh;
@@ -31,7 +31,7 @@ public class RoomCard extends BaseCard<RoomView, Void> {
     private ContextMenu currentContextMenu;
 
     public RoomCard(RoomView parentView, RoomMinDto room, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, room);
         this.room = room;
         this.onRefresh = onRefresh;
 
@@ -182,12 +182,8 @@ public class RoomCard extends BaseCard<RoomView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, room.getCode());
+    protected String codeOf(RoomMinDto object) {
+        return object.getCode();
     }
 }

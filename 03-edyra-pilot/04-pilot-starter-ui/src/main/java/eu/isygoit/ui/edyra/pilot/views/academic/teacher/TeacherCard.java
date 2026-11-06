@@ -195,8 +195,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, profile.getCode());
+    protected String codeOf(TeacherMinDto object) {
+        return object.getCode();
     }
 }

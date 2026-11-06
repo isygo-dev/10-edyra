@@ -14,21 +14,21 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.ProjectMinDto;
 import eu.isygoit.enums.IEnumProjectStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.time.LocalDate;
 import java.util.List;
 
-public class ProjectCard extends BaseCard<ProjectView, Void> {
+public class ProjectCard extends BaseCodeAssignableCard<ProjectView, Void, ProjectMinDto> {
 
     private final ProjectMinDto project;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public ProjectCard(ProjectView parentView, ProjectMinDto project, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, project);
         this.project = project;
         this.onRefresh = onRefresh;
         bodyContainer.addClassName("card__body");
@@ -162,12 +162,8 @@ public class ProjectCard extends BaseCard<ProjectView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, project.getCode());
+    protected String codeOf(ProjectMinDto object) {
+        return object.getCode();
     }
 }

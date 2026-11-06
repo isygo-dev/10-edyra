@@ -8,20 +8,19 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.StudentAttendanceMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons;
-import eu.isygoit.ui.common.card.BusinessCodeBadge;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.util.List;
 
-final class StudentAttendanceCard extends BaseCard<AttendanceView, Void> {
+final class StudentAttendanceCard extends BaseCodeAssignableCard<AttendanceView, Void, StudentAttendanceMinDto> {
 
     private final StudentAttendanceMinDto item;
     private final VerticalLayout body = new VerticalLayout();
 
     StudentAttendanceCard(AttendanceView parent, StudentAttendanceMinDto item) {
-        super(parent, null);
+        super(parent, null, item);
         this.item = item;
         body.setPadding(false);
         body.setSpacing(true);
@@ -72,8 +71,7 @@ final class StudentAttendanceCard extends BaseCard<AttendanceView, Void> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        BusinessCodeBadge.prependIfPresent(headerLeft, item.getCode());
+    protected String codeOf(StudentAttendanceMinDto object) {
+        return object.getCode();
     }
 }

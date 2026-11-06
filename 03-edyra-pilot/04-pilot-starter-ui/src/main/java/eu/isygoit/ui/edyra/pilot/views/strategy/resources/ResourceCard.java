@@ -10,18 +10,18 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.ResourceMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 
 import java.util.List;
 
-public class ResourceCard extends BaseCard<ResourcesView, Void> {
+public class ResourceCard extends BaseCodeAssignableCard<ResourcesView, Void, ResourceMinDto> {
 
     private final ResourceMinDto resource;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public ResourceCard(ResourcesView parentView, ResourceMinDto resource, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, resource);
         this.resource = resource;
         this.onRefresh = onRefresh;
 
@@ -130,12 +130,8 @@ public class ResourceCard extends BaseCard<ResourcesView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, resource.getCode());
+    protected String codeOf(ResourceMinDto object) {
+        return object.getCode();
     }
 }

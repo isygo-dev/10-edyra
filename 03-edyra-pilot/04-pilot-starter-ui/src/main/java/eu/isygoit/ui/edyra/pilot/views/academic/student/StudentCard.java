@@ -192,12 +192,8 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         return List.of(detailsBtn, editBtn, parentsBtn, recordBtn, incidentBtn, deleteBtn);
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, profile.getCode());
+    protected String codeOf(StudentMinDto object) {
+        return object.getCode();
     }
 }

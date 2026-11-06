@@ -12,7 +12,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.RegulationMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
@@ -20,7 +20,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationVie
 import java.time.LocalDate;
 import java.util.List;
 
-public class RegulationCard extends BaseCard<AdministrationView, Void> {
+public class RegulationCard extends BaseCodeAssignableCard<AdministrationView, Void, RegulationMinDto> {
 
     private final RegulationMinDto regulation;
     private final Runnable onRefresh;
@@ -29,7 +29,7 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
     public RegulationCard(AdministrationView parentView,
                           RegulationMinDto regulation,
                           Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, regulation);
         this.regulation = regulation;
         this.onRefresh = onRefresh;
 
@@ -181,12 +181,8 @@ public class RegulationCard extends BaseCard<AdministrationView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, regulation.getCode());
+    protected String codeOf(RegulationMinDto object) {
+        return object.getCode();
     }
 }

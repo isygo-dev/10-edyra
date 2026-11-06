@@ -12,20 +12,20 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SurveyMinDto;
 import eu.isygoit.enums.IEnumSurveyStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 
 import java.util.List;
 
-public class SurveyCard extends BaseCard<SurveyView, Void> {
+public class SurveyCard extends BaseCodeAssignableCard<SurveyView, Void, SurveyMinDto> {
 
     private final SurveyMinDto survey;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public SurveyCard(SurveyView parentView, SurveyMinDto survey, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, survey);
         this.survey = survey;
         this.onRefresh = onRefresh;
         bodyContainer.addClassName("card__body");
@@ -130,12 +130,8 @@ public class SurveyCard extends BaseCard<SurveyView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, survey.getCode());
+    protected String codeOf(SurveyMinDto object) {
+        return object.getCode();
     }
 }

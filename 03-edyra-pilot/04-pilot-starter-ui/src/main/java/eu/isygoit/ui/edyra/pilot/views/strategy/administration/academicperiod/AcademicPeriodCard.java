@@ -13,7 +13,7 @@ import eu.isygoit.dto.data.AcademicPeriodMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
@@ -22,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 
 @Slf4j
-public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
+public class AcademicPeriodCard extends BaseCodeAssignableCard<AdministrationView, Void, AcademicPeriodMinDto> {
 
     private final AcademicPeriodMinDto period;
     private final AcademicPeriodFacadeServiceApi service;   // nullable — Optional
@@ -39,7 +39,7 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
                               AcademicPeriodMinDto period,
                               AcademicPeriodFacadeServiceApi service,
                               Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, period);
         this.period = period;
         this.service = service;
         this.onRefresh = onRefresh;
@@ -200,12 +200,8 @@ public class AcademicPeriodCard extends BaseCard<AdministrationView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, period.getCode());
+    protected String codeOf(AcademicPeriodMinDto object) {
+        return object.getCode();
     }
 }

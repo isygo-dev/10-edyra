@@ -12,7 +12,7 @@ import eu.isygoit.api.RetentionPolicyServiceApi;
 import eu.isygoit.dto.data.RetentionPolicyDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels.RetentionPolicyPanel;
@@ -21,7 +21,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.retentionpolicy.dialo
 
 import java.util.List;
 
-public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
+public class RetentionPolicyCard extends BaseCodeAssignableCard<RetentionPolicyPanel, Void, RetentionPolicyDto> {
 
     private final RetentionPolicyDto policy;
     private final RetentionPolicyServiceApi service;
@@ -32,7 +32,7 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
                                RetentionPolicyServiceApi service,
                                RetentionPolicyDto policy,
                                Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, policy);
         this.service = service;
         this.policy = policy;
         this.onRefresh = onRefresh;
@@ -144,12 +144,8 @@ public class RetentionPolicyCard extends BaseCard<RetentionPolicyPanel, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, policy.getCode());
+    protected String codeOf(RetentionPolicyDto object) {
+        return object.getCode();
     }
 }

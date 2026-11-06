@@ -12,7 +12,7 @@ import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.IncidentServiceApi;
 import eu.isygoit.dto.data.IncidentDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.incident.dialog.DeleteIncidentDialog;
@@ -21,7 +21,7 @@ import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels.IncidentPanel;
 
 import java.util.List;
 
-public class IncidentCard extends BaseCard<IncidentPanel, Void> {
+public class IncidentCard extends BaseCodeAssignableCard<IncidentPanel, Void, IncidentDto> {
 
     private final IncidentDto incident;
     private final IncidentServiceApi service;
@@ -33,7 +33,7 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
                         IncidentServiceApi service,
                         AnnexServiceApi annexService,
                         IncidentDto incident, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, incident);
         this.service = service;
         this.annexService = annexService;
         this.incident = incident;
@@ -127,12 +127,8 @@ public class IncidentCard extends BaseCard<IncidentPanel, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, incident.getCode());
+    protected String codeOf(IncidentDto object) {
+        return object.getCode();
     }
 }

@@ -11,18 +11,17 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
-import eu.isygoit.ui.common.card.BusinessCodeBadge;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 
 import java.util.List;
 
-public class SchoolSiteCard extends BaseCard<SchoolSitesView, Void> {
+public class SchoolSiteCard extends BaseCodeAssignableCard<SchoolSitesView, Void, SchoolSiteMinDto> {
 
     private final SchoolSiteMinDto site;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public SchoolSiteCard(SchoolSitesView parentView, SchoolSiteMinDto site) {
-        super(parentView, null);
+        super(parentView, null, site);
         this.site = site;
 
         bodyContainer.setPadding(false);
@@ -85,8 +84,7 @@ public class SchoolSiteCard extends BaseCard<SchoolSitesView, Void> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        BusinessCodeBadge.prependIfPresent(headerLeft, site.getCode());
+    protected String codeOf(SchoolSiteMinDto object) {
+        return object.getCode();
     }
 }

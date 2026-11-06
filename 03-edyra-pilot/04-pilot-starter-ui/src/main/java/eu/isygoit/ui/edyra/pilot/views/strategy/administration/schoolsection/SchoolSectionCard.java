@@ -10,19 +10,19 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.SchoolSectionMinDto;
 import eu.isygoit.enums.IEnumSectionStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
 import java.util.List;
 
-public class SchoolSectionCard extends BaseCard<AdministrationView, Void> {
+public class SchoolSectionCard extends BaseCodeAssignableCard<AdministrationView, Void, SchoolSectionMinDto> {
 
     private final SchoolSectionMinDto section;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public SchoolSectionCard(AdministrationView parentView, SchoolSectionMinDto section, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, section);
         this.section = section;
         this.onRefresh = onRefresh;
 
@@ -94,8 +94,7 @@ public class SchoolSectionCard extends BaseCard<AdministrationView, Void> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, section.getCode());
+    protected String codeOf(SchoolSectionMinDto object) {
+        return object.getCode();
     }
 }

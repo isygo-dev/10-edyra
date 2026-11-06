@@ -11,8 +11,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.AnnexDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
-import eu.isygoit.ui.common.card.BusinessCodeBadge;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
@@ -27,14 +26,14 @@ import java.util.List;
  * (translated) display text, and the language chip sits next to it.
  * Body rows list {@code value}, {@code reference} and {@code annexOrder}.
  */
-public class AnnexCard extends BaseCard<AdministrationView, Void> {
+public class AnnexCard extends BaseCodeAssignableCard<AdministrationView, Void, AnnexDto> {
 
     private final AnnexDto annex;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public AnnexCard(AdministrationView parentView, AnnexDto annex, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, annex);
         this.annex = annex;
         this.onRefresh = onRefresh;
 
@@ -154,10 +153,7 @@ public class AnnexCard extends BaseCard<AdministrationView, Void> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        if (annex.getTableCode() != null && !annex.getTableCode().isBlank()) {
-            BusinessCodeBadge.prependIfPresent(headerLeft, annex.getTableCode());
-        }
+    protected String codeOf(AnnexDto object) {
+        return object.getTableCode();
     }
 }

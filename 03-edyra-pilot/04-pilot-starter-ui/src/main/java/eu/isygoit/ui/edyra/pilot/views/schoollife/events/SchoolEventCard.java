@@ -8,20 +8,19 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.CalendarEventDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.edyra.pilot.views.calendar.dialog.EventDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotCardIcons;
-import eu.isygoit.ui.common.card.BusinessCodeBadge;
 
 import java.util.List;
 
-final class SchoolEventCard extends BaseCard<SchoolEventView, Void> {
+final class SchoolEventCard extends BaseCodeAssignableCard<SchoolEventView, Void, CalendarEventDto> {
 
     private final CalendarEventDto event;
     private final VerticalLayout body = new VerticalLayout();
 
     SchoolEventCard(SchoolEventView parent, CalendarEventDto event) {
-        super(parent, null);
+        super(parent, null, event);
         this.event = event;
         body.setPadding(false);
         body.setSpacing(true);
@@ -71,8 +70,7 @@ final class SchoolEventCard extends BaseCard<SchoolEventView, Void> {
     }
 
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        BusinessCodeBadge.prependIfPresent(headerLeft, event.getCode());
+    protected String codeOf(CalendarEventDto object) {
+        return object.getCode();
     }
 }

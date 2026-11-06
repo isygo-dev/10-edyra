@@ -12,19 +12,19 @@ import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSchoolCycle;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.card.BaseCard;
+import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
 import java.util.List;
 
-public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
+public class SchoolLevelCard extends BaseCodeAssignableCard<AdministrationView, Void, SchoolLevelMinDto> {
 
     private final SchoolLevelMinDto level;
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
 
     public SchoolLevelCard(AdministrationView parentView, SchoolLevelMinDto level, Runnable onRefresh) {
-        super(parentView, null);
+        super(parentView, null, level);
         this.level = level;
         this.onRefresh = onRefresh;
 
@@ -214,12 +214,8 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         // nothing
     }
 
-    /**
-     * Business code as the primary line of the card, with a copy button.
-     */
     @Override
-    protected void buildHeader() {
-        super.buildHeader();
-        eu.isygoit.ui.common.card.BusinessCodeBadge.prependIfPresent(headerLeft, level.getCode());
+    protected String codeOf(SchoolLevelMinDto object) {
+        return object.getCode();
     }
 }
