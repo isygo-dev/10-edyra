@@ -97,6 +97,7 @@ public class RecurrenceRuleBuilderDialog extends AbstractEditionDialog {
 
     private void buildForm() {
         VerticalLayout root = PilotDialogLayout.stack();
+        root.addClassName("recurrence-rule-builder-dialog");
 
         /* ── FREQ + INTERVAL ─────────────────────────────────────── */
         freqCombo.setItems("DAILY", "WEEKLY", "MONTHLY", "YEARLY");
@@ -125,12 +126,12 @@ public class RecurrenceRuleBuilderDialog extends AbstractEditionDialog {
         weeklyBox.setSpacing(true);
 
         Span daysLabel = new Span(I18n.t("calendar.recurrence.builder.weekly.days"));
-        daysLabel.getStyle().set("font-weight", "600");
+        daysLabel.addClassName("recurrence-rule-builder-dialog__section-label");
 
         HorizontalLayout daysRow = new HorizontalLayout();
         daysRow.setPadding(false);
         daysRow.setSpacing(true);
-        daysRow.getStyle().set("flex-wrap", "wrap");
+        daysRow.addClassName("recurrence-rule-builder-dialog__days-row");
         for (String day : DAY_CODES) {
             Checkbox cb = new Checkbox(I18n.t("calendar.recurrence.builder.day." + day));
             cb.addValueChangeListener(e -> refreshPreview());
@@ -183,16 +184,8 @@ public class RecurrenceRuleBuilderDialog extends AbstractEditionDialog {
 
         /* ── Preview ────────────────────────────────────────────── */
         Span previewLabel = new Span(I18n.t("calendar.recurrence.builder.preview"));
-        previewLabel.getStyle().set("font-weight", "600");
-
-        previewSpan.getStyle()
-                .set("font-family", "monospace")
-                .set("padding", "0.5rem 0.75rem")
-                .set("background", "var(--lumo-contrast-5pct)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("display", "block")
-                .set("word-break", "break-all")
-                .set("font-size", "var(--lumo-font-size-s)");
+        previewLabel.addClassName("recurrence-rule-builder-dialog__section-label");
+        previewSpan.addClassName("recurrence-rule-builder-dialog__preview");
 
         root.add(previewLabel, previewSpan);
 

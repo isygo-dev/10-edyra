@@ -62,8 +62,7 @@ public class DepartmentDetailsViewDialog extends PilotDetailsDialog {
                 I18n.t("department.dialog.details.section.services"), VaadinIcon.CLUSTER);
         if (dto.getServices() == null || dto.getServices().isEmpty()) {
             Div empty = new Div(I18n.t("department.details.services.empty"));
-            empty.getStyle().set("color", "var(--lumo-secondary-text-color)")
-                    .set("font-style", "italic");
+            empty.addClassName("wams-dlg-empty");
             servicesSection.add(empty);
         } else {
             Div servicesGrid = createDetailGrid();

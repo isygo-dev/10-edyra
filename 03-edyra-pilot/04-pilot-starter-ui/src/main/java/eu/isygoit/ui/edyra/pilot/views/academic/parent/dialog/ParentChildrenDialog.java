@@ -121,6 +121,7 @@ public class ParentChildrenDialog extends DetailsViewDialog {
         }
 
         Div grid = createDetailGrid();
+        grid.addClassName("wams-card__detail-grid--single-column");
         addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("student.field.email"), child.getEmail(), false);
         addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("student.field.phone"), PhoneField.forDisplay(child.getPhone()), false);
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("student.field.admission.number"),

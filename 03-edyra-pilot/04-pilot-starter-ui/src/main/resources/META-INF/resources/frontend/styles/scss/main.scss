@@ -8,3 +8,6 @@
 @use "views/student-parents" as *;
 @use "views/student-record" as *;
 @use "views/school-life" as *;
+@use "views/components/recurrence-rule-builder-dialog" as *;
+@use "views/components/school-level-card" as *;
+@use "views/components/event-form-dialog" as *;

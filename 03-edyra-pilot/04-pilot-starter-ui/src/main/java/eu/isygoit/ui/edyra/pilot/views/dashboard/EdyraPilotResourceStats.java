@@ -34,10 +34,6 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
         EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.INSTITUTION);
         HorizontalLayout kpis = (HorizontalLayout) getComponentAt(1);
         kpis.addClassName("dashboard-kpis");
-        kpis.getStyle().set("display", "grid");
-        kpis.getStyle().set("grid-template-columns", "repeat(auto-fit, minmax(240px, 1fr))");
-        kpis.getStyle().set("gap", "var(--lumo-space-l)");
-        kpis.getStyle().set("padding", "var(--lumo-space-l)");
         kpis.setWidthFull();
 
         budgetCard = addCard(VaadinIcon.CASH, StatCard.Variant.PRIMARY,
@@ -55,7 +51,6 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
 
         budgetChartContainer.setWidthFull();
         budgetChartContainer.addClassName("dashboard-chart-container");
-        budgetChartContainer.getStyle().set("padding", "0 var(--lumo-space-l) var(--lumo-space-l) var(--lumo-space-l)");
         add(budgetChartContainer);
     }
 

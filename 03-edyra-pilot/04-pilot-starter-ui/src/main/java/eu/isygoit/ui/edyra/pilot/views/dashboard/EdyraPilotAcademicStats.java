@@ -25,10 +25,6 @@ public class EdyraPilotAcademicStats extends AbstractStatSection {
         EdyraPilotDashboardStyles.applySectionHeader(this, VaadinIcon.ACADEMY_CAP);
         HorizontalLayout kpis = (HorizontalLayout) getComponentAt(1);
         kpis.addClassName("dashboard-kpis");
-        kpis.getStyle().set("display", "grid");
-        kpis.getStyle().set("grid-template-columns", "repeat(auto-fit, minmax(200px, 1fr))");
-        kpis.getStyle().set("gap", "var(--lumo-space-l)");
-        kpis.getStyle().set("padding", "var(--lumo-space-l)");
         kpis.setWidthFull();
 
         totalSubjectsCard = addCard(VaadinIcon.BOOK, StatCard.Variant.PRIMARY,

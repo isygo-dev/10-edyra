@@ -237,10 +237,7 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
         servicesList.removeAll();
         if (selectedServices.isEmpty()) {
             Span empty = new Span(I18n.t("department.services.empty"));
-            empty.getStyle()
-                    .set("color", "var(--lumo-secondary-text-color)")
-                    .set("font-style", "italic")
-                    .set("font-size", "var(--lumo-font-size-s)");
+            empty.addClassName("wams-dlg-empty");
             servicesList.add(empty);
             return;
         }
@@ -258,31 +255,21 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
         row.setWidthFull();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         row.setSpacing(true);
-        row.getStyle()
-                .set("padding", "8px 12px")
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("border-radius", "var(--lumo-border-radius-m)");
+        row.addClassName("wams-dlg-card");
 
         Icon icon = VaadinIcon.CLUSTER.create();
-        icon.setSize("16px");
+        icon.addClassName("wams-dlg-card__icon");
 
         Span name = new Span(svc.getName());
-        name.getStyle().set("font-weight", "600");
+        name.addClassName("wams-dlg-card__title");
 
         Span typeTag = new Span(I18n.t("service.type." + svc.getServiceType()));
-        typeTag.getStyle()
-                .set("font-size", "var(--lumo-font-size-xs)")
-                .set("padding", "2px 8px")
-                .set("background", "var(--lumo-contrast-10pct)")
-                .set("border-radius", "10px");
+        typeTag.addClassNames("wams-dlg-chip", "wams-dlg-chip--muted");
 
         Span idTag = new Span(svc.getId() == null
                 ? I18n.t("service.row.pending")
                 : svc.getCode());
-        idTag.getStyle()
-                .set("font-size", "var(--lumo-font-size-xs)")
-                .set("color", "var(--lumo-secondary-text-color)")
-                .set("font-family", "monospace");
+        idTag.addClassNames("wams-dlg-note", "wams-dlg-code");
 
         Button remove = new Button(new Icon(VaadinIcon.CLOSE_SMALL));
         remove.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_SMALL);

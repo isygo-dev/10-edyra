@@ -86,9 +86,7 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         });
 
         mapContainer.setWidthFull();
-        mapContainer.addClassName("edyra-dashboard-location-map");
 
-        locationList.addClassName("edyra-dashboard-location-list");
         locationList.addClassName("dashboard-location-list");
         locationList.setId(LOCATION_LIST_ID);
 
@@ -340,7 +338,7 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
 
     private VerticalLayout buildBaseLocationRow(String cityName, String postalCode, String country, long countVal, long totalCount) {
         VerticalLayout row = new VerticalLayout();
-        row.addClassName("edyra-dashboard-location-row");
+        row.addClassName("dashboard-location-row");
         row.addClassName("dashboard-row");
         row.setWidthFull();
         row.setPadding(false);

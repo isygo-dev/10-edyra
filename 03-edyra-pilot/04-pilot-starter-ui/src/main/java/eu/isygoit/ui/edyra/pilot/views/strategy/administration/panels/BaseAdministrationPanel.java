@@ -72,7 +72,7 @@ public abstract class BaseAdministrationPanel<T> extends VerticalLayout {
         setWidthFull();
         addClassName("admin-panel");
 
-        searchField.addClassName("toolbar-search");
+        searchField.addClassName("search-field");
         searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(getSearchPlaceholder());
         searchField.setPrefixComponent(VaadinIcon.SEARCH.create());

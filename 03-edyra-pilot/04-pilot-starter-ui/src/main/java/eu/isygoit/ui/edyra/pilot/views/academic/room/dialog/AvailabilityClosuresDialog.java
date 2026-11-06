@@ -82,7 +82,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
     private Component createHero() {
         Icon icon = VaadinIcon.CALENDAR.create();
         icon.setSize("1.5rem");
-        icon.getStyle().set("color", "var(--lumo-primary-color)");
+        icon.addClassName("wams-dlg-hero__icon");
 
         Span title = new Span(I18n.t("room.availability.hero.title"));
         title.addClassName("wams-dlg-hero__name");
@@ -410,8 +410,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
 
     private Span errorText() {
         Span error = new Span();
-        error.addClassName("wams-dlg-note");
-        error.getStyle().set("color", "var(--lumo-error-text-color)");
+        error.addClassNames("wams-dlg-note", "wams-dlg-note--error");
         error.setVisible(false);
         return error;
     }

@@ -1,10 +1,6 @@
 // _analysis.scss – version moderne
 @use "../abstracts/variables" as *;
 
-.kpi-view .kpi-stats .wams-stat-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-}
-
 .kpi-view .kpi-stats .wams-stat-card:nth-child(4) {
   --wams-stat-accent: var(--lumo-error-color);
   --wams-stat-icon-bg: var(--lumo-error-color-10pct);

@@ -279,14 +279,7 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
         form.add(recurrenceRow, 2);
 
         recurrenceSummarySpan = new Span();
-        recurrenceSummarySpan.getStyle()
-                .set("display", "block")
-                .set("padding", "0.75rem 1rem")
-                .set("background", "var(--lumo-contrast-5pct)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("font-size", "var(--lumo-font-size-s)")
-                .set("line-height", "1.4")
-                .set("color", "var(--lumo-body-text-color)");
+        recurrenceSummarySpan.addClassName("event-form-dialog__recurrence-summary");
         form.add(recurrenceSummarySpan, 2);
 
         section.add(PilotDialogLayout.help(I18n.t("calendar.field.recurrenceRule.help")), form);

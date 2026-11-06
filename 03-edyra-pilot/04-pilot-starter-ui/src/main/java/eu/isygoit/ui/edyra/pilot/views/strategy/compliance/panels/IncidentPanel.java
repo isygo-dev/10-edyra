@@ -104,7 +104,7 @@ public class IncidentPanel extends VerticalLayout {
     // ==================================================================
 
     private Component buildToolbar() {
-        searchField.addClassName("toolbar-search");
+        searchField.addClassName("search-field");
         searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(I18n.t("incident.search.placeholder"));
         searchField.setPrefixComponent(VaadinIcon.SEARCH.create());

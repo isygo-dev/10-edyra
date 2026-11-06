@@ -66,7 +66,7 @@ public final class SchoolLifeViewSupport {
         search.setPrefixComponent(VaadinIcon.SEARCH.create());
         search.setClearButtonVisible(true);
         search.setValueChangeMode(ValueChangeMode.LAZY);
-        search.addClassName("toolbar-search");
+        search.addClassName("search-field");
         return search;
     }
 

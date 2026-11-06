@@ -42,7 +42,6 @@ public class EdyraPilotEnrollmentStatusChart extends VerticalLayout {
                 VaadinIcon.PIE_CHART, I18n.t("edyra.pilot.dashboard.enrollment.mix.title")));
         chartContainer.setWidthFull();
         chartContainer.addClassName("dashboard-chart-container");
-        chartContainer.getStyle().set("padding", "var(--lumo-space-l)");
         add(chartContainer);
         statusPagination.setPageChangeHandler(page -> {
             currentStatusPage = page;

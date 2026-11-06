@@ -36,7 +36,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
 
     private static Span ageRange(IEnumSchoolCycle.Types cycle) {
         Span range = new Span("(" + cycle.ageRange() + ")");
-        range.getStyle().set("white-space", "nowrap");
+        range.addClassName("school-level-card__age-range");
         return range;
     }
 
@@ -171,7 +171,7 @@ public class SchoolLevelCard extends BaseCard<AdministrationView, Void> {
         values.setSpacing(true);
         values.setWidthFull();
         values.setMinWidth("0");
-        values.getStyle().set("flex-wrap", "wrap");
+        values.addClassName("school-level-card__cycle-values");
         return values;
     }
 

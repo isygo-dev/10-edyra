@@ -66,7 +66,7 @@ public class TeacherCard extends ProfileCard<TeacherView, Void, TeacherMinDto> {
                 && value != null && !value.isBlank()
                 && !tooltip.equals(value)) {
             row.getElement().setAttribute("title", tooltip);
-            row.getElement().getStyle().set("cursor", "help");
+            row.addClassName("wams-tooltip-trigger");
         }
         return row;
     }

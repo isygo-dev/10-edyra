@@ -93,7 +93,7 @@ public class RiskAssessmentPanel extends VerticalLayout {
     // ==================================================================
 
     private Component buildToolbar() {
-        searchField.addClassName("toolbar-search");
+        searchField.addClassName("search-field");
         searchField.setLabel(I18n.t("common.filter.search"));
         searchField.setPlaceholder(I18n.t("risk.search.placeholder"));
         searchField.setPrefixComponent(VaadinIcon.SEARCH.create());

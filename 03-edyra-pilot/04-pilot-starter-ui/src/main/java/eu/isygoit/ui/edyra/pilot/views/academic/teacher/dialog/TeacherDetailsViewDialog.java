@@ -213,7 +213,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
                 && display != null && !display.isBlank()
                 && !tooltip.equals(display)) {
             span.getElement().setAttribute("title", tooltip);
-            span.getElement().getStyle().set("cursor", "help");
+            span.addClassName("wams-tooltip-trigger");
         }
         grid.add(PilotEnumTag.detailField(icon, label, span));
     }

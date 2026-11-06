@@ -233,6 +233,7 @@ public class StudentParentsDialog extends DetailsViewDialog {
 
     private Component buildDetails(ParentMinDto parent) {
         Div grid = createDetailGrid();
+        grid.addClassName("wams-card__detail-grid--single-column");
         addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("parent.field.phone"), PhoneField.forDisplay(parent.getPhone()), false);
         addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("parent.field.email"), parent.getEmail(), false);
         if (parent instanceof ParentDto full) {

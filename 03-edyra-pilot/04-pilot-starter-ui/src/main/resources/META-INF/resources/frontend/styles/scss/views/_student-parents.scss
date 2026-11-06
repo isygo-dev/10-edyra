@@ -86,11 +86,6 @@
 .student-parent-card__details {
   width: 100%;
   margin-top: var(--lumo-space-xs);
-
-  // One column inside a card: the cards themselves provide the grid.
-  .wams-card__detail-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .student-parent-card__empty {

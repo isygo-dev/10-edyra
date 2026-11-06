@@ -104,7 +104,7 @@ public class AddServiceToDepartmentDialog extends Dialog {
 
         if (pool.isEmpty()) {
             Paragraph empty = new Paragraph(I18n.t("department.services.dialog.existing.empty"));
-            empty.getStyle().set("color", "var(--lumo-secondary-text-color)");
+            empty.addClassName("wams-dlg-empty");
             panel.add(empty);
             return panel;
         }

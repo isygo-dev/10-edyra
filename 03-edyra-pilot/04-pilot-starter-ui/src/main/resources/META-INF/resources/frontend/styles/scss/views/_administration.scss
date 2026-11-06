@@ -6,7 +6,7 @@
 // Only selectors specific to this view live here. The shared primitives
 // this view builds on are owned elsewhere and must not be redefined:
 //   · .toolbar-* / .panel__filters  → WAMS Core components/_toolbar.scss
-//   · .panel__empty / .panel__loading → themes/isygo/components/surfaces.css
+//   · .panel__empty / .panel__loading → themes/isygo/components/_surfaces.scss
 //   · .cards-grid                    → layout/_layout.scss
 //   · .card / .status-chip           → WAMS Core components/_card.scss and _enterprise.scss
 //   · .stats-row / .stat-card        → components/_stats.scss
@@ -33,17 +33,9 @@
   }
 }
 
-.wellbeing-followup-view > .wams-stat-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-}
-
 .budget-comparison {
   min-width: 0;
   gap: $space-4;
-
-  .wams-stat-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  }
 
   &__results {
     display: grid;
@@ -325,7 +317,6 @@ $chip-scope-fg: $color-warning;
 
   vaadin-button {
     min-width: 132px;
-    font-weight: $font-weight-medium;
   }
 
   // In a narrow panel the two buttons share the width, so the primary

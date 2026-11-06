@@ -28,9 +28,8 @@ import java.util.function.Supplier;
 /**
  * Main dashboard panel combining KPI cards, charts, target comparisons, and operational lists.
  * <p>
- * Layout/visual rules (grid gap, tile spans, spacing) all live in SCSS under
- * .edyra-dashboard-grid / .dashboard-grid / .edyra-dashboard-span-* — no inline
- * getStyle() calls here on purpose.
+ * The shared dashboard grid and span classes own the layout; Pilot-specific
+ * presentation is kept in the Pilot SCSS.
  */
 @Slf4j
 public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
@@ -73,21 +72,21 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         registerLoadingIndicator(geographicStats);
 
         Div dashboardGrid = new Div();
-        dashboardGrid.addClassName("edyra-dashboard-grid");
+        dashboardGrid.addClassName("dashboard-grid");
 
         // --- Row 1: overview KPIs (full width now for better impact) -----
-        overviewStats.addClassName("edyra-dashboard-span-12");
+        overviewStats.addClassName("dashboard-span-12");
 
         // --- Row 2: academic KPIs | enrollment chart ----------------------
-        academicStats.addClassName("edyra-dashboard-span-8");
-        enrollmentStatusChart.addClassName("edyra-dashboard-span-4");
+        academicStats.addClassName("dashboard-span-8");
+        enrollmentStatusChart.addClassName("dashboard-span-4");
 
         // --- Row 3: resource KPIs + chart ---------------------------------
-        resourceStats.addClassName("edyra-dashboard-span-12");
+        resourceStats.addClassName("dashboard-span-12");
 
         // --- Row 4: operational lists (left) | geographic map (right) ----
-        operationalLists.addClassName("edyra-dashboard-span-6");
-        geographicStats.addClassName("edyra-dashboard-span-6");
+        operationalLists.addClassName("dashboard-span-6");
+        geographicStats.addClassName("dashboard-span-6");
 
         overviewStats.setWidthFull();
         academicStats.setWidthFull();
@@ -103,8 +102,7 @@ public class EdyraPilotStatisticsPanel extends AbstractStatisticsPanel {
         // Note: enrollmentStatusChart and operationalLists apply surface in their own constructor or we do it here
         // Looking at their code, enrollmentStatusChart and operationalLists panels DO call applySurface.
 
-        this.addClassName("dashboard-root");
-        this.getStyle().set("min-height", "100vh");
+        this.addClassNames("dashboard-root", "edyra-pilot-dashboard");
 
         dashboardGrid.add(
                 overviewStats,
