@@ -5,6 +5,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Div;
 import eu.isygoit.ui.common.component.ManagementViewModeSwitch;
+import eu.isygoit.ui.common.component.ManagementGridSupport;
 
 import java.util.List;
 import java.util.function.Function;
@@ -115,14 +116,9 @@ public final class PilotCardTable<T> {
      */
     public Grid.Column<T> cardActionsColumn(Function<T, Component> cardFactory) {
         return grid.addComponentColumn(item -> {
-            Div cell = new Div();
-            cell.addClassName("management-grid__actions");
             Component bar = findByClass(cardFactory.apply(item), "wams-card__button-bar");
-            if (bar != null) {
-                bar.getElement().removeFromParent();
-                cell.add(bar);
-            }
-            return cell;
+            List<Component> actions = bar == null ? List.of() : bar.getChildren().toList();
+            return ManagementGridSupport.buildActionsCell(actions);
         }).setHeader("").setAutoWidth(true).setFlexGrow(0);
     }
 
