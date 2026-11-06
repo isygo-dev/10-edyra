@@ -4,10 +4,6 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -27,6 +23,7 @@ import eu.isygoit.dto.data.RoomUtilizationRowDto;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
@@ -74,12 +71,7 @@ public class RoomUtilizationView extends ManagementVerticalView implements HasDy
         addClassName("administration-view");
         addClassName("room-utilization-view");
 
-        Div header = new Div();
-        header.addClassName("administration-header");
-        H2 title = new H2(I18n.t("room.utilization.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("room.utilization.subtitle"));
-        subtitle.addClassName("administration-subtitle");
-        header.add(title, subtitle);
+        PageHeader header = new PageHeader("room.utilization.title", "room.utilization.subtitle");
 
         LocalDate today = LocalDate.now();
         fromField.setValue(today.withDayOfYear(1));

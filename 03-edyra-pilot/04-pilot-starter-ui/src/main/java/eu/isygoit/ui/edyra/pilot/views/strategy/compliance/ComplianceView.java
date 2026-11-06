@@ -1,10 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.compliance;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -19,6 +15,7 @@ import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.compliance.panels.*;
@@ -84,12 +81,7 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
         addClassName("compliance-view");
 
         // ─── Header — same markup as AdministrationView / SettingsView ─
-        Div headerBlock = new Div();
-        headerBlock.addClassName("administration-header");
-        H2 header = new H2(I18n.t("compliance.view.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("compliance.view.subtitle"));
-        subtitle.addClassName("administration-subtitle");
-        headerBlock.add(header, subtitle);
+        PageHeader headerBlock = new PageHeader("compliance.view.title", "compliance.view.subtitle");
         add(headerBlock);
 
         // ─── Stats row ──────────────────────────────────────────────

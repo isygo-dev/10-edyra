@@ -3,16 +3,13 @@ package eu.isygoit.ui.edyra.pilot.views.schoollife;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PageHeader;
 
 public final class SchoolLifeViewSupport {
 
@@ -20,14 +17,7 @@ public final class SchoolLifeViewSupport {
     }
 
     public static Div header(String titleKey, String subtitleKey) {
-        Div header = new Div();
-        header.addClassName("administration-header");
-
-        H2 title = new H2(I18n.t(titleKey));
-        Paragraph subtitle = new Paragraph(I18n.t(subtitleKey));
-        subtitle.addClassName("administration-subtitle");
-        header.add(title, subtitle);
-        return header;
+        return new PageHeader(titleKey, subtitleKey);
     }
 
     public static HorizontalLayout toolbar(Component filter, Component... actions) {

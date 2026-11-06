@@ -1,9 +1,6 @@
 package eu.isygoit.ui.edyra.pilot;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H1;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
@@ -13,6 +10,7 @@ import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.*;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DashboardShortcutsBar;
+import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.dashboard.DailyBriefPanel;
@@ -55,14 +53,8 @@ public class EdyraPilotMainView extends ManagementVerticalView implements HasDyn
         add(statsPanel);
     }
 
-    private Div buildHeader() {
-        H1 title = new H1(I18n.t("edyra.pilot.dashboard.title"));
-        title.addClassName("edyra-dashboard-page-header__title");
-        Span subtitle = new Span(I18n.t("edyra.pilot.dashboard.subtitle"));
-        subtitle.addClassName("edyra-dashboard-page-header__subtitle");
-        Div header = new Div(title, subtitle);
-        header.addClassName("edyra-dashboard-page-header");
-        return header;
+    private PageHeader buildHeader() {
+        return new PageHeader("edyra.pilot.dashboard.title", "edyra.pilot.dashboard.subtitle");
     }
 
     private DashboardShortcutsBar buildShortcutsBar() {

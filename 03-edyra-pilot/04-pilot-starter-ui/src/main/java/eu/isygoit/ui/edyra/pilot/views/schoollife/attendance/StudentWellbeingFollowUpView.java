@@ -6,10 +6,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -29,6 +26,7 @@ import eu.isygoit.enums.IEnumFollowUpPolicyState;
 import eu.isygoit.enums.IEnumWellbeingFollowUpStatus;
 import eu.isygoit.enums.IEnumWellbeingFollowUpType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.component.StatCard;
 import eu.isygoit.ui.common.component.StatCardGrid;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -84,8 +82,7 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
         addClassName("administration-view");
         addClassName("wellbeing-followup-view");
 
-        Div header = new Div(new H2(I18n.t("wellbeing.followup.title")));
-        header.addClassName("administration-header");
+        PageHeader header = new PageHeader("wellbeing.followup.title", "wellbeing.followup.subtitle");
         add(header, stats);
         add(buildPolicySection());
         add(buildAlertSection());

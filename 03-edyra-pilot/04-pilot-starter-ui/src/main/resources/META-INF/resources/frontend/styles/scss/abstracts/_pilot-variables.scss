@@ -1,0 +1,48 @@
+// Shared design tokens come from the public WAMS Core Sass API.
+@use "../wams-sass-api" as wams;
+@forward "../wams-sass-api";
+
+// Pilot-specific semantic colors.
+$color-script: #6e5dc6;
+$color-script-tint: #f3f0fd;
+$color-value-type-tint: #e9f2ff;
+$color-scope-tint: #fff7d6;
+$color-value-code-fallback: #f5f8ff;
+$color-value-code-accent: #3b82f6;
+$color-script-code-fallback: #f8f5ff;
+$color-script-code-accent: #a855f7;
+
+// Pilot-specific spacing.
+$space-0_5: 0.125rem;
+$space-1_5: 0.375rem;
+$space-2_5: 0.625rem;
+$space-3_5: 0.875rem;
+$space-4_5: 1.125rem;
+$space-5_5: 1.375rem;
+$space-chip-y: 0.1rem;
+$space-chip-x: 0.6rem;
+$space-chip-y-comfortable: 0.2rem;
+$space-chip-x-comfortable: 0.8rem;
+$space-compact-y: 0.45rem;
+$space-compact-y-comfortable: 0.55rem;
+
+// Pilot radius names are aliases of the shared scale (no pilot-only radii).
+$radius-card: wams.$radius-lg;
+$radius-control: wams.$radius-md;
+$radius-panel: wams.$radius-lg;
+$radius-hero: wams.$radius-lg;
+$radius-feature: wams.$radius-lg;
+$radius-hero-xl: wams.$radius-lg;
+$radius-regulation: wams.$radius-md;
+
+// Pilot-specific typography.
+$font-size-compact: 0.8125rem;
+$font-size-body-compact: 0.9375rem;
+$font-size-display-compact: 1.375rem;
+$font-size-dashboard-compact: 1.0625rem;
+
+// Pilot-only shadows; $shadow-sm / $shadow-md come from the shared tokens.
+$shadow-avatar: 0 4px 14px rgba(0, 0, 0, 0.08);
+$shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.03);
+$shadow-raised: 0 6px 18px rgba(0, 0, 0, 0.08);
+$shadow-calendar-marker: 0 2px 4px rgba(15, 23, 42, 0.2);

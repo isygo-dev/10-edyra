@@ -3,9 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.performance;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -23,6 +21,7 @@ import eu.isygoit.enums.IEnumGradingAggregationMethod;
 import eu.isygoit.enums.IEnumGradingPolicyState;
 import eu.isygoit.enums.IEnumImprovementActionStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
@@ -79,15 +78,7 @@ public class PerformanceView extends VerticalLayout implements HasDynamicTitle {
         setSpacing(false);
         addClassName("performance-view");
 
-        VerticalLayout header = new VerticalLayout();
-        header.setPadding(false);
-        header.setSpacing(false);
-        header.addClassName("performance-header");
-        H2 title = new H2(I18n.t("performance.view.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("performance.view.subtitle"));
-        subtitle.addClassName("performance-subtitle");
-        header.add(title, subtitle);
-        add(header);
+        add(new PageHeader("performance.view.title", "performance.view.subtitle"));
 
         add(new H3("Review scope"), period, level, schoolClass, subject, comparedPeriod,
                 new Button("Review", event -> loadReview()), results);

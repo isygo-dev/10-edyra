@@ -1,10 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -18,6 +14,7 @@ import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.*;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.*;
@@ -89,12 +86,7 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         addClassName("administration-view");
 
         // Header
-        Div headerBlock = new Div();
-        headerBlock.addClassName("administration-header");
-        H2 header = new H2(I18n.t("administration.view.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("administration.view.subtitle"));
-        subtitle.addClassName("administration-subtitle");
-        headerBlock.add(header, subtitle);
+        PageHeader headerBlock = new PageHeader("administration.view.title", "administration.view.subtitle");
         add(headerBlock);
 
         // Stats row

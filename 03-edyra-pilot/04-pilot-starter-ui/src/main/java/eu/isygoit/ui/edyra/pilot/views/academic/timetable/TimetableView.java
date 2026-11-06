@@ -7,10 +7,6 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -30,6 +26,7 @@ import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
+import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
 import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
@@ -149,12 +146,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         addClassName("timetable-view");
 
         // ─── Header — identique à ResourcesView ─────────────────────
-        Div headerBlock = new Div();
-        headerBlock.addClassName("administration-header");
-        H2 header = new H2(I18n.t("timetable.view.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("timetable.view.subtitle"));
-        subtitle.addClassName("administration-subtitle");
-        headerBlock.add(header, subtitle);
+        PageHeader headerBlock = new PageHeader("timetable.view.title", "timetable.view.subtitle");
         add(headerBlock);
 
         // ─── Panel shell ────────────────────────────────────────────

@@ -3,10 +3,6 @@ package eu.isygoit.ui.edyra.pilot.views.analysis.admissions;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -22,6 +18,7 @@ import eu.isygoit.dto.data.AdmissionCampaignAnalysisDto;
 import eu.isygoit.dto.data.AdmissionCampaignAnalysisDto.CampaignSourceFunnel;
 import eu.isygoit.enums.IEnumAdmissionStage;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.component.StatCard;
 import eu.isygoit.ui.common.component.StatCardGrid;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -72,12 +69,7 @@ public class AdmissionCampaignView extends VerticalLayout implements HasDynamicT
         addClassName("administration-view");
         addClassName("admission-campaign-view");
 
-        Div header = new Div();
-        header.addClassName("administration-header");
-        H2 title = new H2(I18n.t("admissions.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("admissions.subtitle"));
-        subtitle.addClassName("administration-subtitle");
-        header.add(title, subtitle);
+        PageHeader header = new PageHeader("admissions.title", "admissions.subtitle");
 
         LocalDate today = LocalDate.now();
         fromDate.setValue(today.withDayOfYear(1));

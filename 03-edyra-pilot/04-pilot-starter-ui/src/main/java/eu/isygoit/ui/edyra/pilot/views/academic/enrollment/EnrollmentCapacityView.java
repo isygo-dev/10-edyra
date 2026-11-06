@@ -19,6 +19,7 @@ import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.EnrollmentCapacityReportDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.component.StatCard;
 import eu.isygoit.ui.common.component.StatCardGrid;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -79,12 +80,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
         addClassName("administration-view");
         addClassName("enrollment-capacity-view");
 
-        Div header = new Div();
-        header.addClassName("administration-header");
-        H2 title = new H2(I18n.t("enrollment.capacity.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("enrollment.capacity.subtitle"));
-        subtitle.addClassName("administration-subtitle");
-        header.add(title, subtitle);
+        PageHeader header = new PageHeader("enrollment.capacity.title", "enrollment.capacity.subtitle");
 
         levelDisplay.configure(this::configureLevelGrid, this::renderCurrent);
         classDisplay.configure(this::configureClassGrid, this::renderCurrent);
