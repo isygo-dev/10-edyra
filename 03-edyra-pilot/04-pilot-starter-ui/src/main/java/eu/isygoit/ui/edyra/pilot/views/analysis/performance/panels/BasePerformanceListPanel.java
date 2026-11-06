@@ -61,8 +61,8 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
 
     // Pagination
     protected final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
-    protected final Button prevButton = new Button(new Icon(VaadinIcon.CHEVRON_LEFT));
-    protected final Button nextButton = new Button(new Icon(VaadinIcon.CHEVRON_RIGHT));
+    /** Numbered page buttons, same look as the shared pagination bar of the paginated views. */
+    protected final HorizontalLayout paginationBar = new HorizontalLayout();
     protected final Span pageInfoLabel = new Span();
     protected final Span totalCountLabel = new Span();
     protected final Stack<String> previousTokens = new Stack<>();
@@ -110,6 +110,13 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         cardsContainer.addClassName("cards-grid");
         add(cardsContainer);
 
+        paginationBar.setWidthFull();
+        paginationBar.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
+        paginationBar.setAlignItems(FlexComponent.Alignment.CENTER);
+        paginationBar.addClassName("pagination-bar");
+        paginationBar.setVisible(false);
+        add(paginationBar);
+
         initFilters();
         refresh();
     }
@@ -138,11 +145,6 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         paginationGroup.addClassName("toolbar-left");
         paginationGroup.addClassName("pagination-toolbar-group");
 
-        prevButton.addClassName("pagination-btn");
-        prevButton.addClassName("pagination-btn--compact");
-        nextButton.addClassName("pagination-btn");
-        nextButton.addClassName("pagination-btn--compact");
-
         pageSizeSelect.setItems(10, 20, 30, 50);
         pageSizeSelect.setValue(10);
         pageSizeSelect.setWidth("100px");
@@ -156,7 +158,7 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         pageInfoLabel.addClassName("pagination-page-info");
         totalCountLabel.addClassName("pagination-total-count");
 
-        paginationGroup.add(prevButton, pageInfoLabel, nextButton, totalCountLabel, pageSizeSelect);
+        paginationGroup.add(pageInfoLabel, totalCountLabel, pageSizeSelect);
 
         // Actions group
         HorizontalLayout rightGroup = new HorizontalLayout();
@@ -311,13 +313,92 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         pageInfoLabel.setText(I18n.t("performance.page.info",
                 currentPage, totalPages, currentPageItems.size()));
         totalCountLabel.setText(I18n.t("performance.total.count", totalElements));
-        prevButton.setEnabled(!previousTokens.isEmpty());
-        nextButton.setEnabled(truncated && currentNextToken != null);
+        updatePaginationBar();
+    }
+
+    /* ==================================================================
+     * Pagination bar — same classes/structure as AbstractPaginatedView.PaginationBar
+     * ================================================================== */
+
+    protected void updatePaginationBar() {
+        paginationBar.removeAll();
+        int current = currentPage - 1;   // 0-based
+        int total = totalPages;
+        if (total <= 1) {
+            paginationBar.setVisible(false);
+            return;
+        }
+        paginationBar.setVisible(true);
+
+        paginationBar.add(createNavButton(VaadinIcon.ANGLE_DOUBLE_LEFT, 0, current == 0));
+        paginationBar.add(createNavButton(VaadinIcon.ANGLE_LEFT, Math.max(0, current - 1), current == 0));
+        for (int p : computePageNumbers(current, total)) {
+            paginationBar.add(p == -1 ? createEllipsis() : createPageButton(p, p == current));
+        }
+        paginationBar.add(createNavButton(VaadinIcon.ANGLE_RIGHT, Math.min(total - 1, current + 1),
+                current == total - 1));
+        paginationBar.add(createNavButton(VaadinIcon.ANGLE_DOUBLE_RIGHT, total - 1, current == total - 1));
+    }
+
+    protected void goToPage(int zeroBasedPage) {
+        if (zeroBasedPage + 1 != currentPage) {
+            currentPage = zeroBasedPage + 1;
+            loadPage(null);
+        }
+    }
+
+    private Button createNavButton(VaadinIcon icon, int targetPage, boolean disabled) {
+        Button btn = new Button(new Icon(icon));
+        btn.addClassName("pagination-btn");
+        btn.setEnabled(!disabled);
+        btn.addClickListener(e -> goToPage(targetPage));
+        return btn;
+    }
+
+    private Button createPageButton(int page, boolean active) {
+        Button btn = new Button(String.valueOf(page + 1));
+        btn.addClassName("pagination-btn");
+        btn.addClassName("pagination-btn--page");
+        if (active) {
+            btn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            btn.addClassName("pagination-btn--active");
+        }
+        btn.addClickListener(e -> goToPage(page));
+        return btn;
+    }
+
+    private Span createEllipsis() {
+        Span span = new Span("…");
+        span.addClassName("pagination-ellipsis");
+        return span;
+    }
+
+    /** Visible page indices (0-based); {@code -1} is an ellipsis. */
+    private List<Integer> computePageNumbers(int current, int total) {
+        final int maxVisible = 5;
+        List<Integer> result = new ArrayList<>();
+        if (total <= maxVisible) {
+            for (int i = 0; i < total; i++) result.add(i);
+            return result;
+        }
+        int start = Math.max(0, current - maxVisible / 2);
+        int end = Math.min(total - 1, start + maxVisible - 1);
+        if (start > 0) {
+            result.add(0);
+            if (start > 1) result.add(-1);
+        }
+        for (int i = start; i <= end; i++) result.add(i);
+        if (end < total - 1) {
+            if (end < total - 2) result.add(-1);
+            result.add(total - 1);
+        }
+        return result;
     }
 
     protected void showLoading(boolean show) {
         loadingBar.setVisible(show);
         cardsContainer.setClassName("is-loading", show);
+        paginationBar.setEnabled(!show);
         refreshButton.setEnabled(!show);
         exportButton.setEnabled(!show);
     }
