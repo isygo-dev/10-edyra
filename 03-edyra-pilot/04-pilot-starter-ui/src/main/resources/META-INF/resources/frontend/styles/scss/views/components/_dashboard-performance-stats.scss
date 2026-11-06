@@ -1,0 +1,30 @@
+.edyra-dashboard-performance-stats-trend-chart-container-b90bc98 {
+  min-width: 320px;
+}
+
+.edyra-dashboard-performance-stats-trend-chart-container-6d5fff0 {
+  min-height: 320px;
+}
+
+.edyra-dashboard-performance-stats-target-comparison-container-b238b6d {
+  min-width: 280px;
+}
+
+.edyra-dashboard-performance-stats-performance-details-f0298ab {
+  flex-wrap: wrap;
+}
+
+.edyra-dashboard-performance-stats-row-dc38b51 {
+  border-bottom: 1px solid var(--lumo-contrast-10pct);
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-s);
+  }
+}
+
+.edyra-dashboard-performance-stats-name-16b55a8 {
+  font-weight: 600;
+}
+

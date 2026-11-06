@@ -1,0 +1,41 @@
+.edyra-dashboard-operational-lists-this-f0298ab {
+  flex-wrap: wrap;
+}
+
+.edyra-dashboard-operational-lists-activity-list-b90bc98 {
+  min-width: 320px;
+}
+
+.edyra-dashboard-operational-lists-enrollment-list-b90bc98 {
+  min-width: 320px;
+}
+
+.edyra-dashboard-operational-lists-row-bd8d2aa {
+  border-bottom: 1px solid var(--lumo-contrast-10pct);
+  padding: var(--lumo-space-xs) 0;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-s);
+  }
+}
+
+.edyra-dashboard-operational-lists-title-span-16b55a8 {
+  font-weight: 600;
+}
+
+.edyra-dashboard-operational-lists-detail-span-efebeeb {
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-xs);
+}
+
+.edyra-dashboard-operational-lists-date-span-85a8c9b {
+  font-size: var(--lumo-font-size-xs);
+  white-space: nowrap;
+}
+
+.edyra-dashboard-operational-lists-empty-3908568 {
+  color: var(--lumo-secondary-text-color);
+}
+
