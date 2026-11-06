@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.common;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.avatar.AvatarVariant;
@@ -13,12 +14,14 @@ import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.component.ManagementGridSupport;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -115,7 +118,7 @@ public final class PilotGridColumns {
                 bind(avatar, id, imageOf, cache);
             }
             return avatar;
-        }).setHeader("").setWidth("64px").setFlexGrow(0);
+        }).setKey(ManagementGridSupport.IMAGE_COLUMN_KEY).setHeader("").setWidth("64px").setFlexGrow(0);
     }
 
     private static void bind(Avatar avatar, Long id, Function<Long, byte[]> imageOf, Map<Long, byte[]> cache) {
@@ -154,8 +157,7 @@ public final class PilotGridColumns {
      */
     public static <T> Grid.Column<T> actionsColumn(Grid<T> grid, List<RowAction<T>> actions) {
         return grid.addComponentColumn(row -> {
-            Div bar = new Div();
-            bar.addClassName("management-grid__actions");
+            List<Component> buttons = new ArrayList<>();
             for (RowAction<T> action : actions) {
                 Button button = new Button(action.icon().create());
                 button.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
@@ -166,9 +168,10 @@ public final class PilotGridColumns {
                 button.setTooltipText(action.tooltip());
                 button.setAriaLabel(action.tooltip());
                 button.addClickListener(e -> action.handler().accept(row));
-                bar.add(button);
+                buttons.add(button);
             }
-            return bar;
+            // first four actions inline, the rest in the "…" menu
+            return ManagementGridSupport.buildActionsCell(buttons);
         }).setHeader("").setAutoWidth(true).setFlexGrow(0);
     }
 
