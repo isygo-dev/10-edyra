@@ -67,72 +67,6 @@
     }
   }
 
-  // Stats cards
-  .performance-stats {
-    margin-bottom: var(--lumo-space-m);
-
-    .stats-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--lumo-space-m);
-      justify-content: center;
-    }
-  }
-
-  .stat-card {
-    background: var(--lumo-base-color);
-    padding: var(--lumo-space-m) var(--lumo-space-l);
-    border-radius: var(--lumo-border-radius-l);
-    box-shadow: var(--lumo-box-shadow-xs);
-    min-width: 100px;
-    flex: 1 1 100px;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    text-align: center;
-    border-left: 4px solid var(--lumo-primary-color);
-
-    &:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--lumo-box-shadow-m);
-    }
-
-    &.stat-card-primary {
-      border-left-color: var(--lumo-primary-color);
-    }
-
-    &.stat-card-success {
-      border-left-color: var(--lumo-success-color);
-    }
-
-    &.stat-card-warning {
-      border-left-color: var(--wams-warning-color);
-    }
-
-    &.stat-card-error {
-      border-left-color: var(--lumo-error-color);
-    }
-
-    &.stat-card-contrast {
-      border-left-color: var(--lumo-contrast-50pct);
-    }
-
-    .stat-card__icon {
-      color: var(--lumo-primary-text-color);
-      margin-bottom: var(--lumo-space-xs);
-    }
-
-    .stat-card__value {
-      font-size: var(--lumo-font-size-xxl);
-      font-weight: 700;
-      line-height: 1.2;
-    }
-
-    .stat-card__label {
-      font-size: var(--lumo-font-size-s);
-      color: var(--lumo-secondary-text-color);
-      margin-top: var(--lumo-space-xs);
-    }
-  }
-
   // Overview grid
   .overview-grid {
     display: grid;
@@ -280,9 +214,6 @@
 
   // Responsive
   @media (max-width: 768px) {
-    .stats-row .stat-card {
-      flex: 1 1 100%;
-    }
     .overview-grid {
       grid-template-columns: 1fr 1fr;
     }

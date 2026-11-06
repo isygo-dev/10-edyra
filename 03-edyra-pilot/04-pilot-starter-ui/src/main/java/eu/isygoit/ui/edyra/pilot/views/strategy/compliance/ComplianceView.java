@@ -181,7 +181,7 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
 
     private void buildStatsRow() {
         statsContainer.setWidthFull();
-        statsContainer.addClassName("administration-stats");
+        statsContainer.addClassName("stats-grid--compact");
         statsRow.setWidthFull();
         // Gap and column count come from .stats-row (CSS grid); Vaadin's own
         // spacing/justification apply to flex rows and would fight it.

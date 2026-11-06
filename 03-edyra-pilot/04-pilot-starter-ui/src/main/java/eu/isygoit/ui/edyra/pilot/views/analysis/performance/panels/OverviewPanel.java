@@ -71,6 +71,7 @@ public class OverviewPanel extends VerticalLayout {
     private Div createStatCard(String label, String value, VaadinIcon icon, String theme) {
         Div card = new Div();
         card.addClassName("stat-card");
+        card.addClassName("stat-card--metric");
         if (theme != null) card.addClassName("stat-card-" + theme);
 
         Div iconWrap = new Div(icon.create());

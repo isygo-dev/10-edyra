@@ -327,7 +327,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: $space-2;
+    column-gap: $space-2;
   }
 
   .card__row-icon {
