@@ -1,0 +1,259 @@
+server:
+  tomcat:
+    max-swallow-size: -1
+    max-http-form-post-size: -1
+  shutdown: graceful
+  #valid range 0–65535
+  port: 40417
+
+eureka:
+  instance:
+    prefer-ip-address: true
+    #hostname: discovery-service
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8061/eureka/
+
+camel:
+  springboot:
+    routes-include-pattern: classpath:camel/*.xml #file:camel/*.xml
+  component:
+    kafka:
+      brokers: ${spring.kafka.consumer.bootstrap-servers:localhost:9092}
+
+logging:
+  level:
+    eu.isygoit: INFO
+    org.apache.kafka: INFO
+    org.apache.camel: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%X{traceId:-},%X{spanId:-}] ${LOG_LEVEL_PATTERN:-%5p} %m%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%X{traceId:-},%X{spanId:-}] ${LOG_LEVEL_PATTERN:-%5p} %m%n"
+  file: plan.log
+
+springdoc:
+  packagesToScan: eu.isygoit
+  api-docs:
+    path=/api-docs:
+  swagger-ui:
+    path=/swagger-ui-custom:
+      html:
+    operationsSorter=method:
+
+spring:
+  #  autoconfigure:
+  #    exclude:
+  #      - org.springframework.boot.autoconfigure.data.cassandra.CassandraDataAutoConfiguration
+  #      - org.springframework.boot.autoconfigure.data.cassandra.CassandraReactiveDataAutoConfiguration
+  #      - org.springframework.boot.autoconfigure.cassandra.CassandraAutoConfiguration
+  lifecycle:
+    timeout-per-shutdown-phase: 60s
+  # Pilot alignment: JCache over Hazelcast (config in the host jar: classpath:cache/hazelcast.xml)
+  cache:
+    jcache:
+      provider: com.hazelcast.cache.HazelcastMemberCachingProvider
+  hazelcast:
+    config: classpath:cache/hazelcast.xml
+  task:
+    scheduling:
+      pool:
+        size: 3
+  cassandra:
+    contact-points: localhost #cassandra
+    keyspace-name: isygoit
+    port: 9042
+    local-datacenter: datacenter1
+    # tables are created by Spring Data on start; never recreate (it would drop the job logs)
+    schema-action: create-if-not-exists
+    create-keyspace: true
+    username: admin
+    password: admin
+  data:
+    cassandra:
+      schema-action: create-if-not-exists
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 30MB
+      max-request-size: 30MB
+  output:
+    ansi:
+      enabled: always
+  kafka:
+    topics:
+      # pilot topics (API permission / account registration / mail via MMS)
+      register-api-permission: to-ims-register-api-permission
+      register-account: to-ims-register-account
+      send-email: to-mms-send-email
+      # plan topics
+      plan-jobs: ${PLAN_KAFKA_JOBS_TOPIC:isygo.plan.jobs}
+      plan-logs: ${PLAN_KAFKA_LOGS_TOPIC:isygo.plan.logs}
+      plan-jobs-dlq: ${PLAN_KAFKA_JOBS_DLQ_TOPIC:isygo.plan.jobs.dlq}
+      plan-logs-dlq: ${PLAN_KAFKA_LOGS_DLQ_TOPIC:isygo.plan.logs.dlq}
+    producer:
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      key-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      bootstrap-servers: localhost:9092
+    consumer:
+      auto-offset-reset: earliest
+      bootstrap-servers: localhost:9092
+      group-id: ${PLAN_KAFKA_GROUP_ID:isygo-plan}
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      key-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+
+  datasource:
+    continue-on-error: true
+    initialization-mode: always
+    mode: true
+    url: jdbc:postgresql://localhost:5432/postgres?currentSchema=plan
+    username: postgres
+    password: root
+    hikari:
+      # Maximum number of connections that can be maintained in the pool.
+      # Each application instance can use up to 10 PostgreSQL connections.
+      maximum-pool-size: 5
+      # Minimum number of idle connections kept ready in the pool.
+      minimum-idle: 2
+      # Maximum time to wait for a connection when the pool is exhausted.
+      # 30000 ms = 30 seconds.
+      connection-timeout: 30000
+      # Maximum time an idle connection can remain in the pool before being removed.
+      # 600000 ms = 10 minutes.
+      idle-timeout: 600000
+      # Maximum lifetime of a connection before Hikari retires it.
+      # 1800000 ms = 30 minutes.
+      max-lifetime: 1800000
+      # PostgreSQL does not create the currentSchema automatically; idempotent, runs on each new connection.
+      connection-init-sql: 'CREATE SCHEMA IF NOT EXISTS plan'
+  jpa:
+    hibernate:
+      ddl-auto: update # schema managed by Hibernate for now (a migration tool is planned before first production)
+      naming:
+        implicit-strategy: org.hibernate.boot.model.naming.ImplicitNamingStrategyLegacyHbmImpl
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+      show-sql: true
+    properties:
+      org:
+        hibernate:
+          envers:
+            audit_table_prefix: AUD_
+            revision_type_field_name: REV_TYPE
+            audit_table_suffix: ''
+            store_data_at_delete: 'true'
+            revision_field_name: REV_ID
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        temp:
+          use_jdbc_metadata_defaults: false
+  
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false
+  tracing:
+    sampling:
+      probability: 1.0
+
+app:
+  feign:
+    shouldNotFilterKey: ++SHOULD_NOT_FILTER$
+    api:
+      internal-key: Bearer eyJleHAiOiJuZXZlciIsImtpZFZlcnNpb24iOiJ2LTNmZjAyNTJkLWU2OWUtNDhkZC1hMTljLWMxMmY3MGJhODMyMSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiJyb290QHN1cGVyLXRlbmFudCIsImlzcyI6ImttcyIsImlhdCI6MTc4NjcwODA1NiwiYXVkIjpbIktNUy4qIl0sImxvZy1hcHAiOiJpZGVudGl0eS1zZXJ2aWNlIiwic2VuZGVyLXVzZXIiOiJyb290Iiwic2VuZGVyLXRlbmFudCI6InN1cGVyLXRlbmFudCJ9.C_4AB2oFLx3LBW4OfIlxyhoEIy2PU09hpRuWFCHjelM9BgGn_6agp9PpgF-BqTQICPN9T39aCsGsFRiumaPq-25m4rMI-4rk6ly4gD4Tqu-nh0PuivLRnnHxFUl-Eg-ZXFsgCEbaCdvEXr3yGkcagUOA_QtZDfd0_SPyD6Z6TAXlq1Xj_5_Jof3mGJj1BbWhkPtbwXUrNE89iZ6ezx50Gf7FjTFbv5TPqOTz47tTfuyStOd2jijb4NhNj2BIvp940uY6ZF4gfQvJYhIUNmEDf632w19TJ-9arXDtIs18LexB2cJ1tcrCnfUXFumOMCDR-GSFpOzMfdqziKb2HYGl5Q
+  
+  email:
+    async: true
+    broker: kafka # kafka, rest
+  upload:
+    directory: /uploads/plan
+  i18n:
+    enabled: true
+    location: classpath:i18n/messages
+  jwt:
+    secretKey: o9ZqX8kL2mNpR4tY7uVwB1cD3eFo9ZqX8kL2mNpR4tY7uVwB1cD3eF5gH6jK8lM0nP2rS4tU6vW8xY0z5gH6jK8lM0nP2rS4tU6vW8xY0z
+    deactivateOldTokens: true
+    signatureAlgorithm: HS256
+    life-time-ms: 14400000
+    storage-type: LOCAL
+  password:
+    pattern: '^(?=.*[0-9])(?=.*[a-zA-Z])(?=.*[/@#$%^&+-=(){}\[\]])(?=\S+$).{8,}$'
+    grammar:
+      ftl: pattern_grammar.ftl
+  create:
+    ifNotExists:
+      domain: true
+      user: true
+  security:
+    cors-allowed-origins: http://localhost:8080,http://localhost:3000
+  plan:
+    kafka:
+      max-poll-interval-ms: ${PLAN_KAFKA_MAX_POLL_INTERVAL_MS:900000} # must exceed max solve time + stale-job grace
+      log-max-poll-interval-ms: ${PLAN_KAFKA_LOG_MAX_POLL_INTERVAL_MS:300000}
+      send-timeout-ms: ${PLAN_KAFKA_SEND_TIMEOUT_MS:15000}
+      max-block-ms: ${PLAN_KAFKA_MAX_BLOCK_MS:5000}
+      retry:                       # bounded redelivery before a message goes to the dead-letter topic
+        max-redeliveries: 3
+        initial-delay-ms: 1000
+        multiplier: 2
+        max-delay-ms: 30000
+    execution:
+      kafka-enabled: ${PLAN_KAFKA_ENABLED:true}  # false = bounded in-process executor instead of Kafka dispatch
+      recovery-interval-ms: 30000
+      recovery-batch-size: 100
+      stale-job-grace-seconds: 240
+      stop-poll-interval-ms: 1000
+      redispatch-grace-seconds: 300   # a CREATED job is republished only when its last dispatch is older than this
+      max-dispatch-attempts: 5        # then the job fails with DISPATCH_FAILED
+      shutdown-wait-seconds: 20       # keep below spring.lifecycle.timeout-per-shutdown-phase
+    limits:                        # protect the service from oversized or too many concurrent solves
+      max-tasks: 5000
+      max-resources: 1000
+      max-slots: 2000
+      max-horizon-ticks: 2000000     # ticks of the horizon (hard cap 2^30): 23 days at 1 s, 3.8 years at 1 min
+      max-candidates: 500000         # surviving (task, requirement, resource) candidates: the main size guard
+      max-variables: 2000000         # estimated Bool + Int variables of the whole model
+      max-intervals: 1000000         # estimated interval variables (candidate + master + fixed blocks)
+      max-precedences: 500000        # structural edges + expanded precedence pairs
+      max-setup-arcs: 300000         # setup circuit arcs after window pruning
+      max-pairwise: 200000           # pair literals of pairwise fallbacks and soft pairwise families
+      max-requirements-per-task: 8
+      max-tiers: 8                   # distinct lexicographic tiers per request
+      max-calendar-runs: 100000      # expanded availability runs of the whole request
+      max-constraint-instances: 2000000 # estimated CP-SAT constraints
+      max-constraints: 20000
+      max-request-bytes: 5000000
+      max-time-seconds: 3600
+      max-workers: 8
+      solve-queue-timeout-seconds: 300
+      timefold-unimproved-seconds: 30
+      # max-concurrent-solves: computed as max(1, availableProcessors / max-workers) when unset
+    cpsat:                         # CP-SAT tuning (CpSatProperties)
+      max-start-choices: 256       # largest start domain expanded into one literal per start (slot / bucket choices)
+      named-variables: false       # true = name model variables (debug only, slower and larger)
+      symmetry-breaking: true      # kill switch of the symmetry breaking module
+      dtime-per-second: 1.0        # deterministic time per second of budget (deterministic mode)
+
+jasypt:
+  encryptor:
+    algorithm: 'PBEWithMD5AndDES'
+    password: 'sEcReTkEy'
+    password.algorithm: 'SHA-512' #DIGEST ALGORITHMS=[MD2, MD5, SHA, SHA-256, SHA-384, SHA-512]
+    pool:
+      size: 1
+    salt: 32
+    salt.generator.class: org.jasypt.salt.RandomSaltGenerator
+  generator:
+    key:
+      size: 8
+  password:
+    default: 'root'
+    pattern: '^(?=.*[0-9])(?=.*[a-zA-Z])(?=.*[/@#$%^&+-=(){}\[\]])(?=\S+$).{8,}$'

@@ -2,7 +2,8 @@ server:
   tomcat:
     max-swallow-size: -1
     max-http-form-post-size: -1
-  port: 40403
+  #valid range 0–65535
+  port: 60602
 
 eureka:
   instance:
@@ -14,17 +15,17 @@ eureka:
 
 camel:
   springboot:
-    routes-include-pattern: classpath:camel/*.xml #file:camel/*.xml
+    routes-include-pattern: file:camel/*.xml
+    xmlRoutes: file:camel/*.xml
 
 logging:
   level:
-    eu.isygoit: INFO
+    eu.isygoit: info
     org.apache.kafka: INFO
-    org.apache.camel: INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%X{traceId:-},%X{spanId:-}] ${LOG_LEVEL_PATTERN:-%5p} %m%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%X{traceId:-},%X{spanId:-}] ${LOG_LEVEL_PATTERN:-%5p} %m%n"
-  file: kms.log
+  file: edyra-vue.log
 
 springdoc:
   packagesToScan: eu.isygoit
@@ -35,8 +36,12 @@ springdoc:
       html:
     operationsSorter=method:
 
-
 spring:
+  cloud:
+    openfeign:
+      okhttp:
+        enabled: true
+
   autoconfigure:
     exclude:
       - org.springframework.boot.autoconfigure.data.cassandra.CassandraDataAutoConfiguration
@@ -83,19 +88,34 @@ spring:
     continue-on-error: true
     initialization-mode: always
     mode: true
-    url: jdbc:postgresql://localhost:5432/postgres?currentSchema=kms
+    url: jdbc:postgresql://localhost:5432/postgres?currentSchema=edyra-vue
     username: postgres
     password: root
+    hikari:
+      # Maximum number of connections that can be maintained in the pool.
+      # Each application instance can use up to 10 PostgreSQL connections.
+      maximum-pool-size: 5
+      # Minimum number of idle connections kept ready in the pool.
+      minimum-idle: 2
+      # Maximum time to wait for a connection when the pool is exhausted.
+      # 30000 ms = 30 seconds.
+      connection-timeout: 30000
+      # Maximum time an idle connection can remain in the pool before being removed.
+      # 600000 ms = 10 minutes.
+      idle-timeout: 600000
+      # Maximum lifetime of a connection before Hikari retires it.
+      # 1800000 ms = 30 minutes.
+      max-lifetime: 1800000
   flyway:
     baseline-on-migrate: true
     baseline-version: 1.0.0
     check-locations: true
-    default-schema: kms
+    default-schema: edyra-vue
     enabled: false
     group: true
     locations: classpath:migration/01-dev
     target: 1.0.231013.1
-    schemas: kms
+    schemas: edyra-vue
     table: schema_migration
   jpa:
     hibernate:
@@ -146,20 +166,17 @@ app:
       less-remaining-days: 7
   feign:
     shouldNotFilterKey: ++SHOULD_NOT_FILTER$
-    api:
-      internal-key: Bearer eyJleHAiOiJuZXZlciIsImtpZFZlcnNpb24iOiJ2LTNmZjAyNTJkLWU2OWUtNDhkZC1hMTljLWMxMmY3MGJhODMyMSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiJyb290QHN1cGVyLXRlbmFudCIsImlzcyI6ImttcyIsImlhdCI6MTc4NjcwODA1NiwiYXVkIjpbIktNUy4qIl0sImxvZy1hcHAiOiJpZGVudGl0eS1zZXJ2aWNlIiwic2VuZGVyLXVzZXIiOiJyb290Iiwic2VuZGVyLXRlbmFudCI6InN1cGVyLXRlbmFudCJ9.C_4AB2oFLx3LBW4OfIlxyhoEIy2PU09hpRuWFCHjelM9BgGn_6agp9PpgF-BqTQICPN9T39aCsGsFRiumaPq-25m4rMI-4rk6ly4gD4Tqu-nh0PuivLRnnHxFUl-Eg-ZXFsgCEbaCdvEXr3yGkcagUOA_QtZDfd0_SPyD6Z6TAXlq1Xj_5_Jof3mGJj1BbWhkPtbwXUrNE89iZ6ezx50Gf7FjTFbv5TPqOTz47tTfuyStOd2jijb4NhNj2BIvp940uY6ZF4gfQvJYhIUNmEDf632w19TJ-9arXDtIs18LexB2cJ1tcrCnfUXFumOMCDR-GSFpOzMfdqziKb2HYGl5Q
-        
   email:
     async: true
     broker: kafka # kafka, rest
   upload:
-    directory: /uploads/kms
+    directory: /uploads/edyra-vue
   i18n:
     enabled: true
     location: classpath:i18n/messages
   jwt:
-    secretKey: o9ZqX8kL2mNpR4tY7uVwB1cD3eFo9ZqX8kL2mNpR4tY7uVwB1cD3eF5gH6jK8lM0nP2rS4tU6vW8xY0z5gH6jK8lM0nP2rS4tU6vW8xY0z
-    deactivateOldTokens: true
+    secretKey: JwTsEcReTkEy
+    deactivateOldTokens: false
     signatureAlgorithm: HS256
     life-time-ms: 14400000
     storage-type: LOCAL
