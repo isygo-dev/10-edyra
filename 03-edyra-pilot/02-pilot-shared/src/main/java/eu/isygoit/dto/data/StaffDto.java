@@ -134,36 +134,6 @@ public class StaffDto extends StaffMinDto {
      */
     private Integer remainingLeaveDays;
 
-    /* ==================================================================
-     * Teaching / academic profile — main subject (write + read)
-     * ================================================================== */
-
-    /**
-     * Write-side of the {@code mainSubject} link — business code of the
-     * {@link eu.isygoit.model.Subject} (codifiable).
-     * <p>
-     * Example: {@code "MATH-G10"}.
-     */
-    private String mainSubject;
-
-    /**
-     * Read-only navigation to the full {@link SubjectDto}, mapped to the same
-     * column as {@link #mainSubject}. Ignored on the DTO → entity direction
-     * (Hibernate manages the column through the write side).
-     */
-    private SubjectDto mainSubjectRef;
-
-    /**
-     * Additional subjects the staff member is qualified to teach
-     * (many-to-many — unchanged).
-     */
-    private List<SubjectDto> secondarySubjects;
-
-    /**
-     * School levels assigned to the staff member (many-to-many — unchanged).
-     */
-    private List<SchoolLevelDto> teachingLevels;
-
     /**
      * Spoken languages. Example: {@code [FR, EN, AR]}.
      */

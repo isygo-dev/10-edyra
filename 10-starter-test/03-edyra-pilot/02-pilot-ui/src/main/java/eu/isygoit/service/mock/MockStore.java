@@ -718,13 +718,18 @@ public class MockStore {
                          IEnumTeacherStatus.Types status, LocalDate hireDate) {
 
         StaffDto staffRow = buildTeacherStaff(code, firstName, lastName, gender, email,
-                specialization, mainSubjectCode, teachingLevels,
+                specialization,
                 skills, certifications, trainings, hireDate);
+        List<SchoolLevelDto> teachingLevelRefs = schoolLevels.stream()
+                .filter(level -> teachingLevels.contains(level.getCode()))
+                .collect(Collectors.toList());
 
         teachers.add(TeacherDto.builder()
                 .id(teacherIdGen.getAndIncrement())
                 .code(code)
                 .specialization(specialization)
+                .mainSubject(mainSubjectCode)
+                .teachingLevels(teachingLevelRefs)
                 .qualifications(qualifications)
                 .status(status)
                 .staff(staffRow.getCode()).staffRef(staffRow)
@@ -746,16 +751,11 @@ public class MockStore {
 
     private StaffDto buildTeacherStaff(String code, String firstName, String lastName,
                                        IEnumGender.Types gender, String email,
-                                       String specialization, String mainSubjectCode,
-                                       List<String> teachingLevels,
+                                       String specialization,
                                        List<String> skills, List<String> certifications,
                                        List<String> trainings, LocalDate hireDate) {
         long idx = staffIdGen.getAndIncrement();
         int seed = code.hashCode();
-
-        List<SchoolLevelDto> levelRefs = schoolLevels.stream()
-                .filter(l -> teachingLevels.contains(l.getCode()))
-                .collect(Collectors.toList());
 
         StaffDto dto = StaffDto.builder()
                 .id(idx).code(code).status(IEnumStaffStatus.Types.ACTIVE)
@@ -782,13 +782,10 @@ public class MockStore {
                 .weeklyHours(35.0).fte(1.0)
                 .workSchedule("Lun-Ven 08:00-16:30")
                 .remainingLeaveDays(20)
-                .mainSubject(mainSubjectCode)
-                .teachingLevels(levelRefs)
                 .languages(List.of(IEnumLanguage.Types.FR, IEnumLanguage.Types.AR))
                 .certifications(new ArrayList<>(certifications))
                 .skills(new ArrayList<>(skills))
                 .trainings(new ArrayList<>(trainings))
-                .secondarySubjects(new ArrayList<>())
                 .additionalFiles(new ArrayList<>())
                 .build();
         staff.add(dto);
@@ -803,58 +800,58 @@ public class MockStore {
     private void initStaff() {
         staff("STF-00001", "Amina", "Ben Salah", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.MANAGEMENT, IEnumStaffStatus.Types.ACTIVE,
-                "MANAGEMENT", "Directrice", "A1", "Direction", null,
+                "MANAGEMENT", "Directrice", "A1", "Direction",
                 LocalDate.of(2008, 9, 1), null);
         staff("STF-00002", "Hatem", "Khelifi", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.MANAGEMENT, IEnumStaffStatus.Types.ACTIVE,
-                "MANAGEMENT", "Directeur adjoint", "A2", "Direction", "MATHS",
+                "MANAGEMENT", "Directeur adjoint", "A2", "Direction",
                 LocalDate.of(2012, 9, 1), 1L);
         staff("STF-00003", "Slim", "Hamdi", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.ADMINISTRATIVE, IEnumStaffStatus.Types.ACTIVE,
-                "ADMINISTRATIVE", "Secrétaire", "B1", "Scolarité", null,
+                "ADMINISTRATIVE", "Secrétaire", "B1", "Scolarité",
                 LocalDate.of(2015, 9, 1), 2L);
         staff("STF-00004", "Nadia", "Saidi", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.ADMINISTRATIVE, IEnumStaffStatus.Types.ACTIVE,
-                "ADMINISTRATIVE", "Comptable", "B2", "Comptabilité", null,
+                "ADMINISTRATIVE", "Comptable", "B2", "Comptabilité",
                 LocalDate.of(2016, 9, 1), 2L);
         staff("STF-00005", "Anis", "Ferchichi", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.TECHNICAL, IEnumStaffStatus.Types.ACTIVE,
-                "TECHNICAL", "Technicien informatique", "C1", "DSI", "INFO",
+                "TECHNICAL", "Technicien informatique", "C1", "DSI",
                 LocalDate.of(2018, 9, 1), 2L);
         staff("STF-00006", "Fatma", "Bouhlel", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.HEALTH, IEnumStaffStatus.Types.ACTIVE,
-                "HEALTH", "Infirmière scolaire", "C2", "Infirmerie", null,
+                "HEALTH", "Infirmière scolaire", "C2", "Infirmerie",
                 LocalDate.of(2014, 9, 1), 1L);
         staff("STF-00007", "Wafa", "Dridi", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.COUNSELLING, IEnumStaffStatus.Types.ACTIVE,
-                "COUNSELLING", "Psychologue scolaire", "A2", "Vie scolaire", null,
+                "COUNSELLING", "Psychologue scolaire", "A2", "Vie scolaire",
                 LocalDate.of(2019, 9, 1), 1L);
         staff("STF-00008", "Chiraz", "Ben Amor", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.LIBRARY, IEnumStaffStatus.Types.ACTIVE,
-                "LIBRARY", "Bibliothécaire", "C2", "Bibliothèque", null,
+                "LIBRARY", "Bibliothécaire", "C2", "Bibliothèque",
                 LocalDate.of(2013, 9, 1), 1L);
         staff("STF-00009", "Rachid", "Gharbi", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.SUPPORT, IEnumStaffStatus.Types.ACTIVE,
-                "SUPPORT", "AESH (accompagnant)", "C1", "Vie scolaire", null,
+                "SUPPORT", "AESH (accompagnant)", "C1", "Vie scolaire",
                 LocalDate.of(2020, 9, 1), 7L);
         staff("STF-00010", "Sonia", "Mansouri", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.SUPPORT, IEnumStaffStatus.Types.ACTIVE,
-                "SUPPORT", "ATSEM", "C1", "Maternelle", null,
+                "SUPPORT", "ATSEM", "C1", "Maternelle",
                 LocalDate.of(2017, 9, 1), 3L);
         staff("STF-00011", "Mounir", "Zouari", IEnumGender.Types.MALE,
                 IEnumStaffRole.Types.SERVICE, IEnumStaffStatus.Types.ACTIVE,
-                "SERVICE", "Gardien", "D1", "Sécurité", null,
+                "SERVICE", "Gardien", "D1", "Sécurité",
                 LocalDate.of(2011, 9, 1), 3L);
         staff("STF-00012", "Naima", "Chaabane", IEnumGender.Types.FEMALE,
                 IEnumStaffRole.Types.SERVICE, IEnumStaffStatus.Types.ACTIVE,
-                "SERVICE", "Agent d'entretien", "D1", "Entretien", null,
+                "SERVICE", "Agent d'entretien", "D1", "Entretien",
                 LocalDate.of(2019, 9, 1), 3L);
     }
 
     private void staff(String code, String firstName, String lastName,
                        IEnumGender.Types gender, IEnumStaffRole.Types role,
                        IEnumStaffStatus.Types status, String category, String jobTitle,
-                       String grade, String service, String mainSubjectCode,
+                       String grade, String service,
                        LocalDate hireDate, Long managerId) {
         int seed = code.hashCode();
         long idx = staffIdGen.getAndIncrement();
@@ -883,13 +880,10 @@ public class MockStore {
                 .workload(IEnumWorkload.Types.FULL_TIME)
                 .weeklyHours(35.0).fte(1.0)
                 .workSchedule("Lun-Ven 08:00-16:30").remainingLeaveDays(20)
-                .mainSubject(mainSubjectCode)
                 .languages(List.of(IEnumLanguage.Types.FR, IEnumLanguage.Types.AR))
                 .certifications(new ArrayList<>())
                 .skills(new ArrayList<>())
                 .trainings(new ArrayList<>())
-                .secondarySubjects(new ArrayList<>())
-                .teachingLevels(new ArrayList<>())
                 .additionalFiles(new ArrayList<>())
                 .build();
         staff.add(dto);
@@ -3094,18 +3088,16 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void resolveReferences() {
-        int staffSubjectRefs = 0, teacherStaffRefs = 0;
-
-        for (StaffDto s : staff) {
-            if (s.getMainSubject() == null) continue;
-            subjects.stream()
-                    .filter(sub -> sub.getCode().equals(s.getMainSubject()))
-                    .findFirst()
-                    .ifPresent(s::setMainSubjectRef);
-            if (s.getMainSubjectRef() != null) staffSubjectRefs++;
-        }
+        int teacherSubjectRefs = 0, teacherStaffRefs = 0;
 
         for (TeacherDto t : teachers) {
+            if (t.getMainSubject() != null) {
+                subjects.stream()
+                        .filter(sub -> sub.getCode().equals(t.getMainSubject()))
+                        .findFirst()
+                        .ifPresent(t::setMainSubjectRef);
+                if (t.getMainSubjectRef() != null) teacherSubjectRefs++;
+            }
             if (t.getStaffRef() != null) {
                 teacherStaffRefs++;
                 continue;
@@ -3231,7 +3223,7 @@ public class MockStore {
                 .filter(c -> c.getSectionRef() != null).count();
 
         log.info("Reference resolution summary:");
-        log.info("  staff.mainSubjectRef       : {} / {}", staffSubjectRefs, staff.size());
+        log.info("  teacher.mainSubjectRef     : {} / {}", teacherSubjectRefs, teachers.size());
         log.info("  teacher.staffRef           : {} / {}", teacherStaffRefs, teachers.size());
         log.info("  studentParentLink.fatherRef: {} / {}", fatherRefs, studentParentLinks.size());
         log.info("  studentParentLink.motherRef: {} / {}", motherRefs, studentParentLinks.size());

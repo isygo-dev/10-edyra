@@ -6,8 +6,11 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.api.RoomServiceApi;
+import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
+import eu.isygoit.api.TeachingGroupServiceApi;
+import eu.isygoit.api.TeachingRequirementServiceApi;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
@@ -18,8 +21,10 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -75,8 +80,11 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
     ComboBox<SubjectMinDto> subjectCombo;
     ComboBox<TeacherMinDto> teacherCombo;
     ComboBox<RoomMinDto> roomCombo;
+    ComboBox<TeachingRequirementDto> teachingRequirementCombo;
+    ComboBox<String> weekPatternCombo;
     IntegerField expectedHeadcountField;
     TextArea descriptionField;
+    private List<TeachingRequirementDto> availableRequirements = new ArrayList<>();
 
     AbstractTimetableSlotFormDialog(String title,
                                     Runnable onSuccess,
@@ -180,11 +188,30 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         SubjectServiceApi subjectService = SpringContextUtil.getBean(SubjectServiceApi.class);
         TeacherServiceApi teacherService = SpringContextUtil.getBean(TeacherServiceApi.class);
         RoomServiceApi roomService = SpringContextUtil.getBean(RoomServiceApi.class);
+        TeachingRequirementServiceApi requirementService =
+                SpringContextUtil.getBean(TeachingRequirementServiceApi.class);
+        TeachingGroupServiceApi groupService = SpringContextUtil.getBean(TeachingGroupServiceApi.class);
+        SchoolClassServiceApi schoolClassService = SpringContextUtil.getBean(SchoolClassServiceApi.class);
 
         subjectCombo = new ComboBox<>(I18n.t("timetable.slot.field.subject"));
         subjectCombo.setItems(safeList(subjectService.findAllList().getBody()));
         subjectCombo.setItemLabelGenerator(s -> s.getName() != null ? s.getName() : s.getCode());
         subjectCombo.setRequired(true);
+        subjectCombo.addValueChangeListener(event -> refreshRequirementChoices());
+
+        weekPatternCombo = new ComboBox<>(I18n.t("timetable.slot.field.weekPattern"));
+        weekPatternCombo.setItems("DEFAULT", "A", "B");
+        weekPatternCombo.setItemLabelGenerator(pattern ->
+                I18n.t("timetable.planning.profile.weekPattern." + pattern));
+        weekPatternCombo.setValue("DEFAULT");
+
+        teachingRequirementCombo =
+                new ComboBox<>(I18n.t("timetable.slot.field.teachingRequirement"));
+        teachingRequirementCombo.setClearButtonVisible(true);
+        teachingRequirementCombo.setItemLabelGenerator(requirement ->
+                requirement.getName() + " (" + requirement.getCode() + ")");
+        availableRequirements = loadRequirements(requirementService, groupService, schoolClassService);
+        refreshRequirementChoices();
 
         teacherCombo = new ComboBox<>(I18n.t("timetable.slot.field.teacher"));
         teacherCombo.setItems(safeList(teacherService.findAllList().getBody()));
@@ -208,8 +235,48 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         form.add(startTime, endTime);
         form.add(subjectCombo, teacherCombo);
         form.add(roomCombo, expectedHeadcountField);
+        form.add(weekPatternCombo, teachingRequirementCombo);
         form.add(descriptionField, 2);
         add(form);
+    }
+
+    private List<TeachingRequirementDto> loadRequirements(TeachingRequirementServiceApi requirementService,
+                                                          TeachingGroupServiceApi groupService,
+                                                          SchoolClassServiceApi schoolClassService) {
+        List<SchoolClassMinDto> schoolClasses = safeList(schoolClassService.findAllList().getBody());
+        SchoolClassMinDto timetableClass = schoolClasses.stream()
+                .filter(item -> Objects.equals(item.getCode(), timetable.getSchoolClass()))
+                .findFirst().orElse(null);
+        if (timetableClass == null || timetableClass.getSchoolYear() == null) {
+            return List.of();
+        }
+        List<String> groupCodes = safeList(groupService.findAllList().getBody()).stream()
+                .filter(group -> Objects.equals(group.getSchoolYear(), timetableClass.getSchoolYear()))
+                .filter(group -> group.getSchoolClasses() != null
+                        && group.getSchoolClasses().contains(timetableClass.getCode()))
+                .map(TeachingGroupDto::getCode)
+                .toList();
+        return safeList(requirementService.findAllList().getBody()).stream()
+                .filter(requirement -> Objects.equals(requirement.getSchoolYear(), timetableClass.getSchoolYear()))
+                .filter(requirement -> Objects.equals(requirement.getSchoolClass(), timetableClass.getCode())
+                        || groupCodes.contains(requirement.getTeachingGroup()))
+                .toList();
+    }
+
+    private void refreshRequirementChoices() {
+        if (teachingRequirementCombo == null) {
+            return;
+        }
+        SubjectMinDto subject = subjectCombo == null ? null : subjectCombo.getValue();
+        List<TeachingRequirementDto> choices = availableRequirements.stream()
+                .filter(requirement -> subject == null || Objects.equals(requirement.getSubject(), subject.getCode()))
+                .toList();
+        String selectedCode = teachingRequirementCombo.getValue() == null
+                ? null : teachingRequirementCombo.getValue().getCode();
+        teachingRequirementCombo.setItems(choices);
+        choices.stream()
+                .filter(requirement -> Objects.equals(requirement.getCode(), selectedCode))
+                .findFirst().ifPresentOrElse(teachingRequirementCombo::setValue, teachingRequirementCombo::clear);
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -222,8 +289,10 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         endTime.setValue(slot.getEndTime());
         statusCombo.setValue(slot.getStatus());
         expectedHeadcountField.setValue(slot.getExpectedHeadcount());
+        weekPatternCombo.setValue(slot.getWeekPattern() == null ? "DEFAULT" : slot.getWeekPattern());
 
         selectByCode(subjectCombo, slot.getSubject(), SubjectMinDto::getCode);
+        selectByCode(teachingRequirementCombo, slot.getTeachingRequirement(), TeachingRequirementDto::getCode);
         selectByCode(teacherCombo, slot.getTeacher(), TeacherMinDto::getCode);
         selectByCode(roomCombo, slot.getRoom(), RoomMinDto::getCode);
 
@@ -244,7 +313,10 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         slot.setEndTime(endTime.getValue());
         slot.setStatus(statusCombo.getValue());
         slot.setExpectedHeadcount(expectedHeadcountField.getValue());
+        slot.setWeekPattern(weekPatternCombo.getValue());
         slot.setSubject(subject.getCode());
+        TeachingRequirementDto requirement = teachingRequirementCombo.getValue();
+        slot.setTeachingRequirement(requirement == null ? null : requirement.getCode());
         slot.setTeacher(teacher.getCode());
         slot.setRoom(room.getCode());
         slot.setTitle(subject.getName());
@@ -291,6 +363,10 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         }
         if (statusCombo.getValue() == null) {
             append(I18n.t("timetable.slot.error.status.required"));
+            return false;
+        }
+        if (weekPatternCombo.getValue() == null) {
+            append(I18n.t("timetable.slot.error.weekPattern.required"));
             return false;
         }
         return true;

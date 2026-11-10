@@ -12,10 +12,16 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 @Service
 @Transactional
@@ -26,9 +32,11 @@ public class TimetablePlanningService {
             "At least one scheduled session",
             "Class is active and has no overlapping scheduled slot",
             "Teacher is active and qualified for the subject; linked staff must be ACTIVE or PROBATION",
+            "Teacher candidate, working-day, recurring and dated availability, and workload limits are respected",
             "Teacher has no overlapping scheduled slot",
             "Room is AVAILABLE, has capacity for the class maximum (or enrolled headcount), and has no overlapping slot"
     );
+    private static final Set<String> WEEK_PATTERNS = Set.of("DEFAULT", "A", "B");
 
     private final TimeTableRepository timetableRepository;
     private final TimeTableSlotRepository slotRepository;
@@ -36,6 +44,9 @@ public class TimetablePlanningService {
     private final RoomRepository roomRepository;
     private final SchoolClassRepository schoolClassRepository;
     private final StudentRepository studentRepository;
+    private final TeachingRequirementRepository teachingRequirementRepository;
+    private final TeachingGroupRepository teachingGroupRepository;
+    private final TeacherPlanningProfileRepository teacherPlanningProfileRepository;
     private final TimetableReplacementRequestRepository replacementRepository;
     private final TimetableChangeHistoryRepository historyRepository;
 
@@ -45,6 +56,9 @@ public class TimetablePlanningService {
                                     RoomRepository roomRepository,
                                     SchoolClassRepository schoolClassRepository,
                                     StudentRepository studentRepository,
+                                    TeachingRequirementRepository teachingRequirementRepository,
+                                    TeachingGroupRepository teachingGroupRepository,
+                                    TeacherPlanningProfileRepository teacherPlanningProfileRepository,
                                     TimetableReplacementRequestRepository replacementRepository,
                                     TimetableChangeHistoryRepository historyRepository) {
         this.timetableRepository = timetableRepository;
@@ -53,6 +67,9 @@ public class TimetablePlanningService {
         this.roomRepository = roomRepository;
         this.schoolClassRepository = schoolClassRepository;
         this.studentRepository = studentRepository;
+        this.teachingRequirementRepository = teachingRequirementRepository;
+        this.teachingGroupRepository = teachingGroupRepository;
+        this.teacherPlanningProfileRepository = teacherPlanningProfileRepository;
         this.replacementRepository = replacementRepository;
         this.historyRepository = historyRepository;
     }
@@ -85,11 +102,16 @@ public class TimetablePlanningService {
         List<Teacher> teachers = teacherRepository.findScheduleCandidatesByTenant(tenant);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant);
         SchoolClass schoolClass = findClass(tenant, timetable.getSchoolClass());
+        List<TeacherPlanningProfile> profiles = profilesForClass(tenant, schoolClass);
+        List<SchoolClass> schoolYearClasses = classesForYear(tenant, schoolClass);
+        Map<String, TeachingRequirement> requirementCache = new HashMap<>();
+        Map<String, TeachingGroup> groupCache = new HashMap<>();
         validateClass(timetable, schoolClass, conflicts);
 
         for (TimeTableSlot slot : scheduledSlots) {
             validateSlotResources(tenant, timetable, slot, slot.getTeacher(), slot.getRoom(),
-                    schoolClass, teachers, rooms, conflicts);
+                    schoolClass, teachers, rooms, profiles, schoolYearClasses, allTenantSlots,
+                    requirementCache, groupCache, conflicts);
             validateAgainstOtherTimetables(timetable, slot, allTenantSlots, slot.getTeacher(), slot.getRoom(),
                     conflicts);
         }
@@ -115,11 +137,16 @@ public class TimetablePlanningService {
         List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenant(tenant);
         List<Teacher> teachers = teacherRepository.findScheduleCandidatesByTenant(tenant);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant);
+        List<TeacherPlanningProfile> profiles = profilesForClass(tenant, schoolClass);
+        List<SchoolClass> schoolYearClasses = classesForYear(tenant, schoolClass);
+        Map<String, TeachingRequirement> requirementCache = new HashMap<>();
+        Map<String, TeachingGroup> groupCache = new HashMap<>();
         List<TimetableReplacementCandidateDto> candidates = new ArrayList<>();
 
         for (Teacher teacher : teachers) {
             if (!isTeacherAvailable(teacher)
-                    || !canTeach(teacher, slot.getSubject())) {
+                    || !canTeachSubject(teacher, slot.getSubject())
+                    || !canTeachLevel(teacher, schoolClass == null ? null : schoolClass.getSchoolLevel())) {
                 continue;
             }
             for (Room room : rooms) {
@@ -133,7 +160,8 @@ public class TimetablePlanningService {
                 }
                 List<TimetableConflictDto> conflicts = new ArrayList<>();
                 validateSlotResources(tenant, timetable, slot, teacher.getCode(), room.getCode(),
-                        schoolClass, teachers, rooms, conflicts);
+                        schoolClass, teachers, rooms, profiles, schoolYearClasses, allTenantSlots,
+                        requirementCache, groupCache, conflicts);
                 validateAgainstOtherTimetables(timetable, slot, allTenantSlots, teacher.getCode(),
                         room.getCode(), conflicts);
                 validateAgainstSameTimetable(timetable, slot, scheduledSlots(timetable.getSlots()),
@@ -290,10 +318,15 @@ public class TimetablePlanningService {
         SchoolClass schoolClass = findClass(tenant, timetable.getSchoolClass());
         List<Teacher> teachers = teacherRepository.findScheduleCandidatesByTenant(tenant);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant);
+        List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenant(tenant);
+        List<TeacherPlanningProfile> profiles = profilesForClass(tenant, schoolClass);
+        List<SchoolClass> schoolYearClasses = classesForYear(tenant, schoolClass);
+        Map<String, TeachingRequirement> requirementCache = new HashMap<>();
+        Map<String, TeachingGroup> groupCache = new HashMap<>();
         validateSlotResources(tenant, timetable, slot, teacherCode, roomCode,
-                schoolClass, teachers, rooms, conflicts);
-        validateAgainstOtherTimetables(timetable, slot,
-                slotRepository.findAllWithTimetableByTenant(tenant), teacherCode, roomCode, conflicts);
+                schoolClass, teachers, rooms, profiles, schoolYearClasses, allTenantSlots,
+                requirementCache, groupCache, conflicts);
+        validateAgainstOtherTimetables(timetable, slot, allTenantSlots, teacherCode, roomCode, conflicts);
         validateAgainstSameTimetable(timetable, slot, scheduledSlots(timetable.getSlots()),
                 teacherCode, roomCode, conflicts);
         return conflicts;
@@ -315,9 +348,15 @@ public class TimetablePlanningService {
     private void validateSlotResources(String tenant, TimeTable timetable, TimeTableSlot slot,
                                        String teacherCode, String roomCode, SchoolClass schoolClass,
                                        List<Teacher> teachers, List<Room> rooms,
+                                       List<TeacherPlanningProfile> profiles,
+                                       List<SchoolClass> schoolYearClasses,
+                                       List<TimeTableSlot> allTenantSlots,
+                                       Map<String, TeachingRequirement> requirementCache,
+                                       Map<String, TeachingGroup> groupCache,
                                        List<TimetableConflictDto> conflicts) {
         if (slot.getDayOfWeek() == null || slot.getStartTime() == null || slot.getEndTime() == null
                 || !slot.getStartTime().isBefore(slot.getEndTime())
+                || !WEEK_PATTERNS.contains(normalizePattern(slot.getWeekPattern()))
                 || slot.getStartTime().getMinute() % 5 != 0
                 || slot.getEndTime().getMinute() % 5 != 0
                 || slot.getStartTime().getSecond() != 0 || slot.getEndTime().getSecond() != 0
@@ -337,12 +376,21 @@ public class TimetablePlanningService {
                         timetable.getSchoolClass(), null, timetable.getCode(),
                         "The assigned teacher or linked staff member is not available for scheduling."));
             }
-            if (!canTeach(teacher, slot.getSubject())) {
+            if (!canTeachSubject(teacher, slot.getSubject())) {
                 conflicts.add(conflict("TEACHER_SUBJECT", slot.getId(), null, teacherCode,
                         timetable.getSchoolClass(), null, timetable.getCode(),
                         "The assigned teacher is not qualified for the slot subject."));
             }
+            if (!canTeachLevel(teacher, schoolClass == null ? null : schoolClass.getSchoolLevel())) {
+                conflicts.add(conflict("TEACHER_LEVEL", slot.getId(), null, teacherCode,
+                        timetable.getSchoolClass(), null, timetable.getCode(),
+                        "The assigned teacher is not qualified for the class level."));
+            }
+            validateTeacherPlanningProfile(timetable, slot, teacherCode, schoolClass, teacher,
+                    profiles, schoolYearClasses, allTenantSlots, conflicts);
         }
+        validateTeachingRequirement(tenant, timetable, slot, schoolClass, teacherCode,
+                requirementCache, groupCache, conflicts);
 
         Room room = findRoom(rooms, roomCode);
         if (room == null) {
@@ -457,16 +505,339 @@ public class TimetablePlanningService {
         return studentCodes == null ? 0 : studentCodes.size();
     }
 
-    private boolean canTeach(Teacher teacher, String subjectCode) {
-        if (!hasText(subjectCode) || teacher.getStaffRef() == null) {
+    private boolean canTeachSubject(Teacher teacher, String subjectCode) {
+        if (!hasText(subjectCode)) {
             return false;
         }
-        Staff staff = teacher.getStaffRef();
-        if (sameCode(staff.getMainSubject(), subjectCode)) {
+        if (sameCode(teacher.getMainSubject(), subjectCode)) {
             return true;
         }
-        return staff.getSecondarySubjects() != null && staff.getSecondarySubjects().stream()
-                .anyMatch(subject -> sameCode(subject.getCode(), subjectCode));
+        if (teacher.getSecondarySubjects() != null && teacher.getSecondarySubjects().stream()
+                .anyMatch(subject -> sameCode(subject.getCode(), subjectCode))) {
+            return true;
+        }
+        return false;
+    }
+
+    private boolean canTeachLevel(Teacher teacher, String levelCode) {
+        if (!hasText(levelCode) || teacher.getTeachingLevels() == null || teacher.getTeachingLevels().isEmpty()) {
+            return true;
+        }
+        return teacher.getTeachingLevels().stream()
+                .anyMatch(level -> sameCode(level.getCode(), levelCode));
+    }
+
+    private void validateTeachingRequirement(String tenant, TimeTable timetable, TimeTableSlot slot,
+                                            SchoolClass schoolClass, String teacherCode,
+                                            Map<String, TeachingRequirement> requirementCache,
+                                            Map<String, TeachingGroup> groupCache,
+                                            List<TimetableConflictDto> conflicts) {
+        if (!hasText(slot.getTeachingRequirement())) {
+            return;
+        }
+        String requirementCode = slot.getTeachingRequirement().toLowerCase(java.util.Locale.ROOT);
+        if (!requirementCache.containsKey(requirementCode)) {
+            requirementCache.put(requirementCode, teachingRequirementRepository
+                    .findByTenantAndCode(tenant, slot.getTeachingRequirement()).orElse(null));
+        }
+        TeachingRequirement requirement = requirementCache.get(requirementCode);
+        boolean validTarget = requirement != null
+                && sameCode(requirement.getSchoolYear(), schoolClass == null ? null : schoolClass.getSchoolYear())
+                && sameCode(requirement.getSubject(), slot.getSubject());
+        if (validTarget && hasText(requirement.getSchoolClass())) {
+            validTarget = sameCode(requirement.getSchoolClass(), timetable.getSchoolClass());
+        } else if (validTarget && hasText(requirement.getTeachingGroup())) {
+            String groupCode = requirement.getTeachingGroup().toLowerCase(java.util.Locale.ROOT);
+            if (!groupCache.containsKey(groupCode)) {
+                groupCache.put(groupCode, teachingGroupRepository.findByTenantAndCodeWithClasses(
+                        tenant, requirement.getTeachingGroup()).orElse(null));
+            }
+            TeachingGroup group = groupCache.get(groupCode);
+            validTarget = group != null && group.getSchoolClasses() != null
+                    && group.getSchoolClasses().stream()
+                    .anyMatch(item -> sameCode(item.getCode(), timetable.getSchoolClass()));
+        } else {
+            validTarget = false;
+        }
+        if (!validTarget) {
+            conflicts.add(conflict("TEACHING_REQUIREMENT", slot.getId(), null,
+                    slot.getTeachingRequirement(), timetable.getSchoolClass(), null, timetable.getCode(),
+                    "The linked teaching requirement does not match this class, school year, and subject."));
+            return;
+        }
+        List<String> candidates = requirement.getCandidateTeacherCodes();
+        if (candidates != null && !candidates.isEmpty()
+                && candidates.stream().noneMatch(code -> sameCode(code, teacherCode))) {
+            conflicts.add(conflict("TEACHER_NOT_CANDIDATE", slot.getId(), null, teacherCode,
+                    timetable.getSchoolClass(), null, timetable.getCode(),
+                    "The assigned teacher is not a candidate for the linked teaching requirement."));
+        }
+    }
+
+    private void validateTeacherPlanningProfile(TimeTable timetable, TimeTableSlot slot, String teacherCode,
+                                                SchoolClass schoolClass, Teacher teacher,
+                                                List<TeacherPlanningProfile> profiles,
+                                                List<SchoolClass> schoolYearClasses,
+                                                List<TimeTableSlot> allTenantSlots,
+                                                List<TimetableConflictDto> conflicts) {
+        TeacherPlanningProfile profile = profiles.stream()
+                .filter(item -> sameCode(item.getTeacher(), teacherCode))
+                .findFirst().orElse(null);
+        if (profile == null) {
+            return;
+        }
+
+        if (!isWorkingDay(profile, slot.getWeekPattern(), slot.getDayOfWeek())) {
+            conflicts.add(conflict("TEACHER_WORKING_DAY", slot.getId(), null, teacherCode,
+                    timetable.getSchoolClass(), null, timetable.getCode(),
+                    "The assigned teacher does not work on this day and week pattern."));
+        }
+        if (profile.getWeeklyRules() != null) {
+            for (TeacherWeeklyTimeRule rule : profile.getWeeklyRules()) {
+                if (rule.getType() == TeacherWeeklyTimeRule.Type.UNAVAILABLE
+                        && rule.getDayOfWeek() == slot.getDayOfWeek()
+                        && appliesToPattern(rule.getWeekPattern(), slot.getWeekPattern())
+                        && overlaps(slot.getStartTime(), slot.getEndTime(),
+                        rule.getStartTime(), rule.getEndTime())) {
+                    conflicts.add(conflict("TEACHER_RECURRING_UNAVAILABLE", slot.getId(), null, teacherCode,
+                            timetable.getSchoolClass(), null, timetable.getCode(),
+                            "The assigned teacher is unavailable during this recurring time range."));
+                    break;
+                }
+            }
+        }
+        if (profile.getDatedUnavailabilities() != null) {
+            for (TeacherDatedUnavailability period : profile.getDatedUnavailabilities()) {
+                if (hasMatchingOccurrence(timetable, slot, period)
+                        && (period.getStartTime() == null
+                        || overlaps(slot.getStartTime(), slot.getEndTime(),
+                        period.getStartTime(), period.getEndTime()))) {
+                    conflicts.add(conflict("TEACHER_DATED_UNAVAILABLE", slot.getId(), null, teacherCode,
+                            timetable.getSchoolClass(), null, timetable.getCode(),
+                            "The assigned teacher is unavailable on a date covered by this timetable."));
+                    break;
+                }
+            }
+        }
+        validateWorkloadLimits(timetable, slot, teacherCode, schoolClass, profile,
+                schoolYearClasses, allTenantSlots, conflicts);
+    }
+
+    private void validateWorkloadLimits(TimeTable timetable, TimeTableSlot currentSlot, String teacherCode,
+                                        SchoolClass schoolClass,
+                                        TeacherPlanningProfile profile, List<SchoolClass> schoolYearClasses,
+                                        List<TimeTableSlot> allTenantSlots,
+                                        List<TimetableConflictDto> conflicts) {
+        List<TimeTableSlot> workloadSlots = new ArrayList<>();
+        Set<String> classCodes = schoolYearClasses.stream()
+                .map(SchoolClass::getCode).filter(Objects::nonNull)
+                .map(code -> code.toLowerCase(java.util.Locale.ROOT))
+                .collect(java.util.stream.Collectors.toSet());
+        if (schoolClass != null && schoolClass.getCode() != null) {
+            classCodes.add(schoolClass.getCode().toLowerCase(java.util.Locale.ROOT));
+        }
+        if (timetable.getSlots() != null) {
+            workloadSlots.addAll(scheduledSlots(timetable.getSlots()));
+        }
+        Set<String> includedSlotKeys = new HashSet<>();
+        for (TimeTableSlot existing : allTenantSlots) {
+            TimeTable otherTimetable = existing.getTimeTableRef();
+            if (otherTimetable == null || sameTimetable(timetable, otherTimetable)
+                    || otherTimetable.getSchoolClass() == null
+                    || !classCodes.contains(otherTimetable.getSchoolClass().toLowerCase(java.util.Locale.ROOT))
+                    || sameCode(otherTimetable.getSchoolClass(), timetable.getSchoolClass())
+                    || otherTimetable.getStatus() != IEnumTimetableStatus.Types.ACTIVE
+                    || existing.getStatus() != IEnumTimeSlotStatus.Types.SCHEDULED
+                    || !dateRangesOverlap(timetable, otherTimetable)) {
+                continue;
+            }
+            String key = otherTimetable.getCode() + ":" + existing.getId();
+            if (includedSlotKeys.add(key)) {
+                workloadSlots.add(existing);
+            }
+        }
+
+        List<String> weekPatterns = workloadSlots.stream()
+                .map(TimeTableSlot::getWeekPattern)
+                .filter(pattern -> "A".equals(normalizePattern(pattern))
+                        || "B".equals(normalizePattern(pattern)))
+                .map(this::normalizePattern)
+                .distinct()
+                .toList();
+        if (weekPatterns.isEmpty()) {
+            weekPatterns = List.of("DEFAULT");
+        } else {
+            weekPatterns = List.of("A", "B");
+        }
+        for (String pattern : weekPatterns) {
+            List<TimeTableSlot> effectiveSlots = workloadSlots.stream()
+                    .filter(item -> sameCode(item.getTeacher(), teacherCode)
+                            || sameSlot(item, currentSlot))
+                    .filter(item -> appliesToPattern(normalizePattern(item.getWeekPattern()), pattern))
+                    .toList();
+            int weeklyMinutes = effectiveSlots.stream().mapToInt(this::durationMinutes).sum();
+            if (profile.getMaxWeeklyMinutes() != null && weeklyMinutes > profile.getMaxWeeklyMinutes()) {
+                addWorkloadConflict("TEACHER_WEEKLY_LIMIT", timetable, currentSlot, teacherCode,
+                        "The assigned teacher exceeds the weekly teaching-time limit.", conflicts);
+            }
+            Map<DayOfWeek, List<TimeTableSlot>> byDay = new HashMap<>();
+            for (TimeTableSlot item : effectiveSlots) {
+                byDay.computeIfAbsent(item.getDayOfWeek(), ignored -> new ArrayList<>()).add(item);
+            }
+            if (profile.getMaxDaysPerWeek() != null && byDay.size() > profile.getMaxDaysPerWeek()) {
+                addWorkloadConflict("TEACHER_DAYS_LIMIT", timetable, currentSlot, teacherCode,
+                        "The assigned teacher exceeds the maximum working days per week.", conflicts);
+            }
+            for (Map.Entry<DayOfWeek, List<TimeTableSlot>> entry : byDay.entrySet()) {
+                int dailyMinutes = entry.getValue().stream().mapToInt(this::durationMinutes).sum();
+                if (profile.getMaxDailyMinutes() != null && dailyMinutes > profile.getMaxDailyMinutes()) {
+                    addWorkloadConflict("TEACHER_DAILY_LIMIT", timetable, currentSlot, teacherCode,
+                            "The assigned teacher exceeds the daily teaching-time limit.", conflicts);
+                    break;
+                }
+                if (profile.getMaxConsecutiveSessions() != null
+                        && longestConsecutiveRun(entry.getValue()) > profile.getMaxConsecutiveSessions()) {
+                    addWorkloadConflict("TEACHER_CONSECUTIVE_LIMIT", timetable, currentSlot, teacherCode,
+                            "The assigned teacher exceeds the maximum consecutive sessions.", conflicts);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void addWorkloadConflict(String type, TimeTable timetable, TimeTableSlot slot,
+                                    String teacherCode, String description,
+                                    List<TimetableConflictDto> conflicts) {
+        if (conflicts.stream().noneMatch(item -> type.equals(item.getType())
+                && Objects.equals(item.getSlotId(), slot.getId()))) {
+            conflicts.add(conflict(type, slot.getId(), null, teacherCode, timetable.getSchoolClass(),
+                    null, timetable.getCode(), description));
+        }
+    }
+
+    private int longestConsecutiveRun(List<TimeTableSlot> slots) {
+        List<TimeTableSlot> ordered = slots.stream()
+                .sorted(Comparator.comparing(TimeTableSlot::getStartTime,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+        int longest = 0;
+        int current = 0;
+        LocalTime previousEnd = null;
+        for (TimeTableSlot item : ordered) {
+            if (previousEnd != null && previousEnd.equals(item.getStartTime())) {
+                current++;
+            } else {
+                current = 1;
+            }
+            longest = Math.max(longest, current);
+            previousEnd = item.getEndTime();
+        }
+        return longest;
+    }
+
+    private int durationMinutes(TimeTableSlot slot) {
+        if (slot.getStartTime() == null || slot.getEndTime() == null) {
+            return 0;
+        }
+        return (int) ChronoUnit.MINUTES.between(slot.getStartTime(), slot.getEndTime());
+    }
+
+    private boolean isWorkingDay(TeacherPlanningProfile profile, String weekPattern, DayOfWeek day) {
+        if (profile.getWorkingDays() == null || profile.getWorkingDays().isEmpty() || day == null) {
+            return true;
+        }
+        String normalizedPattern = normalizePattern(weekPattern);
+        TeacherWorkingDay exact = profile.getWorkingDays().stream()
+                .filter(item -> item.getDayOfWeek() == day
+                        && normalizedPattern.equals(normalizePattern(item.getWeekPattern())))
+                .findFirst().orElse(null);
+        if (exact != null) {
+            return Boolean.TRUE.equals(exact.getWorking());
+        }
+        TeacherWorkingDay defaultDay = profile.getWorkingDays().stream()
+                .filter(item -> item.getDayOfWeek() == day
+                        && "DEFAULT".equals(normalizePattern(item.getWeekPattern())))
+                .findFirst().orElse(null);
+        if (defaultDay != null) {
+            return Boolean.TRUE.equals(defaultDay.getWorking());
+        }
+        boolean hasExactPatternRules = profile.getWorkingDays().stream()
+                .anyMatch(item -> normalizedPattern.equals(normalizePattern(item.getWeekPattern())));
+        if (hasExactPatternRules) {
+            return false;
+        }
+        boolean hasDefaultRules = profile.getWorkingDays().stream()
+                .anyMatch(item -> "DEFAULT".equals(normalizePattern(item.getWeekPattern())));
+        return !hasDefaultRules;
+    }
+
+    private boolean hasMatchingOccurrence(TimeTable timetable, TimeTableSlot slot,
+                                          TeacherDatedUnavailability period) {
+        if (period.getDateFrom() == null || period.getDateUntil() == null
+                || slot.getDayOfWeek() == null) {
+            return false;
+        }
+        LocalDate start = timetable.getStartDate() == null || timetable.getStartDate().isBefore(period.getDateFrom())
+                ? period.getDateFrom() : timetable.getStartDate();
+        LocalDate timetableEnd = timetable.getEndDate();
+        LocalDate end = timetableEnd == null || timetableEnd.isAfter(period.getDateUntil())
+                ? period.getDateUntil() : timetableEnd;
+        if (start.isAfter(end)) {
+            return false;
+        }
+        long offset = Math.floorMod(slot.getDayOfWeek().getValue() - start.getDayOfWeek().getValue(), 7);
+        return offset <= ChronoUnit.DAYS.between(start, end);
+    }
+
+    private boolean dateRangesOverlap(TimeTable first, TimeTable second) {
+        if (first.getStartDate() == null || second.getStartDate() == null) {
+            return true;
+        }
+        LocalDate firstEnd = first.getEndDate() == null ? LocalDate.MAX : first.getEndDate();
+        LocalDate secondEnd = second.getEndDate() == null ? LocalDate.MAX : second.getEndDate();
+        return !first.getStartDate().isAfter(secondEnd) && !second.getStartDate().isAfter(firstEnd);
+    }
+
+    private boolean overlaps(LocalTime firstStart, LocalTime firstEnd,
+                             LocalTime secondStart, LocalTime secondEnd) {
+        return firstStart != null && firstEnd != null && secondStart != null && secondEnd != null
+                && firstStart.isBefore(secondEnd) && firstEnd.isAfter(secondStart);
+    }
+
+    private boolean appliesToPattern(String rulePattern, String slotPattern) {
+        String normalizedRule = normalizePattern(rulePattern);
+        String normalizedSlot = normalizePattern(slotPattern);
+        return "DEFAULT".equals(normalizedRule) || normalizedRule.equals(normalizedSlot);
+    }
+
+    private boolean weekPatternsOverlap(String first, String second) {
+        String normalizedFirst = normalizePattern(first);
+        String normalizedSecond = normalizePattern(second);
+        return "DEFAULT".equals(normalizedFirst) || "DEFAULT".equals(normalizedSecond)
+                || normalizedFirst.equals(normalizedSecond);
+    }
+
+    private String normalizePattern(String pattern) {
+        return hasText(pattern) ? pattern.trim().toUpperCase(java.util.Locale.ROOT) : "DEFAULT";
+    }
+
+    private boolean sameSlot(TimeTableSlot first, TimeTableSlot second) {
+        return first == second || first.getId() != null && Objects.equals(first.getId(), second.getId());
+    }
+
+    private List<TeacherPlanningProfile> profilesForClass(String tenant, SchoolClass schoolClass) {
+        if (schoolClass == null || !hasText(schoolClass.getSchoolYear())) {
+            return List.of();
+        }
+        return teacherPlanningProfileRepository.findAllWithRulesByTenantAndSchoolYear(
+                tenant, schoolClass.getSchoolYear());
+    }
+
+    private List<SchoolClass> classesForYear(String tenant, SchoolClass schoolClass) {
+        if (schoolClass == null || !hasText(schoolClass.getSchoolYear())) {
+            return List.of();
+        }
+        return schoolClassRepository.findByTenantAndSchoolYear(tenant, schoolClass.getSchoolYear());
     }
 
     private boolean isTeacherAvailable(Teacher teacher) {
@@ -559,6 +930,7 @@ public class TimetablePlanningService {
 
     private boolean timeSlotsOverlap(TimeTableSlot first, TimeTableSlot second) {
         return first.getDayOfWeek() != null && first.getDayOfWeek() == second.getDayOfWeek()
+                && weekPatternsOverlap(first.getWeekPattern(), second.getWeekPattern())
                 && first.getStartTime() != null && first.getEndTime() != null
                 && second.getStartTime() != null && second.getEndTime() != null
                 && first.getStartTime().isBefore(second.getEndTime())

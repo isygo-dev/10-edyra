@@ -18,5 +18,10 @@ public class TeacherDto extends TeacherMinDto {
     private String specialization;
     private List<String> qualifications;
 
+    private String mainSubject;
+    private SubjectDto mainSubjectRef;
+    private List<SubjectDto> secondarySubjects;
+    private List<SchoolLevelDto> teachingLevels;
+
     private String staff;
 }

@@ -33,21 +33,17 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
 
     public UpdateStaffDialog(StaffView parentView,
                              StaffFacadeServiceApi service,
-                             SchoolLevelServiceApi levelService,
-                             SubjectServiceApi subjectService,
                              ServiceServiceApi serviceLookupApi,
                              DepartmentServiceApi departmentLookupApi,
                              AnnexServiceApi annexService,
                              StaffDto original,
                              Runnable onSuccess) {
-        this(service, levelService, subjectService, serviceLookupApi, departmentLookupApi,
+        this(service, serviceLookupApi, departmentLookupApi,
                 annexService, original, onSuccess,
                 parentView == null ? null : parentView::showLoading);
     }
 
     public UpdateStaffDialog(StaffFacadeServiceApi service,
-                             SchoolLevelServiceApi levelService,
-                             SubjectServiceApi subjectService,
                              ServiceServiceApi serviceLookupApi,
                              DepartmentServiceApi departmentLookupApi,
                              AnnexServiceApi annexService,
@@ -56,7 +52,7 @@ public class UpdateStaffDialog extends AbstractStaffFormDialog {
                              Consumer<Boolean> loadingHandler) {
         super(I18n.t("staff.dialog.update.title", original.getFirstName() + " " + original.getLastName()),
                 onSuccess, "staff.dialog.update", loadingHandler,
-                service, levelService, subjectService,
+                service,
                 serviceLookupApi, departmentLookupApi, annexService);
         this.original = original;
         setOkButtonText(I18n.t("staff.dialog.update.button"));

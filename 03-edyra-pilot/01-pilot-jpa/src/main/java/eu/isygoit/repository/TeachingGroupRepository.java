@@ -1,0 +1,30 @@
+package eu.isygoit.repository;
+
+import eu.isygoit.model.TeachingGroup;
+import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface TeachingGroupRepository
+        extends JpaPagingAndSortingTenantAndCodeAssignableRepository<TeachingGroup, Long> {
+
+    @EntityGraph(attributePaths = {"schoolClasses", "students"})
+    @Query("select distinct g from TeachingGroup g where lower(g.tenant) = lower(:tenant) " +
+            "and lower(g.code) = lower(:code)")
+    Optional<TeachingGroup> findByTenantAndCodeWithMembers(@Param("tenant") String tenant,
+                                                            @Param("code") String code);
+
+    @EntityGraph(attributePaths = "schoolClasses")
+    @Query("select distinct g from TeachingGroup g where lower(g.tenant) = lower(:tenant) " +
+            "and lower(g.code) = lower(:code)")
+    Optional<TeachingGroup> findByTenantAndCodeWithClasses(@Param("tenant") String tenant,
+                                                            @Param("code") String code);
+
+    @Query("select g from TeachingGroup g where lower(g.tenant) = lower(:tenant) and g.id = :id")
+    Optional<TeachingGroup> findByTenantAndId(@Param("tenant") String tenant, @Param("id") Long id);
+}

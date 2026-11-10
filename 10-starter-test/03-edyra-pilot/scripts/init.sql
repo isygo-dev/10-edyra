@@ -64,9 +64,9 @@ TRUNCATE TABLE "edyra-pilot".t_receipt,
     "edyra-pilot".t_parent_linked_file,
     "edyra-pilot".t_parent,
     "edyra-pilot".t_teacher_qualifications,
+    "edyra-pilot".t_teacher_teaching_levels,
+    "edyra-pilot".t_teacher_secondary_subjects,
     "edyra-pilot".t_teacher,
-    "edyra-pilot".t_staff_teaching_levels,
-    "edyra-pilot".t_staff_secondary_subjects,
     "edyra-pilot".t_staff_skills,
     "edyra-pilot".t_staff_certifications,
     "edyra-pilot".t_staff_trainings,
@@ -436,6 +436,12 @@ END $$;
 -- =============================================================================
 -- 8. STAFF
 -- =============================================================================
+CREATE TEMP TABLE teacher_subject_seed
+(
+    staff_code   varchar(64) PRIMARY KEY,
+    subject_code varchar(64) NOT NULL
+) ON COMMIT DROP;
+
 DO
 $$
 DECLARE
@@ -508,7 +514,7 @@ INSERT INTO "edyra-pilot".t_staff (id, code, status, first_name, last_name, gend
                                    role, staff_category, job_title, grade, service, site, department,
                                    manager, hire_date, contract_start_date, contract_type,
                                    workload, weekly_hours, fte, work_schedule, remaining_leave_days,
-                                   main_subject, tenant, create_date, update_date, created_by, updated_by)
+                                   tenant, create_date, update_date, created_by, updated_by)
 VALUES (new_id, 'STF-' || lpad(new_id::text, 5, '0'), 'ACTIVE',
         it ->>'fn', it ->>'ln', it ->>'g',
         (DATE '1975-01-01' + (idx * INTERVAL '1 year')):: date,
@@ -523,7 +529,7 @@ VALUES (new_id, 'STF-' || lpad(new_id::text, 5, '0'), 'ACTIVE',
         DATE '2010-09-01', DATE '2025-09-01',
         CASE WHEN it ->>'role' = 'MANAGEMENT' THEN 'PERMANENT' ELSE 'CIVIL_SERVANT' END,
         'FULL_TIME', 35.0, 1.0, 'Lun-Ven 08:00-16:30', 20,
-        it ->>'subj', 'super-tenant',
+        'super-tenant',
         '2023-01-01 10:00:00', '2025-11-15 10:00:00', 'system', 'system');
 idx
 := idx + 1;
@@ -540,7 +546,7 @@ INSERT INTO "edyra-pilot".t_staff (id, code, status, first_name, last_name, gend
                                    role, staff_category, job_title, grade, service, site, department,
                                    manager, hire_date, contract_start_date, contract_type,
                                    workload, weekly_hours, fte, work_schedule, remaining_leave_days,
-                                   main_subject, tenant, create_date, update_date, created_by, updated_by)
+                                   tenant, create_date, update_date, created_by, updated_by)
 VALUES (new_id, 'TCH-' || lpad((100 + idx + 1)::text, 5, '0'), 'ACTIVE',
         it ->>'fn', it ->>'ln', it ->>'g',
         (DATE '1978-01-01' + (idx * INTERVAL '1 year')):: date,
@@ -553,8 +559,12 @@ VALUES (new_id, 'TCH-' || lpad((100 + idx + 1)::text, 5, '0'), 'ACTIVE',
         'A1', it ->>'spec', 'Campus principal', it ->>'spec',
         1, DATE '2010-09-01', DATE '2025-09-01', 'CIVIL_SERVANT',
         'FULL_TIME', 35.0, 1.0, 'Lun-Ven 08:00-16:30', 20,
-        it ->>'subj', 'super-tenant',
+        'super-tenant',
         '2023-01-01 10:00:00', '2025-11-15 10:00:00', 'system', 'system');
+IF it ->> 'subj' IS NOT NULL THEN
+    INSERT INTO teacher_subject_seed (staff_code, subject_code)
+    VALUES ('TCH-' || lpad((100 + idx + 1)::text, 5, '0'), it ->> 'subj');
+END IF;
 idx
 := idx + 1;
 END LOOP;
@@ -583,24 +593,6 @@ WHERE s.role = 'TEACHER';
 INSERT INTO "edyra-pilot".t_staff_trainings (staff, training)
 SELECT s.id, 'Formation numérique 2024'
 FROM "edyra-pilot".t_staff s
-WHERE s.role = 'TEACHER';
-
-INSERT INTO "edyra-pilot".t_staff_teaching_levels (staff, level)
-SELECT s.id, l.id
-FROM "edyra-pilot".t_staff s
-         JOIN "edyra-pilot".t_school_level l ON ((s.job_title LIKE '%Polyvalent CP%' AND l.code = 'CP') OR
-                                                 (s.job_title LIKE '%Polyvalent CE1%' AND l.code = 'CE1') OR
-                                                 (s.job_title LIKE '%Polyvalent CE2%' AND l.code = 'CE2') OR
-                                                 (s.job_title LIKE '%Polyvalent CM1%' AND l.code = 'CM1') OR
-                                                 (s.job_title LIKE '%Anglais%' OR s.job_title LIKE '%EPS%' OR
-                                                  s.job_title LIKE '%Arts%' OR s.job_title LIKE '%Musique%' OR
-                                                  s.job_title LIKE '%Sciences%' OR s.job_title LIKE '%Informatique%'))
-WHERE s.role = 'TEACHER';
-
-INSERT INTO "edyra-pilot".t_staff_secondary_subjects (staff, subject)
-SELECT s.id, sub.id
-FROM "edyra-pilot".t_staff s
-         JOIN "edyra-pilot".t_subject sub ON (s.job_title LIKE '%Polyvalent%' AND sub.code IN ('INFO', 'EMC'))
 WHERE s.role = 'TEACHER';
 
 INSERT INTO "edyra-pilot".t_staff_file (id, create_date, update_date, original_name, category, extension,
@@ -654,6 +646,7 @@ FROM "edyra-pilot".t_staff s;
 -- 9. TEACHERS + QUALIFICATIONS
 -- =============================================================================
 INSERT INTO "edyra-pilot".t_teacher (id, code, status, first_name, last_name, email, phone, specialization,
+                                     main_subject,
                                      hire_date, staff, tenant, create_date, update_date, created_by, updated_by)
 SELECT nextval('"edyra-pilot".teacher_sequence'),
        s.code,
@@ -663,6 +656,7 @@ SELECT nextval('"edyra-pilot".teacher_sequence'),
        s.email,
        s.phone,
        s.job_title,
+       subject_seed.subject_code,
        s.hire_date::timestamp, s.code,
        'super-tenant',
        '2023-01-01 10:00:00',
@@ -670,6 +664,7 @@ SELECT nextval('"edyra-pilot".teacher_sequence'),
        'system',
        'system'
 FROM "edyra-pilot".t_staff s
+         LEFT JOIN teacher_subject_seed subject_seed ON subject_seed.staff_code = s.code
 WHERE s.role = 'TEACHER'
 ORDER BY s.id;
 
@@ -684,6 +679,26 @@ SELECT t.id, q.q
 FROM "edyra-pilot".t_teacher t
          CROSS JOIN LATERAL (VALUES ('Master spécialité')) AS q(q)
 WHERE t.code NOT LIKE 'TCH-001%';
+
+INSERT INTO "edyra-pilot".t_teacher_teaching_levels (teacher, school_level)
+SELECT t.id, l.id
+FROM "edyra-pilot".t_teacher t
+         JOIN "edyra-pilot".t_staff s ON s.code = t.staff
+         JOIN "edyra-pilot".t_school_level l ON ((s.job_title LIKE '%Polyvalent CP%' AND l.code = 'CP') OR
+                                                 (s.job_title LIKE '%Polyvalent CE1%' AND l.code = 'CE1') OR
+                                                 (s.job_title LIKE '%Polyvalent CE2%' AND l.code = 'CE2') OR
+                                                 (s.job_title LIKE '%Polyvalent CM1%' AND l.code = 'CM1') OR
+                                                 (s.job_title LIKE '%Anglais%' OR s.job_title LIKE '%EPS%' OR
+                                                  s.job_title LIKE '%Arts%' OR s.job_title LIKE '%Musique%' OR
+                                                  s.job_title LIKE '%Sciences%' OR s.job_title LIKE '%Informatique%'))
+WHERE s.role = 'TEACHER';
+
+INSERT INTO "edyra-pilot".t_teacher_secondary_subjects (teacher, subject)
+SELECT t.id, sub.id
+FROM "edyra-pilot".t_teacher t
+         JOIN "edyra-pilot".t_staff s ON s.code = t.staff
+         JOIN "edyra-pilot".t_subject sub ON (s.job_title LIKE '%Polyvalent%' AND sub.code IN ('INFO', 'EMC'))
+WHERE s.role = 'TEACHER';
 
 -- =============================================================================
 -- 10. PARENTS

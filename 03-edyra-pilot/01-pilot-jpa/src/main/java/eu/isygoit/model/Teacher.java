@@ -12,7 +12,9 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Teacher general information.
@@ -75,6 +77,47 @@ public class Teacher extends AuditableEntity<Long>
 
     @Column(name = SchemaColumnConstantName.C_STAFF)
     private String staff;
+
+    /* ── Teaching subjects ────────────────────────────────────── */
+
+    @Column(name = SchemaColumnConstantName.C_MAIN_SUBJECT, length = SchemaConstantSize.CODE)
+    private String mainSubject;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = SchemaColumnConstantName.C_MAIN_SUBJECT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHER_REF_MAIN_SUBJECT)
+    )
+    private Subject mainSubjectRef;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = SchemaTableConstantName.T_TEACHER_SECONDARY_SUBJECTS,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_TEACHER,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHER_SEC_SUBJECTS_REF_TEACHER)),
+            inverseJoinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_SUBJECT,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHER_SEC_SUBJECTS_REF_SUBJECT))
+    )
+    @Builder.Default
+    private Set<Subject> secondarySubjects = new LinkedHashSet<>();
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = SchemaTableConstantName.T_TEACHER_TEACHING_LEVELS,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_TEACHER,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHER_LEVELS_REF_TEACHER)),
+            inverseJoinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_SCHOOL_LEVEL,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHER_LEVELS_REF_SCHOOL_LEVEL))
+    )
+    @Builder.Default
+    private Set<SchoolLevel> teachingLevels = new LinkedHashSet<>();
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(

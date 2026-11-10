@@ -37,10 +37,6 @@ import java.util.stream.Collectors;
 /**
  * Read-only view of a {@link StaffDto}.
  *
- * <p>The teaching section shows <b>names only</b> for subjects and levels —
- * codes are technical identifiers and are never surfaced (see
- * {@link #subject(SubjectDto)} and {@link #levels(List)}).
- *
  * <p>The professional section resolves <b>department</b> and <b>service</b>
  * codes to display names via {@link DepartmentServiceApi} and
  * {@link ServiceServiceApi}; the stored code is exposed through the native
@@ -116,33 +112,6 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
 
     private static String date(LocalDate value) {
         return value == null ? "-" : BidiLtr.wrap(LocaleAwareDateFormat.format(value));
-    }
-
-    private static String subject(SubjectDto subject) {
-        if (subject == null) return "-";
-        if (subject.getName() != null && !subject.getName().isBlank()) {
-            return subject.getName();
-        }
-        return subject.getCode() != null ? subject.getCode() : "-";
-    }
-
-    private static String subjects(List<SubjectDto> list) {
-        if (list == null || list.isEmpty()) return "-";
-        return list.stream()
-                .map(StaffDetailsViewDialog::subject)
-                .collect(Collectors.joining(", "));
-    }
-
-    private static String levels(List<SchoolLevelDto> list) {
-        if (list == null || list.isEmpty()) return "-";
-        return list.stream()
-                .filter(Objects::nonNull)
-                .map(l -> {
-                    if (l.getName() != null && !l.getName().isBlank()) return l.getName();
-                    return l.getCode();
-                })
-                .filter(Objects::nonNull)
-                .collect(Collectors.joining(", "));
     }
 
     private static String joinStrings(List<String> list) {
@@ -409,16 +378,6 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
 
     private void addTeachingTab() {
         Div grid = createDetailGrid();
-
-        String mainSubjectDisplay = dto.getMainSubjectRef() != null
-                ? subject(dto.getMainSubjectRef())
-                : dash(dto.getMainSubject());
-        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.mainSubject"), mainSubjectDisplay);
-
-        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.secondarySubjects"),
-                subjects(dto.getSecondarySubjects()));
-        addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.teachingLevels"),
-                levels(dto.getTeachingLevels()));
 
         HorizontalLayout languageTags = new HorizontalLayout();
         languageTags.setSpacing(true);

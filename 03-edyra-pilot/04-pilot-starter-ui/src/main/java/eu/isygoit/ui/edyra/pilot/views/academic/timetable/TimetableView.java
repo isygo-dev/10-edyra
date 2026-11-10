@@ -322,6 +322,13 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                     subject.addClassName("timetable-slot-title");
                     host.add(subject);
 
+                    if (slot.getWeekPattern() != null && !"DEFAULT".equalsIgnoreCase(slot.getWeekPattern())) {
+                        Span weekPattern = new Span(I18n.t(
+                                "timetable.planning.profile.weekPattern." + slot.getWeekPattern()));
+                        weekPattern.addClassName("timetable-slot-meta");
+                        host.add(weekPattern);
+                    }
+
                     int span = computeSpan(slot);
                     if (span > 1) {
                         String loc = slot.getLocation() != null ? slot.getLocation() : "";
@@ -1044,9 +1051,11 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                         .dayOfWeek(slot.getDayOfWeek())
                         .startTime(slot.getStartTime())
                         .endTime(slot.getEndTime())
+                        .weekPattern(slot.getWeekPattern())
                         .expectedHeadcount(slot.getExpectedHeadcount())
                         .status(slot.getStatus())
                         .subject(slot.getSubject())
+                        .teachingRequirement(slot.getTeachingRequirement())
                         .teacher(slot.getTeacher())
                         .room(slot.getRoom())
                         .build())

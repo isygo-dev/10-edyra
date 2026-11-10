@@ -23,32 +23,26 @@ public class CreateStaffDialog extends AbstractStaffFormDialog {
 
     public CreateStaffDialog(StaffView parentView,
                              StaffFacadeServiceApi service,
-                             SchoolLevelServiceApi levelService,
-                             SubjectServiceApi subjectService,
                              ServiceServiceApi serviceLookupApi,
                              DepartmentServiceApi departmentLookupApi,
                              AnnexServiceApi annexService,
                              Runnable onSuccess) {
-        this(service, levelService, subjectService, serviceLookupApi, departmentLookupApi,
+        this(service, serviceLookupApi, departmentLookupApi,
                 annexService, onSuccess, null,
                 parentView == null ? null : parentView::showLoading);
     }
 
     public CreateStaffDialog(StaffFacadeServiceApi service,
-                             SchoolLevelServiceApi levelService,
-                             SubjectServiceApi subjectService,
                              ServiceServiceApi serviceLookupApi,
                              DepartmentServiceApi departmentLookupApi,
                              AnnexServiceApi annexService,
                              Consumer<StaffDto> onStaffCreated,
                              Consumer<Boolean> loadingHandler) {
-        this(service, levelService, subjectService, serviceLookupApi, departmentLookupApi,
+        this(service, serviceLookupApi, departmentLookupApi,
                 annexService, null, onStaffCreated, loadingHandler);
     }
 
     private CreateStaffDialog(StaffFacadeServiceApi service,
-                              SchoolLevelServiceApi levelService,
-                              SubjectServiceApi subjectService,
                               ServiceServiceApi serviceLookupApi,
                               DepartmentServiceApi departmentLookupApi,
                               AnnexServiceApi annexService,
@@ -56,7 +50,7 @@ public class CreateStaffDialog extends AbstractStaffFormDialog {
                               Consumer<StaffDto> onStaffCreated,
                               Consumer<Boolean> loadingHandler) {
         super(I18n.t("staff.dialog.create.title"), onSuccess, "staff.dialog.create",
-                loadingHandler, service, levelService, subjectService,
+                loadingHandler, service,
                 serviceLookupApi, departmentLookupApi, annexService);
         this.onStaffCreated = onStaffCreated;
         setOkButtonText(I18n.t("staff.dialog.create.button"));

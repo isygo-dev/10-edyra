@@ -76,8 +76,6 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
     final StaffFacadeServiceApi service;
     private final Consumer<Boolean> loadingHandler;
     private final String messagePrefix;
-    private final SchoolLevelServiceApi levelService;
-    private final SubjectServiceApi subjectService;
     private final ServiceServiceApi serviceLookupApi;
     private final DepartmentServiceApi departmentLookupApi;
     private final AnnexServiceApi annexService;
@@ -119,10 +117,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
     NumberField fteField;
     TextField workScheduleField;
     NumberField remainingLeaveField;
-    /* teaching */
-    MultiSelectComboBox<SubjectMinDto> mainSubjectPicker;
-    MultiSelectComboBox<SubjectMinDto> secondarySubjectsPicker;
-    MultiSelectComboBox<SchoolLevelMinDto> teachingLevelsPicker;
+    /* teaching-related staff details */
     MultiSelectComboBox<IEnumLanguage.Types> languagesCombo;
     /* free-value chips — one entry per value, custom values allowed */
     MultiSelectComboBox<String> certificationsField;
@@ -145,8 +140,6 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
                             String messagePrefix,
                             Consumer<Boolean> loadingHandler,
                             StaffFacadeServiceApi service,
-                            SchoolLevelServiceApi levelService,
-                            SubjectServiceApi subjectService,
                             ServiceServiceApi serviceLookupApi,
                             DepartmentServiceApi departmentLookupApi,
                             AnnexServiceApi annexService) {
@@ -154,8 +147,6 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         this.messagePrefix = messagePrefix;
         this.loadingHandler = loadingHandler;
         this.service = service;
-        this.levelService = levelService;
-        this.subjectService = subjectService;
         this.serviceLookupApi = serviceLookupApi;
         this.departmentLookupApi = departmentLookupApi;
         this.annexService = annexService;
@@ -458,10 +449,6 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("staff.tab.teaching"), VaadinIcon.ACADEMY_CAP);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        mainSubjectPicker = StaffTeachingPickers.singleSubjectPicker(subjectService);
-        secondarySubjectsPicker = StaffTeachingPickers.subjectPicker(subjectService);
-        teachingLevelsPicker = StaffTeachingPickers.levelPicker(levelService);
-
         languagesCombo = new MultiSelectComboBox<>(I18n.t("staff.field.languages"));
         languagesCombo.setItems(IEnumLanguage.Types.values());
         languagesCombo.setItemLabelGenerator(l -> I18n.t("language." + l.name()));
@@ -483,11 +470,9 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
 
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("staff.field.notes")));
 
-        form.add(mainSubjectPicker, secondarySubjectsPicker);
-        form.add(teachingLevelsPicker, languagesCombo);
-        form.add(certificationsField, skillsField);
+        form.add(languagesCombo, certificationsField);
+        form.add(skillsField, qualificationsField);
         form.add(trainingsField, 2);
-        form.add(qualificationsField, 2);
         form.add(notesField, 2);
         section.add(form);
         return section;
@@ -578,11 +563,6 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         remainingLeaveField.setValue(dto.getRemainingLeaveDays() == null
                 ? null : dto.getRemainingLeaveDays().doubleValue());
 
-        StaffTeachingPickers.selectSingleSubject(mainSubjectPicker,
-                dto.getMainSubjectRef(), dto.getMainSubject());
-        StaffTeachingPickers.selectSubjects(secondarySubjectsPicker, dto.getSecondarySubjects());
-        StaffTeachingPickers.selectLevels(teachingLevelsPicker, dto.getTeachingLevels());
-
         languagesCombo.setValue(dto.getLanguages() == null
                 ? new HashSet<>() : new HashSet<>(dto.getLanguages()));
 
@@ -641,18 +621,6 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         dto.setRemainingLeaveDays(remainingLeaveField.getValue() != null
                 ? remainingLeaveField.getValue().intValue() : emptyLeaveDays());
 
-        SubjectDto mainSubject = StaffTeachingPickers.toMainSubject(mainSubjectPicker.getSelectedItems());
-        if (mainSubject != null) {
-            dto.setMainSubject(mainSubject.getCode());
-            dto.setMainSubjectRef(mainSubject);
-        } else {
-            dto.setMainSubject(null);
-            dto.setMainSubjectRef(null);
-        }
-        dto.setSecondarySubjects(StaffTeachingPickers.toSubjectDtos(
-                secondarySubjectsPicker.getSelectedItems()));
-        dto.setTeachingLevels(StaffTeachingPickers.toLevelDtos(
-                teachingLevelsPicker.getSelectedItems()));
         dto.setLanguages(languagesCombo.getValue() == null
                 ? List.of() : List.copyOf(languagesCombo.getValue()));
 

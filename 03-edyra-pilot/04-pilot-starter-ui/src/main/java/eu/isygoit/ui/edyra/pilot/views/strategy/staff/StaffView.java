@@ -53,8 +53,6 @@ import java.util.stream.Collectors;
 public class StaffView extends AbstractPaginatedView<StaffMinDto> {
 
     private final StaffFacadeServiceApi service;
-    private final SchoolLevelServiceApi levelService;
-    private final SubjectServiceApi subjectService;
     private final ServiceServiceApi serviceLookupApi;
     private final DepartmentServiceApi departmentLookupApi;
     private final AnnexServiceApi annexService;
@@ -67,15 +65,11 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
 
     @Autowired
     public StaffView(StaffFacadeServiceApi service,
-                     SchoolLevelServiceApi levelService,
-                     SubjectServiceApi subjectService,
                      ServiceServiceApi serviceLookupApi,
                      DepartmentServiceApi departmentLookupApi,
                      AnnexServiceApi annexService,
                      IncidentServiceApi incidentService) {
         this.service = service;
-        this.levelService = levelService;
-        this.subjectService = subjectService;
         this.serviceLookupApi = serviceLookupApi;
         this.departmentLookupApi = departmentLookupApi;
         this.annexService = annexService;
@@ -261,7 +255,7 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
 
     @Override
     protected void openCreateDialog() {
-        new CreateStaffDialog(this, service, levelService, subjectService,
+        new CreateStaffDialog(this, service,
                 serviceLookupApi, departmentLookupApi, annexService, this::refresh).open();
     }
 
@@ -335,7 +329,7 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
     }
 
     public void openUpdateDialog(StaffMinDto dto) {
-        new UpdateStaffDialog(this, service, levelService, subjectService,
+        new UpdateStaffDialog(this, service,
                 serviceLookupApi, departmentLookupApi, annexService,
                 fetchFull(dto), this::refresh).open();
     }

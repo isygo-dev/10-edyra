@@ -341,14 +341,14 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
     private void addStaffTeachingTab() {
         Div grid = createDetailGrid();
 
-        String mainSubjectDisplay = staff.getMainSubjectRef() != null
-                ? subjectNames(List.of(staff.getMainSubjectRef()))
-                : dash(staff.getMainSubject());
+        String mainSubjectDisplay = teacher.getMainSubjectRef() != null
+                ? subjectNames(List.of(teacher.getMainSubjectRef()))
+                : dash(teacher.getMainSubject());
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.mainSubject"), mainSubjectDisplay);
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("staff.field.secondarySubjects"),
-                subjectNames(staff.getSecondarySubjects()));
+                subjectNames(teacher.getSecondarySubjects()));
         addFieldToGrid(grid, VaadinIcon.LEVEL_UP, I18n.t("staff.field.teachingLevels"),
-                levelNames(staff.getTeachingLevels()));
+                levelNames(teacher.getTeachingLevels()));
 
         HorizontalLayout languageTags = new HorizontalLayout();
         languageTags.setSpacing(true);

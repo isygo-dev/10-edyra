@@ -11,13 +11,20 @@ import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
+import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
+import eu.isygoit.dto.data.SchoolLevelDto;
+import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.dto.data.StaffDto;
+import eu.isygoit.dto.data.SubjectDto;
+import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import lombok.extern.slf4j.Slf4j;
@@ -54,12 +61,20 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
     final TeacherServiceApi service;
     final StaffFacadeServiceApi staffService;
     final AnnexServiceApi annexService;
+    private final SubjectServiceApi subjectService = SpringContextUtil.getBean(SubjectServiceApi.class);
+    private final SchoolLevelServiceApi schoolLevelService =
+            SpringContextUtil.getBean(SchoolLevelServiceApi.class);
 
     /* teacher-only fields */
     TextField codeField;
     ComboBox<IEnumTeacherStatus.Types> statusCombo;
     ComboBox<String> specializationField;
     MultiSelectComboBox<String> qualificationsField;
+    MultiSelectComboBox<SubjectMinDto> mainSubjectPicker;
+    MultiSelectComboBox<SubjectMinDto> secondarySubjectsPicker;
+    MultiSelectComboBox<SchoolLevelMinDto> teachingLevelsPicker;
+    private List<SubjectMinDto> subjectOptions = List.of();
+    private List<SchoolLevelMinDto> schoolLevelOptions = List.of();
 
     /* staff editor */
     TeacherStaffEditor staffEditor;
@@ -187,9 +202,35 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
         qualificationsField.setHelperText(I18n.t("teacher.field.qualifications.helper"));
         configureChips(qualificationsField);
 
+        mainSubjectPicker = new MultiSelectComboBox<>(I18n.t("staff.field.mainSubject"));
+        mainSubjectPicker.setItemLabelGenerator(AbstractTeacherFormDialog::subjectLabel);
+        mainSubjectPicker.setItems(loadSubjects());
+        mainSubjectPicker.addValueChangeListener(event -> {
+            Set<SubjectMinDto> value = event.getValue();
+            if (value == null || value.size() <= 1) return;
+            Set<SubjectMinDto> oldValue = event.getOldValue() == null ? Set.of() : event.getOldValue();
+            SubjectMinDto latest = value.stream()
+                    .filter(item -> !oldValue.contains(item))
+                    .findFirst()
+                    .orElseGet(() -> value.iterator().next());
+            mainSubjectPicker.setValue(Set.of(latest));
+        });
+
+        secondarySubjectsPicker = new MultiSelectComboBox<>(I18n.t("staff.field.secondarySubjects"));
+        secondarySubjectsPicker.setItemLabelGenerator(AbstractTeacherFormDialog::subjectLabel);
+        secondarySubjectsPicker.setItems(subjectOptions);
+        secondarySubjectsPicker.setClearButtonVisible(true);
+
+        teachingLevelsPicker = new MultiSelectComboBox<>(I18n.t("staff.field.teachingLevels"));
+        teachingLevelsPicker.setItemLabelGenerator(AbstractTeacherFormDialog::schoolLevelLabel);
+        teachingLevelsPicker.setItems(loadSchoolLevels());
+        teachingLevelsPicker.setClearButtonVisible(true);
+
         form.add(codeField, statusCombo);
         form.add(specializationField, 2);
         form.add(qualificationsField, 2);
+        form.add(mainSubjectPicker, secondarySubjectsPicker);
+        form.add(teachingLevelsPicker, 2);
 
         section.add(form);
         return section;
@@ -203,6 +244,9 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
         statusCombo.setValue(dto.getStatus());
         AnnexPickers.select(specializationField, dto.getSpecialization());
         populateChips(qualificationsField, dto.getQualifications());
+        selectMainSubject(dto.getMainSubjectRef(), dto.getMainSubject());
+        selectSecondarySubjects(dto.getSecondarySubjects());
+        selectTeachingLevels(dto.getTeachingLevels());
     }
 
     /**
@@ -212,6 +256,144 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
         dto.setStatus(statusCombo.getValue());
         dto.setSpecialization(specializationField.getValue());
         dto.setQualifications(chipsToList(qualificationsField));
+
+        SubjectMinDto mainSubject = mainSubjectPicker.getValue() == null || mainSubjectPicker.getValue().isEmpty()
+                ? null : mainSubjectPicker.getValue().iterator().next();
+        dto.setMainSubject(mainSubject == null ? null : mainSubject.getCode());
+        dto.setMainSubjectRef(toSubjectDto(mainSubject));
+        Set<SubjectMinDto> secondarySubjects = secondarySubjectsPicker.getValue();
+        dto.setSecondarySubjects(secondarySubjects == null ? List.of() : secondarySubjects.stream()
+                .map(AbstractTeacherFormDialog::toSubjectDto)
+                .filter(java.util.Objects::nonNull)
+                .toList());
+        Set<SchoolLevelMinDto> teachingLevels = teachingLevelsPicker.getValue();
+        dto.setTeachingLevels(teachingLevels == null ? List.of() : teachingLevels.stream()
+                .map(AbstractTeacherFormDialog::toSchoolLevelDto)
+                .filter(java.util.Objects::nonNull)
+                .toList());
+    }
+
+    private List<SubjectMinDto> loadSubjects() {
+        try {
+            var response = subjectService.findAllList();
+            subjectOptions = response != null && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null ? response.getBody() : List.of();
+        } catch (Exception ex) {
+            log.warn("Failed to load teacher subject options", ex);
+            subjectOptions = List.of();
+        }
+        return subjectOptions;
+    }
+
+    private List<SchoolLevelMinDto> loadSchoolLevels() {
+        try {
+            var response = schoolLevelService.findAllList();
+            schoolLevelOptions = response != null && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null ? response.getBody() : List.of();
+        } catch (Exception ex) {
+            log.warn("Failed to load teacher school-level options", ex);
+            schoolLevelOptions = List.of();
+        }
+        return schoolLevelOptions;
+    }
+
+    private void selectMainSubject(SubjectDto current, String fallbackCode) {
+        List<SubjectMinDto> items = subjectOptionsWith(current == null ? List.of() : List.of(current));
+        mainSubjectPicker.setItems(items);
+        SubjectMinDto match = current == null ? null : items.stream()
+                .filter(item -> java.util.Objects.equals(item.getCode(), current.getCode()))
+                .findFirst().orElse(null);
+        if (match == null && fallbackCode != null) {
+            match = items.stream().filter(item -> fallbackCode.equals(item.getCode())).findFirst().orElse(null);
+        }
+        mainSubjectPicker.setValue(match == null ? Set.of() : Set.of(match));
+    }
+
+    private void selectSecondarySubjects(List<SubjectDto> current) {
+        if (current == null || current.isEmpty()) {
+            secondarySubjectsPicker.clear();
+            return;
+        }
+        List<SubjectMinDto> items = subjectOptionsWith(current);
+        secondarySubjectsPicker.setItems(items);
+        Set<SubjectMinDto> selected = new LinkedHashSet<>();
+        for (SubjectDto subject : current) {
+            items.stream()
+                    .filter(item -> java.util.Objects.equals(item.getCode(), subject.getCode()))
+                    .findFirst()
+                    .ifPresent(selected::add);
+        }
+        secondarySubjectsPicker.setValue(selected);
+    }
+
+    private void selectTeachingLevels(List<SchoolLevelDto> current) {
+        if (current == null || current.isEmpty()) {
+            teachingLevelsPicker.clear();
+            return;
+        }
+        List<SchoolLevelMinDto> items = new ArrayList<>(schoolLevelOptions);
+        Set<SchoolLevelMinDto> selected = new LinkedHashSet<>();
+        for (SchoolLevelDto level : current) {
+            SchoolLevelMinDto match = items.stream()
+                    .filter(item -> java.util.Objects.equals(item.getCode(), level.getCode()))
+                    .findFirst()
+                    .orElse(null);
+            if (match == null) {
+                match = level;
+                items.add(match);
+            }
+            selected.add(match);
+        }
+        teachingLevelsPicker.setItems(items);
+        teachingLevelsPicker.setValue(selected);
+    }
+
+    private List<SubjectMinDto> subjectOptionsWith(List<? extends SubjectMinDto> selected) {
+        List<SubjectMinDto> items = new ArrayList<>(subjectOptions);
+        if (selected != null) {
+            for (SubjectMinDto subject : selected) {
+                if (subject != null && items.stream()
+                        .noneMatch(item -> java.util.Objects.equals(item.getCode(), subject.getCode()))) {
+                    items.add(subject);
+                }
+            }
+        }
+        return items;
+    }
+
+    private static SubjectDto toSubjectDto(SubjectMinDto subject) {
+        if (subject == null) return null;
+        if (subject instanceof SubjectDto full) return full;
+        return SubjectDto.builder()
+                .id(subject.getId())
+                .code(subject.getCode())
+                .name(subject.getName())
+                .category(subject.getCategory())
+                .status(subject.getStatus())
+                .build();
+    }
+
+    private static SchoolLevelDto toSchoolLevelDto(SchoolLevelMinDto level) {
+        if (level == null) return null;
+        if (level instanceof SchoolLevelDto full) return full;
+        return SchoolLevelDto.builder()
+                .id(level.getId())
+                .code(level.getCode())
+                .name(level.getName())
+                .cycle(level.getCycle())
+                .orderIndex(level.getOrderIndex())
+                .status(level.getStatus())
+                .build();
+    }
+
+    private static String subjectLabel(SubjectMinDto subject) {
+        return subject.getName() == null || subject.getName().isBlank()
+                ? nvl(subject.getCode()) : subject.getName();
+    }
+
+    private static String schoolLevelLabel(SchoolLevelMinDto level) {
+        return level.getName() == null || level.getName().isBlank()
+                ? nvl(level.getCode()) : level.getName();
     }
 
     @Override

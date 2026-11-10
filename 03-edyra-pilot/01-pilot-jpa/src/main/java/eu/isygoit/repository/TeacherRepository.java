@@ -9,16 +9,31 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface TeacherRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Teacher, Long> {
 
+    @Query("SELECT t FROM Teacher t WHERE lower(t.tenant) = lower(:tenant) AND lower(t.code) = lower(:code)")
+    Optional<Teacher> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
+
     @Query("SELECT COUNT(t) FROM Teacher t JOIN t.staffRef s WHERE lower(t.tenant) = lower(:tenant) AND s.status = 'ACTIVE'")
     long countActiveTeachers(@Param("tenant") String tenant);
 
-    @Query("SELECT DISTINCT t FROM Teacher t LEFT JOIN FETCH t.staffRef s " +
-            "LEFT JOIN FETCH s.secondarySubjects WHERE lower(t.tenant) = lower(:tenant)")
+    @Query("SELECT DISTINCT t FROM Teacher t LEFT JOIN FETCH t.staffRef " +
+            "LEFT JOIN FETCH t.mainSubjectRef " +
+            "LEFT JOIN FETCH t.secondarySubjects " +
+            "LEFT JOIN FETCH t.teachingLevels " +
+            "WHERE lower(t.tenant) = lower(:tenant)")
     List<Teacher> findScheduleCandidatesByTenant(@Param("tenant") String tenant);
+
+    @Query("SELECT DISTINCT t FROM Teacher t LEFT JOIN FETCH t.staffRef " +
+            "LEFT JOIN FETCH t.mainSubjectRef " +
+            "LEFT JOIN FETCH t.secondarySubjects " +
+            "LEFT JOIN FETCH t.teachingLevels " +
+            "WHERE lower(t.tenant) = lower(:tenant) AND t.code IN :codes")
+    List<Teacher> findScheduleCandidatesByTenantAndCodes(@Param("tenant") String tenant,
+                                                         @Param("codes") Collection<String> codes);
 
     @Query("SELECT DISTINCT s.email AS email, s.firstName AS firstName, s.lastName AS lastName " +
             "FROM Teacher t JOIN t.staffRef s " +

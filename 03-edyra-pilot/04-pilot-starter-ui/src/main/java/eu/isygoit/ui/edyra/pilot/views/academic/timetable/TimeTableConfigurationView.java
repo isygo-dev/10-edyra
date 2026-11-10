@@ -24,8 +24,14 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
+import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolSiteServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.SubjectServiceApi;
+import eu.isygoit.api.TeacherPlanningProfileServiceApi;
+import eu.isygoit.api.TeacherServiceApi;
+import eu.isygoit.api.TeachingGroupServiceApi;
+import eu.isygoit.api.TeachingRequirementServiceApi;
 import eu.isygoit.api.TimeTableConfigurationServiceApi;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
@@ -63,6 +69,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final TimeTableConfigurationServiceApi configurationService;
     private final SchoolYearServiceApi schoolYearService;
     private final SchoolSiteServiceApi schoolSiteService;
+    private final TeachingPlanningSection teachingPlanningSection;
     private final TextField schoolYearField = new TextField(I18n.t("timetable.configuration.field.schoolYear"));
     private final ComboBox<SchoolSiteMinDto> siteCombo =
             new ComboBox<>(I18n.t("timetable.configuration.field.site"));
@@ -88,10 +95,19 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     @Autowired
     public TimeTableConfigurationView(TimeTableConfigurationServiceApi configurationService,
                                       SchoolYearServiceApi schoolYearService,
-                                      SchoolSiteServiceApi schoolSiteService) {
+                                      SchoolSiteServiceApi schoolSiteService,
+                                      TeachingGroupServiceApi teachingGroupService,
+                                      TeachingRequirementServiceApi teachingRequirementService,
+                                      SchoolClassServiceApi schoolClassService,
+                                      SubjectServiceApi subjectService,
+                                      TeacherServiceApi teacherService,
+                                      TeacherPlanningProfileServiceApi teacherPlanningProfileService) {
         this.configurationService = configurationService;
         this.schoolYearService = schoolYearService;
         this.schoolSiteService = schoolSiteService;
+        this.teachingPlanningSection = new TeachingPlanningSection(
+                teachingGroupService, teachingRequirementService, schoolClassService, subjectService,
+                teacherService, teacherPlanningProfileService);
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -102,6 +118,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         buildWeeklyCalendar();
         buildExceptions();
         add(dayEditors, new H2(I18n.t("timetable.configuration.exceptions.title")), exceptionEditors);
+        add(teachingPlanningSection);
         Button backButton = new Button(I18n.t("timetable.configuration.back"), VaadinIcon.ARROW_LEFT.create(),
                 event -> navigateBack());
         Button saveButton = new Button(I18n.t("timetable.configuration.save"), VaadinIcon.CHECK.create(),
@@ -205,6 +222,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             loading = false;
         }
         loadConfiguration();
+        teachingPlanningSection.setSchoolYear(schoolYear);
     }
 
     private void loadConfiguration() {

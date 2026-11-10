@@ -8,9 +8,15 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Repository
 public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Student, Long> {
+
+    @Query("select distinct s from Student s left join fetch s.classes c " +
+            "where lower(s.tenant) = lower(:tenant) and lower(s.code) in :codes")
+    List<Student> findByTenantAndCodesWithClasses(@Param("tenant") String tenant,
+                                                  @Param("codes") Set<String> normalizedCodes);
 
     /**
      * Address columns of every student of the tenant that has a city, straight from the database (no entities).

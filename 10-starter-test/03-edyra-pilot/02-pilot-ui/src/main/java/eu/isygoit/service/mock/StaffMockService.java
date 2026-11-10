@@ -69,7 +69,7 @@ public class StaffMockService implements StaffFacadeServiceApi {
                 new CriteriaFieldDto("code", "String (exact)"),
                 new CriteriaFieldDto("role", "Enum IEnumStaffRole"),
                 new CriteriaFieldDto("status", "Enum IEnumStaffStatus"),
-                new CriteriaFieldDto("mainSubject", "String (business code)")));
+                new CriteriaFieldDto("department", "String (business code)")));
     }
 
     @Override

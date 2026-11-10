@@ -1,0 +1,961 @@
+package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
+
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
+import com.vaadin.flow.component.details.Details;
+import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.TabSheet;
+import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.timepicker.TimePicker;
+import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SubjectServiceApi;
+import eu.isygoit.api.TeacherPlanningProfileServiceApi;
+import eu.isygoit.api.TeacherServiceApi;
+import eu.isygoit.api.TeachingGroupServiceApi;
+import eu.isygoit.api.TeachingRequirementServiceApi;
+import eu.isygoit.dto.data.SchoolClassMinDto;
+import eu.isygoit.dto.data.SubjectMinDto;
+import eu.isygoit.dto.data.TeacherMinDto;
+import eu.isygoit.dto.data.TeacherPlanningProfileDto;
+import eu.isygoit.dto.data.TeachingGroupDto;
+import eu.isygoit.dto.data.TeachingRequirementDto;
+import eu.isygoit.i18n.I18n;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+@Slf4j
+public class TeachingPlanningSection extends Details {
+
+    private final TeachingGroupServiceApi groupService;
+    private final TeachingRequirementServiceApi requirementService;
+    private final SchoolClassServiceApi schoolClassService;
+    private final SubjectServiceApi subjectService;
+    private final TeacherServiceApi teacherService;
+    private final TeacherPlanningProfileServiceApi profileService;
+
+    private final TextField groupName = new TextField(I18n.t("timetable.planning.group.name"));
+    private final ComboBox<TeachingGroupDto.Type> groupType =
+            new ComboBox<>(I18n.t("timetable.planning.group.type"));
+    private final MultiSelectComboBox<SchoolClassMinDto> groupClasses =
+            new MultiSelectComboBox<>(I18n.t("timetable.planning.group.classes"));
+    private final TextArea groupStudents = new TextArea(I18n.t("timetable.planning.group.students"));
+    private final Grid<TeachingGroupDto> groupsGrid = new Grid<>(TeachingGroupDto.class, false);
+
+    private final TextField requirementName = new TextField(I18n.t("timetable.planning.requirement.name"));
+    private final ComboBox<SchoolClassMinDto> requirementClass =
+            new ComboBox<>(I18n.t("timetable.planning.requirement.class"));
+    private final ComboBox<TeachingGroupDto> requirementGroup =
+            new ComboBox<>(I18n.t("timetable.planning.requirement.group"));
+    private final ComboBox<SubjectMinDto> requirementSubject =
+            new ComboBox<>(I18n.t("timetable.planning.requirement.subject"));
+    private final IntegerField sessionsPerWeek =
+            new IntegerField(I18n.t("timetable.planning.requirement.sessions"));
+    private final IntegerField sessionDuration =
+            new IntegerField(I18n.t("timetable.planning.requirement.duration"));
+    private final IntegerField consecutiveSlots =
+            new IntegerField(I18n.t("timetable.planning.requirement.consecutive"));
+    private final ComboBox<TeachingRequirementDto.PreferredPeriod> preferredPeriod =
+            new ComboBox<>(I18n.t("timetable.planning.requirement.period"));
+    private final IntegerField maxSessionsPerDay =
+            new IntegerField(I18n.t("timetable.planning.requirement.maxPerDay"));
+    private final TextField requiredRoomType =
+            new TextField(I18n.t("timetable.planning.requirement.roomType"));
+    private final TextArea requiredRoomFeatures =
+            new TextArea(I18n.t("timetable.planning.requirement.roomFeatures"));
+    private final MultiSelectComboBox<TeacherMinDto> candidateTeachers =
+            new MultiSelectComboBox<>(I18n.t("timetable.planning.requirement.candidates"));
+    private final Grid<TeachingRequirementDto> requirementsGrid =
+            new Grid<>(TeachingRequirementDto.class, false);
+
+    private final ComboBox<TeacherMinDto> profileTeacher =
+            new ComboBox<>(I18n.t("timetable.planning.profile.teacher"));
+    private final IntegerField maxWeeklyMinutes =
+            new IntegerField(I18n.t("timetable.planning.profile.maxWeeklyMinutes"));
+    private final IntegerField maxDailyMinutes =
+            new IntegerField(I18n.t("timetable.planning.profile.maxDailyMinutes"));
+    private final IntegerField maxDaysPerWeek =
+            new IntegerField(I18n.t("timetable.planning.profile.maxDaysPerWeek"));
+    private final IntegerField maxConsecutiveSessions =
+            new IntegerField(I18n.t("timetable.planning.profile.maxConsecutiveSessions"));
+    private final ComboBox<String> profileWeekPattern =
+            new ComboBox<>(I18n.t("timetable.planning.profile.weekPattern"));
+    private final MultiSelectComboBox<DayOfWeek> workingDays =
+            new MultiSelectComboBox<>(I18n.t("timetable.planning.profile.workingDays"));
+    private final Grid<TeacherPlanningProfileDto> profilesGrid =
+            new Grid<>(TeacherPlanningProfileDto.class, false);
+    private final ComboBox<String> ruleWeekPattern =
+            new ComboBox<>(I18n.t("timetable.planning.profile.weekPattern"));
+    private final ComboBox<DayOfWeek> ruleDay =
+            new ComboBox<>(I18n.t("timetable.planning.profile.rule.day"));
+    private final TimePicker ruleStart = new TimePicker(I18n.t("timetable.planning.profile.rule.start"));
+    private final TimePicker ruleEnd = new TimePicker(I18n.t("timetable.planning.profile.rule.end"));
+    private final ComboBox<TeacherPlanningProfileDto.TimeRuleType> ruleType =
+            new ComboBox<>(I18n.t("timetable.planning.profile.rule.type"));
+    private final IntegerField ruleWeight =
+            new IntegerField(I18n.t("timetable.planning.profile.rule.weight"));
+    private final Grid<TeacherPlanningProfileDto.WeeklyRule> weeklyRulesGrid =
+            new Grid<>(TeacherPlanningProfileDto.WeeklyRule.class, false);
+    private final DatePicker unavailabilityStartDate =
+            new DatePicker(I18n.t("timetable.planning.profile.unavailability.from"));
+    private final DatePicker unavailabilityEndDate =
+            new DatePicker(I18n.t("timetable.planning.profile.unavailability.until"));
+    private final TimePicker unavailabilityStartTime =
+            new TimePicker(I18n.t("timetable.planning.profile.rule.start"));
+    private final TimePicker unavailabilityEndTime =
+            new TimePicker(I18n.t("timetable.planning.profile.rule.end"));
+    private final Grid<TeacherPlanningProfileDto.DatedUnavailability> datedUnavailabilitiesGrid =
+            new Grid<>(TeacherPlanningProfileDto.DatedUnavailability.class, false);
+
+    private List<SchoolClassMinDto> classes = new ArrayList<>();
+    private List<SubjectMinDto> subjects = new ArrayList<>();
+    private List<TeacherMinDto> teachers = new ArrayList<>();
+    private List<TeachingGroupDto> groups = new ArrayList<>();
+    private List<TeachingRequirementDto> requirements = new ArrayList<>();
+    private List<TeacherPlanningProfileDto> profiles = new ArrayList<>();
+    private List<TeacherPlanningProfileDto.WeeklyRule> weeklyRules = new ArrayList<>();
+    private List<TeacherPlanningProfileDto.DatedUnavailability> datedUnavailabilities = new ArrayList<>();
+    private TeachingGroupDto editingGroup;
+    private TeachingRequirementDto editingRequirement;
+    private TeacherPlanningProfileDto editingProfile;
+    private String schoolYear;
+    private boolean loadingRequirementTarget;
+
+    public TeachingPlanningSection(TeachingGroupServiceApi groupService,
+                                   TeachingRequirementServiceApi requirementService,
+                                   SchoolClassServiceApi schoolClassService,
+                                   SubjectServiceApi subjectService,
+                                   TeacherServiceApi teacherService,
+                                   TeacherPlanningProfileServiceApi profileService) {
+        this.groupService = groupService;
+        this.requirementService = requirementService;
+        this.schoolClassService = schoolClassService;
+        this.subjectService = subjectService;
+        this.teacherService = teacherService;
+        this.profileService = profileService;
+
+        setSummaryText(I18n.t("timetable.planning.title"));
+        setContent(buildContent());
+        setOpened(false);
+    }
+
+    public void setSchoolYear(String schoolYear) {
+        if (Objects.equals(this.schoolYear, schoolYear)) {
+            return;
+        }
+        this.schoolYear = schoolYear;
+        if (!StringUtils.hasText(schoolYear)) {
+            return;
+        }
+        loadData();
+    }
+
+    private VerticalLayout buildContent() {
+        VerticalLayout content = new VerticalLayout();
+        content.setPadding(false);
+        content.setSpacing(true);
+        content.add(new Paragraph(I18n.t("timetable.planning.description")));
+
+        TabSheet tabs = new TabSheet();
+        tabs.setWidthFull();
+        tabs.add(I18n.t("timetable.planning.groups.title"), buildGroupsPanel());
+        tabs.add(I18n.t("timetable.planning.requirements.title"), buildRequirementsPanel());
+        tabs.add(I18n.t("timetable.planning.profiles.title"), buildProfilesPanel());
+        content.add(tabs);
+        return content;
+    }
+
+    private VerticalLayout buildGroupsPanel() {
+        groupName.setRequiredIndicatorVisible(true);
+        groupType.setItems(TeachingGroupDto.Type.values());
+        groupType.setItemLabelGenerator(value -> I18n.t("timetable.planning.group.type." + value.name()));
+        groupType.setRequiredIndicatorVisible(true);
+        groupClasses.setItemLabelGenerator(TeachingPlanningSection::classLabel);
+        groupClasses.setRequiredIndicatorVisible(true);
+        groupStudents.setHelperText(I18n.t("timetable.planning.group.students.hint"));
+        groupStudents.setWidthFull();
+
+        configureGroupsGrid();
+        Button save = new Button(I18n.t("timetable.planning.group.save"), VaadinIcon.CHECK.create(),
+                event -> saveGroup());
+        Button clear = new Button(I18n.t("timetable.planning.group.new"), VaadinIcon.PLUS.create(),
+                event -> clearGroupForm());
+        HorizontalLayout formRow = new HorizontalLayout(groupName, groupType, groupClasses);
+        formRow.setWidthFull();
+        formRow.setAlignItems(FlexComponent.Alignment.END);
+        formRow.setFlexGrow(1, groupName);
+        formRow.setFlexGrow(1, groupClasses);
+
+        VerticalLayout panel = new VerticalLayout(
+                formRow, groupStudents, new HorizontalLayout(save, clear), groupsGrid);
+        panel.setPadding(false);
+        panel.setSpacing(true);
+        return panel;
+    }
+
+    private void configureGroupsGrid() {
+        groupsGrid.setWidthFull();
+        groupsGrid.setMinHeight("220px");
+        groupsGrid.addColumn(TeachingGroupDto::getCode)
+                .setHeader(I18n.t("grid.col.code")).setAutoWidth(true);
+        groupsGrid.addColumn(TeachingGroupDto::getName)
+                .setHeader(I18n.t("grid.col.name")).setFlexGrow(1);
+        groupsGrid.addColumn(group -> group.getType() == null ? "" :
+                        I18n.t("timetable.planning.group.type." + group.getType().name()))
+                .setHeader(I18n.t("timetable.planning.group.type")).setAutoWidth(true);
+        groupsGrid.addColumn(group -> formatCodes(group.getSchoolClasses(), true))
+                .setHeader(I18n.t("timetable.planning.group.classes")).setFlexGrow(1);
+        groupsGrid.addColumn(group -> group.getStudents() == null ? 0 : group.getStudents().size())
+                .setHeader(I18n.t("timetable.planning.group.members")).setAutoWidth(true);
+        groupsGrid.addComponentColumn(group -> {
+            Button edit = new Button(I18n.t("timetable.planning.action.edit"), VaadinIcon.EDIT.create(),
+                    event -> editGroup(group));
+            Button delete = new Button(VaadinIcon.TRASH.create(), event -> confirmDeleteGroup(group));
+            delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
+            return new HorizontalLayout(edit, delete);
+        }).setAutoWidth(true);
+    }
+
+    private VerticalLayout buildRequirementsPanel() {
+        requirementName.setRequiredIndicatorVisible(true);
+        requirementClass.setItemLabelGenerator(TeachingPlanningSection::classLabel);
+        requirementGroup.setItemLabelGenerator(group -> group.getName() + " (" + group.getCode() + ")");
+        requirementSubject.setItemLabelGenerator(subject -> subject.getName() + " (" + subject.getCode() + ")");
+        requirementSubject.setRequiredIndicatorVisible(true);
+        sessionsPerWeek.setMin(1);
+        sessionsPerWeek.setStepButtonsVisible(true);
+        sessionsPerWeek.setRequiredIndicatorVisible(true);
+        sessionDuration.setMin(1);
+        sessionDuration.setStepButtonsVisible(true);
+        sessionDuration.setRequiredIndicatorVisible(true);
+        consecutiveSlots.setMin(1);
+        consecutiveSlots.setStepButtonsVisible(true);
+        maxSessionsPerDay.setMin(1);
+        maxSessionsPerDay.setStepButtonsVisible(true);
+        preferredPeriod.setItems(TeachingRequirementDto.PreferredPeriod.values());
+        preferredPeriod.setItemLabelGenerator(value ->
+                I18n.t("timetable.planning.requirement.period." + value.name()));
+        requiredRoomFeatures.setHelperText(I18n.t("timetable.planning.requirement.roomFeatures.hint"));
+        requiredRoomFeatures.setWidthFull();
+        candidateTeachers.setItemLabelGenerator(TeachingPlanningSection::teacherLabel);
+        candidateTeachers.setWidthFull();
+        candidateTeachers.setHelperText(I18n.t("timetable.planning.requirement.candidates.hint"));
+        requirementClass.addValueChangeListener(event -> updateTargetChoices(true));
+        requirementGroup.addValueChangeListener(event -> updateTargetChoices(false));
+
+        configureRequirementsGrid();
+        HorizontalLayout targetRow = new HorizontalLayout(requirementClass, requirementGroup, requirementSubject);
+        targetRow.setWidthFull();
+        targetRow.setAlignItems(FlexComponent.Alignment.END);
+        targetRow.setFlexGrow(1, requirementClass);
+        targetRow.setFlexGrow(1, requirementGroup);
+        targetRow.setFlexGrow(1, requirementSubject);
+
+        HorizontalLayout scheduleRow = new HorizontalLayout(
+                sessionsPerWeek, sessionDuration, consecutiveSlots, preferredPeriod, maxSessionsPerDay);
+        scheduleRow.setWidthFull();
+        scheduleRow.setAlignItems(FlexComponent.Alignment.END);
+        HorizontalLayout roomRow = new HorizontalLayout(requiredRoomType, requiredRoomFeatures);
+        roomRow.setWidthFull();
+        roomRow.setAlignItems(FlexComponent.Alignment.END);
+        roomRow.setFlexGrow(1, requiredRoomType);
+        roomRow.setFlexGrow(2, requiredRoomFeatures);
+        Button save = new Button(I18n.t("timetable.planning.requirement.save"), VaadinIcon.CHECK.create(),
+                event -> saveRequirement());
+        Button clear = new Button(I18n.t("timetable.planning.requirement.new"), VaadinIcon.PLUS.create(),
+                event -> clearRequirementForm());
+
+        VerticalLayout panel = new VerticalLayout(
+                requirementName, targetRow, scheduleRow, roomRow, candidateTeachers,
+                new HorizontalLayout(save, clear), requirementsGrid);
+        panel.setPadding(false);
+        panel.setSpacing(true);
+        return panel;
+    }
+
+    private void configureRequirementsGrid() {
+        requirementsGrid.setWidthFull();
+        requirementsGrid.setMinHeight("220px");
+        requirementsGrid.addColumn(TeachingRequirementDto::getCode)
+                .setHeader(I18n.t("grid.col.code")).setAutoWidth(true);
+        requirementsGrid.addColumn(TeachingRequirementDto::getName)
+                .setHeader(I18n.t("grid.col.name")).setFlexGrow(1);
+        requirementsGrid.addColumn(this::requirementTargetLabel)
+                .setHeader(I18n.t("timetable.planning.requirement.target")).setAutoWidth(true);
+        requirementsGrid.addColumn(TeachingRequirementDto::getSubject)
+                .setHeader(I18n.t("timetable.planning.requirement.subject")).setAutoWidth(true);
+        requirementsGrid.addColumn(requirement -> requirement.getSessionsPerWeek() == null ? 0 :
+                        requirement.getSessionsPerWeek())
+                .setHeader(I18n.t("timetable.planning.requirement.sessions")).setAutoWidth(true);
+        requirementsGrid.addColumn(requirement -> requirement.getSessionDurationMinutes() == null ? 0 :
+                        requirement.getSessionDurationMinutes())
+                .setHeader(I18n.t("timetable.planning.requirement.duration")).setAutoWidth(true);
+        requirementsGrid.addColumn(requirement -> requirement.getCandidateTeacherCodes() == null ? "" :
+                        String.join(", ", requirement.getCandidateTeacherCodes()))
+                .setHeader(I18n.t("timetable.planning.requirement.candidates")).setFlexGrow(1);
+        requirementsGrid.addComponentColumn(requirement -> {
+            Button edit = new Button(I18n.t("timetable.planning.action.edit"), VaadinIcon.EDIT.create(),
+                    event -> editRequirement(requirement));
+            Button delete = new Button(VaadinIcon.TRASH.create(), event -> confirmDeleteRequirement(requirement));
+            delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
+            return new HorizontalLayout(edit, delete);
+        }).setAutoWidth(true);
+    }
+
+    private VerticalLayout buildProfilesPanel() {
+            profileTeacher.setItemLabelGenerator(TeachingPlanningSection::teacherLabel);
+            profileTeacher.setRequiredIndicatorVisible(true);
+            configureLimit(maxWeeklyMinutes);
+            configureLimit(maxDailyMinutes);
+            configureLimit(maxDaysPerWeek);
+            maxDaysPerWeek.setMax(7);
+            configureLimit(maxConsecutiveSessions);
+            profileWeekPattern.setItems("DEFAULT", "A", "B");
+            profileWeekPattern.setItemLabelGenerator(this::weekPatternLabel);
+            profileWeekPattern.setValue("DEFAULT");
+            profileWeekPattern.addValueChangeListener(event -> refreshWorkingDays());
+            workingDays.setItems(EnumSet.allOf(DayOfWeek.class));
+            workingDays.setItemLabelGenerator(day -> I18n.t("timetable.day." + day.name()));
+            workingDays.setHelperText(I18n.t("timetable.planning.profile.workingDays.hint"));
+            workingDays.setValue(EnumSet.allOf(DayOfWeek.class));
+            ruleWeekPattern.setItems("DEFAULT", "A", "B");
+            ruleWeekPattern.setItemLabelGenerator(this::weekPatternLabel);
+            ruleWeekPattern.setValue("DEFAULT");
+            ruleDay.setItems(DayOfWeek.values());
+            ruleDay.setItemLabelGenerator(day -> I18n.t("timetable.day." + day.name()));
+            ruleType.setItems(TeacherPlanningProfileDto.TimeRuleType.values());
+            ruleType.setItemLabelGenerator(type ->
+                    I18n.t("timetable.planning.profile.rule.type." + type.name()));
+            ruleWeight.setMin(-100);
+            ruleWeight.setMax(100);
+            ruleWeight.setStepButtonsVisible(true);
+            configureWeeklyRulesGrid();
+            configureDatedUnavailabilitiesGrid();
+            configureProfilesGrid();
+
+            Button save = new Button(I18n.t("timetable.planning.profile.save"),
+                    VaadinIcon.CHECK.create(), event -> saveProfile());
+            Button clear = new Button(I18n.t("timetable.planning.profile.new"),
+                    VaadinIcon.PLUS.create(), event -> clearProfileForm());
+            Button addRule = new Button(I18n.t("timetable.planning.profile.rule.add"),
+                    VaadinIcon.PLUS.create(), event -> addWeeklyRule());
+            Button addUnavailability = new Button(I18n.t("timetable.planning.profile.unavailability.add"),
+                    VaadinIcon.PLUS.create(), event -> addDatedUnavailability());
+            HorizontalLayout limits = new HorizontalLayout(
+                    maxWeeklyMinutes, maxDailyMinutes, maxDaysPerWeek, maxConsecutiveSessions);
+            limits.setWidthFull();
+            limits.setAlignItems(FlexComponent.Alignment.END);
+            HorizontalLayout dayPattern = new HorizontalLayout(profileWeekPattern, workingDays);
+            dayPattern.setWidthFull();
+            dayPattern.setAlignItems(FlexComponent.Alignment.END);
+            dayPattern.setFlexGrow(1, workingDays);
+
+            HorizontalLayout ruleInput = new HorizontalLayout(ruleWeekPattern, ruleDay, ruleStart,
+                    ruleEnd, ruleType, ruleWeight, addRule);
+            ruleInput.setWidthFull();
+            ruleInput.setAlignItems(FlexComponent.Alignment.END);
+            HorizontalLayout datedInput = new HorizontalLayout(unavailabilityStartDate, unavailabilityEndDate,
+                    unavailabilityStartTime, unavailabilityEndTime, addUnavailability);
+            datedInput.setWidthFull();
+            datedInput.setAlignItems(FlexComponent.Alignment.END);
+
+            VerticalLayout panel = new VerticalLayout(
+                    profileTeacher, limits, dayPattern,
+                    new com.vaadin.flow.component.html.H3(I18n.t("timetable.planning.profile.rules.title")),
+                    ruleInput, new Paragraph(I18n.t("timetable.planning.profile.preferences.hint")),
+                    weeklyRulesGrid,
+                    new com.vaadin.flow.component.html.H3(
+                            I18n.t("timetable.planning.profile.unavailability.title")),
+                    datedInput, datedUnavailabilitiesGrid, new HorizontalLayout(save, clear), profilesGrid);
+            panel.setPadding(false);
+            panel.setSpacing(true);
+            return panel;
+        }
+
+    private void configureProfilesGrid() {
+            profilesGrid.setWidthFull();
+            profilesGrid.setMinHeight("220px");
+            profilesGrid.addColumn(profile -> teacherLabel(findTeacher(profile.getTeacher())))
+                    .setHeader(I18n.t("timetable.planning.profile.teacher")).setFlexGrow(1);
+            profilesGrid.addColumn(profile -> profile.getMaxWeeklyMinutes() == null ? "" :
+                            profile.getMaxWeeklyMinutes().toString())
+                    .setHeader(I18n.t("timetable.planning.profile.maxWeeklyMinutes")).setAutoWidth(true);
+            profilesGrid.addColumn(profile -> profile.getMaxDailyMinutes() == null ? "" :
+                            profile.getMaxDailyMinutes().toString())
+                    .setHeader(I18n.t("timetable.planning.profile.maxDailyMinutes")).setAutoWidth(true);
+            profilesGrid.addComponentColumn(profile -> {
+                Button edit = new Button(I18n.t("timetable.planning.action.edit"),
+                        VaadinIcon.EDIT.create(), event -> editProfile(profile));
+                Button delete = new Button(VaadinIcon.TRASH.create(), event -> confirmDeleteProfile(profile));
+                delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
+                return new HorizontalLayout(edit, delete);
+            }).setAutoWidth(true);
+        }
+
+    private void configureWeeklyRulesGrid() {
+            weeklyRulesGrid.setWidthFull();
+            weeklyRulesGrid.addColumn(rule -> weekPatternLabel(rule.getWeekPattern()))
+                    .setHeader(I18n.t("timetable.planning.profile.weekPattern")).setAutoWidth(true);
+            weeklyRulesGrid.addColumn(rule -> I18n.t("timetable.day." + rule.getDayOfWeek().name()))
+                    .setHeader(I18n.t("timetable.planning.profile.rule.day")).setAutoWidth(true);
+            weeklyRulesGrid.addColumn(rule -> rule.getStartTime() + "–" + rule.getEndTime())
+                    .setHeader(I18n.t("timetable.planning.profile.rule.time")).setAutoWidth(true);
+            weeklyRulesGrid.addColumn(rule ->
+                            I18n.t("timetable.planning.profile.rule.type." + rule.getType().name()))
+                    .setHeader(I18n.t("timetable.planning.profile.rule.type")).setAutoWidth(true);
+            weeklyRulesGrid.addColumn(rule -> rule.getWeight() == null ? "" : rule.getWeight().toString())
+                    .setHeader(I18n.t("timetable.planning.profile.rule.weight")).setAutoWidth(true);
+            weeklyRulesGrid.addComponentColumn(rule -> new Button(VaadinIcon.TRASH.create(), event -> {
+                weeklyRules.remove(rule);
+                weeklyRulesGrid.setItems(weeklyRules);
+            })).setAutoWidth(true);
+        }
+
+    private void configureDatedUnavailabilitiesGrid() {
+            datedUnavailabilitiesGrid.setWidthFull();
+            datedUnavailabilitiesGrid.addColumn(item -> item.getDateFrom() + " – " + item.getDateUntil())
+                    .setHeader(I18n.t("timetable.planning.profile.unavailability.period")).setAutoWidth(true);
+            datedUnavailabilitiesGrid.addColumn(item -> item.getStartTime() == null
+                            ? I18n.t("timetable.planning.profile.unavailability.allDay")
+                            : item.getStartTime() + "–" + item.getEndTime())
+                    .setHeader(I18n.t("timetable.planning.profile.rule.time")).setAutoWidth(true);
+            datedUnavailabilitiesGrid.addComponentColumn(item -> new Button(VaadinIcon.TRASH.create(), event -> {
+                datedUnavailabilities.remove(item);
+                datedUnavailabilitiesGrid.setItems(datedUnavailabilities);
+            })).setAutoWidth(true);
+        }
+
+    private static void configureLimit(IntegerField field) {
+        field.setMin(1);
+        field.setStepButtonsVisible(true);
+    }
+
+    private void loadData() {
+        try {
+            classes = requiredBody(schoolClassService.findAllList(), "school classes").stream()
+                    .filter(item -> item.getSchoolYear() != null
+                            && item.getSchoolYear().equalsIgnoreCase(schoolYear))
+                    .sorted(Comparator.comparing(SchoolClassMinDto::getCode,
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                    .toList();
+            subjects = requiredBody(subjectService.findAllList(), "subjects");
+            teachers = requiredBody(teacherService.findAllList(), "teachers");
+            groups = requiredBody(groupService.findAllList(), "teaching groups").stream()
+                    .filter(item -> item.getSchoolYear() != null
+                            && item.getSchoolYear().equalsIgnoreCase(schoolYear))
+                    .sorted(Comparator.comparing(TeachingGroupDto::getName,
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                    .toList();
+            requirements = requiredBody(requirementService.findAllList(), "teaching requirements").stream()
+                    .filter(item -> item.getSchoolYear() != null
+                            && item.getSchoolYear().equalsIgnoreCase(schoolYear))
+                    .sorted(Comparator.comparing(TeachingRequirementDto::getName,
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                    .toList();
+            profiles = requiredBody(profileService.findAllList(), "teacher planning profiles").stream()
+                    .filter(item -> item.getSchoolYear() != null
+                            && item.getSchoolYear().equalsIgnoreCase(schoolYear))
+                    .sorted(Comparator.comparing(item -> teacherLabel(findTeacher(item.getTeacher())),
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                    .toList();
+            refreshChoices();
+            groupsGrid.setItems(groups);
+            requirementsGrid.setItems(requirements);
+            profilesGrid.setItems(profiles);
+        } catch (Exception exception) {
+            log.error("Failed to load teaching planning data for school year {}", schoolYear, exception);
+            showError(I18n.t("timetable.planning.load.error"));
+        }
+    }
+
+    private void refreshChoices() {
+        groupClasses.setItems(classes);
+        requirementClass.setItems(classes);
+        requirementGroup.setItems(groups);
+        requirementSubject.setItems(subjects);
+        candidateTeachers.setItems(teachers);
+        profileTeacher.setItems(teachers);
+    }
+
+    private void saveGroup() {
+        if (!StringUtils.hasText(groupName.getValue()) || groupType.getValue() == null
+                || groupClasses.getValue() == null || groupClasses.getValue().isEmpty()) {
+            showError(I18n.t("timetable.planning.group.required"));
+            return;
+        }
+        try {
+            TeachingGroupDto request = editingGroup == null ? new TeachingGroupDto() : editingGroup;
+            request.setName(groupName.getValue().trim());
+            request.setSchoolYear(schoolYear);
+            request.setType(groupType.getValue());
+            request.setSchoolClasses(groupClasses.getValue().stream()
+                    .map(SchoolClassMinDto::getCode).filter(StringUtils::hasText).sorted().toList());
+            request.setStudents(parseCodes(groupStudents.getValue()));
+            if (editingGroup == null) {
+                requireBody(groupService.create(request), "create teaching group");
+            } else {
+                requireBody(groupService.update(request.getId(), request), "update teaching group");
+            }
+            clearGroupForm();
+            loadData();
+            showSuccess(I18n.t("timetable.planning.save.success"));
+        } catch (Exception exception) {
+            log.error("Failed to save teaching group for school year {}", schoolYear, exception);
+            showError(I18n.t("timetable.planning.save.error"));
+        }
+    }
+
+    private void editGroup(TeachingGroupDto group) {
+        editingGroup = group;
+        groupName.setValue(group.getName() == null ? "" : group.getName());
+        groupType.setValue(group.getType());
+        Set<String> selectedCodes = group.getSchoolClasses() == null
+                ? Set.of() : Set.copyOf(group.getSchoolClasses());
+        groupClasses.setValue(classes.stream()
+                .filter(schoolClass -> selectedCodes.contains(schoolClass.getCode()))
+                .collect(java.util.stream.Collectors.toSet()));
+        groupStudents.setValue(group.getStudents() == null ? "" : String.join("\n", group.getStudents()));
+    }
+
+    private void clearGroupForm() {
+        editingGroup = null;
+        groupName.clear();
+        groupType.clear();
+        groupClasses.clear();
+        groupStudents.clear();
+    }
+
+    private void saveRequirement() {
+        boolean hasClass = requirementClass.getValue() != null;
+        boolean hasGroup = requirementGroup.getValue() != null;
+        if (!StringUtils.hasText(requirementName.getValue()) || hasClass == hasGroup
+                || requirementSubject.getValue() == null || sessionsPerWeek.getValue() == null
+                || sessionDuration.getValue() == null) {
+            showError(I18n.t("timetable.planning.requirement.required"));
+            return;
+        }
+        try {
+            TeachingRequirementDto request = editingRequirement == null
+                    ? new TeachingRequirementDto() : editingRequirement;
+            request.setName(requirementName.getValue().trim());
+            request.setSchoolYear(schoolYear);
+            request.setSchoolClass(hasClass ? requirementClass.getValue().getCode() : null);
+            request.setTeachingGroup(hasGroup ? requirementGroup.getValue().getCode() : null);
+            request.setSubject(requirementSubject.getValue().getCode());
+            request.setSessionsPerWeek(sessionsPerWeek.getValue());
+            request.setSessionDurationMinutes(sessionDuration.getValue());
+            request.setConsecutiveSlots(consecutiveSlots.getValue());
+            request.setPreferredPeriod(preferredPeriod.getValue());
+            request.setMaxSessionsPerDay(maxSessionsPerDay.getValue());
+            request.setRequiredRoomType(trimToNull(requiredRoomType.getValue()));
+            request.setRequiredRoomFeatures(parseCodes(requiredRoomFeatures.getValue()));
+            request.setCandidateTeacherCodes(candidateTeachers.getValue().stream()
+                    .map(TeacherMinDto::getCode).filter(StringUtils::hasText).sorted().toList());
+            if (editingRequirement == null) {
+                requireBody(requirementService.create(request), "create teaching requirement");
+            } else {
+                requireBody(requirementService.update(request.getId(), request), "update teaching requirement");
+            }
+            clearRequirementForm();
+            loadData();
+            showSuccess(I18n.t("timetable.planning.save.success"));
+        } catch (Exception exception) {
+            log.error("Failed to save teaching requirement for school year {}", schoolYear, exception);
+            showError(I18n.t("timetable.planning.save.error"));
+        }
+    }
+
+    private void editRequirement(TeachingRequirementDto requirement) {
+        editingRequirement = requirement;
+        requirementName.setValue(requirement.getName() == null ? "" : requirement.getName());
+        loadingRequirementTarget = true;
+        requirementClass.setValue(findClass(requirement.getSchoolClass()));
+        requirementGroup.setValue(findGroup(requirement.getTeachingGroup()));
+        loadingRequirementTarget = false;
+        updateTargetChoices(false);
+        requirementSubject.setValue(subjects.stream()
+                .filter(subject -> Objects.equals(subject.getCode(), requirement.getSubject()))
+                .findFirst().orElse(null));
+        sessionsPerWeek.setValue(requirement.getSessionsPerWeek());
+        sessionDuration.setValue(requirement.getSessionDurationMinutes());
+        consecutiveSlots.setValue(requirement.getConsecutiveSlots());
+        preferredPeriod.setValue(requirement.getPreferredPeriod());
+        maxSessionsPerDay.setValue(requirement.getMaxSessionsPerDay());
+        requiredRoomType.setValue(requirement.getRequiredRoomType() == null ? "" : requirement.getRequiredRoomType());
+        requiredRoomFeatures.setValue(requirement.getRequiredRoomFeatures() == null ? ""
+                : String.join(", ", requirement.getRequiredRoomFeatures()));
+        Set<String> selectedTeacherCodes = requirement.getCandidateTeacherCodes() == null
+                ? Set.of() : Set.copyOf(requirement.getCandidateTeacherCodes());
+        candidateTeachers.setValue(teachers.stream()
+                .filter(teacher -> selectedTeacherCodes.contains(teacher.getCode()))
+                .collect(java.util.stream.Collectors.toSet()));
+    }
+
+    private void clearRequirementForm() {
+        editingRequirement = null;
+        requirementName.clear();
+        loadingRequirementTarget = true;
+        requirementClass.clear();
+        requirementGroup.clear();
+        loadingRequirementTarget = false;
+        updateTargetChoices(false);
+        requirementSubject.clear();
+        sessionsPerWeek.clear();
+        sessionDuration.clear();
+        consecutiveSlots.clear();
+        preferredPeriod.clear();
+        maxSessionsPerDay.clear();
+        requiredRoomType.clear();
+        requiredRoomFeatures.clear();
+        candidateTeachers.clear();
+    }
+
+    private void saveProfile() {
+        if (profileTeacher.getValue() == null || !StringUtils.hasText(schoolYear)) {
+            showError(I18n.t("timetable.planning.profile.required"));
+            return;
+        }
+        if (workingDays.getValue() == null || workingDays.getValue().isEmpty()) {
+            showError(I18n.t("timetable.planning.profile.workingDays.required"));
+            return;
+        }
+        try {
+            TeacherPlanningProfileDto request = editingProfile == null
+                    ? new TeacherPlanningProfileDto() : editingProfile;
+            request.setTeacher(profileTeacher.getValue().getCode());
+            request.setSchoolYear(schoolYear);
+            request.setMaxWeeklyMinutes(maxWeeklyMinutes.getValue());
+            request.setMaxDailyMinutes(maxDailyMinutes.getValue());
+            request.setMaxDaysPerWeek(maxDaysPerWeek.getValue());
+            request.setMaxConsecutiveSessions(maxConsecutiveSessions.getValue());
+            String pattern = profileWeekPattern.getValue();
+            if (!StringUtils.hasText(pattern)) {
+                showError(I18n.t("timetable.planning.profile.required"));
+                return;
+            }
+            List<TeacherPlanningProfileDto.WorkingDay> updatedWorkingDays = new ArrayList<>();
+            if (request.getWorkingDays() != null) {
+                request.getWorkingDays().stream()
+                        .filter(day -> !pattern.equals(day.getWeekPattern()))
+                        .forEach(updatedWorkingDays::add);
+            }
+            Set<DayOfWeek> selectedDays = workingDays.getValue() == null
+                    ? Set.of() : workingDays.getValue();
+            for (DayOfWeek day : DayOfWeek.values()) {
+                updatedWorkingDays.add(new TeacherPlanningProfileDto.WorkingDay(
+                        pattern, day, selectedDays.contains(day)));
+            }
+            request.setWorkingDays(updatedWorkingDays);
+            request.setWeeklyRules(new ArrayList<>(weeklyRules));
+            request.setDatedUnavailabilities(new ArrayList<>(datedUnavailabilities));
+            if (editingProfile == null) {
+                requireBody(profileService.create(request), "create teacher planning profile");
+            } else {
+                requireBody(profileService.update(request.getId(), request),
+                        "update teacher planning profile");
+            }
+            clearProfileForm();
+            loadData();
+            showSuccess(I18n.t("timetable.planning.save.success"));
+        } catch (Exception exception) {
+            log.error("Failed to save teacher planning profile for school year {}", schoolYear, exception);
+            showError(I18n.t("timetable.planning.save.error"));
+        }
+    }
+
+    private void editProfile(TeacherPlanningProfileDto profile) {
+        editingProfile = profile;
+        profileTeacher.setValue(findTeacher(profile.getTeacher()));
+        maxWeeklyMinutes.setValue(profile.getMaxWeeklyMinutes());
+        maxDailyMinutes.setValue(profile.getMaxDailyMinutes());
+        maxDaysPerWeek.setValue(profile.getMaxDaysPerWeek());
+        maxConsecutiveSessions.setValue(profile.getMaxConsecutiveSessions());
+        weeklyRules = profile.getWeeklyRules() == null
+                ? new ArrayList<>() : new ArrayList<>(profile.getWeeklyRules());
+        datedUnavailabilities = profile.getDatedUnavailabilities() == null
+                ? new ArrayList<>() : new ArrayList<>(profile.getDatedUnavailabilities());
+        weeklyRulesGrid.setItems(weeklyRules);
+        datedUnavailabilitiesGrid.setItems(datedUnavailabilities);
+        profileWeekPattern.setValue("DEFAULT");
+        refreshWorkingDays();
+    }
+
+    private void clearProfileForm() {
+        editingProfile = null;
+        profileTeacher.clear();
+        maxWeeklyMinutes.clear();
+        maxDailyMinutes.clear();
+        maxDaysPerWeek.clear();
+        maxConsecutiveSessions.clear();
+        profileWeekPattern.setValue("DEFAULT");
+        workingDays.setValue(EnumSet.allOf(DayOfWeek.class));
+        weeklyRules = new ArrayList<>();
+        datedUnavailabilities = new ArrayList<>();
+        weeklyRulesGrid.setItems(weeklyRules);
+        datedUnavailabilitiesGrid.setItems(datedUnavailabilities);
+        ruleWeekPattern.setValue("DEFAULT");
+        ruleDay.clear();
+        ruleStart.clear();
+        ruleEnd.clear();
+        ruleType.clear();
+        ruleWeight.clear();
+        unavailabilityStartDate.clear();
+        unavailabilityEndDate.clear();
+        unavailabilityStartTime.clear();
+        unavailabilityEndTime.clear();
+    }
+
+    private void refreshWorkingDays() {
+        String pattern = profileWeekPattern.getValue();
+        if (!StringUtils.hasText(pattern)) {
+            workingDays.clear();
+            return;
+        }
+        List<TeacherPlanningProfileDto.WorkingDay> profileDays =
+                editingProfile == null ? null : editingProfile.getWorkingDays();
+        boolean hasPatternRules = profileDays != null && profileDays.stream()
+                .anyMatch(day -> pattern.equals(day.getWeekPattern())
+                        || (!"DEFAULT".equals(pattern) && "DEFAULT".equals(day.getWeekPattern())));
+        Set<DayOfWeek> selected = !hasPatternRules
+                ? EnumSet.allOf(DayOfWeek.class)
+                : profileDays.stream()
+                .filter(day -> pattern.equals(day.getWeekPattern())
+                        || (!"DEFAULT".equals(pattern) && "DEFAULT".equals(day.getWeekPattern())
+                        && profileDays.stream().noneMatch(rule -> pattern.equals(rule.getWeekPattern())
+                        && rule.getDayOfWeek() == day.getDayOfWeek())))
+                .filter(day -> Boolean.TRUE.equals(day.getWorking()))
+                .map(TeacherPlanningProfileDto.WorkingDay::getDayOfWeek)
+                .collect(java.util.stream.Collectors.toCollection(() -> EnumSet.noneOf(DayOfWeek.class)));
+        workingDays.setValue(selected);
+    }
+
+    private void addWeeklyRule() {
+        if (!StringUtils.hasText(ruleWeekPattern.getValue()) || ruleDay.getValue() == null
+                || ruleStart.getValue() == null || ruleEnd.getValue() == null
+                || !ruleStart.getValue().isBefore(ruleEnd.getValue()) || ruleType.getValue() == null
+                || (ruleType.getValue() == TeacherPlanningProfileDto.TimeRuleType.PREFERRED
+                && ruleWeight.getValue() == null)) {
+            showError(I18n.t("timetable.planning.profile.rule.invalid"));
+            return;
+        }
+        weeklyRules.add(new TeacherPlanningProfileDto.WeeklyRule(
+                ruleWeekPattern.getValue(), ruleDay.getValue(), ruleStart.getValue(), ruleEnd.getValue(),
+                ruleType.getValue(), ruleType.getValue() == TeacherPlanningProfileDto.TimeRuleType.PREFERRED
+                ? ruleWeight.getValue() : null));
+        weeklyRulesGrid.setItems(weeklyRules);
+        ruleDay.clear();
+        ruleStart.clear();
+        ruleEnd.clear();
+        ruleType.clear();
+        ruleWeight.clear();
+    }
+
+    private void addDatedUnavailability() {
+        LocalDate from = unavailabilityStartDate.getValue();
+        LocalDate until = unavailabilityEndDate.getValue();
+        LocalTime start = unavailabilityStartTime.getValue();
+        LocalTime end = unavailabilityEndTime.getValue();
+        if (from == null || until == null || from.isAfter(until)
+                || ((start == null) != (end == null))
+                || (start != null && !start.isBefore(end))) {
+            showError(I18n.t("timetable.planning.profile.unavailability.invalid"));
+            return;
+        }
+        datedUnavailabilities.add(new TeacherPlanningProfileDto.DatedUnavailability(from, until, start, end));
+        datedUnavailabilitiesGrid.setItems(datedUnavailabilities);
+        unavailabilityStartDate.clear();
+        unavailabilityEndDate.clear();
+        unavailabilityStartTime.clear();
+        unavailabilityEndTime.clear();
+    }
+
+    private void confirmDeleteProfile(TeacherPlanningProfileDto profile) {
+        confirmDelete(I18n.t("timetable.planning.profile.delete.confirm"), () -> {
+            requireSuccess(profileService.delete(profile.getId()), "delete teacher planning profile");
+            clearProfileForm();
+            loadData();
+            showSuccess(I18n.t("timetable.planning.delete.success"));
+        });
+    }
+
+    private void updateTargetChoices(boolean classChanged) {
+        if (loadingRequirementTarget) {
+            return;
+        }
+        if (classChanged && requirementClass.getValue() != null) {
+            requirementGroup.clear();
+        } else if (!classChanged && requirementGroup.getValue() != null) {
+            requirementClass.clear();
+        }
+    }
+
+    private void confirmDeleteGroup(TeachingGroupDto group) {
+        boolean inUse = requirements.stream()
+                .anyMatch(requirement -> Objects.equals(requirement.getTeachingGroup(), group.getCode()));
+        if (inUse) {
+            showError(I18n.t("timetable.planning.group.inUse"));
+            return;
+        }
+        confirmDelete(I18n.t("timetable.planning.group.delete.confirm"), () -> {
+            requireSuccess(groupService.delete(group.getId()), "delete teaching group");
+            clearGroupForm();
+            loadData();
+            showSuccess(I18n.t("timetable.planning.delete.success"));
+        });
+    }
+
+    private void confirmDeleteRequirement(TeachingRequirementDto requirement) {
+        confirmDelete(I18n.t("timetable.planning.requirement.delete.confirm"), () -> {
+            requireSuccess(requirementService.delete(requirement.getId()), "delete teaching requirement");
+            clearRequirementForm();
+            loadData();
+            showSuccess(I18n.t("timetable.planning.delete.success"));
+        });
+    }
+
+    private void confirmDelete(String message, Runnable deleteAction) {
+        Dialog dialog = new Dialog();
+        dialog.add(new Paragraph(message));
+        Button cancel = new Button(I18n.t("timetable.planning.action.cancel"), event -> dialog.close());
+        Button delete = new Button(I18n.t("timetable.planning.action.delete"), event -> {
+            try {
+                deleteAction.run();
+                dialog.close();
+            } catch (Exception exception) {
+                log.error("Failed to delete teaching planning data", exception);
+                showError(I18n.t("timetable.planning.delete.error"));
+            }
+        });
+        HorizontalLayout actions = new HorizontalLayout(cancel, delete);
+        actions.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+        dialog.add(actions);
+        dialog.open();
+    }
+
+    private String requirementTargetLabel(TeachingRequirementDto requirement) {
+        if (StringUtils.hasText(requirement.getSchoolClass())) {
+            SchoolClassMinDto schoolClass = findClass(requirement.getSchoolClass());
+            return schoolClass == null ? requirement.getSchoolClass() : classLabel(schoolClass);
+        }
+        if (StringUtils.hasText(requirement.getTeachingGroup())) {
+            TeachingGroupDto group = findGroup(requirement.getTeachingGroup());
+            return group == null ? requirement.getTeachingGroup() : group.getName();
+        }
+        return "";
+    }
+
+    private TeacherMinDto findTeacher(String code) {
+        return teachers.stream().filter(teacher -> Objects.equals(teacher.getCode(), code))
+                .findFirst().orElse(null);
+    }
+
+    private SchoolClassMinDto findClass(String code) {
+        return classes.stream().filter(schoolClass -> Objects.equals(schoolClass.getCode(), code))
+                .findFirst().orElse(null);
+    }
+
+    private TeachingGroupDto findGroup(String code) {
+        return groups.stream().filter(group -> Objects.equals(group.getCode(), code))
+                .findFirst().orElse(null);
+    }
+
+    private String formatCodes(List<String> codes, boolean resolveClassNames) {
+        if (codes == null || codes.isEmpty()) {
+            return "";
+        }
+        return codes.stream().map(code -> {
+            SchoolClassMinDto schoolClass = resolveClassNames ? findClass(code) : null;
+            return schoolClass == null ? code : classLabel(schoolClass);
+        }).collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    private static String classLabel(SchoolClassMinDto schoolClass) {
+        return schoolClass.getName() == null || schoolClass.getName().isBlank()
+                ? schoolClass.getCode() : schoolClass.getName() + " (" + schoolClass.getCode() + ")";
+    }
+
+    private static String teacherLabel(TeacherMinDto teacher) {
+        if (teacher == null) {
+            return "";
+        }
+        String code = teacher.getCode() == null ? "" : teacher.getCode();
+        if (teacher.getStaffRef() == null) {
+            return code;
+        }
+        String name = ((teacher.getStaffRef().getFirstName() == null ? "" :
+                teacher.getStaffRef().getFirstName()) + " "
+                + (teacher.getStaffRef().getLastName() == null ? "" :
+                teacher.getStaffRef().getLastName())).trim();
+        return name.isEmpty() ? code : name + " (" + code + ")";
+    }
+
+    private String weekPatternLabel(String pattern) {
+        return I18n.t("timetable.planning.profile.weekPattern." + pattern);
+    }
+
+    private static List<String> parseCodes(String value) {
+        if (!StringUtils.hasText(value)) {
+            return new ArrayList<>();
+        }
+        return java.util.Arrays.stream(value.split("[,;\\s]+"))
+                .map(String::trim)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .toList();
+    }
+
+    private static String trimToNull(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+
+    private static <T> List<T> requiredBody(ResponseEntity<List<T>> response, String resource) {
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalStateException("The server returned no " + resource + ".");
+        }
+        return response.getBody();
+    }
+
+    private static <T> T requireBody(ResponseEntity<T> response, String operation) {
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalStateException("The server returned no result for " + operation + ".");
+        }
+        return response.getBody();
+    }
+
+    private static void requireSuccess(ResponseEntity<?> response, String operation) {
+        if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+            throw new IllegalStateException("The server returned an error for " + operation + ".");
+        }
+    }
+
+    private void showSuccess(String message) {
+        Notification.show(message).addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+    }
+
+    private void showError(String message) {
+        Notification.show(message, 5000, Notification.Position.MIDDLE)
+                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+    }
+}

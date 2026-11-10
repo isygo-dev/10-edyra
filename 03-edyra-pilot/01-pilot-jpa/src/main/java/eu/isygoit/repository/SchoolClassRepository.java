@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface SchoolClassRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<SchoolClass, Long> {
@@ -17,6 +18,17 @@ public interface SchoolClassRepository extends JpaPagingAndSortingTenantAndCodeA
     @Query("select c from SchoolClass c where lower(c.tenant) = lower(:tenant) and lower(c.code) = lower(:code)")
     @Transactional(readOnly = true)
     Optional<SchoolClass> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
+
+    @Query("select c from SchoolClass c where lower(c.tenant) = lower(:tenant) " +
+            "and lower(c.schoolYear) = lower(:schoolYear)")
+    List<SchoolClass> findByTenantAndSchoolYear(@Param("tenant") String tenant,
+                                                @Param("schoolYear") String schoolYear);
+
+    @Query("select c from SchoolClass c where lower(c.tenant) = lower(:tenant) " +
+            "and lower(c.schoolYear) = lower(:schoolYear) and lower(c.code) in :codes")
+    List<SchoolClass> findByTenantYearAndCodes(@Param("tenant") String tenant,
+                                               @Param("schoolYear") String schoolYear,
+                                               @Param("codes") Set<String> normalizedCodes);
 
     @Query("SELECT COUNT(c) FROM SchoolClass c WHERE lower(c.tenant) = lower(:tenant) AND c.status = 'ACTIVE'")
     long countActiveByTenant(@Param("tenant") String tenant);

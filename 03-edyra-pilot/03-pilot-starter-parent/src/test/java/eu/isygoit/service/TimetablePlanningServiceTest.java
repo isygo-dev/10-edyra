@@ -26,6 +26,9 @@ class TimetablePlanningServiceTest {
     private TeacherRepository teachers;
     private RoomRepository rooms;
     private SchoolClassRepository schoolClasses;
+    private TeachingRequirementRepository requirements;
+    private TeachingGroupRepository groups;
+    private TeacherPlanningProfileRepository profiles;
     private TimetablePlanningService service;
 
     @BeforeEach
@@ -36,16 +39,23 @@ class TimetablePlanningServiceTest {
         rooms = mock(RoomRepository.class);
         schoolClasses = mock(SchoolClassRepository.class);
         StudentRepository students = mock(StudentRepository.class);
+        requirements = mock(TeachingRequirementRepository.class);
+        groups = mock(TeachingGroupRepository.class);
+        profiles = mock(TeacherPlanningProfileRepository.class);
         TimetableReplacementRequestRepository replacements = mock(TimetableReplacementRequestRepository.class);
         TimetableChangeHistoryRepository history = mock(TimetableChangeHistoryRepository.class);
         service = new TimetablePlanningService(timetables, slots, teachers, rooms, schoolClasses,
-                students, replacements, history);
+                students, requirements, groups, profiles, replacements, history);
 
         when(slots.findAllWithTimetableByTenant("school-a")).thenReturn(List.of());
         when(teachers.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(activeMathTeacher()));
         when(rooms.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(availableRoom()));
         when(schoolClasses.findByTenantAndCode("school-a", "CLASS-1"))
                 .thenReturn(Optional.of(activeClass()));
+        when(schoolClasses.findByTenantAndSchoolYear("school-a", "YEAR-1"))
+                .thenReturn(List.of(activeClass()));
+        when(profiles.findAllWithRulesByTenantAndSchoolYear("school-a", "YEAR-1"))
+                .thenReturn(List.of());
     }
 
     @Test
@@ -83,6 +93,41 @@ class TimetablePlanningServiceTest {
     }
 
     @Test
+    void alternatingWeekSlotsMayShareTheSameTimeAndResources() {
+        TimeTableSlot weekA = slot(1L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0));
+        weekA.setWeekPattern("A");
+        TimeTableSlot weekB = slot(2L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0));
+        weekB.setWeekPattern("B");
+
+        TimetableValidationDto result = service.validate("school-a", timetable(weekA, weekB));
+
+        assertTrue(result.isValid());
+        assertTrue(result.getConflicts().isEmpty());
+    }
+
+    @Test
+    void teacherNotQualifiedForClassLevelIsReported() {
+        Teacher teacher = activeMathTeacher();
+        SchoolLevel taughtLevel = new SchoolLevel();
+        taughtLevel.setCode("LEVEL-5");
+        teacher.setTeachingLevels(Set.of(taughtLevel));
+        when(teachers.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(teacher));
+        SchoolClass schoolClass = activeClass();
+        schoolClass.setSchoolLevel("LEVEL-6");
+        when(schoolClasses.findByTenantAndCode("school-a", "CLASS-1"))
+                .thenReturn(Optional.of(schoolClass));
+        TimeTable timetable = timetable(slot(1L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0)));
+
+        TimetableValidationDto result = service.validate("school-a", timetable);
+
+        assertTrue(result.getConflicts().stream()
+                .anyMatch(conflict -> "TEACHER_LEVEL".equals(conflict.getType())));
+    }
+
+    @Test
     void staffOnLeaveMakesAssignedTeacherUnavailable() {
         Teacher teacher = activeMathTeacher();
         teacher.getStaffRef().setStatus(IEnumStaffStatus.Types.ON_LEAVE);
@@ -95,6 +140,71 @@ class TimetablePlanningServiceTest {
         assertFalse(result.isValid());
         assertTrue(result.getConflicts().stream()
                 .anyMatch(conflict -> "TEACHER_UNAVAILABLE".equals(conflict.getType())));
+    }
+
+    @Test
+    void teacherWorkingDayAndRecurringUnavailabilityAreValidated() {
+        TeacherPlanningProfile profile = new TeacherPlanningProfile();
+        profile.setTeacher("TEACHER-1");
+        profile.setWorkingDays(Set.of(new TeacherWorkingDay("DEFAULT", DayOfWeek.MONDAY, false)));
+        profile.setWeeklyRules(Set.of(new TeacherWeeklyTimeRule("DEFAULT", DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(10, 0),
+                TeacherWeeklyTimeRule.Type.UNAVAILABLE, null)));
+        when(profiles.findAllWithRulesByTenantAndSchoolYear("school-a", "YEAR-1"))
+                .thenReturn(List.of(profile));
+        TimeTable timetable = timetable(slot(1L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0)));
+
+        TimetableValidationDto result = service.validate("school-a", timetable);
+
+        Set<String> types = result.getConflicts().stream()
+                .map(conflict -> conflict.getType()).collect(Collectors.toSet());
+        assertTrue(types.contains("TEACHER_WORKING_DAY"));
+        assertTrue(types.contains("TEACHER_RECURRING_UNAVAILABLE"));
+    }
+
+    @Test
+    void datedUnavailabilityAndTeacherWorkloadLimitsAreValidated() {
+        TeacherPlanningProfile profile = new TeacherPlanningProfile();
+        profile.setTeacher("TEACHER-1");
+        profile.setMaxWeeklyMinutes(30);
+        profile.setMaxDailyMinutes(30);
+        profile.setDatedUnavailabilities(Set.of(new TeacherDatedUnavailability(
+                LocalDate.of(2026, 9, 7), LocalDate.of(2026, 9, 7), null, null)));
+        when(profiles.findAllWithRulesByTenantAndSchoolYear("school-a", "YEAR-1"))
+                .thenReturn(List.of(profile));
+        TimeTable timetable = timetable(slot(1L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0)));
+        timetable.setStartDate(LocalDate.of(2026, 9, 7));
+        timetable.setEndDate(LocalDate.of(2026, 9, 7));
+
+        TimetableValidationDto result = service.validate("school-a", timetable);
+
+        Set<String> types = result.getConflicts().stream()
+                .map(conflict -> conflict.getType()).collect(Collectors.toSet());
+        assertTrue(types.contains("TEACHER_DATED_UNAVAILABLE"));
+        assertTrue(types.contains("TEACHER_WEEKLY_LIMIT"));
+        assertTrue(types.contains("TEACHER_DAILY_LIMIT"));
+    }
+
+    @Test
+    void linkedRequirementRejectsTeacherOutsideCandidateList() {
+        TeachingRequirement requirement = new TeachingRequirement();
+        requirement.setCode("REQ-1");
+        requirement.setSchoolYear("YEAR-1");
+        requirement.setSchoolClass("CLASS-1");
+        requirement.setSubject("MATH");
+        requirement.setCandidateTeacherCodes(List.of("TEACHER-2"));
+        when(requirements.findByTenantAndCode("school-a", "REQ-1"))
+                .thenReturn(Optional.of(requirement));
+        TimeTableSlot slot = slot(1L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0));
+        slot.setTeachingRequirement("REQ-1");
+
+        TimetableValidationDto result = service.validate("school-a", timetable(slot));
+
+        assertTrue(result.getConflicts().stream()
+                .anyMatch(conflict -> "TEACHER_NOT_CANDIDATE".equals(conflict.getType())));
     }
 
     @Test
@@ -189,10 +299,10 @@ class TimetablePlanningServiceTest {
     private Teacher activeMathTeacher() {
         Staff staff = new Staff();
         staff.setStatus(IEnumStaffStatus.Types.ACTIVE);
-        staff.setMainSubject("MATH");
         Teacher teacher = new Teacher();
         teacher.setCode("TEACHER-1");
         teacher.setStatus(IEnumTeacherStatus.Types.ACTIVE);
+        teacher.setMainSubject("MATH");
         teacher.setStaffRef(staff);
         return teacher;
     }
@@ -208,6 +318,7 @@ class TimetablePlanningServiceTest {
     private SchoolClass activeClass() {
         SchoolClass schoolClass = new SchoolClass();
         schoolClass.setCode("CLASS-1");
+        schoolClass.setSchoolYear("YEAR-1");
         schoolClass.setStatus(IEnumClassStatus.Types.ACTIVE);
         schoolClass.setMaxStudents(20);
         return schoolClass;

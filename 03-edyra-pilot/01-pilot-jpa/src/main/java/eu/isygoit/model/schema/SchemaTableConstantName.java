@@ -54,6 +54,16 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_TIME_TABLE_DAY_SCHEDULE = "T_TIME_TABLE_DAY_SCHEDULE";
     String T_TIME_TABLE_BREAKS = "T_TIME_TABLE_BREAKS";
     String T_SCHOOL_CALENDAR_EXCEPTION = "T_SCHOOL_CALENDAR_EXCEPTION";
+    String T_TEACHING_GROUP = "T_TEACHING_GROUP";
+    String T_TEACHING_GROUP_CLASSES = "T_TEACHING_GROUP_CLASSES";
+    String T_TEACHING_GROUP_STUDENTS = "T_TEACHING_GROUP_STUDENTS";
+    String T_TEACHING_REQUIREMENT = "T_TEACHING_REQUIREMENT";
+    String T_TEACHING_REQUIREMENT_ROOM_FEATURES = "T_TEACHING_REQUIREMENT_ROOM_FEATURES";
+    String T_TEACHING_REQUIREMENT_TEACHERS = "T_TEACHING_REQUIREMENT_TEACHERS";
+    String T_TEACHER_PLANNING_PROFILE = "T_TEACHER_PLANNING_PROFILE";
+    String T_TEACHER_PLANNING_WORKING_DAYS = "T_TEACHER_PLANNING_WORKING_DAYS";
+    String T_TEACHER_PLANNING_WEEKLY_RULES = "T_TEACHER_PLANNING_WEEKLY_RULES";
+    String T_TEACHER_PLANNING_DATED_UNAVAILABILITIES = "T_TEACHER_PLANNING_DATED_UNAVAILABILITIES";
     String T_TIME_TABLE_REPLACEMENT_REQUEST = "T_TIME_TABLE_REPLACEMENT_REQUEST";
     String T_TIME_TABLE_CHANGE_HISTORY = "T_TIME_TABLE_CHANGE_HISTORY";
     String T_ROOM = "T_ROOM";
@@ -143,12 +153,16 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     /* ================================================================
      * Staff element / join collections
      * ================================================================ */
-    String T_STAFF_TRAININGS = "T_STAFF_TRAININGS";
-    String T_STAFF_SECONDARY_SUBJECTS = "T_STAFF_SECONDARY_SUBJECTS";
-    String T_STAFF_TEACHING_LEVELS = "T_STAFF_TEACHING_LEVELS";
-    String T_STAFF_LANGUAGES = "T_STAFF_LANGUAGES";
+     String T_STAFF_TRAININGS = "T_STAFF_TRAININGS";
+     String T_STAFF_LANGUAGES = "T_STAFF_LANGUAGES";
     String T_STAFF_CERTIFICATIONS = "T_STAFF_CERTIFICATIONS";
     String T_STAFF_SKILLS = "T_STAFF_SKILLS";
+
+    /* ================================================================
+     * Teacher ↔ Subject
+     * ================================================================ */
+    String T_TEACHER_SECONDARY_SUBJECTS = "T_TEACHER_SECONDARY_SUBJECTS";
+     String T_TEACHER_TEACHING_LEVELS = "T_TEACHER_TEACHING_LEVELS";
 
     /* ================================================================
      * Student family

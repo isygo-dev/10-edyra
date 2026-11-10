@@ -223,47 +223,6 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_REMAINING_LEAVE_DAYS)
     private Integer remainingLeaveDays;
 
-    /* ==================================================================
-     * Teaching / academic profile — main subject (write + read)
-     * ================================================================== */
-
-    @Column(name = SchemaColumnConstantName.C_MAIN_SUBJECT, length = SchemaConstantSize.CODE)
-    private String mainSubject;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-            name = SchemaColumnConstantName.C_MAIN_SUBJECT,
-            referencedColumnName = SchemaColumnConstantName.C_CODE,
-            insertable = false,
-            updatable = false,
-            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_STAFF_REF_MAIN_SUBJECT)
-    )
-    private Subject mainSubjectRef;
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = SchemaTableConstantName.T_STAFF_SECONDARY_SUBJECTS,
-            joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STAFF,
-                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SEC_SUBJECTS_REF_STAFF)),
-            inverseJoinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_SUBJECT,
-                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SEC_SUBJECTS_REF_SUBJECT))
-    )
-    private List<Subject> secondarySubjects;
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = SchemaTableConstantName.T_STAFF_TEACHING_LEVELS,
-            joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STAFF,
-                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LEVELS_REF_STAFF)),
-            inverseJoinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_SCHOOL_LEVEL,
-                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_LEVELS_REF_SCHOOL_LEVEL))
-    )
-    private List<SchoolLevel> teachingLevels;
-
     @ElementCollection
     @CollectionTable(
             name = SchemaTableConstantName.T_STAFF_LANGUAGES,

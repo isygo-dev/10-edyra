@@ -25,6 +25,8 @@ import java.time.LocalTime;
                 @Index(name = SchemaIndexConstantName.IDX_SLOT_TIME_TABLE, columnList = SchemaColumnConstantName.C_TIME_TABLE),
                 @Index(name = SchemaIndexConstantName.IDX_SLOT_SUBJECT, columnList = SchemaColumnConstantName.C_SUBJECT),
                 @Index(name = SchemaIndexConstantName.IDX_SLOT_TEACHER, columnList = SchemaColumnConstantName.C_TEACHER),
+                @Index(name = SchemaIndexConstantName.IDX_SLOT_TEACHING_REQUIREMENT,
+                        columnList = SchemaColumnConstantName.C_TEACHING_REQUIREMENT),
                 @Index(name = SchemaIndexConstantName.IDX_SLOT_ROOM, columnList = SchemaColumnConstantName.C_ROOM)
         })
 public class TimeTableSlot extends AuditableEntity<Long>
@@ -52,6 +54,9 @@ public class TimeTableSlot extends AuditableEntity<Long>
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_DAY_OF_WEEK, nullable = false)
     private DayOfWeek dayOfWeek;
+
+    @Column(name = SchemaColumnConstantName.C_WEEK_PATTERN, length = 20)
+    private String weekPattern = "DEFAULT";
 
     @Column(name = SchemaColumnConstantName.C_START_TIME, nullable = false)
     private LocalTime startTime;
@@ -105,6 +110,16 @@ public class TimeTableSlot extends AuditableEntity<Long>
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_SUBJECT))
     private Subject subjectRef;
+
+    @Column(name = SchemaColumnConstantName.C_TEACHING_REQUIREMENT, length = SchemaConstantSize.CODE)
+    private String teachingRequirement;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = SchemaColumnConstantName.C_TEACHING_REQUIREMENT,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            insertable = false, updatable = false,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_TEACHING_REQUIREMENT))
+    private TeachingRequirement teachingRequirementRef;
 
     /* ==================================================================
      * Teacher — codifiable → write column String, ref targets C_CODE

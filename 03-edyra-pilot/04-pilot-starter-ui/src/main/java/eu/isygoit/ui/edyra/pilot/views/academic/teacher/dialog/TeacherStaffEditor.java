@@ -35,7 +35,6 @@ import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -54,21 +53,12 @@ import java.util.stream.Collectors;
  *       ({@link MultiSelectComboBox} with custom values allowed), matching the
  *       {@code List<String>} shape they have on {@link StaffDto}.
  *       <b>Languages</b> stays enum chips over {@link IEnumLanguage.Types}.</li>
- *   <li><b>Main subject</b> is a single-select picker; <b>secondary subjects</b>
- *       and <b>teaching levels</b> are multi-select pickers.</li>
  *   <li><b>Staff category</b>, <b>job title</b> and <b>grade</b> are annex-backed
  *       pickers ({@link AnnexPickers}) fed respectively from
  *       {@code STAFFCAT}, {@code STAFFJOB} and {@code STAFFGRADE}. A brand-new
  *       value entered by the user is persisted to the annex with the current
  *       UI language.</li>
  * </ul>
- *
- * <p><b>Per-level subject data.</b> Following the Subject redesign,
- * {@link SubjectMinDto} carries only catalogue fields — {@code weeklyHours}
- * and {@code coefficient} live on {@link SubjectForLevelDto} and are managed
- * in the Subject editor, never here. The {@code mainSubjectRef} /
- * {@code secondarySubjects} written by this form are display-only references
- * with those two fields null.
  *
  * <p>Lookup APIs are resolved through {@link SpringContextUtil} — the dialog
  * constructors keep their existing signatures.
@@ -82,8 +72,6 @@ final class TeacherStaffEditor {
 
     private final DepartmentServiceApi departmentLookupApi = SpringContextUtil.getBean(DepartmentServiceApi.class);
     private final ServiceServiceApi serviceLookupApi = SpringContextUtil.getBean(ServiceServiceApi.class);
-    private final SubjectServiceApi subjectServiceApi = SpringContextUtil.getBean(SubjectServiceApi.class);
-    private final SchoolLevelServiceApi levelServiceApi = SpringContextUtil.getBean(SchoolLevelServiceApi.class);
     private final AnnexServiceApi annexService = SpringContextUtil.getBean(AnnexServiceApi.class);
 
     private final TextField code = new TextField(I18n.t("staff.field.code"));
@@ -126,11 +114,6 @@ final class TeacherStaffEditor {
     private final NumberField fte = new NumberField(I18n.t("staff.field.fte"));
     private final TextField workSchedule = new TextField(I18n.t("staff.field.workSchedule"));
     private final NumberField remainingLeave = new NumberField(I18n.t("staff.field.remainingLeave"));
-    private final ComboBox<SubjectMinDto> mainSubject = new ComboBox<>(I18n.t("staff.field.mainSubject"));
-    private final MultiSelectComboBox<SubjectMinDto> secondarySubjects =
-            new MultiSelectComboBox<>(I18n.t("staff.field.secondarySubjects"));
-    private final MultiSelectComboBox<SchoolLevelMinDto> teachingLevels =
-            new MultiSelectComboBox<>(I18n.t("staff.field.teachingLevels"));
     private final MultiSelectComboBox<IEnumLanguage.Types> languages =
             new MultiSelectComboBox<>(I18n.t("staff.field.languages"));
     /* Free-value chips */
@@ -197,43 +180,6 @@ final class TeacherStaffEditor {
     private static String label(String code, String name) {
         if (name != null && !name.isBlank()) return name;
         return code == null ? "" : code;
-    }
-
-    private static <T> void selectByCode(ComboBox<T> combo, String code, Function<T, String> codeFn) {
-        if (code == null || code.isBlank()) {
-            combo.clear();
-            return;
-        }
-        combo.getListDataView().getItems()
-                .filter(i -> code.equals(codeFn.apply(i)))
-                .findFirst()
-                .ifPresentOrElse(combo::setValue, combo::clear);
-    }
-
-    /**
-     * Widens a picker item to a {@link SubjectDto}.
-     *
-     * <p>{@code weeklyHours} and {@code coefficient} are <b>not</b> copied —
-     * they were removed from {@link SubjectMinDto} when the per-level plan
-     * moved to {@link SubjectForLevelDto}. They are only meaningful for a
-     * (subject, level) pair, never for a standalone catalogue reference.
-     */
-    private static SubjectDto toSubjectDto(SubjectMinDto s) {
-        if (s == null) return null;
-        if (s instanceof SubjectDto dto) return dto;
-        return SubjectDto.builder()
-                .id(s.getId()).code(s.getCode()).name(s.getName())
-                .category(s.getCategory()).status(s.getStatus())
-                .build();
-    }
-
-    private static SchoolLevelDto toLevelDto(SchoolLevelMinDto l) {
-        if (l == null) return null;
-        if (l instanceof SchoolLevelDto dto) return dto;
-        return SchoolLevelDto.builder()
-                .id(l.getId()).code(l.getCode()).name(l.getName())
-                .cycle(l.getCycle()).orderIndex(l.getOrderIndex()).status(l.getStatus())
-                .build();
     }
 
     private static void configureChips(MultiSelectComboBox<String> field) {
@@ -368,21 +314,6 @@ final class TeacherStaffEditor {
         staff.setWorkSchedule(workSchedule.getValue());
         staff.setRemainingLeaveDays(remainingLeave.getValue() == null ? null : remainingLeave.getValue().intValue());
 
-        SubjectMinDto main = mainSubject.getValue();
-        staff.setMainSubject(main == null ? null : main.getCode());
-        staff.setMainSubjectRef(main == null ? null : toSubjectDto(main));
-        staff.setSecondarySubjects(secondarySubjects.getValue() == null || secondarySubjects.getValue().isEmpty()
-                ? List.of()
-                : secondarySubjects.getValue().stream()
-                .map(TeacherStaffEditor::toSubjectDto)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList()));
-        staff.setTeachingLevels(teachingLevels.getValue() == null || teachingLevels.getValue().isEmpty()
-                ? List.of()
-                : teachingLevels.getValue().stream()
-                .map(TeacherStaffEditor::toLevelDto)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList()));
         staff.setLanguages(languages.getValue() == null ? List.of() : List.copyOf(languages.getValue()));
 
         // Free-value chips → List<String> on the DTO
@@ -485,20 +416,6 @@ final class TeacherStaffEditor {
         manager.setItemLabelGenerator(this::managerLabel);
         manager.setClearButtonVisible(true);
 
-        // Teaching pickers
-        List<SubjectMinDto> subjects = loadSubjects();
-        mainSubject.setItems(subjects);
-        mainSubject.setItemLabelGenerator(s -> label(s.getCode(), s.getName()));
-        mainSubject.setClearButtonVisible(true);
-
-        secondarySubjects.setItems(subjects);
-        secondarySubjects.setItemLabelGenerator(s -> label(s.getCode(), s.getName()));
-        secondarySubjects.setClearButtonVisible(true);
-
-        teachingLevels.setItems(loadLevels());
-        teachingLevels.setItemLabelGenerator(l -> label(l.getCode(), l.getName()));
-        teachingLevels.setClearButtonVisible(true);
-
         // Languages — enum chips
         languages.setItems(IEnumLanguage.Types.values());
         languages.setItemLabelGenerator(value -> I18n.t("language." + value.name()));
@@ -538,28 +455,6 @@ final class TeacherStaffEditor {
             return items == null ? List.of() : items;
         } catch (Exception e) {
             log.warn("Failed to load services for staff editor", e);
-            return List.of();
-        }
-    }
-
-    private List<SubjectMinDto> loadSubjects() {
-        if (subjectServiceApi == null) return List.of();
-        try {
-            List<SubjectMinDto> items = subjectServiceApi.findAllList().getBody();
-            return items == null ? List.of() : items;
-        } catch (Exception e) {
-            log.warn("Failed to load subjects for staff editor", e);
-            return List.of();
-        }
-    }
-
-    private List<SchoolLevelMinDto> loadLevels() {
-        if (levelServiceApi == null) return List.of();
-        try {
-            List<SchoolLevelMinDto> items = levelServiceApi.findAllList().getBody();
-            return items == null ? List.of() : items;
-        } catch (Exception e) {
-            log.warn("Failed to load school levels for staff editor", e);
             return List.of();
         }
     }
@@ -663,10 +558,8 @@ final class TeacherStaffEditor {
     private Component teachingTab() {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("teacher.tab.teaching"), VaadinIcon.ACADEMY_CAP);
         FormLayout form = PilotDialogLayout.responsiveForm();
-        form.add(mainSubject, secondarySubjects);
-        form.add(teachingLevels, languages);
-        form.add(certifications, skills);
-        form.add(trainings, 2);
+        form.add(languages, certifications);
+        form.add(skills, trainings);
         form.add(qualifications, 2);
         form.add(notes, 2);
         section.add(form);
@@ -800,9 +693,6 @@ final class TeacherStaffEditor {
         remainingLeave.setValue(staff.getRemainingLeaveDays() == null
                 ? null : staff.getRemainingLeaveDays().doubleValue());
 
-        selectMainSubject(staff);
-        selectSecondarySubjects(staff.getSecondarySubjects());
-        selectTeachingLevels(staff.getTeachingLevels());
         languages.setValue(staff.getLanguages() == null
                 ? new HashSet<>() : new HashSet<>(staff.getLanguages()));
 
@@ -905,51 +795,4 @@ final class TeacherStaffEditor {
         return StaffMinDto.builder().id(id).build();
     }
 
-    private void selectMainSubject(StaffDto staff) {
-        SubjectDto ref = staff.getMainSubjectRef();
-        String code = ref != null ? ref.getCode() : staff.getMainSubject();
-        selectByCode(mainSubject, code, SubjectMinDto::getCode);
-    }
-
-    private void selectSecondarySubjects(List<SubjectDto> current) {
-        if (current == null || current.isEmpty()) {
-            secondarySubjects.clear();
-            return;
-        }
-        List<SubjectMinDto> items = new ArrayList<>(secondarySubjects.getListDataView().getItems().toList());
-        Set<SubjectMinDto> matches = new LinkedHashSet<>();
-        for (SubjectDto s : current) {
-            SubjectMinDto match = items.stream()
-                    .filter(i -> Objects.equals(i.getCode(), s.getCode()))
-                    .findFirst().orElse(null);
-            if (match == null) {
-                match = toSubjectDto(s);
-                if (match != null) items.add(match);
-            }
-            if (match != null) matches.add(match);
-        }
-        secondarySubjects.setItems(items);
-        secondarySubjects.setValue(matches);
-    }
-
-    private void selectTeachingLevels(List<SchoolLevelDto> current) {
-        if (current == null || current.isEmpty()) {
-            teachingLevels.clear();
-            return;
-        }
-        List<SchoolLevelMinDto> items = new ArrayList<>(teachingLevels.getListDataView().getItems().toList());
-        Set<SchoolLevelMinDto> matches = new LinkedHashSet<>();
-        for (SchoolLevelDto l : current) {
-            SchoolLevelMinDto match = items.stream()
-                    .filter(i -> Objects.equals(i.getCode(), l.getCode()))
-                    .findFirst().orElse(null);
-            if (match == null) {
-                match = toLevelDto(l);
-                if (match != null) items.add(match);
-            }
-            if (match != null) matches.add(match);
-        }
-        teachingLevels.setItems(items);
-        teachingLevels.setValue(matches);
-    }
 }
