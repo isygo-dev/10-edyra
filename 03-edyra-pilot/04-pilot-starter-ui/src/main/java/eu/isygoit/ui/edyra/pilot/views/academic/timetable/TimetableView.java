@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasComponents;
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -42,7 +43,9 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.util.UriUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -128,12 +131,15 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             I18n.t("timetable.replacement.request.button"), new Icon(VaadinIcon.EXCHANGE));
     private final Button reviewReplacementsButton = new Button(
             I18n.t("timetable.replacement.review.button"), new Icon(VaadinIcon.CLIPBOARD_CHECK));
+    private final Button configureTimeTableButton = new Button(
+            I18n.t("timetable.configuration.open"), new Icon(VaadinIcon.COG));
 
     // ─── State ─────────────────────────────────────────────────────
     private WeeklyTableGrid<TimetableSlotDto> timetableGrid;
     private TimetableDto currentTimetable;
     private List<SchoolYearMinDto> allSchoolYears = new ArrayList<>();
     private List<SchoolClassMinDto> allClasses = new ArrayList<>();
+    private String requestedSchoolYear;
 
     @Autowired
     public TimetableView(TimeTableServiceApi timetableService,
@@ -179,7 +185,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         add(panel, refreshFab);
 
-        loadSchoolYears();
     }
 
     /* ==================================================================
@@ -423,9 +428,21 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         reviewReplacementsButton.setVisible(false);
         reviewReplacementsButton.addClickListener(e -> openReplacementReviewDialog());
 
+        configureTimeTableButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        configureTimeTableButton.addClickListener(event -> {
+            SchoolYearMinDto selectedYear = schoolYearCombo.getValue();
+            if (selectedYear == null || selectedYear.getCode() == null) {
+                Notification.show(I18n.t("timetable.configuration.selectSchoolYear"))
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                return;
+            }
+            String year = UriUtils.encodeQueryParam(selectedYear.getCode(), StandardCharsets.UTF_8);
+            getUI().ifPresent(ui -> ui.navigate("edyra-pilot/timetable-configuration?schoolYear=" + year));
+        });
+
         HorizontalLayout actions = new HorizontalLayout(
                 createSlotButton, publishButton, closeVersionButton,
-                requestReplacementButton, reviewReplacementsButton);
+                requestReplacementButton, reviewReplacementsButton, configureTimeTableButton);
         actions.setSpacing(true);
         actions.setPadding(false);
         actions.setAlignItems(FlexComponent.Alignment.END);
@@ -462,11 +479,14 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             schoolYearCombo.setItems(allSchoolYears);
 
             if (!allSchoolYears.isEmpty()) {
-                // Prefer the active year if there is one.
                 SchoolYearMinDto defaultYear = allSchoolYears.stream()
+                        .filter(sy -> requestedSchoolYear != null
+                                && requestedSchoolYear.equals(sy.getCode()))
+                        .findFirst()
+                        .orElseGet(() -> allSchoolYears.stream()
                         .filter(sy -> Boolean.TRUE.equals(sy.getStatus()))
                         .findFirst()
-                        .orElse(allSchoolYears.get(0));
+                        .orElse(allSchoolYears.get(0)));
                 schoolYearCombo.setValue(defaultYear);
             }
         } catch (Exception e) {
@@ -1055,5 +1075,13 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
     @Override
     public String getPageTitle() {
         return I18n.t("timetable.view.title");
+    }
+
+    @Override
+    protected void onAttach(AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+        requestedSchoolYear = attachEvent.getUI().getInternals().getActiveViewLocation()
+                .getQueryParameters().getSingleParameter("schoolYear").orElse(null);
+        loadSchoolYears();
     }
 }

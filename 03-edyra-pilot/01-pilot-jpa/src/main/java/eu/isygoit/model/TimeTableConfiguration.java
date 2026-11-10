@@ -36,10 +36,15 @@ import static eu.isygoit.model.schema.SchemaColumnConstantName.C_SITE_SCOPE_KEY;
         name = SchemaTableConstantName.T_TIME_TABLE_CONFIGURATION,
         uniqueConstraints = {
                 @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_TIME_TABLE_CONFIG_TENANT_CODE,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+                @UniqueConstraint(
+                        name = SchemaUcConstantName.UC_TIME_TABLE_CONFIG_CODE,
+                        columnNames = SchemaColumnConstantName.C_CODE),
+                @UniqueConstraint(
                         name = SchemaUcConstantName.UC_TIME_TABLE_CONFIG_YEAR_SITE_SCOPE,
                         columnNames = {
                                 SchemaColumnConstantName.C_TENANT,
-                                SchemaColumnConstantName.C_CODE,
                                 SchemaColumnConstantName.C_SCHOOL_YEAR,
                                 C_SITE_SCOPE_KEY
                         })
