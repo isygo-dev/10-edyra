@@ -207,6 +207,13 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_DAY_OF_WEEK = "DAY_OF_WEEK";
     String C_START_TIME = "START_TIME";
     String C_END_TIME = "END_TIME";
+    String C_TIME_TABLE_CONFIGURATION = "TIME_TABLE_CONFIGURATION";
+    String C_WEEK_PATTERN = "WEEK_PATTERN";
+    String C_SLOT_DURATION_MINUTES = "SLOT_DURATION_MINUTES";
+    String C_BREAK_TYPE = "BREAK_TYPE";
+    String C_DAY_SCHEDULE = "DAY_SCHEDULE";
+    String C_CALENDAR_EXCEPTION_TYPE = "CALENDAR_EXCEPTION_TYPE";
+    String C_EXCEPTION_DATE = "EXCEPTION_DATE";
     String C_SLOT_ID = "SLOT_ID";
     String C_PREVIOUS_TEACHER = "PREVIOUS_TEACHER";
     String C_NEW_TEACHER = "NEW_TEACHER";
@@ -502,6 +509,7 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_JOB_TITLE = "JOB_TITLE";
     String C_GRADE = "GRADE";
     String C_SITE = "SITE";
+    String C_SITE_SCOPE_KEY = "SITE_SCOPE_KEY";
     String C_MANAGER = "MANAGER ";
 
     /* ================================================================

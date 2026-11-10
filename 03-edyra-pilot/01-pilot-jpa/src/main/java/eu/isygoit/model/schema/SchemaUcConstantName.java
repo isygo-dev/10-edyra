@@ -98,6 +98,10 @@ public interface SchemaUcConstantName extends ComSchemaUcConstantName {
     String UC_TEACHER_CODE = "UC_TEACHER_CODE";
     String UC_SURVEY_CODE = "UC_SURVEY_CODE";
     String UC_TIME_TABLE_CODE = "UC_TIME_TABLE_CODE";
+    String UC_TIME_TABLE_CONFIG_TENANT_CODE = "UC_TIME_TABLE_CONFIG_TENANT_CODE";
+    String UC_TIME_TABLE_CONFIG_CODE = "UC_TIME_TABLE_CONFIG_CODE";
+    String UC_TIME_TABLE_CONFIG_YEAR_SITE_SCOPE = "UC_TIME_TABLE_CONFIG_YEAR_SITE_SCOPE";
+    String UC_TIME_TABLE_DAY_PATTERN_DAY = "UC_TIME_TABLE_DAY_PATTERN_DAY";
 
     /* ================================================================
      * Institution family
