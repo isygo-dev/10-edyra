@@ -212,6 +212,7 @@ public class TimeTableConfigurationService
                 throw new BadRequestException("Each weekly pattern must contain at least one active day.");
             }
         }
+        validateSlotFitsEveryActiveDay(request.getSlotDurationMinutes(), schedules);
 
         List<TimeTableConfigurationDto.CalendarException> exceptions =
                 request.getExceptions() == null ? List.of() : request.getExceptions();
@@ -221,6 +222,36 @@ public class TimeTableConfigurationService
                 throw new BadRequestException("Calendar exceptions must have unique dates within the selected scope.");
             }
             rejectViolations(toExceptionEntity(exception, "validation", "validation", null));
+        }
+    }
+
+    /**
+     * Rejects an active day in which no teaching period (opening hours minus breaks) can hold one slot: the Plan
+     * request factory would otherwise refuse the whole generation later with a much less specific message.
+     * Hours and breaks are already known to be valid and non-overlapping here ({@code isScheduleValid}).
+     */
+    private void validateSlotFitsEveryActiveDay(int slotMinutes,
+                                                List<TimeTableConfigurationDto.DaySchedule> schedules) {
+        for (TimeTableConfigurationDto.DaySchedule schedule : schedules) {
+            if (!Boolean.TRUE.equals(schedule.getActive())) {
+                continue;
+            }
+            java.time.LocalTime cursor = schedule.getStartTime();
+            long longest = 0;
+            List<TimeTableConfigurationDto.BreakPeriod> breaks = schedule.getBreaks() == null
+                    ? List.of()
+                    : schedule.getBreaks().stream()
+                            .sorted(Comparator.comparing(TimeTableConfigurationDto.BreakPeriod::getStartTime))
+                            .toList();
+            for (TimeTableConfigurationDto.BreakPeriod dayBreak : breaks) {
+                longest = Math.max(longest, java.time.Duration.between(cursor, dayBreak.getStartTime()).toMinutes());
+                cursor = dayBreak.getEndTime();
+            }
+            longest = Math.max(longest, java.time.Duration.between(cursor, schedule.getEndTime()).toMinutes());
+            if (longest < slotMinutes) {
+                throw new BadRequestException("No teaching period on " + schedule.getDayOfWeek()
+                        + " is long enough for a " + slotMinutes + "-minute slot.");
+            }
         }
     }
 

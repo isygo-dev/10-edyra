@@ -314,7 +314,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                     generateButton.setEnabled(true);
                     if (failure != null) {
                         log.error("Failed to submit timetable generation for school year {}", schoolYear, failure);
-                        showPlanError();
+                        showPlanError(failure);
                         return;
                     }
                     updatePlanRun(run);
@@ -335,7 +335,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                     refreshPlanButton.setEnabled(true);
                     if (failure != null) {
                         log.error("Failed to refresh timetable Plan run {}", planRunId, failure);
-                        showPlanError();
+                        showPlanError(failure);
                         return;
                     }
                     updatePlanRun(run);
@@ -367,8 +367,32 @@ public class TeachingPlanningSection extends VerticalLayout {
         }
     }
 
-    private void showPlanError() {
-        Notification.show(I18n.t("timetable.planning.generation.error"), 5000,
+    private static final java.util.regex.Pattern SERVER_MESSAGE = java.util.regex.Pattern.compile(
+            "\"(?:message|detail)\"\\s*:\\s*\"([^\"]+)\"|BAD_REQUEST \"([^\"]+)\"|CONFLICT \"([^\"]+)\"");
+
+    /** The server's own explanation (e.g. "No available room matches teaching requirement X"), when present. */
+    private static String serverDetail(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+            String message = cause.getMessage();
+            if (message == null) {
+                continue;
+            }
+            java.util.regex.Matcher matcher = SERVER_MESSAGE.matcher(message);
+            if (matcher.find()) {
+                for (int group = 1; group <= matcher.groupCount(); group++) {
+                    if (matcher.group(group) != null) {
+                        return matcher.group(group);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private void showPlanError(Throwable failure) {
+        String detail = serverDetail(failure);
+        Notification.show(detail == null ? I18n.t("timetable.planning.generation.error")
+                : I18n.t("timetable.planning.generation.error.detail", detail), 8000,
                 Notification.Position.MIDDLE).addThemeVariants(NotificationVariant.LUMO_ERROR);
     }
 
