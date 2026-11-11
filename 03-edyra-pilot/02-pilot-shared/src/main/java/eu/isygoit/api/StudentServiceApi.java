@@ -28,4 +28,12 @@ public interface StudentServiceApi extends IMappedCrudApi<Long, StudentMinDto, S
             content = @Content(schema = @Schema(implementation = AddressMapDto.class)))
     @GetMapping(path = "/locations", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<List<AddressMapDto>> getStudentLocations();
+
+    @Operation(summary = "List the active students of some classes",
+            description = "Code, name and class of every active student enrolled in one of the given classes "
+                    + "(class business codes), ordered by last name, first name. Feeds pick-lists; a student in "
+                    + "several of the classes appears once per class.")
+    @GetMapping(path = "/lookup", produces = MediaType.APPLICATION_JSON_VALUE)
+    List<eu.isygoit.dto.data.StudentLookupDto> lookupByClasses(
+            @org.springframework.web.bind.annotation.RequestParam("classes") List<String> classes);
 }

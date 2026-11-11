@@ -171,7 +171,7 @@ public class TimetablePlanRequestFactory {
         Map<String, TeacherPlanningProfile> profilesByTeacher = indexByCode(
                 profileRepository.findAllWithRulesByTenantAndSchoolYear(tenant, year.getCode()),
                 TeacherPlanningProfile::getTeacher);
-        validateSupportedPlanningRules(requirements, profilesByTeacher.values());
+        validateSupportedPlanningRules(requirements, profilesByTeacher.values(), dayPlans.size());
         Map<String, Teacher> teachersByCode = indexByCode(
                 teacherRepository.findScheduleCandidatesByTenant(tenant), Teacher::getCode);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant).stream()
@@ -322,21 +322,37 @@ public class TimetablePlanRequestFactory {
                 constraints, List.of(), options, null);
     }
 
+    /**
+     * Refuses the planning rules the generated week cannot honor, naming the offenders so they can be fixed.
+     * Rules that cannot change the outcome are accepted: one consecutive slot, a daily limit that is not below the
+     * weekly session count, and a weekly day limit that covers every school day. The default suggestions use exactly
+     * those values.
+     */
     private void validateSupportedPlanningRules(List<TeachingRequirement> requirements,
-                                                Collection<TeacherPlanningProfile> profiles) {
-        boolean hasUnsupportedRequirementRule = requirements.stream().anyMatch(requirement ->
-                requirement.getConsecutiveSlots() != null
+                                                Collection<TeacherPlanningProfile> profiles,
+                                                int schoolDays) {
+        List<String> requirementCodes = requirements.stream()
+                .filter(requirement -> requirement.getConsecutiveSlots() != null && requirement.getConsecutiveSlots() > 1
                         || requirement.getPreferredPeriod() != null
-                        || requirement.getMaxSessionsPerDay() != null);
-        boolean hasUnsupportedProfileRule = profiles.stream().anyMatch(profile ->
-                profile.getMaxDaysPerWeek() != null
+                        || requirement.getMaxSessionsPerDay() != null && requirement.getSessionsPerWeek() != null
+                        && requirement.getMaxSessionsPerDay() < requirement.getSessionsPerWeek())
+                .map(TeachingRequirement::getCode)
+                .toList();
+        List<String> teacherCodes = profiles.stream()
+                .filter(profile -> profile.getMaxDaysPerWeek() != null && profile.getMaxDaysPerWeek() < schoolDays
                         || profile.getMaxConsecutiveSessions() != null
                         || profile.getWeeklyRules() != null
                         && profile.getWeeklyRules().stream().anyMatch(rule -> rule != null
-                        && rule.getType() == TeacherWeeklyTimeRule.Type.PREFERRED));
-        if (hasUnsupportedRequirementRule || hasUnsupportedProfileRule) {
-            throw badRequest("Plan generation cannot honor configured consecutive-session, preferred-period, "
-                    + "daily-session, max-days, or preference rules; clear these rules before generating.");
+                        && rule.getType() == TeacherWeeklyTimeRule.Type.PREFERRED))
+                .map(TeacherPlanningProfile::getTeacher)
+                .toList();
+        if (!requirementCodes.isEmpty() || !teacherCodes.isEmpty()) {
+            throw badRequest("Plan generation cannot honor consecutive-session, preferred-period, daily-session, "
+                    + "max-days or preference rules; clear them before generating."
+                    + (requirementCodes.isEmpty() ? "" : " Teaching requirements: "
+                    + String.join(", ", requirementCodes) + ".")
+                    + (teacherCodes.isEmpty() ? "" : " Teacher planning profiles: "
+                    + String.join(", ", teacherCodes) + "."));
         }
     }
 

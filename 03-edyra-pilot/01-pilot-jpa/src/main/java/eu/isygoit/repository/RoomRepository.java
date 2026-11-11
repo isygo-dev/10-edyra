@@ -12,6 +12,9 @@ import java.util.Optional;
 @Repository
 public interface RoomRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Room, Long> {
 
+    @Query("SELECT DISTINCT e FROM Room r JOIN r.equipment e WHERE lower(r.tenant) = lower(coalesce(:tenant, ''))")
+    List<String> findDistinctEquipmentByTenant(@Param("tenant") String tenant);
+
     @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(coalesce(:tenant, ''))")
     long countByTenant(@Param("tenant") String tenant);
 

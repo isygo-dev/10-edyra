@@ -28,6 +28,7 @@ import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.SchoolSiteServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.api.TeacherPlanningProfileServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
@@ -119,6 +120,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final List<DayEditor> weeklyEditors = new ArrayList<>();
     private final List<ExceptionEditor> calendarEditors = new ArrayList<>();
     private List<SchoolYearMinDto> schoolYears = List.of();
+    private LocalDate yearStart;
+    private LocalDate yearEnd;
     private String schoolYear;
     private String previousSchoolYear;
     private TimeTableConfigurationDto configuration;
@@ -140,13 +143,14 @@ public class TimeTableConfigurationView extends ManagementVerticalView
                                       TeacherServiceApi teacherService,
                                       TeacherPlanningProfileServiceApi teacherPlanningProfileService,
                                       RoomServiceApi roomService,
-                                      TimeTableServiceApi timeTableService) {
+                                      TimeTableServiceApi timeTableService,
+                                      StudentServiceApi studentService) {
         this.configurationService = configurationService;
         this.schoolYearService = schoolYearService;
         this.schoolSiteService = schoolSiteService;
         this.teachingPlanningSection = new TeachingPlanningSection(
                 teachingGroupService, teachingRequirementService, schoolClassService, schoolLevelService, subjectService,
-                teacherService, teacherPlanningProfileService, roomService, timeTableService);
+                teacherService, teacherPlanningProfileService, roomService, timeTableService, studentService);
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -309,6 +313,15 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             List<SchoolSiteMinDto> sites = schoolSiteService.findAllList().getBody();
             siteCombo.setItems(sites == null ? List.of() : sites);
             siteCombo.clear();
+            timeZoneField.setItems(zoneOptions(sites));
+            SchoolYearMinDto current = schoolYears.stream()
+                    .filter(year -> Objects.equals(year.getCode(), schoolYear)).findFirst().orElse(null);
+            schoolYearField.setValue(current == null || current.getName() == null || current.getName().isBlank()
+                    ? schoolYear : current.getName() + " (" + schoolYear + ")");
+            yearStart = current == null ? null : current.getStartDate();
+            yearEnd = current == null ? null : current.getEndDate();
+            exceptionDate.setMin(yearStart);
+            exceptionDate.setMax(yearEnd);
             activeSite = null;
         } catch (Exception exception) {
             log.error("Failed to load timetable configuration scope data for school year {}", schoolYear, exception);
@@ -319,6 +332,17 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         }
         loadConfiguration();
         teachingPlanningSection.setScope(schoolYear, null);
+    }
+
+    /** Time zones of the school sites first (they are the likely answer), then every IANA zone. */
+    private static List<String> zoneOptions(List<SchoolSiteMinDto> sites) {
+        java.util.LinkedHashSet<String> zones = new java.util.LinkedHashSet<>();
+        if (sites != null) {
+            sites.stream().map(SchoolSiteMinDto::getTimeZone).filter(zone -> zone != null && !zone.isBlank())
+                    .sorted().forEach(zones::add);
+        }
+        ZoneId.getAvailableZoneIds().stream().sorted().forEach(zones::add);
+        return List.copyOf(zones);
     }
 
     private void onSiteChanged(SchoolSiteMinDto requested) {
@@ -369,6 +393,10 @@ public class TimeTableConfigurationView extends ManagementVerticalView
                 configuration = previousConfiguration == null
                         ? defaultConfiguration(site)
                         : copyPreviousConfiguration(previousConfiguration, site);
+            }
+            if (isNewConfiguration && siteCombo.getValue() != null
+                    && siteCombo.getValue().getTimeZone() != null && !siteCombo.getValue().getTimeZone().isBlank()) {
+                configuration.setTimeZone(siteCombo.getValue().getTimeZone());
             }
             teachingPlanningSection.setProposalContext(isNewConfiguration, previousSchoolYear,
                     previousConfiguration != null, configuration.getSlotDurationMinutes());
@@ -1006,6 +1034,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         private final Div row = new Div();
 
         private ExceptionEditor(TimeTableConfigurationDto.CalendarException exception) {
+            date.setMin(yearStart);
+            date.setMax(yearEnd);
             date.setValue(exception.getExceptionDate());
             type.setItems(TimeTableConfigurationDto.CalendarExceptionType.values());
             type.setValue(exception.getType());

@@ -41,6 +41,11 @@ public class RoomController
     private RoomUtilizationService utilizationService;
 
     @Override
+    public java.util.List<String> equipment() {
+        return crudService().findEquipment(requestContextService().getCurrentContext().getSenderTenant());
+    }
+
+    @Override
     @GetMapping("/utilization")
     public RoomUtilizationReportDto utilization(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,

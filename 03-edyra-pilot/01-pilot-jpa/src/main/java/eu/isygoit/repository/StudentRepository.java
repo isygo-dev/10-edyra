@@ -13,6 +13,17 @@ import java.util.Set;
 @Repository
 public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Student, Long> {
 
+    /**
+     * Active students of the given classes (lower-cased business codes), one row per student and class.
+     */
+    @Query("select distinct s.code as code, s.firstName as firstName, s.lastName as lastName, c.code as classCode "
+            + "from Student s join s.classes c "
+            + "where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(c.tenant) = lower(coalesce(:tenant, '')) "
+            + "and lower(c.code) in :classCodes and s.status = :status")
+    List<StudentLookupView> findActiveLookupByClasses(@Param("tenant") String tenant,
+                                                      @Param("classCodes") Set<String> normalizedClassCodes,
+                                                      @Param("status") eu.isygoit.enums.IEnumStudentStatus.Types status);
+
     @Query("select distinct s from Student s left join fetch s.classes c " +
             "where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(s.code) in :codes")
     List<Student> findByTenantAndCodesWithClasses(@Param("tenant") String tenant,

@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
@@ -43,7 +44,10 @@ import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.api.StudentServiceApi;
+import eu.isygoit.dto.data.StudentLookupDto;
 import eu.isygoit.enums.IEnumClassStatus;
+import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.async.ContextAwareAsync;
 import lombok.extern.slf4j.Slf4j;
@@ -87,7 +91,9 @@ public class TeachingPlanningSection extends VerticalLayout {
             new ComboBox<>(I18n.t("timetable.planning.group.type"));
     private final MultiSelectComboBox<SchoolClassMinDto> groupClasses =
             new MultiSelectComboBox<>(I18n.t("timetable.planning.group.classes"));
-    private final TextArea groupStudents = new TextArea(I18n.t("timetable.planning.group.students"));
+    private final MultiSelectComboBox<StudentLookupDto> groupStudents =
+            new MultiSelectComboBox<>(I18n.t("timetable.planning.group.students"));
+    private final StudentServiceApi studentService;
     private final Grid<TeachingGroupDto> groupsGrid = new Grid<>(TeachingGroupDto.class, false);
 
     private final TextField requirementName = new TextField(I18n.t("timetable.planning.requirement.name"));
@@ -107,10 +113,12 @@ public class TeachingPlanningSection extends VerticalLayout {
             new ComboBox<>(I18n.t("timetable.planning.requirement.period"));
     private final IntegerField maxSessionsPerDay =
             new IntegerField(I18n.t("timetable.planning.requirement.maxPerDay"));
-    private final TextField requiredRoomType =
-            new TextField(I18n.t("timetable.planning.requirement.roomType"));
-    private final TextArea requiredRoomFeatures =
-            new TextArea(I18n.t("timetable.planning.requirement.roomFeatures"));
+    private final ComboBox<IEnumRoomType.Types> requiredRoomType =
+            new ComboBox<>(I18n.t("timetable.planning.requirement.roomType"));
+    private final MultiSelectComboBox<String> requiredRoomFeatures =
+            new MultiSelectComboBox<>(I18n.t("timetable.planning.requirement.roomFeatures"));
+    /** Selectable room features: the canonical ones, every feature already used by a requirement, and new ones. */
+    private final java.util.TreeSet<String> roomFeatureOptions = new java.util.TreeSet<>(ROOM_FEATURES);
     private final Checkbox requiresAccessibleRoom =
             new Checkbox(I18n.t("timetable.planning.requirement.accessibleRoom"));
     private final MultiSelectComboBox<TeacherMinDto> candidateTeachers =
@@ -198,7 +206,9 @@ public class TeachingPlanningSection extends VerticalLayout {
                                    TeacherServiceApi teacherService,
                                    TeacherPlanningProfileServiceApi profileService,
                                    RoomServiceApi roomService,
-                                   TimeTableServiceApi timetableService) {
+                                   TimeTableServiceApi timetableService,
+                                   StudentServiceApi studentService) {
+        this.studentService = studentService;
         this.groupService = groupService;
         this.requirementService = requirementService;
         this.schoolClassService = schoolClassService;
@@ -302,6 +312,11 @@ public class TeachingPlanningSection extends VerticalLayout {
             return;
         }
         planningAccordion.setOpened(true);
+        if (!proposedRequirements.isEmpty()) {
+            // Suggestions are shown in the list but only exist in this screen until they are saved.
+            showError(I18n.t("timetable.planning.generation.proposal.pending", proposedRequirements.size()));
+            return;
+        }
         generateButton.setEnabled(false);
         if (!StringUtils.hasText(generationClientRef)) {
             generationClientRef = UUID.randomUUID().toString();
@@ -367,6 +382,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         }
     }
 
+    /** Canonical room features: the ones the Plan request factory derives from room attributes (accessibility has its own checkbox). */
+    private static final List<String> ROOM_FEATURES = List.of("projector", "whiteboard", "wifi");
     private static final java.util.regex.Pattern SERVER_MESSAGE = java.util.regex.Pattern.compile(
             "\"(?:message|detail)\"\\s*:\\s*\"([^\"]+)\"|BAD_REQUEST \"([^\"]+)\"|CONFLICT \"([^\"]+)\"");
 
@@ -403,8 +420,14 @@ public class TeachingPlanningSection extends VerticalLayout {
         groupType.setRequiredIndicatorVisible(true);
         groupClasses.setItemLabelGenerator(TeachingPlanningSection::classLabel);
         groupClasses.setRequiredIndicatorVisible(true);
+        groupClasses.addValueChangeListener(event -> refreshStudentOptions());
+        groupStudents.setItemLabelGenerator(TeachingPlanningSection::studentLabel);
+        groupStudents.setSelectedItemsOnTop(true);
         groupStudents.setHelperText(I18n.t("timetable.planning.group.students.hint"));
         groupStudents.setWidthFull();
+        Button allStudents = new Button(I18n.t("timetable.planning.group.students.all"), VaadinIcon.USERS.create(),
+                event -> groupStudents.setValue(new java.util.LinkedHashSet<>(studentOptions)));
+        allStudents.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
 
         configureGroupsGrid();
         Button save = new Button(I18n.t("timetable.planning.group.save"), VaadinIcon.CHECK.create(),
@@ -418,7 +441,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         formRow.setFlexGrow(1, groupClasses);
 
         VerticalLayout panel = new VerticalLayout(
-                formRow, groupStudents, new HorizontalLayout(save, clear), groupsGrid);
+                formRow, new HorizontalLayout(groupStudents, allStudents), new HorizontalLayout(save, clear), groupsGrid);
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;
@@ -454,18 +477,30 @@ public class TeachingPlanningSection extends VerticalLayout {
         requirementSubject.setItemLabelGenerator(subject -> subject.getName() + " (" + subject.getCode() + ")");
         requirementSubject.setRequiredIndicatorVisible(true);
         sessionsPerWeek.setMin(1);
+        sessionsPerWeek.setMax(40);
         sessionsPerWeek.setStepButtonsVisible(true);
         sessionsPerWeek.setRequiredIndicatorVisible(true);
         sessionDuration.setMin(1);
+        sessionDuration.setMax(1440);
         sessionDuration.setStepButtonsVisible(true);
         sessionDuration.setRequiredIndicatorVisible(true);
         consecutiveSlots.setMin(1);
+        consecutiveSlots.setMax(12);
         consecutiveSlots.setStepButtonsVisible(true);
         maxSessionsPerDay.setMin(1);
+        maxSessionsPerDay.setMax(12);
         maxSessionsPerDay.setStepButtonsVisible(true);
         preferredPeriod.setItems(TeachingRequirementDto.PreferredPeriod.values());
         preferredPeriod.setItemLabelGenerator(value ->
                 I18n.t("timetable.planning.requirement.period." + value.name()));
+        requiredRoomType.setItems(IEnumRoomType.Types.values());
+        requiredRoomType.setItemLabelGenerator(type -> I18n.t("room.type." + type.name()));
+        requiredRoomType.setClearButtonVisible(true);
+        requiredRoomType.setPlaceholder(I18n.t("timetable.planning.requirement.roomType.any"));
+        requiredRoomFeatures.setItems(roomFeatureOptions);
+        requiredRoomFeatures.setItemLabelGenerator(TeachingPlanningSection::roomFeatureLabel);
+        requiredRoomFeatures.setAllowCustomValue(true);
+        requiredRoomFeatures.addCustomValueSetListener(event -> addRoomFeature(event.getDetail()));
         requiredRoomFeatures.setHelperText(I18n.t("timetable.planning.requirement.roomFeatures.hint"));
         requiredRoomFeatures.setWidthFull();
         requiresAccessibleRoom.setHelperText(I18n.t("timetable.planning.requirement.accessibleRoom.hint"));
@@ -741,6 +776,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                     .sorted(Comparator.comparing(RoomMinDto::getName,
                             Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                     .toList();
+            loadRoomEquipment();
             groups = requiredBody(groupService.findAllList(), "teaching groups").stream()
                     .filter(item -> item.getSchoolYear() != null
                             && item.getSchoolYear().equalsIgnoreCase(schoolYear))
@@ -954,6 +990,103 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private void refreshRequirementGrid() {
         requirementsGrid.setItems(requirements);
+        refreshRoomFeatureOptions();
+    }
+
+    /** Offers every feature already used by a requirement of the year next to the canonical ones. */
+    private void refreshRoomFeatureOptions() {
+        Set<String> selected = Set.copyOf(requiredRoomFeatures.getValue());
+        if (requirements != null) {
+            requirements.stream()
+                    .filter(requirement -> requirement.getRequiredRoomFeatures() != null)
+                    .flatMap(requirement -> requirement.getRequiredRoomFeatures().stream())
+                    .map(TeachingPlanningSection::normalizeFeature)
+                    .filter(StringUtils::hasText)
+                    .forEach(roomFeatureOptions::add);
+        }
+        requiredRoomFeatures.setItems(roomFeatureOptions);
+        requiredRoomFeatures.setValue(selected);
+    }
+
+    /** Students of the classes selected for the group, one entry per student (a student may be in several). */
+    private final List<StudentLookupDto> studentOptions = new ArrayList<>();
+
+    private void refreshStudentOptions() {
+        Set<String> keptCodes = groupStudents.getValue().stream().map(StudentLookupDto::getCode)
+                .collect(java.util.stream.Collectors.toSet());
+        studentOptions.clear();
+        List<String> classCodes = groupClasses.getValue().stream().map(SchoolClassMinDto::getCode)
+                .filter(StringUtils::hasText).sorted().toList();
+        if (!classCodes.isEmpty()) {
+            try {
+                List<StudentLookupDto> found = studentService.lookupByClasses(classCodes);
+                Set<String> seen = new HashSet<>();
+                if (found != null) {
+                    found.stream().filter(student -> student.getCode() != null && seen.add(student.getCode()))
+                            .forEach(studentOptions::add);
+                }
+            } catch (Exception exception) {
+                log.error("Failed to load the students of classes {}", classCodes, exception);
+                showError(I18n.t("timetable.planning.group.students.load.error"));
+            }
+        }
+        groupStudents.setItems(studentOptions);
+        groupStudents.setValue(studentOptions.stream()
+                .filter(student -> keptCodes.contains(student.getCode()))
+                .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new)));
+    }
+
+    private static String studentLabel(StudentLookupDto student) {
+        String name = (java.util.Objects.toString(student.getLastName(), "") + " "
+                + java.util.Objects.toString(student.getFirstName(), "")).trim();
+        return name.isEmpty() ? student.getCode() : name + " (" + student.getCode() + ")";
+    }
+
+    /** Adds the equipment already declared on the tenant's rooms to the selectable room features. */
+    private void loadRoomEquipment() {
+        try {
+            List<String> equipment = roomService.equipment();
+            if (equipment != null) {
+                equipment.stream().map(TeachingPlanningSection::normalizeFeature).filter(StringUtils::hasText)
+                        .forEach(roomFeatureOptions::add);
+            }
+        } catch (Exception exception) {
+            log.warn("Could not load the room equipment list; only known features are offered", exception);
+        }
+        refreshRoomFeatureOptions();
+    }
+
+    private void addRoomFeature(String typed) {
+        String feature = normalizeFeature(typed);
+        if (!StringUtils.hasText(feature)) {
+            return;
+        }
+        roomFeatureOptions.add(feature);
+        Set<String> selected = new java.util.TreeSet<>(requiredRoomFeatures.getValue());
+        selected.add(feature);
+        requiredRoomFeatures.setItems(roomFeatureOptions);
+        requiredRoomFeatures.setValue(selected);
+    }
+
+    /** Same normalisation as the Plan request factory (lower case, spaces and dashes become underscores). */
+    private static String normalizeFeature(String feature) {
+        return feature == null ? "" : feature.trim().toLowerCase(Locale.ROOT).replaceAll("[\\s-]+", "_");
+    }
+
+    private static String roomFeatureLabel(String feature) {
+        return ROOM_FEATURES.contains(feature) ? I18n.t("timetable.planning.requirement.roomFeature." + feature)
+                : feature.replace('_', ' ');
+    }
+
+    private static IEnumRoomType.Types parseRoomType(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        try {
+            return IEnumRoomType.Types.valueOf(value.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException unknown) {
+            return null;
+        }
     }
 
     private void updateProposalControls() {
@@ -1003,7 +1136,8 @@ public class TeachingPlanningSection extends VerticalLayout {
             request.setType(groupType.getValue());
             request.setSchoolClasses(groupClasses.getValue().stream()
                     .map(SchoolClassMinDto::getCode).filter(StringUtils::hasText).sorted().toList());
-            request.setStudents(parseCodes(groupStudents.getValue()));
+            request.setStudents(groupStudents.getValue().stream().map(StudentLookupDto::getCode)
+                    .filter(StringUtils::hasText).sorted().toList());
             if (editingGroup == null) {
                 requireBody(groupService.create(request), "create teaching group");
             } else {
@@ -1027,7 +1161,10 @@ public class TeachingPlanningSection extends VerticalLayout {
         groupClasses.setValue(classes.stream()
                 .filter(schoolClass -> selectedCodes.contains(schoolClass.getCode()))
                 .collect(java.util.stream.Collectors.toSet()));
-        groupStudents.setValue(group.getStudents() == null ? "" : String.join("\n", group.getStudents()));
+        Set<String> memberCodes = group.getStudents() == null ? Set.of() : Set.copyOf(group.getStudents());
+        groupStudents.setValue(studentOptions.stream()
+                .filter(student -> memberCodes.contains(student.getCode()))
+                .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new)));
     }
 
     private void clearGroupForm() {
@@ -1047,6 +1184,16 @@ public class TeachingPlanningSection extends VerticalLayout {
             showError(I18n.t("timetable.planning.requirement.required"));
             return;
         }
+        // Same rules as the server (TeachingRequirementService.prepareRequirement): say which field is wrong.
+        Integer weekly = sessionsPerWeek.getValue();
+        if (consecutiveSlots.getValue() != null && consecutiveSlots.getValue() > weekly) {
+            showError(I18n.t("timetable.planning.requirement.consecutive.tooMany", weekly));
+            return;
+        }
+        if (maxSessionsPerDay.getValue() != null && maxSessionsPerDay.getValue() > weekly) {
+            showError(I18n.t("timetable.planning.requirement.maxPerDay.tooMany", weekly));
+            return;
+        }
         boolean proposalEdit = isProposal(editingRequirement);
         try {
             TeachingRequirementDto request = editingRequirement == null
@@ -1061,8 +1208,10 @@ public class TeachingPlanningSection extends VerticalLayout {
             request.setConsecutiveSlots(consecutiveSlots.getValue());
             request.setPreferredPeriod(preferredPeriod.getValue());
             request.setMaxSessionsPerDay(maxSessionsPerDay.getValue());
-            request.setRequiredRoomType(trimToNull(requiredRoomType.getValue()));
-            request.setRequiredRoomFeatures(parseCodes(requiredRoomFeatures.getValue()));
+            request.setRequiredRoomType(requiredRoomType.getValue() == null
+                    ? null : requiredRoomType.getValue().name());
+            request.setRequiredRoomFeatures(requiredRoomFeatures.getValue().stream()
+                    .sorted().collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
             request.setRequiresAccessibleRoom(Boolean.TRUE.equals(requiresAccessibleRoom.getValue()));
             request.setCandidateTeacherCodes(candidateTeachers.getValue().stream()
                     .map(TeacherMinDto::getCode).filter(StringUtils::hasText).sorted().toList());
@@ -1102,9 +1251,15 @@ public class TeachingPlanningSection extends VerticalLayout {
         consecutiveSlots.setValue(requirement.getConsecutiveSlots());
         preferredPeriod.setValue(requirement.getPreferredPeriod());
         maxSessionsPerDay.setValue(requirement.getMaxSessionsPerDay());
-        requiredRoomType.setValue(requirement.getRequiredRoomType() == null ? "" : requirement.getRequiredRoomType());
-        requiredRoomFeatures.setValue(requirement.getRequiredRoomFeatures() == null ? ""
-                : String.join(", ", requirement.getRequiredRoomFeatures()));
+        requiredRoomType.setValue(parseRoomType(requirement.getRequiredRoomType()));
+        Set<String> features = new java.util.TreeSet<>();
+        if (requirement.getRequiredRoomFeatures() != null) {
+            requirement.getRequiredRoomFeatures().stream().map(TeachingPlanningSection::normalizeFeature)
+                    .filter(StringUtils::hasText).forEach(features::add);
+        }
+        roomFeatureOptions.addAll(features);
+        requiredRoomFeatures.setItems(roomFeatureOptions);
+        requiredRoomFeatures.setValue(features);
         requiresAccessibleRoom.setValue(Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom()));
         Set<String> selectedTeacherCodes = requirement.getCandidateTeacherCodes() == null
                 ? Set.of() : Set.copyOf(requirement.getCandidateTeacherCodes());

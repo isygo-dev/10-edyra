@@ -35,6 +35,18 @@ public class RoomService
     private SchoolSiteRepository siteRepository;
 
     @Override
+    @Transactional(readOnly = true)
+    public java.util.List<String> findEquipment(String tenant) {
+        return repository().findDistinctEquipmentByTenant(tenant).stream()
+                .filter(java.util.Objects::nonNull)
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .collect(java.util.stream.Collectors.toCollection(
+                        () -> new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER)))
+                .stream().toList();
+    }
+
+    @Override
     @Transactional
     public Room create(String tenant, Room room) {
         validate(tenant, room);

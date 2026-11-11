@@ -30,6 +30,18 @@ public class RoomMockService implements RoomServiceApi {
 
     private final MockStore store;
 
+    @Override
+    public List<String> equipment() {
+        return store.getRooms().stream()
+                .filter(room -> room.getEquipment() != null)
+                .flatMap(room -> room.getEquipment().stream())
+                .filter(value -> value != null && !value.isBlank())
+                .map(String::trim)
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+    }
+
     private RoomDto saveInternal(RoomDto d) {
         if (d.getId() == null) {
             d.setId(store.getRoomIdGen().getAndIncrement());

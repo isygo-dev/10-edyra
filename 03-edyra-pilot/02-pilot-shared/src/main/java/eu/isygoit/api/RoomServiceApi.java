@@ -13,6 +13,10 @@ import java.time.LocalDate;
 
 public interface RoomServiceApi extends IMappedCrudApi<Long, RoomMinDto, RoomDto> {
 
+    /** Distinct equipment values declared on the tenant's rooms, trimmed and sorted: feeds the equipment pick-list. */
+    @GetMapping("/equipment")
+    java.util.List<String> equipment();
+
     @GetMapping("/utilization")
     RoomUtilizationReportDto utilization(
             @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,

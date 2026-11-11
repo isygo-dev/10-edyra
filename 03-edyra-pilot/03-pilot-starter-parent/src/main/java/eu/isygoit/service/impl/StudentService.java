@@ -91,6 +91,34 @@ public class StudentService
 
     @Override
     @Transactional(readOnly = true)
+    public List<eu.isygoit.dto.data.StudentLookupDto> lookupByClasses(String tenant, List<String> classCodes) {
+        java.util.Set<String> normalized = classCodes == null ? java.util.Set.of() : classCodes.stream()
+                .filter(StringUtils::hasText)
+                .map(code -> code.trim().toLowerCase(java.util.Locale.ROOT))
+                .collect(java.util.stream.Collectors.toSet());
+        if (normalized.isEmpty()) {
+            return List.of();
+        }
+        return repository().findActiveLookupByClasses(tenant, normalized,
+                eu.isygoit.enums.IEnumStudentStatus.Types.ACTIVE).stream()
+                .map(view -> eu.isygoit.dto.data.StudentLookupDto.builder()
+                        .code(view.getCode())
+                        .firstName(view.getFirstName())
+                        .lastName(view.getLastName())
+                        .classCode(view.getClassCode())
+                        .build())
+                .sorted(java.util.Comparator
+                        .comparing(eu.isygoit.dto.data.StudentLookupDto::getLastName,
+                                java.util.Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(eu.isygoit.dto.data.StudentLookupDto::getFirstName,
+                                java.util.Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(eu.isygoit.dto.data.StudentLookupDto::getCode,
+                                java.util.Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<AddressMapDto> findLocations(String tenant) {
         return repository().findLocationsByTenant(tenant).stream()
                 .map(view -> {

@@ -40,6 +40,13 @@ public class StudentController
         extends MappedCrudTenantController<Long, Student, StudentMinDto, StudentDto, StudentService>
         implements StudentServiceApi {
 
+    /** Active students of the given classes, for pick-lists; tenant taken from the authenticated caller. */
+    @Override
+    public List<eu.isygoit.dto.data.StudentLookupDto> lookupByClasses(List<String> classes) {
+        return crudService().lookupByClasses(
+                requestContextService().getCurrentContext().getSenderTenant(), classes);
+    }
+
     /**
      * Addresses of all the tenant's students (the dashboard's geographic data), tenant taken from the
      * authenticated caller.

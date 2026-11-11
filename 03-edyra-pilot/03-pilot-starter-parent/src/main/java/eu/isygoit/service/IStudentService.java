@@ -17,4 +17,10 @@ public interface IStudentService extends ICrudTenantServiceOperations<Long, Stud
      * The address and, for known cities, the city centroid of every student of the tenant that has a city.
      */
     List<AddressMapDto> findLocations(String tenant);
+
+    /**
+     * Active students of the given classes (business codes), ordered by last name then first name, one entry per
+     * student and class; blank codes are ignored.
+     */
+    List<eu.isygoit.dto.data.StudentLookupDto> lookupByClasses(String tenant, List<String> classCodes);
 }
