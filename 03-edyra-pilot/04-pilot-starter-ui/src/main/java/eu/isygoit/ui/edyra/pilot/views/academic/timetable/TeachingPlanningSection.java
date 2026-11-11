@@ -67,6 +67,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 @Slf4j
 public class TeachingPlanningSection extends VerticalLayout {
@@ -197,6 +198,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     private Long planRunId;
     private boolean loadingRequirementTarget;
     private TimetableAccordionSection planningAccordion;
+    private Consumer<String> errorReporter = AppNotifications::error;
 
     public TeachingPlanningSection(TeachingGroupServiceApi groupService,
                                    TeachingRequirementServiceApi requirementService,
@@ -234,6 +236,10 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     public void setSchoolYear(String schoolYear) {
         setScope(schoolYear, null);
+    }
+
+    public void setErrorReporter(Consumer<String> errorReporter) {
+        this.errorReporter = Objects.requireNonNull(errorReporter);
     }
 
     public void setScope(String schoolYear, String site) {
@@ -396,7 +402,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     private void updatePlanRun(TimeTablePlanRunDto run) {
         if (run == null || run.getId() == null) {
             planStatus.setText(I18n.t("timetable.planning.generation.unavailable"));
-            AppNotifications.error(I18n.t("timetable.planning.generation.unavailable"));
+            showError(I18n.t("timetable.planning.generation.unavailable"));
             return;
         }
         planRunId = run.getId();
@@ -427,9 +433,9 @@ public class TeachingPlanningSection extends VerticalLayout {
     private static final List<String> ROOM_FEATURES = List.of("projector", "whiteboard", "wifi");
     private void showPlanError(Throwable failure) {
         // The service explains refusals with a code the bundle translates; anything else stays generic.
-        showError(PlanErrorMessages.translate(failure)
+        showError(PlanErrorMessages.detail(failure)
                 .map(detail -> I18n.t("timetable.planning.generation.error.detail", detail))
-                .orElseGet(() -> I18n.t("timetable.planning.generation.error")));
+                .orElseGet(() -> I18n.t("timetable.planning.generation.error")), failure);
     }
 
     private VerticalLayout buildGroupsPanel() {
@@ -469,9 +475,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     private void configureGroupsGrid() {
         groupsGrid.setWidthFull();
         groupsGrid.setMinHeight("220px");
-        groupsGrid.addColumn(TeachingGroupDto::getCode)
-                .setHeader(I18n.t("grid.col.code")).setAutoWidth(true);
-        groupsGrid.addColumn(TeachingGroupDto::getName)
+        groupsGrid.addColumn(TeachingPlanningSection::groupLabel)
                 .setHeader(I18n.t("grid.col.name")).setFlexGrow(1);
         groupsGrid.addColumn(group -> group.getType() == null ? "" :
                         I18n.t("timetable.planning.group.type." + group.getType().name()))
@@ -492,8 +496,9 @@ public class TeachingPlanningSection extends VerticalLayout {
     private VerticalLayout buildRequirementsPanel() {
         requirementName.setRequiredIndicatorVisible(true);
         requirementClass.setItemLabelGenerator(TeachingPlanningSection::classLabel);
-        requirementGroup.setItemLabelGenerator(group -> group.getName() + " (" + group.getCode() + ")");
-        requirementSubject.setItemLabelGenerator(subject -> subject.getName() + " (" + subject.getCode() + ")");
+        requirementGroup.setItemLabelGenerator(TeachingPlanningSection::groupLabel);
+        requirementSubject.setItemLabelGenerator(subject ->
+            referenceLabel(subject.getName(), subject.getCode()));
         requirementSubject.setRequiredIndicatorVisible(true);
         sessionsPerWeek.setMin(1);
         sessionsPerWeek.setMax(40);
@@ -563,16 +568,15 @@ public class TeachingPlanningSection extends VerticalLayout {
     private void configureRequirementsGrid() {
         requirementsGrid.setWidthFull();
         requirementsGrid.setMinHeight("220px");
-        requirementsGrid.addColumn(TeachingRequirementDto::getCode)
-                .setHeader(I18n.t("grid.col.code")).setAutoWidth(true);
+        requirementsGrid.addColumn(requirement ->
+                        referenceLabel(requirement.getName(), requirement.getCode()))
+                .setHeader(I18n.t("grid.col.name")).setFlexGrow(1);
         requirementsGrid.addColumn(requirement -> isProposal(requirement)
                         ? I18n.t("timetable.planning.requirement.proposal.tag") : "")
                 .setHeader(I18n.t("timetable.planning.requirement.proposal.source")).setAutoWidth(true);
-        requirementsGrid.addColumn(TeachingRequirementDto::getName)
-                .setHeader(I18n.t("grid.col.name")).setFlexGrow(1);
         requirementsGrid.addColumn(this::requirementTargetLabel)
                 .setHeader(I18n.t("timetable.planning.requirement.target")).setAutoWidth(true);
-        requirementsGrid.addColumn(TeachingRequirementDto::getSubject)
+        requirementsGrid.addColumn(requirement -> subjectLabel(requirement.getSubject()))
                 .setHeader(I18n.t("timetable.planning.requirement.subject")).setAutoWidth(true);
         requirementsGrid.addColumn(requirement -> requirement.getSessionsPerWeek() == null ? 0 :
                         requirement.getSessionsPerWeek())
@@ -580,8 +584,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         requirementsGrid.addColumn(requirement -> requirement.getSessionDurationMinutes() == null ? 0 :
                         requirement.getSessionDurationMinutes())
                 .setHeader(I18n.t("timetable.planning.requirement.duration")).setAutoWidth(true);
-        requirementsGrid.addColumn(requirement -> requirement.getCandidateTeacherCodes() == null ? "" :
-                        String.join(", ", requirement.getCandidateTeacherCodes()))
+        requirementsGrid.addColumn(requirement -> teacherLabels(requirement.getCandidateTeacherCodes()))
                 .setHeader(I18n.t("timetable.planning.requirement.candidates")).setFlexGrow(1);
         requirementsGrid.addColumn(requirement -> Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
                         ? I18n.t("common.yes") : I18n.t("common.no"))
@@ -675,9 +678,7 @@ public class TeachingPlanningSection extends VerticalLayout {
 
             roomsGrid.setWidthFull();
             roomsGrid.setMinHeight("180px");
-            roomsGrid.addColumn(RoomMinDto::getCode)
-                    .setHeader(I18n.t("grid.col.code")).setAutoWidth(true);
-            roomsGrid.addColumn(RoomMinDto::getName)
+            roomsGrid.addColumn(TeachingPlanningSection::roomLabel)
                     .setHeader(I18n.t("grid.col.name")).setFlexGrow(1);
             roomsGrid.addColumn(room -> room.getType() == null ? "" : I18n.t("room.type." + room.getType().name()))
                     .setHeader(I18n.t("room.field.type")).setAutoWidth(true);
@@ -712,14 +713,12 @@ public class TeachingPlanningSection extends VerticalLayout {
                 showSuccess(I18n.t("timetable.planning.save.success"));
             } catch (Exception exception) {
                 log.error("Failed to update accessibility for room {}", selected.getCode(), exception);
-                showError(I18n.t("timetable.planning.save.error"));
+                showError(I18n.t("timetable.planning.save.error"), exception);
             }
         }
 
         private static String roomLabel(RoomMinDto room) {
-            String label = room.getName() == null ? room.getCode() : room.getName();
-            return room.getCapacity() == null ? label + " (" + room.getCode() + ")"
-                    : label + " (" + room.getCode() + ", " + room.getCapacity() + ")";
+            return referenceLabel(room.getName(), room.getCode());
         }
 
     private void configureProfilesGrid() {
@@ -832,9 +831,9 @@ public class TeachingPlanningSection extends VerticalLayout {
             updateProposalControls();
         } catch (Exception exception) {
             log.error("Failed to load teaching planning data for school year {}", schoolYear, exception);
-            showError(PlanErrorMessages.translate(exception)
+            showError(PlanErrorMessages.detail(exception)
                     .map(detail -> I18n.t("timetable.planning.load.error.detail", detail))
-                    .orElseGet(() -> I18n.t("timetable.planning.load.error")));
+                    .orElseGet(() -> I18n.t("timetable.planning.load.error")), exception);
         }
     }
 
@@ -1078,7 +1077,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                 }
             } catch (Exception exception) {
                 log.error("Failed to load the students of classes {}", classCodes, exception);
-                showError(I18n.t("timetable.planning.group.students.load.error"));
+                showError(I18n.t("timetable.planning.group.students.load.error"), exception);
             }
         }
         groupStudents.setItems(studentOptions);
@@ -1200,7 +1199,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             showSuccess(I18n.t("timetable.planning.save.success"));
         } catch (Exception exception) {
             log.error("Failed to save teaching group for school year {}", schoolYear, exception);
-            showError(I18n.t("timetable.planning.save.error"));
+            showError(I18n.t("timetable.planning.save.error"), exception);
         }
     }
 
@@ -1283,7 +1282,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             showSuccess(I18n.t("timetable.planning.save.success"));
         } catch (Exception exception) {
             log.error("Failed to save teaching requirement for school year {}", schoolYear, exception);
-            showError(I18n.t("timetable.planning.save.error"));
+            showError(I18n.t("timetable.planning.save.error"), exception);
         }
     }
 
@@ -1389,7 +1388,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             showSuccess(I18n.t("timetable.planning.save.success"));
         } catch (Exception exception) {
             log.error("Failed to save teacher planning profile for school year {}", schoolYear, exception);
-            showError(I18n.t("timetable.planning.save.error"));
+            showError(I18n.t("timetable.planning.save.error"), exception);
         }
     }
 
@@ -1576,7 +1575,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                     log.error("Failed to save timetable proposal for school year {}", schoolYear, exception);
                     dialog.close();
                     loadData();
-                    showError(I18n.t("timetable.planning.requirement.proposal.apply.error"));
+                    showError(I18n.t("timetable.planning.requirement.proposal.apply.error"), exception);
                     return;
                 }
             }
@@ -1600,7 +1599,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                 dialog.close();
             } catch (Exception exception) {
                 log.error("Failed to delete teaching planning data", exception);
-                showError(I18n.t("timetable.planning.delete.error"));
+                showError(I18n.t("timetable.planning.delete.error"), exception);
             }
         });
         HorizontalLayout actions = new HorizontalLayout(cancel, delete);
@@ -1616,7 +1615,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         }
         if (StringUtils.hasText(requirement.getTeachingGroup())) {
             TeachingGroupDto group = findGroup(requirement.getTeachingGroup());
-            return group == null ? requirement.getTeachingGroup() : group.getName();
+            return group == null ? requirement.getTeachingGroup() : groupLabel(group);
         }
         return "";
     }
@@ -1631,9 +1630,29 @@ public class TeachingPlanningSection extends VerticalLayout {
                 .findFirst().orElse(null);
     }
 
+    private SubjectMinDto findSubject(String code) {
+        return subjects.stream().filter(subject -> Objects.equals(subject.getCode(), code))
+                .findFirst().orElse(null);
+    }
+
     private TeachingGroupDto findGroup(String code) {
         return groups.stream().filter(group -> Objects.equals(group.getCode(), code))
                 .findFirst().orElse(null);
+    }
+
+    private String subjectLabel(String code) {
+        SubjectMinDto subject = findSubject(code);
+        return subject == null ? Objects.toString(code, "") : referenceLabel(subject.getName(), subject.getCode());
+    }
+
+    private String teacherLabels(List<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return "";
+        }
+        return codes.stream().map(code -> {
+            TeacherMinDto teacher = findTeacher(code);
+            return teacher == null ? code : teacherLabel(teacher);
+        }).collect(java.util.stream.Collectors.joining(", "));
     }
 
     private String formatCodes(List<String> codes, boolean resolveClassNames) {
@@ -1647,8 +1666,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private static String classLabel(SchoolClassMinDto schoolClass) {
-        return schoolClass.getName() == null || schoolClass.getName().isBlank()
-                ? schoolClass.getCode() : schoolClass.getName() + " (" + schoolClass.getCode() + ")";
+        return referenceLabel(schoolClass.getName(), schoolClass.getCode());
     }
 
     private static String teacherLabel(TeacherMinDto teacher) {
@@ -1663,7 +1681,22 @@ public class TeachingPlanningSection extends VerticalLayout {
                 teacher.getStaffRef().getFirstName()) + " "
                 + (teacher.getStaffRef().getLastName() == null ? "" :
                 teacher.getStaffRef().getLastName())).trim();
-        return name.isEmpty() ? code : name + " (" + code + ")";
+        return referenceLabel(name, code);
+    }
+
+    private static String groupLabel(TeachingGroupDto group) {
+        return referenceLabel(group.getName(), group.getCode());
+    }
+
+    private static String referenceLabel(String name, String code) {
+        if (!StringUtils.hasText(name)) {
+            return StringUtils.hasText(code) ? code.trim() : "";
+        }
+        String label = name.trim();
+        if (!StringUtils.hasText(code) || label.equalsIgnoreCase(code.trim())) {
+            return label;
+        }
+        return label + " (" + code.trim() + ")";
     }
 
     private String weekPatternLabel(String pattern) {
@@ -1710,6 +1743,14 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private void showError(String message) {
-        AppNotifications.error(message);
+        errorReporter.accept(message);
+    }
+
+    private void showError(String message, Throwable failure) {
+        String detail = PlanErrorMessages.detail(failure)
+                .filter(value -> !message.contains(value))
+                .orElse(null);
+        showError(detail == null ? message : message + "\n"
+                + I18n.t("timetable.configuration.error.detail", detail));
     }
 }

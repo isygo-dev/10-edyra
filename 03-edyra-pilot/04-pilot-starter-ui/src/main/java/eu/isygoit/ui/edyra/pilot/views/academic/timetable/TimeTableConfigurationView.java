@@ -17,6 +17,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.timepicker.TimePicker;
+import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -61,8 +62,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * School-wide or per-site timetable configuration: the recurring weekly grid (opening hours, breaks, slot length)
@@ -87,7 +86,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY);
     private static final Duration TIME_STEP = Duration.ofMinutes(5);
     private static final int[] SLOT_PRESETS = {40, 45, 50, 55, 60};
-    private static final Pattern SERVER_MESSAGE = Pattern.compile("\"(?:message|detail)\"\\s*:\\s*\"([^\"]+)\"");
 
     private final TimeTableConfigurationServiceApi configurationService;
     private final SchoolYearServiceApi schoolYearService;
@@ -119,6 +117,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final Stat slotLengthStat = new Stat("timetable.configuration.stat.slotLength");
     private final Span statusBadge = new Span();
     private final Div issuePanel = new Div();
+    private final Div footerErrorPanel = new Div();
+    private final Paragraph footerErrorMessage = new Paragraph();
     private final Paragraph defaultsNotice = new Paragraph();
     private final List<DayEditor> weeklyEditors = new ArrayList<>();
     private final List<ExceptionEditor> calendarEditors = new ArrayList<>();
@@ -161,6 +161,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         this.teachingPlanningSection = new TeachingPlanningSection(
                 teachingGroupService, teachingRequirementService, schoolClassService, schoolLevelService, subjectService,
                 teacherService, teacherPlanningProfileService, roomService, timeTableService, studentService);
+        this.teachingPlanningSection.setErrorReporter(this::showError);
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -173,8 +174,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         buildScopeFields();
         buildWeeklyCalendar();
         buildExceptions();
-        add(teachingPlanningSection);
-        add(buildActionBar());
+        add(teachingPlanningSection, buildErrorFooter(), buildActionBar());
         refreshDerived();
     }
 
@@ -226,17 +226,38 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         return bar;
     }
 
+    private Component buildErrorFooter() {
+        footerErrorPanel.addClassName("timetable-error-footer");
+        footerErrorPanel.getElement().setAttribute("role", "alert");
+        footerErrorPanel.getElement().setAttribute("aria-live", "assertive");
+        footerErrorPanel.setVisible(false);
+        Span title = new Span(I18n.t("timetable.configuration.error.footer.title"));
+        title.addClassName("timetable-error-footer__title");
+        footerErrorMessage.addClassName("timetable-error-footer__message");
+        Button dismiss = new Button(VaadinIcon.CLOSE.create(), event -> footerErrorPanel.setVisible(false));
+        dismiss.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+        dismiss.setAriaLabel(I18n.t("timetable.configuration.error.footer.dismiss"));
+        Div heading = new Div(title, dismiss);
+        heading.addClassName("timetable-error-footer__heading");
+        footerErrorPanel.add(heading, footerErrorMessage);
+        return footerErrorPanel;
+    }
+
     private void buildScopeFields() {
         schoolYearField.setReadOnly(true);
+        setInputTooltip(schoolYearField, "schoolYear");
         siteCombo.setItemLabelGenerator(site -> site == null ? I18n.t("timetable.configuration.site.global")
-                : site.getName() == null ? site.getCode() : site.getName());
+                : referenceLabel(site.getName(), site.getCode()));
+        setInputTooltip(siteCombo, "site");
         siteCombo.setClearButtonVisible(true);
         siteCombo.setPlaceholder(I18n.t("timetable.configuration.site.global"));
         siteCombo.addValueChangeListener(event -> onSiteChanged(event.getValue()));
         nameField.setRequiredIndicatorVisible(true);
+        setInputTooltip(nameField, "name");
         nameField.setValueChangeMode(com.vaadin.flow.data.value.ValueChangeMode.LAZY);
         nameField.addValueChangeListener(event -> onFormChanged());
         timeZoneField.setRequiredIndicatorVisible(true);
+        setInputTooltip(timeZoneField, "timeZone");
         timeZoneField.setItems(ZoneId.getAvailableZoneIds().stream().sorted().toList());
         timeZoneField.setAllowCustomValue(false);
         timeZoneField.setPlaceholder(I18n.t("timetable.configuration.timeZone.placeholder"));
@@ -252,6 +273,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     }
 
     private void buildWeeklyCalendar() {
+        setInputTooltip(slotDurationField, "slotDuration");
         slotDurationField.setMin(1);
         slotDurationField.setMax(1440);
         slotDurationField.setStepButtonsVisible(true);
@@ -295,6 +317,11 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         exceptionType.setItems(TimeTableConfigurationDto.CalendarExceptionType.values());
         exceptionType.setValue(TimeTableConfigurationDto.CalendarExceptionType.HOLIDAY);
         exceptionType.setItemLabelGenerator(type -> I18n.t("timetable.configuration.exceptionType." + type.name()));
+        setInputTooltip(exceptionDate, "exception.date");
+        setInputTooltip(exceptionType, "exception.type");
+        setInputTooltip(exceptionStart, "exception.start");
+        setInputTooltip(exceptionEnd, "exception.end");
+        setInputTooltip(exceptionDescription, "exception.description");
         exceptionStart.setStep(TIME_STEP);
         exceptionEnd.setStep(TIME_STEP);
         exceptionType.addValueChangeListener(event -> updateAddFormTimes());
@@ -340,7 +367,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             activeSite = null;
         } catch (Exception exception) {
             log.error("Failed to load timetable configuration scope data for school year {}", schoolYear, exception);
-            showError(PlanErrorMessages.translate(exception)
+            showError(PlanErrorMessages.detail(exception)
                     .map(detail -> I18n.t("timetable.configuration.scope.load.error.detail", detail))
                     .orElseGet(() -> I18n.t("timetable.configuration.scope.load.error")));
             return;
@@ -431,7 +458,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         } catch (Exception exception) {
             log.error("Failed to load timetable configuration for school year {} and site {}",
                     schoolYear, siteCombo.getValue() == null ? null : siteCombo.getValue().getCode(), exception);
-            showError(PlanErrorMessages.translate(exception)
+            showError(PlanErrorMessages.detail(exception)
                     .map(detail -> I18n.t("timetable.configuration.load.error.detail", detail))
                     .orElseGet(() -> I18n.t("timetable.configuration.load.error")));
         }
@@ -645,7 +672,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         TimeTableConfigurationDto request = collect();
         refreshDerived();
         if (lastResult.hasErrors()) {
-            showError(I18n.t(KEY + "blocked", lastResult.errorCount()));
+            showValidationErrors();
             return false;
         }
         try {
@@ -661,7 +688,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             return true;
         } catch (Exception exception) {
             log.error("Failed to save timetable configuration for school year {}", schoolYear, exception);
-            showError(PlanErrorMessages.translate(exception)
+            showError(PlanErrorMessages.detail(exception)
                     .map(detail -> I18n.t("timetable.configuration.save.error.detail", detail))
                     .orElseGet(() -> I18n.t("timetable.configuration.save.error")));
             return false;
@@ -676,7 +703,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         TimeTableConfigurationDto draft = collect();
         refreshDerived();
         if (lastResult.hasErrors()) {
-            showError(I18n.t(KEY + "blocked", lastResult.errorCount()));
+            showValidationErrors();
             return;
         }
         boolean specialHours = draft.getExceptions() != null && draft.getExceptions().stream().anyMatch(exception ->
@@ -690,21 +717,12 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         }
     }
 
-    /** The server's own message from a 4xx response, when the exception text carries one. */
-    private static String serverDetail(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            String message = cause.getMessage();
-            if (message != null) {
-                Matcher matcher = SERVER_MESSAGE.matcher(message);
-                if (matcher.find()) {
-                    return matcher.group(1);
-                }
-            }
-            if (cause.getCause() == cause) {
-                break;
-            }
-        }
-        return null;
+    private void showValidationErrors() {
+        String details = lastResult.issues().stream()
+                .filter(issue -> issue.severity() == TimetableConfigurationValidator.Severity.ERROR)
+                .map(this::issueMessage)
+                .collect(java.util.stream.Collectors.joining("\n"));
+        showError(I18n.t(KEY + "blocked", lastResult.errorCount()) + "\n" + details);
     }
 
     private void copyHoursToOtherActiveDays() {
@@ -859,7 +877,20 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     }
 
     private void showError(String message) {
+        footerErrorMessage.setText(message);
+        footerErrorPanel.setVisible(true);
         AppNotifications.error(message);
+    }
+
+    private static String referenceLabel(String name, String code) {
+        if (name == null || name.isBlank()) {
+            return code == null ? "" : code.trim();
+        }
+        String label = name.trim();
+        if (code == null || code.isBlank() || label.equalsIgnoreCase(code.trim())) {
+            return label;
+        }
+        return label + " (" + code.trim() + ")";
     }
 
     private TimetableAccordionSection section(String titleKey, String helpKey,
@@ -897,6 +928,11 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         return picker;
     }
 
+    private static void setInputTooltip(Component component, String descriptionKey) {
+        Tooltip.forComponent(component)
+                .setText(I18n.t("timetable.configuration.tooltip." + descriptionKey));
+    }
+
     /** A labelled figure of the summary strip. */
     private static final class Stat extends Div {
         private final Span value = new Span("—");
@@ -931,6 +967,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         private DayEditor(DayOfWeek day) {
             this.day = day;
             active.setLabel(dayLabel(day));
+            setInputTooltip(active, "day.active");
+            setInputTooltip(start, "day.start");
+            setInputTooltip(end, "day.end");
             breakRows.setPadding(false);
             breakRows.setSpacing(false);
             Button addBreak = new Button(I18n.t("timetable.configuration.break.add"),
@@ -1057,6 +1096,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
                 type.setValue(value == null ? TimeTableConfigurationDto.BreakType.RECESS : value.getType());
                 type.setItemLabelGenerator(breakType ->
                         I18n.t("timetable.configuration.breakType." + breakType.name()));
+                setInputTooltip(type, "break.type");
+                setInputTooltip(breakStart, "break.start");
+                setInputTooltip(breakEnd, "break.end");
                 if (value != null) {
                     breakStart.setValue(value.getStartTime());
                     breakEnd.setValue(value.getEndTime());
@@ -1111,6 +1153,11 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             start.setValue(exception.getStartTime());
             end.setValue(exception.getEndTime());
             description.setValue(exception.getDescription() == null ? "" : exception.getDescription());
+            setInputTooltip(date, "exception.date");
+            setInputTooltip(type, "exception.type");
+            setInputTooltip(start, "exception.start");
+            setInputTooltip(end, "exception.end");
+            setInputTooltip(description, "exception.description");
             Button remove = new Button(VaadinIcon.TRASH.create(), event -> removeException());
             remove.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_ICON);
             remove.setAriaLabel(I18n.t("timetable.configuration.exception.remove"));
