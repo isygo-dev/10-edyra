@@ -54,6 +54,7 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
     Checkbox hasProjector;
     Checkbox hasWhiteboard;
     Checkbox hasWiFi;
+    Checkbox accessible;
     TextArea descriptionField;
     private Span availabilitySummary;
     private Span closedDatesSummary;
@@ -226,8 +227,9 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
         hasProjector = new Checkbox(I18n.t("room.field.has.projector"));
         hasWhiteboard = new Checkbox(I18n.t("room.field.has.whiteboard"));
         hasWiFi = new Checkbox(I18n.t("room.field.has.wifi"));
+        accessible = new Checkbox(I18n.t("room.field.accessible"));
 
-        form.add(equipmentField, hasProjector, hasWhiteboard, hasWiFi);
+        form.add(equipmentField, hasProjector, hasWhiteboard, hasWiFi, accessible);
         form.setColspan(equipmentField, 2);
         section.add(form);
         return section;
@@ -258,6 +260,7 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
         hasProjector.setValue(Boolean.TRUE.equals(dto.getHasProjector()));
         hasWhiteboard.setValue(Boolean.TRUE.equals(dto.getHasWhiteboard()));
         hasWiFi.setValue(Boolean.TRUE.equals(dto.getHasWiFi()));
+        accessible.setValue(Boolean.TRUE.equals(dto.getAccessible()));
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
     }
 
@@ -281,6 +284,7 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
         dto.setHasProjector(hasProjector.getValue() != null && hasProjector.getValue());
         dto.setHasWhiteboard(hasWhiteboard.getValue() != null && hasWhiteboard.getValue());
         dto.setHasWiFi(hasWiFi.getValue() != null && hasWiFi.getValue());
+        dto.setAccessible(Boolean.TRUE.equals(accessible.getValue()));
         dto.setDescription(descriptionField.getValue());
     }
 

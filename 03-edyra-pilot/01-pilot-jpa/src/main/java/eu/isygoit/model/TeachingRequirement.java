@@ -160,6 +160,11 @@ public class TeachingRequirement extends AuditableEntity<Long> implements ITenan
     private String requiredRoomType;
 
     @Builder.Default
+    @ColumnDefault("'false'")
+    @Column(name = SchemaColumnConstantName.C_REQUIRES_ACCESSIBLE_ROOM, nullable = false)
+    private Boolean requiresAccessibleRoom = false;
+
+    @Builder.Default
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
             name = SchemaTableConstantName.T_TEACHING_REQUIREMENT_ROOM_FEATURES,

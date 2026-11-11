@@ -26,7 +26,12 @@ import java.util.List;
 @Table(name = SchemaTableConstantName.T_TIME_TABLE,
         uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_TIME_TABLE_CODE,
                 columnNames = SchemaColumnConstantName.C_CODE),
-        indexes = @Index(name = SchemaIndexConstantName.IDX_TIME_TABLE_CLASS, columnList = SchemaColumnConstantName.C_SCHOOL_CLASS))
+        indexes = {
+                @Index(name = SchemaIndexConstantName.IDX_TIME_TABLE_CLASS,
+                        columnList = SchemaColumnConstantName.C_SCHOOL_CLASS),
+                @Index(name = SchemaIndexConstantName.IDX_TIME_TABLE_PLAN_RUN_ID,
+                        columnList = SchemaColumnConstantName.C_TIMETABLE_PLAN_RUN)
+        })
 public class TimeTable extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable,
         IStatusAssignable<IEnumTimetableStatus.Types> {
 
@@ -53,6 +58,17 @@ public class TimeTable extends AuditableEntity<Long> implements ITenantAssignabl
      */
     @Column(name = SchemaColumnConstantName.C_SCHOOL_CLASS)
     private String schoolClass;
+
+    @Column(name = SchemaColumnConstantName.C_TIMETABLE_PLAN_RUN)
+    private Long planningRunId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = SchemaColumnConstantName.C_TIMETABLE_PLAN_RUN,
+            referencedColumnName = SchemaColumnConstantName.C_ID,
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TIME_TABLE_REF_PLAN_RUN))
+    private TimeTablePlanRun planningRunRef;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_CLASS,

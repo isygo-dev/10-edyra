@@ -9,13 +9,16 @@ import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.SchoolSectionServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.RoomMinDto;
 import eu.isygoit.dto.data.SchoolSectionMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
@@ -49,6 +52,7 @@ abstract class AbstractSchoolClassFormDialog extends AbstractEditionDialog {
     ComboBox<SchoolLevelMinDto> levelCombo;
     ComboBox<SchoolYearMinDto> schoolYearCombo;
     ComboBox<String> sectionCombo;
+    ComboBox<RoomMinDto> homeRoomCombo;
     IntegerField maxStudentsField;
     ComboBox<IEnumClassStatus.Types> statusCombo;
     TextArea descriptionField;
@@ -140,6 +144,14 @@ abstract class AbstractSchoolClassFormDialog extends AbstractEditionDialog {
         sectionCombo.setClearButtonVisible(true);
         sectionCombo.setWidthFull();
 
+        homeRoomCombo = new ComboBox<>(I18n.t("school.class.field.homeRoom"));
+        List<RoomMinDto> rooms = SpringContextUtil.getBean(RoomServiceApi.class).findAllList().getBody();
+        homeRoomCombo.setItems(rooms == null ? Collections.emptyList() : rooms);
+        homeRoomCombo.setItemLabelGenerator(room -> room.getName() == null
+                ? room.getCode() : room.getName() + " (" + room.getCode() + ")");
+        homeRoomCombo.setClearButtonVisible(true);
+        homeRoomCombo.setWidthFull();
+
         maxStudentsField = new IntegerField(I18n.t("school.class.field.max.students"));
         maxStudentsField.setMin(1);
         maxStudentsField.setMax(45);
@@ -158,7 +170,7 @@ abstract class AbstractSchoolClassFormDialog extends AbstractEditionDialog {
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("school.class.field.description")));
         descriptionField.setMaxLength(500);
 
-        form.add(codeField, nameField, levelCombo, schoolYearCombo, sectionCombo,
+        form.add(codeField, nameField, levelCombo, schoolYearCombo, sectionCombo, homeRoomCombo,
                 maxStudentsField, statusCombo, descriptionField);
         form.setColspan(descriptionField, 2);
         add(form);
@@ -173,6 +185,7 @@ abstract class AbstractSchoolClassFormDialog extends AbstractEditionDialog {
         selectByCode(levelCombo, dto.getSchoolLevel(), SchoolLevelMinDto::getCode);
         selectByCode(schoolYearCombo, dto.getSchoolYear(), SchoolYearMinDto::getCode);
         setSectionCode(dto.getSection());
+        selectByCode(homeRoomCombo, dto.getHomeRoom(), RoomMinDto::getCode);
         maxStudentsField.setValue(dto.getMaxStudents());
         statusCombo.setValue(dto.getStatus());
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
@@ -216,6 +229,7 @@ abstract class AbstractSchoolClassFormDialog extends AbstractEditionDialog {
         dto.setSchoolLevel(levelCombo.getValue().getCode());
         dto.setSchoolYear(schoolYearCombo.getValue().getCode());
         dto.setSection(sectionCombo.getValue());
+        dto.setHomeRoom(homeRoomCombo.getValue() == null ? null : homeRoomCombo.getValue().getCode());
         dto.setMaxStudents(maxStudentsField.getValue());
         dto.setStatus(statusCombo.getValue());
         dto.setDescription(descriptionField.getValue());

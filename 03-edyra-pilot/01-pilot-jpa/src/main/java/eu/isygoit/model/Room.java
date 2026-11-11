@@ -12,6 +12,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
@@ -73,6 +74,11 @@ public class Room extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_CAPACITY)
     private Integer capacity;
 
+    @Builder.Default
+    @ColumnDefault("'false'")
+    @Column(name = SchemaColumnConstantName.C_ACCESSIBLE, nullable = false)
+    private Boolean accessible = false;
+
     @Criteria
     @Column(name = SchemaColumnConstantName.C_FLOOR, length = 50)
     private String floor;
@@ -117,6 +123,7 @@ public class Room extends AuditableEntity<Long>
     private IEnumRoomStatus.Types status;
 
     @ElementCollection
+    @BatchSize(size = 64)
     @CollectionTable(name = SchemaTableConstantName.T_ROOM_EQUIPMENT,
             joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM))
     @Column(name = SchemaColumnConstantName.C_EQUIPMENT, length = 100)
@@ -124,12 +131,14 @@ public class Room extends AuditableEntity<Long>
 
     @Builder.Default
     @ElementCollection
+    @BatchSize(size = 64)
     @CollectionTable(name = SchemaTableConstantName.T_ROOM_AVAILABILITY,
             joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM))
     private List<RoomAvailabilityPeriod> availabilityPeriods = new java.util.ArrayList<>();
 
     @Builder.Default
     @ElementCollection
+    @BatchSize(size = 64)
     @CollectionTable(name = SchemaTableConstantName.T_ROOM_CLOSED_DATES,
             joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM))
     @Column(name = SchemaColumnConstantName.C_CLOSED_DATE, nullable = false)

@@ -18,6 +18,7 @@ public class SchoolClassMinDto extends AuditableIdAssignableDto<Long> {
     private String name;
     private String section;
     private Integer maxStudents;
+    private String homeRoom;
     private IEnumClassStatus.Types status;
 
     /**

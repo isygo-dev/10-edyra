@@ -32,7 +32,9 @@ import eu.isygoit.api.TeacherPlanningProfileServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.api.TeachingGroupServiceApi;
 import eu.isygoit.api.TeachingRequirementServiceApi;
+import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.api.TimeTableConfigurationServiceApi;
+import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
@@ -70,6 +72,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final SchoolYearServiceApi schoolYearService;
     private final SchoolSiteServiceApi schoolSiteService;
     private final TeachingPlanningSection teachingPlanningSection;
+    private final Button simulateButton = new Button(I18n.t("timetable.planning.generation.start"),
+            VaadinIcon.CALENDAR.create());
     private final TextField schoolYearField = new TextField(I18n.t("timetable.configuration.field.schoolYear"));
     private final ComboBox<SchoolSiteMinDto> siteCombo =
             new ComboBox<>(I18n.t("timetable.configuration.field.site"));
@@ -101,30 +105,34 @@ public class TimeTableConfigurationView extends ManagementVerticalView
                                       SchoolClassServiceApi schoolClassService,
                                       SubjectServiceApi subjectService,
                                       TeacherServiceApi teacherService,
-                                      TeacherPlanningProfileServiceApi teacherPlanningProfileService) {
+                                      TeacherPlanningProfileServiceApi teacherPlanningProfileService,
+                                      RoomServiceApi roomService,
+                                      TimeTableServiceApi timeTableService) {
         this.configurationService = configurationService;
         this.schoolYearService = schoolYearService;
         this.schoolSiteService = schoolSiteService;
         this.teachingPlanningSection = new TeachingPlanningSection(
                 teachingGroupService, teachingRequirementService, schoolClassService, subjectService,
-                teacherService, teacherPlanningProfileService);
+                teacherService, teacherPlanningProfileService, roomService, timeTableService);
         setSizeFull();
         setPadding(true);
         setSpacing(true);
         addClassName("management-view");
         add(new H2(I18n.t("timetable.configuration.title")),
-                new Paragraph(I18n.t("timetable.configuration.description")));
+                new Paragraph(I18n.t("timetable.configuration.description")),
+                new Paragraph(I18n.t("timetable.configuration.defaults.notice")));
         buildScopeFields();
         buildWeeklyCalendar();
         buildExceptions();
-        add(dayEditors, new H2(I18n.t("timetable.configuration.exceptions.title")), exceptionEditors);
         add(teachingPlanningSection);
         Button backButton = new Button(I18n.t("timetable.configuration.back"), VaadinIcon.ARROW_LEFT.create(),
                 event -> navigateBack());
         Button saveButton = new Button(I18n.t("timetable.configuration.save"), VaadinIcon.CHECK.create(),
                 event -> saveConfiguration());
-        saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        HorizontalLayout actions = new HorizontalLayout(backButton, saveButton);
+        simulateButton.addClickListener(event -> startSimulation());
+        saveButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        simulateButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        HorizontalLayout actions = new HorizontalLayout(backButton, saveButton, simulateButton);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
         add(actions);
     }
@@ -158,6 +166,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         siteCombo.addValueChangeListener(event -> {
             if (!loading && schoolYear != null) {
                 loadConfiguration();
+                teachingPlanningSection.setScope(schoolYear,
+                        event.getValue() == null ? null : event.getValue().getCode());
             }
         });
         nameField.setRequiredIndicatorVisible(true);
@@ -168,21 +178,25 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         HorizontalLayout scope = new HorizontalLayout(schoolYearField, siteCombo);
         scope.setWidthFull();
         scope.setAlignItems(FlexComponent.Alignment.END);
-        HorizontalLayout settings = new HorizontalLayout(nameField, timeZoneField, slotDurationField);
+        HorizontalLayout settings = new HorizontalLayout(nameField, timeZoneField);
         settings.setWidthFull();
         settings.setAlignItems(FlexComponent.Alignment.END);
-        add(scope, settings);
+        VerticalLayout content = new VerticalLayout(scope, settings);
+        content.setPadding(false);
+        add(section(I18n.t("timetable.configuration.section.institution"), content));
     }
 
     private void buildWeeklyCalendar() {
         dayEditors.setPadding(false);
         dayEditors.setSpacing(false);
-        dayEditors.add(new H2(I18n.t("timetable.configuration.weekly.title")));
         for (DayOfWeek day : WEEK_ORDER) {
             DayEditor editor = new DayEditor(day);
             weeklyEditors.add(editor);
             dayEditors.add(editor.component());
         }
+        VerticalLayout content = new VerticalLayout(slotDurationField, dayEditors);
+        content.setPadding(false);
+        add(section(I18n.t("timetable.configuration.weekly.title"), content));
     }
 
     private void buildExceptions() {
@@ -200,6 +214,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         editor.setWidthFull();
         editor.setAlignItems(FlexComponent.Alignment.END);
         exceptionEditors.add(editor);
+        add(section(I18n.t("timetable.configuration.exceptions.title"), exceptionEditors));
     }
 
     private void loadReferenceData() {
@@ -222,7 +237,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             loading = false;
         }
         loadConfiguration();
-        teachingPlanningSection.setSchoolYear(schoolYear);
+        teachingPlanningSection.setScope(schoolYear, null);
     }
 
     private void loadConfiguration() {
@@ -231,14 +246,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             var response = configurationService.findByScope(schoolYear, site);
             configuration = response == null ? null : response.getBody();
             if (configuration == null) {
-                configuration = new TimeTableConfigurationDto();
-                configuration.setSchoolYear(schoolYear);
-                configuration.setSite(site);
-                configuration.setName("");
-                configuration.setTimeZone("");
-                configuration.setSlotDurationMinutes(null);
-                configuration.setDaySchedules(new ArrayList<>());
-                configuration.setExceptions(new ArrayList<>());
+                configuration = defaultConfiguration(site);
             }
             renderConfiguration();
         } catch (Exception exception) {
@@ -295,7 +303,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         exceptionEditors.add(editor.component());
     }
 
-    private void saveConfiguration() {
+    private boolean saveConfiguration() {
         try {
             TimeTableConfigurationDto request = configuration == null
                     ? new TimeTableConfigurationDto() : configuration;
@@ -314,10 +322,50 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             renderConfiguration();
             Notification.show(I18n.t("timetable.configuration.save.success"))
                     .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+            return true;
         } catch (Exception exception) {
             log.error("Failed to save timetable configuration for school year {}", schoolYear, exception);
             showError(I18n.t("timetable.configuration.save.error"));
+            return false;
         }
+    }
+
+    private void startSimulation() {
+        if (siteCombo.getValue() != null) {
+            showError(I18n.t("timetable.planning.generation.schoolwide.only"));
+            return;
+        }
+        if (saveConfiguration()) {
+            teachingPlanningSection.startGeneration(simulateButton);
+        }
+    }
+
+    private TimeTableConfigurationDto defaultConfiguration(String site) {
+        TimeTableConfigurationDto defaults = new TimeTableConfigurationDto();
+        defaults.setName("Default timetable " + schoolYear);
+        defaults.setSchoolYear(schoolYear);
+        defaults.setSite(site);
+        defaults.setTimeZone("Africa/Tunis");
+        defaults.setSlotDurationMinutes(55);
+        defaults.setDaySchedules(WEEK_ORDER.stream()
+                .map(day -> {
+                    boolean active = day != DayOfWeek.SUNDAY && day != DayOfWeek.SATURDAY;
+                    List<TimeTableConfigurationDto.BreakPeriod> breaks = active
+                            ? List.of(
+                            breakDto(TimeTableConfigurationDto.BreakType.RECESS,
+                                    LocalTime.of(10, 0), LocalTime.of(10, 15)),
+                            breakDto(TimeTableConfigurationDto.BreakType.LUNCH,
+                                    LocalTime.of(11, 45), LocalTime.of(13, 30)))
+                            : List.of();
+                    return new TimeTableConfigurationDto.DaySchedule(
+                            null, "DEFAULT", day, active,
+                            active ? LocalTime.of(8, 30) : null,
+                            active ? LocalTime.of(15, 45) : null,
+                            breaks);
+                })
+                .toList());
+        defaults.setExceptions(new ArrayList<>());
+        return defaults;
     }
 
     private void navigateBack() {
@@ -328,6 +376,14 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private void showError(String message) {
         Notification.show(message, 5000, Notification.Position.MIDDLE)
                 .addThemeVariants(NotificationVariant.LUMO_ERROR);
+    }
+
+    private Details section(String title, Component content) {
+        Details details = new Details(title, content);
+        details.setOpened(true);
+        details.setWidthFull();
+        details.addClassName("timetable-configuration-section");
+        return details;
     }
 
     private static String dayLabel(DayOfWeek day) {
@@ -368,7 +424,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             content.setPadding(true);
             content.setSpacing(true);
             details = new Details(dayLabel(day), content);
-            details.setOpened(day.getValue() == DayOfWeek.MONDAY.getValue());
+            details.setOpened(true);
             active.addValueChangeListener(event -> {
                 if (!Boolean.TRUE.equals(event.getValue())) {
                     start.clear();

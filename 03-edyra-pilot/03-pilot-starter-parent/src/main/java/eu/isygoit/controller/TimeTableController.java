@@ -9,6 +9,7 @@ import eu.isygoit.mapper.TimeTableMapper;
 import eu.isygoit.mapper.TimetableMinMapper;
 import eu.isygoit.model.TimeTable;
 import eu.isygoit.service.TimetablePlanningService;
+import eu.isygoit.service.TimetablePlanGenerationService;
 import eu.isygoit.service.impl.TimeTableService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +40,19 @@ public class TimeTableController
 
     @Autowired
     private TimetablePlanningService planningService;
+
+    @Autowired
+    private TimetablePlanGenerationService planGenerationService;
+
+    @Override
+    public TimeTablePlanRunDto generatePlan(@RequestBody TimeTablePlanGenerationRequestDto request) {
+        return planGenerationService.generate(tenant(), request);
+    }
+
+    @Override
+    public TimeTablePlanRunDto refreshPlan(@PathVariable("runId") Long runId) {
+        return planGenerationService.refresh(tenant(), runId);
+    }
 
     @Override
     public TimetableValidationDto validate(Long id) {

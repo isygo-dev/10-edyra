@@ -19,6 +19,7 @@ public class RoomMinDto extends AuditableIdAssignableDto<Long> {
     private String name;
     private IEnumRoomType.Types type;
     private Integer capacity;
+    private Boolean accessible;
     private IEnumRoomStatus.Types status;
     private String site;
 }

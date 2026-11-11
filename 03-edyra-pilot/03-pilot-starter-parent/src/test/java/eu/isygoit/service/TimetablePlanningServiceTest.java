@@ -208,6 +208,97 @@ class TimetablePlanningServiceTest {
     }
 
     @Test
+    void linkedRequirementValidatesRoomTypeFeaturesAndAccessibility() {
+        TeachingRequirement requirement = new TeachingRequirement();
+        requirement.setCode("REQ-ROOM");
+        requirement.setSchoolYear("YEAR-1");
+        requirement.setSchoolClass("CLASS-1");
+        requirement.setSubject("MATH");
+        requirement.setRequiredRoomType("LABORATORY");
+        requirement.setRequiredRoomFeatures(List.of("projector", "whiteboard"));
+        requirement.setRequiresAccessibleRoom(true);
+        when(requirements.findByTenantAndCode("school-a", "REQ-ROOM"))
+                .thenReturn(Optional.of(requirement));
+        TimeTableSlot slot = slot(1L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0));
+        slot.setTeachingRequirement("REQ-ROOM");
+
+        TimetableValidationDto result = service.validate("school-a", timetable(slot));
+
+        Set<String> types = result.getConflicts().stream()
+                .map(conflict -> conflict.getType()).collect(Collectors.toSet());
+        assertTrue(types.contains("ROOM_TYPE"));
+        assertTrue(types.contains("ROOM_FEATURES"));
+        assertTrue(types.contains("ROOM_ACCESSIBILITY"));
+    }
+
+    @Test
+    void roomOccurrencesOutsideConfiguredAvailabilityAreRejected() {
+        Room room = availableRoom();
+        room.setAvailabilityPeriods(List.of(new RoomAvailabilityPeriod(
+                DayOfWeek.MONDAY, LocalTime.of(9, 15), LocalTime.of(10, 15), null, null)));
+        when(rooms.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(room));
+        TimeTable timetable = timetable(slot(1L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0)));
+        timetable.setStartDate(LocalDate.of(2026, 9, 7));
+        timetable.setEndDate(LocalDate.of(2026, 9, 7));
+
+        TimetableValidationDto result = service.validate("school-a", timetable);
+
+        assertTrue(result.getConflicts().stream()
+                .anyMatch(conflict -> "ROOM_UNAVAILABLE".equals(conflict.getType())));
+    }
+
+    @Test
+    void closedRoomOccurrencesAreRejected() {
+        Room room = availableRoom();
+        room.setAvailabilityPeriods(List.of(new RoomAvailabilityPeriod(
+                DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(11, 0), null, null)));
+        room.setClosedDates(List.of(LocalDate.of(2026, 9, 7)));
+        when(rooms.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(room));
+        TimeTable timetable = timetable(slot(1L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0)));
+        timetable.setStartDate(LocalDate.of(2026, 9, 7));
+        timetable.setEndDate(LocalDate.of(2026, 9, 7));
+
+        TimetableValidationDto result = service.validate("school-a", timetable);
+
+        assertTrue(result.getConflicts().stream()
+                .anyMatch(conflict -> "ROOM_UNAVAILABLE".equals(conflict.getType())));
+    }
+
+    @Test
+    void groupRoomCapacityUsesMembershipInsteadOfDuplicatingHeadcount() {
+        TeachingRequirement requirement = new TeachingRequirement();
+        requirement.setCode("REQ-GROUP");
+        requirement.setSchoolYear("YEAR-1");
+        requirement.setTeachingGroup("GROUP-1");
+        requirement.setSubject("MATH");
+        when(requirements.findByTenantAndCode("school-a", "REQ-GROUP"))
+                .thenReturn(Optional.of(requirement));
+        TeachingGroup group = new TeachingGroup();
+        group.setCode("GROUP-1");
+        group.setSchoolYear("YEAR-1");
+        group.setSchoolClasses(Set.of(activeClass()));
+        group.setStudents(java.util.stream.IntStream.range(0, 25)
+                .mapToObj(index -> {
+                    Student student = new Student();
+                    student.setCode("STUDENT-" + index);
+                    return student;
+                }).collect(Collectors.toSet()));
+        when(groups.findByTenantAndCodeWithMembers("school-a", "GROUP-1"))
+                .thenReturn(Optional.of(group));
+        TimeTableSlot slot = slot(1L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0));
+        slot.setTeachingRequirement("REQ-GROUP");
+
+        TimetableValidationDto result = service.validate("school-a", timetable(slot));
+
+        assertTrue(result.getConflicts().stream()
+                .anyMatch(conflict -> "ROOM_CAPACITY".equals(conflict.getType())));
+    }
+
+    @Test
     void replacementCandidatesExcludeStaffOnLeave() {
         Teacher teacher = activeMathTeacher();
         teacher.getStaffRef().setStatus(IEnumStaffStatus.Types.ON_LEAVE);

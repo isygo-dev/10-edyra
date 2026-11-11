@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import java.util.List;
 
 @Repository
 public interface TeachingGroupRepository
@@ -27,4 +28,10 @@ public interface TeachingGroupRepository
 
     @Query("select g from TeachingGroup g where lower(g.tenant) = lower(:tenant) and g.id = :id")
     Optional<TeachingGroup> findByTenantAndId(@Param("tenant") String tenant, @Param("id") Long id);
+
+    @EntityGraph(attributePaths = {"schoolClasses", "students"})
+    @Query("select distinct g from TeachingGroup g where lower(g.tenant) = lower(:tenant) " +
+            "and lower(g.schoolYear) = lower(:schoolYear) order by g.code")
+    List<TeachingGroup> findAllWithMembersByTenantAndSchoolYear(@Param("tenant") String tenant,
+                                                                @Param("schoolYear") String schoolYear);
 }

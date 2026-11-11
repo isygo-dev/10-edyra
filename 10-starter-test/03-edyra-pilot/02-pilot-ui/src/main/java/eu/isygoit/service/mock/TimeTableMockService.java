@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -32,6 +33,10 @@ public class TimeTableMockService implements TimeTableServiceApi {
     private final List<TimetableChangeHistoryDto> changeHistory = new ArrayList<>();
     private final AtomicLong replacementRequestIdGen = new AtomicLong(1L);
     private final AtomicLong changeHistoryIdGen = new AtomicLong(1L);
+    private final AtomicLong planRunIdGen = new AtomicLong(1L);
+    private final AtomicLong planJobIdGen = new AtomicLong(1L);
+    private final Map<Long, TimeTablePlanRunDto> planRuns = new HashMap<>();
+    private final Map<String, Long> planRunIdsByClientRef = new HashMap<>();
 
     public TimeTableMockService(MockStore store) {
         this.store = store;
@@ -327,6 +332,52 @@ public class TimeTableMockService implements TimeTableServiceApi {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public synchronized TimeTablePlanRunDto generatePlan(TimeTablePlanGenerationRequestDto request) {
+        if (request == null || !hasText(request.getSchoolYear()) || !hasText(request.getClientRef())) {
+            throw new IllegalArgumentException("A school year and idempotency clientRef are required.");
+        }
+        if (hasText(request.getSite())) {
+            throw new IllegalArgumentException("The test mock only supports school-wide generation.");
+        }
+
+        String schoolYear = request.getSchoolYear().trim();
+        String clientRef = request.getClientRef().trim();
+        Long existingId = planRunIdsByClientRef.get(clientRef);
+        if (existingId != null) {
+            TimeTablePlanRunDto existing = planRuns.get(existingId);
+            if (!Objects.equals(existing.getSchoolYear(), schoolYear)) {
+                throw new IllegalArgumentException("The clientRef is already associated with another school year.");
+            }
+            return copyPlanRun(existing);
+        }
+
+        TimeTablePlanRunDto run = TimeTablePlanRunDto.builder()
+                .id(planRunIdGen.getAndIncrement())
+                .schoolYear(schoolYear)
+                .clientRef(clientRef)
+                .planJobId(planJobIdGen.getAndIncrement())
+                .status("ACCEPTED")
+                .message("The mock Plan job is accepted; refresh reports that no solver is connected.")
+                .generatedTimetableCount(0)
+                .build();
+        planRuns.put(run.getId(), run);
+        planRunIdsByClientRef.put(clientRef, run.getId());
+        return copyPlanRun(run);
+    }
+
+    @Override
+    public synchronized TimeTablePlanRunDto refreshPlan(Long runId) {
+        TimeTablePlanRunDto run = planRuns.get(runId);
+        if (run == null) {
+            throw new NoSuchElementException("Plan generation run not found: " + runId);
+        }
+        if ("ACCEPTED".equals(run.getStatus())) {
+            completeMockSimulation(run);
+        }
+        return copyPlanRun(run);
+    }
+
     // =====================================================================
     // Domain helpers kept from the original mock
     // =====================================================================
@@ -466,6 +517,95 @@ public class TimeTableMockService implements TimeTableServiceApi {
         if (timetable.getStatus() != IEnumTimetableStatus.Types.ACTIVE) {
             throw new IllegalStateException("Only active timetables can be changed through replacement requests.");
         }
+    }
+
+    private TimeTablePlanRunDto copyPlanRun(TimeTablePlanRunDto run) {
+        return TimeTablePlanRunDto.builder()
+                .id(run.getId())
+                .schoolYear(run.getSchoolYear())
+                .clientRef(run.getClientRef())
+                .planJobId(run.getPlanJobId())
+                .status(run.getStatus())
+                .resultStatus(run.getResultStatus())
+                .message(run.getMessage())
+                .generatedTimetableCount(run.getGeneratedTimetableCount())
+                .appliedAt(run.getAppliedAt())
+                .build();
+    }
+
+    private void completeMockSimulation(TimeTablePlanRunDto run) {
+        SchoolYearDto year = store.schoolYears.stream()
+                .filter(item -> Objects.equals(item.getCode(), run.getSchoolYear()))
+                .findFirst().orElse(null);
+        List<SchoolClassDto> classes = store.schoolClasses.stream()
+                .filter(item -> item.getStatus() == IEnumClassStatus.Types.ACTIVE)
+                .filter(item -> Objects.equals(item.getSchoolYear(), run.getSchoolYear()))
+                .sorted(Comparator.comparing(SchoolClassDto::getCode, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        List<TimetableDto> templates = store.getTimetables().stream()
+                .filter(timetable -> timetable.getStatus() == IEnumTimetableStatus.Types.ACTIVE
+                        || timetable.getStatus() == IEnumTimetableStatus.Types.DRAFT)
+                .filter(timetable -> timetable.getSlots() != null
+                        && timetable.getSlots().stream().anyMatch(slot ->
+                        slot.getStatus() == IEnumTimeSlotStatus.Types.SCHEDULED))
+                .toList();
+        if (year == null || year.getStartDate() == null || classes.isEmpty() || templates.isEmpty()) {
+            run.setStatus("INFEASIBLE");
+            run.setResultStatus("INFEASIBLE");
+            run.setMessage("The mock has no active classes or sample timetable for this school year.");
+            return;
+        }
+
+        for (int index = 0; index < classes.size(); index++) {
+            SchoolClassDto schoolClass = classes.get(index);
+            TimetableDto template = templates.stream()
+                    .filter(timetable -> Objects.equals(timetable.getSchoolClass(), schoolClass.getCode()))
+                    .findFirst()
+                    .orElse(templates.get(index % templates.size()));
+            String code = "TT-PLAN-" + run.getId() + "-" + schoolClass.getCode();
+            TimetableDto draft = TimetableDto.builder()
+                    .id(store.timetableIdGen.getAndIncrement())
+                    .code(code)
+                    .name("Simulation - " + schoolClass.getName() + " - " + year.getName())
+                    .schoolClass(schoolClass.getCode())
+                    .schoolClassName(schoolClass.getName())
+                    .startDate(year.getStartDate())
+                    .endDate(year.getEndDate())
+                    .status(IEnumTimetableStatus.Types.DRAFT)
+                    .slots(new ArrayList<>())
+                    .build();
+            for (TimetableSlotDto source : template.getSlots()) {
+                if (source.getStatus() != IEnumTimeSlotStatus.Types.SCHEDULED) {
+                    continue;
+                }
+                TimetableSlotDto slot = TimetableSlotDto.builder()
+                        .id(store.timetableSlotIdGen.getAndIncrement())
+                        .title(source.getTitle())
+                        .description("Mock simulation sample")
+                        .owner(source.getOwner())
+                        .location(source.getLocation())
+                        .dayOfWeek(source.getDayOfWeek())
+                        .startTime(source.getStartTime())
+                        .endTime(source.getEndTime())
+                        .expectedHeadcount(source.getExpectedHeadcount())
+                        .status(IEnumTimeSlotStatus.Types.SCHEDULED)
+                        .timetable(code)
+                        .weekPattern("DEFAULT")
+                        .subject(source.getSubject())
+                        .teacher(source.getTeacher())
+                        .teachingRequirement(source.getTeachingRequirement())
+                        .room(source.getRoom())
+                        .build();
+                draft.getSlots().add(slot);
+                store.getTimetableSlots().add(slot);
+            }
+            store.getTimetables().add(draft);
+        }
+        run.setStatus("SUCCEEDED");
+        run.setResultStatus("FEASIBLE");
+        run.setGeneratedTimetableCount(classes.size());
+        run.setAppliedAt(Instant.now());
+        run.setMessage("Mock simulation created drafts from sample timetables; no solver was invoked.");
     }
 
     private List<TimetableSlotDto> scheduledSlots(TimetableDto timetable) {

@@ -129,6 +129,16 @@ public class SchoolClass extends AuditableEntity<Long>
             length = SchemaConstantSize.CODE, nullable = false)
     private String schoolYear;
 
+    @Column(name = SchemaColumnConstantName.C_HOME_ROOM, length = SchemaConstantSize.CODE)
+    private String homeRoom;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = SchemaColumnConstantName.C_HOME_ROOM,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            insertable = false, updatable = false,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SCHOOL_CLASS_REF_HOME_ROOM))
+    private Room homeRoomRef;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = SchemaColumnConstantName.C_SCHOOL_YEAR,

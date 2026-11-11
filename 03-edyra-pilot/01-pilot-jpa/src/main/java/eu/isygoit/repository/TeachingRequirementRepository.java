@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import java.util.List;
 
 @Repository
 public interface TeachingRequirementRepository
@@ -19,4 +20,9 @@ public interface TeachingRequirementRepository
 
     @Query("select r from TeachingRequirement r where lower(r.tenant) = lower(:tenant) and r.id = :id")
     Optional<TeachingRequirement> findByTenantAndId(@Param("tenant") String tenant, @Param("id") Long id);
+
+    @Query("select r from TeachingRequirement r where lower(r.tenant) = lower(:tenant) " +
+            "and lower(r.schoolYear) = lower(:schoolYear) order by r.code")
+    List<TeachingRequirement> findAllByTenantAndSchoolYear(@Param("tenant") String tenant,
+                                                          @Param("schoolYear") String schoolYear);
 }

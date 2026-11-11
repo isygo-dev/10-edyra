@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface RoomRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Room, Long> {
@@ -19,6 +20,10 @@ public interface RoomRepository extends JpaPagingAndSortingTenantAndCodeAssignab
 
     @Query("SELECT r FROM Room r LEFT JOIN FETCH r.siteRef WHERE lower(r.tenant) = lower(:tenant)")
     List<Room> findScheduleCandidatesByTenant(@Param("tenant") String tenant);
+
+    @Query("SELECT r FROM Room r WHERE lower(r.tenant) = lower(:tenant) " +
+            "AND lower(r.code) = lower(:code)")
+    Optional<Room> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
 
     @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(:tenant) " +
             "AND lower(r.site) = lower(:site)")

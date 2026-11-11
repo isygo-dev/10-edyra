@@ -37,4 +37,10 @@ public interface TimeTableServiceApi extends IMappedCrudApi<Long, TimetableMinDt
 
     @GetMapping("/{id}/history")
     List<TimetableChangeHistoryDto> history(@PathVariable("id") Long id);
+
+    @PostMapping("/plan/generate")
+    TimeTablePlanRunDto generatePlan(@RequestBody TimeTablePlanGenerationRequestDto request);
+
+    @PostMapping("/plan/{runId}/refresh")
+    TimeTablePlanRunDto refreshPlan(@PathVariable("runId") Long runId);
 }

@@ -34,6 +34,7 @@ public class TeachingRequirementDto extends AuditableIdAssignableDto<Long> {
     private PreferredPeriod preferredPeriod;
     private Integer maxSessionsPerDay;
     private String requiredRoomType;
+    private Boolean requiresAccessibleRoom;
 
     @Builder.Default
     private List<String> requiredRoomFeatures = new ArrayList<>();

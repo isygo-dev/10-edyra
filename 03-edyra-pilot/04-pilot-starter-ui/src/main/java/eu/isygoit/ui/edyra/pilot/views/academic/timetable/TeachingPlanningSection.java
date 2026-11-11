@@ -1,6 +1,9 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.details.Details;
@@ -13,25 +16,31 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
 import eu.isygoit.api.TeacherPlanningProfileServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.api.TeachingGroupServiceApi;
 import eu.isygoit.api.TeachingRequirementServiceApi;
+import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.SchoolClassMinDto;
 import eu.isygoit.dto.data.SubjectMinDto;
 import eu.isygoit.dto.data.TeacherMinDto;
 import eu.isygoit.dto.data.TeacherPlanningProfileDto;
 import eu.isygoit.dto.data.TeachingGroupDto;
 import eu.isygoit.dto.data.TeachingRequirementDto;
+import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.dto.data.RoomMinDto;
+import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
+import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.async.ContextAwareAsync;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -45,6 +54,7 @@ import java.util.Set;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.UUID;
 
 @Slf4j
 public class TeachingPlanningSection extends Details {
@@ -55,6 +65,12 @@ public class TeachingPlanningSection extends Details {
     private final SubjectServiceApi subjectService;
     private final TeacherServiceApi teacherService;
     private final TeacherPlanningProfileServiceApi profileService;
+    private final RoomServiceApi roomService;
+    private final TimeTableServiceApi timetableService;
+
+    private final Button refreshPlanButton =
+            new Button(I18n.t("timetable.planning.generation.refresh"), VaadinIcon.REFRESH.create());
+    private final Paragraph planStatus = new Paragraph(I18n.t("timetable.planning.generation.idle"));
 
     private final TextField groupName = new TextField(I18n.t("timetable.planning.group.name"));
     private final ComboBox<TeachingGroupDto.Type> groupType =
@@ -85,10 +101,17 @@ public class TeachingPlanningSection extends Details {
             new TextField(I18n.t("timetable.planning.requirement.roomType"));
     private final TextArea requiredRoomFeatures =
             new TextArea(I18n.t("timetable.planning.requirement.roomFeatures"));
+    private final Checkbox requiresAccessibleRoom =
+            new Checkbox(I18n.t("timetable.planning.requirement.accessibleRoom"));
     private final MultiSelectComboBox<TeacherMinDto> candidateTeachers =
             new MultiSelectComboBox<>(I18n.t("timetable.planning.requirement.candidates"));
     private final Grid<TeachingRequirementDto> requirementsGrid =
             new Grid<>(TeachingRequirementDto.class, false);
+    private final ComboBox<RoomMinDto> roomPicker =
+            new ComboBox<>(I18n.t("timetable.planning.room.select"));
+    private final Checkbox roomAccessible =
+            new Checkbox(I18n.t("room.field.accessible"));
+    private final Grid<RoomMinDto> roomsGrid = new Grid<>(RoomMinDto.class, false);
 
     private final ComboBox<TeacherMinDto> profileTeacher =
             new ComboBox<>(I18n.t("timetable.planning.profile.teacher"));
@@ -132,6 +155,7 @@ public class TeachingPlanningSection extends Details {
     private List<SchoolClassMinDto> classes = new ArrayList<>();
     private List<SubjectMinDto> subjects = new ArrayList<>();
     private List<TeacherMinDto> teachers = new ArrayList<>();
+    private List<RoomMinDto> rooms = new ArrayList<>();
     private List<TeachingGroupDto> groups = new ArrayList<>();
     private List<TeachingRequirementDto> requirements = new ArrayList<>();
     private List<TeacherPlanningProfileDto> profiles = new ArrayList<>();
@@ -141,6 +165,9 @@ public class TeachingPlanningSection extends Details {
     private TeachingRequirementDto editingRequirement;
     private TeacherPlanningProfileDto editingProfile;
     private String schoolYear;
+    private String site;
+    private String generationClientRef;
+    private Long planRunId;
     private boolean loadingRequirementTarget;
 
     public TeachingPlanningSection(TeachingGroupServiceApi groupService,
@@ -148,43 +175,153 @@ public class TeachingPlanningSection extends Details {
                                    SchoolClassServiceApi schoolClassService,
                                    SubjectServiceApi subjectService,
                                    TeacherServiceApi teacherService,
-                                   TeacherPlanningProfileServiceApi profileService) {
+                                   TeacherPlanningProfileServiceApi profileService,
+                                   RoomServiceApi roomService,
+                                   TimeTableServiceApi timetableService) {
         this.groupService = groupService;
         this.requirementService = requirementService;
         this.schoolClassService = schoolClassService;
         this.subjectService = subjectService;
         this.teacherService = teacherService;
         this.profileService = profileService;
+        this.roomService = roomService;
+        this.timetableService = timetableService;
 
+        refreshPlanButton.addClickListener(event -> refreshPlan());
+        refreshPlanButton.setEnabled(false);
         setSummaryText(I18n.t("timetable.planning.title"));
         setContent(buildContent());
-        setOpened(false);
+        setOpened(true);
     }
 
     public void setSchoolYear(String schoolYear) {
-        if (Objects.equals(this.schoolYear, schoolYear)) {
+        setScope(schoolYear, null);
+    }
+
+    public void setScope(String schoolYear, String site) {
+        boolean yearChanged = !Objects.equals(this.schoolYear, schoolYear);
+        boolean scopeChanged = yearChanged || !Objects.equals(this.site, site);
+        if (!scopeChanged) {
             return;
         }
         this.schoolYear = schoolYear;
+        this.site = site;
+        planRunId = null;
+        generationClientRef = null;
+        planStatus.setText(I18n.t("timetable.planning.generation.idle"));
+        refreshPlanButton.setEnabled(false);
         if (!StringUtils.hasText(schoolYear)) {
             return;
         }
-        loadData();
+        if (yearChanged) {
+            loadData();
+        }
     }
 
     private VerticalLayout buildContent() {
         VerticalLayout content = new VerticalLayout();
         content.setPadding(false);
         content.setSpacing(true);
-        content.add(new Paragraph(I18n.t("timetable.planning.description")));
-
-        TabSheet tabs = new TabSheet();
-        tabs.setWidthFull();
-        tabs.add(I18n.t("timetable.planning.groups.title"), buildGroupsPanel());
-        tabs.add(I18n.t("timetable.planning.requirements.title"), buildRequirementsPanel());
-        tabs.add(I18n.t("timetable.planning.profiles.title"), buildProfilesPanel());
-        content.add(tabs);
+        content.add(new Paragraph(I18n.t("timetable.planning.description")),
+                section(I18n.t("timetable.planning.groups.title"), buildGroupsPanel()),
+                section(I18n.t("timetable.planning.requirements.title"), buildRequirementsPanel()),
+                section(I18n.t("timetable.planning.profiles.title"), buildProfilesPanel()),
+                section(I18n.t("timetable.planning.rooms.title"), buildRoomsPanel()),
+                section(I18n.t("timetable.planning.generation.section"), buildGenerationPanel()));
         return content;
+    }
+
+    private VerticalLayout buildGenerationPanel() {
+        VerticalLayout panel = new VerticalLayout();
+        panel.setPadding(false);
+        panel.setSpacing(true);
+        HorizontalLayout actions = new HorizontalLayout(refreshPlanButton);
+        actions.setAlignItems(FlexComponent.Alignment.CENTER);
+        panel.add(new Paragraph(I18n.t("timetable.planning.generation.description")), actions, planStatus);
+        return panel;
+    }
+
+    private Details section(String title, Component content) {
+        Details details = new Details(title, content);
+        details.setOpened(true);
+        details.setWidthFull();
+        details.addClassName("timetable-planning-section");
+        return details;
+    }
+
+    public void startGeneration(Button generateButton) {
+        if (!StringUtils.hasText(schoolYear)) {
+            return;
+        }
+        setOpened(true);
+        generateButton.setEnabled(false);
+        if (!StringUtils.hasText(generationClientRef)) {
+            generationClientRef = UUID.randomUUID().toString();
+        }
+        UI ui = UI.getCurrent();
+        TimeTablePlanGenerationRequestDto request =
+                new TimeTablePlanGenerationRequestDto(schoolYear, site, generationClientRef);
+        ContextAwareAsync.supplyAsync(() -> timetableService.generatePlan(request))
+                .whenComplete((run, failure) -> ui.access(() -> {
+                    generateButton.setEnabled(true);
+                    if (failure != null) {
+                        log.error("Failed to submit timetable generation for school year {}", schoolYear, failure);
+                        showPlanError();
+                        return;
+                    }
+                    updatePlanRun(run);
+                    if (run != null && run.getId() != null) {
+                        generationClientRef = null;
+                    }
+                }));
+    }
+
+    private void refreshPlan() {
+        if (planRunId == null) {
+            return;
+        }
+        refreshPlanButton.setEnabled(false);
+        UI ui = UI.getCurrent();
+        ContextAwareAsync.supplyAsync(() -> timetableService.refreshPlan(planRunId))
+                .whenComplete((run, failure) -> ui.access(() -> {
+                    refreshPlanButton.setEnabled(true);
+                    if (failure != null) {
+                        log.error("Failed to refresh timetable Plan run {}", planRunId, failure);
+                        showPlanError();
+                        return;
+                    }
+                    updatePlanRun(run);
+                }));
+    }
+
+    private void updatePlanRun(TimeTablePlanRunDto run) {
+        if (run == null || run.getId() == null) {
+            planStatus.setText(I18n.t("timetable.planning.generation.unavailable"));
+            Notification.show(I18n.t("timetable.planning.generation.unavailable"), 5000,
+                    Notification.Position.MIDDLE).addThemeVariants(NotificationVariant.LUMO_ERROR);
+            return;
+        }
+        planRunId = run.getId();
+        String details = run.getMessage() == null ? "" : " — " + run.getMessage();
+        String result = run.getResultStatus() == null ? "" : " (" + run.getResultStatus() + ")";
+        planStatus.setText(I18n.t("timetable.planning.generation.status")
+                + ": " + run.getStatus() + result + details);
+        refreshPlanButton.setEnabled(run.getAppliedAt() == null
+                && !"INFEASIBLE".equals(run.getStatus())
+                && !"FAILED".equals(run.getStatus())
+                && !"CANCELLED".equals(run.getStatus())
+                && !"APPLY_FAILED".equals(run.getStatus()));
+        if (run.getAppliedAt() != null) {
+            Notification.show(I18n.t("timetable.planning.generation.saved")
+                            + " (" + run.getGeneratedTimetableCount() + ")", 5000,
+                    Notification.Position.MIDDLE)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        }
+    }
+
+    private void showPlanError() {
+        Notification.show(I18n.t("timetable.planning.generation.error"), 5000,
+                Notification.Position.MIDDLE).addThemeVariants(NotificationVariant.LUMO_ERROR);
     }
 
     private VerticalLayout buildGroupsPanel() {
@@ -259,6 +396,7 @@ public class TeachingPlanningSection extends Details {
                 I18n.t("timetable.planning.requirement.period." + value.name()));
         requiredRoomFeatures.setHelperText(I18n.t("timetable.planning.requirement.roomFeatures.hint"));
         requiredRoomFeatures.setWidthFull();
+        requiresAccessibleRoom.setHelperText(I18n.t("timetable.planning.requirement.accessibleRoom.hint"));
         candidateTeachers.setItemLabelGenerator(TeachingPlanningSection::teacherLabel);
         candidateTeachers.setWidthFull();
         candidateTeachers.setHelperText(I18n.t("timetable.planning.requirement.candidates.hint"));
@@ -288,7 +426,7 @@ public class TeachingPlanningSection extends Details {
                 event -> clearRequirementForm());
 
         VerticalLayout panel = new VerticalLayout(
-                requirementName, targetRow, scheduleRow, roomRow, candidateTeachers,
+                requirementName, targetRow, scheduleRow, roomRow, requiresAccessibleRoom, candidateTeachers,
                 new HorizontalLayout(save, clear), requirementsGrid);
         panel.setPadding(false);
         panel.setSpacing(true);
@@ -315,6 +453,9 @@ public class TeachingPlanningSection extends Details {
         requirementsGrid.addColumn(requirement -> requirement.getCandidateTeacherCodes() == null ? "" :
                         String.join(", ", requirement.getCandidateTeacherCodes()))
                 .setHeader(I18n.t("timetable.planning.requirement.candidates")).setFlexGrow(1);
+        requirementsGrid.addColumn(requirement -> Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
+                        ? I18n.t("common.yes") : I18n.t("common.no"))
+                .setHeader(I18n.t("timetable.planning.requirement.accessibleRoom")).setAutoWidth(true);
         requirementsGrid.addComponentColumn(requirement -> {
             Button edit = new Button(I18n.t("timetable.planning.action.edit"), VaadinIcon.EDIT.create(),
                     event -> editRequirement(requirement));
@@ -394,6 +535,63 @@ public class TeachingPlanningSection extends Details {
             return panel;
         }
 
+        private VerticalLayout buildRoomsPanel() {
+            roomPicker.setItemLabelGenerator(TeachingPlanningSection::roomLabel);
+            roomPicker.setWidthFull();
+            roomPicker.addValueChangeListener(event -> {
+                RoomMinDto selected = event.getValue();
+                roomAccessible.setValue(selected != null && Boolean.TRUE.equals(selected.getAccessible()));
+            });
+
+            roomsGrid.setWidthFull();
+            roomsGrid.setMinHeight("180px");
+            roomsGrid.addColumn(RoomMinDto::getCode)
+                    .setHeader(I18n.t("grid.col.code")).setAutoWidth(true);
+            roomsGrid.addColumn(RoomMinDto::getName)
+                    .setHeader(I18n.t("grid.col.name")).setFlexGrow(1);
+            roomsGrid.addColumn(room -> room.getType() == null ? "" : I18n.t("room.type." + room.getType().name()))
+                    .setHeader(I18n.t("room.field.type")).setAutoWidth(true);
+            roomsGrid.addColumn(room -> room.getCapacity() == null ? "" : room.getCapacity().toString())
+                    .setHeader(I18n.t("room.field.capacity")).setAutoWidth(true);
+            roomsGrid.addColumn(room -> Boolean.TRUE.equals(room.getAccessible())
+                            ? I18n.t("common.yes") : I18n.t("common.no"))
+                    .setHeader(I18n.t("room.field.accessible")).setAutoWidth(true);
+
+            Button save = new Button(I18n.t("timetable.planning.room.save"), VaadinIcon.CHECK.create(),
+                    event -> saveRoomAccessibility());
+            VerticalLayout panel = new VerticalLayout(
+                    new Paragraph(I18n.t("timetable.planning.rooms.description")),
+                    roomPicker, roomAccessible, new HorizontalLayout(save), roomsGrid,
+                    new Paragraph(I18n.t("timetable.planning.rooms.availability.hint")));
+            panel.setPadding(false);
+            panel.setSpacing(true);
+            return panel;
+        }
+
+        private void saveRoomAccessibility() {
+            RoomMinDto selected = roomPicker.getValue();
+            if (selected == null || selected.getId() == null) {
+                showError(I18n.t("timetable.planning.room.required"));
+                return;
+            }
+            try {
+                RoomDto room = requireBody(roomService.findById(selected.getId()), "load room");
+                room.setAccessible(Boolean.TRUE.equals(roomAccessible.getValue()));
+                requireBody(roomService.update(room.getId(), room), "update room accessibility");
+                loadData();
+                showSuccess(I18n.t("timetable.planning.save.success"));
+            } catch (Exception exception) {
+                log.error("Failed to update accessibility for room {}", selected.getCode(), exception);
+                showError(I18n.t("timetable.planning.save.error"));
+            }
+        }
+
+        private static String roomLabel(RoomMinDto room) {
+            String label = room.getName() == null ? room.getCode() : room.getName();
+            return room.getCapacity() == null ? label + " (" + room.getCode() + ")"
+                    : label + " (" + room.getCode() + ", " + room.getCapacity() + ")";
+        }
+
     private void configureProfilesGrid() {
             profilesGrid.setWidthFull();
             profilesGrid.setMinHeight("220px");
@@ -462,6 +660,10 @@ public class TeachingPlanningSection extends Details {
                     .toList();
             subjects = requiredBody(subjectService.findAllList(), "subjects");
             teachers = requiredBody(teacherService.findAllList(), "teachers");
+            rooms = requiredBody(roomService.findAllList(), "rooms").stream()
+                    .sorted(Comparator.comparing(RoomMinDto::getName,
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                    .toList();
             groups = requiredBody(groupService.findAllList(), "teaching groups").stream()
                     .filter(item -> item.getSchoolYear() != null
                             && item.getSchoolYear().equalsIgnoreCase(schoolYear))
@@ -484,6 +686,8 @@ public class TeachingPlanningSection extends Details {
             groupsGrid.setItems(groups);
             requirementsGrid.setItems(requirements);
             profilesGrid.setItems(profiles);
+            roomsGrid.setItems(rooms);
+            roomPicker.setItems(rooms);
         } catch (Exception exception) {
             log.error("Failed to load teaching planning data for school year {}", schoolYear, exception);
             showError(I18n.t("timetable.planning.load.error"));
@@ -497,6 +701,7 @@ public class TeachingPlanningSection extends Details {
         requirementSubject.setItems(subjects);
         candidateTeachers.setItems(teachers);
         profileTeacher.setItems(teachers);
+        roomPicker.setItems(rooms);
     }
 
     private void saveGroup() {
@@ -571,6 +776,7 @@ public class TeachingPlanningSection extends Details {
             request.setMaxSessionsPerDay(maxSessionsPerDay.getValue());
             request.setRequiredRoomType(trimToNull(requiredRoomType.getValue()));
             request.setRequiredRoomFeatures(parseCodes(requiredRoomFeatures.getValue()));
+            request.setRequiresAccessibleRoom(Boolean.TRUE.equals(requiresAccessibleRoom.getValue()));
             request.setCandidateTeacherCodes(candidateTeachers.getValue().stream()
                     .map(TeacherMinDto::getCode).filter(StringUtils::hasText).sorted().toList());
             if (editingRequirement == null) {
@@ -606,6 +812,7 @@ public class TeachingPlanningSection extends Details {
         requiredRoomType.setValue(requirement.getRequiredRoomType() == null ? "" : requirement.getRequiredRoomType());
         requiredRoomFeatures.setValue(requirement.getRequiredRoomFeatures() == null ? ""
                 : String.join(", ", requirement.getRequiredRoomFeatures()));
+        requiresAccessibleRoom.setValue(Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom()));
         Set<String> selectedTeacherCodes = requirement.getCandidateTeacherCodes() == null
                 ? Set.of() : Set.copyOf(requirement.getCandidateTeacherCodes());
         candidateTeachers.setValue(teachers.stream()
@@ -629,6 +836,7 @@ public class TeachingPlanningSection extends Details {
         maxSessionsPerDay.clear();
         requiredRoomType.clear();
         requiredRoomFeatures.clear();
+        requiresAccessibleRoom.setValue(false);
         candidateTeachers.clear();
     }
 

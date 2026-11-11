@@ -135,6 +135,14 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_TEACHING_REQUIREMENT = "TEACHING_REQUIREMENT";
     String C_ENROLLMENT = "ENROLLMENT ";
     String C_TIME_TABLE = "TIME_TABLE ";
+    String C_TIMETABLE_PLAN_RUN = "TIMETABLE_PLAN_RUN";
+    String C_PLAN_CLIENT_REF = "PLAN_CLIENT_REF";
+    String C_PLAN_JOB_ID = "PLAN_JOB_ID";
+    String C_PLAN_STATUS = "PLAN_STATUS";
+    String C_PLAN_RESULT_STATUS = "PLAN_RESULT_STATUS";
+    String C_PLAN_MESSAGE = "PLAN_MESSAGE";
+    String C_GENERATED_TIMETABLE_COUNT = "GENERATED_TIMETABLE_COUNT";
+    String C_PLAN_APPLIED_AT = "PLAN_APPLIED_AT";
     String C_SUBJECT = "SUBJECT ";
     String C_TEACHER = "TEACHER ";
     String C_ROOM = "ROOM ";
@@ -247,6 +255,9 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_HAS_PROJECTOR = "HAS_PROJECTOR";
     String C_HAS_WHITEBOARD = "HAS_WHITEBOARD";
     String C_HAS_WIFI = "HAS_WIFI";
+    String C_ACCESSIBLE = "ACCESSIBLE";
+    String C_REQUIRES_ACCESSIBLE_ROOM = "REQUIRES_ACCESSIBLE_ROOM";
+    String C_HOME_ROOM = "HOME_ROOM";
     String C_EQUIPMENT = "EQUIPMENT";
     String C_SUB_CATEGORY = "SUB_CATEGORY";
     String C_ACQUISITION_DATE = "ACQUISITION_DATE";
