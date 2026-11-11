@@ -226,14 +226,46 @@
   vaadin-text-field::part(label),
   vaadin-combo-box::part(label),
   vaadin-number-field::part(label),
+  vaadin-integer-field::part(label),
   vaadin-time-picker::part(label),
   vaadin-date-picker::part(label),
+  vaadin-multi-select-combo-box::part(label),
   vaadin-checkbox::part(label) {
+    display: block;
+    max-width: 100%;
     overflow: visible;
     white-space: normal;
     word-break: normal;
-    overflow-wrap: normal;
+    overflow-wrap: anywhere;
     text-overflow: clip;
+  }
+
+  .timetable-input-row {
+    flex-wrap: wrap;
+    gap: var(--lumo-space-m);
+  }
+
+  .timetable-input-row > vaadin-text-field,
+  .timetable-input-row > vaadin-combo-box,
+  .timetable-input-row > vaadin-integer-field,
+  .timetable-input-row > vaadin-number-field,
+  .timetable-input-row > vaadin-time-picker,
+  .timetable-input-row > vaadin-date-picker,
+  .timetable-input-row > vaadin-multi-select-combo-box {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  .timetable-exception-form > vaadin-text-field,
+  .timetable-exception-form > vaadin-combo-box,
+  .timetable-exception-form > vaadin-time-picker,
+  .timetable-exception-form > vaadin-date-picker,
+  .timetable-exception-row > vaadin-text-field,
+  .timetable-exception-row > vaadin-combo-box,
+  .timetable-exception-row > vaadin-time-picker,
+  .timetable-exception-row > vaadin-date-picker {
+    flex: 1 1 14rem;
+    min-width: 0;
   }
 
   // ── Weekly toolbar ──────────────────────────────────────────────────────
@@ -304,7 +336,7 @@
     align-items: flex-end;
 
     vaadin-time-picker {
-      width: 7.5rem;
+      width: 10rem;
     }
   }
 
@@ -330,7 +362,7 @@
     margin-bottom: var(--lumo-space-xs);
 
     vaadin-time-picker {
-      width: 7.5rem;
+      width: 10rem;
     }
   }
 

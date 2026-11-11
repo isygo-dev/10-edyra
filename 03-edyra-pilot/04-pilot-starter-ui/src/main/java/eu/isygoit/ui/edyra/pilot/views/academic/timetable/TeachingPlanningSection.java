@@ -19,6 +19,7 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.RoomServiceApi;
@@ -439,6 +440,10 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private VerticalLayout buildGroupsPanel() {
+        setInputTooltip(groupName, "group.name");
+        setInputTooltip(groupType, "group.type");
+        setInputTooltip(groupClasses, "group.classes");
+        setInputTooltip(groupStudents, "group.students");
         groupName.setRequiredIndicatorVisible(true);
         groupType.setItems(TeachingGroupDto.Type.values());
         groupType.setItemLabelGenerator(value -> I18n.t("timetable.planning.group.type." + value.name()));
@@ -459,14 +464,21 @@ public class TeachingPlanningSection extends VerticalLayout {
                 event -> saveGroup());
         Button clear = new Button(I18n.t("timetable.planning.group.new"), VaadinIcon.PLUS.create(),
                 event -> clearGroupForm());
+        HorizontalLayout studentsRow = new HorizontalLayout(groupStudents, allStudents);
+        studentsRow.addClassName("timetable-input-row");
+        studentsRow.setWidthFull();
+        studentsRow.setAlignItems(FlexComponent.Alignment.END);
+        studentsRow.setFlexGrow(1, groupStudents);
+
         HorizontalLayout formRow = new HorizontalLayout(groupName, groupType, groupClasses);
+        formRow.addClassName("timetable-input-row");
         formRow.setWidthFull();
         formRow.setAlignItems(FlexComponent.Alignment.END);
         formRow.setFlexGrow(1, groupName);
         formRow.setFlexGrow(1, groupClasses);
 
         VerticalLayout panel = new VerticalLayout(
-                formRow, new HorizontalLayout(groupStudents, allStudents), new HorizontalLayout(save, clear), groupsGrid);
+                formRow, studentsRow, new HorizontalLayout(save, clear), groupsGrid);
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;
@@ -494,6 +506,19 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private VerticalLayout buildRequirementsPanel() {
+        setInputTooltip(requirementName, "requirement.name");
+        setInputTooltip(requirementClass, "requirement.class");
+        setInputTooltip(requirementGroup, "requirement.group");
+        setInputTooltip(requirementSubject, "requirement.subject");
+        setInputTooltip(sessionsPerWeek, "requirement.sessions");
+        setInputTooltip(sessionDuration, "requirement.duration");
+        setInputTooltip(consecutiveSlots, "requirement.consecutive");
+        setInputTooltip(preferredPeriod, "requirement.period");
+        setInputTooltip(maxSessionsPerDay, "requirement.maxPerDay");
+        setInputTooltip(requiredRoomType, "requirement.roomType");
+        setInputTooltip(requiredRoomFeatures, "requirement.roomFeatures");
+        setInputTooltip(requiresAccessibleRoom, "requirement.accessibleRoom");
+        setInputTooltip(candidateTeachers, "requirement.candidates");
         requirementName.setRequiredIndicatorVisible(true);
         requirementClass.setItemLabelGenerator(TeachingPlanningSection::classLabel);
         requirementGroup.setItemLabelGenerator(TeachingPlanningSection::groupLabel);
@@ -536,6 +561,7 @@ public class TeachingPlanningSection extends VerticalLayout {
 
         configureRequirementsGrid();
         HorizontalLayout targetRow = new HorizontalLayout(requirementClass, requirementGroup, requirementSubject);
+        targetRow.addClassName("timetable-input-row");
         targetRow.setWidthFull();
         targetRow.setAlignItems(FlexComponent.Alignment.END);
         targetRow.setFlexGrow(1, requirementClass);
@@ -544,9 +570,11 @@ public class TeachingPlanningSection extends VerticalLayout {
 
         HorizontalLayout scheduleRow = new HorizontalLayout(
                 sessionsPerWeek, sessionDuration, consecutiveSlots, preferredPeriod, maxSessionsPerDay);
+        scheduleRow.addClassName("timetable-input-row");
         scheduleRow.setWidthFull();
         scheduleRow.setAlignItems(FlexComponent.Alignment.END);
         HorizontalLayout roomRow = new HorizontalLayout(requiredRoomType, requiredRoomFeatures);
+        roomRow.addClassName("timetable-input-row");
         roomRow.setWidthFull();
         roomRow.setAlignItems(FlexComponent.Alignment.END);
         roomRow.setFlexGrow(1, requiredRoomType);
@@ -599,6 +627,23 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private VerticalLayout buildProfilesPanel() {
+            setInputTooltip(profileTeacher, "profile.teacher");
+            setInputTooltip(maxWeeklyMinutes, "profile.maxWeeklyMinutes");
+            setInputTooltip(maxDailyMinutes, "profile.maxDailyMinutes");
+            setInputTooltip(maxDaysPerWeek, "profile.maxDaysPerWeek");
+            setInputTooltip(maxConsecutiveSessions, "profile.maxConsecutiveSessions");
+            setInputTooltip(profileWeekPattern, "profile.weekPattern");
+            setInputTooltip(workingDays, "profile.workingDays");
+            setInputTooltip(ruleWeekPattern, "profile.rule.weekPattern");
+            setInputTooltip(ruleDay, "profile.rule.day");
+            setInputTooltip(ruleStart, "profile.rule.start");
+            setInputTooltip(ruleEnd, "profile.rule.end");
+            setInputTooltip(ruleType, "profile.rule.type");
+            setInputTooltip(ruleWeight, "profile.rule.weight");
+            setInputTooltip(unavailabilityStartDate, "profile.unavailability.from");
+            setInputTooltip(unavailabilityEndDate, "profile.unavailability.until");
+            setInputTooltip(unavailabilityStartTime, "profile.unavailability.start");
+            setInputTooltip(unavailabilityEndTime, "profile.unavailability.end");
             profileTeacher.setItemLabelGenerator(TeachingPlanningSection::teacherLabel);
             profileTeacher.setRequiredIndicatorVisible(true);
             configureLimit(maxWeeklyMinutes);
@@ -639,19 +684,23 @@ public class TeachingPlanningSection extends VerticalLayout {
                     VaadinIcon.PLUS.create(), event -> addDatedUnavailability());
             HorizontalLayout limits = new HorizontalLayout(
                     maxWeeklyMinutes, maxDailyMinutes, maxDaysPerWeek, maxConsecutiveSessions);
+            limits.addClassName("timetable-input-row");
             limits.setWidthFull();
             limits.setAlignItems(FlexComponent.Alignment.END);
             HorizontalLayout dayPattern = new HorizontalLayout(profileWeekPattern, workingDays);
+            dayPattern.addClassName("timetable-input-row");
             dayPattern.setWidthFull();
             dayPattern.setAlignItems(FlexComponent.Alignment.END);
             dayPattern.setFlexGrow(1, workingDays);
 
             HorizontalLayout ruleInput = new HorizontalLayout(ruleWeekPattern, ruleDay, ruleStart,
                     ruleEnd, ruleType, ruleWeight, addRule);
+            ruleInput.addClassName("timetable-input-row");
             ruleInput.setWidthFull();
             ruleInput.setAlignItems(FlexComponent.Alignment.END);
             HorizontalLayout datedInput = new HorizontalLayout(unavailabilityStartDate, unavailabilityEndDate,
                     unavailabilityStartTime, unavailabilityEndTime, addUnavailability);
+            datedInput.addClassName("timetable-input-row");
             datedInput.setWidthFull();
             datedInput.setAlignItems(FlexComponent.Alignment.END);
 
@@ -669,6 +718,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         }
 
         private VerticalLayout buildRoomsPanel() {
+            setInputTooltip(roomPicker, "room.select");
+            setInputTooltip(roomAccessible, "room.accessible");
             roomPicker.setItemLabelGenerator(TeachingPlanningSection::roomLabel);
             roomPicker.setWidthFull();
             roomPicker.addValueChangeListener(event -> {
@@ -698,6 +749,11 @@ public class TeachingPlanningSection extends VerticalLayout {
             panel.setSpacing(true);
             return panel;
         }
+
+    private static void setInputTooltip(Component component, String descriptionKey) {
+        Tooltip.forComponent(component)
+                .setText(I18n.t("timetable.planning.tooltip." + descriptionKey));
+    }
 
         private void saveRoomAccessibility() {
             RoomMinDto selected = roomPicker.getValue();

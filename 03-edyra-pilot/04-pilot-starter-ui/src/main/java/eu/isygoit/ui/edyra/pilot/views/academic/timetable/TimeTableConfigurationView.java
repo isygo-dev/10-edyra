@@ -52,7 +52,6 @@ import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -84,7 +83,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private static final List<DayOfWeek> WEEK_ORDER = List.of(
             DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
             DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY);
-    private static final Duration TIME_STEP = Duration.ofMinutes(5);
     private static final int[] SLOT_PRESETS = {40, 45, 50, 55, 60};
 
     private final TimeTableConfigurationServiceApi configurationService;
@@ -322,8 +320,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         setInputTooltip(exceptionStart, "exception.start");
         setInputTooltip(exceptionEnd, "exception.end");
         setInputTooltip(exceptionDescription, "exception.description");
-        exceptionStart.setStep(TIME_STEP);
-        exceptionEnd.setStep(TIME_STEP);
         exceptionType.addValueChangeListener(event -> updateAddFormTimes());
         updateAddFormTimes();
         Button addException = new Button(I18n.t("timetable.configuration.exception.add"),
@@ -923,9 +919,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     }
 
     private static TimePicker timePicker(String labelKey) {
-        TimePicker picker = new TimePicker(I18n.t(labelKey));
-        picker.setStep(TIME_STEP);
-        return picker;
+        return new TimePicker(I18n.t(labelKey));
     }
 
     private static void setInputTooltip(Component component, String descriptionKey) {
