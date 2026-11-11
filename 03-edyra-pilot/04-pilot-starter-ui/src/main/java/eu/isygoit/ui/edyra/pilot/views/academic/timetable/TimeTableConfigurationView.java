@@ -28,6 +28,7 @@ import eu.isygoit.api.SchoolSiteServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
+import eu.isygoit.api.InstitutionProfileServiceApi;
 import eu.isygoit.api.TeacherPlanningProfileServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.api.TeachingGroupServiceApi;
@@ -36,6 +37,7 @@ import eu.isygoit.api.TimeTableConfigurationServiceApi;
 import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
+import eu.isygoit.dto.data.InstitutionProfileDto;
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.PageHeader;
@@ -90,6 +92,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final TimeTableConfigurationServiceApi configurationService;
     private final SchoolYearServiceApi schoolYearService;
     private final SchoolSiteServiceApi schoolSiteService;
+    private final InstitutionProfileServiceApi institutionProfileService;
     private final TeachingPlanningSection teachingPlanningSection;
     private final Button saveButton = new Button(I18n.t("timetable.configuration.save"), VaadinIcon.CHECK.create());
     private final Button simulateButton = new Button(I18n.t("timetable.planning.generation.start"),
@@ -116,9 +119,14 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final Stat slotLengthStat = new Stat("timetable.configuration.stat.slotLength");
     private final Span statusBadge = new Span();
     private final Div issuePanel = new Div();
+    private final Paragraph defaultsNotice = new Paragraph();
     private final List<DayEditor> weeklyEditors = new ArrayList<>();
     private final List<ExceptionEditor> calendarEditors = new ArrayList<>();
+    private TimetableAccordionSection scopeSection;
+    private TimetableAccordionSection weeklySection;
+    private TimetableAccordionSection exceptionSection;
     private List<SchoolYearMinDto> schoolYears = List.of();
+    private InstitutionProfileDto institutionProfile;
     private LocalDate yearStart;
     private LocalDate yearEnd;
     private String schoolYear;
@@ -129,11 +137,13 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private TimetableConfigurationValidator.Result lastResult;
     private boolean loading;
     private boolean rendering;
+    private boolean institutionProfileLoadFailed;
 
     @Autowired
     public TimeTableConfigurationView(TimeTableConfigurationServiceApi configurationService,
                                       SchoolYearServiceApi schoolYearService,
                                       SchoolSiteServiceApi schoolSiteService,
+                                      InstitutionProfileServiceApi institutionProfileService,
                                       SchoolLevelServiceApi schoolLevelService,
                                       TeachingGroupServiceApi teachingGroupService,
                                       TeachingRequirementServiceApi teachingRequirementService,
@@ -147,6 +157,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         this.configurationService = configurationService;
         this.schoolYearService = schoolYearService;
         this.schoolSiteService = schoolSiteService;
+        this.institutionProfileService = institutionProfileService;
         this.teachingPlanningSection = new TeachingPlanningSection(
                 teachingGroupService, teachingRequirementService, schoolClassService, schoolLevelService, subjectService,
                 teacherService, teacherPlanningProfileService, roomService, timeTableService, studentService);
@@ -156,7 +167,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         addClassName("management-view");
         addClassName("timetable-configuration-view");
         add(new PageHeader("timetable.configuration.title", "timetable.configuration.description"));
-        add(buildSummaryStrip(), buildIssuePanel());
+        defaultsNotice.addClassName("timetable-defaults-notice");
+        defaultsNotice.setVisible(false);
+        add(defaultsNotice, buildSummaryStrip(), buildIssuePanel());
         buildScopeFields();
         buildWeeklyCalendar();
         buildExceptions();
@@ -233,8 +246,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         }
         Div scope = new Div(schoolYearField, siteCombo, nameField, timeZoneField);
         scope.addClassName("timetable-field-grid");
-        add(section("timetable.configuration.section.institution", "institution",
-                TimetableAccordionSection.Requirement.REQUIRED, scope));
+        scopeSection = section("timetable.configuration.section.institution", "institution",
+                TimetableAccordionSection.Requirement.REQUIRED, scope);
+        add(scopeSection);
     }
 
     private void buildWeeklyCalendar() {
@@ -268,8 +282,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         }
         VerticalLayout content = new VerticalLayout(toolbar, dayEditors);
         content.setPadding(false);
-        add(section("timetable.configuration.weekly.title", "weekly",
-                TimetableAccordionSection.Requirement.REQUIRED, content));
+        weeklySection = section("timetable.configuration.weekly.title", "weekly",
+                TimetableAccordionSection.Requirement.REQUIRED, content);
+        add(weeklySection);
     }
 
     private void buildExceptions() {
@@ -292,8 +307,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         form.addClassName("timetable-exception-form");
         VerticalLayout content = new VerticalLayout(form, exceptionEmpty, exceptionList);
         content.setPadding(false);
-        add(section("timetable.configuration.exceptions.title", "exceptions",
-                TimetableAccordionSection.Requirement.OPTIONAL, content));
+        exceptionSection = section("timetable.configuration.exceptions.title", "exceptions",
+                TimetableAccordionSection.Requirement.OPTIONAL, content);
+        add(exceptionSection);
     }
 
     // ------------------------------------------------------------------ loading
@@ -324,7 +340,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             activeSite = null;
         } catch (Exception exception) {
             log.error("Failed to load timetable configuration scope data for school year {}", schoolYear, exception);
-            showError(I18n.t("timetable.configuration.scope.load.error"));
+            showError(PlanErrorMessages.translate(exception)
+                    .map(detail -> I18n.t("timetable.configuration.scope.load.error.detail", detail))
+                    .orElseGet(() -> I18n.t("timetable.configuration.scope.load.error")));
             return;
         } finally {
             loading = false;
@@ -388,10 +406,17 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             boolean isNewConfiguration = configuration == null;
             TimeTableConfigurationDto previousConfiguration = null;
             if (configuration == null) {
+                loadInstitutionProfile();
                 previousConfiguration = findPreviousConfiguration(site);
                 configuration = previousConfiguration == null
                         ? defaultConfiguration(site)
                         : copyPreviousConfiguration(previousConfiguration, site);
+            }
+            defaultsNotice.setVisible(isNewConfiguration);
+            if (isNewConfiguration) {
+                defaultsNotice.setText(I18n.t(institutionProfileLoadFailed && previousConfiguration == null
+                        ? "timetable.configuration.defaults.profileUnavailable"
+                        : "timetable.configuration.defaults.notice"));
             }
             if (isNewConfiguration && siteCombo.getValue() != null
                     && siteCombo.getValue().getTimeZone() != null && !siteCombo.getValue().getTimeZone().isBlank()) {
@@ -406,7 +431,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         } catch (Exception exception) {
             log.error("Failed to load timetable configuration for school year {} and site {}",
                     schoolYear, siteCombo.getValue() == null ? null : siteCombo.getValue().getCode(), exception);
-            showError(I18n.t("timetable.configuration.load.error"));
+            showError(PlanErrorMessages.translate(exception)
+                    .map(detail -> I18n.t("timetable.configuration.load.error.detail", detail))
+                    .orElseGet(() -> I18n.t("timetable.configuration.load.error")));
         }
     }
 
@@ -553,6 +580,18 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         }
         issuePanel.setVisible(true);
         issuePanel.addClassName(result.hasErrors() ? "is-error" : "is-warning");
+        if (result.hasErrors()) {
+            if (result.issues().stream().anyMatch(issue -> issue.scope().equals(TimetableConfigurationValidator.GENERAL))) {
+                scopeSection.setOpened(true);
+                weeklySection.setOpened(true);
+            }
+            if (result.issues().stream().anyMatch(issue -> issue.scope().startsWith("day:"))) {
+                weeklySection.setOpened(true);
+            }
+            if (result.issues().stream().anyMatch(issue -> issue.scope().startsWith("exception:"))) {
+                exceptionSection.setOpened(true);
+            }
+        }
         Span title = new Span(result.hasErrors()
                 ? I18n.t(KEY + "errorCount", result.errorCount())
                 : I18n.t(KEY + "warningOnly", result.warningCount()));
@@ -700,27 +739,59 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         defaults.setName(I18n.t("timetable.configuration.defaults.name", schoolYear));
         defaults.setSchoolYear(schoolYear);
         defaults.setSite(site);
-        defaults.setTimeZone("Africa/Tunis");
+        defaults.setTimeZone(defaultTimeZone());
         defaults.setSlotDurationMinutes(55);
-        defaults.setDaySchedules(WEEK_ORDER.stream()
-                .map(day -> {
-                    boolean active = day != DayOfWeek.SUNDAY && day != DayOfWeek.SATURDAY;
-                    List<TimeTableConfigurationDto.BreakPeriod> breaks = active
-                            ? List.of(
-                            breakDto(TimeTableConfigurationDto.BreakType.RECESS,
-                                    LocalTime.of(10, 0), LocalTime.of(10, 15)),
-                            breakDto(TimeTableConfigurationDto.BreakType.LUNCH,
-                                    LocalTime.of(11, 45), LocalTime.of(13, 30)))
-                            : List.of();
-                    return new TimeTableConfigurationDto.DaySchedule(
-                            null, "DEFAULT", day, active,
-                            active ? LocalTime.of(8, 30) : null,
-                            active ? LocalTime.of(15, 45) : null,
-                            breaks);
-                })
-                .toList());
+        TimetableConfigurationDefaults.Hours hours = TimetableConfigurationDefaults
+                .parseOpeningHours(institutionProfile == null ? null : institutionProfile.getOpeningHours())
+                .orElse(new TimetableConfigurationDefaults.Hours(
+                        LocalTime.of(8, 30), LocalTime.of(15, 45)));
+        List<TimeTableConfigurationDto.DaySchedule> schedules =
+                TimetableConfigurationDefaults.defaultWeek(hours.start(), hours.end());
+        boolean hasUsableDay = schedules.stream()
+                .anyMatch(day -> TimetableConfigurationValidator.dayStats(day, defaults.getSlotDurationMinutes())
+                        .slots() > 0);
+        if (!hasUsableDay) {
+            schedules = TimetableConfigurationDefaults.defaultWeek(
+                    LocalTime.of(8, 30), LocalTime.of(15, 45));
+        }
+        defaults.setDaySchedules(schedules);
         defaults.setExceptions(new ArrayList<>());
         return defaults;
+    }
+
+    private String defaultTimeZone() {
+        String siteTimeZone = siteCombo.getValue() == null ? null : siteCombo.getValue().getTimeZone();
+        if (isValidTimeZone(siteTimeZone)) {
+            return siteTimeZone.trim();
+        }
+        String institutionTimeZone = institutionProfile == null ? null : institutionProfile.getTimezone();
+        if (isValidTimeZone(institutionTimeZone)) {
+            return institutionTimeZone.trim();
+        }
+        return siteCombo.getListDataView().getItems()
+                .map(SchoolSiteMinDto::getTimeZone)
+                .filter(TimeTableConfigurationView::isValidTimeZone)
+                .findFirst()
+                .orElse("Africa/Tunis");
+    }
+
+    private static boolean isValidTimeZone(String value) {
+        return value != null && ZoneId.getAvailableZoneIds().contains(value.trim());
+    }
+
+    private void loadInstitutionProfile() {
+        institutionProfile = null;
+        institutionProfileLoadFailed = false;
+        try {
+            var response = institutionProfileService.findAllList();
+            if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                throw new IllegalStateException("The server returned no institution profile.");
+            }
+            institutionProfile = response.getBody().stream().findFirst().orElse(null);
+        } catch (Exception exception) {
+            institutionProfileLoadFailed = true;
+            log.warn("Could not load institution defaults for timetable configuration", exception);
+        }
     }
 
     private String findPreviousSchoolYear() {

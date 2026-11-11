@@ -190,6 +190,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     private boolean newConfiguration;
     private boolean previousConfigurationExists;
     private boolean proposalInitialized;
+    private int proposalWithoutWeeklyHours;
     private int proposalSessionDuration = 55;
     private String site;
     private String generationClientRef;
@@ -246,6 +247,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         planRunId = null;
         generationClientRef = null;
         planStatus.setText(I18n.t("timetable.planning.generation.idle"));
+        planStatus.addClassName("timetable-plan-status");
+        planStatus.removeClassNames("is-error", "is-success", "is-pending");
         refreshPlanButton.setEnabled(false);
         if (!StringUtils.hasText(schoolYear)) {
             return;
@@ -253,6 +256,39 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (scopeChanged) {
             loadData();
         }
+    }
+
+    private static boolean isGenerationFailure(TimeTablePlanRunDto run) {
+        return Set.of("INFEASIBLE", "FAILED", "CANCELLED", "APPLY_FAILED")
+                .contains(Objects.toString(run.getStatus(), "").toUpperCase(Locale.ROOT))
+                || "INFEASIBLE".equalsIgnoreCase(run.getResultStatus())
+                || "NO_RESULT".equalsIgnoreCase(run.getResultStatus());
+    }
+
+    private static String generationStateKey(TimeTablePlanRunDto run) {
+        String status = Objects.toString(run.getStatus(), "").toUpperCase(Locale.ROOT);
+        if ("SUCCEEDED".equals(status)) {
+            if ("NO_RESULT".equalsIgnoreCase(run.getResultStatus())) {
+                return "timetable.planning.generation.state.noResult";
+            }
+            if ("INFEASIBLE".equalsIgnoreCase(run.getResultStatus())) {
+                return "timetable.planning.generation.state.infeasible";
+            }
+            return run.getAppliedAt() == null
+                    ? "timetable.planning.generation.state.noDrafts"
+                    : "timetable.planning.generation.state.completed";
+        }
+        return switch (status) {
+            case "QUEUED", "SUBMITTED", "PENDING" ->
+                    "timetable.planning.generation.state.queued";
+            case "RUNNING", "IN_PROGRESS" ->
+                    "timetable.planning.generation.state.running";
+            case "INFEASIBLE" -> "timetable.planning.generation.state.infeasible";
+            case "FAILED" -> "timetable.planning.generation.state.failed";
+            case "CANCELLED" -> "timetable.planning.generation.state.cancelled";
+            case "APPLY_FAILED" -> "timetable.planning.generation.state.applyFailed";
+            default -> "timetable.planning.generation.state.unknown";
+        };
     }
 
     public void setProposalContext(boolean newConfiguration, String previousSchoolYear,
@@ -268,6 +304,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (contextChanged) {
             proposedRequirements.clear();
             proposalInitialized = false;
+            proposalWithoutWeeklyHours = 0;
         }
     }
 
@@ -363,14 +400,22 @@ public class TeachingPlanningSection extends VerticalLayout {
             return;
         }
         planRunId = run.getId();
-        String details = run.getMessage() == null ? "" : " — " + run.getMessage();
-        String result = run.getResultStatus() == null ? "" : " (" + run.getResultStatus() + ")";
+        String details = StringUtils.hasText(run.getMessage()) ? " — " + run.getMessage() : "";
         planStatus.setText(I18n.t("timetable.planning.generation.status")
-                + ": " + run.getStatus() + result + details);
+                + ": " + I18n.t(generationStateKey(run)) + details);
+        planStatus.removeClassNames("is-error", "is-success", "is-pending");
+        if (isGenerationFailure(run)) {
+            planStatus.addClassName("is-error");
+        } else if (run.getAppliedAt() != null) {
+            planStatus.addClassName("is-success");
+        } else {
+            planStatus.addClassName("is-pending");
+        }
         refreshPlanButton.setEnabled(run.getAppliedAt() == null
                 && !"INFEASIBLE".equals(run.getStatus())
                 && !"FAILED".equals(run.getStatus())
                 && !"CANCELLED".equals(run.getStatus())
+                && !"SUCCEEDED".equals(run.getStatus())
                 && !"APPLY_FAILED".equals(run.getStatus()));
         if (run.getAppliedAt() != null) {
             AppNotifications.success(I18n.t("timetable.planning.generation.saved")
@@ -787,13 +832,16 @@ public class TeachingPlanningSection extends VerticalLayout {
             updateProposalControls();
         } catch (Exception exception) {
             log.error("Failed to load teaching planning data for school year {}", schoolYear, exception);
-            showError(I18n.t("timetable.planning.load.error"));
+            showError(PlanErrorMessages.translate(exception)
+                    .map(detail -> I18n.t("timetable.planning.load.error.detail", detail))
+                    .orElseGet(() -> I18n.t("timetable.planning.load.error")));
         }
     }
 
     private List<TeachingRequirementDto> createDefaultProposal(
             List<SchoolClassMinDto> allClasses, List<TeachingRequirementDto> allRequirements) {
         Map<String, Set<String>> subjectLevels = new HashMap<>();
+        Map<String, Map<String, Integer>> weeklyHoursBySubjectLevel = new HashMap<>();
         for (SubjectMinDto subject : subjects) {
             if (subject.getId() == null || (subject.getStatus() != null
                     && subject.getStatus() != IEnumSubjectStatus.Types.ACTIVE)) {
@@ -805,7 +853,17 @@ public class TeachingPlanningSection extends VerticalLayout {
                     .map(level -> normalizeCode(level.getSchoolLevel()))
                     .filter(Objects::nonNull)
                     .collect(java.util.stream.Collectors.toSet());
-            subjectLevels.put(normalizeCode(subject.getCode()), levels);
+            String subjectCode = normalizeCode(subject.getCode());
+            subjectLevels.put(subjectCode, levels);
+            if (details.getSubjectForLevels() != null) {
+                Map<String, Integer> levelHours = new HashMap<>();
+                details.getSubjectForLevels().stream()
+                        .filter(level -> StringUtils.hasText(level.getSchoolLevel())
+                                && level.getWeeklyHours() != null && level.getWeeklyHours() > 0)
+                        .forEach(level -> levelHours.put(normalizeCode(level.getSchoolLevel()),
+                                level.getWeeklyHours()));
+                weeklyHoursBySubjectLevel.put(subjectCode, levelHours);
+            }
         }
 
         Map<String, List<TeachingRequirementDto>> previousRequirements = new HashMap<>();
@@ -870,13 +928,32 @@ public class TeachingPlanningSection extends VerticalLayout {
                 List<TeachingRequirementDto> previous =
                         previousRequirements.getOrDefault(key, List.of());
                 if (previous.isEmpty()) {
-                    proposal.add(defaultRequirement(schoolClass, subject));
+                    TeachingRequirementDto suggested = defaultRequirement(schoolClass, subject);
+                    Integer weeklyHours = weeklyHoursBySubjectLevel
+                            .getOrDefault(normalizeCode(subject.getCode()), Map.of())
+                            .get(normalizeCode(schoolClass.getSchoolLevel()));
+                    if (!hasUsableWeeklyHours(weeklyHours)) {
+                        proposalWithoutWeeklyHours++;
+                    }
+                    suggested.setSessionsPerWeek(sessionsPerWeek(weeklyHours));
+                    proposal.add(suggested);
                 } else {
                     previous.forEach(source -> proposal.add(copyRequirement(source, schoolClass, subject)));
                 }
             }
         }
         return proposal;
+    }
+
+    static int sessionsPerWeek(Integer weeklyHours) {
+        if (!hasUsableWeeklyHours(weeklyHours)) {
+            return 1;
+        }
+        return weeklyHours;
+    }
+
+    private static boolean hasUsableWeeklyHours(Integer weeklyHours) {
+        return weeklyHours != null && weeklyHours >= 1 && weeklyHours <= 40;
     }
 
     private Map<String, SchoolClassMinDto> mapPreviousClasses(
@@ -1069,7 +1146,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         applyProposalButton.setVisible(hasProposal);
         if (hasProposal) {
             proposalSummary.setText(I18n.t("timetable.planning.requirement.proposal.summary",
-                    String.valueOf(proposedRequirements.size())));
+                    String.valueOf(proposedRequirements.size()),
+                    String.valueOf(proposalWithoutWeeklyHours)));
             applyProposalButton.setText(I18n.t("timetable.planning.requirement.proposal.apply",
                     String.valueOf(proposedRequirements.size())));
         }

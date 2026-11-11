@@ -43,7 +43,7 @@ public class TimetableAccordionSection extends HorizontalLayout {
         }
 
         details = new Details(summary, content);
-        details.setOpened(true);
+        details.setOpened(requirement == Requirement.REQUIRED);
         details.setWidthFull();
         details.addClassName("timetable-section-accordion");
 

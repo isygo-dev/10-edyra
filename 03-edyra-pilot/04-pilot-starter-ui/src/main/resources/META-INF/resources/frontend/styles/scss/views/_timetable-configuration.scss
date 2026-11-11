@@ -17,6 +17,37 @@
     width: 100%;
   }
 
+  .timetable-defaults-notice {
+    margin: 0;
+    padding: var(--lumo-space-m) var(--lumo-space-l);
+    border-inline-start: 4px solid var(--lumo-primary-color);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-body-text-color);
+    font-size: var(--lumo-font-size-s);
+  }
+
+  .timetable-plan-status {
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-contrast-5pct);
+
+    &.is-error {
+      color: var(--lumo-error-text-color);
+      background: var(--lumo-error-color-10pct);
+    }
+
+    &.is-success {
+      color: var(--lumo-success-text-color);
+      background: var(--lumo-success-color-10pct);
+    }
+
+    &.is-pending {
+      color: var(--lumo-primary-text-color);
+      background: var(--lumo-primary-color-10pct);
+    }
+  }
+
   .timetable-stat {
     display: flex;
     flex-direction: column;
