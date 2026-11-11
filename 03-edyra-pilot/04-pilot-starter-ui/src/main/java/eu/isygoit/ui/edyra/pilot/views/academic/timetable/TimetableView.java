@@ -28,6 +28,7 @@ import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
@@ -439,8 +440,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         configureTimeTableButton.addClickListener(event -> {
             SchoolYearMinDto selectedYear = schoolYearCombo.getValue();
             if (selectedYear == null || selectedYear.getCode() == null) {
-                Notification.show(I18n.t("timetable.configuration.selectSchoolYear"))
-                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                AppNotifications.error(I18n.t("timetable.configuration.selectSchoolYear"));
                 return;
             }
             String year = UriUtils.encodeQueryParam(selectedYear.getCode(), StandardCharsets.UTF_8);
@@ -498,9 +498,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             }
         } catch (Exception e) {
             log.error("Erreur lors du chargement des années scolaires", e);
-            Notification.show(I18n.t("timetable.view.load.schoolYears.error", e.getMessage()),
-                            6000, Notification.Position.BOTTOM_END)
-                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+            AppNotifications.error(I18n.t("timetable.view.load.schoolYears.error", e.getMessage()));
         } finally {
             showLoading(false);
         }
@@ -539,11 +537,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             classCombo.setItems(classesForYear);
 
             if (classesForYear.isEmpty()) {
-                Notification.show(I18n.t("timetable.view.no.classes.forYear",
-                                        schoolYear.getName() != null
-                                                ? schoolYear.getName() : schoolYear.getCode()),
-                                3000, Notification.Position.BOTTOM_END)
-                        .addThemeVariants(NotificationVariant.LUMO_WARNING);
+                AppNotifications.warning(I18n.t("timetable.view.no.classes.forYear",
+                        schoolYear.getName() != null ? schoolYear.getName() : schoolYear.getCode()));
                 return;
             }
 

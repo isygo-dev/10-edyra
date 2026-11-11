@@ -13,8 +13,6 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
@@ -41,6 +39,7 @@ import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.PageHeader;
+import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import jakarta.annotation.security.PermitAll;
@@ -619,14 +618,13 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             renderConfiguration();
             savedFingerprint = fingerprint(collect());
             refreshDerived();
-            Notification.show(I18n.t("timetable.configuration.save.success"))
-                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+            AppNotifications.success(I18n.t("timetable.configuration.save.success"));
             return true;
         } catch (Exception exception) {
             log.error("Failed to save timetable configuration for school year {}", schoolYear, exception);
-            String detail = serverDetail(exception);
-            showError(detail == null ? I18n.t("timetable.configuration.save.error")
-                    : I18n.t("timetable.configuration.save.error.detail", detail));
+            showError(PlanErrorMessages.translate(exception)
+                    .map(detail -> I18n.t("timetable.configuration.save.error.detail", detail))
+                    .orElseGet(() -> I18n.t("timetable.configuration.save.error")));
             return false;
         }
     }
@@ -692,8 +690,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             rendering = false;
         }
         refreshDerived();
-        Notification.show(I18n.t("timetable.configuration.week.copyHours.done", copied, dayLabel(source.day)))
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        AppNotifications.success(I18n.t("timetable.configuration.week.copyHours.done", copied, dayLabel(source.day)));
     }
 
     // ------------------------------------------------------------------ defaults and previous year
@@ -791,8 +788,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     }
 
     private void showError(String message) {
-        Notification.show(message, 6000, Notification.Position.MIDDLE)
-                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        AppNotifications.error(message);
     }
 
     private TimetableAccordionSection section(String titleKey, String helpKey,

@@ -19,6 +19,7 @@ import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.exception.ObjectNotFoundException;
+import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.model.Room;
 import eu.isygoit.model.RoomAvailabilityPeriod;
 import eu.isygoit.model.SchoolClass;
@@ -105,49 +106,49 @@ public class TimetablePlanRequestFactory {
     public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input) {
         if (input == null || !StringUtils.hasText(input.getSchoolYear())
                 || !StringUtils.hasText(input.getClientRef())) {
-            throw badRequest("schoolYear and clientRef are required.");
+            throw badRequest("request.invalid", "schoolYear and clientRef are required.");
         }
         if (StringUtils.hasText(input.getSite())) {
-            throw badRequest("Year-wide timetable generation is not supported for a site-specific scope.");
+            throw badRequest("scope.siteSpecific", "Year-wide timetable generation is not supported for a site-specific scope.");
         }
 
         SchoolYear year = schoolYearRepository.findByTenantAndCode(tenant, input.getSchoolYear().trim())
-                .orElseThrow(() -> badRequest("The selected school year does not exist."));
+                .orElseThrow(() -> badRequest("year.unknown", "The selected school year does not exist."));
         if (year.getStartDate() == null || year.getEndDate() == null
                 || year.getStartDate().isAfter(year.getEndDate())) {
-            throw badRequest("The selected school year must have a valid start and end date.");
+            throw badRequest("year.dates", "The selected school year must have a valid start and end date.");
         }
 
         TimeTableConfigurationDto configuration;
         try {
             configuration = configurationService.findByScope(tenant, year.getCode(), null);
         } catch (ObjectNotFoundException exception) {
-            throw badRequest("A school-wide timetable configuration is required before generation.");
+            throw badRequest("config.required", "A school-wide timetable configuration is required before generation.");
         }
         if (configuration == null) {
-            throw badRequest("A school-wide timetable configuration is required before generation.");
+            throw badRequest("config.required", "A school-wide timetable configuration is required before generation.");
         }
         if (configuration.getExceptions() != null
                 && configuration.getExceptions().stream().anyMatch(exception ->
                 exception != null
                         && exception.getType() == TimeTableConfigurationDto.CalendarExceptionType.SPECIAL_HOURS)) {
-            throw badRequest("DEFAULT week generation cannot represent one-off special school hours.");
+            throw badRequest("exceptions.specialHours", "DEFAULT week generation cannot represent one-off special school hours.");
         }
         if (!StringUtils.hasText(configuration.getTimeZone())) {
-            throw badRequest("The school-wide timetable configuration has no valid time zone.");
+            throw badRequest("timezone.missing", "The school-wide timetable configuration has no valid time zone.");
         }
         ZoneId zone;
         try {
             zone = ZoneId.of(configuration.getTimeZone());
         } catch (DateTimeException exception) {
-            throw badRequest("The school-wide timetable configuration has an invalid time zone.");
+            throw badRequest("timezone.invalid", "The school-wide timetable configuration has an invalid time zone.");
         }
         if (configuration.getSlotDurationMinutes() == null || configuration.getSlotDurationMinutes() < 1) {
-            throw badRequest("The school-wide timetable configuration has no valid slot duration.");
+            throw badRequest("slot.invalid", "The school-wide timetable configuration has no valid slot duration.");
         }
         Map<DayOfWeek, DayPlan> dayPlans = dayPlans(configuration);
         if (dayPlans.isEmpty()) {
-            throw badRequest("The DEFAULT week pattern has no active school days.");
+            throw badRequest("week.noActiveDay", "The DEFAULT week pattern has no active school days.");
         }
 
         List<SchoolClass> classes = schoolClassRepository.findByTenantAndSchoolYear(tenant, year.getCode()).stream()
@@ -155,7 +156,7 @@ public class TimetablePlanRequestFactory {
                 .sorted(Comparator.comparing(SchoolClass::getCode, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         if (classes.isEmpty()) {
-            throw badRequest("The selected school year has no active classes.");
+            throw badRequest("classes.none", "The selected school year has no active classes.");
         }
         Map<String, SchoolClass> classesByCode = indexByCode(classes, SchoolClass::getCode);
         Map<String, TeachingGroup> groupsByCode = indexByCode(
@@ -165,7 +166,7 @@ public class TimetablePlanRequestFactory {
         List<TeachingRequirement> requirements = requirementRepository
                 .findAllByTenantAndSchoolYear(tenant, year.getCode());
         if (requirements.isEmpty()) {
-            throw badRequest("No teaching requirements are configured for the selected school year.");
+            throw badRequest("requirements.none", "No teaching requirements are configured for the selected school year.");
         }
         Map<String, Integer> classSizes = new HashMap<>();
         Map<String, TeacherPlanningProfile> profilesByTeacher = indexByCode(
@@ -257,7 +258,7 @@ public class TimetablePlanRequestFactory {
         for (TeachingRequirement requirement : requirements) {
             List<SchoolClass> targetClasses = targetClasses(requirement, classesByCode, groupsByCode);
             if (targetClasses.isEmpty()) {
-                throw badRequest("Teaching requirement " + requirement.getCode()
+                throw badRequest("requirement.noClass", new Object[]{requirement.getCode()}, "Teaching requirement " + requirement.getCode()
                         + " does not target an active class in the selected year.");
             }
             targetClasses.forEach(schoolClass -> scheduledClassCodes.add(normalize(schoolClass.getCode())));
@@ -266,12 +267,12 @@ public class TimetablePlanRequestFactory {
             List<String> teacherIds = eligibleTeachers(requirement, targetClasses, teachersByCode,
                     teacherCalendarIds);
             if (teacherIds.isEmpty()) {
-                throw badRequest("No available qualified teacher matches teaching requirement "
+                throw badRequest("requirement.noTeacher", new Object[]{requirement.getCode()}, "No available qualified teacher matches teaching requirement "
                         + requirement.getCode() + ".");
             }
             List<String> roomIds = eligibleRooms(requirement, expectedHeadcount, rooms, roomCalendarIds);
             if (roomIds.isEmpty()) {
-                throw badRequest("No available room matches teaching requirement "
+                throw badRequest("requirement.noRoom", new Object[]{requirement.getCode()}, "No available room matches teaching requirement "
                         + requirement.getCode() + ".");
             }
             for (int session = 1; session <= requirement.getSessionsPerWeek(); session++) {
@@ -282,7 +283,7 @@ public class TimetablePlanRequestFactory {
                         .map(Slot::id)
                         .toList();
                 if (eligibleSlots.isEmpty()) {
-                    throw badRequest("No school-day slot can fit the duration of teaching requirement "
+                    throw badRequest("requirement.noSlot", new Object[]{requirement.getCode()}, "No school-day slot can fit the duration of teaching requirement "
                             + requirement.getCode() + ".");
                 }
                 List<ResourceRequirement> taskRequirements = new ArrayList<>();
@@ -310,7 +311,7 @@ public class TimetablePlanRequestFactory {
         List<String> missingClassCodes = classes.stream().map(SchoolClass::getCode)
                 .filter(code -> !scheduledClassCodes.contains(normalize(code))).toList();
         if (!missingClassCodes.isEmpty()) {
-            throw badRequest("Every active class needs at least one teaching requirement before generation. "
+            throw badRequest("classes.uncovered", new Object[]{String.join(", ", missingClassCodes)}, "Every active class needs at least one teaching requirement before generation. "
                     + "Missing: " + String.join(", ", missingClassCodes));
         }
 
@@ -347,7 +348,7 @@ public class TimetablePlanRequestFactory {
                 .map(TeacherPlanningProfile::getTeacher)
                 .toList();
         if (!requirementCodes.isEmpty() || !teacherCodes.isEmpty()) {
-            throw badRequest("Plan generation cannot honor consecutive-session, preferred-period, daily-session, "
+            throw badRequest("rules.unsupported", new Object[]{requirementCodes.isEmpty() ? "-" : String.join(", ", requirementCodes), teacherCodes.isEmpty() ? "-" : String.join(", ", teacherCodes)}, "Plan generation cannot honor consecutive-session, preferred-period, daily-session, "
                     + "max-days or preference rules; clear them before generating."
                     + (requirementCodes.isEmpty() ? "" : " Teaching requirements: "
                     + String.join(", ", requirementCodes) + ".")
@@ -365,7 +366,7 @@ public class TimetablePlanRequestFactory {
             }
             if (schedule.getDayOfWeek() == null || schedule.getStartTime() == null
                     || schedule.getEndTime() == null || !schedule.getStartTime().isBefore(schedule.getEndTime())) {
-                throw badRequest("The DEFAULT week pattern contains an invalid active day schedule.");
+                throw badRequest("week.invalidDay", "The DEFAULT week pattern contains an invalid active day schedule.");
             }
             List<TimeRange> windows = splitAroundBreaks(schedule.getStartTime(), schedule.getEndTime(),
                     schedule.getBreaks());
@@ -741,8 +742,12 @@ public class TimetablePlanRequestFactory {
         return result;
     }
 
-    private ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    private TimetablePlanException badRequest(String code, String message) {
+        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message);
+    }
+
+    private TimetablePlanException badRequest(String code, Object[] args, String message) {
+        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message, args);
     }
 
     private record TimeRange(LocalTime start, LocalTime end) {

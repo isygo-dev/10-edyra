@@ -1,5 +1,7 @@
 package eu.isygoit.service;
 
+import eu.isygoit.exception.TimetablePlanException;
+
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.dto.data.PlanJobDto;
@@ -73,14 +75,14 @@ public class TimetablePlanGenerationService {
     public TimeTablePlanRunDto generate(String tenant, TimeTablePlanGenerationRequestDto request) {
         if (request == null || !StringUtils.hasText(request.getSchoolYear())
                 || !StringUtils.hasText(request.getClientRef())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+            throw new TimetablePlanException(HttpStatus.BAD_REQUEST, "request.invalid",
                     "A schoolYear and idempotency clientRef are required.");
         }
         String clientRef = request.getClientRef().trim();
         TimeTablePlanRun existing = runRepository.findByTenantAndClientRef(tenant, clientRef).orElse(null);
         if (existing != null) {
             if (!Objects.equals(existing.getSchoolYear(), request.getSchoolYear().trim())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "clientRef.conflict",
                         "The clientRef is already associated with a different school year.");
             }
             return toDto(existing);
@@ -91,7 +93,7 @@ public class TimetablePlanGenerationService {
     @Transactional
     public TimeTablePlanRunDto refresh(String tenant, Long runId) {
         TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
         if (run.getAppliedAt() != null || run.getResultStatus() != null || isTerminal(run.getStatus())) {
             if (run.getAppliedAt() != null || !"SUCCEEDED".equals(run.getStatus())) {
@@ -103,7 +105,7 @@ public class TimetablePlanGenerationService {
         PlanJobDto job = response == null ? null : response.getBody();
         if (response == null || !response.getStatusCode().is2xxSuccessful()
                 || job == null || job.getStatus() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+            throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noJob",
                     "Plan did not return the requested job.");
         }
         run.setStatus(job.getStatus().name());
@@ -132,7 +134,7 @@ public class TimetablePlanGenerationService {
         PlanJobDto job = response == null ? null : response.getBody();
         if (response == null || !response.getStatusCode().is2xxSuccessful()
                 || job == null || job.getId() == null || job.getStatus() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+            throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noResponse",
                     "Plan accepted no usable job response.");
         }
 
@@ -165,7 +167,7 @@ public class TimetablePlanGenerationService {
         }
 
         SchoolYear year = schoolYearRepository.findByTenantAndCode(tenant, run.getSchoolYear())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.CONFLICT, "year.gone",
                         "The school year no longer exists."));
         ZoneId zone = ZoneId.of(job.getRequest().meta().timezone());
         Map<String, SchoolClass> classesByCode = new LinkedHashMap<>();

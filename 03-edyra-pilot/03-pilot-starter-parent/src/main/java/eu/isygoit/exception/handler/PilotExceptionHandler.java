@@ -6,15 +6,18 @@ import eu.isygoit.config.AppProperties;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.dto.data.MailMessageDto;
 import eu.isygoit.enums.IEnumEmailTemplate;
+import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.service.IMsgService;
 import eu.isygoit.types.EmailSubjects;
 import eu.isygoit.types.MsgTemplateVariables;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import java.text.MessageFormat;
 import java.util.Map;
 
 /**
@@ -39,6 +42,13 @@ public class PilotExceptionHandler extends ControllerExceptionHandler {
      */
     public PilotExceptionHandler(AppProperties appProperties) {
         this.appProperties = appProperties;
+        // Timetable Plan refusals: the bundle text of the exception code, with its {n} placeholders filled.
+        registerHandler(TimetablePlanException.class, ex -> {
+            TimetablePlanException planException = (TimetablePlanException) ex;
+            String text = getLocaleService().getMessage(planException.getMsgLocale(), LocaleContextHolder.getLocale());
+            return planException.getArgs().isEmpty() ? text
+                    : MessageFormat.format(text, planException.getArgs().toArray());
+        });
     }
 
     @Override

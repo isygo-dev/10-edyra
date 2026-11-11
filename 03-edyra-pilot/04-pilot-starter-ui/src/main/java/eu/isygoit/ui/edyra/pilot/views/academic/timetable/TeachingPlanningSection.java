@@ -12,8 +12,6 @@ import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -46,6 +44,7 @@ import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.StudentLookupDto;
+import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.enums.IEnumSubjectStatus;
@@ -360,8 +359,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     private void updatePlanRun(TimeTablePlanRunDto run) {
         if (run == null || run.getId() == null) {
             planStatus.setText(I18n.t("timetable.planning.generation.unavailable"));
-            Notification.show(I18n.t("timetable.planning.generation.unavailable"), 5000,
-                    Notification.Position.MIDDLE).addThemeVariants(NotificationVariant.LUMO_ERROR);
+            AppNotifications.error(I18n.t("timetable.planning.generation.unavailable"));
             return;
         }
         planRunId = run.getId();
@@ -375,42 +373,18 @@ public class TeachingPlanningSection extends VerticalLayout {
                 && !"CANCELLED".equals(run.getStatus())
                 && !"APPLY_FAILED".equals(run.getStatus()));
         if (run.getAppliedAt() != null) {
-            Notification.show(I18n.t("timetable.planning.generation.saved")
-                            + " (" + run.getGeneratedTimetableCount() + ")", 5000,
-                    Notification.Position.MIDDLE)
-                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+            AppNotifications.success(I18n.t("timetable.planning.generation.saved")
+                    + " (" + run.getGeneratedTimetableCount() + ")");
         }
     }
 
     /** Canonical room features: the ones the Plan request factory derives from room attributes (accessibility has its own checkbox). */
     private static final List<String> ROOM_FEATURES = List.of("projector", "whiteboard", "wifi");
-    private static final java.util.regex.Pattern SERVER_MESSAGE = java.util.regex.Pattern.compile(
-            "\"(?:message|detail)\"\\s*:\\s*\"([^\"]+)\"|BAD_REQUEST \"([^\"]+)\"|CONFLICT \"([^\"]+)\"");
-
-    /** The server's own explanation (e.g. "No available room matches teaching requirement X"), when present. */
-    private static String serverDetail(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
-            String message = cause.getMessage();
-            if (message == null) {
-                continue;
-            }
-            java.util.regex.Matcher matcher = SERVER_MESSAGE.matcher(message);
-            if (matcher.find()) {
-                for (int group = 1; group <= matcher.groupCount(); group++) {
-                    if (matcher.group(group) != null) {
-                        return matcher.group(group);
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
     private void showPlanError(Throwable failure) {
-        String detail = serverDetail(failure);
-        Notification.show(detail == null ? I18n.t("timetable.planning.generation.error")
-                : I18n.t("timetable.planning.generation.error.detail", detail), 8000,
-                Notification.Position.MIDDLE).addThemeVariants(NotificationVariant.LUMO_ERROR);
+        // The service explains refusals with a code the bundle translates; anything else stays generic.
+        showError(PlanErrorMessages.translate(failure)
+                .map(detail -> I18n.t("timetable.planning.generation.error.detail", detail))
+                .orElseGet(() -> I18n.t("timetable.planning.generation.error")));
     }
 
     private VerticalLayout buildGroupsPanel() {
@@ -1654,11 +1628,10 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private void showSuccess(String message) {
-        Notification.show(message).addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+        AppNotifications.success(message);
     }
 
     private void showError(String message) {
-        Notification.show(message, 5000, Notification.Position.MIDDLE)
-                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+        AppNotifications.error(message);
     }
 }

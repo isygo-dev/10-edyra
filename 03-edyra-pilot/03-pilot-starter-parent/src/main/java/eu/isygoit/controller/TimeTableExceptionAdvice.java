@@ -1,38 +1,31 @@
 package eu.isygoit.controller;
 
-import jakarta.servlet.http.HttpServletRequest;
+import eu.isygoit.exception.TimetablePlanException;
+import eu.isygoit.exception.handler.PilotExceptionHandler;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.server.ResponseStatusException;
-
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
- * Returns the reason of a {@link ResponseStatusException} raised while building or submitting a timetable Plan
- * request (e.g. "No available room matches teaching requirement X").
+ * Answers a {@link TimetablePlanException} raised by {@link TimeTableController} like the rest of the API answers a
+ * managed exception: the status carried by the exception and, as body, its text translated into the caller's
+ * language by the pilot exception handler.
  *
- * <p>Spring Boot's default error body omits the message ({@code server.error.include-message=never}), so the UI
- * could only show a generic failure. The reasons are written for the user and contain no internal detail, so only
- * this controller exposes them. Status code and body shape ({@code timestamp, status, error, message, path}) stay
- * those of the default error response.
+ * <p>The controller methods of the Plan generation are plain (no {@code try/catch} around the service), so without
+ * this advice Spring Boot would turn the exception into its default error body, which has no message at all.
  */
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = TimeTableController.class)
 public class TimeTableExceptionAdvice {
 
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String, Object>> handle(ResponseStatusException exception, HttpServletRequest request) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("timestamp", Instant.now().toString());
-        body.put("status", exception.getStatusCode().value());
-        body.put("error", exception.getStatusCode().toString());
-        body.put("message", exception.getReason() == null ? "" : exception.getReason());
-        body.put("path", request.getRequestURI());
-        return ResponseEntity.status(exception.getStatusCode()).body(body);
+    @Autowired
+    private PilotExceptionHandler exceptionHandler;
+
+    @ExceptionHandler(TimetablePlanException.class)
+    public ResponseEntity<String> handle(TimetablePlanException exception) {
+        return ResponseEntity.status(exception.getHttpStatus()).body(exceptionHandler.handleError(exception));
     }
 }
