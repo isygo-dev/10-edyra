@@ -12,13 +12,13 @@ import java.util.Optional;
 public interface SchoolSiteRepository
         extends JpaPagingAndSortingTenantAndCodeAssignableRepository<SchoolSite, Long> {
 
-    @Query("select s from SchoolSite s where lower(s.tenant) = lower(:tenant) and lower(s.code) = lower(:code)")
+    @Query("select s from SchoolSite s where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(s.code) = lower(coalesce(:code, ''))")
     Optional<SchoolSite> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
 
-    @Query("SELECT COUNT(s) FROM SchoolSite s WHERE lower(s.tenant) = lower(:tenant)")
+    @Query("SELECT COUNT(s) FROM SchoolSite s WHERE lower(s.tenant) = lower(coalesce(:tenant, ''))")
     long countByTenant(@Param("tenant") String tenant);
 
-    @Query("SELECT COUNT(s) FROM SchoolSite s WHERE lower(s.tenant) = lower(:tenant) " +
-            "AND lower(s.code) = lower(:site)")
+    @Query("SELECT COUNT(s) FROM SchoolSite s WHERE lower(s.tenant) = lower(coalesce(:tenant, '')) " +
+            "AND lower(s.code) = lower(coalesce(:site, ''))")
     long countByTenantAndCode(@Param("tenant") String tenant, @Param("site") String site);
 }

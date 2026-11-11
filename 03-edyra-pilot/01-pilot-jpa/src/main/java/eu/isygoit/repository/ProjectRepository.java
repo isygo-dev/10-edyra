@@ -9,11 +9,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ProjectRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Project, Long> {
 
-    @Query("SELECT COUNT(p) FROM Project p WHERE lower(p.tenant) = lower(:tenant) " +
+    @Query("SELECT COUNT(p) FROM Project p WHERE lower(p.tenant) = lower(coalesce(:tenant, '')) " +
             "AND p.status = 'IN_PROGRESS'")
     long countActiveByTenant(@Param("tenant") String tenant);
 
-    @Query("SELECT AVG(p.progress) FROM Project p WHERE lower(p.tenant) = lower(:tenant) " +
+    @Query("SELECT AVG(p.progress) FROM Project p WHERE lower(p.tenant) = lower(coalesce(:tenant, '')) " +
             "AND p.status = 'IN_PROGRESS'")
     Double averageProgressByTenant(@Param("tenant") String tenant);
 }

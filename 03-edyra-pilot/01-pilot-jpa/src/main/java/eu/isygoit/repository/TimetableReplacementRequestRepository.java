@@ -13,12 +13,12 @@ import java.util.Optional;
 public interface TimetableReplacementRequestRepository
         extends JpaPagingAndSortingTenantAssignableRepository<TimetableReplacementRequest, Long> {
 
-    @Query("select r from TimetableReplacementRequest r where lower(r.tenant) = lower(:tenant) " +
+    @Query("select r from TimetableReplacementRequest r where lower(r.tenant) = lower(coalesce(:tenant, '')) " +
             "and r.id = :id")
     Optional<TimetableReplacementRequest> findByTenantAndId(@Param("tenant") String tenant,
                                                             @Param("id") Long id);
 
-    @Query("select r from TimetableReplacementRequest r where lower(r.tenant) = lower(:tenant) " +
+    @Query("select r from TimetableReplacementRequest r where lower(r.tenant) = lower(coalesce(:tenant, '')) " +
             "and r.timetableCode = :timetableCode order by r.requestedAt desc")
     List<TimetableReplacementRequest> findByTenantAndTimetableCode(@Param("tenant") String tenant,
                                                                    @Param("timetableCode") String timetableCode);

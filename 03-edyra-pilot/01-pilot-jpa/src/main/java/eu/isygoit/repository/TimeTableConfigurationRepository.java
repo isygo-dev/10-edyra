@@ -13,13 +13,22 @@ public interface TimeTableConfigurationRepository
         extends JpaPagingAndSortingTenantAndCodeAssignableRepository<TimeTableConfiguration, Long> {
 
     @Query("select c from TimeTableConfiguration c " +
-            "where lower(c.tenant) = lower(:tenant) and lower(c.schoolYear) = lower(:schoolYear) " +
-            "and ((:site is null and c.site is null) or lower(c.site) = lower(:site))")
-    Optional<TimeTableConfiguration> findByScope(@Param("tenant") String tenant,
-                                                 @Param("schoolYear") String schoolYear,
-                                                 @Param("site") String site);
+            "where lower(c.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(c.schoolYear) = lower(coalesce(:schoolYear, '')) " +
+            "and c.site is null")
+    Optional<TimeTableConfiguration> findSchoolWideByScope(@Param("tenant") String tenant,
+                                                           @Param("schoolYear") String schoolYear);
 
-    @Query("select c from TimeTableConfiguration c where lower(c.tenant) = lower(:tenant) and c.id = :id")
+    @Query("select c from TimeTableConfiguration c " +
+            "where lower(c.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(c.schoolYear) = lower(coalesce(:schoolYear, '')) " +
+            "and lower(c.site) = lower(:site)")
+    Optional<TimeTableConfiguration> findSiteByScope(@Param("tenant") String tenant,
+                                                     @Param("schoolYear") String schoolYear,
+                                                     @Param("site") String site);
+
+    @Query("select c from TimeTableConfiguration c " +
+            "where lower(c.tenant) = lower(coalesce(:tenant, '')) and c.id = :id")
     Optional<TimeTableConfiguration> findByTenantAndId(@Param("tenant") String tenant,
                                                        @Param("id") Long id);
 }

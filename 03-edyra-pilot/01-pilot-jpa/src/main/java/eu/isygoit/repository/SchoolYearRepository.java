@@ -11,6 +11,6 @@ import java.util.Optional;
 @Repository
 public interface SchoolYearRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<SchoolYear, Long> {
 
-    @Query("select y from SchoolYear y where lower(y.tenant) = lower(:tenant) and lower(y.code) = lower(:code)")
+    @Query("select y from SchoolYear y where lower(y.tenant) = lower(coalesce(:tenant, '')) and lower(y.code) = lower(coalesce(:code, ''))")
     Optional<SchoolYear> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
 }

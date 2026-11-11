@@ -1,0 +1,82 @@
+.timetable-configuration-view {
+  .timetable-section-row {
+    gap: var(--lumo-space-s);
+    margin-bottom: var(--lumo-space-m);
+  }
+
+  vaadin-details.timetable-section-accordion {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--lumo-contrast-20pct);
+    border-radius: var(--lumo-border-radius-l);
+    background: var(--lumo-base-color);
+    box-shadow: var(--lumo-box-shadow-xs);
+
+    &::part(summary) {
+      min-height: 3.25rem;
+      padding: var(--lumo-space-m) var(--lumo-space-l);
+      color: var(--lumo-primary-text-color);
+      background: var(--lumo-primary-color-10pct);
+      font-size: var(--lumo-font-size-l);
+      font-weight: 600;
+    }
+
+    &[opened]::part(summary) {
+      border-bottom: 1px solid var(--lumo-contrast-10pct);
+    }
+
+    &::part(content) {
+      padding: var(--lumo-space-m) var(--lumo-space-l);
+    }
+  }
+
+  .timetable-section-title {
+    font-weight: 600;
+  }
+
+  .timetable-section-status {
+    flex: 0 0 auto;
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    border-radius: var(--lumo-border-radius-pill);
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 700;
+    line-height: 1.4;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .timetable-section-status-required {
+    color: var(--lumo-success-text-color);
+    background: var(--lumo-success-color-10pct);
+  }
+
+  .timetable-section-status-optional {
+    color: var(--lumo-secondary-text-color);
+    background: var(--lumo-contrast-10pct);
+  }
+
+  vaadin-button.timetable-section-help {
+    flex: 0 0 auto;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-top: var(--lumo-space-xs);
+    border-radius: 50%;
+  }
+
+  vaadin-details.timetable-day-accordion {
+    margin-block: var(--lumo-space-xs);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-base-color);
+
+    &::part(summary) {
+      padding: var(--lumo-space-s) var(--lumo-space-m);
+      font-weight: 600;
+    }
+
+    &[opened]::part(summary) {
+      border-bottom: 1px solid var(--lumo-contrast-10pct);
+    }
+  }
+}

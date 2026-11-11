@@ -14,7 +14,7 @@ import java.util.Set;
 public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Student, Long> {
 
     @Query("select distinct s from Student s left join fetch s.classes c " +
-            "where lower(s.tenant) = lower(:tenant) and lower(s.code) in :codes")
+            "where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(s.code) in :codes")
     List<Student> findByTenantAndCodesWithClasses(@Param("tenant") String tenant,
                                                   @Param("codes") Set<String> normalizedCodes);
 
@@ -25,7 +25,7 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
             + "s.address as address, s.city as city, s.postalCode as postalCode, s.country as country, "
             + "s.status as status "
             + "from Student s "
-            + "where lower(s.tenant) = lower(:tenant) and s.city is not null and trim(s.city) <> ''")
+            + "where lower(s.tenant) = lower(coalesce(:tenant, '')) and s.city is not null and trim(s.city) <> ''")
     List<StudentLocationView> findLocationsByTenant(@Param("tenant") String tenant);
 
     /**
@@ -33,22 +33,22 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
      * units, ordered by name.
      */
     @Query("select distinct s from Student s join s.parents l "
-            + "where lower(s.tenant) = lower(:tenant) and (l.father = :parentCode or l.mother = :parentCode) "
+            + "where lower(s.tenant) = lower(coalesce(:tenant, '')) and (l.father = :parentCode or l.mother = :parentCode) "
             + "order by s.lastName, s.firstName")
     List<Student> findChildrenOfParent(@Param("tenant") String tenant, @Param("parentCode") String parentCode);
 
-    @Query("SELECT COUNT(s) FROM Student s WHERE lower(s.tenant) = lower(:tenant) AND s.status = 'ACTIVE'")
+    @Query("SELECT COUNT(s) FROM Student s WHERE lower(s.tenant) = lower(coalesce(:tenant, '')) AND s.status = 'ACTIVE'")
     long countActiveStudents(@Param("tenant") String tenant);
 
     @Query("select distinct s.code from Student s join s.classes c " +
-            "where lower(s.tenant) = lower(:tenant) and lower(c.tenant) = lower(:tenant) " +
-            "and lower(c.code) = lower(:classCode)")
+            "where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(c.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(c.code) = lower(coalesce(:classCode, ''))")
     List<String> findCodesInClass(@Param("tenant") String tenant, @Param("classCode") String classCode);
 
     @Query("SELECT DISTINCT s.email AS email, s.firstName AS firstName, s.lastName AS lastName " +
             "FROM Enrollment e JOIN e.assignments a JOIN e.studentRef s JOIN a.schoolClassRef c " +
-            "WHERE lower(e.tenant) = lower(:tenant) AND lower(s.tenant) = lower(:tenant) " +
-            "AND lower(c.tenant) = lower(:tenant) AND lower(a.schoolClass) = lower(:classCode) " +
+            "WHERE lower(e.tenant) = lower(coalesce(:tenant, '')) AND lower(s.tenant) = lower(coalesce(:tenant, '')) " +
+            "AND lower(c.tenant) = lower(coalesce(:tenant, '')) AND lower(a.schoolClass) = lower(coalesce(:classCode, '')) " +
             "AND e.schoolYear = c.schoolYear AND a.endDate IS NULL AND s.status = 'ACTIVE'")
     @Transactional(readOnly = true)
     List<RecipientEmailProjection> findActiveStudentRecipientsInClass(@Param("tenant") String tenant,
@@ -57,10 +57,10 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
     @Query("SELECT DISTINCT p.email AS email, p.firstName AS firstName, p.lastName AS lastName " +
             "FROM Enrollment e JOIN e.assignments a JOIN e.studentRef s JOIN a.schoolClassRef c " +
             "JOIN s.parents link JOIN Parent p ON (p.code = link.father OR p.code = link.mother) " +
-            "WHERE lower(e.tenant) = lower(:tenant) AND lower(s.tenant) = lower(:tenant) " +
-            "AND lower(c.tenant) = lower(:tenant) AND lower(a.schoolClass) = lower(:classCode) " +
+            "WHERE lower(e.tenant) = lower(coalesce(:tenant, '')) AND lower(s.tenant) = lower(coalesce(:tenant, '')) " +
+            "AND lower(c.tenant) = lower(coalesce(:tenant, '')) AND lower(a.schoolClass) = lower(coalesce(:classCode, '')) " +
             "AND e.schoolYear = c.schoolYear AND a.endDate IS NULL AND s.status = 'ACTIVE' " +
-            "AND lower(p.tenant) = lower(:tenant) AND p.status = 'ENABLED' " +
+            "AND lower(p.tenant) = lower(coalesce(:tenant, '')) AND p.status = 'ENABLED' " +
             "AND p.receiveEmailNotifications = true")
     @Transactional(readOnly = true)
     List<RecipientEmailProjection> findActiveParentRecipientsInClass(@Param("tenant") String tenant,
@@ -68,7 +68,7 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
 
     @Query("select s.city as city, s.postalCode as postalCode, s.country as country, count(s) as count "
             + "from Student s "
-            + "where lower(s.tenant) = lower(:tenant) and s.city is not null and trim(s.city) <> '' "
+            + "where lower(s.tenant) = lower(coalesce(:tenant, '')) and s.city is not null and trim(s.city) <> '' "
             + "group by s.city, s.postalCode, s.country")
     List<StudentLocationCountView> findLocationCountsByTenant(@Param("tenant") String tenant);
 

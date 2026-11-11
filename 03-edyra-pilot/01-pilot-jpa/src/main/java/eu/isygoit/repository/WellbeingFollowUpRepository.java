@@ -14,8 +14,8 @@ import java.util.Optional;
 @Repository
 public interface WellbeingFollowUpRepository extends JpaRepository<WellbeingFollowUp, Long> {
 
-    @Query("SELECT f FROM WellbeingFollowUp f WHERE lower(f.tenant) = lower(:tenant) " +
-            "AND (:classCode IS NULL OR lower(f.classCode) = lower(:classCode)) " +
+    @Query("SELECT f FROM WellbeingFollowUp f WHERE lower(f.tenant) = lower(coalesce(:tenant, '')) " +
+            "AND (:classCode IS NULL OR lower(f.classCode) = lower(coalesce(:classCode, ''))) " +
             "AND (:status IS NULL OR f.status = :status) " +
             "AND (:from IS NULL OR f.periodEnd >= :from) " +
             "AND (:to IS NULL OR f.periodStart <= :to) " +
@@ -26,7 +26,7 @@ public interface WellbeingFollowUpRepository extends JpaRepository<WellbeingFoll
                                    @Param("from") LocalDate from,
                                    @Param("to") LocalDate to);
 
-    @Query("SELECT f FROM WellbeingFollowUp f WHERE f.id = :id AND lower(f.tenant) = lower(:tenant)")
+    @Query("SELECT f FROM WellbeingFollowUp f WHERE f.id = :id AND lower(f.tenant) = lower(coalesce(:tenant, ''))")
     Optional<WellbeingFollowUp> findByTenantAndId(@Param("tenant") String tenant,
                                                   @Param("id") Long id);
 }

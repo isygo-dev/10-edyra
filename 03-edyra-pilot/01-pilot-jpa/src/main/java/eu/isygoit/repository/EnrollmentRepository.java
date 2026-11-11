@@ -15,11 +15,11 @@ import java.util.List;
 public interface EnrollmentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Enrollment, Long> {
 
     @Query("SELECT e.status as status, COUNT(e) as count FROM Enrollment e " +
-            "WHERE lower(e.tenant) = lower(:tenant) GROUP BY e.status")
+            "WHERE lower(e.tenant) = lower(coalesce(:tenant, '')) GROUP BY e.status")
     List<StatusCountView> countByStatus(@Param("tenant") String tenant);
 
     @Query("SELECT e.status as status, COUNT(e) as count FROM Enrollment e " +
-            "WHERE lower(e.tenant) = lower(:tenant) AND e.registrationDate BETWEEN :from AND :to " +
+            "WHERE lower(e.tenant) = lower(coalesce(:tenant, '')) AND e.registrationDate BETWEEN :from AND :to " +
             "GROUP BY e.status")
     List<StatusCountView> countByStatusAndRegistrationDate(@Param("tenant") String tenant,
                                                            @Param("from") LocalDate from,
@@ -27,7 +27,7 @@ public interface EnrollmentRepository extends JpaPagingAndSortingTenantAndCodeAs
 
     @Query("SELECT c.schoolLevel as level, COUNT(DISTINCT e) as count " +
             "FROM Enrollment e JOIN e.assignments a JOIN a.schoolClassRef c " +
-            "WHERE lower(e.tenant) = lower(:tenant) AND e.registrationDate BETWEEN :from AND :to " +
+            "WHERE lower(e.tenant) = lower(coalesce(:tenant, '')) AND e.registrationDate BETWEEN :from AND :to " +
             "GROUP BY c.schoolLevel")
     List<LevelCountView> countByLevelAndRegistrationDate(@Param("tenant") String tenant,
                                                          @Param("from") LocalDate from,
@@ -36,14 +36,14 @@ public interface EnrollmentRepository extends JpaPagingAndSortingTenantAndCodeAs
     @Query("SELECT a.schoolClass AS schoolClass, e.status AS status, " +
             "e.isRepeating AS repeating, COUNT(DISTINCT e.id) AS count " +
             "FROM Enrollment e JOIN e.assignments a " +
-            "WHERE lower(e.tenant) = lower(:tenant) AND e.schoolYear = :schoolYear " +
+            "WHERE lower(e.tenant) = lower(coalesce(:tenant, '')) AND e.schoolYear = :schoolYear " +
             "AND a.endDate IS NULL " +
             "GROUP BY a.schoolClass, e.status, e.isRepeating")
     List<ClassStatusCountView> countActiveAssignmentsByStatus(@Param("tenant") String tenant,
                                                               @Param("schoolYear") String schoolYear);
 
     @Query("SELECT COUNT(DISTINCT e.id) FROM Enrollment e " +
-            "WHERE lower(e.tenant) = lower(:tenant) AND e.schoolYear = :schoolYear " +
+            "WHERE lower(e.tenant) = lower(coalesce(:tenant, '')) AND e.schoolYear = :schoolYear " +
             "AND e.status IN :pendingStatuses " +
             "AND NOT EXISTS (SELECT a.id FROM Assignment a WHERE a.enrollment = e.id " +
             "AND a.endDate IS NULL AND a.schoolClass IS NOT NULL)")

@@ -13,15 +13,15 @@ import java.util.List;
 @Repository
 public interface BudgetRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Budget, Long> {
 
-    @Query("SELECT SUM(b.plannedAmount) as planned, SUM(b.actualAmount) as actual FROM Budget b WHERE lower(b.tenant) = lower(:tenant)")
+    @Query("SELECT SUM(b.plannedAmount) as planned, SUM(b.actualAmount) as actual FROM Budget b WHERE lower(b.tenant) = lower(coalesce(:tenant, ''))")
     BudgetSummaryView findSummaryByTenant(@Param("tenant") String tenant);
 
     @Query("SELECT b.budgetYear as year, SUM(b.plannedAmount) as planned, SUM(b.actualAmount) as actual " +
-            "FROM Budget b WHERE lower(b.tenant) = lower(:tenant) GROUP BY b.budgetYear")
+            "FROM Budget b WHERE lower(b.tenant) = lower(coalesce(:tenant, '')) GROUP BY b.budgetYear")
     List<BudgetTrendView> findTrendsByTenant(@Param("tenant") String tenant);
 
     @Query("SELECT SUM(b.plannedAmount) as approvedAmount, COUNT(b.id) as budgetCount " +
-            "FROM Budget b WHERE lower(b.tenant) = lower(:tenant) " +
+            "FROM Budget b WHERE lower(b.tenant) = lower(coalesce(:tenant, '')) " +
             "AND b.budgetYear = :budgetYear AND b.currency = :currency " +
             "AND b.approvedAt IS NOT NULL AND b.startDate <= :periodStart AND b.endDate >= :periodEnd")
     FinanceComparisonBudgetView findApprovedComparisonBudgets(

@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Slf4j
@@ -75,8 +76,7 @@ public class TimeTableConfigurationService
     public TimeTableConfigurationDto findByScope(String tenant, String schoolYear, String site) {
         String normalizedYear = requiredText(schoolYear, "schoolYear");
         String normalizedSite = normalizeOptionalText(site);
-        TimeTableConfiguration configuration = configurationRepository
-                .findByScope(tenant, normalizedYear, normalizedSite)
+        TimeTableConfiguration configuration = findConfigurationByScope(tenant, normalizedYear, normalizedSite)
                 .orElseThrow(() -> new ObjectNotFoundException(
                         "Timetable configuration not found for school year " + normalizedYear));
         return toAggregate(tenant, configuration);
@@ -96,7 +96,7 @@ public class TimeTableConfigurationService
         validateConfiguration(request);
 
         TimeTableConfiguration existing = request.getId() == null
-                ? configurationRepository.findByScope(tenant, schoolYear, site).orElse(null)
+                ? findConfigurationByScope(tenant, schoolYear, site).orElse(null)
                 : configurationRepository.findByTenantAndId(tenant, request.getId())
                         .orElseThrow(() -> new ObjectNotFoundException("with id: " + request.getId()));
 
@@ -124,7 +124,7 @@ public class TimeTableConfigurationService
         dayScheduleRepository.deleteAllForConfiguration(tenant, configurationCode);
         dayScheduleRepository.saveAll(toDayEntities(tenant, configurationCode, request.getDaySchedules()));
 
-        exceptionRepository.deleteAllForScope(tenant, schoolYear, site);
+        deleteExceptionsForScope(tenant, schoolYear, site);
         exceptionRepository.saveAll(toExceptionEntities(tenant, schoolYear, site, request.getExceptions()));
 
         return toAggregate(tenant, configuration);
@@ -140,6 +140,21 @@ public class TimeTableConfigurationService
                 .orElseThrow(() -> new BadRequestException(
                         "The selected school site does not exist for this tenant."));
         return new Scope(canonicalSchoolYear, canonicalSite);
+    }
+
+    private Optional<TimeTableConfiguration> findConfigurationByScope(
+            String tenant, String schoolYear, String site) {
+        return site == null
+                ? configurationRepository.findSchoolWideByScope(tenant, schoolYear)
+                : configurationRepository.findSiteByScope(tenant, schoolYear, site);
+    }
+
+    private void deleteExceptionsForScope(String tenant, String schoolYear, String site) {
+        if (site == null) {
+            exceptionRepository.deleteAllForSchoolScope(tenant, schoolYear);
+        } else {
+            exceptionRepository.deleteAllForSiteScope(tenant, schoolYear, site);
+        }
     }
 
     private void validateConfiguration(TimeTableConfigurationDto request) {
@@ -230,12 +245,19 @@ public class TimeTableConfigurationService
                         .thenComparingInt(TimeTableDaySchedule::getDayOrder))
                 .map(this::toDayDto)
                 .toList());
-        dto.setExceptions(exceptionRepository
-                .findAllForScope(tenant, configuration.getSchoolYear(), configuration.getSite())
+        dto.setExceptions(findExceptionsForScope(
+                        tenant, configuration.getSchoolYear(), configuration.getSite())
                 .stream()
                 .map(this::toExceptionDto)
                 .toList());
         return dto;
+    }
+
+    private List<SchoolCalendarException> findExceptionsForScope(
+            String tenant, String schoolYear, String site) {
+        return site == null
+                ? exceptionRepository.findAllForSchoolScope(tenant, schoolYear)
+                : exceptionRepository.findAllForSiteScope(tenant, schoolYear, site);
     }
 
     private List<TimeTableDaySchedule> toDayEntities(

@@ -11,11 +11,11 @@ import java.time.LocalDate;
 @Repository
 public interface PaymentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Payment, Long> {
 
-    @Query("SELECT SUM(p.amount) FROM Payment p WHERE lower(p.tenant) = lower(:tenant) AND p.paymentDate BETWEEN :startDate AND :endDate")
+    @Query("SELECT SUM(p.amount) FROM Payment p WHERE lower(p.tenant) = lower(coalesce(:tenant, '')) AND p.paymentDate BETWEEN :startDate AND :endDate")
     Double sumAmountByTenant(@Param("tenant") String tenant, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
     @Query("SELECT SUM(p.amount) as amount, COUNT(p.id) as paymentCount FROM Payment p " +
-            "WHERE lower(p.tenant) = lower(:tenant) AND p.paymentDate BETWEEN :startDate AND :endDate")
+            "WHERE lower(p.tenant) = lower(coalesce(:tenant, '')) AND p.paymentDate BETWEEN :startDate AND :endDate")
     FinanceComparisonRevenueView findRevenueForComparison(
             @Param("tenant") String tenant,
             @Param("startDate") LocalDate startDate,

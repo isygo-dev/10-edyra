@@ -12,15 +12,15 @@ import java.util.Optional;
 @Repository
 public interface StaffRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Staff, Long> {
 
-    @Query("select s from Staff s where lower(s.tenant) = lower(:tenant) and lower(s.code) = lower(:code)")
+    @Query("select s from Staff s where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(s.code) = lower(coalesce(:code, ''))")
     Optional<Staff> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
 
-    @Query("SELECT COUNT(s) FROM Staff s WHERE lower(s.tenant) = lower(:tenant) AND s.status = 'ACTIVE'")
+    @Query("SELECT COUNT(s) FROM Staff s WHERE lower(s.tenant) = lower(coalesce(:tenant, '')) AND s.status = 'ACTIVE'")
     long countActiveStaff(@Param("tenant") String tenant);
 
     @Query("select s.city as city, s.postalCode as postalCode, s.country as country, count(s) as count "
             + "from Staff s "
-            + "where lower(s.tenant) = lower(:tenant) and s.city is not null and trim(s.city) <> '' "
+            + "where lower(s.tenant) = lower(coalesce(:tenant, '')) and s.city is not null and trim(s.city) <> '' "
             + "and s.role <> 'TEACHER' "
             + "group by s.city, s.postalCode, s.country")
     List<StaffLocationCountView> findNonTeacherLocationCountsByTenant(@Param("tenant") String tenant);

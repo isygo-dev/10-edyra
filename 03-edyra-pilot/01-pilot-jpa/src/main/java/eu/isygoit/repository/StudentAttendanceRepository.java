@@ -15,27 +15,27 @@ public interface StudentAttendanceRepository
         extends JpaPagingAndSortingTenantAndCodeAssignableRepository<StudentAttendance, Long> {
 
     @Query("SELECT COUNT(a) FROM StudentAttendance a " +
-            "WHERE lower(a.tenant) = lower(:tenant) AND a.attendanceDate BETWEEN :from AND :to " +
+            "WHERE lower(a.tenant) = lower(coalesce(:tenant, '')) AND a.attendanceDate BETWEEN :from AND :to " +
             "AND a.status <> 'EXCUSED'")
     long countByTenantAndDateRange(@Param("tenant") String tenant,
                                    @Param("from") LocalDate from,
                                    @Param("to") LocalDate to);
 
     @Query("SELECT COUNT(a) FROM StudentAttendance a " +
-            "WHERE lower(a.tenant) = lower(:tenant) AND a.attendanceDate BETWEEN :from AND :to " +
+            "WHERE lower(a.tenant) = lower(coalesce(:tenant, '')) AND a.attendanceDate BETWEEN :from AND :to " +
             "AND a.status IN ('PRESENT', 'LATE')")
     long countPresentByTenantAndDateRange(@Param("tenant") String tenant,
                                           @Param("from") LocalDate from,
                                           @Param("to") LocalDate to);
 
-    @Query("SELECT a FROM StudentAttendance a WHERE lower(a.tenant) = lower(:tenant) " +
+    @Query("SELECT a FROM StudentAttendance a WHERE lower(a.tenant) = lower(coalesce(:tenant, '')) " +
             "AND a.attendanceDate = :date AND a.status IN ('ABSENT', 'LATE')")
     List<StudentAttendance> findExceptionsForDailyBrief(@Param("tenant") String tenant,
                                                         @Param("date") LocalDate date);
 
-    @Query("SELECT a FROM StudentAttendance a WHERE lower(a.tenant) = lower(:tenant) " +
+    @Query("SELECT a FROM StudentAttendance a WHERE lower(a.tenant) = lower(coalesce(:tenant, '')) " +
             "AND a.attendanceDate BETWEEN :from AND :to " +
-            "AND (:classCode IS NULL OR lower(a.classCode) = lower(:classCode)) " +
+            "AND (:classCode IS NULL OR lower(a.classCode) = lower(coalesce(:classCode, ''))) " +
             "AND (:status IS NULL OR a.status = :status) " +
             "AND a.status IN ('ABSENT', 'LATE', 'EXCUSED') " +
             "ORDER BY a.attendanceDate, a.studentCode")

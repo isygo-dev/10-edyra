@@ -14,14 +14,14 @@ import java.util.List;
 public interface TimeTableDayScheduleRepository extends JpaRepository<TimeTableDaySchedule, Long> {
 
     @EntityGraph(attributePaths = "breaks")
-    @Query("select d from TimeTableDaySchedule d where lower(d.tenant) = lower(:tenant) " +
-            "and lower(d.configuration) = lower(:configuration)")
+    @Query("select d from TimeTableDaySchedule d where lower(d.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(d.configuration) = lower(coalesce(:configuration, ''))")
     List<TimeTableDaySchedule> findAllForConfiguration(@Param("tenant") String tenant,
                                                        @Param("configuration") String configuration);
 
     @Modifying
-    @Query("delete from TimeTableDaySchedule d where lower(d.tenant) = lower(:tenant) " +
-            "and lower(d.configuration) = lower(:configuration)")
+    @Query("delete from TimeTableDaySchedule d where lower(d.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(d.configuration) = lower(coalesce(:configuration, ''))")
     void deleteAllForConfiguration(@Param("tenant") String tenant,
                                    @Param("configuration") String configuration);
 }

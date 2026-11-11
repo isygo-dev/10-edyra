@@ -12,20 +12,20 @@ import java.util.Optional;
 @Repository
 public interface RoomRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Room, Long> {
 
-    @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(:tenant)")
+    @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(coalesce(:tenant, ''))")
     long countByTenant(@Param("tenant") String tenant);
 
-    @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(:tenant) AND r.status = :status")
+    @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(coalesce(:tenant, '')) AND r.status = :status")
     long countByTenantAndStatus(@Param("tenant") String tenant, @Param("status") eu.isygoit.enums.IEnumRoomStatus.Types status);
 
-    @Query("SELECT r FROM Room r LEFT JOIN FETCH r.siteRef WHERE lower(r.tenant) = lower(:tenant)")
+    @Query("SELECT r FROM Room r LEFT JOIN FETCH r.siteRef WHERE lower(r.tenant) = lower(coalesce(:tenant, ''))")
     List<Room> findScheduleCandidatesByTenant(@Param("tenant") String tenant);
 
-    @Query("SELECT r FROM Room r WHERE lower(r.tenant) = lower(:tenant) " +
-            "AND lower(r.code) = lower(:code)")
+    @Query("SELECT r FROM Room r WHERE lower(r.tenant) = lower(coalesce(:tenant, '')) " +
+            "AND lower(r.code) = lower(coalesce(:code, ''))")
     Optional<Room> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
 
-    @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(:tenant) " +
-            "AND lower(r.site) = lower(:site)")
+    @Query("SELECT COUNT(r) FROM Room r WHERE lower(r.tenant) = lower(coalesce(:tenant, '')) " +
+            "AND lower(r.site) = lower(coalesce(:site, ''))")
     long countByTenantAndSite(@Param("tenant") String tenant, @Param("site") String site);
 }

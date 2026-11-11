@@ -13,7 +13,7 @@ import java.util.List;
 public interface StudentHealthEventRepository
         extends JpaPagingAndSortingTenantAndCodeAssignableRepository<StudentHealthEvent, Long> {
 
-    @Query("SELECT h FROM StudentHealthEvent h WHERE lower(h.tenant) = lower(:tenant) " +
+    @Query("SELECT h FROM StudentHealthEvent h WHERE lower(h.tenant) = lower(coalesce(:tenant, '')) " +
             "AND h.followUpDate IS NOT NULL AND h.followUpDate <= :date AND h.status <> 'CLOSED'")
     List<StudentHealthEvent> findOverdueFollowUpsForDailyBrief(@Param("tenant") String tenant,
                                                                @Param("date") LocalDate date);

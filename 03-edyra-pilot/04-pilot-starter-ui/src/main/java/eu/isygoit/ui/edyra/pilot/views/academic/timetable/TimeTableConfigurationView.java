@@ -25,6 +25,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.SchoolClassServiceApi;
+import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.SchoolSiteServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.api.SubjectServiceApi;
@@ -92,7 +93,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             new TextArea(I18n.t("timetable.configuration.field.description"));
     private final List<DayEditor> weeklyEditors = new ArrayList<>();
     private final List<ExceptionEditor> calendarEditors = new ArrayList<>();
+    private List<SchoolYearMinDto> schoolYears = List.of();
     private String schoolYear;
+    private String previousSchoolYear;
     private TimeTableConfigurationDto configuration;
     private boolean loading;
 
@@ -100,6 +103,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     public TimeTableConfigurationView(TimeTableConfigurationServiceApi configurationService,
                                       SchoolYearServiceApi schoolYearService,
                                       SchoolSiteServiceApi schoolSiteService,
+                                      SchoolLevelServiceApi schoolLevelService,
                                       TeachingGroupServiceApi teachingGroupService,
                                       TeachingRequirementServiceApi teachingRequirementService,
                                       SchoolClassServiceApi schoolClassService,
@@ -112,12 +116,13 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         this.schoolYearService = schoolYearService;
         this.schoolSiteService = schoolSiteService;
         this.teachingPlanningSection = new TeachingPlanningSection(
-                teachingGroupService, teachingRequirementService, schoolClassService, subjectService,
+                teachingGroupService, teachingRequirementService, schoolClassService, schoolLevelService, subjectService,
                 teacherService, teacherPlanningProfileService, roomService, timeTableService);
         setSizeFull();
         setPadding(true);
         setSpacing(true);
         addClassName("management-view");
+        addClassName("timetable-configuration-view");
         add(new H2(I18n.t("timetable.configuration.title")),
                 new Paragraph(I18n.t("timetable.configuration.description")),
                 new Paragraph(I18n.t("timetable.configuration.defaults.notice")));
@@ -183,7 +188,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         settings.setAlignItems(FlexComponent.Alignment.END);
         VerticalLayout content = new VerticalLayout(scope, settings);
         content.setPadding(false);
-        add(section(I18n.t("timetable.configuration.section.institution"), content));
+        add(section("timetable.configuration.section.institution", "institution",
+                TimetableAccordionSection.Requirement.REQUIRED, content));
     }
 
     private void buildWeeklyCalendar() {
@@ -196,7 +202,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         }
         VerticalLayout content = new VerticalLayout(slotDurationField, dayEditors);
         content.setPadding(false);
-        add(section(I18n.t("timetable.configuration.weekly.title"), content));
+        add(section("timetable.configuration.weekly.title", "weekly",
+                TimetableAccordionSection.Requirement.REQUIRED, content));
     }
 
     private void buildExceptions() {
@@ -214,18 +221,21 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         editor.setWidthFull();
         editor.setAlignItems(FlexComponent.Alignment.END);
         exceptionEditors.add(editor);
-        add(section(I18n.t("timetable.configuration.exceptions.title"), exceptionEditors));
+        add(section("timetable.configuration.exceptions.title", "exceptions",
+                TimetableAccordionSection.Requirement.OPTIONAL, exceptionEditors));
     }
 
     private void loadReferenceData() {
         loading = true;
         try {
             List<SchoolYearMinDto> years = schoolYearService.findAllList().getBody();
-            boolean yearExists = years != null && years.stream()
+            schoolYears = years == null ? List.of() : years;
+            boolean yearExists = schoolYears.stream()
                     .anyMatch(year -> Objects.equals(year.getCode(), schoolYear));
             if (!yearExists) {
                 throw new IllegalStateException("The selected school year is not available.");
             }
+            previousSchoolYear = findPreviousSchoolYear();
             List<SchoolSiteMinDto> sites = schoolSiteService.findAllList().getBody();
             siteCombo.setItems(sites == null ? List.of() : sites);
             siteCombo.clear();
@@ -245,9 +255,16 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             String site = siteCombo.getValue() == null ? null : siteCombo.getValue().getCode();
             var response = configurationService.findByScope(schoolYear, site);
             configuration = response == null ? null : response.getBody();
+            boolean isNewConfiguration = configuration == null;
+            TimeTableConfigurationDto previousConfiguration = null;
             if (configuration == null) {
-                configuration = defaultConfiguration(site);
+                previousConfiguration = findPreviousConfiguration(site);
+                configuration = previousConfiguration == null
+                        ? defaultConfiguration(site)
+                        : copyPreviousConfiguration(previousConfiguration, site);
             }
+            teachingPlanningSection.setProposalContext(isNewConfiguration, previousSchoolYear,
+                    previousConfiguration != null, configuration.getSlotDurationMinutes());
             renderConfiguration();
         } catch (Exception exception) {
             log.error("Failed to load timetable configuration for school year {} and site {}",
@@ -342,7 +359,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
 
     private TimeTableConfigurationDto defaultConfiguration(String site) {
         TimeTableConfigurationDto defaults = new TimeTableConfigurationDto();
-        defaults.setName("Default timetable " + schoolYear);
+        defaults.setName(I18n.t("timetable.configuration.defaults.name", schoolYear));
         defaults.setSchoolYear(schoolYear);
         defaults.setSite(site);
         defaults.setTimeZone("Africa/Tunis");
@@ -368,6 +385,63 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         return defaults;
     }
 
+    private String findPreviousSchoolYear() {
+        SchoolYearMinDto currentYear = schoolYears.stream()
+                .filter(year -> Objects.equals(year.getCode(), schoolYear))
+                .findFirst()
+                .orElse(null);
+        if (currentYear == null || currentYear.getStartDate() == null) {
+            return null;
+        }
+        return schoolYears.stream()
+                .filter(year -> !Objects.equals(year.getCode(), schoolYear))
+                .filter(year -> year.getCode() != null && year.getEndDate() != null
+                        && !year.getEndDate().isAfter(currentYear.getStartDate()))
+                .max(Comparator.comparing(SchoolYearMinDto::getEndDate))
+                .map(SchoolYearMinDto::getCode)
+                .orElse(null);
+    }
+
+    private TimeTableConfigurationDto findPreviousConfiguration(String site) {
+        if (previousSchoolYear == null) {
+            return null;
+        }
+        var response = configurationService.findByScope(previousSchoolYear, site);
+        TimeTableConfigurationDto previous = response == null ? null : response.getBody();
+        if (previous == null && site != null) {
+            var schoolWideResponse = configurationService.findByScope(previousSchoolYear, null);
+            previous = schoolWideResponse == null ? null : schoolWideResponse.getBody();
+        }
+        return previous;
+    }
+
+    private TimeTableConfigurationDto copyPreviousConfiguration(
+            TimeTableConfigurationDto previous, String site) {
+        TimeTableConfigurationDto proposal = defaultConfiguration(site);
+        if (previous.getTimeZone() != null && !previous.getTimeZone().isBlank()) {
+            proposal.setTimeZone(previous.getTimeZone());
+        }
+        if (previous.getSlotDurationMinutes() != null) {
+            proposal.setSlotDurationMinutes(previous.getSlotDurationMinutes());
+        }
+        if (previous.getDaySchedules() != null && !previous.getDaySchedules().isEmpty()) {
+            proposal.setDaySchedules(previous.getDaySchedules().stream()
+                .map(day -> new TimeTableConfigurationDto.DaySchedule(
+                        null,
+                        day.getWeekPattern() == null ? "DEFAULT" : day.getWeekPattern(),
+                        day.getDayOfWeek(),
+                        day.getActive(),
+                        day.getStartTime(),
+                        day.getEndTime(),
+                        day.getBreaks() == null ? List.of() : day.getBreaks().stream()
+                                .map(period -> breakDto(period.getType(), period.getStartTime(), period.getEndTime()))
+                                .toList()))
+                .toList());
+        }
+        proposal.setExceptions(new ArrayList<>());
+        return proposal;
+    }
+
     private void navigateBack() {
         String year = UriUtils.encodeQueryParam(schoolYear, StandardCharsets.UTF_8);
         getUI().ifPresent(ui -> ui.navigate("edyra-pilot/timetables?schoolYear=" + year));
@@ -378,12 +452,11 @@ public class TimeTableConfigurationView extends ManagementVerticalView
                 .addThemeVariants(NotificationVariant.LUMO_ERROR);
     }
 
-    private Details section(String title, Component content) {
-        Details details = new Details(title, content);
-        details.setOpened(true);
-        details.setWidthFull();
-        details.addClassName("timetable-configuration-section");
-        return details;
+    private TimetableAccordionSection section(String titleKey, String helpKey,
+                                               TimetableAccordionSection.Requirement requirement,
+                                               Component content) {
+        return new TimetableAccordionSection(I18n.t(titleKey),
+                I18n.t("timetable.configuration.section.help." + helpKey), requirement, content);
     }
 
     private static String dayLabel(DayOfWeek day) {
@@ -425,6 +498,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             content.setSpacing(true);
             details = new Details(dayLabel(day), content);
             details.setOpened(true);
+            details.addClassName("timetable-day-accordion");
             active.addValueChangeListener(event -> {
                 if (!Boolean.TRUE.equals(event.getValue())) {
                     start.clear();

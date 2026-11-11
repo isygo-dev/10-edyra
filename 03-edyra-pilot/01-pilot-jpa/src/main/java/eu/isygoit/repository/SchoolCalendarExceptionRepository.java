@@ -12,19 +12,32 @@ import java.util.List;
 @Repository
 public interface SchoolCalendarExceptionRepository extends JpaRepository<SchoolCalendarException, Long> {
 
-    @Query("select e from SchoolCalendarException e where lower(e.tenant) = lower(:tenant) " +
-            "and lower(e.schoolYear) = lower(:schoolYear) " +
-            "and ((:site is null and e.site is null) or lower(e.site) = lower(:site)) " +
+    @Query("select e from SchoolCalendarException e where lower(e.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(e.schoolYear) = lower(coalesce(:schoolYear, '')) " +
+            "and e.site is null " +
             "order by e.exceptionDate")
-    List<SchoolCalendarException> findAllForScope(@Param("tenant") String tenant,
-                                                  @Param("schoolYear") String schoolYear,
-                                                  @Param("site") String site);
+    List<SchoolCalendarException> findAllForSchoolScope(@Param("tenant") String tenant,
+                                                        @Param("schoolYear") String schoolYear);
+
+    @Query("select e from SchoolCalendarException e where lower(e.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(e.schoolYear) = lower(coalesce(:schoolYear, '')) " +
+            "and lower(e.site) = lower(:site) order by e.exceptionDate")
+    List<SchoolCalendarException> findAllForSiteScope(@Param("tenant") String tenant,
+                                                      @Param("schoolYear") String schoolYear,
+                                                      @Param("site") String site);
 
     @Modifying
-    @Query("delete from SchoolCalendarException e where lower(e.tenant) = lower(:tenant) " +
-            "and lower(e.schoolYear) = lower(:schoolYear) " +
-            "and ((:site is null and e.site is null) or lower(e.site) = lower(:site))")
-    void deleteAllForScope(@Param("tenant") String tenant,
-                           @Param("schoolYear") String schoolYear,
-                           @Param("site") String site);
+    @Query("delete from SchoolCalendarException e where lower(e.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(e.schoolYear) = lower(coalesce(:schoolYear, '')) " +
+            "and e.site is null")
+    void deleteAllForSchoolScope(@Param("tenant") String tenant,
+                                 @Param("schoolYear") String schoolYear);
+
+    @Modifying
+    @Query("delete from SchoolCalendarException e where lower(e.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(e.schoolYear) = lower(coalesce(:schoolYear, '')) " +
+            "and lower(e.site) = lower(:site)")
+    void deleteAllForSiteScope(@Param("tenant") String tenant,
+                               @Param("schoolYear") String schoolYear,
+                               @Param("site") String site);
 }

@@ -12,22 +12,22 @@ import java.util.Optional;
 @Repository
 public interface TimeTableRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<TimeTable, Long> {
 
-    @Query("SELECT COUNT(t) FROM TimeTable t WHERE lower(t.tenant) = lower(:tenant) AND t.status = 'ACTIVE'")
+    @Query("SELECT COUNT(t) FROM TimeTable t WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) AND t.status = 'ACTIVE'")
     long countActiveByTenant(@Param("tenant") String tenant);
 
     @Query("SELECT DISTINCT t FROM TimeTable t LEFT JOIN FETCH t.slots " +
-            "WHERE lower(t.tenant) = lower(:tenant) AND t.id = :id")
+            "WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) AND t.id = :id")
     Optional<TimeTable> findByTenantAndIdWithSlots(@Param("tenant") String tenant, @Param("id") Long id);
 
     @Query("SELECT DISTINCT t FROM TimeTable t LEFT JOIN FETCH t.slots " +
-            "WHERE lower(t.tenant) = lower(:tenant) AND lower(t.code) = lower(:code)")
+            "WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) AND lower(t.code) = lower(coalesce(:code, ''))")
     @Transactional(readOnly = true)
     Optional<TimeTable> findByTenantAndCodeWithSlots(@Param("tenant") String tenant, @Param("code") String code);
 
     @Query("SELECT DISTINCT t FROM TimeTable t LEFT JOIN FETCH t.slots slot " +
             "LEFT JOIN FETCH slot.subjectRef LEFT JOIN FETCH slot.roomRef " +
             "LEFT JOIN FETCH slot.teacherRef teacher LEFT JOIN FETCH teacher.staffRef " +
-            "WHERE lower(t.tenant) = lower(:tenant) AND lower(t.code) = lower(:code)")
+            "WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) AND lower(t.code) = lower(coalesce(:code, ''))")
     @Transactional(readOnly = true)
     Optional<TimeTable> findByTenantAndCodeForPublication(@Param("tenant") String tenant,
                                                           @Param("code") String code);

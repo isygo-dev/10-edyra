@@ -32,7 +32,7 @@ public interface BudgetLineItemRepository extends JpaPagingAndSortingTenantAndCo
             "COUNT(CASE WHEN li.type = :revenueType AND li.dueDate BETWEEN :periodStart AND :periodEnd " +
             "THEN li.id ELSE NULL END) as plannedRevenueCount " +
             "FROM BudgetLineItem li JOIN li.budgetRef b " +
-            "WHERE lower(li.tenant) = lower(:tenant) AND lower(b.tenant) = lower(:tenant) " +
+            "WHERE lower(li.tenant) = lower(coalesce(:tenant, '')) AND lower(b.tenant) = lower(coalesce(:tenant, '')) " +
             "AND b.budgetYear = :budgetYear AND b.currency = :currency AND b.approvedAt IS NOT NULL " +
             "AND b.startDate <= :periodStart AND b.endDate >= :periodEnd " +
             "AND COALESCE(li.currency, b.currency) = :currency")

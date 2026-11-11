@@ -12,7 +12,7 @@ import java.util.List;
 @Repository
 public interface CalendarEventRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<CalendarEvent, Long> {
 
-    @Query("SELECT e FROM CalendarEvent e WHERE lower(e.tenant) = lower(:tenant) " +
+    @Query("SELECT e FROM CalendarEvent e WHERE lower(e.tenant) = lower(coalesce(:tenant, '')) " +
             "AND e.startTime < :dayEnd " +
             "AND (e.endTime >= :dayStart OR (e.endTime IS NULL AND e.startTime >= :dayStart)) " +
             "AND e.status <> 'CANCELLED'")

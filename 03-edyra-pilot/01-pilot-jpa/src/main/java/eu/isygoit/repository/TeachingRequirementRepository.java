@@ -13,16 +13,16 @@ import java.util.List;
 public interface TeachingRequirementRepository
         extends JpaPagingAndSortingTenantAndCodeAssignableRepository<TeachingRequirement, Long> {
 
-    @Query("select r from TeachingRequirement r where lower(r.tenant) = lower(:tenant) " +
-            "and lower(r.code) = lower(:code)")
+    @Query("select r from TeachingRequirement r where lower(r.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(r.code) = lower(coalesce(:code, ''))")
     Optional<TeachingRequirement> findByTenantAndCode(@Param("tenant") String tenant,
                                                        @Param("code") String code);
 
-    @Query("select r from TeachingRequirement r where lower(r.tenant) = lower(:tenant) and r.id = :id")
+    @Query("select r from TeachingRequirement r where lower(r.tenant) = lower(coalesce(:tenant, '')) and r.id = :id")
     Optional<TeachingRequirement> findByTenantAndId(@Param("tenant") String tenant, @Param("id") Long id);
 
-    @Query("select r from TeachingRequirement r where lower(r.tenant) = lower(:tenant) " +
-            "and lower(r.schoolYear) = lower(:schoolYear) order by r.code")
+    @Query("select r from TeachingRequirement r where lower(r.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(r.schoolYear) = lower(coalesce(:schoolYear, '')) order by r.code")
     List<TeachingRequirement> findAllByTenantAndSchoolYear(@Param("tenant") String tenant,
                                                           @Param("schoolYear") String schoolYear);
 }

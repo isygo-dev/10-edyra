@@ -14,12 +14,12 @@ public interface TeacherPlanningProfileRepository
         extends JpaPagingAndSortingTenantAndCodeAssignableRepository<TeacherPlanningProfile, Long> {
 
     @Query("SELECT p FROM TeacherPlanningProfile p "
-            + "WHERE lower(p.tenant) = lower(:tenant) AND p.id = :id")
+            + "WHERE lower(p.tenant) = lower(coalesce(:tenant, '')) AND p.id = :id")
     Optional<TeacherPlanningProfile> findByTenantAndId(@Param("tenant") String tenant,
                                                        @Param("id") Long id);
 
     @Query("SELECT p FROM TeacherPlanningProfile p "
-            + "WHERE lower(p.tenant) = lower(:tenant) AND lower(p.schoolYear) = lower(:schoolYear)")
+            + "WHERE lower(p.tenant) = lower(coalesce(:tenant, '')) AND lower(p.schoolYear) = lower(coalesce(:schoolYear, ''))")
     List<TeacherPlanningProfile> findAllWithRulesByTenantAndSchoolYear(
             @Param("tenant") String tenant,
             @Param("schoolYear") String schoolYear);
