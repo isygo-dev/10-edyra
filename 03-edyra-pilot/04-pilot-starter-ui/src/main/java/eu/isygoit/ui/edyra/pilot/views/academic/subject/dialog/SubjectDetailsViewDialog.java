@@ -63,6 +63,12 @@ public class SubjectDetailsViewDialog extends PilotDetailsDialog {
             addTab(I18n.t("subject.dialog.details.section.levels"), levelsTab);
         }
 
+        SubjectTeachingRequirementsEditor requirements =
+                new SubjectTeachingRequirementsEditor(true);
+        requirements.setSubject(dto.getName(), dto.getCode());
+        requirements.loadForSubject(dto.getCode());
+        addTab(I18n.t("subject.timetable.requirements.title"), requirements);
+
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
 

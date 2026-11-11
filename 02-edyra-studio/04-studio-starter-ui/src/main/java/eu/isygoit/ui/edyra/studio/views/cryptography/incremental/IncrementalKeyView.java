@@ -61,6 +61,7 @@ public class IncrementalKeyView extends ManagementCompositeVerticalView {
     private long totalElements = 0;
     private List<NextCodeDto> currentPageContent = new ArrayList<>();
     private String currentSearch = "";
+
     @Autowired
     public IncrementalKeyView(KmsIncrementalKeyService incrementalKeyService,
                               KmsAppNextCodeService nextCodeService) {

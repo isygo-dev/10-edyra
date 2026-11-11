@@ -55,6 +55,7 @@ public class PasswordConfigView extends ManagementVerticalView {
     private long totalElements = 0;
     private List<PasswordConfigDto> currentPageContent = new ArrayList<>();
     private String currentSearch = "";
+
     @Autowired
     public PasswordConfigView(PasswordConfigService configService) {
         this.configService = configService;

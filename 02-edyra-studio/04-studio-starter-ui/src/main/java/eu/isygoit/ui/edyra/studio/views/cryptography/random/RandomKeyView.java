@@ -56,6 +56,7 @@ public class RandomKeyView extends ManagementCompositeVerticalView {
     private int totalPages = 0;
     private long totalElements = 0;
     private String currentSearch = "";
+
     @Autowired
     public RandomKeyView(RandomKeyService keyService) {
         this.keyService = keyService;

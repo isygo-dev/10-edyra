@@ -13,7 +13,9 @@ import java.time.LocalDate;
 
 public interface RoomServiceApi extends IMappedCrudApi<Long, RoomMinDto, RoomDto> {
 
-    /** Distinct equipment values declared on the tenant's rooms, trimmed and sorted: feeds the equipment pick-list. */
+    /**
+     * Distinct equipment values declared on the tenant's rooms, trimmed and sorted: feeds the equipment pick-list.
+     */
     @GetMapping("/equipment")
     java.util.List<String> equipment();
 

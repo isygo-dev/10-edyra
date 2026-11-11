@@ -12,6 +12,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.api.SchoolSiteServiceApi;
+import eu.isygoit.dto.data.RoomClosedDateDto;
 import eu.isygoit.dto.data.RoomAvailabilityPeriodDto;
 import eu.isygoit.dto.data.RoomDto;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
@@ -41,7 +42,8 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
     final RoomServiceApi service;
     private final String messagePrefix;
     private final List<RoomAvailabilityPeriodDto> availabilityPeriods = new ArrayList<>();
-    private final List<LocalDate> closedDates = new ArrayList<>();
+    private final List<RoomClosedDateDto> schoolYearClosedDates = new ArrayList<>();
+    private final List<LocalDate> legacyClosedDates = new ArrayList<>();
     TextField codeField;
     TextField nameField;
     ComboBox<IEnumRoomType.Types> typeCombo;
@@ -77,14 +79,19 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
         }
         return periods.stream()
                 .map(period -> new RoomAvailabilityPeriodDto(period.getDayOfWeek(), period.getStartTime(),
-                        period.getEndTime(), period.getValidFrom(), period.getValidUntil()))
+                        period.getEndTime(), period.getValidFrom(), period.getValidUntil(), period.getSchoolYear()))
                 .toList();
     }
 
     static void validateAvailabilityPeriods(List<RoomAvailabilityPeriodDto> periods) {
+        validateAvailabilityPeriods(periods, false);
+    }
+
+    static void validateAvailabilityPeriods(List<RoomAvailabilityPeriodDto> periods, boolean requireSchoolYear) {
         for (int i = 0; i < periods.size(); i++) {
             RoomAvailabilityPeriodDto period = periods.get(i);
             if (period.getDayOfWeek() == null || period.getStartTime() == null || period.getEndTime() == null
+                    || requireSchoolYear && (period.getSchoolYear() == null || period.getSchoolYear().isBlank())
                     || !period.getStartTime().isBefore(period.getEndTime())
                     || (period.getValidFrom() != null && period.getValidUntil() != null
                     && period.getValidFrom().isAfter(period.getValidUntil()))) {
@@ -103,7 +110,9 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
                 || !first.getValidUntil().isBefore(second.getValidFrom()))
                 && (second.getValidUntil() == null || first.getValidFrom() == null
                 || !second.getValidUntil().isBefore(first.getValidFrom()));
-        return first.getDayOfWeek() == second.getDayOfWeek() && datesOverlap
+        return first.getSchoolYear() != null && second.getSchoolYear() != null
+                && first.getSchoolYear().equalsIgnoreCase(second.getSchoolYear())
+                && first.getDayOfWeek() == second.getDayOfWeek() && datesOverlap
                 && first.getStartTime().isBefore(second.getEndTime())
                 && second.getStartTime().isBefore(first.getEndTime());
     }
@@ -206,8 +215,13 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
         availabilitySummary = new Span();
         closedDatesSummary = new Span();
         Button manageButton = new Button(I18n.t("room.availability.manage"), VaadinIcon.EDIT.create());
-        manageButton.addClickListener(event -> new AvailabilityClosuresDialog(
-                availabilityPeriods, closedDates, this::updateAvailabilityAndClosures).open());
+        manageButton.addClickListener(event -> {
+            List<RoomClosedDateDto> allClosures = new ArrayList<>(schoolYearClosedDates);
+            legacyClosedDates.stream().filter(date -> date != null)
+                    .map(date -> new RoomClosedDateDto(null, date)).forEach(allClosures::add);
+            new AvailabilityClosuresDialog(
+                    availabilityPeriods, allClosures, this::updateAvailabilityAndClosures).open();
+        });
 
         form.add(availabilitySummary, closedDatesSummary, manageButton);
         form.setColspan(manageButton, 2);
@@ -251,9 +265,15 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
                 .findFirst().ifPresent(siteCombo::setValue);
         availabilityPeriods.clear();
         availabilityPeriods.addAll(copyAvailabilityPeriods(dto.getAvailabilityPeriods()));
-        closedDates.clear();
+        schoolYearClosedDates.clear();
+        if (dto.getSchoolYearClosedDates() != null) {
+            dto.getSchoolYearClosedDates().stream().filter(date -> date != null)
+                    .map(date -> new RoomClosedDateDto(date.getSchoolYear(), date.getDate()))
+                    .forEach(schoolYearClosedDates::add);
+        }
+        legacyClosedDates.clear();
         if (dto.getClosedDates() != null) {
-            closedDates.addAll(dto.getClosedDates().stream().distinct().sorted().toList());
+            legacyClosedDates.addAll(dto.getClosedDates().stream().distinct().sorted().toList());
         }
         refreshAvailabilitySummary();
         equipmentField.setValue(dto.getEquipment() == null ? "" : String.join("\n", dto.getEquipment()));
@@ -276,7 +296,9 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
         dto.setBuilding(buildingField.getValue());
         dto.setSite(siteCombo.getValue() == null ? null : siteCombo.getValue().getCode());
         dto.setAvailabilityPeriods(copyAvailabilityPeriods(availabilityPeriods));
-        dto.setClosedDates(new ArrayList<>(closedDates));
+        dto.setClosedDates(new ArrayList<>(legacyClosedDates));
+        dto.setSchoolYearClosedDates(schoolYearClosedDates.stream()
+                .map(date -> new RoomClosedDateDto(date.getSchoolYear(), date.getDate())).toList());
         List<String> equipment = equipmentField.getValue() == null ? List.of()
                 : equipmentField.getValue().lines().map(String::trim)
                 .filter(value -> !value.isEmpty()).toList();
@@ -318,16 +340,20 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
         availabilitySummary.setText(availabilityPeriods.isEmpty()
                 ? I18n.t("room.availability.summary.all.day")
                 : I18n.t("room.availability.summary.count", availabilityPeriods.size()));
-        closedDatesSummary.setText(closedDates.isEmpty()
+        int closureCount = schoolYearClosedDates.size() + legacyClosedDates.size();
+        closedDatesSummary.setText(closureCount == 0
                 ? I18n.t("room.closed.dates.summary.none")
-                : I18n.t("room.closed.dates.summary.count", closedDates.size()));
+                : I18n.t("room.closed.dates.summary.count", closureCount));
     }
 
-    private void updateAvailabilityAndClosures(List<RoomAvailabilityPeriodDto> periods, List<LocalDate> dates) {
+    private void updateAvailabilityAndClosures(List<RoomAvailabilityPeriodDto> periods,
+                                               List<RoomClosedDateDto> dates) {
         availabilityPeriods.clear();
         availabilityPeriods.addAll(copyAvailabilityPeriods(periods));
-        closedDates.clear();
-        closedDates.addAll(dates);
+        schoolYearClosedDates.clear();
+        schoolYearClosedDates.addAll(dates.stream()
+                .map(date -> new RoomClosedDateDto(date.getSchoolYear(), date.getDate())).toList());
+        legacyClosedDates.clear();
         refreshAvailabilitySummary();
     }
 

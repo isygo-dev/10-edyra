@@ -5,6 +5,7 @@ import eu.isygoit.annotation.InjectCodeGenKms;
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.SchoolClass;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
@@ -17,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import eu.isygoit.exception.BadRequestException;
 
 @Slf4j
 @Service

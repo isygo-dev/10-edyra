@@ -37,6 +37,7 @@ public class UpdateTeacherDialog extends AbstractTeacherFormDialog {
         staff = loadStaff();
         buildForm(new TeacherStaffEditor(staff, true, staffService), null);
         fillTeacher(original);
+        loadPlanningProfiles(original.getCode());
     }
 
     private static String displayName(TeacherDto t) {
@@ -116,6 +117,13 @@ public class UpdateTeacherDialog extends AbstractTeacherFormDialog {
         ResponseEntity<TeacherDto> response = service.update(teacher.getId(), teacher);
         if (!response.getStatusCode().is2xxSuccessful()) {
             append(I18n.t("teacher.dialog.update.partial.error", "HTTP " + response.getStatusCode()));
+            return false;
+        }
+        try {
+            persistPlanningProfiles(teacher.getCode());
+        } catch (Exception ex) {
+            log.error("Teacher {} was updated but planning profiles were not", teacher.getCode(), ex);
+            append(I18n.t("teacher.planning.save.partial.error", ex.getMessage()));
             return false;
         }
         append(I18n.t("teacher.dialog.update.success"));

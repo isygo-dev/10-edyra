@@ -15,15 +15,23 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class StudentLookupDto {
 
-    /** Business code unique per tenant. Example: {@code "STU000451"}. */
+    /**
+     * Business code unique per tenant. Example: {@code "STU000451"}.
+     */
     private String code;
 
-    /** First name. Example: {@code "Yasmine"}. */
+    /**
+     * First name. Example: {@code "Yasmine"}.
+     */
     private String firstName;
 
-    /** Last name. Example: {@code "Trabelsi"}. */
+    /**
+     * Last name. Example: {@code "Trabelsi"}.
+     */
     private String lastName;
 
-    /** Code of the requested class the student belongs to. Example: {@code "CLS000012"}. */
+    /**
+     * Code of the requested class the student belongs to. Example: {@code "CLS000012"}.
+     */
     private String classCode;
 }

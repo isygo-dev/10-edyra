@@ -15,8 +15,8 @@ import eu.isygoit.enums.IEnumKpiCategory;
 import eu.isygoit.enums.IEnumKpiFrequency;
 import eu.isygoit.enums.IEnumKpiWidgetType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.KpiView;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
+import eu.isygoit.ui.edyra.pilot.views.analysis.kpi.KpiView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 /**

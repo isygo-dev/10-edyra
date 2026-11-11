@@ -57,6 +57,7 @@ public class TokenConfigView extends ManagementVerticalView {
     private long totalElements = 0;
     private List<TokenConfigDto> currentPageContent = new ArrayList<>();
     private String currentSearch = "";
+
     @Autowired
     public TokenConfigView(KmsTokenConfigService tokenConfigService, KmsApiService kmsApiService) {
         this.tokenConfigService = tokenConfigService;

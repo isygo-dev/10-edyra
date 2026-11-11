@@ -73,6 +73,7 @@ public class ByokView extends ManagementVerticalView {
     private String currentPublicKey = null;
     private List<KeyOption> keyOptions = new ArrayList<>();
     private boolean hasImportedMaterial = false;
+
     @Autowired
     public ByokView(KmsApiService kmsApiService) {
         this.kmsApiService = kmsApiService;

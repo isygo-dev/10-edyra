@@ -6,17 +6,8 @@ import eu.isygoit.dto.data.TimeTableConfigurationDto.CalendarException;
 import eu.isygoit.dto.data.TimeTableConfigurationDto.CalendarExceptionType;
 import eu.isygoit.dto.data.TimeTableConfigurationDto.DaySchedule;
 
-import java.time.DayOfWeek;
-import java.time.Duration;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.time.*;
+import java.util.*;
 
 /**
  * Client-side pre-flight validation of a timetable configuration draft.
@@ -46,38 +37,6 @@ final class TimetableConfigurationValidator {
 
     static String exceptionScope(int index) {
         return EXCEPTION_PREFIX + index;
-    }
-
-    enum Severity {ERROR, WARNING}
-
-    /**
-     * One finding. {@code scope} is {@link #GENERAL}, {@code day:MONDAY} or {@code exception:3}; {@code key} is an
-     * i18n key under {@link #KEY}; {@code args} are the {@code MessageFormat} parameters.
-     */
-    record Issue(Severity severity, String scope, String key, List<Object> args) {
-    }
-
-    /** Weekly totals shown in the summary strip. */
-    record Stats(int activeDays, int weeklyTeachingMinutes, int weeklySlots) {
-    }
-
-    /** Teaching minutes and lesson start slots of one day (slot starts every slot length inside each window). */
-    record DayStats(int teachingMinutes, int slots, int longestWindowMinutes) {
-        static final DayStats EMPTY = new DayStats(0, 0, 0);
-    }
-
-    record Result(List<Issue> issues, Stats stats) {
-        boolean hasErrors() {
-            return errorCount() > 0;
-        }
-
-        long errorCount() {
-            return issues.stream().filter(issue -> issue.severity() == Severity.ERROR).count();
-        }
-
-        long warningCount() {
-            return issues.stream().filter(issue -> issue.severity() == Severity.WARNING).count();
-        }
     }
 
     /**
@@ -224,7 +183,9 @@ final class TimetableConfigurationValidator {
         return breakProblem(period, dayStart, dayEnd, previousEnd) == null;
     }
 
-    /** First rule the break breaks, as an i18n key suffix, or null when it is valid. */
+    /**
+     * First rule the break breaks, as an i18n key suffix, or null when it is valid.
+     */
     private static String breakProblem(BreakPeriod period, LocalTime dayStart, LocalTime dayEnd,
                                        LocalTime previousEnd) {
         if (period.getType() == null) {
@@ -308,5 +269,41 @@ final class TimetableConfigurationValidator {
 
     private static Issue warning(String scope, String key, Object... args) {
         return new Issue(Severity.WARNING, scope, key, List.of(args));
+    }
+
+    enum Severity {ERROR, WARNING}
+
+    /**
+     * One finding. {@code scope} is {@link #GENERAL}, {@code day:MONDAY} or {@code exception:3}; {@code key} is an
+     * i18n key under {@link #KEY}; {@code args} are the {@code MessageFormat} parameters.
+     */
+    record Issue(Severity severity, String scope, String key, List<Object> args) {
+    }
+
+    /**
+     * Weekly totals shown in the summary strip.
+     */
+    record Stats(int activeDays, int weeklyTeachingMinutes, int weeklySlots) {
+    }
+
+    /**
+     * Teaching minutes and lesson start slots of one day (slot starts every slot length inside each window).
+     */
+    record DayStats(int teachingMinutes, int slots, int longestWindowMinutes) {
+        static final DayStats EMPTY = new DayStats(0, 0, 0);
+    }
+
+    record Result(List<Issue> issues, Stats stats) {
+        boolean hasErrors() {
+            return errorCount() > 0;
+        }
+
+        long errorCount() {
+            return issues.stream().filter(issue -> issue.severity() == Severity.ERROR).count();
+        }
+
+        long warningCount() {
+            return issues.stream().filter(issue -> issue.severity() == Severity.WARNING).count();
+        }
     }
 }

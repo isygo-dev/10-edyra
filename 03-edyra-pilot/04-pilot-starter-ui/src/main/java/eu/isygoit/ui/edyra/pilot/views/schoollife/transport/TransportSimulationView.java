@@ -39,6 +39,7 @@ public class TransportSimulationView extends VerticalLayout implements HasDynami
     private final Grid<RouteLoad> grid = new Grid<>(RouteLoad.class, false);
     private final TextField search = SchoolLifeViewSupport.searchField("transport.simulation.search");
     private List<RouteLoad> routeLoads = List.of();
+
     @Autowired
     public TransportSimulationView(StudentTransportAssignmentServiceApi service) {
         this.service = service;

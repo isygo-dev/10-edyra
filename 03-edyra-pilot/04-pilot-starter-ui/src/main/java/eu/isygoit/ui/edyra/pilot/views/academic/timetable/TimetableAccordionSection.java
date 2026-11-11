@@ -15,12 +15,6 @@ import eu.isygoit.i18n.I18n;
 
 public class TimetableAccordionSection extends HorizontalLayout {
 
-    public enum Requirement {
-        REQUIRED,
-        OPTIONAL,
-        NONE
-    }
-
     private final Details details;
 
     public TimetableAccordionSection(String title, String explanation, Requirement requirement,
@@ -71,5 +65,11 @@ public class TimetableAccordionSection extends HorizontalLayout {
 
     public void setOpened(boolean opened) {
         details.setOpened(opened);
+    }
+
+    public enum Requirement {
+        REQUIRED,
+        OPTIONAL,
+        NONE
     }
 }

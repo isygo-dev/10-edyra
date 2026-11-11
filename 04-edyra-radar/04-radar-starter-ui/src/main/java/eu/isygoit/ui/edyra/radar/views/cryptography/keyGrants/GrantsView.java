@@ -64,6 +64,7 @@ public class GrantsView extends ManagementVerticalView {
     private String selectedKeyId = null;
     private List<KeyOption> keyOptions = new ArrayList<>();
     private List<KmsDtos.ListGrantsResponse.Grant> allGrants = new ArrayList<>();
+
     @Autowired
     public GrantsView(KmsApiService kmsApiService, ObjectMapper objectMapper) {
         this.kmsApiService = kmsApiService;

@@ -19,6 +19,8 @@ import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
  */
 public class CreateSubjectDialog extends AbstractSubjectFormDialog {
 
+    private SubjectDto createdSubject;
+
     public CreateSubjectDialog(SubjectView parentView,
                                SubjectServiceApi service,
                                AnnexServiceApi annexService,
@@ -33,16 +35,21 @@ public class CreateSubjectDialog extends AbstractSubjectFormDialog {
 
     @Override
     SubjectDto target() {
-        return new SubjectDto();
+        return createdSubject == null ? new SubjectDto() : createdSubject;
     }
 
     @Override
     boolean persist(SubjectDto dto) {
-        var response = service.create(dto);
-        if (!response.getStatusCode().is2xxSuccessful()) {
-            append(I18n.t("subject.dialog.create.error", "HTTP " + response.getStatusCode().value()));
+        var response = dto.getId() == null ? service.create(dto) : service.update(dto.getId(), dto);
+        if (response == null || !response.getStatusCode().is2xxSuccessful()
+                || response.getBody() == null || response.getBody().getId() == null) {
+            append(I18n.t("subject.dialog.create.error",
+                    response == null ? "no response" : "HTTP " + response.getStatusCode().value()));
             return false;
         }
+        dto.setId(response.getBody().getId());
+        dto.setCode(response.getBody().getCode());
+        createdSubject = dto;
         return true;
     }
 }

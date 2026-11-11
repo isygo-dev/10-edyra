@@ -436,7 +436,8 @@ END $$;
 -- =============================================================================
 -- 8. STAFF
 -- =============================================================================
-CREATE TEMP TABLE teacher_subject_seed
+CREATE
+TEMP TABLE teacher_subject_seed
 (
     staff_code   varchar(64) PRIMARY KEY,
     subject_code varchar(64) NOT NULL
@@ -561,7 +562,8 @@ VALUES (new_id, 'TCH-' || lpad((100 + idx + 1)::text, 5, '0'), 'ACTIVE',
         'FULL_TIME', 35.0, 1.0, 'Lun-Ven 08:00-16:30', 20,
         'super-tenant',
         '2023-01-01 10:00:00', '2025-11-15 10:00:00', 'system', 'system');
-IF it ->> 'subj' IS NOT NULL THEN
+IF
+it ->> 'subj' IS NOT NULL THEN
     INSERT INTO teacher_subject_seed (staff_code, subject_code)
     VALUES ('TCH-' || lpad((100 + idx + 1)::text, 5, '0'), it ->> 'subj');
 END IF;

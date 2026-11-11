@@ -100,7 +100,7 @@ public class StudentService
             return List.of();
         }
         return repository().findActiveLookupByClasses(tenant, normalized,
-                eu.isygoit.enums.IEnumStudentStatus.Types.ACTIVE).stream()
+                        eu.isygoit.enums.IEnumStudentStatus.Types.ACTIVE).stream()
                 .map(view -> eu.isygoit.dto.data.StudentLookupDto.builder()
                         .code(view.getCode())
                         .firstName(view.getFirstName())

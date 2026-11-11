@@ -146,7 +146,9 @@ public class ComplianceView extends ManagementVerticalView implements HasDynamic
         updateStats();
     }
 
-    /** Reloads the panel of the currently selected tab (stats only for the general tab). */
+    /**
+     * Reloads the panel of the currently selected tab (stats only for the general tab).
+     */
     private void refreshActiveTab() {
         Tab selected = tabs.getSelectedTab();
         if (selected == null || selected.equals(generalTab)) {

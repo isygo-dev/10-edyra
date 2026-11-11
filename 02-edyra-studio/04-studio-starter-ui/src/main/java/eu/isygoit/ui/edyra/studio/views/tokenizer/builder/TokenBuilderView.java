@@ -68,6 +68,7 @@ public class TokenBuilderView extends ManagementVerticalView {
     private final TextField validateSubjectField = new TextField();
     private final Button validateButton = new Button(I18n.t("edyra.studio.token.builder.validate.token"), new Icon(VaadinIcon.SEARCH));
     private final Span validationResultSpan = new Span();
+
     public TokenBuilderView(KmsTokenService tokenService, ObjectMapper objectMapper) {
         this.tokenService = tokenService;
         this.objectMapper = objectMapper;

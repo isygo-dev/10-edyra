@@ -1,11 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
-import eu.isygoit.dto.data.TimeTableConfigurationDto.BreakPeriod;
-import eu.isygoit.dto.data.TimeTableConfigurationDto.BreakType;
-import eu.isygoit.dto.data.TimeTableConfigurationDto.CalendarException;
-import eu.isygoit.dto.data.TimeTableConfigurationDto.CalendarExceptionType;
-import eu.isygoit.dto.data.TimeTableConfigurationDto.DaySchedule;
+import eu.isygoit.dto.data.TimeTableConfigurationDto.*;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableConfigurationValidator.Result;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TimetableConfigurationValidator.Severity;
 import org.junit.jupiter.api.Test;
@@ -16,9 +12,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class TimetableConfigurationValidatorTest {
 
@@ -85,21 +79,21 @@ class TimetableConfigurationValidatorTest {
         assertTrue(hasKey(TimetableConfigurationValidator.validate(
                 config(55, monday(LocalTime.of(12, 0), LocalTime.of(8, 0))), null, null), "day.hours.order"));
         assertTrue(hasKey(TimetableConfigurationValidator.validate(
-                config(55, monday(LocalTime.of(8, 0), LocalTime.of(12, 0),
-                        new BreakPeriod(LocalTime.of(11, 0), LocalTime.of(13, 0), BreakType.LUNCH))), null, null),
+                        config(55, monday(LocalTime.of(8, 0), LocalTime.of(12, 0),
+                                new BreakPeriod(LocalTime.of(11, 0), LocalTime.of(13, 0), BreakType.LUNCH))), null, null),
                 "break.outside"));
         assertTrue(hasKey(TimetableConfigurationValidator.validate(
-                config(55, monday(LocalTime.of(8, 0), LocalTime.of(16, 0),
-                        new BreakPeriod(LocalTime.of(10, 0), LocalTime.of(11, 0), BreakType.RECESS),
-                        new BreakPeriod(LocalTime.of(10, 30), LocalTime.of(12, 0), BreakType.LUNCH))), null, null),
+                        config(55, monday(LocalTime.of(8, 0), LocalTime.of(16, 0),
+                                new BreakPeriod(LocalTime.of(10, 0), LocalTime.of(11, 0), BreakType.RECESS),
+                                new BreakPeriod(LocalTime.of(10, 30), LocalTime.of(12, 0), BreakType.LUNCH))), null, null),
                 "break.overlap"));
         assertTrue(hasKey(TimetableConfigurationValidator.validate(
-                config(55, monday(LocalTime.of(8, 0), LocalTime.of(16, 0),
-                        new BreakPeriod(LocalTime.of(10, 0), LocalTime.of(9, 0), BreakType.RECESS))), null, null),
+                        config(55, monday(LocalTime.of(8, 0), LocalTime.of(16, 0),
+                                new BreakPeriod(LocalTime.of(10, 0), LocalTime.of(9, 0), BreakType.RECESS))), null, null),
                 "break.order"));
         assertTrue(hasKey(TimetableConfigurationValidator.validate(
-                config(55, monday(LocalTime.of(8, 0), LocalTime.of(16, 0),
-                        new BreakPeriod(LocalTime.of(10, 0), LocalTime.of(11, 0), null))), null, null),
+                        config(55, monday(LocalTime.of(8, 0), LocalTime.of(16, 0),
+                                new BreakPeriod(LocalTime.of(10, 0), LocalTime.of(11, 0), null))), null, null),
                 "break.type.required"));
     }
 

@@ -437,7 +437,7 @@ public class TimetablePlanningService {
                             "The teaching requirement needs an accessible room."));
                 }
             }
-            if (!roomAvailableForSlot(room, timetable, slot)) {
+            if (!roomAvailableForSlot(room, schoolClass, timetable, slot)) {
                 conflicts.add(conflict("ROOM_UNAVAILABLE", slot.getId(), null, roomCode,
                         timetable.getSchoolClass(), null, timetable.getCode(),
                         "The room is closed or outside its configured availability for this session."));
@@ -590,16 +590,30 @@ public class TimetablePlanningService {
         return feature.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s-]+", "_");
     }
 
-    private boolean roomAvailableForSlot(Room room, TimeTable timetable, TimeTableSlot slot) {
+    private boolean roomAvailableForSlot(Room room, SchoolClass schoolClass, TimeTable timetable, TimeTableSlot slot) {
         if (slot.getDayOfWeek() == null || slot.getStartTime() == null || slot.getEndTime() == null
                 || timetable.getStartDate() == null) {
             return true;
         }
         LocalDate start = timetable.getStartDate();
         LocalDate end = timetable.getEndDate();
-        List<RoomAvailabilityPeriod> periods = room.getAvailabilityPeriods() == null
+        List<RoomAvailabilityPeriod> configuredPeriods = room.getAvailabilityPeriods() == null
                 ? List.of() : room.getAvailabilityPeriods();
-        List<LocalDate> closedDates = room.getClosedDates() == null ? List.of() : room.getClosedDates();
+        List<RoomAvailabilityPeriod> periods = configuredPeriods.stream()
+                .filter(period -> period.getSchoolYear() != null
+                        && schoolClass != null && schoolClass.getSchoolYear() != null
+                        && period.getSchoolYear().equalsIgnoreCase(schoolClass.getSchoolYear()))
+                .toList();
+        Set<LocalDate> closedDates = new HashSet<>();
+        if (room.getSchoolYearClosedDates() != null && schoolClass != null
+                && schoolClass.getSchoolYear() != null) {
+            room.getSchoolYearClosedDates().stream()
+                    .filter(closedDate -> closedDate != null && closedDate.getDate() != null
+                            && closedDate.getSchoolYear() != null
+                            && closedDate.getSchoolYear().equalsIgnoreCase(schoolClass.getSchoolYear()))
+                    .map(eu.isygoit.model.RoomSchoolYearClosedDate::getDate)
+                    .forEach(closedDates::add);
+        }
         if (periods.stream().anyMatch(period -> period == null || period.getDayOfWeek() == null
                 || period.getStartTime() == null || period.getEndTime() == null
                 || !period.getStartTime().isBefore(period.getEndTime())
@@ -613,7 +627,7 @@ public class TimetablePlanningService {
                     && date.getDayOfWeek() == slot.getDayOfWeek())) {
                 return false;
             }
-            if (periods.isEmpty()) {
+            if (configuredPeriods.isEmpty()) {
                 return true;
             }
             if (periods.stream().anyMatch(period -> period.getValidUntil() != null)) {
@@ -633,7 +647,7 @@ public class TimetablePlanningService {
             if (closedDates.contains(current)) {
                 return false;
             }
-            if (!periods.isEmpty() && periods.stream().noneMatch(period ->
+            if (!configuredPeriods.isEmpty() && periods.stream().noneMatch(period ->
                     period.getDayOfWeek() == current.getDayOfWeek()
                             && (period.getValidFrom() == null || !current.isBefore(period.getValidFrom()))
                             && (period.getValidUntil() == null || !current.isAfter(period.getValidUntil()))

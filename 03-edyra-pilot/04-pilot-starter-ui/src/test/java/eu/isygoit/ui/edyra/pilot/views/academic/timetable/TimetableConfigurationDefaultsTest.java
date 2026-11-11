@@ -6,11 +6,19 @@ import org.junit.jupiter.api.Test;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class TimetableConfigurationDefaultsTest {
+
+    private static TimeTableConfigurationDto configuration(
+            java.util.List<TimeTableConfigurationDto.DaySchedule> days) {
+        TimeTableConfigurationDto configuration = new TimeTableConfigurationDto();
+        configuration.setName("School year proposal");
+        configuration.setTimeZone("Africa/Tunis");
+        configuration.setSlotDurationMinutes(55);
+        configuration.setDaySchedules(days);
+        return configuration;
+    }
 
     @Test
     void parsesStoredInstitutionOpeningHours() {
@@ -48,15 +56,5 @@ class TimetableConfigurationDefaultsTest {
         assertEquals(2, TeachingPlanningSection.sessionsPerWeek(2));
         assertEquals(1, TeachingPlanningSection.sessionsPerWeek(null));
         assertEquals(1, TeachingPlanningSection.sessionsPerWeek(50));
-    }
-
-    private static TimeTableConfigurationDto configuration(
-            java.util.List<TimeTableConfigurationDto.DaySchedule> days) {
-        TimeTableConfigurationDto configuration = new TimeTableConfigurationDto();
-        configuration.setName("School year proposal");
-        configuration.setTimeZone("Africa/Tunis");
-        configuration.setSlotDurationMinutes(55);
-        configuration.setDaySchedules(days);
-        return configuration;
     }
 }

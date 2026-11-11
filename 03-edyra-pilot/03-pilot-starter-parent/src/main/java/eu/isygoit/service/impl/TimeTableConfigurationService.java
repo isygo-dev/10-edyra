@@ -9,18 +9,10 @@ import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.exception.ObjectNotFoundException;
 import eu.isygoit.mapper.TimeTableConfigurationMapper;
-import eu.isygoit.model.AppNextCode;
-import eu.isygoit.model.SchoolCalendarException;
-import eu.isygoit.model.TimeTableBreak;
-import eu.isygoit.model.TimeTableConfiguration;
-import eu.isygoit.model.TimeTableDaySchedule;
+import eu.isygoit.model.*;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.remote.kms.KmsIncrementalKeyService;
-import eu.isygoit.repository.SchoolCalendarExceptionRepository;
-import eu.isygoit.repository.SchoolSiteRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.TimeTableConfigurationRepository;
-import eu.isygoit.repository.TimeTableDayScheduleRepository;
+import eu.isygoit.repository.*;
 import eu.isygoit.service.ITimeTableConfigurationService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -30,12 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -71,6 +58,27 @@ public class TimeTableConfigurationService
         this.validator = validator;
     }
 
+    private static String normalizeWeekPattern(String value) {
+        String pattern = normalizeOptionalText(value);
+        return pattern == null ? "DEFAULT" : pattern;
+    }
+
+    private static String requiredText(String value, String field) {
+        String normalized = normalizeOptionalText(value);
+        if (normalized == null) {
+            throw new BadRequestException(field + " is required.");
+        }
+        return normalized;
+    }
+
+    private static String normalizeOptionalText(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static boolean same(String left, String right) {
+        return left == null ? right == null : right != null && left.equalsIgnoreCase(right);
+    }
+
     @Override
     @Transactional(readOnly = true)
     public TimeTableConfigurationDto findByScope(String tenant, String schoolYear, String site) {
@@ -98,7 +106,7 @@ public class TimeTableConfigurationService
         TimeTableConfiguration existing = request.getId() == null
                 ? findConfigurationByScope(tenant, schoolYear, site).orElse(null)
                 : configurationRepository.findByTenantAndId(tenant, request.getId())
-                        .orElseThrow(() -> new ObjectNotFoundException("with id: " + request.getId()));
+                .orElseThrow(() -> new ObjectNotFoundException("with id: " + request.getId()));
 
         if (existing != null && (!same(existing.getSchoolYear(), schoolYear)
                 || !same(normalizeOptionalText(existing.getSite()), site))) {
@@ -241,8 +249,8 @@ public class TimeTableConfigurationService
             List<TimeTableConfigurationDto.BreakPeriod> breaks = schedule.getBreaks() == null
                     ? List.of()
                     : schedule.getBreaks().stream()
-                            .sorted(Comparator.comparing(TimeTableConfigurationDto.BreakPeriod::getStartTime))
-                            .toList();
+                    .sorted(Comparator.comparing(TimeTableConfigurationDto.BreakPeriod::getStartTime))
+                    .toList();
             for (TimeTableConfigurationDto.BreakPeriod dayBreak : breaks) {
                 longest = Math.max(longest, java.time.Duration.between(cursor, dayBreak.getStartTime()).toMinutes());
                 cursor = dayBreak.getEndTime();
@@ -277,7 +285,7 @@ public class TimeTableConfigurationService
                 .map(this::toDayDto)
                 .toList());
         dto.setExceptions(findExceptionsForScope(
-                        tenant, configuration.getSchoolYear(), configuration.getSite())
+                tenant, configuration.getSchoolYear(), configuration.getSite())
                 .stream()
                 .map(this::toExceptionDto)
                 .toList());
@@ -384,30 +392,6 @@ public class TimeTableConfigurationService
                 exception.getStartTime(), exception.getEndTime(), exception.getDescription());
     }
 
-    private static String normalizeWeekPattern(String value) {
-        String pattern = normalizeOptionalText(value);
-        return pattern == null ? "DEFAULT" : pattern;
-    }
-
-    private static String requiredText(String value, String field) {
-        String normalized = normalizeOptionalText(value);
-        if (normalized == null) {
-            throw new BadRequestException(field + " is required.");
-        }
-        return normalized;
-    }
-
-    private static String normalizeOptionalText(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private static boolean same(String left, String right) {
-        return left == null ? right == null : right != null && left.equalsIgnoreCase(right);
-    }
-
-    private record Scope(String schoolYear, String site) {
-    }
-
     @Override
     public AppNextCode initCodeGenerator() {
         return AppNextCode.builder()
@@ -419,5 +403,8 @@ public class TimeTableConfigurationService
                 .codeValue(1L)
                 .increment(1)
                 .build();
+    }
+
+    private record Scope(String schoolYear, String site) {
     }
 }

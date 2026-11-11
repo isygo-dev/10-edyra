@@ -14,7 +14,10 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.ValueContext;
-import eu.isygoit.api.*;
+import eu.isygoit.api.AnnexServiceApi;
+import eu.isygoit.api.DepartmentServiceApi;
+import eu.isygoit.api.ServiceServiceApi;
+import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
@@ -35,7 +38,6 @@ import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Staff part of the teacher create/update dialogs.

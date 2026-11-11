@@ -4,7 +4,9 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Extracts a concise user-facing explanation from timetable service failures. */
+/**
+ * Extracts a concise user-facing explanation from timetable service failures.
+ */
 final class PlanErrorMessages {
 
     private static final String BODY_MARKER = "]: [";

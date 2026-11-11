@@ -62,6 +62,7 @@ public class PoliciesView extends ManagementVerticalView {
     private final Button checkActionButton = new Button(I18n.t("kms.policy.view.check.action"), new Icon(VaadinIcon.SEARCH));
     private String selectedKeyId = null;
     private List<KeyOption> keyOptions = new ArrayList<>();
+
     @Autowired
     public PoliciesView(KmsApiService kmsApiService, ObjectMapper objectMapper) {
         this.kmsApiService = kmsApiService;

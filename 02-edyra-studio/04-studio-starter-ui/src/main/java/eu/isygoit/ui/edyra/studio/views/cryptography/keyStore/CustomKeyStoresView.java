@@ -68,6 +68,7 @@ public class CustomKeyStoresView extends ManagementVerticalView {
     private boolean truncated = false;
     private String currentFilter = "";
     private List<DescribeCustomKeyStoreResponse.CustomKeyStore> currentPageStores = new ArrayList<>();
+
     @Autowired
     public CustomKeyStoresView(KmsApiService kmsApiService) {
         this.kmsApiService = kmsApiService;

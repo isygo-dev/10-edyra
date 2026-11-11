@@ -7,10 +7,13 @@ import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.model.Room;
 import eu.isygoit.model.RoomAvailabilityPeriod;
+import eu.isygoit.model.RoomSchoolYearClosedDate;
+import eu.isygoit.model.SchoolYear;
 import eu.isygoit.model.TimeTable;
 import eu.isygoit.model.TimeTableSlot;
 import eu.isygoit.repository.RoomRepository;
 import eu.isygoit.repository.SchoolSiteRepository;
+import eu.isygoit.repository.SchoolYearRepository;
 import eu.isygoit.repository.TimeTableSlotRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -30,13 +33,16 @@ public class RoomUtilizationService {
     private final RoomRepository roomRepository;
     private final TimeTableSlotRepository slotRepository;
     private final SchoolSiteRepository siteRepository;
+    private final SchoolYearRepository schoolYearRepository;
 
     public RoomUtilizationService(RoomRepository roomRepository,
                                   TimeTableSlotRepository slotRepository,
-                                  SchoolSiteRepository siteRepository) {
+                                  SchoolSiteRepository siteRepository,
+                                  SchoolYearRepository schoolYearRepository) {
         this.roomRepository = roomRepository;
         this.slotRepository = slotRepository;
         this.siteRepository = siteRepository;
+        this.schoolYearRepository = schoolYearRepository;
     }
 
     public RoomUtilizationReportDto report(String tenant, LocalDate from, LocalDate to,
@@ -50,6 +56,10 @@ public class RoomUtilizationService {
         }
 
         Map<String, Usage> usageByRoom = new HashMap<>();
+        List<SchoolYear> schoolYears = schoolYearRepository.findAllByTenant(tenant).stream()
+                .filter(year -> year.getStartDate() != null && year.getEndDate() != null)
+                .sorted(Comparator.comparing(SchoolYear::getStartDate))
+                .toList();
         for (TimeTableSlot slot : slotRepository.findAllWithTimetableByTenant(tenant)) {
             if (slot == null || !hasText(slot.getRoom())) {
                 continue;
@@ -138,7 +148,7 @@ public class RoomUtilizationService {
             }
 
             Usage usage = usageByRoom.getOrDefault(normalize(room.getCode()), new Usage());
-            Availability availability = calculateAvailability(room, from, to);
+            Availability availability = calculateAvailability(room, from, to, schoolYears);
             BigDecimal availableHours = toHours(availability.minutes());
             boolean timeRateAvailable = availability.available()
                     && usage.timeUtilizationAvailable && availability.minutes() > 0;
@@ -205,18 +215,11 @@ public class RoomUtilizationService {
         }
     }
 
-    private Availability calculateAvailability(Room room, LocalDate from, LocalDate to) {
+    private Availability calculateAvailability(Room room, LocalDate from, LocalDate to,
+                                               List<SchoolYear> schoolYears) {
         List<RoomAvailabilityPeriod> periods = room.getAvailabilityPeriods();
-        if (periods == null || periods.isEmpty()) {
-            long totalDays = ChronoUnit.DAYS.between(from, to) + 1;
-            long closedDays = room.getClosedDates() == null ? 0
-                    : room.getClosedDates().stream()
-                    .filter(date -> date != null && !date.isBefore(from) && !date.isAfter(to))
-                    .distinct()
-                    .count();
-            return new Availability(true, Math.max(0, totalDays - closedDays) * 24 * 60);
-        }
-        for (RoomAvailabilityPeriod period : periods) {
+        List<RoomAvailabilityPeriod> configuredPeriods = periods == null ? List.of() : periods;
+        for (RoomAvailabilityPeriod period : configuredPeriods) {
             if (period == null || period.getDayOfWeek() == null || period.getStartTime() == null
                     || period.getEndTime() == null || !period.getStartTime().isBefore(period.getEndTime())
                     || (period.getValidFrom() != null && period.getValidUntil() != null
@@ -226,13 +229,25 @@ public class RoomUtilizationService {
         }
 
         long minutes = 0;
-        List<LocalDate> closedDates = room.getClosedDates() == null ? List.of() : room.getClosedDates();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
-            if (closedDates.contains(date)) {
+            LocalDate currentDate = date;
+            SchoolYear schoolYear = schoolYears.stream()
+                    .filter(year -> !currentDate.isBefore(year.getStartDate())
+                            && !currentDate.isAfter(year.getEndDate()))
+                    .findFirst().orElse(null);
+            String yearCode = schoolYear == null ? null : schoolYear.getCode();
+            if (isClosed(room, currentDate, yearCode)) {
                 continue;
             }
-            LocalDate currentDate = date;
-            List<TimeRange> ranges = periods.stream()
+            if (configuredPeriods.isEmpty()) {
+                minutes += 24 * 60;
+                continue;
+            }
+            List<RoomAvailabilityPeriod> applicablePeriods = configuredPeriods.stream()
+                    .filter(period -> period.getSchoolYear() != null && yearCode != null
+                            && period.getSchoolYear().equalsIgnoreCase(yearCode))
+                    .toList();
+            List<TimeRange> ranges = applicablePeriods.stream()
                     .filter(period -> period.getDayOfWeek() == currentDate.getDayOfWeek())
                     .filter(period -> period.getValidFrom() == null || !currentDate.isBefore(period.getValidFrom()))
                     .filter(period -> period.getValidUntil() == null || !currentDate.isAfter(period.getValidUntil()))
@@ -260,6 +275,14 @@ public class RoomUtilizationService {
             }
         }
         return new Availability(true, minutes);
+    }
+
+    private boolean isClosed(Room room, LocalDate date, String schoolYear) {
+        List<RoomSchoolYearClosedDate> scopedDates = room.getSchoolYearClosedDates();
+        return scopedDates != null && scopedDates.stream()
+                .anyMatch(closedDate -> closedDate != null && date.equals(closedDate.getDate())
+                        && schoolYear != null && closedDate.getSchoolYear() != null
+                        && schoolYear.equalsIgnoreCase(closedDate.getSchoolYear()));
     }
 
     private long countOccurrences(LocalDate start, LocalDate end, DayOfWeek day) {

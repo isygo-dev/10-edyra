@@ -18,4 +18,10 @@ public class RoomAvailabilityPeriodDto {
     private LocalTime endTime;
     private LocalDate validFrom;
     private LocalDate validUntil;
+    private String schoolYear;
+
+    public RoomAvailabilityPeriodDto(DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime,
+                                     LocalDate validFrom, LocalDate validUntil) {
+        this(dayOfWeek, startTime, endTime, validFrom, validUntil, null);
+    }
 }

@@ -22,7 +22,9 @@ import java.util.List;
 @MsgLocale(httpStatus = HttpStatus.BAD_REQUEST, value = "timetable.plan.exception")
 public class TimetablePlanException extends ManagedException {
 
-    /** Prefix of the bundle keys, followed by the code. */
+    /**
+     * Prefix of the bundle keys, followed by the code.
+     */
     public static final String KEY_PREFIX = "timetable.plan.error.";
 
     private final String code;
@@ -42,12 +44,16 @@ public class TimetablePlanException extends ManagedException {
         this.args = Arrays.stream(args == null ? new Object[0] : args).map(String::valueOf).toList();
     }
 
-    /** Stable message code. */
+    /**
+     * Stable message code.
+     */
     public String getCode() {
         return code;
     }
 
-    /** Placeholder values, already rendered as text. */
+    /**
+     * Placeholder values, already rendered as text.
+     */
     public List<String> getArgs() {
         return args;
     }

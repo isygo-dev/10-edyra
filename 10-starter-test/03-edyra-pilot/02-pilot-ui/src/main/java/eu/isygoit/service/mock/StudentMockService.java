@@ -109,7 +109,9 @@ public class StudentMockService implements StudentFacadeServiceApi {
                 new CriteriaFieldDto("city", "String (contains)")));
     }
 
-    /** The mock store keeps no class membership, so the lookup has nothing to offer. */
+    /**
+     * The mock store keeps no class membership, so the lookup has nothing to offer.
+     */
     @Override
     public List<eu.isygoit.dto.data.StudentLookupDto> lookupByClasses(List<String> classes) {
         return List.of();

@@ -30,10 +30,10 @@ import java.util.function.Consumer;
  */
 public class AddServiceToDepartmentDialog extends AbstractEditionDialog {
 
-    private Mode mode;
     private final List<ServiceDto> pool;
     private final ServiceFacadeServiceApi serviceService;
     private final Consumer<ServiceDto> onResult;
+    private Mode mode;
     // EXISTING state
     private ServiceDto selectedService;
     // NEW state

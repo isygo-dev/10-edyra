@@ -5,7 +5,10 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.*;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -55,9 +58,8 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
             new PilotCardTable<>(classCards, EnrollmentCapacityView.class.getName() + ":classes");
     private final Paragraph thresholdInfo = new Paragraph();
     private final Paragraph unassignedInfo = new Paragraph();
-    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
     private final StatCard confirmedCard = new StatCard(
-            VaadinIcon.GROUP, StatCard.Variant.PRIMARY, I18n.t("enrollment.capacity.confirmed"), "—");
+            VaadinIcon.GROUP, StatCard.Variant.PRIMARY, I18n.t("enrollment.capacity.confirmed"), "—");    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
     private final StatCard pendingCard = new StatCard(
             VaadinIcon.CLOCK, StatCard.Variant.WARNING, I18n.t("enrollment.capacity.pending"), "—");
     private final StatCard reEnrolledCard = new StatCard(
@@ -67,7 +69,6 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
     private final StatCardGrid stats = new StatCardGrid(confirmedCard, pendingCard, reEnrolledCard, alertCard);
     private List<SchoolYearMinDto> schoolYears = List.of();
     private EnrollmentCapacityReportDto currentReport;
-
     @Autowired
     public EnrollmentCapacityView(DashboardStatsServiceApi dashboardStatsService,
                                   SchoolYearServiceApi schoolYearService) {
@@ -351,4 +352,6 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
     public String getPageTitle() {
         return I18n.t("enrollment.capacity.title");
     }
+
+
 }

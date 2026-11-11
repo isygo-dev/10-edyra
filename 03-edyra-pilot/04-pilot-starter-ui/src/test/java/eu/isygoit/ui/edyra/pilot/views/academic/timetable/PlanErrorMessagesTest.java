@@ -11,7 +11,7 @@ class PlanErrorMessagesTest {
     void extractsTheTranslatedServiceMessage() {
         assertEquals("The timetable has conflicting requirements.",
                 PlanErrorMessages.detail(new IllegalStateException(
-                        "Request failed: [409 Conflict]: [The timetable has conflicting requirements.]"))
+                                "Request failed: [409 Conflict]: [The timetable has conflicting requirements.]"))
                         .orElseThrow());
     }
 
@@ -19,7 +19,7 @@ class PlanErrorMessagesTest {
     void extractsJsonErrorDetails() {
         assertEquals("Invalid teaching requirement",
                 PlanErrorMessages.detail(new IllegalStateException(
-                        "Response body: {\"message\":\"Invalid teaching requirement\"}"))
+                                "Response body: {\"message\":\"Invalid teaching requirement\"}"))
                         .orElseThrow());
     }
 

@@ -1,6 +1,7 @@
 package eu.isygoit.model;
 
 import eu.isygoit.model.schema.SchemaColumnConstantName;
+import eu.isygoit.model.schema.SchemaConstantSize;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
@@ -34,4 +35,12 @@ public class RoomAvailabilityPeriod {
 
     @Column(name = SchemaColumnConstantName.C_END_DATE)
     private LocalDate validUntil;
+
+    @Column(name = SchemaColumnConstantName.C_SCHOOL_YEAR, length = SchemaConstantSize.CODE)
+    private String schoolYear;
+
+    public RoomAvailabilityPeriod(DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime,
+                                  LocalDate validFrom, LocalDate validUntil) {
+        this(dayOfWeek, startTime, endTime, validFrom, validUntil, null);
+    }
 }

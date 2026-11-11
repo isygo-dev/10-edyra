@@ -72,6 +72,8 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
 
     @Autowired
     public AdministrationView(SchoolYearFacadeServiceApi schoolYearService,
+                              TimeTableConfigurationServiceApi timeTableConfigurationService,
+                              InstitutionProfileServiceApi institutionProfileService,
                               SchoolLevelFacadeServiceApi schoolLevelService,
                               AcademicPeriodFacadeServiceApi academicPeriodService,
                               InstitutionFacadeServiceApi institutionService,
@@ -100,7 +102,8 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         Runnable statsUpdater = this::updateStats;
 
         generalPanel = new GeneralSettingsPanel(institutionService);
-        schoolYearsPanel = new SchoolYearsPanel(this, schoolYearService, statsUpdater);
+        schoolYearsPanel = new SchoolYearsPanel(this, schoolYearService, timeTableConfigurationService,
+                institutionProfileService, statsUpdater);
         levelsPanel = new SchoolLevelsPanel(this, schoolLevelService, statsUpdater);
         periodsPanel = new AcademicPeriodsPanel(this, academicPeriodService, schoolYearService, statsUpdater);
         regulationsPanel = new RegulationsPanel(this, regulationService, statsUpdater);
@@ -169,7 +172,9 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         refreshAll();
     }
 
-    /** Reloads the panel of the currently selected tab (all panels for the general tab). */
+    /**
+     * Reloads the panel of the currently selected tab (all panels for the general tab).
+     */
     private void refreshActiveTab() {
         Tab selected = tabs.getSelectedTab();
         if (selected == null || selected.equals(generalTab)) {

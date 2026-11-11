@@ -24,4 +24,5 @@ public class RoomDto extends RoomMinDto {
     private Boolean hasWiFi;
     private List<RoomAvailabilityPeriodDto> availabilityPeriods;
     private List<java.time.LocalDate> closedDates;
+    private List<RoomClosedDateDto> schoolYearClosedDates;
 }

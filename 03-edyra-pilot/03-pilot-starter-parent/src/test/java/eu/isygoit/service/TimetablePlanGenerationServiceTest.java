@@ -1,12 +1,12 @@
 package eu.isygoit.service;
 
+import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.model.TimeTablePlanRun;
 import eu.isygoit.remote.plan.PlanJobClient;
 import eu.isygoit.repository.SchoolClassRepository;
 import eu.isygoit.repository.SchoolYearRepository;
 import eu.isygoit.repository.TimeTablePlanRunRepository;
 import eu.isygoit.service.impl.TimeTableService;
-import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,9 +15,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class TimetablePlanGenerationServiceTest {
 

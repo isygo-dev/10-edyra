@@ -19,10 +19,10 @@ import eu.isygoit.dto.data.SubjectDto;
 import eu.isygoit.dto.data.SubjectForLevelDto;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.subject.SubjectView;
 import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
-import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import lombok.extern.slf4j.Slf4j;
 
@@ -73,6 +73,7 @@ abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
     /* ── levels tab ────────────────────────────────────────────────── */
     Grid<SubjectForLevelDto> levelsGrid;
     List<SubjectForLevelDto> levelRows = new ArrayList<>();
+    SubjectTeachingRequirementsEditor requirementsEditor;
     private List<SchoolLevelMinDto> availableLevels;
 
     AbstractSubjectFormDialog(String title,
@@ -114,6 +115,11 @@ abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
         tabs.setWidthFull();
         tabs.add(new Tab(I18n.t("subject.tab.catalogue")), buildCatalogueTab());
         tabs.add(new Tab(I18n.t("subject.tab.levels")), buildLevelsTab());
+        requirementsEditor = new SubjectTeachingRequirementsEditor(false);
+        tabs.add(new Tab(I18n.t("subject.timetable.requirements.title")), requirementsEditor);
+        nameField.addValueChangeListener(event ->
+                requirementsEditor.setSubject(event.getValue(), codeField.getValue()));
+        requirementsEditor.setSubject(nameField.getValue(), codeField.getValue());
         add(tabs);
     }
 
@@ -209,6 +215,8 @@ abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
     final void fillFrom(SubjectDto dto) {
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
+        requirementsEditor.setSubject(dto.getName(), dto.getCode());
+        requirementsEditor.loadForSubject(dto.getCode());
 
         // Annex-backed picker — a stored value not in the current list is
         // appended so it stays visible and round-trips on save.
@@ -326,12 +334,25 @@ abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
         if (!isValid()) {
             return false;
         }
+        String requirementError = requirementsEditor.validationError();
+        if (requirementError != null) {
+            append(requirementError);
+            return false;
+        }
 
         parentView.showLoading(true);
         try {
             SubjectDto dto = target();
             applyTo(dto);
             if (!persist(dto)) {
+                return false;
+            }
+            requirementsEditor.setSubject(dto.getName(), dto.getCode());
+            try {
+                requirementsEditor.persistForSubject(dto.getCode());
+            } catch (Exception exception) {
+                log.error("Failed to save timetable requirements for subject {}", dto.getCode(), exception);
+                append(I18n.t("subject.timetable.requirements.save.error", exception.getMessage()));
                 return false;
             }
             append(I18n.t(messagePrefix + ".success"));

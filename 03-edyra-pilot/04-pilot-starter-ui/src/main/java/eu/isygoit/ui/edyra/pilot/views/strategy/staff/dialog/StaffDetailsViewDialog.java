@@ -11,7 +11,9 @@ import com.vaadin.flow.server.StreamResource;
 import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.api.ServiceServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
-import eu.isygoit.dto.data.*;
+import eu.isygoit.dto.data.DepartmentMinDto;
+import eu.isygoit.dto.data.ServiceMinDto;
+import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
@@ -31,7 +33,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**

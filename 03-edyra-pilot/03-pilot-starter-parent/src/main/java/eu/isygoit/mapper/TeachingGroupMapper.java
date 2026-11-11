@@ -6,6 +6,7 @@ import eu.isygoit.model.Student;
 import eu.isygoit.model.TeachingGroup;
 import org.mapstruct.Mapper;
 import org.mapstruct.NullValueCheckStrategy;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -16,6 +17,14 @@ import java.util.Set;
         nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS,
         componentModel = "spring")
 public interface TeachingGroupMapper extends EntityMapper<TeachingGroup, TeachingGroupDto> {
+
+    @Override
+    @Transactional(readOnly = true)
+    TeachingGroupDto entityToDto(TeachingGroup teachingGroup);
+
+    @Override
+    @Transactional(readOnly = true)
+    List<TeachingGroupDto> listEntityToDto(List<TeachingGroup> teachingGroups);
 
     default Set<SchoolClass> mapSchoolClasses(List<String> codes) {
         return codes == null ? null : codes.stream()

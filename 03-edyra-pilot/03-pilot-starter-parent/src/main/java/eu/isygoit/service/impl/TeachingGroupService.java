@@ -7,11 +7,7 @@ import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.exception.ObjectNotFoundException;
-import eu.isygoit.model.AppNextCode;
-import eu.isygoit.model.SchoolClass;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.Student;
-import eu.isygoit.model.TeachingGroup;
+import eu.isygoit.model.*;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.remote.kms.KmsIncrementalKeyService;
 import eu.isygoit.repository.SchoolClassRepository;
@@ -52,6 +48,31 @@ public class TeachingGroupService
         this.schoolClassRepository = schoolClassRepository;
         this.schoolYearRepository = schoolYearRepository;
         this.studentRepository = studentRepository;
+    }
+
+    private static <T> Set<String> requestedCodes(Set<T> values, Function<T, String> codeExtractor) {
+        if (values == null) {
+            return Set.of();
+        }
+        Set<String> codes = new HashSet<>();
+        for (T value : values) {
+            String code = value == null ? null : codeExtractor.apply(value);
+            if (!StringUtils.hasText(code)) {
+                throw new BadRequestException("Every referenced class and student must have a code.");
+            }
+            codes.add(normalizeCode(code));
+        }
+        return codes;
+    }
+
+    private static void requireAllFound(Set<String> requested, Set<String> found, String message) {
+        if (!found.stream().map(TeachingGroupService::normalizeCode).collect(Collectors.toSet()).containsAll(requested)) {
+            throw new BadRequestException(message);
+        }
+    }
+
+    private static String normalizeCode(String code) {
+        return code.trim().toLowerCase(Locale.ROOT);
     }
 
     @Override
@@ -122,31 +143,6 @@ public class TeachingGroupService
         group.setTenant(tenant);
         group.setSchoolClasses(new HashSet<>(classes));
         group.setStudents(new HashSet<>(students));
-    }
-
-    private static <T> Set<String> requestedCodes(Set<T> values, Function<T, String> codeExtractor) {
-        if (values == null) {
-            return Set.of();
-        }
-        Set<String> codes = new HashSet<>();
-        for (T value : values) {
-            String code = value == null ? null : codeExtractor.apply(value);
-            if (!StringUtils.hasText(code)) {
-                throw new BadRequestException("Every referenced class and student must have a code.");
-            }
-            codes.add(normalizeCode(code));
-        }
-        return codes;
-    }
-
-    private static void requireAllFound(Set<String> requested, Set<String> found, String message) {
-        if (!found.stream().map(TeachingGroupService::normalizeCode).collect(Collectors.toSet()).containsAll(requested)) {
-            throw new BadRequestException(message);
-        }
-    }
-
-    private static String normalizeCode(String code) {
-        return code.trim().toLowerCase(Locale.ROOT);
     }
 
     @Override

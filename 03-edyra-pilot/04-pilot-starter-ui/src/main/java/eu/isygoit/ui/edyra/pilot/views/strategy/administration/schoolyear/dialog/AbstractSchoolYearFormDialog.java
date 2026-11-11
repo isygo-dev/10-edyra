@@ -7,15 +7,18 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.InstitutionProfileServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
+import eu.isygoit.api.TimeTableConfigurationServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
-import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.edyra.pilot.views.academic.timetable.SchoolYearTimetableConfigurationEditor;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolYearsPanel;
@@ -43,6 +46,9 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
 
     final SchoolYearsPanel parentView;
     final SchoolYearFacadeServiceApi service;
+    private final TimeTableConfigurationServiceApi configurationService;
+    private final InstitutionProfileServiceApi institutionProfileService;
+    private final SchoolYearDto initialSchoolYear;
     private final String messagePrefix;
     private final boolean creating;
 
@@ -52,18 +58,25 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
     DatePicker endDatePicker;
     Checkbox activeCheckbox;
     AdditionalFilesManager<SchoolYearLinkedFileDto> filesManager;
+    SchoolYearTimetableConfigurationEditor timetableConfigurationEditor;
 
     AbstractSchoolYearFormDialog(String title,
                                  Runnable onSuccess,
                                  String messagePrefix,
                                  boolean creating,
                                  SchoolYearsPanel parentView,
-                                 SchoolYearFacadeServiceApi service) {
+                                 SchoolYearFacadeServiceApi service,
+                                 TimeTableConfigurationServiceApi configurationService,
+                                 InstitutionProfileServiceApi institutionProfileService,
+                                 SchoolYearDto initialSchoolYear) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.creating = creating;
         this.parentView = parentView;
         this.service = service;
+        this.configurationService = configurationService;
+        this.institutionProfileService = institutionProfileService;
+        this.initialSchoolYear = initialSchoolYear;
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -96,7 +109,18 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
 
         VerticalLayout root = PilotDialogLayout.stack();
-        root.add(buildIdentificationSection(), buildFilesSection());
+        VerticalLayout timetableSection = PilotDialogLayout.section(
+                I18n.t("timetable.configuration.title"), VaadinIcon.CALENDAR_CLOCK);
+        timetableConfigurationEditor = new SchoolYearTimetableConfigurationEditor(
+                configurationService,
+                institutionProfileService,
+                initialSchoolYear == null ? null : initialSchoolYear.getCode(),
+                initialSchoolYear == null ? null : initialSchoolYear.getName(),
+                initialSchoolYear == null ? null : initialSchoolYear.getStartDate(),
+                initialSchoolYear == null ? null : initialSchoolYear.getEndDate(),
+                false);
+        timetableSection.add(timetableConfigurationEditor);
+        root.add(buildIdentificationSection(), timetableSection, buildFilesSection());
         add(root);
     }
 
@@ -196,6 +220,14 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
         if (!isValid()) {
             return false;
         }
+        timetableConfigurationEditor.setSchoolYearDates(
+                startDatePicker.getValue(), endDatePicker.getValue());
+        String configurationError = timetableConfigurationEditor.validationError(
+                startDatePicker.getValue(), endDatePicker.getValue());
+        if (configurationError != null) {
+            append(configurationError);
+            return false;
+        }
 
         parentView.showLoading(true);
         try {
@@ -204,6 +236,11 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
 
             Long yearId = persist(dto);
             if (yearId == null) {
+                return false;
+            }
+
+            if (dto.getCode() == null || dto.getCode().isBlank()
+                    || !persistTimetableConfiguration(dto.getCode())) {
                 return false;
             }
 
@@ -216,6 +253,24 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
         } finally {
             parentView.showLoading(false);
         }
+    }
+
+    private boolean persistTimetableConfiguration(String schoolYearCode) {
+        try {
+            ResponseEntity<eu.isygoit.dto.data.TimeTableConfigurationDto> response =
+                    configurationService.saveAggregate(
+                            timetableConfigurationEditor.configurationForYear(schoolYearCode));
+            if (response != null && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null) {
+                return true;
+            }
+            append(I18n.t("school.year.timetable.configuration.save.error",
+                    response == null ? "no response" : response.getStatusCode()));
+        } catch (Exception exception) {
+            log.error("Failed to save timetable configuration for school year {}", schoolYearCode, exception);
+            append(I18n.t("school.year.timetable.configuration.save.error", exception.getMessage()));
+        }
+        return false;
     }
 
     /**

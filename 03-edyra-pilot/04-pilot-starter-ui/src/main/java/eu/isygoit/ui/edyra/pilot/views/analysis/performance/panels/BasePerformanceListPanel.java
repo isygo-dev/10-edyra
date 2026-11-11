@@ -61,7 +61,9 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
 
     // Pagination
     protected final ComboBox<Integer> pageSizeSelect = new ComboBox<>();
-    /** Numbered page buttons, same look as the shared pagination bar of the paginated views. */
+    /**
+     * Numbered page buttons, same look as the shared pagination bar of the paginated views.
+     */
     protected final HorizontalLayout paginationBar = new HorizontalLayout();
     protected final Span pageInfoLabel = new Span();
     protected final Span totalCountLabel = new Span();
@@ -373,7 +375,9 @@ public abstract class BasePerformanceListPanel extends VerticalLayout {
         return span;
     }
 
-    /** Visible page indices (0-based); {@code -1} is an ellipsis. */
+    /**
+     * Visible page indices (0-based); {@code -1} is an ellipsis.
+     */
     private List<Integer> computePageNumbers(int current, int total) {
         final int maxVisible = 5;
         List<Integer> result = new ArrayList<>();

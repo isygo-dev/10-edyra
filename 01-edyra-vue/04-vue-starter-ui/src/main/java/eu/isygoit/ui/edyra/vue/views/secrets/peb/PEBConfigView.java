@@ -55,6 +55,7 @@ public class PEBConfigView extends ManagementVerticalView {
     private long totalElements = 0;
     private List<PEBConfigDto> currentPageContent = new ArrayList<>();
     private String currentSearch = "";
+
     @Autowired
     public PEBConfigView(PEBConfigService configService) {
         this.configService = configService;

@@ -224,6 +224,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
 
     private void buildContent() {
         addTeacherTab();
+        addTeacherPlanningTab();
         if (staff != null) {
             addStaffIdentityTab();
             addStaffContactTab();
@@ -232,10 +233,20 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
             addStaffTeachingTab();
             addTab(I18n.t("teacher.tab.files"), buildFilesSection());
         }
+
         if (teacher != null) {
             addAuditTab(teacher.getCreatedBy(), teacher.getCreateDate(),
                     teacher.getUpdatedBy(), teacher.getUpdateDate());
         }
+    }
+
+    private void addTeacherPlanningTab() {
+        if (teacher == null) {
+            return;
+        }
+        TeacherPlanningProfileEditor editor = new TeacherPlanningProfileEditor(true);
+        editor.loadForTeacher(teacher.getCode());
+        addTab(I18n.t("teacher.tab.planning"), editor);
     }
 
     private void addTeacherTab() {

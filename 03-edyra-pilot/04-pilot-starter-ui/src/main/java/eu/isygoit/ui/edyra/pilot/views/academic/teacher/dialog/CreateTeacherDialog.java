@@ -44,6 +44,7 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
     private VerticalLayout selectedStaffHolder;
     private boolean creatingStaff;
     private StaffDto createdStaff;
+    private TeacherDto createdTeacher;
 
     public CreateTeacherDialog(TeacherView parentView,
                                TeacherServiceApi service,
@@ -210,17 +211,21 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
         StaffDto staff = selectedStaff();
         if (staff == null) return false;
 
-        TeacherDto teacher = target();
+        TeacherDto teacher = createdTeacher == null ? target() : createdTeacher;
         applyTeacher(teacher);
         applyStaffLink(teacher, staff);
 
         ResponseEntity<TeacherDto> response;
         try {
-            response = service.create(teacher);
+            response = createdTeacher == null
+                    ? service.create(teacher) : service.update(createdTeacher.getId(), teacher);
         } catch (Exception ex) {
             log.error("Error creating teacher", ex);
-            discardCreatedStaff();
-            append(I18n.t("teacher.dialog.create.error", ex.getMessage()));
+            if (createdTeacher == null) {
+                discardCreatedStaff();
+            }
+            append(I18n.t(createdTeacher == null
+                    ? "teacher.dialog.create.error" : "teacher.dialog.update.error", ex.getMessage()));
             return false;
         }
 
@@ -228,12 +233,26 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
                 || !response.getStatusCode().is2xxSuccessful()
                 || response.getBody() == null
                 || response.getBody().getId() == null) {
-            discardCreatedStaff();
             String reason = response == null ? "no response" : "HTTP " + response.getStatusCode();
-            append(I18n.t("teacher.dialog.create.error", reason));
+            if (createdTeacher == null) {
+                discardCreatedStaff();
+            }
+            append(I18n.t(createdTeacher == null
+                    ? "teacher.dialog.create.error" : "teacher.dialog.update.error", reason));
+            return false;
+        }
+        createdTeacher = response.getBody();
+        staffCombo.setEnabled(false);
+        createStaffButton.setEnabled(false);
+        try {
+            persistPlanningProfiles(createdTeacher.getCode());
+        } catch (Exception ex) {
+            log.error("Teacher {} was saved but planning profiles were not", createdTeacher.getCode(), ex);
+            append(I18n.t("teacher.planning.save.partial.error", ex.getMessage()));
             return false;
         }
         createdStaff = null;
+        createdTeacher = null;
         append(I18n.t("teacher.dialog.create.success"));
         return true;
     }
@@ -241,14 +260,16 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
     @Override
     void onPersistError(Exception ex) {
         log.error("Error creating teacher", ex);
-        discardCreatedStaff();
+        if (createdTeacher == null) {
+            discardCreatedStaff();
+        }
         append(I18n.t("teacher.dialog.create.error", ex.getMessage()));
     }
 
     private StaffDto selectedStaff() {
         StaffMinDto selected = staffCombo.getValue();
         if (selected != null) {
-            if (createdStaff != null && !discardCreatedStaff()) return null;
+            if (createdStaff != null && createdTeacher == null && !discardCreatedStaff()) return null;
             if (!isTeacher(selected)) {
                 append(I18n.t("teacher.field.staff.required"));
                 return null;

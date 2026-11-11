@@ -3,6 +3,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.room.dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import eu.isygoit.dto.data.RoomDto;
+import eu.isygoit.dto.data.RoomAvailabilityPeriodDto;
+import eu.isygoit.dto.data.RoomClosedDateDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
@@ -39,6 +41,7 @@ public class RoomDetailsViewDialog extends PilotDetailsDialog {
                 dto.getStatus(), "room.status");
         addFieldToGrid(idGrid, VaadinIcon.FLAG_O, I18n.t("room.field.floor"), dash(dto.getFloor()));
         addFieldToGrid(idGrid, VaadinIcon.BUILDING, I18n.t("room.field.building"), dash(dto.getBuilding()));
+        addFieldToGrid(idGrid, VaadinIcon.MAP_MARKER, I18n.t("room.field.site"), dash(dto.getSite()));
         addTab(I18n.t("room.dialog.details.section.identification"),
                 createSection(I18n.t("room.dialog.details.section.identification"), idGrid));
 
@@ -52,8 +55,35 @@ public class RoomDetailsViewDialog extends PilotDetailsDialog {
                 yesNo(dto.getHasWhiteboard()));
         addFieldToGrid(equipGrid, VaadinIcon.CONNECT_O, I18n.t("room.field.has.wifi"),
                 yesNo(dto.getHasWiFi()));
+        addFieldToGrid(equipGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("room.field.accessible"),
+                yesNo(dto.getAccessible()));
         addTab(I18n.t("room.dialog.details.section.equipment"),
                 createSection(I18n.t("room.dialog.details.section.equipment"), equipGrid));
+
+        Div availabilityGrid = createDetailGrid();
+        String periods = dto.getAvailabilityPeriods() == null || dto.getAvailabilityPeriods().isEmpty()
+                ? I18n.t("room.availability.summary.all.day")
+                : dto.getAvailabilityPeriods().stream()
+                .filter(period -> period != null)
+                .map(this::formatAvailabilityPeriod)
+                .collect(java.util.stream.Collectors.joining("; "));
+        addFieldToGrid(availabilityGrid, VaadinIcon.CLOCK, I18n.t("room.field.availability.periods"), periods);
+        String scopedClosures = dto.getSchoolYearClosedDates() == null
+                ? "" : dto.getSchoolYearClosedDates().stream()
+                .filter(date -> date != null)
+                .map(this::formatClosedDate)
+                .collect(java.util.stream.Collectors.joining("; "));
+        String legacyClosures = dto.getClosedDates() == null
+                ? "" : dto.getClosedDates().stream().filter(date -> date != null)
+                .map(Object::toString).collect(java.util.stream.Collectors.joining("; "));
+        String closures = scopedClosures.isBlank() ? "-" : scopedClosures;
+        if (!legacyClosures.isBlank()) {
+            closures += (closures.equals("-") ? "" : "; ")
+                    + I18n.t("room.closed.dates.legacy") + ": " + legacyClosures;
+        }
+        addFieldToGrid(availabilityGrid, VaadinIcon.CALENDAR, I18n.t("room.closed.date.input"), closures);
+        addTab(I18n.t("room.dialog.section.availability"),
+                createSection(I18n.t("room.dialog.section.availability"), availabilityGrid));
 
         if (dto.getDescription() != null && !dto.getDescription().isBlank()) {
             Div descGrid = createDetailGrid();
@@ -64,5 +94,16 @@ public class RoomDetailsViewDialog extends PilotDetailsDialog {
         }
 
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
+    }
+
+    private String formatAvailabilityPeriod(RoomAvailabilityPeriodDto period) {
+        String year = period.getSchoolYear() == null
+                ? I18n.t("room.closed.dates.legacy") : period.getSchoolYear();
+        String day = period.getDayOfWeek() == null ? "-" : I18n.t("timetable.day." + period.getDayOfWeek().name());
+        return day + " " + dash(period.getStartTime()) + "-" + dash(period.getEndTime()) + " (" + year + ")";
+    }
+
+    private String formatClosedDate(RoomClosedDateDto date) {
+        return date.getDate() + " (" + (date.getSchoolYear() == null ? "-" : date.getSchoolYear()) + ")";
     }
 }

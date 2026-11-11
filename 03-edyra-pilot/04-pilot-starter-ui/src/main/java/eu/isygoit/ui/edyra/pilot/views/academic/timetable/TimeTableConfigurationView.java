@@ -14,31 +14,18 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.timepicker.TimePicker;
-import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
-import eu.isygoit.api.RoomServiceApi;
-import eu.isygoit.api.SchoolClassServiceApi;
-import eu.isygoit.api.SchoolLevelServiceApi;
-import eu.isygoit.api.SchoolSiteServiceApi;
-import eu.isygoit.api.SchoolYearServiceApi;
-import eu.isygoit.api.StudentServiceApi;
-import eu.isygoit.api.SubjectServiceApi;
-import eu.isygoit.api.InstitutionProfileServiceApi;
-import eu.isygoit.api.TeacherPlanningProfileServiceApi;
-import eu.isygoit.api.TeacherServiceApi;
-import eu.isygoit.api.TeachingGroupServiceApi;
-import eu.isygoit.api.TeachingRequirementServiceApi;
-import eu.isygoit.api.TimeTableConfigurationServiceApi;
-import eu.isygoit.api.TimeTableServiceApi;
+import eu.isygoit.api.*;
+import eu.isygoit.dto.data.InstitutionProfileDto;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
-import eu.isygoit.dto.data.InstitutionProfileDto;
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.PageHeader;
@@ -55,12 +42,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 /**
  * School-wide or per-site timetable configuration: the recurring weekly grid (opening hours, breaks, slot length)
@@ -176,6 +158,74 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         refreshDerived();
     }
 
+    /**
+     * Time zones of the school sites first (they are the likely answer), then every IANA zone.
+     */
+    private static List<String> zoneOptions(List<SchoolSiteMinDto> sites) {
+        java.util.LinkedHashSet<String> zones = new java.util.LinkedHashSet<>();
+        if (sites != null) {
+            sites.stream().map(SchoolSiteMinDto::getTimeZone).filter(zone -> zone != null && !zone.isBlank())
+                    .sorted().forEach(zones::add);
+        }
+        ZoneId.getAvailableZoneIds().stream().sorted().forEach(zones::add);
+        return List.copyOf(zones);
+    }
+
+    private static boolean isTimed(TimeTableConfigurationDto.CalendarExceptionType type) {
+        return type == TimeTableConfigurationDto.CalendarExceptionType.SPECIAL_HOURS
+                || type == TimeTableConfigurationDto.CalendarExceptionType.PARTIAL_CLOSURE;
+    }
+
+    // ------------------------------------------------------------------ layout
+
+    private static boolean isValidTimeZone(String value) {
+        return value != null && ZoneId.getAvailableZoneIds().contains(value.trim());
+    }
+
+    private static String referenceLabel(String name, String code) {
+        if (name == null || name.isBlank()) {
+            return code == null ? "" : code.trim();
+        }
+        String label = name.trim();
+        if (code == null || code.isBlank() || label.equalsIgnoreCase(code.trim())) {
+            return label;
+        }
+        return label + " (" + code.trim() + ")";
+    }
+
+    private static String formatDuration(int minutes) {
+        return minutes <= 0 ? "0h" : minutes % 60 == 0 ? (minutes / 60) + "h"
+                : (minutes / 60) + "h" + String.format("%02d", minutes % 60);
+    }
+
+    private static String dayLabel(DayOfWeek day) {
+        return switch (day) {
+            case SUNDAY -> I18n.t("timetable.day.sunday");
+            case MONDAY -> I18n.t("timetable.day.monday");
+            case TUESDAY -> I18n.t("timetable.day.tuesday");
+            case WEDNESDAY -> I18n.t("timetable.day.wednesday");
+            case THURSDAY -> I18n.t("timetable.day.thursday");
+            case FRIDAY -> I18n.t("timetable.day.friday");
+            case SATURDAY -> I18n.t("timetable.day.saturday");
+        };
+    }
+
+    private static TimeTableConfigurationDto.BreakPeriod breakDto(
+            TimeTableConfigurationDto.BreakType type, LocalTime start, LocalTime end) {
+        return new TimeTableConfigurationDto.BreakPeriod(start, end, type);
+    }
+
+    private static TimePicker timePicker(String labelKey) {
+        return new TimePicker(I18n.t(labelKey));
+    }
+
+    private static void setInputTooltip(Component component, String descriptionKey) {
+        Tooltip.forComponent(component)
+                .setText(I18n.t("timetable.configuration.tooltip." + descriptionKey));
+    }
+
+    // ------------------------------------------------------------------ loading
+
     @Override
     public String getPageTitle() {
         return I18n.t("timetable.configuration.title");
@@ -193,8 +243,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         schoolYearField.setValue(schoolYear);
         loadReferenceData();
     }
-
-    // ------------------------------------------------------------------ layout
 
     private Component buildSummaryStrip() {
         statusBadge.addClassName("timetable-status");
@@ -240,6 +288,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         footerErrorPanel.add(heading, footerErrorMessage);
         return footerErrorPanel;
     }
+
+    // ------------------------------------------------------------------ exceptions
 
     private void buildScopeFields() {
         schoolYearField.setReadOnly(true);
@@ -335,8 +385,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         add(exceptionSection);
     }
 
-    // ------------------------------------------------------------------ loading
-
     private void loadReferenceData() {
         loading = true;
         try {
@@ -374,16 +422,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         teachingPlanningSection.setScope(schoolYear, null);
     }
 
-    /** Time zones of the school sites first (they are the likely answer), then every IANA zone. */
-    private static List<String> zoneOptions(List<SchoolSiteMinDto> sites) {
-        java.util.LinkedHashSet<String> zones = new java.util.LinkedHashSet<>();
-        if (sites != null) {
-            sites.stream().map(SchoolSiteMinDto::getTimeZone).filter(zone -> zone != null && !zone.isBlank())
-                    .sorted().forEach(zones::add);
-        }
-        ZoneId.getAvailableZoneIds().stream().sorted().forEach(zones::add);
-        return List.copyOf(zones);
-    }
+    // ------------------------------------------------------------------ validation and state
 
     private void onSiteChanged(SchoolSiteMinDto requested) {
         if (loading || schoolYear == null || Objects.equals(requested, activeSite)) {
@@ -487,8 +526,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         refreshDerived();
     }
 
-    // ------------------------------------------------------------------ exceptions
-
     private void updateAddFormTimes() {
         boolean timed = isTimed(exceptionType.getValue());
         exceptionStart.setEnabled(timed);
@@ -497,11 +534,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             exceptionStart.clear();
             exceptionEnd.clear();
         }
-    }
-
-    private static boolean isTimed(TimeTableConfigurationDto.CalendarExceptionType type) {
-        return type == TimeTableConfigurationDto.CalendarExceptionType.SPECIAL_HOURS
-                || type == TimeTableConfigurationDto.CalendarExceptionType.PARTIAL_CLOSURE;
     }
 
     private void addException() {
@@ -533,9 +565,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         exceptionList.add(editor.component());
     }
 
-    // ------------------------------------------------------------------ validation and state
-
-    /** Applies the form to the working DTO (also used for the live draft) and returns it. */
+    /**
+     * Applies the form to the working DTO (also used for the live draft) and returns it.
+     */
     private TimeTableConfigurationDto collect() {
         TimeTableConfigurationDto request = configuration == null ? new TimeTableConfigurationDto() : configuration;
         request.setName(nameField.getValue() == null ? "" : nameField.getValue().trim());
@@ -557,6 +589,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         return configuration != null && !Objects.equals(savedFingerprint, fingerprint(collect()));
     }
 
+    // ------------------------------------------------------------------ save and send to Plan
+
     private void onFormChanged() {
         if (rendering) {
             return;
@@ -564,7 +598,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         refreshDerived();
     }
 
-    /** Re-validates the draft and refreshes every derived element: totals, day summaries, issues, status. */
+    /**
+     * Re-validates the draft and refreshes every derived element: totals, day summaries, issues, status.
+     */
     private void refreshDerived() {
         TimeTableConfigurationDto draft = collect();
         SchoolYearMinDto year = schoolYears.stream()
@@ -631,6 +667,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         }
     }
 
+    // ------------------------------------------------------------------ defaults and previous year
+
     private String issueMessage(TimetableConfigurationValidator.Issue issue) {
         Object[] args = issue.args().stream().map(this::displayArgument).toArray();
         return I18n.t(KEY + issue.key(), args);
@@ -661,8 +699,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         }
         saveButton.setEnabled(!result.hasErrors());
     }
-
-    // ------------------------------------------------------------------ save and send to Plan
 
     private boolean saveConfiguration() {
         TimeTableConfigurationDto request = collect();
@@ -746,7 +782,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         AppNotifications.success(I18n.t("timetable.configuration.week.copyHours.done", copied, dayLabel(source.day)));
     }
 
-    // ------------------------------------------------------------------ defaults and previous year
+    // ------------------------------------------------------------------ helpers
 
     private TimeTableConfigurationDto defaultConfiguration(String site) {
         TimeTableConfigurationDto defaults = new TimeTableConfigurationDto();
@@ -787,10 +823,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
                 .filter(TimeTableConfigurationView::isValidTimeZone)
                 .findFirst()
                 .orElse("Africa/Tunis");
-    }
-
-    private static boolean isValidTimeZone(String value) {
-        return value != null && ZoneId.getAvailableZoneIds().contains(value.trim());
     }
 
     private void loadInstitutionProfile() {
@@ -865,8 +897,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         return proposal;
     }
 
-    // ------------------------------------------------------------------ helpers
-
     private void navigateBack() {
         String year = UriUtils.encodeQueryParam(schoolYear, StandardCharsets.UTF_8);
         getUI().ifPresent(ui -> ui.navigate("edyra-pilot/timetables?schoolYear=" + year));
@@ -878,56 +908,16 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         AppNotifications.error(message);
     }
 
-    private static String referenceLabel(String name, String code) {
-        if (name == null || name.isBlank()) {
-            return code == null ? "" : code.trim();
-        }
-        String label = name.trim();
-        if (code == null || code.isBlank() || label.equalsIgnoreCase(code.trim())) {
-            return label;
-        }
-        return label + " (" + code.trim() + ")";
-    }
-
     private TimetableAccordionSection section(String titleKey, String helpKey,
-                                               TimetableAccordionSection.Requirement requirement,
-                                               Component content) {
+                                              TimetableAccordionSection.Requirement requirement,
+                                              Component content) {
         return new TimetableAccordionSection(I18n.t(titleKey),
                 I18n.t("timetable.configuration.section.help." + helpKey), requirement, content);
     }
 
-    private static String formatDuration(int minutes) {
-        return minutes <= 0 ? "0h" : minutes % 60 == 0 ? (minutes / 60) + "h"
-                : (minutes / 60) + "h" + String.format("%02d", minutes % 60);
-    }
-
-    private static String dayLabel(DayOfWeek day) {
-        return switch (day) {
-            case SUNDAY -> I18n.t("timetable.day.sunday");
-            case MONDAY -> I18n.t("timetable.day.monday");
-            case TUESDAY -> I18n.t("timetable.day.tuesday");
-            case WEDNESDAY -> I18n.t("timetable.day.wednesday");
-            case THURSDAY -> I18n.t("timetable.day.thursday");
-            case FRIDAY -> I18n.t("timetable.day.friday");
-            case SATURDAY -> I18n.t("timetable.day.saturday");
-        };
-    }
-
-    private static TimeTableConfigurationDto.BreakPeriod breakDto(
-            TimeTableConfigurationDto.BreakType type, LocalTime start, LocalTime end) {
-        return new TimeTableConfigurationDto.BreakPeriod(start, end, type);
-    }
-
-    private static TimePicker timePicker(String labelKey) {
-        return new TimePicker(I18n.t(labelKey));
-    }
-
-    private static void setInputTooltip(Component component, String descriptionKey) {
-        Tooltip.forComponent(component)
-                .setText(I18n.t("timetable.configuration.tooltip." + descriptionKey));
-    }
-
-    /** A labelled figure of the summary strip. */
+    /**
+     * A labelled figure of the summary strip.
+     */
     private static final class Stat extends Div {
         private final Span value = new Span("—");
 
@@ -1030,7 +1020,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             updateActiveState();
         }
 
-        /** Copies hours and breaks of another day (used by "copy hours to other active days"). */
+        /**
+         * Copies hours and breaks of another day (used by "copy hours to other active days").
+         */
         private void apply(TimeTableConfigurationDto.DaySchedule template) {
             start.setValue(template.getStartTime());
             end.setValue(template.getEndTime());

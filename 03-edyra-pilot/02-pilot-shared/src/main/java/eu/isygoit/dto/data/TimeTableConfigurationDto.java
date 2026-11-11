@@ -1,11 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.time.DayOfWeek;
@@ -37,6 +33,19 @@ public class TimeTableConfigurationDto extends AuditableIdAssignableDto<Long> {
     @Builder.Default
     private List<CalendarException> exceptions = new ArrayList<>();
 
+    public enum BreakType {
+        LUNCH,
+        RECESS,
+        OTHER
+    }
+
+    public enum CalendarExceptionType {
+        HOLIDAY,
+        SCHOOL_CLOSED,
+        SPECIAL_HOURS,
+        PARTIAL_CLOSURE
+    }
+
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
@@ -59,12 +68,6 @@ public class TimeTableConfigurationDto extends AuditableIdAssignableDto<Long> {
         private BreakType type;
     }
 
-    public enum BreakType {
-        LUNCH,
-        RECESS,
-        OTHER
-    }
-
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
@@ -75,12 +78,5 @@ public class TimeTableConfigurationDto extends AuditableIdAssignableDto<Long> {
         private LocalTime startTime;
         private LocalTime endTime;
         private String description;
-    }
-
-    public enum CalendarExceptionType {
-        HOLIDAY,
-        SCHOOL_CLOSED,
-        SPECIAL_HOURS,
-        PARTIAL_CLOSURE
     }
 }

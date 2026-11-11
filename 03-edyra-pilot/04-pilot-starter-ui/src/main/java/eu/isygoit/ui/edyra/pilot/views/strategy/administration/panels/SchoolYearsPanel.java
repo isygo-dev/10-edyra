@@ -1,7 +1,9 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels;
 
 import com.vaadin.flow.component.Component;
+import eu.isygoit.api.InstitutionProfileServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
+import eu.isygoit.api.TimeTableConfigurationServiceApi;
 import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
@@ -27,14 +29,20 @@ import java.util.Map;
 public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> {
 
     private final SchoolYearFacadeServiceApi service;
+    private final TimeTableConfigurationServiceApi configurationService;
+    private final InstitutionProfileServiceApi institutionProfileService;
     private final AdministrationView parentView;
 
     public SchoolYearsPanel(AdministrationView parentView,
                             SchoolYearFacadeServiceApi service,
+                            TimeTableConfigurationServiceApi configurationService,
+                            InstitutionProfileServiceApi institutionProfileService,
                             Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;
         this.service = service;
+        this.configurationService = configurationService;
+        this.institutionProfileService = institutionProfileService;
     }
 
     // ==================================================================
@@ -150,7 +158,8 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
 
     @Override
     protected void openCreateDialog() {
-        new CreateSchoolYearDialog(this, service, this::refresh).open();
+        new CreateSchoolYearDialog(this, service, configurationService,
+                institutionProfileService, this::refresh).open();
     }
 
     @Override
@@ -162,7 +171,8 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
     public void updateItem(SchoolYearMinDto item) {
         SchoolYearDto full = fetchFull(item);
         if (full != null) {
-            new UpdateSchoolYearDialog(this, service, full, this::refresh).open();
+            new UpdateSchoolYearDialog(this, service, configurationService,
+                    institutionProfileService, full, this::refresh).open();
         }
     }
 
@@ -170,7 +180,8 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
     public void viewItem(SchoolYearMinDto item) {
         SchoolYearDto full = fetchFull(item);
         if (full != null) {
-            new SchoolYearDetailsViewDialog(full, service).open();
+            new SchoolYearDetailsViewDialog(full, service, configurationService,
+                    institutionProfileService).open();
         }
     }
 

@@ -105,6 +105,7 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_ROOM_EQUIPMENT = "T_ROOM_EQUIPMENT";
     String T_ROOM_AVAILABILITY = "T_ROOM_AVAILABILITY";
     String T_ROOM_CLOSED_DATES = "T_ROOM_CLOSED_DATES";
+    String T_ROOM_SCHOOL_YEAR_CLOSED_DATES = "T_ROOM_SCHOOL_YEAR_CLOSED_DATES";
     String T_SURVEY_TARGET_PROFILES = "T_SURVEY_TARGET_PROFILES";
     String T_QUESTION_OPTIONS = "T_QUESTION_OPTIONS";
     String T_REPORT_RECIPIENTS = "T_REPORT_RECIPIENTS";
@@ -154,8 +155,8 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     /* ================================================================
      * Staff element / join collections
      * ================================================================ */
-     String T_STAFF_TRAININGS = "T_STAFF_TRAININGS";
-     String T_STAFF_LANGUAGES = "T_STAFF_LANGUAGES";
+    String T_STAFF_TRAININGS = "T_STAFF_TRAININGS";
+    String T_STAFF_LANGUAGES = "T_STAFF_LANGUAGES";
     String T_STAFF_CERTIFICATIONS = "T_STAFF_CERTIFICATIONS";
     String T_STAFF_SKILLS = "T_STAFF_SKILLS";
 
@@ -163,7 +164,7 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
      * Teacher ↔ Subject
      * ================================================================ */
     String T_TEACHER_SECONDARY_SUBJECTS = "T_TEACHER_SECONDARY_SUBJECTS";
-     String T_TEACHER_TEACHING_LEVELS = "T_TEACHER_TEACHING_LEVELS";
+    String T_TEACHER_TEACHING_LEVELS = "T_TEACHER_TEACHING_LEVELS";
 
     /* ================================================================
      * Student family

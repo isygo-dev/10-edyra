@@ -1,6 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolyear.dialog;
 
+import eu.isygoit.api.InstitutionProfileServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
+import eu.isygoit.api.TimeTableConfigurationServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
 import eu.isygoit.i18n.I18n;
@@ -21,10 +23,13 @@ public class UpdateSchoolYearDialog extends AbstractSchoolYearFormDialog {
 
     public UpdateSchoolYearDialog(SchoolYearsPanel parentView,
                                   SchoolYearFacadeServiceApi service,
+                                  TimeTableConfigurationServiceApi configurationService,
+                                  InstitutionProfileServiceApi institutionProfileService,
                                   SchoolYearDto original,
                                   Runnable onSuccess) {
         super(I18n.t("school.year.dialog.update.title", original.getName()), onSuccess,
-                "school.year.dialog.update", false, parentView, service);
+                "school.year.dialog.update", false, parentView, service,
+                configurationService, institutionProfileService, original);
         this.original = original;
         setOkButtonText(I18n.t("school.year.dialog.update.button"));
 

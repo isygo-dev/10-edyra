@@ -54,6 +54,7 @@ public class TagsView extends ManagementVerticalView {
     private List<KeyOption> keyOptions = new ArrayList<>();
     private String selectedKeyId = null;
     private ListDataProvider<KmsDtos.ListResourceTagsResponse.Tag> tagsDataProvider;
+
     @Autowired
     public TagsView(KmsApiService kmsApiService) {
         this.kmsApiService = kmsApiService;

@@ -60,6 +60,7 @@ public class AliasesView extends ManagementVerticalView {
     private boolean truncated = false;
     private List<AliasCard> currentPageCards = new ArrayList<>();
     private String currentSearch = "";
+
     @Autowired
     public AliasesView(KmsApiService kmsApiService) {
         this.kmsApiService = kmsApiService;

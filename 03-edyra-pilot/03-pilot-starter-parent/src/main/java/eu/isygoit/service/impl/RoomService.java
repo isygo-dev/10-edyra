@@ -9,10 +9,12 @@ import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Room;
 import eu.isygoit.model.RoomAvailabilityPeriod;
+import eu.isygoit.model.RoomSchoolYearClosedDate;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.remote.kms.KmsIncrementalKeyService;
 import eu.isygoit.repository.RoomRepository;
 import eu.isygoit.repository.SchoolSiteRepository;
+import eu.isygoit.repository.SchoolYearRepository;
 import eu.isygoit.service.IRoomService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,9 @@ public class RoomService
 
     @Autowired
     private SchoolSiteRepository siteRepository;
+
+    @Autowired
+    private SchoolYearRepository schoolYearRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -73,32 +78,58 @@ public class RoomService
             }
         }
         List<RoomAvailabilityPeriod> periods = room.getAvailabilityPeriods();
-        if (periods == null) {
-            return;
-        }
-        for (RoomAvailabilityPeriod period : periods) {
-            if (period == null || period.getDayOfWeek() == null || period.getStartTime() == null
-                    || period.getEndTime() == null || !period.getStartTime().isBefore(period.getEndTime())
-                    || (period.getValidFrom() != null && period.getValidUntil() != null
-                    && period.getValidFrom().isAfter(period.getValidUntil()))) {
-                throw new BadRequestException("Room availability periods must have valid days, times and dates.");
+        if (periods != null) {
+            for (RoomAvailabilityPeriod period : periods) {
+                if (period == null || period.getDayOfWeek() == null || period.getStartTime() == null
+                        || period.getEndTime() == null || !period.getStartTime().isBefore(period.getEndTime())
+                        || (period.getValidFrom() != null && period.getValidUntil() != null
+                        && period.getValidFrom().isAfter(period.getValidUntil()))) {
+                    throw new BadRequestException("Room availability periods must have valid days, times and dates.");
+                }
+                period.setSchoolYear(canonicalSchoolYear(tenant, period.getSchoolYear()));
             }
-        }
-        for (int i = 0; i < periods.size(); i++) {
-            RoomAvailabilityPeriod first = periods.get(i);
-            for (int j = i + 1; j < periods.size(); j++) {
-                RoomAvailabilityPeriod second = periods.get(j);
-                boolean datesOverlap = first.getValidUntil() == null || second.getValidFrom() == null
-                        || !first.getValidUntil().isBefore(second.getValidFrom());
-                datesOverlap &= second.getValidUntil() == null || first.getValidFrom() == null
-                        || !second.getValidUntil().isBefore(first.getValidFrom());
-                if (first.getDayOfWeek() == second.getDayOfWeek() && datesOverlap
-                        && first.getStartTime().isBefore(second.getEndTime())
-                        && second.getStartTime().isBefore(first.getEndTime())) {
-                    throw new BadRequestException("Room availability periods must not overlap.");
+            for (int i = 0; i < periods.size(); i++) {
+                RoomAvailabilityPeriod first = periods.get(i);
+                for (int j = i + 1; j < periods.size(); j++) {
+                    RoomAvailabilityPeriod second = periods.get(j);
+                    boolean datesOverlap = first.getValidUntil() == null || second.getValidFrom() == null
+                            || !first.getValidUntil().isBefore(second.getValidFrom());
+                    datesOverlap &= second.getValidUntil() == null || first.getValidFrom() == null
+                            || !second.getValidUntil().isBefore(first.getValidFrom());
+                    if (sameSchoolYear(first.getSchoolYear(), second.getSchoolYear())
+                            && first.getDayOfWeek() == second.getDayOfWeek() && datesOverlap
+                            && first.getStartTime().isBefore(second.getEndTime())
+                            && second.getStartTime().isBefore(first.getEndTime())) {
+                        throw new BadRequestException("Room availability periods must not overlap.");
+                    }
                 }
             }
         }
+        if (room.getSchoolYearClosedDates() != null) {
+            for (RoomSchoolYearClosedDate closedDate : room.getSchoolYearClosedDates()) {
+                if (closedDate == null || closedDate.getDate() == null) {
+                    throw new BadRequestException("Room closure dates must include a valid date and school year.");
+                }
+                closedDate.setSchoolYear(canonicalSchoolYear(tenant, closedDate.getSchoolYear()));
+            }
+        }
+    }
+
+    private String canonicalSchoolYear(String tenant, String schoolYear) {
+        if (schoolYear == null) {
+            return null;
+        }
+        if (schoolYear.isBlank()) {
+            throw new BadRequestException("Room availability and closures must reference a valid school year.");
+        }
+        return schoolYearRepository.findByTenantAndCode(tenant, schoolYear.trim())
+                .map(eu.isygoit.model.SchoolYear::getCode)
+                .orElseThrow(() -> new BadRequestException(
+                        "Room availability and closures must reference a valid school year."));
+    }
+
+    private boolean sameSchoolYear(String first, String second) {
+        return first == null ? second == null : second != null && first.equalsIgnoreCase(second);
     }
 
     @Override

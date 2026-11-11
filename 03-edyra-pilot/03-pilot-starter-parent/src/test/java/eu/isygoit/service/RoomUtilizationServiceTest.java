@@ -6,10 +6,13 @@ import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.model.Room;
 import eu.isygoit.model.RoomAvailabilityPeriod;
+import eu.isygoit.model.RoomSchoolYearClosedDate;
+import eu.isygoit.model.SchoolYear;
 import eu.isygoit.model.TimeTable;
 import eu.isygoit.model.TimeTableSlot;
 import eu.isygoit.repository.RoomRepository;
 import eu.isygoit.repository.SchoolSiteRepository;
+import eu.isygoit.repository.SchoolYearRepository;
 import eu.isygoit.repository.TimeTableSlotRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +32,7 @@ class RoomUtilizationServiceTest {
     private RoomRepository rooms;
     private TimeTableSlotRepository slots;
     private SchoolSiteRepository sites;
+    private SchoolYearRepository schoolYears;
     private RoomUtilizationService service;
 
     @BeforeEach
@@ -36,7 +40,13 @@ class RoomUtilizationServiceTest {
         rooms = mock(RoomRepository.class);
         slots = mock(TimeTableSlotRepository.class);
         sites = mock(SchoolSiteRepository.class);
-        service = new RoomUtilizationService(rooms, slots, sites);
+        schoolYears = mock(SchoolYearRepository.class);
+        service = new RoomUtilizationService(rooms, slots, sites, schoolYears);
+        SchoolYear year = new SchoolYear();
+        year.setCode("YEAR-2026");
+        year.setStartDate(LocalDate.of(2026, 1, 1));
+        year.setEndDate(LocalDate.of(2026, 12, 31));
+        when(schoolYears.findAllByTenant("school-a")).thenReturn(List.of(year));
     }
 
     @Test
@@ -120,7 +130,8 @@ class RoomUtilizationServiceTest {
         room.setAvailabilityPeriods(List.of(
                 availability(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(12, 0)),
                 availability(DayOfWeek.MONDAY, LocalTime.of(10, 0), LocalTime.of(14, 0))));
-        room.setClosedDates(List.of(LocalDate.of(2026, 1, 5)));
+        room.setSchoolYearClosedDates(List.of(
+                new RoomSchoolYearClosedDate("YEAR-2026", LocalDate.of(2026, 1, 5))));
         when(rooms.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(room));
         TimeTableSlot slot = slot("ROOM-1", timetable(IEnumTimetableStatus.Types.ACTIVE,
                         LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 12)),
@@ -159,7 +170,8 @@ class RoomUtilizationServiceTest {
     @Test
     void closedDatesReduceAllDayAvailabilityWhenNoWeeklyPeriodsAreConfigured() {
         Room room = room("ROOM-1", IEnumRoomType.Types.CLASSROOM);
-        room.setClosedDates(List.of(LocalDate.of(2026, 1, 5)));
+        room.setSchoolYearClosedDates(List.of(
+                new RoomSchoolYearClosedDate("YEAR-2026", LocalDate.of(2026, 1, 5))));
         when(rooms.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(room));
         when(slots.findAllWithTimetableByTenant("school-a")).thenReturn(List.of());
 
@@ -204,7 +216,7 @@ class RoomUtilizationServiceTest {
     }
 
     private RoomAvailabilityPeriod availability(DayOfWeek day, LocalTime start, LocalTime end) {
-        return new RoomAvailabilityPeriod(day, start, end, null, null);
+        return new RoomAvailabilityPeriod(day, start, end, null, null, "YEAR-2026");
     }
 
     private TimeTable timetable(IEnumTimetableStatus.Types status, LocalDate start, LocalDate end) {

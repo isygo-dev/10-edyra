@@ -143,4 +143,11 @@ public class Room extends AuditableEntity<Long>
             joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM))
     @Column(name = SchemaColumnConstantName.C_CLOSED_DATE, nullable = false)
     private List<java.time.LocalDate> closedDates = new java.util.ArrayList<>();
+
+    @Builder.Default
+    @ElementCollection
+    @BatchSize(size = 64)
+    @CollectionTable(name = SchemaTableConstantName.T_ROOM_SCHOOL_YEAR_CLOSED_DATES,
+            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_ROOM))
+    private List<RoomSchoolYearClosedDate> schoolYearClosedDates = new java.util.ArrayList<>();
 }

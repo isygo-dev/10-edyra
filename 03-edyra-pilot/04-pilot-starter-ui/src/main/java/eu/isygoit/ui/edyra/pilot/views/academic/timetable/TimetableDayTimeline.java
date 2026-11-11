@@ -24,26 +24,6 @@ final class TimetableDayTimeline extends Div {
         getElement().setAttribute("aria-hidden", "true");
     }
 
-    /** Redraws the bar; a null or inverted range clears it. */
-    void update(LocalTime start, LocalTime end, List<BreakPeriod> breaks) {
-        removeAll();
-        if (start == null || end == null || !start.isBefore(end)) {
-            return;
-        }
-        add(segment("timetable-timeline__teach", start, end));
-        if (breaks != null) {
-            for (BreakPeriod period : breaks) {
-                if (period == null || period.getStartTime() == null || period.getEndTime() == null
-                        || !period.getStartTime().isBefore(period.getEndTime())) {
-                    continue;
-                }
-                String type = period.getType() == null ? "other" : period.getType().name().toLowerCase(Locale.ROOT);
-                add(segment("timetable-timeline__break timetable-timeline__break--" + type,
-                        period.getStartTime(), period.getEndTime()));
-            }
-        }
-    }
-
     private static Div segment(String classNames, LocalTime start, LocalTime end) {
         double axis = AXIS_END_MINUTES - AXIS_START_MINUTES;
         double from = clamp(minutes(start)) - AXIS_START_MINUTES;
@@ -67,5 +47,27 @@ final class TimetableDayTimeline extends Div {
 
     private static String percent(double ratio) {
         return String.format(Locale.ROOT, "%.2f%%", ratio * 100);
+    }
+
+    /**
+     * Redraws the bar; a null or inverted range clears it.
+     */
+    void update(LocalTime start, LocalTime end, List<BreakPeriod> breaks) {
+        removeAll();
+        if (start == null || end == null || !start.isBefore(end)) {
+            return;
+        }
+        add(segment("timetable-timeline__teach", start, end));
+        if (breaks != null) {
+            for (BreakPeriod period : breaks) {
+                if (period == null || period.getStartTime() == null || period.getEndTime() == null
+                        || !period.getStartTime().isBefore(period.getEndTime())) {
+                    continue;
+                }
+                String type = period.getType() == null ? "other" : period.getType().name().toLowerCase(Locale.ROOT);
+                add(segment("timetable-timeline__break timetable-timeline__break--" + type,
+                        period.getStartTime(), period.getEndTime()));
+            }
+        }
     }
 }

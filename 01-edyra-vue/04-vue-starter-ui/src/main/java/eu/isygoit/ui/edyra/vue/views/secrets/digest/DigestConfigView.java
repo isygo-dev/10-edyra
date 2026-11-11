@@ -55,6 +55,7 @@ public class DigestConfigView extends ManagementVerticalView {
     private long totalElements = 0;
     private List<DigestConfigDto> currentPageContent = new ArrayList<>();
     private String currentSearch = "";
+
     @Autowired
     public DigestConfigView(DigestConfigService configService) {
         this.configService = configService;

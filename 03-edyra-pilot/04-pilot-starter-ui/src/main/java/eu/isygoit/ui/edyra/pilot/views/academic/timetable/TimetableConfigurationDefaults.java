@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
-import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.dto.data.TimeTableConfigurationDto.BreakPeriod;
 import eu.isygoit.dto.data.TimeTableConfigurationDto.BreakType;
 import eu.isygoit.dto.data.TimeTableConfigurationDto.DaySchedule;

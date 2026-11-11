@@ -68,6 +68,7 @@ public class KeyManagementView extends ManagementVerticalView {
     private List<KeyCard> currentPageCards = new ArrayList<>();
     private String currentSearch = "";
     private IEnumKeyStatus.Types currentStatus = null;
+
     @Autowired
     public KeyManagementView(KmsApiService kmsApiService, ObjectMapper objectMapper) {
         this.kmsApiService = kmsApiService;

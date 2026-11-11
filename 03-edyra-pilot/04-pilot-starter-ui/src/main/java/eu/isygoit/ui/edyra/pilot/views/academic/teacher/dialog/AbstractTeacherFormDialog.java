@@ -9,23 +9,14 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.api.AnnexServiceApi;
-import eu.isygoit.api.StaffFacadeServiceApi;
-import eu.isygoit.api.SchoolLevelServiceApi;
-import eu.isygoit.api.SubjectServiceApi;
-import eu.isygoit.api.TeacherServiceApi;
-import eu.isygoit.dto.data.SchoolLevelDto;
-import eu.isygoit.dto.data.SchoolLevelMinDto;
-import eu.isygoit.dto.data.StaffDto;
-import eu.isygoit.dto.data.SubjectDto;
-import eu.isygoit.dto.data.SubjectMinDto;
-import eu.isygoit.dto.data.TeacherDto;
+import eu.isygoit.api.*;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.teacher.TeacherView;
 import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
-import eu.isygoit.ui.common.spring.SpringContextUtil;
-import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import lombok.extern.slf4j.Slf4j;
 
@@ -73,16 +64,15 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
     MultiSelectComboBox<SubjectMinDto> mainSubjectPicker;
     MultiSelectComboBox<SubjectMinDto> secondarySubjectsPicker;
     MultiSelectComboBox<SchoolLevelMinDto> teachingLevelsPicker;
-    private List<SubjectMinDto> subjectOptions = List.of();
-    private List<SchoolLevelMinDto> schoolLevelOptions = List.of();
-
     /* staff editor */
     TeacherStaffEditor staffEditor;
-
     /* tabs */
     TabSheet tabs;
     Tab teacherTab;
     List<Tab> staffTabs = List.of();
+    TeacherPlanningProfileEditor planningProfileEditor;
+    private List<SubjectMinDto> subjectOptions = List.of();
+    private List<SchoolLevelMinDto> schoolLevelOptions = List.of();
 
     AbstractTeacherFormDialog(String title,
                               Runnable onSuccess,
@@ -146,6 +136,45 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
         return value == null || value.isEmpty() ? List.of() : new ArrayList<>(value);
     }
 
+    private static SubjectDto toSubjectDto(SubjectMinDto subject) {
+        if (subject == null) return null;
+        if (subject instanceof SubjectDto full) return full;
+        return SubjectDto.builder()
+                .id(subject.getId())
+                .code(subject.getCode())
+                .name(subject.getName())
+                .category(subject.getCategory())
+                .status(subject.getStatus())
+                .build();
+    }
+
+    private static SchoolLevelDto toSchoolLevelDto(SchoolLevelMinDto level) {
+        if (level == null) return null;
+        if (level instanceof SchoolLevelDto full) return full;
+        return SchoolLevelDto.builder()
+                .id(level.getId())
+                .code(level.getCode())
+                .name(level.getName())
+                .cycle(level.getCycle())
+                .orderIndex(level.getOrderIndex())
+                .status(level.getStatus())
+                .build();
+    }
+
+    private static String subjectLabel(SubjectMinDto subject) {
+        return subject.getName() == null || subject.getName().isBlank()
+                ? nvl(subject.getCode()) : subject.getName();
+    }
+
+    private static String schoolLevelLabel(SchoolLevelMinDto level) {
+        return level.getName() == null || level.getName().isBlank()
+                ? nvl(level.getCode()) : level.getName();
+    }
+
+    /* ------------------------------------------------------------------
+     * Teacher tab
+     * ------------------------------------------------------------------ */
+
     abstract TeacherDto target();
 
     abstract boolean persist();
@@ -160,6 +189,8 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
         tabs.setWidthFull();
         teacherTab = new Tab(I18n.t("teacher.tab.teacher"));
         tabs.add(teacherTab, buildTeacherTab());
+        planningProfileEditor = new TeacherPlanningProfileEditor(false);
+        tabs.add(new Tab(I18n.t("teacher.tab.planning")), planningProfileEditor);
         staffTabs = editor.addTabsTo(tabs);
 
         VerticalLayout root = PilotDialogLayout.stack();
@@ -169,10 +200,6 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
         root.add(editor.photoSection(), tabs);
         add(root);
     }
-
-    /* ------------------------------------------------------------------
-     * Teacher tab
-     * ------------------------------------------------------------------ */
 
     private Component buildTeacherTab() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -273,6 +300,14 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
                 .toList());
     }
 
+    final void loadPlanningProfiles(String teacherCode) {
+        planningProfileEditor.loadForTeacher(teacherCode);
+    }
+
+    final void persistPlanningProfiles(String teacherCode) {
+        planningProfileEditor.persistForTeacher(teacherCode);
+    }
+
     private List<SubjectMinDto> loadSubjects() {
         try {
             var response = subjectService.findAllList();
@@ -359,41 +394,6 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
             }
         }
         return items;
-    }
-
-    private static SubjectDto toSubjectDto(SubjectMinDto subject) {
-        if (subject == null) return null;
-        if (subject instanceof SubjectDto full) return full;
-        return SubjectDto.builder()
-                .id(subject.getId())
-                .code(subject.getCode())
-                .name(subject.getName())
-                .category(subject.getCategory())
-                .status(subject.getStatus())
-                .build();
-    }
-
-    private static SchoolLevelDto toSchoolLevelDto(SchoolLevelMinDto level) {
-        if (level == null) return null;
-        if (level instanceof SchoolLevelDto full) return full;
-        return SchoolLevelDto.builder()
-                .id(level.getId())
-                .code(level.getCode())
-                .name(level.getName())
-                .cycle(level.getCycle())
-                .orderIndex(level.getOrderIndex())
-                .status(level.getStatus())
-                .build();
-    }
-
-    private static String subjectLabel(SubjectMinDto subject) {
-        return subject.getName() == null || subject.getName().isBlank()
-                ? nvl(subject.getCode()) : subject.getName();
-    }
-
-    private static String schoolLevelLabel(SchoolLevelMinDto level) {
-        return level.getName() == null || level.getName().isBlank()
-                ? nvl(level.getCode()) : level.getName();
     }
 
     @Override

@@ -1,11 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.time.DayOfWeek;
@@ -39,6 +35,11 @@ public class TeacherPlanningProfileDto extends AuditableIdAssignableDto<Long> {
     @Builder.Default
     private List<DatedUnavailability> datedUnavailabilities = new ArrayList<>();
 
+    public enum TimeRuleType {
+        UNAVAILABLE,
+        PREFERRED
+    }
+
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
@@ -68,10 +69,5 @@ public class TeacherPlanningProfileDto extends AuditableIdAssignableDto<Long> {
         private LocalDate dateUntil;
         private LocalTime startTime;
         private LocalTime endTime;
-    }
-
-    public enum TimeRuleType {
-        UNAVAILABLE,
-        PREFERRED
     }
 }

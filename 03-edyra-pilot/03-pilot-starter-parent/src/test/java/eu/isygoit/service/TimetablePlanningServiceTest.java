@@ -236,7 +236,7 @@ class TimetablePlanningServiceTest {
     void roomOccurrencesOutsideConfiguredAvailabilityAreRejected() {
         Room room = availableRoom();
         room.setAvailabilityPeriods(List.of(new RoomAvailabilityPeriod(
-                DayOfWeek.MONDAY, LocalTime.of(9, 15), LocalTime.of(10, 15), null, null)));
+                DayOfWeek.MONDAY, LocalTime.of(9, 15), LocalTime.of(10, 15), null, null, "YEAR-1")));
         when(rooms.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(room));
         TimeTable timetable = timetable(slot(1L, "ROOM-1", "TEACHER-1",
                 LocalTime.of(9, 0), LocalTime.of(10, 0)));
@@ -253,8 +253,9 @@ class TimetablePlanningServiceTest {
     void closedRoomOccurrencesAreRejected() {
         Room room = availableRoom();
         room.setAvailabilityPeriods(List.of(new RoomAvailabilityPeriod(
-                DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(11, 0), null, null)));
-        room.setClosedDates(List.of(LocalDate.of(2026, 9, 7)));
+                DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(11, 0), null, null, "YEAR-1")));
+        room.setSchoolYearClosedDates(List.of(
+                new RoomSchoolYearClosedDate("YEAR-1", LocalDate.of(2026, 9, 7))));
         when(rooms.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(room));
         TimeTable timetable = timetable(slot(1L, "ROOM-1", "TEACHER-1",
                 LocalTime.of(9, 0), LocalTime.of(10, 0)));

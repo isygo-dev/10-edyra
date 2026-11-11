@@ -494,9 +494,21 @@ public class TimetablePlanRequestFactory {
     private List<RecurringWindow> roomWindows(Room room, Map<DayOfWeek, DayPlan> dayPlans,
                                                SchoolYear year, ZoneId zone) {
         List<RecurringWindow> result = new ArrayList<>();
-        List<RoomAvailabilityPeriod> periods = room.getAvailabilityPeriods() == null
+        List<RoomAvailabilityPeriod> configuredPeriods = room.getAvailabilityPeriods() == null
                 ? List.of() : room.getAvailabilityPeriods();
-        List<LocalDate> closedDates = room.getClosedDates() == null ? List.of() : room.getClosedDates();
+        List<RoomAvailabilityPeriod> periods = configuredPeriods.stream()
+                .filter(period -> period.getSchoolYear() != null
+                        && period.getSchoolYear().equalsIgnoreCase(year.getCode()))
+                .toList();
+        Set<LocalDate> closedDates = new HashSet<>();
+        if (room.getSchoolYearClosedDates() != null) {
+            room.getSchoolYearClosedDates().stream()
+                    .filter(closedDate -> closedDate != null && closedDate.getDate() != null
+                            && closedDate.getSchoolYear() != null
+                            && closedDate.getSchoolYear().equalsIgnoreCase(year.getCode()))
+                    .map(eu.isygoit.model.RoomSchoolYearClosedDate::getDate)
+                    .forEach(closedDates::add);
+        }
         for (Map.Entry<DayOfWeek, DayPlan> entry : dayPlans.entrySet()) {
             DayOfWeek day = entry.getKey();
             List<TimeRange> common = new ArrayList<>(entry.getValue().windows());
@@ -505,7 +517,7 @@ public class TimetablePlanRequestFactory {
                     common.clear();
                     break;
                 }
-                if (!periods.isEmpty()) {
+                if (!configuredPeriods.isEmpty()) {
                     List<TimeRange> dailyAvailability = periods.stream()
                             .filter(period -> period.getDayOfWeek() == day
                                     && (period.getValidFrom() == null || !occurrence.isBefore(period.getValidFrom()))

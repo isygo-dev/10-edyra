@@ -16,9 +16,13 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.dto.data.RoomAvailabilityPeriodDto;
+import eu.isygoit.dto.data.RoomClosedDateDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogTabs;
 
@@ -26,14 +30,19 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.BiConsumer;
 
 final class AvailabilityClosuresDialog extends AbstractEditionDialog {
 
     private final List<RoomAvailabilityPeriodDto> periods = new ArrayList<>();
-    private final List<LocalDate> dates = new ArrayList<>();
-    private final BiConsumer<List<RoomAvailabilityPeriodDto>, List<LocalDate>> onSave;
+    private final List<RoomClosedDateDto> dates = new ArrayList<>();
+    private final BiConsumer<List<RoomAvailabilityPeriodDto>, List<RoomClosedDateDto>> onSave;
+    private final ComboBox<SchoolYearMinDto> periodSchoolYear =
+            new ComboBox<>(I18n.t("room.field.schoolYear"));
+    private final ComboBox<SchoolYearMinDto> closedDateSchoolYear =
+            new ComboBox<>(I18n.t("room.field.schoolYear"));
     private final ComboBox<DayOfWeek> day = new ComboBox<>(I18n.t("room.field.availability.day"));
     private final TimePicker start = new TimePicker(I18n.t("room.field.availability.start"));
     private final TimePicker end = new TimePicker(I18n.t("room.field.availability.end"));
@@ -48,25 +57,34 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
     private final MaskedDatePicker closedDatePicker =
             new MaskedDatePicker(I18n.t("room.closed.date.input"));
     private final Span closedDateError = errorText();
-    private final Grid<LocalDate> closedDateGrid = new Grid<>();
+    private final Grid<RoomClosedDateDto> closedDateGrid = new Grid<>();
     private final VerticalLayout closedDateEmptyState = emptyState(
             "room.closed.dates.empty", "room.closed.dates.empty.hint");    private final Button saveClosedDate = new Button(I18n.t("room.closed.date.add"),
             event -> saveClosedDate());
     private RoomAvailabilityPeriodDto editingPeriod;    private final Button cancelClosedDateEdit = new Button(I18n.t("common.cancel"),
             event -> clearClosedDateEditor());
-    private LocalDate editingClosedDate;
+    private RoomClosedDateDto editingClosedDate;
     AvailabilityClosuresDialog(List<RoomAvailabilityPeriodDto> availabilityPeriods,
-                               List<LocalDate> closedDates,
-                               BiConsumer<List<RoomAvailabilityPeriodDto>, List<LocalDate>> onSave) {
+                               List<RoomClosedDateDto> closedDates,
+                               BiConsumer<List<RoomAvailabilityPeriodDto>, List<RoomClosedDateDto>> onSave) {
         super(I18n.t("room.availability.dialog.title"));
         this.periods.addAll(AbstractRoomFormDialog.copyAvailabilityPeriods(availabilityPeriods));
-        this.dates.addAll(closedDates);
+        this.dates.addAll(closedDates.stream()
+                .map(date -> new RoomClosedDateDto(date.getSchoolYear(), date.getDate())).toList());
         this.onSave = onSave;
 
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
         setCloseOnOutsideClick(false);
         setOkButtonText(I18n.t("room.availability.dialog.save"));
 
+        List<SchoolYearMinDto> schoolYears = SpringContextUtil.getBean(SchoolYearServiceApi.class)
+                .findAllList().getBody();
+        periodSchoolYear.setItems(schoolYears == null ? List.of() : schoolYears);
+        closedDateSchoolYear.setItems(schoolYears == null ? List.of() : schoolYears);
+        periodSchoolYear.setItemLabelGenerator(this::schoolYearLabel);
+        closedDateSchoolYear.setItemLabelGenerator(this::schoolYearLabel);
+        periodSchoolYear.setRequired(true);
+        closedDateSchoolYear.setRequired(true);
         configureAvailabilityEditor();
         configureClosedDateEditor();
 
@@ -117,6 +135,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("room.availability.section.period.editor"), VaadinIcon.CLOCK);
         section.add(PilotDialogLayout.help(I18n.t("room.availability.period.help")),
+                PilotDialogLayout.help(I18n.t("room.availability.legacy.help")),
                 createAvailabilityForm(), periodError);
         return section;
     }
@@ -138,6 +157,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("room.closed.dates.section.editor"), VaadinIcon.CALENDAR);
         section.add(PilotDialogLayout.help(I18n.t("room.closed.dates.help")),
+                PilotDialogLayout.help(I18n.t("room.availability.legacy.help")),
                 createClosedDateForm(), closedDateError);
         return section;
     }
@@ -167,6 +187,8 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
                 .setHeader(I18n.t("room.field.availability.start"));
         periodGrid.addColumn(period -> period.getEndTime().toString())
                 .setHeader(I18n.t("room.field.availability.end"));
+        periodGrid.addColumn(period -> period.getSchoolYear() == null ? "" : period.getSchoolYear())
+                .setHeader(I18n.t("room.field.schoolYear"));
         periodGrid.addColumn(period -> period.getValidFrom() == null ? "" : period.getValidFrom().toString())
                 .setHeader(I18n.t("room.field.availability.valid.from"));
         periodGrid.addColumn(period -> period.getValidUntil() == null ? "" : period.getValidUntil().toString())
@@ -180,7 +202,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
 
     private Component createAvailabilityForm() {
         FormLayout form = PilotDialogLayout.responsiveForm();
-        form.add(day, start, end);
+        form.add(day, start, end, periodSchoolYear);
 
         FormLayout validityForm = PilotDialogLayout.responsiveForm();
         validityForm.add(validFrom, validUntil);
@@ -220,8 +242,14 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
             return;
         }
 
+        SchoolYearMinDto selectedYear = periodSchoolYear.getValue();
+        if (selectedYear == null || selectedYear.getCode() == null || selectedYear.getCode().isBlank()) {
+            showError(periodError, I18n.t("room.error.schoolYear.required"));
+            return;
+        }
         RoomAvailabilityPeriodDto candidate =
-                new RoomAvailabilityPeriodDto(selectedDay, startTime, endTime, from, until);
+                new RoomAvailabilityPeriodDto(selectedDay, startTime, endTime, from, until,
+                        selectedYear.getCode());
         int editingIndex = periods.indexOf(editingPeriod);
         for (int i = 0; i < periods.size(); i++) {
             if (i != editingIndex && AbstractRoomFormDialog.overlaps(periods.get(i), candidate)) {
@@ -242,6 +270,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
     private void editPeriod(RoomAvailabilityPeriodDto period) {
         editingPeriod = period;
         day.setValue(period.getDayOfWeek());
+        periodSchoolYear.setValue(findSchoolYear(period.getSchoolYear()));
         start.setValue(period.getStartTime());
         end.setValue(period.getEndTime());
         validFrom.setValue(period.getValidFrom());
@@ -267,6 +296,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         end.clear();
         validFrom.clear();
         validUntil.clear();
+        periodSchoolYear.clear();
         savePeriod.setText(I18n.t("room.availability.period.add"));
         savePeriod.setIcon(VaadinIcon.PLUS.create());
         cancelPeriodEdit.setVisible(false);
@@ -284,8 +314,10 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         cancelClosedDateEdit.setIcon(VaadinIcon.CLOSE.create());
         cancelClosedDateEdit.setVisible(false);
 
-        closedDateGrid.addColumn(LocalDate::toString)
+        closedDateGrid.addColumn(date -> date.getDate() == null ? "" : date.getDate().toString())
                 .setHeader(I18n.t("room.closed.date.input"));
+        closedDateGrid.addColumn(date -> date.getSchoolYear() == null ? "" : date.getSchoolYear())
+                .setHeader(I18n.t("room.field.schoolYear"));
         closedDateGrid.addComponentColumn(this::closedDateActions)
                 .setHeader(I18n.t("room.availability.actions"));
         closedDateGrid.setWidthFull();
@@ -295,7 +327,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
 
     private Component createClosedDateForm() {
         FormLayout form = PilotDialogLayout.responsiveForm();
-        form.add(closedDatePicker);
+        form.add(closedDatePicker, closedDateSchoolYear);
 
         HorizontalLayout actions = new HorizontalLayout(saveClosedDate, cancelClosedDateEdit);
         actions.setAlignItems(HorizontalLayout.Alignment.CENTER);
@@ -308,7 +340,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         return editor;
     }
 
-    private Component closedDateActions(LocalDate date) {
+    private Component closedDateActions(RoomClosedDateDto date) {
         Button edit = new Button(VaadinIcon.EDIT.create(), event -> editClosedDate(date));
         edit.setAriaLabel(I18n.t("room.closed.date.edit"));
         Button remove = new Button(VaadinIcon.TRASH.create(), event -> removeClosedDate(date));
@@ -320,34 +352,43 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
 
     private void saveClosedDate() {
         LocalDate selectedDate = closedDatePicker.getValue();
+        SchoolYearMinDto selectedYear = closedDateSchoolYear.getValue();
         if (selectedDate == null) {
             showError(closedDateError, I18n.t("room.error.closed.date.format"));
             return;
         }
+        if (selectedYear == null || selectedYear.getCode() == null || selectedYear.getCode().isBlank()) {
+            showError(closedDateError, I18n.t("room.error.schoolYear.required"));
+            return;
+        }
 
-        if (dates.contains(selectedDate) && !selectedDate.equals(editingClosedDate)) {
+        RoomClosedDateDto candidate = new RoomClosedDateDto(selectedYear.getCode(), selectedDate);
+        if (dates.contains(candidate) && !candidate.equals(editingClosedDate)) {
             showError(closedDateError, I18n.t("room.error.closed.date.duplicate"));
             return;
         }
         if (editingClosedDate != null) {
             dates.remove(editingClosedDate);
         }
-        dates.add(selectedDate);
-        dates.sort(LocalDate::compareTo);
+        dates.add(candidate);
+        dates.sort(Comparator.comparing(RoomClosedDateDto::getSchoolYear,
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                .thenComparing(RoomClosedDateDto::getDate, Comparator.nullsLast(Comparator.naturalOrder())));
         clearClosedDateEditor();
         refreshClosedDateGrid();
     }
 
-    private void editClosedDate(LocalDate date) {
+    private void editClosedDate(RoomClosedDateDto date) {
         editingClosedDate = date;
-        closedDatePicker.setValue(date);
+        closedDatePicker.setValue(date.getDate());
+        closedDateSchoolYear.setValue(findSchoolYear(date.getSchoolYear()));
         saveClosedDate.setText(I18n.t("room.closed.date.update"));
         saveClosedDate.setIcon(VaadinIcon.CHECK.create());
         cancelClosedDateEdit.setVisible(true);
         clearError(closedDateError);
     }
 
-    private void removeClosedDate(LocalDate date) {
+    private void removeClosedDate(RoomClosedDateDto date) {
         dates.remove(date);
         if (date.equals(editingClosedDate)) {
             clearClosedDateEditor();
@@ -358,6 +399,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
     private void clearClosedDateEditor() {
         editingClosedDate = null;
         closedDatePicker.clear();
+        closedDateSchoolYear.clear();
         saveClosedDate.setText(I18n.t("room.closed.date.add"));
         saveClosedDate.setIcon(VaadinIcon.PLUS.create());
         cancelClosedDateEdit.setVisible(false);
@@ -389,23 +431,31 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
             }
         }
         try {
-            AbstractRoomFormDialog.validateAvailabilityPeriods(periods);
+            AbstractRoomFormDialog.validateAvailabilityPeriods(periods, true);
         } catch (IllegalArgumentException exception) {
             append(exception.getMessage());
             return false;
         }
-        onSave.accept(AbstractRoomFormDialog.copyAvailabilityPeriods(periods), List.copyOf(dates));
+        if (dates.stream().anyMatch(date -> date == null || date.getDate() == null
+                || date.getSchoolYear() == null || date.getSchoolYear().isBlank())) {
+            append(I18n.t("room.error.schoolYear.required"));
+            return false;
+        }
+        onSave.accept(AbstractRoomFormDialog.copyAvailabilityPeriods(periods),
+                dates.stream().map(date -> new RoomClosedDateDto(date.getSchoolYear(), date.getDate())).toList());
         append(I18n.t("room.availability.dialog.saved"));
         return true;
     }
 
     private boolean hasPeriodEditorInput() {
         return day.getValue() != null || start.getValue() != null || end.getValue() != null
-                || validFrom.getValue() != null || validUntil.getValue() != null;
+                || validFrom.getValue() != null || validUntil.getValue() != null
+                || periodSchoolYear.getValue() != null;
     }
 
     private boolean hasClosedDateEditorInput() {
-        return closedDatePicker.getValue() != null || closedDatePicker.isInvalid();
+        return closedDatePicker.getValue() != null || closedDatePicker.isInvalid()
+                || closedDateSchoolYear.getValue() != null;
     }
 
     private Span errorText() {
@@ -440,6 +490,17 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
     private void clearError(Span error) {
         error.setText("");
         error.setVisible(false);
+    }
+
+    private String schoolYearLabel(SchoolYearMinDto schoolYear) {
+        return schoolYear.getName() == null || schoolYear.getName().isBlank()
+                ? schoolYear.getCode() : schoolYear.getName() + " (" + schoolYear.getCode() + ")";
+    }
+
+    private SchoolYearMinDto findSchoolYear(String code) {
+        return periodSchoolYear.getListDataView().getItems()
+                .filter(year -> code != null && code.equalsIgnoreCase(year.getCode()))
+                .findFirst().orElse(null);
     }
 
 

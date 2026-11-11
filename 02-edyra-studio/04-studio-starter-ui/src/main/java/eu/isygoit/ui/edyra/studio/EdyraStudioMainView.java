@@ -24,6 +24,7 @@ import java.util.List;
 public class EdyraStudioMainView extends ManagementVerticalView {
     private final UI ui;
     private final EdyraStudioStatisticsPanel statsPanel;
+
     public EdyraStudioMainView() {
         this.ui = UI.getCurrent();
 

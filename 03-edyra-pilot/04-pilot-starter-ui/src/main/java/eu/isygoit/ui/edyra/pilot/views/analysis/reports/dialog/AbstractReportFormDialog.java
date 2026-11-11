@@ -14,8 +14,8 @@ import eu.isygoit.dto.data.ReportDto;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumReportType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.pilot.views.analysis.reports.ReportView;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
+import eu.isygoit.ui.edyra.pilot.views.analysis.reports.ReportView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.util.Arrays;

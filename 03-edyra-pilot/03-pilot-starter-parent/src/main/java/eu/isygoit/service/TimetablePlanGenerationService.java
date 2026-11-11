@@ -1,10 +1,8 @@
 package eu.isygoit.service;
 
-import eu.isygoit.exception.TimetablePlanException;
-
+import eu.isygoit.dto.data.PlanJobDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.data.TimeTablePlanRunDto;
-import eu.isygoit.dto.data.PlanJobDto;
 import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.request.Task;
 import eu.isygoit.dto.response.Assignment;
@@ -14,11 +12,8 @@ import eu.isygoit.enums.IEnumJobStatusCode;
 import eu.isygoit.enums.IEnumSolverStatus;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
-import eu.isygoit.model.SchoolClass;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.TimeTable;
-import eu.isygoit.model.TimeTablePlanRun;
-import eu.isygoit.model.TimeTableSlot;
+import eu.isygoit.exception.TimetablePlanException;
+import eu.isygoit.model.*;
 import eu.isygoit.remote.plan.PlanJobClient;
 import eu.isygoit.repository.SchoolClassRepository;
 import eu.isygoit.repository.SchoolYearRepository;
@@ -29,20 +24,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @Service
 public class TimetablePlanGenerationService {

@@ -62,6 +62,7 @@ public class CryptoOperationsView extends ManagementVerticalView {
     private String selectedKeyId = null;
     private IEnumKeySpec.Types selectedKeySpec = null;
     private IEnumKeyUsage.Types selectedKeyUsage = null;
+
     @Autowired
     public CryptoOperationsView(KmsApiService kmsApiService) {
         this.kmsApiService = kmsApiService;
