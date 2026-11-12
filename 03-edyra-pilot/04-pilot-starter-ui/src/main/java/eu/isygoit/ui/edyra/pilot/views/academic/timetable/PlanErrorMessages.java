@@ -1,14 +1,24 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Extracts a concise user-facing explanation from timetable service failures.
+ * Extracts the explanation of a refused timetable Plan request and splits it for display.
+ *
+ * <p>The Edyra Pilot service answers with a translated, lightly structured text (see the
+ * {@code timetable.plan.error.*} bundle entries):
+ * <pre>
+ * First line: what is wrong
+ * # Title of a list of facts
+ * - fact
+ * #&gt; Title of the list of corrections
+ * - correction
+ * </pre>
+ * A text without markers is a plain sentence and becomes the summary alone. Stateless and thread-safe.
  */
 final class PlanErrorMessages {
 
@@ -16,18 +26,38 @@ final class PlanErrorMessages {
     private static final String BODY_MARKER = "]: [";
     private static final Pattern JSON_DETAIL =
             Pattern.compile("\"(?:message|detail)\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
-    private static final Pattern KEY_VALUE_FIELD = Pattern.compile("[A-Za-z][A-Za-z0-9_]*=");
-    private static final Pattern KEY_VALUE_SEPARATOR =
-            Pattern.compile(",\\s*(?=[A-Za-z][A-Za-z0-9_]*=)");
 
     private PlanErrorMessages() {
     }
 
+    /** One titled list: facts found by the service, or corrections to make ({@code remedy}). */
+    record Section(String title, boolean remedy, List<String> items) {
+    }
+
+    /** What is wrong ({@code summary}, may be empty) followed by its sections. */
+    record Report(String summary, List<Section> sections) {
+    }
+
     /**
-     * A useful explanation from the service response or root cause, when available. Transport details containing
-     * request URLs are intentionally excluded from the user-facing message.
+     * The full explanation from the service response or the root cause, when available. The Feign exception text
+     * cuts long bodies (it ends with a byte count), so the body is read from the exception itself whenever it is a
+     * Feign one. Transport details containing request URLs are never returned.
      */
     static Optional<String> detail(Throwable failure) {
+        // First pass over the whole chain: the Feign exception holds the complete body. A wrapper such as
+        // CompletionException repeats the (truncated) Feign message as its own, so the message of an outer cause
+        // must never be parsed before the Feign exception deeper in the chain has been looked at.
+        for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+            if (cause instanceof feign.FeignException feignException) {
+                String body = feignException.contentUTF8();
+                if (body != null && !body.isBlank()) {
+                    Optional<String> fromBody = fromBody(body);
+                    if (fromBody.isPresent()) {
+                        return fromBody;
+                    }
+                }
+            }
+        }
         Throwable root = null;
         for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
             root = cause;
@@ -37,17 +67,15 @@ final class PlanErrorMessages {
             }
             int marker = text.lastIndexOf(BODY_MARKER);
             if (marker >= 0 && text.endsWith("]")) {
-                String body = text.substring(marker + BODY_MARKER.length(), text.length() - 1).trim();
-                if (!body.isEmpty() && !body.startsWith("{") && !body.startsWith("<")) {
-                    return Optional.of(limit(body));
+                Optional<String> fromBody = fromBody(text.substring(marker + BODY_MARKER.length(), text.length() - 1));
+                if (fromBody.isPresent()) {
+                    return fromBody;
                 }
             }
-            Matcher matcher = JSON_DETAIL.matcher(text);
-            if (matcher.find()) {
-                String body = matcher.group(1).replace("\\n", "\n").replace("\\r", "\r")
-                        .replace("\\\"", "\"").trim();
-                if (!body.isEmpty()) {
-                    return Optional.of(limit(body));
+            if (JSON_DETAIL.matcher(text).find()) {
+                Optional<String> json = fromBody(text.substring(Math.max(0, text.indexOf('{'))));
+                if (json.isPresent()) {
+                    return json;
                 }
             }
         }
@@ -61,39 +89,59 @@ final class PlanErrorMessages {
         return Optional.of(limit(message));
     }
 
-    static List<String> items(String detail) {
-        return Arrays.stream(detail.split("\\R+|\\s*;\\s*"))
-                .flatMap(segment -> diagnosticItems(segment).stream())
-                .map(String::trim)
-                .filter(item -> !item.isEmpty())
-                .toList();
+    /** Splits a service message (see the class comment) into its summary and sections. */
+    static Report report(String detail) {
+        List<Section> sections = new ArrayList<>();
+        StringBuilder summary = new StringBuilder();
+        String title = null;
+        boolean remedy = false;
+        List<String> items = null;
+        for (String raw : detail.split("\\R")) {
+            String line = raw.strip();
+            if (line.isEmpty()) {
+                continue;
+            }
+            if (line.startsWith("#")) {
+                flush(sections, title, remedy, items);
+                remedy = line.startsWith("#>");
+                title = line.substring(remedy ? 2 : 1).strip();
+                items = new ArrayList<>();
+            } else if (line.startsWith("- ")) {
+                if (items == null) {
+                    items = new ArrayList<>();
+                }
+                items.add(line.substring(2).strip());
+            } else if (items == null) {
+                summary.append(summary.length() == 0 ? "" : " ").append(line);
+            } else {
+                items.add(line);
+            }
+        }
+        flush(sections, title, remedy, items);
+        return new Report(summary.toString(), List.copyOf(sections));
     }
 
-    private static List<String> diagnosticItems(String segment) {
-        Matcher firstField = KEY_VALUE_FIELD.matcher(segment);
-        if (!firstField.find()) {
-            return List.of(segment);
+    private static void flush(List<Section> sections, String title, boolean remedy, List<String> items) {
+        if (items != null && !items.isEmpty()) {
+            sections.add(new Section(title == null ? "" : title, remedy, List.copyOf(items)));
         }
+    }
 
-        List<String> items = new ArrayList<>();
-        String introduction = segment.substring(0, firstField.start()).trim();
-        if (!introduction.isEmpty()) {
-            items.add(introduction);
+    private static Optional<String> fromBody(String body) {
+        String trimmed = body.trim();
+        if (trimmed.isEmpty() || trimmed.startsWith("<")) {
+            return Optional.empty();
         }
-
-        String[] fields = KEY_VALUE_SEPARATOR.split(segment.substring(firstField.start()).trim());
-        int last = fields.length - 1;
-        int explanationStart = fields[last].indexOf(". ");
-        String explanation = null;
-        if (explanationStart >= 0) {
-            explanation = fields[last].substring(explanationStart + 2).trim();
-            fields[last] = fields[last].substring(0, explanationStart + 1).trim();
+        if (trimmed.startsWith("{")) {
+            Matcher matcher = JSON_DETAIL.matcher(trimmed);
+            if (!matcher.find()) {
+                return Optional.empty();
+            }
+            String text = matcher.group(1).replace("\\n", "\n").replace("\\r", "\r")
+                    .replace("\\\"", "\"").trim();
+            return text.isEmpty() ? Optional.empty() : Optional.of(limit(text));
         }
-        Arrays.stream(fields).map(String::trim).filter(item -> !item.isEmpty()).forEach(items::add);
-        if (explanation != null && !explanation.isEmpty()) {
-            items.add(explanation);
-        }
-        return items;
+        return Optional.of(limit(trimmed));
     }
 
     private static String limit(String detail) {

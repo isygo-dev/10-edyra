@@ -323,8 +323,7 @@ public class TimetablePlanRequestFactory {
                         teacherCalendarIds);
                 if (teacherIds.isEmpty()) {
                     throw badRequest("requirement.noTeacher",
-                            new Object[]{requirement.getCode(), teacherEligibilityDetails(
-                                    requirement, targetClass, teachersByCode, teacherCalendarIds)},
+                            teacherEligibilityArgs(requirement, targetClass, teachersByCode, teacherCalendarIds),
                             "No available qualified teacher matches teaching requirement "
                                     + requirement.getCode() + " for class " + targetClass.getCode() + ".");
                 }
@@ -332,9 +331,8 @@ public class TimetablePlanRequestFactory {
                         equipmentCodesByRoom);
                 if (roomIds.isEmpty()) {
                     throw badRequest("requirement.noRoom",
-                            new Object[]{requirement.getCode(), targetClass.getCode(), roomEligibilityDetails(
-                                    requirement, targetClass, expectedHeadcount, rooms, roomCalendarIds,
-                                    equipmentCodesByRoom)},
+                            roomEligibilityArgs(requirement, targetClass, expectedHeadcount, rooms, roomCalendarIds,
+                                    equipmentCodesByRoom),
                             "No available room matches teaching requirement " + requirement.getCode()
                                     + " for class " + targetClass.getCode() + ".");
                 }
@@ -495,7 +493,7 @@ public class TimetablePlanRequestFactory {
                 "start", window.start(), "end", window.end())).toList();
     }
 
-    private String teacherEligibilityDetails(TeachingRequirement requirement, SchoolClass schoolClass,
+    private Object[] teacherEligibilityArgs(TeachingRequirement requirement, SchoolClass schoolClass,
                                              Map<String, Teacher> teachersByCode,
                                              Map<String, String> teacherCalendarIds) {
         List<Teacher> teachers = new ArrayList<>(teachersByCode.values());
@@ -513,19 +511,16 @@ public class TimetablePlanRequestFactory {
         List<Teacher> available = candidateMatched.stream()
                 .filter(teacher -> teacherCalendarIds.containsKey(normalize(teacher.getCode())))
                 .toList();
-        return "class=" + schoolClass.getCode()
-                + ", subject=" + requirement.getSubject()
-                + ", schoolLevel=" + schoolClass.getSchoolLevel()
-                + ", candidateTeacherCodes=" + codeList(requirement.getCandidateTeacherCodes())
-                + ", tenantTeachers=" + teachers.size()
-                + ", activeAndStaffEligible=" + teacherCodes(active)
-                + ", subjectQualified=" + teacherCodes(subjectQualified)
-                + ", levelQualified=" + teacherCodes(levelQualified)
-                + ", candidateMatched=" + teacherCodes(candidateMatched)
-                + ", withWeeklyAvailability=" + teacherCodes(available);
+        // Placeholders of timetable.plan.error.requirement.noTeacher: every check narrows the previous list.
+        return new Object[]{requirement.getCode(), schoolClass.getCode(), requirement.getSubject(),
+                Objects.toString(schoolClass.getSchoolLevel(), "—"), teachers.size(),
+                teacherStep(active), teacherStep(subjectQualified), teacherStep(levelQualified),
+                requirement.getCandidateTeacherCodes() == null || requirement.getCandidateTeacherCodes().isEmpty()
+                        ? "—" : String.join(", ", requirement.getCandidateTeacherCodes()),
+                teacherStep(candidateMatched), teacherStep(available)};
     }
 
-    private String roomEligibilityDetails(TeachingRequirement requirement, SchoolClass schoolClass,
+    private Object[] roomEligibilityArgs(TeachingRequirement requirement, SchoolClass schoolClass,
                                           Integer headcount, List<Room> rooms,
                                           Map<String, String> roomCalendarIds,
                                           Map<Long, Set<String>> equipmentCodesByRoom) {
@@ -547,17 +542,28 @@ public class TimetablePlanRequestFactory {
         List<Room> equipmentMatched = accessibilityMatched.stream()
                 .filter(room -> equipmentCodesByRoom.getOrDefault(room.getId(), Set.of())
                         .containsAll(requiredEquipment)).toList();
-        return "class=" + schoolClass.getCode()
-                + ", requiredHeadcount=" + Objects.toString(headcount, "unknown")
-                + ", requiredRoomType=" + Objects.toString(requirement.getRequiredRoomType(), "any")
-                + ", requiresAccessibleRoom=" + Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
-                + ", requiredEquipmentCodes=" + codeList(requirement.getRequiredEquipmentCodes())
-                + ", availableRoomsWithValidAvailability=" + rooms.size()
-                + ", roomsWithWeeklySchedule=" + roomCodes(scheduled)
-                + ", sufficientCapacity=" + roomCodes(capacityMatched)
-                + ", matchingRoomType=" + roomCodes(typeMatched)
-                + ", accessible=" + roomCodes(accessibilityMatched)
-                + ", withRequiredEquipment=" + roomCodes(equipmentMatched);
+        // Placeholders of timetable.plan.error.requirement.noRoom: every check narrows the previous list.
+        return new Object[]{requirement.getCode(), schoolClass.getCode(), rooms.size(), roomStep(scheduled),
+                Objects.toString(headcount, "—"), roomStep(capacityMatched),
+                Objects.toString(requirement.getRequiredRoomType(), "—"), roomStep(typeMatched),
+                Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom()) ? "✓" : "—",
+                roomStep(accessibilityMatched),
+                requiredEquipment.isEmpty() ? "—" : String.join(", ", requiredEquipment.stream().sorted().toList()),
+                roomStep(equipmentMatched)};
+    }
+
+    private static String teacherStep(List<Teacher> teachers) {
+        return step(teachers.stream().map(Teacher::getCode).toList());
+    }
+
+    private static String roomStep(List<Room> rooms) {
+        return step(rooms.stream().map(Room::getCode).toList());
+    }
+
+    /** "0" when nothing is left, otherwise "N — CODE1, CODE2" (codes sorted): readable in every language. */
+    private static String step(List<String> codes) {
+        return codes.isEmpty() ? "0" : codes.size() + " — " + codes.stream()
+                .sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", "));
     }
 
     private static String codeList(List<String> codes) {

@@ -14,6 +14,7 @@ import com.vaadin.flow.component.html.ListItem;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.html.UnorderedList;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -495,11 +496,13 @@ public class TeachingPlanningSection extends VerticalLayout {
             return;
         }
         planRunId = run.getId();
-        String details = StringUtils.hasText(run.getMessage()) ? " — " + run.getMessage() : "";
+        boolean failed = isGenerationFailure(run);
+        String message = StringUtils.hasText(run.getMessage()) ? run.getMessage().trim() : null;
+        String details = message != null && !failed ? " — " + message : "";
         planStatus.setText(I18n.t("timetable.planning.generation.status")
                 + ": " + I18n.t(generationStateKey(run)) + details);
         planStatus.removeClassNames("is-error", "is-success", "is-pending");
-        if (isGenerationFailure(run)) {
+        if (failed) {
             planStatus.addClassName("is-error");
         } else if (run.getAppliedAt() != null) {
             planStatus.addClassName("is-success");
@@ -512,6 +515,9 @@ public class TeachingPlanningSection extends VerticalLayout {
                 && !"CANCELLED".equals(run.getStatus())
                 && !"SUCCEEDED".equals(run.getStatus())
                 && !"APPLY_FAILED".equals(run.getStatus()));
+        if (failed && message != null) {
+            showPlanError(message);
+        }
         if (run.getAppliedAt() != null) {
             AppNotifications.success(I18n.t("timetable.planning.generation.saved")
                     + " (" + run.getGeneratedTimetableCount() + ")");
@@ -519,22 +525,53 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private void showPlanError(Throwable failure) {
-        String detail = PlanErrorMessages.detail(failure).orElse(null);
-        if (detail == null) {
+        showPlanError(PlanErrorMessages.detail(failure).orElse(null));
+    }
+
+    private void showPlanError(String detail) {
+        if (!StringUtils.hasText(detail)) {
             showError(I18n.t("timetable.planning.generation.error"));
             return;
         }
+        PlanErrorMessages.Report report = PlanErrorMessages.report(detail);
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle(I18n.t("timetable.planning.generation.error.title"));
-        dialog.setWidth("min(900px, 90vw)");
-        UnorderedList errorItems = new UnorderedList();
-        PlanErrorMessages.items(detail).forEach(item -> errorItems.add(new ListItem(item)));
-        errorItems.getStyle()
-                .set("overflow-wrap", "anywhere")
-                .set("max-height", "60vh")
-                .set("overflow-y", "auto");
-        dialog.add(errorItems);
-        dialog.getFooter().add(new Button(I18n.t("common.close"), event -> dialog.close()));
+        dialog.setWidth("min(760px, 92vw)");
+        dialog.addClassName("timetable-error-dialog");
+
+        Div content = new Div();
+        content.addClassName("timetable-error");
+        String summaryText = StringUtils.hasText(report.summary()) ? report.summary() : detail;
+        Icon alert = VaadinIcon.EXCLAMATION_CIRCLE.create();
+        alert.addClassName("timetable-error__icon");
+        Span summary = new Span(summaryText);
+        summary.addClassName("timetable-error__summary-text");
+        Div summaryBlock = new Div(alert, summary);
+        summaryBlock.addClassName("timetable-error__summary");
+        content.add(summaryBlock);
+        for (PlanErrorMessages.Section section : report.sections()) {
+            Div block = new Div();
+            block.addClassNames("timetable-error__section",
+                    section.remedy() ? "timetable-error__section--fix" : "timetable-error__section--facts");
+            if (StringUtils.hasText(section.title())) {
+                Icon marker = (section.remedy() ? VaadinIcon.LIGHTBULB : VaadinIcon.SEARCH).create();
+                marker.addClassName("timetable-error__section-icon");
+                Span title = new Span(section.title());
+                title.addClassName("timetable-error__section-title");
+                Div heading = new Div(marker, title);
+                heading.addClassName("timetable-error__heading");
+                block.add(heading);
+            }
+            UnorderedList list = new UnorderedList();
+            list.addClassName("timetable-error__list");
+            section.items().forEach(item -> list.add(new ListItem(item)));
+            block.add(list);
+            content.add(block);
+        }
+        dialog.add(content);
+        Button close = new Button(I18n.t("common.close"), event -> dialog.close());
+        close.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        dialog.getFooter().add(close);
         dialog.open();
     }
 

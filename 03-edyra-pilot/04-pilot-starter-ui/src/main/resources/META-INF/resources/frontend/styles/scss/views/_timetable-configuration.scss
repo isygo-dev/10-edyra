@@ -559,3 +559,82 @@
     }
   }
 }
+
+// ── Generation error dialog (rendered in the overlay, outside the view: global selectors) ────────────────
+// What is wrong, what the service checked, and what to do about it.
+.timetable-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-m);
+  max-height: 65vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.timetable-error__summary {
+  display: flex;
+  gap: var(--lumo-space-s);
+  align-items: flex-start;
+  padding: var(--lumo-space-m);
+  border-inline-start: 4px solid var(--lumo-error-color);
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-error-color-10pct);
+}
+
+.timetable-error__icon {
+  flex: none;
+  width: var(--lumo-icon-size-m);
+  height: var(--lumo-icon-size-m);
+  color: var(--lumo-error-text-color);
+}
+
+.timetable-error__summary-text {
+  color: var(--lumo-header-text-color);
+  font-size: var(--lumo-font-size-m);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.timetable-error__section {
+  padding: var(--lumo-space-m);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-base-color);
+
+  &--fix {
+    border-color: var(--lumo-success-color-50pct);
+    background: var(--lumo-success-color-10pct);
+  }
+}
+
+.timetable-error__heading {
+  display: flex;
+  gap: var(--lumo-space-xs);
+  align-items: center;
+  margin-bottom: var(--lumo-space-s);
+  color: var(--lumo-header-text-color);
+  font-weight: 600;
+}
+
+.timetable-error__section-icon {
+  flex: none;
+  width: var(--lumo-icon-size-s);
+  height: var(--lumo-icon-size-s);
+  color: var(--lumo-secondary-text-color);
+}
+
+.timetable-error__section--fix .timetable-error__section-icon {
+  color: var(--lumo-success-text-color);
+}
+
+.timetable-error__list {
+  margin: 0;
+  padding-inline-start: var(--lumo-space-l);
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-s);
+  line-height: 1.5;
+
+  li + li {
+    margin-top: var(--lumo-space-xs);
+  }
+}
