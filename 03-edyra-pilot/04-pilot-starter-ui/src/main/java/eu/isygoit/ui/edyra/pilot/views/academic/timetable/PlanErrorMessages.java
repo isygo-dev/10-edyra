@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -15,6 +16,9 @@ final class PlanErrorMessages {
     private static final String BODY_MARKER = "]: [";
     private static final Pattern JSON_DETAIL =
             Pattern.compile("\"(?:message|detail)\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+    private static final Pattern KEY_VALUE_FIELD = Pattern.compile("[A-Za-z][A-Za-z0-9_]*=");
+    private static final Pattern KEY_VALUE_SEPARATOR =
+            Pattern.compile(",\\s*(?=[A-Za-z][A-Za-z0-9_]*=)");
 
     private PlanErrorMessages() {
     }
@@ -58,10 +62,38 @@ final class PlanErrorMessages {
     }
 
     static List<String> items(String detail) {
-        return Arrays.stream(detail.split("\\s*;\\s*|\\R+"))
+        return Arrays.stream(detail.split("\\R+|\\s*;\\s*"))
+                .flatMap(segment -> diagnosticItems(segment).stream())
                 .map(String::trim)
                 .filter(item -> !item.isEmpty())
                 .toList();
+    }
+
+    private static List<String> diagnosticItems(String segment) {
+        Matcher firstField = KEY_VALUE_FIELD.matcher(segment);
+        if (!firstField.find()) {
+            return List.of(segment);
+        }
+
+        List<String> items = new ArrayList<>();
+        String introduction = segment.substring(0, firstField.start()).trim();
+        if (!introduction.isEmpty()) {
+            items.add(introduction);
+        }
+
+        String[] fields = KEY_VALUE_SEPARATOR.split(segment.substring(firstField.start()).trim());
+        int last = fields.length - 1;
+        int explanationStart = fields[last].indexOf(". ");
+        String explanation = null;
+        if (explanationStart >= 0) {
+            explanation = fields[last].substring(explanationStart + 2).trim();
+            fields[last] = fields[last].substring(0, explanationStart + 1).trim();
+        }
+        Arrays.stream(fields).map(String::trim).filter(item -> !item.isEmpty()).forEach(items::add);
+        if (explanation != null && !explanation.isEmpty()) {
+            items.add(explanation);
+        }
+        return items;
     }
 
     private static String limit(String detail) {

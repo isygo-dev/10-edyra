@@ -738,7 +738,7 @@ public class TimetablePlanRequestFactory {
                     common.clear();
                     break;
                 }
-                if (!configuredPeriods.isEmpty()) {
+                if (!periods.isEmpty()) {
                     List<TimeRange> dailyAvailability = periods.stream()
                             .filter(period -> period.getDayOfWeek() == day
                                     && (period.getValidFrom() == null || !occurrence.isBefore(period.getValidFrom()))
@@ -806,7 +806,7 @@ public class TimetablePlanRequestFactory {
         TeacherWorkingDay defaultDay = days.stream()
                 .filter(rule -> rule.getDayOfWeek() == day && "DEFAULT".equalsIgnoreCase(rule.getWeekPattern()))
                 .findFirst().orElse(null);
-        return defaultDay == null || Boolean.TRUE.equals(defaultDay.getWorking());
+        return defaultDay == null || !Boolean.FALSE.equals(defaultDay.getWorking());
     }
 
     private List<String> eligibleTeachers(TeachingRequirement requirement, List<SchoolClass> targetClasses,
