@@ -9,9 +9,10 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.ListItem;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.html.UnorderedList;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -66,7 +67,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     private final MultiSelectComboBox<StudentLookupDto> groupStudents =
             new MultiSelectComboBox<>(I18n.t("timetable.planning.group.students"));
     private final StudentServiceApi studentService;
-    private final Grid<TeachingGroupDto> groupsGrid = new Grid<>(TeachingGroupDto.class, false);
+    private final Div groupsCards = cardList();
     private final TextField requirementName = new TextField(I18n.t("timetable.planning.requirement.name"));
     private final ComboBox<SchoolLevelMinDto> requirementSchoolLevel =
             new ComboBox<>(I18n.t("timetable.planning.requirement.schoolLevel"));
@@ -90,8 +91,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             new Checkbox(I18n.t("timetable.planning.requirement.accessibleRoom"));
     private final MultiSelectComboBox<String> candidateTeachers =
             new MultiSelectComboBox<>(I18n.t("timetable.planning.requirement.candidates"));
-    private final Grid<TeachingRequirementDto> requirementsGrid =
-            new Grid<>(TeachingRequirementDto.class, false);
+    private final Div requirementsCards = cardList();
     private final Paragraph proposalSummary = new Paragraph();
     private final Button applyProposalButton =
             new Button(I18n.t("timetable.planning.requirement.proposal.apply"), VaadinIcon.CHECK.create());
@@ -99,7 +99,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             new ComboBox<>(I18n.t("timetable.planning.room.select"));
     private final Checkbox roomAccessible =
             new Checkbox(I18n.t("room.field.accessible"));
-    private final Grid<RoomMinDto> roomsGrid = new Grid<>(RoomMinDto.class, false);
+    private final Div roomsCards = cardList();
     private final ComboBox<TeacherMinDto> profileTeacher =
             new ComboBox<>(I18n.t("timetable.planning.profile.teacher"));
     private final IntegerField maxWeeklyMinutes =
@@ -114,8 +114,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             new ComboBox<>(I18n.t("timetable.planning.profile.weekPattern"));
     private final MultiSelectComboBox<DayOfWeek> workingDays =
             new MultiSelectComboBox<>(I18n.t("timetable.planning.profile.workingDays"));
-    private final Grid<TeacherPlanningProfileDto> profilesGrid =
-            new Grid<>(TeacherPlanningProfileDto.class, false);
+    private final Div profilesCards = cardList();
     private final ComboBox<String> ruleWeekPattern =
             new ComboBox<>(I18n.t("timetable.planning.profile.weekPattern"));
     private final ComboBox<DayOfWeek> ruleDay =
@@ -126,8 +125,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             new ComboBox<>(I18n.t("timetable.planning.profile.rule.type"));
     private final IntegerField ruleWeight =
             new IntegerField(I18n.t("timetable.planning.profile.rule.weight"));
-    private final Grid<TeacherPlanningProfileDto.WeeklyRule> weeklyRulesGrid =
-            new Grid<>(TeacherPlanningProfileDto.WeeklyRule.class, false);
+    private final Div weeklyRuleCards = cardList();
     private final DatePicker unavailabilityStartDate =
             new DatePicker(I18n.t("timetable.planning.profile.unavailability.from"));
     private final DatePicker unavailabilityEndDate =
@@ -136,8 +134,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             new TimePicker(I18n.t("timetable.planning.profile.rule.start"));
     private final TimePicker unavailabilityEndTime =
             new TimePicker(I18n.t("timetable.planning.profile.rule.end"));
-    private final Grid<TeacherPlanningProfileDto.DatedUnavailability> datedUnavailabilitiesGrid =
-            new Grid<>(TeacherPlanningProfileDto.DatedUnavailability.class, false);
+    private final Div datedUnavailabilityCards = cardList();
     private final List<TeachingRequirementDto> proposedRequirements = new ArrayList<>();
     /**
      * Students of the classes selected for the group, one entry per student (a student may be in several).
@@ -556,7 +553,6 @@ public class TeachingPlanningSection extends VerticalLayout {
                 event -> groupStudents.setValue(new java.util.LinkedHashSet<>(studentOptions)));
         allStudents.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
 
-        configureGroupsGrid();
         Button save = new Button(I18n.t("timetable.planning.group.save"), VaadinIcon.CHECK.create(),
                 event -> saveGroup());
         Button clear = new Button(I18n.t("timetable.planning.group.new"), VaadinIcon.PLUS.create(),
@@ -575,31 +571,10 @@ public class TeachingPlanningSection extends VerticalLayout {
         formRow.setFlexGrow(1, groupClasses);
 
         VerticalLayout panel = new VerticalLayout(
-                formRow, studentsRow, new HorizontalLayout(save, clear), groupsGrid);
+                formRow, studentsRow, new HorizontalLayout(save, clear), groupsCards);
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;
-    }
-
-    private void configureGroupsGrid() {
-        groupsGrid.setWidthFull();
-        groupsGrid.setMinHeight("220px");
-        groupsGrid.addColumn(TeachingPlanningSection::groupLabel)
-                .setHeader(I18n.t("grid.col.name")).setFlexGrow(1);
-        groupsGrid.addColumn(group -> group.getType() == null ? "" :
-                        I18n.t("timetable.planning.group.type." + group.getType().name()))
-                .setHeader(I18n.t("timetable.planning.group.type")).setAutoWidth(true);
-        groupsGrid.addColumn(group -> formatCodes(group.getSchoolClasses(), true))
-                .setHeader(I18n.t("timetable.planning.group.classes")).setFlexGrow(1);
-        groupsGrid.addColumn(group -> group.getStudents() == null ? 0 : group.getStudents().size())
-                .setHeader(I18n.t("timetable.planning.group.members")).setAutoWidth(true);
-        groupsGrid.addComponentColumn(group -> {
-            Button edit = new Button(I18n.t("timetable.planning.action.edit"), VaadinIcon.EDIT.create(),
-                    event -> editGroup(group));
-            Button delete = new Button(VaadinIcon.TRASH.create(), event -> confirmDeleteGroup(group));
-            delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
-            return new HorizontalLayout(edit, delete);
-        }).setAutoWidth(true);
     }
 
     private VerticalLayout buildRequirementsPanel() {
@@ -652,7 +627,6 @@ public class TeachingPlanningSection extends VerticalLayout {
         candidateTeachers.setWidthFull();
         candidateTeachers.setHelperText(I18n.t("timetable.planning.requirement.candidates.hint"));
 
-        configureRequirementsGrid();
         HorizontalLayout targetRow = new HorizontalLayout(
                 requirementSchoolLevel, requirementSubject);
         targetRow.addClassName("timetable-input-row");
@@ -680,43 +654,10 @@ public class TeachingPlanningSection extends VerticalLayout {
         VerticalLayout panel = new VerticalLayout(
                 proposalSummary, applyProposalButton, requirementName, targetRow, scheduleRow, roomRow,
                 requiresAccessibleRoom, candidateTeachers,
-                new HorizontalLayout(save, clear), requirementsGrid);
+                new HorizontalLayout(save, clear), requirementsCards);
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;
-    }
-
-    private void configureRequirementsGrid() {
-        requirementsGrid.setWidthFull();
-        requirementsGrid.setMinHeight("220px");
-        requirementsGrid.addColumn(requirement ->
-                        referenceLabel(requirement.getName(), requirement.getCode()))
-                .setHeader(I18n.t("grid.col.name")).setFlexGrow(1);
-        requirementsGrid.addColumn(requirement -> isProposal(requirement)
-                        ? I18n.t("timetable.planning.requirement.proposal.tag") : "")
-                .setHeader(I18n.t("timetable.planning.requirement.proposal.source")).setAutoWidth(true);
-        requirementsGrid.addColumn(this::requirementTargetLabel)
-                .setHeader(I18n.t("timetable.planning.requirement.target")).setAutoWidth(true);
-        requirementsGrid.addColumn(requirement -> subjectLabel(requirement.getSubject()))
-                .setHeader(I18n.t("timetable.planning.requirement.subject")).setAutoWidth(true);
-        requirementsGrid.addColumn(requirement -> requirement.getSessionsPerWeek() == null ? 0 :
-                        requirement.getSessionsPerWeek())
-                .setHeader(I18n.t("timetable.planning.requirement.sessions")).setAutoWidth(true);
-        requirementsGrid.addColumn(requirement -> requirement.getSessionDurationMinutes() == null ? 0 :
-                        requirement.getSessionDurationMinutes())
-                .setHeader(I18n.t("timetable.planning.requirement.duration")).setAutoWidth(true);
-        requirementsGrid.addColumn(requirement -> teacherLabels(requirement.getCandidateTeacherCodes()))
-                .setHeader(I18n.t("timetable.planning.requirement.candidates")).setFlexGrow(1);
-        requirementsGrid.addColumn(requirement -> Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
-                        ? I18n.t("common.yes") : I18n.t("common.no"))
-                .setHeader(I18n.t("timetable.planning.requirement.accessibleRoom")).setAutoWidth(true);
-        requirementsGrid.addComponentColumn(requirement -> {
-            Button edit = new Button(I18n.t("timetable.planning.action.edit"), VaadinIcon.EDIT.create(),
-                    event -> editRequirement(requirement));
-            Button delete = new Button(VaadinIcon.TRASH.create(), event -> confirmDeleteRequirement(requirement));
-            delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
-            return new HorizontalLayout(edit, delete);
-        }).setAutoWidth(true);
     }
 
     private VerticalLayout buildProfilesPanel() {
@@ -763,10 +704,6 @@ public class TeachingPlanningSection extends VerticalLayout {
         ruleWeight.setMin(-100);
         ruleWeight.setMax(100);
         ruleWeight.setStepButtonsVisible(true);
-        configureWeeklyRulesGrid();
-        configureDatedUnavailabilitiesGrid();
-        configureProfilesGrid();
-
         Button save = new Button(I18n.t("timetable.planning.profile.save"),
                 VaadinIcon.CHECK.create(), event -> saveProfile());
         Button clear = new Button(I18n.t("timetable.planning.profile.new"),
@@ -801,10 +738,10 @@ public class TeachingPlanningSection extends VerticalLayout {
                 profileTeacher, limits, dayPattern,
                 new com.vaadin.flow.component.html.H3(I18n.t("timetable.planning.profile.rules.title")),
                 ruleInput, new Paragraph(I18n.t("timetable.planning.profile.preferences.hint")),
-                weeklyRulesGrid,
+                weeklyRuleCards,
                 new com.vaadin.flow.component.html.H3(
                         I18n.t("timetable.planning.profile.unavailability.title")),
-                datedInput, datedUnavailabilitiesGrid, new HorizontalLayout(save, clear), profilesGrid);
+                datedInput, datedUnavailabilityCards, new HorizontalLayout(save, clear), profilesCards);
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;
@@ -820,27 +757,166 @@ public class TeachingPlanningSection extends VerticalLayout {
             roomAccessible.setValue(selected != null && Boolean.TRUE.equals(selected.getAccessible()));
         });
 
-        roomsGrid.setWidthFull();
-        roomsGrid.setMinHeight("180px");
-        roomsGrid.addColumn(TeachingPlanningSection::roomLabel)
-                .setHeader(I18n.t("grid.col.name")).setFlexGrow(1);
-        roomsGrid.addColumn(room -> room.getType() == null ? "" : I18n.t("room.type." + room.getType().name()))
-                .setHeader(I18n.t("room.field.type")).setAutoWidth(true);
-        roomsGrid.addColumn(room -> room.getCapacity() == null ? "" : room.getCapacity().toString())
-                .setHeader(I18n.t("room.field.capacity")).setAutoWidth(true);
-        roomsGrid.addColumn(room -> Boolean.TRUE.equals(room.getAccessible())
-                        ? I18n.t("common.yes") : I18n.t("common.no"))
-                .setHeader(I18n.t("room.field.accessible")).setAutoWidth(true);
-
         Button save = new Button(I18n.t("timetable.planning.room.save"), VaadinIcon.CHECK.create(),
                 event -> saveRoomAccessibility());
         VerticalLayout panel = new VerticalLayout(
                 new Paragraph(I18n.t("timetable.planning.rooms.description")),
-                roomPicker, roomAccessible, new HorizontalLayout(save), roomsGrid,
+                roomPicker, roomAccessible, new HorizontalLayout(save), roomsCards,
                 new Paragraph(I18n.t("timetable.planning.rooms.availability.hint")));
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;
+    }
+
+    private void refreshGroupCards() {
+        groupsCards.removeAll();
+        for (TeachingGroupDto group : groups) {
+            List<Component> tags = new ArrayList<>();
+            if (group.getType() != null) {
+                tags.add(cardTag(I18n.t("timetable.planning.group.type"),
+                        I18n.t("timetable.planning.group.type." + group.getType().name())));
+            }
+            String classNames = formatCodes(group.getSchoolClasses(), true);
+            if (StringUtils.hasText(classNames)) {
+                tags.add(cardTag(I18n.t("timetable.planning.group.classes"), classNames));
+            }
+            tags.add(cardTag(I18n.t("timetable.planning.group.members"),
+                    Integer.toString(group.getStudents() == null ? 0 : group.getStudents().size())));
+
+            Button edit = smallAction(I18n.t("timetable.planning.action.edit"),
+                    VaadinIcon.EDIT, () -> editGroup(group));
+            Button delete = smallAction(null, VaadinIcon.TRASH, () -> confirmDeleteGroup(group));
+            delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
+            groupsCards.add(planningCard(groupLabel(group), tags, cardActions(edit, delete)));
+        }
+    }
+
+    private void refreshRoomCards() {
+        roomsCards.removeAll();
+        for (RoomMinDto room : rooms) {
+            List<Component> tags = new ArrayList<>();
+            if (room.getType() != null) {
+                tags.add(cardTag(I18n.t("room.field.type"), I18n.t("room.type." + room.getType().name())));
+            }
+            if (room.getCapacity() != null) {
+                tags.add(cardTag(I18n.t("room.field.capacity"), room.getCapacity().toString()));
+            }
+            tags.add(cardTag(I18n.t("room.field.accessible"),
+                    Boolean.TRUE.equals(room.getAccessible()) ? I18n.t("common.yes") : I18n.t("common.no")));
+            roomsCards.add(planningCard(roomLabel(room), tags, null));
+        }
+    }
+
+    private void refreshProfileCards() {
+        profilesCards.removeAll();
+        for (TeacherPlanningProfileDto profile : profiles) {
+            List<Component> tags = List.of(
+                    cardTag(I18n.t("timetable.planning.profile.maxWeeklyMinutes"),
+                            valueOrDash(Objects.toString(profile.getMaxWeeklyMinutes(), null))),
+                    cardTag(I18n.t("timetable.planning.profile.maxDailyMinutes"),
+                            valueOrDash(Objects.toString(profile.getMaxDailyMinutes(), null))));
+            Button edit = smallAction(I18n.t("timetable.planning.action.edit"),
+                    VaadinIcon.EDIT, () -> editProfile(profile));
+            Button delete = smallAction(null, VaadinIcon.TRASH, () -> confirmDeleteProfile(profile));
+            delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
+            profilesCards.add(planningCard(teacherLabel(profile.getTeacher()), tags, cardActions(edit, delete)));
+        }
+    }
+
+    private void refreshWeeklyRuleCards() {
+        weeklyRuleCards.removeAll();
+        for (TeacherPlanningProfileDto.WeeklyRule rule : weeklyRules) {
+            List<Component> tags = new ArrayList<>();
+            tags.add(cardTag(I18n.t("timetable.planning.profile.rule.day"),
+                    rule.getDayOfWeek() == null ? "—" : I18n.t("timetable.day." + rule.getDayOfWeek().name())));
+            tags.add(cardTag(I18n.t("timetable.planning.profile.rule.time"),
+                    Objects.toString(rule.getStartTime(), "—") + "–" + Objects.toString(rule.getEndTime(), "—")));
+            tags.add(cardTag(I18n.t("timetable.planning.profile.rule.type"),
+                    rule.getType() == null ? "—"
+                            : I18n.t("timetable.planning.profile.rule.type." + rule.getType().name())));
+            if (rule.getWeight() != null) {
+                tags.add(cardTag(I18n.t("timetable.planning.profile.rule.weight"),
+                        rule.getWeight().toString()));
+            }
+            Button delete = smallAction(null, VaadinIcon.TRASH, () -> {
+                weeklyRules.remove(rule);
+                refreshWeeklyRuleCards();
+            });
+            delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
+            weeklyRuleCards.add(planningCard(weekPatternLabel(rule.getWeekPattern()),
+                    tags, cardActions(delete)));
+        }
+    }
+
+    private void refreshDatedUnavailabilityCards() {
+        datedUnavailabilityCards.removeAll();
+        for (TeacherPlanningProfileDto.DatedUnavailability item : datedUnavailabilities) {
+            String period = Objects.toString(item.getDateFrom(), "—") + " – "
+                    + Objects.toString(item.getDateUntil(), "—");
+            String time = item.getStartTime() == null
+                    ? I18n.t("timetable.planning.profile.unavailability.allDay")
+                    : item.getStartTime() + "–" + Objects.toString(item.getEndTime(), "—");
+            Button delete = smallAction(null, VaadinIcon.TRASH, () -> {
+                datedUnavailabilities.remove(item);
+                refreshDatedUnavailabilityCards();
+            });
+            delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
+            datedUnavailabilityCards.add(planningCard(period,
+                    List.of(cardTag(I18n.t("timetable.planning.profile.rule.time"), time)),
+                    cardActions(delete)));
+        }
+    }
+
+    private static Div cardList() {
+        Div list = new Div();
+        list.addClassName("timetable-planning-card-list");
+        return list;
+    }
+
+    private static Div planningCard(String title, List<Component> tags, Component actions) {
+        Div card = new Div();
+        card.addClassName("timetable-planning-card");
+        Span heading = new Span(valueOrDash(title));
+        heading.addClassName("timetable-planning-card__title");
+        card.add(heading);
+        if (!tags.isEmpty()) {
+            Div tagList = new Div();
+            tagList.addClassName("timetable-planning-card__tags");
+            tagList.add(tags.toArray(Component[]::new));
+            card.add(tagList);
+        }
+        if (actions != null) {
+            card.add(actions);
+        }
+        return card;
+    }
+
+    private static Span cardTag(String label, String value) {
+        Span tag = new Span();
+        tag.addClassName("timetable-planning-card__tag");
+        Span tagLabel = new Span(label + ": ");
+        tagLabel.addClassName("timetable-planning-card__tag-label");
+        tag.add(tagLabel, new Span(valueOrDash(value)));
+        return tag;
+    }
+
+    private static Div cardActions(Button... buttons) {
+        Div actions = new Div();
+        actions.addClassName("timetable-planning-card__actions");
+        actions.add(buttons);
+        return actions;
+    }
+
+    private static Button smallAction(String label, VaadinIcon icon, Runnable action) {
+        Button button = label == null
+                ? new Button(icon.create(), event -> action.run())
+                : new Button(label, icon.create(), event -> action.run());
+        button.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        return button;
+    }
+
+    private static String valueOrDash(String value) {
+        return StringUtils.hasText(value) ? value : "—";
     }
 
     private void saveRoomAccessibility() {
@@ -859,59 +935,6 @@ public class TeachingPlanningSection extends VerticalLayout {
             log.error("Failed to update accessibility for room {}", selected.getCode(), exception);
             showError(I18n.t("timetable.planning.save.error"), exception);
         }
-    }
-
-    private void configureProfilesGrid() {
-        profilesGrid.setWidthFull();
-        profilesGrid.setMinHeight("220px");
-        profilesGrid.addColumn(profile -> teacherLabel(findTeacher(profile.getTeacher())))
-                .setHeader(I18n.t("timetable.planning.profile.teacher")).setFlexGrow(1);
-        profilesGrid.addColumn(profile -> profile.getMaxWeeklyMinutes() == null ? "" :
-                        profile.getMaxWeeklyMinutes().toString())
-                .setHeader(I18n.t("timetable.planning.profile.maxWeeklyMinutes")).setAutoWidth(true);
-        profilesGrid.addColumn(profile -> profile.getMaxDailyMinutes() == null ? "" :
-                        profile.getMaxDailyMinutes().toString())
-                .setHeader(I18n.t("timetable.planning.profile.maxDailyMinutes")).setAutoWidth(true);
-        profilesGrid.addComponentColumn(profile -> {
-            Button edit = new Button(I18n.t("timetable.planning.action.edit"),
-                    VaadinIcon.EDIT.create(), event -> editProfile(profile));
-            Button delete = new Button(VaadinIcon.TRASH.create(), event -> confirmDeleteProfile(profile));
-            delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
-            return new HorizontalLayout(edit, delete);
-        }).setAutoWidth(true);
-    }
-
-    private void configureWeeklyRulesGrid() {
-        weeklyRulesGrid.setWidthFull();
-        weeklyRulesGrid.addColumn(rule -> weekPatternLabel(rule.getWeekPattern()))
-                .setHeader(I18n.t("timetable.planning.profile.weekPattern")).setAutoWidth(true);
-        weeklyRulesGrid.addColumn(rule -> I18n.t("timetable.day." + rule.getDayOfWeek().name()))
-                .setHeader(I18n.t("timetable.planning.profile.rule.day")).setAutoWidth(true);
-        weeklyRulesGrid.addColumn(rule -> rule.getStartTime() + "–" + rule.getEndTime())
-                .setHeader(I18n.t("timetable.planning.profile.rule.time")).setAutoWidth(true);
-        weeklyRulesGrid.addColumn(rule ->
-                        I18n.t("timetable.planning.profile.rule.type." + rule.getType().name()))
-                .setHeader(I18n.t("timetable.planning.profile.rule.type")).setAutoWidth(true);
-        weeklyRulesGrid.addColumn(rule -> rule.getWeight() == null ? "" : rule.getWeight().toString())
-                .setHeader(I18n.t("timetable.planning.profile.rule.weight")).setAutoWidth(true);
-        weeklyRulesGrid.addComponentColumn(rule -> new Button(VaadinIcon.TRASH.create(), event -> {
-            weeklyRules.remove(rule);
-            weeklyRulesGrid.setItems(weeklyRules);
-        })).setAutoWidth(true);
-    }
-
-    private void configureDatedUnavailabilitiesGrid() {
-        datedUnavailabilitiesGrid.setWidthFull();
-        datedUnavailabilitiesGrid.addColumn(item -> item.getDateFrom() + " – " + item.getDateUntil())
-                .setHeader(I18n.t("timetable.planning.profile.unavailability.period")).setAutoWidth(true);
-        datedUnavailabilitiesGrid.addColumn(item -> item.getStartTime() == null
-                        ? I18n.t("timetable.planning.profile.unavailability.allDay")
-                        : item.getStartTime() + "–" + item.getEndTime())
-                .setHeader(I18n.t("timetable.planning.profile.rule.time")).setAutoWidth(true);
-        datedUnavailabilitiesGrid.addComponentColumn(item -> new Button(VaadinIcon.TRASH.create(), event -> {
-            datedUnavailabilities.remove(item);
-            datedUnavailabilitiesGrid.setItems(datedUnavailabilities);
-        })).setAutoWidth(true);
     }
 
     private void loadData() {
@@ -959,10 +982,10 @@ public class TeachingPlanningSection extends VerticalLayout {
             }
             requirements.addAll(proposedRequirements);
             refreshChoices();
-            groupsGrid.setItems(groups);
-            refreshRequirementGrid();
-            profilesGrid.setItems(profiles);
-            roomsGrid.setItems(rooms);
+            refreshGroupCards();
+            refreshRequirementCards();
+            refreshProfileCards();
+            refreshRoomCards();
             roomPicker.setItems(rooms);
             updateProposalControls();
         } catch (Exception exception) {
@@ -1135,8 +1158,36 @@ public class TeachingPlanningSection extends VerticalLayout {
                 currentPairs.contains(requirementKey(requirement.getSchoolLevel(), requirement.getSubject())));
     }
 
-    private void refreshRequirementGrid() {
-        requirementsGrid.setItems(requirements);
+    private void refreshRequirementCards() {
+        requirementsCards.removeAll();
+        for (TeachingRequirementDto requirement : requirements) {
+            List<Component> tags = new ArrayList<>();
+            if (isProposal(requirement)) {
+                tags.add(cardTag(I18n.t("timetable.planning.requirement.proposal.source"),
+                        I18n.t("timetable.planning.requirement.proposal.tag")));
+            }
+            tags.add(cardTag(I18n.t("timetable.planning.requirement.target"),
+                    valueOrDash(requirementTargetLabel(requirement))));
+            tags.add(cardTag(I18n.t("timetable.planning.requirement.subject"),
+                    valueOrDash(subjectLabel(requirement.getSubject()))));
+            tags.add(cardTag(I18n.t("timetable.planning.requirement.sessions"),
+                    Objects.toString(requirement.getSessionsPerWeek(), "0")));
+            tags.add(cardTag(I18n.t("timetable.planning.requirement.duration"),
+                    Objects.toString(requirement.getSessionDurationMinutes(), "0")));
+            tags.add(cardTag(I18n.t("timetable.planning.requirement.candidates"),
+                    valueOrDash(teacherLabels(requirement.getCandidateTeacherCodes()))));
+            tags.add(cardTag(I18n.t("timetable.planning.requirement.accessibleRoom"),
+                    Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
+                            ? I18n.t("common.yes") : I18n.t("common.no")));
+
+            Button edit = smallAction(I18n.t("timetable.planning.action.edit"),
+                    VaadinIcon.EDIT, () -> editRequirement(requirement));
+            Button delete = smallAction(null, VaadinIcon.TRASH,
+                    () -> confirmDeleteRequirement(requirement));
+            delete.setAriaLabel(I18n.t("timetable.planning.action.delete"));
+            requirementsCards.add(planningCard(
+                    referenceLabel(requirement.getName(), requirement.getCode()), tags, cardActions(edit, delete)));
+        }
     }
 
     private void refreshStudentOptions() {
@@ -1346,7 +1397,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             request.setCandidateTeacherCodes(candidateTeachers.getValue().stream()
                     .filter(StringUtils::hasText).sorted(String.CASE_INSENSITIVE_ORDER).toList());
             if (proposalEdit) {
-                refreshRequirementGrid();
+                refreshRequirementCards();
                 clearRequirementForm();
                 showSuccess(I18n.t("timetable.planning.requirement.proposal.updated"));
                 return;
@@ -1495,8 +1546,8 @@ public class TeachingPlanningSection extends VerticalLayout {
                 ? new ArrayList<>() : new ArrayList<>(profile.getWeeklyRules());
         datedUnavailabilities = profile.getDatedUnavailabilities() == null
                 ? new ArrayList<>() : new ArrayList<>(profile.getDatedUnavailabilities());
-        weeklyRulesGrid.setItems(weeklyRules);
-        datedUnavailabilitiesGrid.setItems(datedUnavailabilities);
+        refreshWeeklyRuleCards();
+        refreshDatedUnavailabilityCards();
         profileWeekPattern.setValue("DEFAULT");
         refreshWorkingDays();
     }
@@ -1512,8 +1563,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         workingDays.setValue(EnumSet.allOf(DayOfWeek.class));
         weeklyRules = new ArrayList<>();
         datedUnavailabilities = new ArrayList<>();
-        weeklyRulesGrid.setItems(weeklyRules);
-        datedUnavailabilitiesGrid.setItems(datedUnavailabilities);
+        refreshWeeklyRuleCards();
+        refreshDatedUnavailabilityCards();
         ruleWeekPattern.setValue("DEFAULT");
         ruleDay.clear();
         ruleStart.clear();
@@ -1569,7 +1620,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                 ruleWeekPattern.getValue(), ruleDay.getValue(), ruleStart.getValue(), ruleEnd.getValue(),
                 ruleType.getValue(), ruleType.getValue() == TeacherPlanningProfileDto.TimeRuleType.PREFERRED
                 ? ruleWeight.getValue() : null));
-        weeklyRulesGrid.setItems(weeklyRules);
+        refreshWeeklyRuleCards();
         ruleDay.clear();
         ruleStart.clear();
         ruleEnd.clear();
@@ -1591,7 +1642,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             return;
         }
         datedUnavailabilities.add(new TeacherPlanningProfileDto.DatedUnavailability(from, until, start, end));
-        datedUnavailabilitiesGrid.setItems(datedUnavailabilities);
+        refreshDatedUnavailabilityCards();
         unavailabilityStartDate.clear();
         unavailabilityEndDate.clear();
         unavailabilityStartTime.clear();
@@ -1624,7 +1675,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                 if (editingRequirement == requirement) {
                     clearRequirementForm();
                 }
-                refreshRequirementGrid();
+                refreshRequirementCards();
                 updateProposalControls();
             });
             return;
